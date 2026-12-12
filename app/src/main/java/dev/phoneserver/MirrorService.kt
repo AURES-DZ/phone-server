@@ -184,7 +184,7 @@ class MirrorService : Service() {
         @Suppress("DEPRECATION")
         val data: Intent? = intent.getParcelableExtra(EXTRA_DATA)
         if (data == null) {
-            rememberError("Android did not return the screen-capture permission. Start MirrorCast again.")
+            rememberError(this, "Android did not return the screen-capture permission. Start MirrorCast again.")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -206,7 +206,7 @@ class MirrorService : Service() {
             else startForeground(NOTIFICATION_ID, notification("Starting screen capture…"))
             return true
         } catch (e: Exception) {
-            rememberError("Android refused the screen-capture service: ${e.message}")
+            rememberError(this, "Android refused the screen-capture service: ${e.message}")
             stopSelf()
             return false
         }
@@ -217,12 +217,12 @@ class MirrorService : Service() {
         projection = try {
             manager.getMediaProjection(resultCode, data)
         } catch (e: Exception) {
-            rememberError("The screen-capture permission expired. Press Start again. (${e.message})")
+            rememberError(this, "The screen-capture permission expired. Press Start again. (${e.message})")
             stopSelf()
             return
         }
         if (projection == null) {
-            rememberError("Android did not start screen capture. Press Start again.")
+            rememberError(this, "Android did not start screen capture. Press Start again.")
             stopSelf()
             return
         }
@@ -521,7 +521,7 @@ class MirrorService : Service() {
         return Notification.Builder(this, channel).setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(if (options.notification == "quiet") "Phone Server" else "Phone Server MirrorCast")
             .setContentText(text).setContentIntent(open)
-            .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
+            .setOngoing(true).setOnlyAlertOnce(true)
             .setVisibility(if (options.notification == "quiet") Notification.VISIBILITY_SECRET else Notification.VISIBILITY_PRIVATE)
             .addAction(Notification.Action.Builder(null, "Stop MirrorCast", stop).build()).build()
     }

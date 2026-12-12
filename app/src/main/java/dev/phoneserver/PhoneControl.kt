@@ -345,7 +345,7 @@ class PhoneControl(private val ctx: Context) {
     /** Modify system settings (brightness, rotation and other Settings.System values without Shizuku). */
     fun hasWriteSettings(): Boolean = Settings.System.canWrite(ctx)
 
-    fun requestWriteSettings(): Boolean = runCatching {
+    fun requestModifySystemSettings(): Boolean = runCatching {
         ctx.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${ctx.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true

@@ -542,7 +542,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     "notificationAccess" -> if (phoneControl.requestNotificationAccess()) "Opened notification access settings" else "Failed"
                     "overlay" -> if (phoneControl.requestOverlayPermission()) "Opened overlay permission settings" else "Failed"
                     "exactAlarm" -> if (phoneControl.requestExactAlarmPermission()) "Opened exact alarm settings" else "Failed"
-                    "writeSettings" -> if (phoneControl.requestWriteSettings()) "Opened modify system settings" else "Failed"
+                    "writeSettings" -> if (phoneControl.requestModifySystemSettings()) "Opened modify system settings" else "Failed"
                     "allFiles" -> if (phoneControl.requestAllFilesAccess()) "Opened all files access settings" else "Failed"
                     "fullScreenIntent" -> if (phoneControl.requestFullScreenIntent()) "Opened full-screen notification settings" else "Failed"
                     "dndAccess" -> if (phoneControl.requestDndAccess()) "Opened Do Not Disturb access settings" else "Failed"
