@@ -1,23 +1,18 @@
 {
-  "version": "1.0.38",
+  "version": "1.0.39",
   "branch": "my-main",
-  "generatedAt": "2026-12-12T20:17:31.637Z",
+  "generatedAt": "2026-12-12T21:34:54.571Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 65,
-    "roadmapPartial": 56,
-    "notesNeedingCheck": 55
+    "roadmapOpen": 56,
+    "roadmapPartial": 60,
+    "notesNeedingCheck": 56
   },
   "roadmap": [
     {
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
       "text": "Drop the legacy binds/symlinks and read-fallbacks in 1.1: `/mnt/homedroid`,"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "**Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763` (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (als"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
@@ -38,11 +33,6 @@
       "section": "Security fixes — defensive audit of 12 December 2026",
       "state": "open",
       "text": "**Clean up the stale Go manifests or document the override.** OSV flags `native/go-jose-v3-patched/go.mod|go.sum` and `native/sshd/go.mod`, but `native/go-security-deps.txt` + `build.sh patchdeps` already pin fixed versions at build time; confirm `pkg/sftp v1."
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "**Run Gitleaks in CI.** The 12 December scan found no real secrets (only test fixtures and false positives); keep it that way with a CI job."
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
@@ -376,37 +366,22 @@
     },
     {
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
-      "text": "**MirrorCast: screen mirroring with optional audio capture to the dashboard and clients (Medium; estimate 3–5 engineering days):** stream the phone screen (and optionally its microphone) over the local network/Tailscale to a browser page or native viewer with "
+      "state": "partial",
+      "text": "**MirrorCast: screen mirroring with optional audio capture to the dashboard and clients (Medium; estimate 3–5 engineering days):** stream the phone screen (and optionally its microphone or the phone's own playback) over the local network/Tailscale to a browser"
     },
     {
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
-      "text": "**Protocol and transport selection (1 day):** use WebRTC data channels for minimum latency and adaptive bitrate over UDP when available; fall back to HLS/DASH over HTTP for broad client compatibility; let the user pick quality tiers (e.g., 480p/30fps, 720p/30f"
+      "state": "partial",
+      "text": "**Receiver implementation (1–2 days):** **1.0.39** ships the dashboard receiver: the page asks for the next frame after painting the previous one, draws it to a canvas, and plays PCM through Web Audio with measured fps/KB/s/RTT and a mute toggle. The optional "
     },
     {
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
-      "text": "**Shortest-path routing (0.5 day):** prefer LAN direct, then Tailscale mesh, then the configured tunnel; detect and expose the chosen path and its measured RTT/bandwidth in the MirrorCast card."
+      "state": "partial",
+      "text": "**Acceptance (0.5 day):** still needs a real non-rooted Android 12+ phone over LAN and Tailscale (glass-to-glass latency, audio, clean teardown). 1.0.39 is verified by unit tests + CI build only; no latency number is claimed without a device."
     },
     {
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
-      "text": "**Permissions and privacy (0.5 day):** require the MediaProjection grant (user consent each session), the microphone grant for audio, and a per-session token scoped to the MirrorCast tool; show a persistent indicator while streaming and a one-tap stop."
-    },
-    {
-      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
-      "text": "**Receiver implementation (1–2 days):** a lightweight dashboard page that negotiates the WebRTC peer connection, renders the video canvas, plays audio, and exposes quality/path controls; optional native desktop companion page."
-    },
-    {
-      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
-      "text": "**Acceptance (0.5 day):** on a non-rooted Android 12+ device over LAN and Tailscale, verify sub-100 ms glass-to-glass latency at 720p/30fps, configurable audio bitrate, path selection visible, and clean session teardown."
-    },
-    {
-      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
+      "state": "partial",
       "text": "**Remote microphone access with quality/bandwidth/path control (Medium; estimate 2–3 engineering days):** expose the phone microphone as a real-time audio source to authorised clients (web, desktop, MCP agents) with the same transport and quality controls as M"
     },
     {
@@ -616,6 +591,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.39 — 12 December 2026",
+      "title": "«نفذ ما في roadmap في النسخة القادمة» — بث الشاشة والصوت، لقطة شاشة بإعدادات، تحكم ADB/الصلاحيات، الكلاستر على dock/dashboard",
+      "status": "Fixed — needs device check: on a real phone, start MirrorCast over LAN and Tailscale, allow the consent, check frames/audio, take a screenshot, grant the new special permissions from the page, and confirm loopback withou"
+    },
     {
       "release": "1.0.38 — 12 December 2026",
       "title": "AdGuard must keep protecting after a module update",
@@ -892,5 +872,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.38.md"
+  "latestRelease": "v1.0.39.md"
 }

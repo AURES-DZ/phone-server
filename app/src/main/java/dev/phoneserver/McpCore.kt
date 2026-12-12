@@ -186,6 +186,17 @@ object McpCore {
             required = listOf("package", "action")), write = true),
         Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Phone Server can use shell-level control.", schema()),
         Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true),
+        Tool("mirrorcast_status", "MirrorCast status", "Whether the phone screen is streaming, with the quality, audio mode, chosen network path and any error.", schema()),
+        Tool("mirrorcast_start", "Start MirrorCast", "Asks the phone for Android's one-time screen-capture consent. Android shows the prompt on the phone itself and always requires this per session.", schema(), write = true),
+        Tool("mirrorcast_stop", "Stop MirrorCast", "Stops the screen stream and revokes its frame token immediately.", schema(), write = true),
+        Tool("mirrorcast_settings", "Configure MirrorCast", "Sets the quality tier, frame rate, JPEG quality, audio source and notification mode. Omitted fields stay as saved.", schema(
+            "tier" to string("480p, 720p or 1080p", "^(480p|720p|1080p)$", 8),
+            "fps" to integer("Frames per second", 15, 30, 24),
+            "jpeg" to integer("JPEG quality", 40, 95, 75),
+            "audio" to string("off, mic or internal (the phone's own playback)", "^(off|mic|internal)$", 16),
+            "sampleRate" to integer("Audio sample rate", 16000, 48000, 48000),
+            "notification" to string("visible or quiet (quiet still shows Android's mandatory notification)", "^(visible|quiet)$", 8)), write = true),
+        Tool("screenshot", "Take a screenshot", "Captures the phone screen once through Shizuku/root and returns the saved file path. For a scaled or downloadable image, use the MirrorCast card in the dashboard.", schema()),
         Tool("device_admin", "Device administrator", "Status of the optional Android device administrator, or lock the phone, reset its lock-screen password, or erase it. Erasing needs confirm=ERASE.", schema(
             "action" to string("status, lock, password or wipe", "^(status|lock|password|wipe)$", 16),
             "password" to string("New lock-screen password, for action=password", maxLength = 64),

@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, my-main]
   pull_request:
   workflow_dispatch:
 
@@ -34,6 +34,10 @@ jobs:
 
       - name: Dashboard and helper tests
         run: node --test tests/*.test.cjs
+
+      # High-signal secret shapes in the source tree (fixtures/docs are excluded by the script).
+      - name: Secret scan
+        run: node tools/secret-scan.mjs
 
       # Caches the Gradle distribution, dependencies and build cache (written from main only).
       - uses: gradle/actions/setup-gradle@v4

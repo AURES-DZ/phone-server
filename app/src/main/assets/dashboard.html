@@ -1433,6 +1433,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="ng" data-group="devices"><div class="nav-group" id="ng-devices"><span data-i18n="nav.group.devices">Devices</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-devices">
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
         <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
+        <a title="MirrorCast" href="#mirror" data-tab="mirror"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.mirror">MirrorCast</span></a>
         <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
         <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
         <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
@@ -2031,7 +2032,66 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <p class="hint">Latest 100 captures. Saved in the app’s camera folder; download files to keep a copy. Clip duration follows that camera’s saved settings. Continued motion starts a new clip when the maximum length is reached.</p>
     </section>
 
-    <section data-view="deploys" class="hidden">
+    <section data-view="mirror" class="hidden">
+      <div class="page-head"><div><h1 data-i18n="mirror.title">MirrorCast</h1><div class="sub" data-i18n="mirror.sub">The phone screen and its audio, live in this browser.</div></div></div>
+      <div id="mirrorStatus" class="notice" role="status"></div>
+      <div class="card live hidden" id="mirrorBox">
+        <div class="job-head">
+          <span class="badge live-badge" data-i18n="mirror.live">Live</span>
+          <div class="grow ellipsis" id="mirrorPath" style="font-weight:600"></div>
+          <button class="btn ghost sm" data-act="mirrorStop"><svg class="i"><use href="#i-x"/></svg><span data-i18n="mirror.stop">Stop</span></button>
+        </div>
+        <div class="vf" id="mirrorFrame"><div class="vf-wait" id="mirrorWait" data-i18n="mirror.waiting">Waiting for the phone screen…</div><canvas id="mirrorCanvas" role="img" aria-label="Live phone screen"></canvas></div>
+        <div class="row ipcam-actions pad">
+          <span class="hint" id="mirrorFps"></span><div class="grow"></div>
+          <button class="btn sm" id="mirrorAudioToggle" type="button"><svg class="i"><use href="#i-audio"/></svg><span data-i18n="mirror.mute">Mute audio</span></button>
+        </div>
+      </div>
+      <p class="hint" data-i18n="mirror.consent">Android asks for screen-capture consent on the phone for every session, and keeps its mandatory notification and privacy indicator visible. “Quiet” only hides the notification text; it cannot remove it.</p>
+      <form class="card pad ipcam-stack" id="mirrorForm">
+        <div class="ipcam-grid">
+          <label class="field"><span data-i18n="mirror.quality">Quality</span><select id="mirrorTier"></select></label>
+          <label class="field"><span data-i18n="mirror.rate">Frame rate</span><select id="mirrorFpsSel"></select></label>
+          <label class="field"><span data-i18n="mirror.jpeg">JPEG quality</span><input id="mirrorJpeg" type="range" min="40" max="95" step="5"></label>
+          <label class="field"><span data-i18n="mirror.audio">Audio</span><select id="mirrorAudio">
+            <option value="off" data-i18n="mirror.audio.off">Off</option>
+            <option value="mic" data-i18n="mirror.audio.mic">Microphone</option>
+            <option value="internal" data-i18n="mirror.audio.internal">Phone playback</option>
+          </select></label>
+          <label class="field"><span data-i18n="mirror.sampleRate">Audio sample rate</span><select id="mirrorRate">
+            <option value="16000">16 kHz</option><option value="48000">48 kHz</option>
+          </select></label>
+          <label class="field"><span data-i18n="mirror.notification">Notification</span><select id="mirrorNotice">
+            <option value="visible" data-i18n="mirror.notification.visible">Visible</option>
+            <option value="quiet" data-i18n="mirror.notification.quiet">Quiet (text hidden)</option>
+          </select></label>
+        </div>
+        <div class="row ipcam-actions">
+          <button class="btn primary" type="submit" data-i18n="mirror.save">Save &amp; apply</button>
+          <button class="btn" type="button" id="mirrorStart"><svg class="i"><use href="#i-play"/></svg><span data-i18n="mirror.start">Start MirrorCast</span></button>
+          <button class="btn danger" type="button" id="mirrorStopBtn" data-i18n="mirror.stop">Stop</button>
+        </div>
+        <div class="hint" id="mirrorFormMessage"></div>
+      </form>
+      <h2 data-i18n="mirror.shot.title">Screenshot</h2>
+      <form class="card pad ipcam-stack" id="shotForm">
+        <div class="ipcam-grid">
+          <label class="field"><span data-i18n="mirror.shot.scale">Size</span><select id="shotScale">
+            <option value="100">100%</option><option value="75">75%</option><option value="50">50%</option><option value="25">25%</option>
+          </select></label>
+          <label class="field"><span data-i18n="mirror.shot.format">Format</span><select id="shotFormat">
+            <option value="png">PNG</option><option value="jpeg">JPEG</option>
+          </select></label>
+          <label class="field"><span data-i18n="mirror.shot.quality">JPEG quality</span><input id="shotQuality" type="range" min="30" max="100" step="5"></label>
+        </div>
+        <div class="row ipcam-actions">
+          <button class="btn primary" type="submit" data-i18n="mirror.shot.take">Take screenshot</button>
+          <a class="btn" id="shotDownload" download data-i18n="mirror.shot.download">Download</a>
+        </div>
+        <div class="hint" id="shotMessage" data-i18n="mirror.shot.hint">Uses Shizuku or root for a full screenshot; without either, it captures the newest MirrorCast frame.</div>
+        <img id="shotPreview" class="hidden" alt="Phone screenshot" style="max-width:100%;border-radius:10px;margin-top:10px">
+      </form>
+    </section>
       <div class="page-head">
         <div class="grow"><h1>Deployments</h1><div class="sub">Web apps from Git, built and run on the phone: Node.js, Python and static sites.</div></div>
         <button class="btn primary" data-act="newDeploy"><svg class="i"><use href="#i-plus"/></svg>New deployment</button>
@@ -10127,6 +10187,255 @@ Object.assign(ACT, {
 });
 INP.rpName = t => { const el = $('#rpNamePrev .mono'); if (el) el.textContent = repeaterName(t.value); };
 registerPage('repeater', renderRepeater, 3000);
+// --- MirrorCast: the phone screen as JPEG frames and its audio as PCM -------------------------
+// The page asks for the next frame only after it painted the previous one, so the phone never
+// sends more than this browser can show. Audio chunks are queued through Web Audio.
+const mirrorState = {gen: 0, after: -1, audioAfter: 0, token: null, running: false,
+  controller: null, audioController: null, audioCtx: null, nextAudioAt: 0, muted: false,
+  bytes: 0, rateAt: 0, rate: 0, rtt: 0, statusFps: 0};
+const mirrorPathText = p => tx('mirror.path.' + (p || 'wan'), p === 'phone' ? 'On this phone'
+  : p === 'tailscale' ? 'Tailscale' : p === 'lan' ? 'Local network' : 'Internet tunnel');
+
+function updateMirrorStats() {
+  const el = $('#mirrorFps'); if (!el) return;
+  const parts = [];
+  if (mirrorState.statusFps) parts.push(`${tx('mirror.measured', 'measured')} ${mirrorState.statusFps} fps`);
+  if (mirrorState.rate) parts.push(`${Math.round(mirrorState.rate / 1024)} KB/s`);
+  if (mirrorState.rtt) parts.push(`${mirrorState.rtt} ms`);
+  el.textContent = parts.join(' · ');
+}
+
+async function mirrorPing() {
+  if (!mirrorState.running || !mirrorState.token) return;
+  const started = performance.now();
+  try {
+    const res = await fetch(`${apiBase()}mirror/ping?token=${encodeURIComponent(mirrorState.token)}`, {cache: 'no-store'});
+    if (res.ok) { mirrorState.rtt = Math.round(performance.now() - started); updateMirrorStats(); }
+  } catch (_) { /* the frame loop reports a dead stream */ }
+}
+
+function ensureMirrorAudio() {
+  if (mirrorState.muted) return null;
+  if (!mirrorState.audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { mirrorState.audioCtx = new Ctx(); } catch (_) { return null; }
+  }
+  if (mirrorState.audioCtx.state === 'suspended') mirrorState.audioCtx.resume().catch(() => {});
+  return mirrorState.audioCtx;
+}
+
+function stopMirrorStream() {
+  mirrorState.gen++;
+  mirrorState.controller?.abort(); mirrorState.controller = null;
+  mirrorState.audioController?.abort(); mirrorState.audioController = null;
+  mirrorState.after = -1; mirrorState.audioAfter = 0; mirrorState.nextAudioAt = 0;
+  mirrorState.bytes = 0; mirrorState.rate = 0; mirrorState.rateAt = 0; mirrorState.rtt = 0;
+  mirrorState.statusFps = 0; updateMirrorStats();
+  if (mirrorState.audioCtx) { mirrorState.audioCtx.close().catch(() => {}); mirrorState.audioCtx = null; }
+  const canvas = $('#mirrorCanvas'), ctx = canvas?.getContext('2d');
+  if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  $('#mirrorWait')?.classList.remove('hidden');
+}
+
+function startMirrorStream(s) {
+  if (!s.token) return;
+  if (!mirrorState.controller) {
+    mirrorState.gen++;
+    const gen = mirrorState.gen;
+    const controller = new AbortController();
+    mirrorState.controller = controller;
+    mirrorState.after = -1;
+    mirrorFrameLoop(gen, controller);
+    if (s.audio && s.audio !== 'off') {
+      const audioController = new AbortController();
+      mirrorState.audioController = audioController;
+      mirrorState.audioAfter = 0;
+      mirrorAudioLoop(gen, audioController);
+    }
+  }
+}
+
+async function mirrorFrameLoop(gen, controller) {
+  const canvas = $('#mirrorCanvas'), ctx = canvas.getContext('2d');
+  while (mirrorState.running && mirrorState.gen === gen && !controller.signal.aborted) {
+    const token = mirrorState.token;
+    if (!token) { await sleep(400); continue; }
+    try {
+      const res = await fetch(`${apiBase()}mirror/frame?after=${mirrorState.after}&token=${encodeURIComponent(token)}`,
+        {signal: controller.signal, cache: 'no-store'});
+      if (mirrorState.gen !== gen) return;
+      if (res.status === 401) return showLogin();
+      if (res.status === 403 || res.status === 409) { stopMirrorStream(); return; }
+      if (res.status !== 200) { await sleep(300); continue; }
+      mirrorState.after = +res.headers.get('X-Frame');
+      const blob = await res.blob();
+      const now = performance.now();
+      if (!mirrorState.rateAt) mirrorState.rateAt = now;
+      mirrorState.bytes += blob.size;
+      if (now - mirrorState.rateAt >= 2000) {
+        mirrorState.rate = mirrorState.bytes * 1000 / (now - mirrorState.rateAt);
+        mirrorState.bytes = 0; mirrorState.rateAt = now;
+        updateMirrorStats();
+      }
+      const bitmap = await createImageBitmap(blob);
+      try {
+        if (mirrorState.gen !== gen) return;
+        if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+          canvas.width = bitmap.width; canvas.height = bitmap.height;
+        }
+        ctx.drawImage(bitmap, 0, 0);
+        const box = $('#mirrorFrame');
+        box.style.aspectRatio = `${bitmap.width} / ${bitmap.height}`;
+        box.style.maxWidth = `calc(70vh * ${(bitmap.width / bitmap.height).toFixed(4)})`;
+      } finally { bitmap.close(); }
+      $('#mirrorWait').classList.add('hidden');
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      await sleep(1200);
+    }
+  }
+}
+
+async function mirrorAudioLoop(gen, controller) {
+  while (mirrorState.running && mirrorState.gen === gen && !controller.signal.aborted) {
+    const token = mirrorState.token;
+    if (!token) { await sleep(400); continue; }
+    try {
+      const res = await fetch(`${apiBase()}mirror/audio?after=${mirrorState.audioAfter}&token=${encodeURIComponent(token)}`,
+        {signal: controller.signal, cache: 'no-store'});
+      if (mirrorState.gen !== gen) return;
+      if (res.status === 204) { await sleep(40); continue; }
+      if (res.status !== 200) { await sleep(400); continue; }
+      mirrorState.audioAfter = +res.headers.get('X-Audio-Seq') || mirrorState.audioAfter;
+      const bytes = await res.arrayBuffer();
+      if (mirrorState.muted || !bytes.byteLength) continue;
+      const audioCtx = ensureMirrorAudio();
+      if (!audioCtx) continue;
+      const rate = +res.headers.get('X-Sample-Rate') || 48000;
+      const view = new DataView(bytes);
+      const samples = new Float32Array(bytes.byteLength >> 1);
+      for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(i * 2, true) / 32768;
+      const buffer = audioCtx.createBuffer(1, samples.length, rate);
+      buffer.copyToChannel(samples, 0);
+      const now = audioCtx.currentTime;
+      if (mirrorState.nextAudioAt < now || mirrorState.nextAudioAt > now + 2) mirrorState.nextAudioAt = now + 0.05;
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer; source.connect(audioCtx.destination);
+      source.start(mirrorState.nextAudioAt);
+      mirrorState.nextAudioAt += buffer.duration;
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      await sleep(500);
+    }
+  }
+}
+
+async function renderMirror() {
+  const notice = $('#mirrorStatus'); if (!notice) return;
+  let s;
+  try { s = await api('mirror'); } catch (e) { notice.textContent = e.message; return; }
+  mirrorState.running = !!s.running;
+  mirrorState.token = s.token || null;
+  $('#mirrorBox').classList.toggle('hidden', !s.running);
+  if (s.running) {
+    $('#mirrorPath').textContent = `${mirrorPathText(s.path)} · ${s.width}×${s.height} · ${s.fps} fps` +
+      (s.audio && s.audio !== 'off' ? ` · ${tx('mirror.audio.' + s.audio, s.audio)}` : '');
+    mirrorState.statusFps = s.measuredFps || 0;
+    updateMirrorStats();
+    mirrorPing();
+    notice.textContent = s.error || s.audioError || '';
+    notice.classList.toggle('hidden', !notice.textContent);
+    startMirrorStream(s);
+  } else {
+    stopMirrorStream();
+    notice.classList.remove('hidden');
+    notice.textContent = s.error || tx('mirror.idle', 'MirrorCast is not streaming. Press Start; Android shows the consent prompt on the phone.');
+  }
+  if (!s.notificationsAllowed) {
+    notice.classList.remove('hidden');
+    notice.textContent = tx('mirror.noNotifications', 'Notifications are off for Phone Server: allow them so Android can show the consent prompt and the required streaming notification.');
+  }
+  if (!$('#mirrorForm').dataset.loaded) {
+    const saved = s.saved || {};
+    $('#mirrorTier').innerHTML = (s.tiers || []).map(t => `<option value="${esc(t.id)}">${esc(t.id)}</option>`).join('');
+    $('#mirrorFpsSel').innerHTML = (s.fpsOptions || []).map(f => `<option value="${f}">${f} fps</option>`).join('');
+    $('#mirrorTier').value = saved.tier || '720p';
+    $('#mirrorFpsSel').value = String(saved.fps || 24);
+    $('#mirrorJpeg').value = saved.jpeg || 75;
+    $('#mirrorAudio').value = saved.audio || 'off';
+    $('#mirrorRate').value = String(saved.sampleRate || 48000);
+    $('#mirrorNotice').value = saved.notification || 'visible';
+    $('#mirrorForm').dataset.loaded = '1';
+  }
+  if (!$('#shotForm').dataset.loaded) {
+    const shot = s.screenshot || {};
+    $('#shotScale').value = String(shot.scalePercent || 100);
+    $('#shotFormat').value = shot.format || 'png';
+    $('#shotQuality').value = shot.quality || 90;
+    $('#shotForm').dataset.loaded = '1';
+  }
+}
+
+$('#mirrorForm').onsubmit = async e => {
+  e.preventDefault();
+  const message = $('#mirrorFormMessage');
+  try {
+    await api('mirror/settings', {method: 'POST', body: {
+      tier: $('#mirrorTier').value, fps: Number($('#mirrorFpsSel').value), jpeg: Number($('#mirrorJpeg').value),
+      audio: $('#mirrorAudio').value, sampleRate: Number($('#mirrorRate').value), notification: $('#mirrorNotice').value,
+    }});
+    message.textContent = tx('mirror.saved', 'Saved. A running stream applies this immediately.');
+    renderMirror();
+  } catch (err) { message.textContent = err.message; }
+};
+$('#mirrorStart').onclick = async () => {
+  ensureMirrorAudio(); // this click is the browser's audio permission
+  try {
+    const r = await api('mirror/start', {method: 'POST', body: {}});
+    toast(r.message || tx('mirror.asked', 'Asked the phone for screen-capture consent'), !!r.error);
+    setTimeout(renderMirror, 800);
+  } catch (e) { toast(e.message, true); }
+};
+const mirrorStopNow = async () => {
+  try { await api('mirror/stop', {method: 'POST', body: {}}); } catch (e) { toast(e.message, true); }
+  stopMirrorStream(); mirrorState.running = false; renderMirror();
+};
+$('#mirrorStopBtn').onclick = mirrorStopNow;
+$('#mirrorAudioToggle').onclick = () => {
+  mirrorState.muted = !mirrorState.muted;
+  $('#mirrorAudioToggle').querySelector('span').textContent = mirrorState.muted
+    ? tx('mirror.unmute', 'Unmute audio') : tx('mirror.mute', 'Mute audio');
+  if (!mirrorState.muted) ensureMirrorAudio();
+};
+$('#shotForm').onsubmit = async e => {
+  e.preventDefault();
+  const message = $('#shotMessage');
+  try {
+    const res = await fetch(`${apiBase()}mirror/shot`, {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-PhoneServer-Request': '1'},
+      body: JSON.stringify({scalePercent: Number($('#shotScale').value), format: $('#shotFormat').value, quality: Number($('#shotQuality').value)})});
+    if (res.status === 401) return showLogin();
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || `Screenshot failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const preview = $('#shotPreview');
+    if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+    const url = URL.createObjectURL(blob);
+    preview.src = url; preview.dataset.url = url; preview.classList.remove('hidden');
+    const download = $('#shotDownload');
+    download.href = url; download.download = `phoneserver-${Date.now()}.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`;
+    const source = res.headers.get('X-Capture-Source') || 'phone';
+    message.textContent = `${res.headers.get('X-Image-Width') || '?'}×${res.headers.get('X-Image-Height') || '?'} · ${source}`;
+  } catch (err) { message.textContent = err.message; toast(err.message, true); }
+};
+$('#shotDownload').onclick = e => {
+  if (!e.currentTarget.getAttribute('href')) { e.preventDefault(); toast(tx('mirror.shot.none', 'Take a screenshot first'), true); }
+};
+registerPage('mirror', renderMirror, 3000);
+
 registerPage('phone', renderPhone, 5000);
 registerPage('shares', renderShares, 0);
 
@@ -10761,6 +11070,10 @@ async function renderPermissions() {
     item('microphone', tx('phone.perms.mic', 'Microphone'), !!cm.microphone, false),
     item('overlay', tx('phone.perms.overlay', 'Draw over other apps'), !!s.overlay, true),
     item('exactAlarm', tx('phone.perms.alarm', 'Exact alarms'), !!s.exactAlarm, true),
+    item('writeSettings', tx('phone.perms.write', 'Modify system settings'), !!s.writeSettings, true),
+    item('allFiles', tx('phone.perms.allFiles', 'All files access'), !!s.allFiles, true),
+    item('fullScreenIntent', tx('phone.perms.fullScreen', 'Full-screen notifications'), !!s.fullScreenIntent, true),
+    item('dndAccess', tx('phone.perms.dnd', 'Do Not Disturb access'), !!s.dndAccess, true),
     item('batteryExemption', tx('phone.perms.battery', 'Ignore battery optimisation'), !!s.batteryExemption, true),
     item('shizuku', 'Shizuku', sh.state === 'ready', false),
     item('deviceAdmin', tx('phone.perms.admin', 'Device administrator'), !!(ad.active || ad.owner), false),

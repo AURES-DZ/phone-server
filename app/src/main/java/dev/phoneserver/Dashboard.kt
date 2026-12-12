@@ -150,17 +150,17 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** Still logged in: rechecked while a forwarded terminal is open. */
     private fun sessionValid(r: Request) = synchronized(auth) {
-        localRequest(r) || (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) ||
+        (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) ||
             AuthSecurity.bearer(r.headers)?.let(::passwordMatches) == true
     }
 
     /**
-     * The phone itself. A genuine loopback socket is trusted, so the control panel opened inside
-     * the app (http://127.0.0.1:8800) goes straight in; every browser and tunnel visitor still
-     * needs the password. `remote` is the real socket, not `client`, which a tunnel can rewrite.
+     * The phone itself is not automatically trusted: any app on Android can open a loopback
+     * socket, so the in-app dashboard logs in with the normal session cookie that
+     * [sessionForPhone] issues before loading the page. The Android app's own settings screen
+     * uses Java APIs directly and never needs this trust.
      */
-    private fun localRequest(r: Request) = r.remote == "127.0.0.1" || r.remote == "::1" ||
-        r.remote == "0:0:0:0:0:0:0:1" || r.remote.startsWith("::ffff:127.")
+    private fun localRequest(r: Request) = false
 
     private fun clusterRoute(r: Request, seg: List<String>): Response {
         val body = if (r.method == "POST") r.json() else JSONObject()
@@ -254,6 +254,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 Response.json(JSONObject().put("ok", true), headers = mapOf("Set-Cookie" to "$COOKIE=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"))
             }
             seg.firstOrNull() == "camera" -> cameraRoute(r, seg.drop(1))
+            seg.firstOrNull() == "mirror" -> mirrorRoute(r, seg.drop(1))
             seg.firstOrNull() == "ai" && seg.getOrNull(1) in setOf("routines", "briefs", "speak") -> routines.handle(r, seg.drop(1))
             seg.firstOrNull() == "ai" -> ai.handle(r, seg.drop(1))
             seg.firstOrNull() == "notify" -> notify.api(r, seg.drop(1))
@@ -528,6 +529,10 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("cameraMic", phoneControl.getCameraMicStatus())
                 .put("overlay", phoneControl.hasOverlayPermission())
                 .put("exactAlarm", phoneControl.hasExactAlarmPermission())
+                .put("writeSettings", phoneControl.hasWriteSettings())
+                .put("allFiles", phoneControl.hasAllFilesAccess())
+                .put("fullScreenIntent", phoneControl.hasFullScreenIntent())
+                .put("dndAccess", phoneControl.hasDndAccess())
                 .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
             )
             r.method == "POST" && seg == listOf("phone", "permissions", "request") -> {
@@ -537,6 +542,10 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     "notificationAccess" -> if (phoneControl.requestNotificationAccess()) "Opened notification access settings" else "Failed"
                     "overlay" -> if (phoneControl.requestOverlayPermission()) "Opened overlay permission settings" else "Failed"
                     "exactAlarm" -> if (phoneControl.requestExactAlarmPermission()) "Opened exact alarm settings" else "Failed"
+                    "writeSettings" -> if (phoneControl.requestWriteSettings()) "Opened modify system settings" else "Failed"
+                    "allFiles" -> if (phoneControl.requestAllFilesAccess()) "Opened all files access settings" else "Failed"
+                    "fullScreenIntent" -> if (phoneControl.requestFullScreenIntent()) "Opened full-screen notification settings" else "Failed"
+                    "dndAccess" -> if (phoneControl.requestDndAccess()) "Opened Do Not Disturb access settings" else "Failed"
                     "batteryExemption" -> if (phoneControl.requestBatteryExemption()) "Opened battery optimization settings" else "Failed"
                     "autostart" -> phoneControl.requestAutostart().second
                     else -> "Unknown permission type"
@@ -1880,6 +1889,116 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 ?: Response.error(409, "Enable IPCam camera and microphone access in the phone app first")
         }
         return Response.error(404, "No such IPCam endpoint")
+    }
+
+    /**
+     * MirrorCast: the live screen stream, its audio and one-off screenshots.
+     *
+     * Frames and audio are one request each (the page asks again after painting), so the phone
+     * never needs WebRTC. Every frame/audio request must carry the session token that the service
+     * created for this stream; stopping the stream clears it immediately.
+     */
+    private fun mirrorRoute(r: Request, seg: List<String>): Response {
+        val settings = MirrorSettings(ctx)
+        val shots = ScreenshotPrefs(ctx)
+        val service = MirrorService.instance
+        fun optionsJson(o: MirrorCore.Options) = JSONObject().put("tier", o.tier).put("fps", o.fps)
+            .put("jpeg", o.jpeg).put("audio", o.audio).put("sampleRate", o.sampleRate)
+            .put("notification", o.notification)
+        fun state(): JSONObject {
+            val s = service?.status() ?: JSONObject().put("running", false)
+            s.put("saved", optionsJson(settings.options()))
+            s.put("path", MirrorCore.pathFor(r.remote))
+            s.put("tiers", JSONArray().apply { MirrorCore.TIERS.forEach { put(JSONObject().put("id", it.id).put("longSide", it.longSide)) } })
+            s.put("fpsOptions", JSONArray(MirrorCore.FPS))
+            s.put("microphonePermission", microphonePermission())
+            s.put("notificationsAllowed", NotificationManagerCompat.allowed(ctx))
+            s.put("screenshot", shots.json())
+            if (!s.optBoolean("running") && s.isNull("error")) {
+                s.put("error", settings.lastError ?: JSONObject.NULL)
+            }
+            return s
+        }
+        fun authorizedStream(): Boolean {
+            val expected = service?.status()?.optString("token").orEmpty()
+            return expected.isNotEmpty() && MirrorCore.tokenMatches(r.query["token"], expected)
+        }
+        return when {
+            r.method == "GET" && seg.isEmpty() -> Response.json(state())
+            r.method == "POST" && seg == listOf("start") -> Response.json(MirrorService.requestConsent(ctx))
+            r.method == "POST" && seg == listOf("stop") -> {
+                MirrorService.stop(ctx)
+                Response.json(JSONObject().put("ok", true).put("running", false))
+            }
+            r.method == "POST" && seg == listOf("settings") -> {
+                val body = r.json()
+                val saved = settings.options()
+                val clean = MirrorCore.Options(
+                    tier = body.optString("tier", saved.tier),
+                    fps = body.optInt("fps", saved.fps),
+                    jpeg = body.optInt("jpeg", saved.jpeg),
+                    audio = body.optString("audio", saved.audio),
+                    sampleRate = body.optInt("sampleRate", saved.sampleRate),
+                    notification = body.optString("notification", saved.notification),
+                ).sanitized()
+                settings.save(clean)
+                service?.apply(clean)
+                Response.json(state())
+            }
+            r.method == "GET" && seg == listOf("ping") -> {
+                if (!authorizedStream()) return Response.error(403, "This stream token is not valid")
+                Response.json(JSONObject().put("ok", true))
+            }
+            r.method == "GET" && seg == listOf("frame") -> {                val live = service ?: return Response.error(409, "MirrorCast is not streaming")
+                if (!authorizedStream()) return Response.error(403, "This stream token is not valid")
+                val (seq, jpeg) = live.nextFrame(r.query["after"]?.toLongOrNull() ?: -1)
+                    ?: return Response(204, byteArrayOf(), headers = mapOf("Cache-Control" to "no-store"))
+                Response(200, jpeg, "image/jpeg",
+                    mapOf("X-Frame" to seq.toString(), "Cache-Control" to "no-store"))
+            }
+            r.method == "GET" && seg == listOf("audio") -> {
+                val live = service ?: return Response.error(409, "MirrorCast is not streaming")
+                if (!authorizedStream()) return Response.error(403, "This stream token is not valid")
+                val (seq, rate, pcm) = live.nextAudio(r.query["after"]?.toLongOrNull() ?: 0)
+                    ?: return Response(204, byteArrayOf(), headers = mapOf("Cache-Control" to "no-store"))
+                Response(200, pcm, "application/octet-stream", mapOf(
+                    "X-Audio-Seq" to seq.toString(),
+                    "X-Sample-Rate" to rate.toString(),
+                    "X-Audio-Bytes" to pcm.size.toString(),
+                    "Cache-Control" to "no-store",
+                ))
+            }
+            r.method == "GET" && seg == listOf("shot") -> screenshotResponse(shots)
+            r.method == "POST" && seg == listOf("shot") -> {
+                val body = r.json()
+                shots.scalePercent = body.optInt("scalePercent", shots.scalePercent)
+                shots.format = body.optString("format", shots.format)
+                shots.quality = body.optInt("quality", shots.quality)
+                screenshotResponse(shots)
+            }
+            else -> Response.error(404, "No such MirrorCast endpoint")
+        }
+    }
+
+    private fun screenshotResponse(shots: ScreenshotPrefs): Response {
+        val shot = PhoneControl(ctx).captureScreenshot(shots.scalePercent, shots.format, shots.quality)
+            ?: return Response.error(409,
+                "No screenshot yet. Grant Shizuku or root, or start MirrorCast once so the screen is being captured.")
+        val ext = if (shot.mime == "image/jpeg") "jpg" else "png"
+        return Response(200, shot.bytes, shot.mime, mapOf(
+            "Cache-Control" to "no-store",
+            "Content-Disposition" to "inline; filename=\"phoneserver-${System.currentTimeMillis()}.$ext\"",
+            "X-Image-Width" to shot.width.toString(),
+            "X-Image-Height" to shot.height.toString(),
+            "X-Capture-Source" to shot.source,
+        ))
+    }
+
+    /** Notifications can be disabled by the user on Android 13+, which makes the consent prompt invisible. */
+    private object NotificationManagerCompat {
+        fun allowed(ctx: android.content.Context): Boolean =
+            runCatching { ctx.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled() }
+                .getOrDefault(true)
     }
 
     private fun vaultRoute(r: Request, seg: List<String>): Response = when {

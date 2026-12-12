@@ -10,9 +10,12 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
@@ -339,6 +342,57 @@ class PhoneControl(private val ctx: Context) {
         return true
     }
 
+    /** Modify system settings (brightness, rotation and other Settings.System values without Shizuku). */
+    fun hasWriteSettings(): Boolean = Settings.System.canWrite(ctx)
+
+    fun requestWriteSettings(): Boolean = runCatching {
+        ctx.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    }.getOrDefault(false)
+
+    /** All files access is needed to browse /sdcard and write screenshots there on Android 11+. */
+    fun hasAllFilesAccess(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+
+    fun requestAllFilesAccess(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        return runCatching {
+            ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        }.getOrDefault(false)
+    }
+
+    /** A full-screen notification can wake the lock screen (Android 14+ makes it a special access). */
+    fun hasFullScreenIntent(): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return true
+        return runCatching {
+            appOpsManager.unsafeCheckOpNoThrow("android:use_full_screen_intent", Process.myUid(), ctx.packageName) ==
+                AppOpsManager.MODE_ALLOWED
+        }.getOrDefault(true)
+    }
+
+    fun requestFullScreenIntent(): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return true
+        return runCatching {
+            ctx.startActivity(Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT",
+                Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Do Not Disturb access, needed to change the interruption filter without Shizuku. */
+    fun hasDndAccess(): Boolean = runCatching {
+        ctx.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
+    }.getOrDefault(false)
+
+    fun requestDndAccess(): Boolean = runCatching {
+        ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    }.getOrDefault(false)
+
     /** Request autostart (OEM-specific) - posts notification with deep link */
     fun requestAutostart(): Pair<Boolean, String> {
         return Pair(true, Power.askBatteryExemption(ctx))
@@ -491,6 +545,48 @@ class PhoneControl(private val ctx: Context) {
     fun takeScreenshot(): Pair<Boolean, String> {
         return ShizukuBridge.screenshot(ctx)
     }
+
+    /**
+     * A screenshot as image bytes for the dashboard: `screencap -p` through root or Shizuku when
+     * either is available, otherwise the newest MirrorCast frame. The user's saved size/format
+     * choices are applied locally, so no external image tool is needed.
+     */
+    fun captureScreenshot(scalePercent: Int = 100, format: String = "png", quality: Int = 90): Shot? {
+        val scale = scalePercent.coerceIn(10, 100)
+        val jpeg = format.equals("jpeg", ignoreCase = true) || format.equals("jpg", ignoreCase = true)
+        val raw = when {
+            Root.available -> Root.runBytes("screencap -p")
+            ShizukuBridge.ready() -> ShizukuBridge.execBytes("screencap -p")
+            else -> null
+        }
+        val source = when {
+            raw != null -> if (Root.available) "root" else "shizuku"
+            else -> "mirror"
+        }
+        val bytes = raw?.takeIf { it.isNotEmpty() } ?: MirrorService.instance?.screenshot() ?: return null
+        val full = try {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Throwable) {
+            null
+        } ?: return null
+        var scaled: Bitmap? = null
+        try {
+            val w = maxOf(1, full.width * scale / 100)
+            val h = maxOf(1, full.height * scale / 100)
+            scaled = if (scale < 100) Bitmap.createScaledBitmap(full, w, h, true) else full
+            val out = java.io.ByteArrayOutputStream(256 * 1024)
+            val ok = scaled.compress(if (jpeg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG,
+                quality.coerceIn(30, 100), out)
+            if (!ok) return null
+            return Shot(out.toByteArray(), if (jpeg) "image/jpeg" else "image/png", scaled.width, scaled.height, source)
+        } finally {
+            if (scaled != null && scaled !== full) runCatching { scaled.recycle() }
+            runCatching { full.recycle() }
+        }
+    }
+
+    /** One captured image plus the path that produced it, for the dashboard response headers. */
+    data class Shot(val bytes: ByteArray, val mime: String, val width: Int, val height: Int, val source: String)
 
     // --- Capabilities & Device state -------------------------------------------
 

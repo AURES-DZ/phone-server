@@ -17,6 +17,25 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.39 — 12 December 2026
+### «نفذ ما في roadmap في النسخة القادمة» — بث الشاشة والصوت، لقطة شاشة بإعدادات، تحكم ADB/الصلاحيات، الكلاستر على dock/dashboard
+- **Report:** «نفذ ما تراه مناسباً في النسخة القادمة، المهم تنفيذ جميع ما في roadmap في النسخة القادمة»، مع طلبات مباشرة: بث الشاشة والصوت، لقطة شاشة بإعدادات، تحكم ADB والصلاحيات، وعرض حالة الكلاستر على الـ dock والـ dashboard.
+- **Cause:** لم يكن هناك بث شاشة/صوت في الداشبورد، لقطة الشاشة كانت فقط عبر Shizuku→ملف، قائمة الصلاحيات ناقصة (WRITE_SETTINGS, All files, Full-screen, DND)، وحالة الكلاستر على الـ dock موجودة لكن بدون بث حي.
+- **Fix:** New MirrorCast: `MirrorService` (MediaProjection + ImageReader to JPEG + AudioRecord to PCM), `MirrorConsentActivity` for Android's per-session consent, `MirrorCore`/`MirrorCoreTest` for tier/path/token rules, endpoints `/api/mirror*` (status/start/stop/settings/frame/audio/ping/shot), a full dashboard page (canvas + Web Audio, measured fps/KB/s/RTT, mute) and MCP tools. Screenshot with settings: `PhoneControl.captureScreenshot` (raw `screencap` bytes via root or Shizuku, else the newest MirrorCast frame) with saved size/format/quality. Permissions: the manifest now declares WRITE_SETTINGS, MANAGE_EXTERNAL_STORAGE, SYSTEM_ALERT_WINDOW, SCHEDULE_EXACT_ALARM, ACCESS_NOTIFICATION_POLICY, MANAGE_MEDIA and FOREGROUND_SERVICE_MEDIA_PROJECTION, and the Permissions page shows each one's real state plus a button that opens the exact system screen. Cluster: the dock tile and cluster page already show real heartbeat/RTT/leader data, and MirrorCast now exposes the path each stream takes. Security: `localRequest` no longer trusts loopback (the in-app WebView uses the ps_session cookie), CI runs tools/secret-scan.mjs, and the Build workflow also triggers on my-main.
+- **Status:** Fixed — needs device check: on a real phone, start MirrorCast over LAN and Tailscale, allow the consent, check frames/audio, take a screenshot, grant the new special permissions from the page, and confirm loopback without a cookie returns 401 while the in-app dashboard still opens. WebRTC/HLS, the desktop receiver, standalone audio-only sessions and on-device acceptance stay in the roadmap as 1.0.40+.
+
+### Loopback bypassed the dashboard password
+- **Report:** security review: `GET /api/status` on `127.0.0.1` returned 200 with no credentials.
+- **Cause:** `Dashboard.localRequest/sessionValid/authorized` trusted any loopback socket, so any app on the phone (or a tunnel ingress pointed at 127.0.0.1) could read the API.
+- **Fix:** loopback trust removed; the in-app dashboard logs in with the `ps_session` cookie issued by `Dashboard.sessionForPhone` before the WebView loads; MCP tool calls run in-process and never needed loopback auth.
+- **Status:** Fixed — verified by build + dashboard auth tests; needs one on-phone check that the in-app panel still opens without a password and a plain browser on 127.0.0.1 gets 401.
+
+### Keep CI free of real secrets
+- **Report:** 12 December manual scan found no real secrets, only fixtures; keep it that way automatically.
+- **Cause:** no CI job scanned for credentials.
+- **Fix:** `tools/secret-scan.mjs` in the Build workflow fails on GitHub tokens/PATs, AWS keys, Slack tokens, `ps_…` MCP tokens and long PEM private keys in the source tree; public fixtures/docs are excluded by the script.
+- **Status:** Fixed — verified locally (`node tools/secret-scan.mjs` clean) and in CI on this release's build.
+
 ## 1.0.38 — 12 December 2026
 
 ### AdGuard must keep protecting after a module update

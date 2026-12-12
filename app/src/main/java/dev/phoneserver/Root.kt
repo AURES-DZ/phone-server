@@ -40,6 +40,27 @@ object Root {
         }.getOrNull()
     }
 
+    /** Runs [command] as root and returns its raw stdout; null when root is unavailable. */
+    fun runBytes(command: String): ByteArray? {
+        if (!available) return null
+        val argv = RootCore.suCommand(command) ?: return null
+        return runCatching {
+            val p = ProcessBuilder(argv).start()
+            p.outputStream.close()
+            val out = java.io.ByteArrayOutputStream()
+            val err = Thread { runCatching { p.errorStream.use { it.copyTo(java.io.ByteArrayOutputStream()) } } }
+            err.isDaemon = true
+            err.start()
+            val reader = Thread { runCatching { p.inputStream.use { it.copyTo(out) } } }
+            reader.isDaemon = true
+            reader.start()
+            val done = p.waitFor(30, TimeUnit.SECONDS)
+            if (!done) { p.destroyForcibly() }
+            reader.join(3000)
+            if (!done || runCatching { p.exitValue() }.getOrDefault(-1) != 0) null else out.toByteArray()
+        }.getOrNull()
+    }
+
     /** Where a working `su` was found, for the dashboard's capability note; null when none. */
     fun binaryPath(): String? {
         if (!available) return null

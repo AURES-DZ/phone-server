@@ -3,6 +3,23 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.39
+
+- **MirrorCast**: live screen mirroring in the dashboard — JPEG frames over HTTP (one request per
+  frame, like IPCam), optional mic/internal PCM audio, 480p/720p/1080p · 15/24/30 fps · JPEG quality
+  settings, per-session token, per-request path (phone/Tailscale/LAN/WAN) with measured fps, KB/s
+  and RTT, Android's per-session consent on the phone, an always-on foreground notification
+  (visible or quiet-text) with one-tap stop. MCP: `mirrorcast_status|start|stop|settings`.
+- **Screenshot card**: one-off capture with size/format/quality via root/Shizuku `screencap`
+  (raw bytes) or the newest MirrorCast frame; MCP `screenshot`.
+- **Permissions checklist completed**: Write settings, All files access, Full-screen
+  notifications and Do Not Disturb access join usage/notification/overlay/exact-alarm/battery, each
+  with its granted state and a button opening the exact system screen; the manifest declares the
+  matching permissions plus `FOREGROUND_SERVICE_MEDIA_PROJECTION`.
+- **Security**: loopback no longer bypasses the dashboard password (the in-app WebView uses the
+  normal session cookie); `tools/secret-scan.mjs` runs in CI and fails on real credential shapes;
+  the Build workflow also triggers on `my-main`.
+
 ## 1.0.38
 
 - **AdGuard survives updates**: the server saves the module settings before an update and the

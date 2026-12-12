@@ -478,6 +478,27 @@ class Mcp(
             call("POST", "/api/shizuku/grant")
             "Shizuku permission dialog requested on the phone"
         }
+        "mirrorcast_status" -> call("GET", "/api/mirror")
+        "mirrorcast_start" -> {
+            call("POST", "/api/mirror/start")
+            "Screen-capture consent was requested on the phone. The stream starts only after the user allows it there."
+        }
+        "mirrorcast_stop" -> {
+            call("POST", "/api/mirror/stop")
+            "MirrorCast stopped"
+        }
+        "mirrorcast_settings" -> {
+            val body = JSONObject()
+            for (key in listOf("tier", "fps", "jpeg", "audio", "sampleRate", "notification")) {
+                if (a.has(key)) body.put(key, a.get(key))
+            }
+            call("POST", "/api/mirror/settings", body = body)
+        }
+        "screenshot" -> {
+            val (ok, message) = PhoneControl(ctx).takeScreenshot()
+            if (!ok) throw McpCore.ToolError(message)
+            message
+        }
         "device_admin" -> {
             val action = a.getString("action")
             if (action == "status") call("GET", "/api/phone/admin")

@@ -197,6 +197,34 @@ object ShizukuBridge {
         }
     }
 
+    /**
+     * Runs [command] and returns its raw stdout. Used for screenshots, where `screencap -p`
+     * writes PNG bytes and a text result would corrupt them. Null when Shizuku is not granted or
+     * the command fails.
+     */
+    fun execBytes(command: String, timeoutMs: Long = 20_000): ByteArray? {
+        if (!granted()) return null
+        return try {
+            val p = newProcess(arrayOf("/system/bin/sh", "-c", command))
+            val out = java.io.ByteArrayOutputStream()
+            val err = java.io.ByteArrayOutputStream()
+            val reader = Thread { runCatching { p.inputStream.use { it.copyTo(out) } } }
+            val errReader = Thread { runCatching { p.errorStream.use { it.copyTo(err) } } }
+            reader.isDaemon = true
+            errReader.isDaemon = true
+            reader.start()
+            errReader.start()
+            val finished = p.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+            if (!finished) p.destroyForcibly()
+            reader.join(3000)
+            errReader.join(1000)
+            if (!finished || runCatching { p.exitValue() }.getOrDefault(-1) != 0) null else out.toByteArray()
+        } catch (e: Throwable) {
+            lastError = e.message ?: e.toString()
+            null
+        }
+    }
+
     /** True when shell-level actions can really run. */
     fun ready(): Boolean = granted()
 
