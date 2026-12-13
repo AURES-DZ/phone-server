@@ -90,7 +90,10 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 /* Keep the footer visible while a long menu scrolls, and let the menu shrink instead. */
 .side .nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .side-foot { position: sticky; bottom: 0; z-index: 2; background: var(--surface-2); }
-.nav a svg.i { opacity: .9; }
+/* Sidebar icons are always sized and legible, active or not — never a faint glyph. */
+.nav a svg.i { width: 20px; height: 20px; flex: none; opacity: 1; color: var(--text-2); }
+.nav a:hover svg.i { color: var(--text); }
+.nav a[aria-current="page"] svg.i { color: var(--accent); }
 #sidebarCollapse svg { transition: transform .2s ease; }
 #sidebarCollapse[aria-expanded="true"] svg { transform: rotate(180deg); }
 .top { display: none; }
@@ -260,6 +263,8 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .conn-row:last-child { border-bottom: 0; }
 .conn-row .grow { flex: 1 1 16rem; min-width: 0; }
 .mod-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; min-height: 34px; }
+/* One button style per role on every card: primary = the single main action, ghost = the rest. */
+.mod-foot .btn, .mod-foot a.btn { min-height: 32px; }
 .mod-foot .btn.ghost:not(.icon) { padding: 0 8px; }
 .job { margin-bottom: 20px; overflow: hidden; }
 .job-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; }
@@ -1562,6 +1567,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div id="clRequests"></div>
       <h2 style="margin-top:0">This phone</h2>
       <div class="card pad" id="clSelf"><div class="skeleton" style="width:40%"></div></div>
+      <div class="card pad" id="clEdition"><div class="skeleton" style="width:30%"></div></div>
       <h2>Phones in the cluster</h2>
       <div class="grid" id="clMembers"></div>
       <div id="clNetBox" class="hidden"></div>
@@ -3288,10 +3294,10 @@ function modUpdateTip(u) {
 }
 function modUpdateBtn(x, busy) {
   const u = x.update, st = u?.status, tip = modUpdateTip(u), title = tip ? ` title="${esc(tip)}"` : '';
-  if (st === 'current') return `<button class="btn sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled>${icon('check')}${esc(tx('modules.upToDate', 'Up to date'))}</button>`;
-  if (st === 'checking') return `<button class="btn sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled><span class="spinner" aria-hidden="true"></span>${esc(tx('modules.checking', 'Checking…'))}</button>`;
+  if (st === 'current') return `<button class="btn ghost sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled>${icon('check')}${esc(tx('modules.upToDate', 'Up to date'))}</button>`;
+  if (st === 'checking') return `<button class="btn ghost sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled><span class="spinner" aria-hidden="true"></span>${esc(tx('modules.checking', 'Checking…'))}</button>`;
   if (st === 'error') return `<button class="btn warn sm" data-act="updateMod" data-id="${esc(x.id)}"${title} ${busy ? 'disabled' : ''}>${icon('alert')}${esc(tx('modules.update', 'Update'))}</button>`;
-  const cls = st === 'outdated' ? 'btn primary sm' : 'btn sm';
+  const cls = st === 'outdated' ? 'btn primary sm' : 'btn ghost sm';
   return `<button class="${cls}" data-act="updateMod" data-id="${esc(x.id)}"${title} ${busy ? 'disabled' : ''}>${icon('sync')}${esc(tx('modules.update', 'Update'))}</button>`;
 }
 function renderModAppsActsMarkup(m) {
@@ -3517,7 +3523,7 @@ function modText(x, field) {
 function modRunBtn(x, busy) {
   if (!x.installed) return '';
   const start = !x.enabled || x.state === 'stopped';
-  return `<button class="btn sm" data-act="toggleMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}
+  return `<button class="btn ghost sm" data-act="toggleMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}
     title="${esc(start ? tx('mod.startHint', 'Start it and keep it on after a restart') : tx('mod.pauseHint', 'Stop it until you start it again'))}">${icon(start ? 'play' : 'pause')}${esc(start ? tx('mod.start', 'Start') : tx('mod.pause', 'Pause'))}</button>`;
 }
 
@@ -3552,15 +3558,15 @@ function modCard(x) {
     <div class="mod-foot">
       ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}${esc(tx('mod.install', 'Install'))}</button>` : ''}
       ${modRunBtn(x, busy)}
-      ${x.id === 'camera' && x.enabled ? `<a class="btn sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>` : ''}
-      ${x.id === 'ai' && x.enabled ? `<a class="btn sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
-      ${x.id === 'wol' && x.enabled ? `<a class="btn sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${x.id === 'camera' && x.enabled ? `<a class="btn ghost sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>` : ''}
+      ${x.id === 'ai' && x.enabled ? `<a class="btn ghost sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
+      ${x.id === 'wol' && x.enabled ? `<a class="btn ghost sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
       ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}${esc(tx('mod.logs', 'Logs'))}</button>` : ''}
-      ${openable ? `<a class="btn sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
-      ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
-      ${x.id === 'tailscale' && x.enabled ? `<button class="btn sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
+      ${openable ? `<a class="btn primary sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn ghost sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
+      ${x.id === 'tailscale' && x.enabled ? `<button class="btn ghost sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
       ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}
-      ${x.id === 'adguard' && x.installed ? `<button class="btn sm" data-act="dnsTls" title="${esc(tx('mod.encryptedDnsHint', 'Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate'))}">${icon('shield')}${esc(tx('mod.encryptedDns', 'Encrypted DNS'))}</button>` : ''}
+      ${x.id === 'adguard' && x.installed ? `<button class="btn ghost sm" data-act="dnsTls" title="${esc(tx('mod.encryptedDnsHint', 'Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate'))}">${icon('shield')}${esc(tx('mod.encryptedDns', 'Encrypted DNS'))}</button>` : ''}
       ${modGuideBtn(x)}
       ${x.kind === 'app' && x.installed ? `
         ${modUpdateBtn(x, busy)}
@@ -4948,6 +4954,17 @@ function memberCard(m, hb) {
       ${m.online && m.address ? `<a class="btn sm" href="http://${esc(m.address.includes(':') ? `[${m.address}]` : m.address)}:8800" target="_blank" rel="noopener">${icon('external')}Its dashboard</a>` : ''}
     </div></div>`;
 }
+/** The Full/Lite edition card: one switch that moves the whole cluster (Lite hides heavy modules). */
+function editionCard(ed) {
+  const mode = ed?.mode === 'lite' ? 'lite' : 'full';
+  const lite = mode === 'lite';
+  const target = lite ? 'full' : 'lite';
+  return `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+    <div class="grow"><b>${esc(dt('ed.title', 'Edition'))}</b> · <span class="badge ${lite ? '' : 'plain'}">${esc(dt('ed.' + mode, mode))}</span>
+      <div class="hint" style="margin-top:4px">${esc(dt('ed.hint', 'One switch for the whole cluster: Lite hides the heavy modules on every phone, nothing installed is stopped.'))}</div></div>
+    <button class="btn ${lite ? 'primary' : ''} sm" data-act="editionSet" data-mode="${target}">${icon('cluster')}${esc(dt(lite ? 'ed.toFull' : 'ed.toLite', lite ? 'Switch to Full (cluster-wide)' : 'Switch to Lite (cluster-wide)'))}</button></div>`;
+}
+
 async function renderCluster() {
   const c = await loadCluster(); if (!c) return;
   const o = c.outgoing, self = c.self;
@@ -4978,7 +4995,10 @@ async function renderCluster() {
   setHTML($('#clSelf'), `<div class="row" style="flex-wrap:wrap;gap:6px 14px">
       <div class="grow"><div class="ipcam-title">${esc(self.name)}</div>
         <div class="hint">${esc(self.model)} · Phone Server ${esc(self.version)} · ${self.ips.map(ip => `<span class="mono">${esc(ip)}</span>`).join(', ') || 'no network'} · certificate <span class="mono">${esc(self.fingerprint)}…</span></div></div>
-      <button class="btn sm" data-act="renameNode">${icon('edit')}Rename</button></div>`);
+      <button class="btn ghost sm" data-act="renameNode">${icon('edit')}Rename</button></div>`);
+  let ed = null;
+  try { ed = await api('cluster/edition', {local: true}); } catch (e) {}
+  setHTML($('#clEdition'), editionCard(ed));
   setHTML($('#clMembers'), c.members.map(m => memberCard(m, healthById.get(m.id))).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
       <div>No other phones yet. Install Phone Server on another phone on this network and add it here.</div>
       <div style="margin-top:12px"><button class="btn primary" data-act="addPhone">${icon('plus')}Add a phone</button></div></div>`);
@@ -6178,6 +6198,16 @@ const ACT = {
     if (r) run(api(`ssh/keys?fingerprint=${encodeURIComponent(b.dataset.fp)}`, {method: 'DELETE'}), 'Key removed');
   },
   addPhone,
+  async editionSet(b) {
+    const mode = b.dataset.mode;
+    try {
+      const r = await api('cluster/edition', {method: 'POST', body: {mode}, local: true});
+      toast(dt('ed.done', 'Edition switched to ${mode}').replace('${mode}', r.mode || mode) +
+        (r.applied ? ' · ' + dt('ed.applied', 'applied to ${n} other phone(s)').replace('${n}', r.applied) : ''));
+      renderCluster();
+      if (typeof tab !== 'undefined' && tab === 'modules') renderModules();
+    } catch (e) { toast(e.message, true); }
+  },
   pairFound: b => pairWith(b.dataset.address),
   pairCancel: () => run(api('cluster/pair/cancel', {method: 'POST', local: true})),
   pairAnswer: b => run(api(`cluster/requests/${encodeURIComponent(b.dataset.id)}/${b.dataset.answer}`, {method: 'POST', local: true}),
