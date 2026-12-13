@@ -243,6 +243,15 @@
     <string name="settings_all_modules_body">AI, camera and advanced network options</string>
     <string name="settings_cluster">Phones in the cluster</string>
     <string name="settings_cluster_body">Pair another phone, see the members and fail over.</string>
+    <string name="settings_control">Control &amp; cluster</string>
+    <string name="settings_control_body">Precise control of this phone and the whole cluster</string>
+    <string name="settings_phone_control">Phone control</string>
+    <string name="settings_phone_control_body">Apps, permissions, device settings, shell and automation on the dashboard</string>
+    <string name="settings_edition">Edition</string>
+    <string name="settings_edition_body">Full shows every module; Lite hides the heavy ones on all cluster phones, without stopping anything</string>
+    <string name="settings_edition_full">Full</string>
+    <string name="settings_edition_lite">Lite</string>
+    <string name="settings_edition_done">Edition switched to %1$s on %2$d other phone(s)</string>
     <string name="settings_update">Update Phone Server</string>
     <string name="settings_update_body">Download the newest version and hand it to Android to install.</string>
     <string name="settings_update_checking">Checking for the newest version…</string>

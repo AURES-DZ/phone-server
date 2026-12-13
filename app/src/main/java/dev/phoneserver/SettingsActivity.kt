@@ -110,6 +110,40 @@ class SettingsActivity : MobileActivity() {
             }.apply { isDaemon = true }.start()
         }.view)
 
+        // Control & cluster: one section for precise control of this phone and the whole cluster
+        val control = design.group(page, getString(R.string.settings_control), getString(R.string.settings_control_body))
+        control.item(design.listRow(Icon.Battery, getString(R.string.settings_phone_control), getString(R.string.settings_phone_control_body), Trailing.External) {
+            DashboardActivity.open(this, "phone")
+        }.view)
+        control.item(design.listRow(Icon.Nodes, getString(R.string.settings_cluster), getString(R.string.settings_cluster_body), Trailing.External) {
+            DashboardActivity.open(this, "cluster")
+        }.view)
+        control.item(design.column().apply {
+            setPadding(design.dp(Space.MD), design.dp(Space.SM), design.dp(Space.MD), design.dp(Space.SM))
+            val head = design.row()
+            head.addView(design.iconBadge(Icon.Tune, sizeDp = 32), design.lp(design.dp(32), design.dp(32), end = Space.MD))
+            val words = design.column()
+            words.addView(design.text(getString(R.string.settings_edition), TypeStyle.BodyLarge))
+            words.addView(design.text(getString(R.string.settings_edition_body), TypeStyle.BodyMedium, p.onSurfaceVariant))
+            head.addView(words, design.lp(0, -2, 1f))
+            addView(head)
+            val modes = listOf(EditionCore.FULL, EditionCore.LITE)
+            addView(design.segmented(listOf(getString(R.string.settings_edition_full), getString(R.string.settings_edition_lite)),
+                modes.indexOf(cfg.editionMode).coerceAtLeast(0)) { i ->
+                val mode = modes[i]
+                if (mode != cfg.editionMode) {
+                    cfg.editionMode = mode
+                    Thread {
+                        val r = Cluster.instance?.setEdition(mode)
+                        runOnUiThread {
+                            design.snackbar(getString(R.string.settings_edition_done, mode, r?.optInt("applied") ?: 0))
+                            recreate()
+                        }
+                    }.apply { isDaemon = true }.start()
+                }
+            }.view, design.lp(top = Space.SM))
+        }.view)
+
         // Services & connections
         val services = design.group(page, getString(R.string.settings_services), getString(R.string.settings_services_body))
         ssh = design.switchRow(Icon.Terminal, getString(R.string.service_ssh), "", cfg.sshEnabled) { cfg.sshEnabled = it; applyServices() }

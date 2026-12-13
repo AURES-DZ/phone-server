@@ -141,6 +141,13 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 if (id == state.id) state.clear() else state.remove(id)
                 Response.ok()
             }
+            // A paired phone can move the whole cluster into Lite (or back to Full) in one call.
+            r.method == "POST" && r.path == "/cluster/edition" -> {
+                val mode = EditionCore.normalize(r.json().optString("mode"))
+                Config(ctx).editionMode = mode
+                Jobs.line("Cluster: ${peer.name} switched this phone to $mode mode")
+                Response.json(JSONObject().put("mode", mode))
+            }
             r.path.startsWith("/api/") -> {
                 // Pairing and forwarding stay with the phone they happen on.
                 val first = r.path.removePrefix("/api/").substringBefore('/')
@@ -277,6 +284,31 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         for (p in state.peers()) pool.execute { call(p) { PeerHttp.json(identity, p.address, p.port, p.fingerprint, "POST", "/cluster/remove", body) } }
         state.remove(target.id)
         return true
+    }
+
+    /**
+     * Switches this phone and every paired phone to edition [mode] ("full"/"lite"), so the host
+     * never notices: Lite only hides the heavy catalog modules, nothing installed is stopped.
+     * Returns what was applied where; unreachable phones are listed in "failed".
+     */
+    fun setEdition(mode: String): JSONObject {
+        val m = EditionCore.normalize(mode)
+        Config(ctx).editionMode = m
+        val peers = state.peers()
+        var applied = 0
+        val failed = ArrayList<String>()
+        for (p in peers) {
+            val ok = p.candidates().any { host ->
+                runCatching {
+                    PeerHttp.json(identity, host, p.port, p.fingerprint, "POST", "/cluster/edition",
+                        JSONObject().put("mode", m), timeoutMs = 1500, readTimeoutMs = 2500).first == 200
+                }.getOrDefault(false)
+            }
+            if (ok) applied++ else failed.add(p.name)
+        }
+        Jobs.line("Edition: $m mode applied on this phone and $applied other phone(s)" +
+            (if (failed.isNotEmpty()) ", unreachable: ${failed.joinToString()}" else ""))
+        return JSONObject().put("mode", m).put("applied", applied).put("failed", JSONArray(failed))
     }
 
     /**

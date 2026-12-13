@@ -251,6 +251,15 @@
     <string name="settings_all_modules_body">الذكاء الاصطناعي والكاميرا وخيارات الشبكة المتقدّمة</string>
     <string name="settings_cluster">الهواتف في العنقود</string>
     <string name="settings_cluster_body">أقرن هاتفاً آخر، واعرض الأعضاء ونفّذ التحويل.</string>
+    <string name="settings_control">التحكم والكلستر</string>
+    <string name="settings_control_body">تحكم دقيق بهذا الهاتف وبكل العنقود</string>
+    <string name="settings_phone_control">التحكم بالهاتف</string>
+    <string name="settings_phone_control_body">التطبيقات والصلاحيات وإعدادات الجهاز والصدفة والأتمتة في لوحة التحكم</string>
+    <string name="settings_edition">الإصدار</string>
+    <string name="settings_edition_body">الكامل يعرض كل الوحدات؛ الخفيف يخفي الثقيلة على كل هواتف العنقود دون إيقاف أي شيء</string>
+    <string name="settings_edition_full">كامل</string>
+    <string name="settings_edition_lite">خفيف</string>
+    <string name="settings_edition_done">تم التبديل إلى %1$s على %2$d هاتف آخر</string>
     <string name="settings_update">تحديث Phone Server</string>
     <string name="settings_update_body">نزّل أحدث إصدار وسلّمه لأندرويد للتثبيت.</string>
     <string name="settings_update_checking">جارٍ التحقق من أحدث إصدار…</string>

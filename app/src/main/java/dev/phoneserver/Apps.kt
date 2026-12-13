@@ -70,6 +70,8 @@ class AppDef(
     val connection: ModuleConnection? = null,
     /** Catalog category used to group and filter modules ("media", "files", "dev", ...). */
     val category: String = "other",
+    /** Catalog edition: apps marked "full" are hidden in Lite (build-time and runtime). */
+    val edition: String = "any",
     /**
      * Translations of the user-facing text by dashboard locale, e.g.
      * `{"ar": {"description": "…"}}`. Product names stay untranslated.
@@ -87,6 +89,13 @@ class AppDef(
 /** The app directory: what can be installed, and what is. */
 class Apps(ctx: Context, private val paths: Paths) {
     val catalog: List<AppDef> = ctx.assets.open("apps.json").bufferedReader().use { parse(it.readText(), BuildConfig.LITE) }
+
+    /**
+     * The catalog for a runtime edition [mode] ("full"/"lite"): Lite hides the heavy "full"
+     * modules exactly like the build-time Lite flavor, without stopping anything installed.
+     */
+    fun catalogFor(mode: String): List<AppDef> =
+        if (EditionCore.isLite(mode)) catalog.filter { EditionCore.isCoreApp(it.edition) } else catalog
 
     private val dir = File(paths.root, "apps").also { it.mkdirs() }
 
@@ -175,6 +184,7 @@ class Apps(ctx: Context, private val paths: Paths) {
                             connection.optString("label", "Default password"), connection.optString("usernameFile").ifEmpty { null })
                     },
                     category = o.optString("category", "other"),
+                    edition = o.optString("edition", "any"),
                     i18n = o.optJSONObject("i18n")?.let { t ->
                         t.keys().asSequence().associateWith { lang ->
                             t.optJSONObject(lang)?.let { v -> v.keys().asSequence().associateWith { key -> v.optString(key) } }.orEmpty()

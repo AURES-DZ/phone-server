@@ -165,7 +165,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val body = if (r.method == "POST") r.json() else JSONObject()
         return when {
             r.method == "GET" && seg.isEmpty() -> Response.json(cluster.json())
+            r.method == "GET" && seg == listOf("edition") -> Response.json(JSONObject()
+                .put("mode", cfg.editionMode)
+                .put("buildLite", BuildConfig.LITE)
+                .put("modes", JSONArray(EditionCore.MODES)))
             r.method != "POST" -> Response.error(404, "No such cluster endpoint")
+            seg == listOf("edition") -> {
+                val mode = EditionCore.normalize(body.optString("mode"))
+                if (mode !in EditionCore.MODES) Response.error(400, "Unknown edition: use full or lite")
+                else Response.json(cluster.setEdition(mode))
+            }
             seg == listOf("discover") -> { cluster.discovery.discover(); Response.ok() }
             seg == listOf("pair") -> {
                 val target = body.optString("address").trim()
@@ -851,7 +860,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 m.service,
             )
         })
-        val catalog = jsonArray(apps.catalog.map { a ->
+        val catalog = jsonArray(apps.catalogFor(cfg.editionMode).map { a ->
             val installed = apps.isInstalled(a)
             val o = JSONObject()
                 .put("id", a.id)
@@ -1471,6 +1480,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         .put("mcpAllowWrite", cfg.mcpAllowWrite)
         .put("clusterName", cluster.name)
         .put("nodeName", cluster.name)
+        .put("edition", cfg.editionMode)
 
     private fun saveSettings(r: Request): Response = synchronized(auth) {
         val body = r.json()

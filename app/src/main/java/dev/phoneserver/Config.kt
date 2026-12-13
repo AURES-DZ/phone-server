@@ -23,6 +23,15 @@ class Config(ctx: Context) {
         get() = prefs.getString("appearance", "system")!!
         set(v) = prefs.edit().putString("appearance", v).apply()
 
+    /**
+     * Runtime edition: "full" or "lite" (see [EditionCore]). Lite hides the heavy catalog
+     * modules without stopping anything; the whole cluster can be switched at once through
+     * [Cluster.setEdition], so the host never notices.
+     */
+    var editionMode: String
+        get() = EditionCore.normalize(prefs.getString("edition_mode", EditionCore.FULL))
+        set(v) = prefs.edit().putString("edition_mode", EditionCore.normalize(v)).apply()
+
     /** Native phone interface only: colours from the wallpaper on Android 12+. */
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic_color", true)

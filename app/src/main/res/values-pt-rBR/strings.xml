@@ -234,6 +234,15 @@
     <string name="settings_all_modules_body">IA, câmera e opções avançadas de rede</string>
     <string name="settings_cluster">Telefones no cluster</string>
     <string name="settings_cluster_body">Pareie outro telefone, veja os membros e faça failover.</string>
+    <string name="settings_control">Controlo e cluster</string>
+    <string name="settings_control_body">Controlo preciso deste telefone e de todo o cluster</string>
+    <string name="settings_phone_control">Controlo do telefone</string>
+    <string name="settings_phone_control_body">Aplicações, permissões, definições do dispositivo, shell e automação no painel</string>
+    <string name="settings_edition">Edição</string>
+    <string name="settings_edition_body">Completa mostra todos os módulos; Leve esconde os pesados em todos os telefones do cluster, sem parar nada</string>
+    <string name="settings_edition_full">Completa</string>
+    <string name="settings_edition_lite">Leve</string>
+    <string name="settings_edition_done">Edição alterada para %1$s em %2$d outro(s) telefone(s)</string>
     <string name="settings_update">Atualizar o Phone Server</string>
     <string name="settings_update_body">Baixe a versão mais recente e entregue ao Android para instalar.</string>
     <string name="settings_update_checking">Verificando a versão mais recente…</string>
