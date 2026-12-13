@@ -1,12 +1,12 @@
 {
-  "version": "1.0.40",
+  "version": "1.0.41",
   "branch": "my-main",
-  "generatedAt": "2026-12-13T04:01:28.794Z",
+  "generatedAt": "2026-12-13T06:19:07.723Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 68,
-    "roadmapPartial": 61,
-    "notesNeedingCheck": 59
+    "roadmapOpen": 67,
+    "roadmapPartial": 64,
+    "notesNeedingCheck": 60
   },
   "roadmap": [
     {
@@ -21,18 +21,18 @@
     },
     {
       "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
-      "state": "open",
-      "text": "**Wi-Fi repeater maintenance, speed, client count and advanced settings.** The existing repeater"
+      "state": "partial",
+      "text": "**Wi-Fi repeater maintenance, speed, client count and advanced settings.** 1.0.41 adds"
     },
     {
       "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
-      "state": "open",
+      "state": "partial",
       "text": "**Phone Control: ADB wireless/Shizuku presets, per-app permission editing and app install/delete"
     },
     {
       "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
-      "state": "open",
-      "text": "**IPCam: ordering, image/video controls, delete/share/stream.** Capture delete already works;"
+      "state": "partial",
+      "text": "**IPCam: ordering, image/video controls, delete/share/stream.** 1.0.41 adds a saved gallery"
     },
     {
       "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
@@ -57,11 +57,6 @@
     {
       "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
       "state": "open",
-      "text": "**MCP: multiple tokens with scope, address/domain rules, advanced settings and a usage table.**"
-    },
-    {
-      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
-      "state": "open",
       "text": "**Rebuild Updates/Settings, app shortcuts and the cluster dashboard page.** Not in this slice."
     },
     {
@@ -78,6 +73,21 @@
       "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
       "state": "open",
       "text": "**Linux/Windows cluster nodes.** Depends on the cluster rebuild above."
+    },
+    {
+      "section": "1.0.41 — access tokens, app installs, media order and repeater repair (requested 13 December 2026)",
+      "state": "open",
+      "text": "**MirrorCast calls, group calls and direct messages.** Needs a WebRTC/signalling service and"
+    },
+    {
+      "section": "1.0.41 — access tokens, app installs, media order and repeater repair (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Cluster, Desktop, AI, Updates/Settings and Dock rebuilds.** Tracked open below; no partial"
+    },
+    {
+      "section": "1.0.41 — access tokens, app installs, media order and repeater repair (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
@@ -658,6 +668,11 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.40 — 13 December 2026",
+      "title": "بقية الطلبات الكبيرة — خطة صريحة، بلا ادعاء إنجاز",
+      "status": "Open — planned for 1.0.42+."
+    },
+    {
+      "release": "1.0.40 — 13 December 2026",
       "title": "«التطبيق لا يظهر في قائمة تطبيقات الوصول للإشعارات» — صندوق وارد حقيقي",
       "status": "Fixed — needs device check: بعد التثبيت افتح «الوصول إلى الإشعارات» وتأكد من ظهور Phone Server، ثم أرسل رسالة/مكالمة وشاهدها في Inbox، وجرّب إخفاء الأيقونة وإرجاعها."
     },
@@ -952,5 +967,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.40.md"
+  "latestRelease": "v1.0.41.md"
 }

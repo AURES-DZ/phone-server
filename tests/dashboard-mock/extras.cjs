@@ -334,11 +334,16 @@ function mcpRoute(x, p, s, method, b, res, send) {
   if (a === 'tokens') {
     if (method === 'POST') {
       if (!/^[A-Za-z0-9._-]{1,32}$/.test(String(b.label || ''))) fail(400, 'Give the token a short name (letters, digits, . _ -)');
-      if (!/^[A-Za-z0-9._-]{1,64}$/.test(String(b.project || ''))) fail(400, 'Pick a project from the developer workspace');
+      if (b.project && !/^[A-Za-z0-9._-]{1,64}$/.test(String(b.project))) fail(400, 'Pick a project from the developer workspace, or leave it empty for the whole phone');
       if (m.projectTokens.some(t => t.label === b.label)) fail(409, 'A token with that name already exists');
-      const token = 'ps_' + hex(40);
-      m.projectTokens.push({label: b.label, project: b.project, hint: hex(12), created: Date.now()});
-      return send(res, {token, label: b.label, project: b.project});
+      if (b.ipAllow && !/^[0-9a-fA-F:.,/ ]+$/.test(String(b.ipAllow))) fail(400, `${b.ipAllow} is not an address or range`);
+      const token = 'ps_' + hex(40), expiresIn = Math.max(0, Math.min(315360000, Number(b.expiresIn) || 0));
+      const issued = {label: b.label, project: b.project || '', hint: hex(12), created: Date.now(),
+        expires: expiresIn ? Date.now() + expiresIn * 1000 : 0, ipAllow: b.ipAllow || '',
+        tools: Array.isArray(b.tools) ? b.tools.join(',') : '', allowWrite: b.allowWrite !== false,
+        lastUsed: 0, uses: 0, revoked: false, expired: false};
+      m.projectTokens.push(issued);
+      return send(res, {token, label: b.label, project: b.project || ''});
     }
     return send(res, {tokens: m.projectTokens});
   }
@@ -749,6 +754,12 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
     if (pass && !H.repeaterPassOk(pass)) fail(400, 'The passphrase needs 8 to 63 letters, digits or symbols');
     if ('band' in b && !['', 'auto', '2.4', '5'].includes(String(b.band).toLowerCase())) fail(400, 'Band must be auto, 2.4 or 5');
     if ('name' in b) r.name = H.repeaterName(b.name); if (pass) r.passphrase = pass; if ('band' in b) r.band = b.band || 'auto'; if ('allowLan' in b) r.allowLan = !!b.allowLan;
+  }
+  if (b.restart) {
+    clearTimeout(r.timer);
+    r.enabled = true; r.state = 'starting'; r.message = 'Restarting the Wi-Fi network…'; r.clients = [];
+    r.timer = later(() => { r.state = 'running'; r.message = ''; r.traffic = {bytesUp: 0, bytesDown: 0, connections: 0, totalConnections: 0}; r.clients = [{name: 'Sudipta\'s Pixel 7', mac: '9a:3f:21:c4:7b:08'}, {name: 'MacBook Air', mac: '4e:11:b9:60:d2:5c'}]; }, 900);
+    return send(res, repeaterJson(x));
   }
   if ('enabled' in b) {
     clearTimeout(r.timer);

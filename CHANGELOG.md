@@ -3,6 +3,23 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.41
+
+- **MCP access tokens**: optional project scope, read-only/full role, tool allow-list, server-enforced
+  lifetime, IPv4/IPv6 source ranges, revoke and per-token uses/last-used; hashes only and constant-time
+  matching. The dashboard shows scope, role, expiry, last use and key hint.
+- **Install an APK from Phone Control**: the browser streams the file into an Android
+  `PackageInstaller` session (PK check, 300 MB cap, abandoned on failure, one-time “allow installs”
+  switch). Android still shows its own confirmation.
+- **Ready-made shell commands** for battery, storage, memory, uptime, processes, packages, Wi-Fi,
+  Doze and animations, reporting whether root, Shizuku or a plain shell ran them.
+- **IPCam**: saved gallery order with up/down buttons (`POST /api/camera/order`) and capture sharing
+  through the Web Share API, with a copied link as the fallback.
+- **Wi-Fi repeater**: Restart/repair without losing the name or passphrase, and a download/upload
+  speed-history chart beside the live client table.
+- Larger requests — MirrorCast calls, Cluster/Desktop/AI/Updates/Dock rebuilds, Alpine and
+  Linux/Windows nodes — remain visibly open in `docs/ROADMAP.md`.
+
 ## 1.0.40
 
 - **Phone-first interface**: a final phone-breakpoint stylesheet layer stops cards, tables, dialogs

@@ -17,6 +17,32 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.41 — 13 December 2026
+
+### «فكر جيدًا فيما تبقى؛ أريد حلولًا مذهلة» — رموز MCP متعددة بصلاحيات حقيقية
+- **Report:** «فكر جيدا فيما تبقى اريد حلول مذهلة»، مع بقاء بند «MCP: رموز متعددة بنطاق وقواعد عناوين/نطاقات وإعدادات متقدمة وجدول استخدام» مفتوحًا.
+- **Cause:** `McpCore.ScopedToken` كان يحمل اسمًا ومشروعًا وتجزئة فقط؛ لا انتهاء ولا قيود عناوين ولا أدوات ولا إحصاءات، وكل رمز مشروع كان يرى أدوات المطور حصرًا.
+- **Fix:** أضيف إلى `ScopedToken` نطاق مشروع اختياري، ودور قراءة/كامل، وقائمة أدوات، ومدة حياة يفرضها الخادم، ونطاقات IPv4/IPv6، وإلغاء، و`uses/lastUsed`؛ ويُخزَّن SHA-256 فقط ويُقارن بزمن ثابت. `Mcp.handle` يرفض الرمز المنتهي/المحجوب/خارج العناوين قبل أي أداة، و`McpCore.toolAllowed` يفرض الدور والقائمة. صفحة MCP تعرض النطاق والدور والانتهاء وآخر استخدام وتنشئ الرمز وتنسخه مرة واحدة.
+- **Status:** Fixed — guarded by `McpCoreTest` (expiry, address ranges, tool allow-list) and `tests/mcp-tokens.test.cjs`; needs one live client round-trip on the phone. Limit: an already-open SSE stream keeps its session until it reconnects after expiry.
+
+### «ثبّت التطبيقات من لوحة التحكم» — رفع APK متدفق إلى مثبّت أندرويد
+- **Report:** بند Phone Control المفتوح: «أوامر ADB/Shizuku الجاهزة وتثبيت/حذف التطبيقات من لوحة التحكم».
+- **Cause:** لم يكن هناك مسار تثبيت في اللوحة، وحد الطلب العام في `Http.kt` ميغابايت واحد، فحتى لو أضيف المسار لكان APK بحجم 60 MB يُرفض أو يُحمَّل كاملًا في الذاكرة.
+- **Fix:** `PhoneControl.installApk(name, size, write)` يفتح جلسة `PackageInstaller` ويكتب البايتات مباشرة من `Request.bodyTo` إلى الجلسة، مع فحص توقيع PK، وسقف 300 MB، و`abandonSession` عند الفشل، وشاشة «السماح بالتثبيت» مرة واحدة، ومستقبل نتيجة يخبر المستخدم. أضيفت أزرار الأوامر الجاهزة (بطارية/تخزين/ذاكرة/تشغيل/عمليات/Wi-Fi/Doze/حركات) بجانب صندوق Shell.
+- **Status:** Fixed — guarded by `tests/phone-apk-install.test.cjs` and `tests/dashboard-syntax.test.cjs`; needs a real install on the phone, including the system confirmation and the “allow installs” switch.
+
+### «رتّب لقطات IPCam وشاركها، وأصلح شبكة الواي فاي» — ترتيب ومشاركة وإصلاح
+- **Report:** بنود IPCam («ترتيب، تحكم بالصورة/الفيديو، حذف/مشاركة/بث») والـ Wi-Fi repeater («صيانة، سرعة، عدد الأجهزة، إعدادات متقدمة») بقيت مفتوحة.
+- **Cause:** كان الترتيب يُعاد فرضه أبجديًا من الخادم كل طلب، ولم تكن هناك مشاركة من المتصفح، وكان إصلاح الشبكة يتطلب إطفاءها وتشغيلها يدويًا، والسرعة كانت رقمًا لحظيًا بلا تاريخ.
+- **Fix:** `CameraOrderCore` + `POST /api/camera/order` يحفظان ترتيب المستخدم ويحذفان الأسماء المفقودة، وأزرار أعلى/أسفل تعيد الترتيب فورًا، وزر مشاركة يستخدم `navigator.share` بالملف أو ينسخ الرابط. والـ repeater أضاف `restart` (إعادة بناء الشبكة بالإعدادات نفسها وتصفير تأخير المحاولة) ورسمًا لسجل السرعة بجانب جدول الأجهزة المباشر.
+- **Status:** Fixed — guarded by `CameraOrderCoreTest`, `tests/camera-order.test.cjs` and `tests/repeater-maintenance.test.cjs`; needs an on-phone share sheet and a repeater restart check.
+
+### بقية الطلبات الكبيرة — خطة صريحة، بلا ادعاء إنجاز
+- **Report:** مكالمات MirrorCast الجماعية، وإعادة بناء Cluster وDesktop وAI وUpdates/Settings وDock، وتحديث Alpine، وعقد Linux/Windows.
+- **Cause:** كل واحدة تحتاج خدمة إشارات أو عتادًا أو إعادة تصميم كاملة، ولا يمكن التحقق منها في هذه الجلسة (لا Android SDK محليًا ولا جهاز).
+- **Fix:** بقيت `[ ]` في `docs/ROADMAP.md`، مع تحديد ما تحتاجه صراحة؛ لم يُنفَّذ منها شيء في 1.0.41 ولم يُدّعَ خلاف ذلك.
+- **Status:** Open — planned for 1.0.42+.
+
 ## 1.0.40 — 13 December 2026
 
 ### «بطء فتح لوحة التحكم، وتراكب العناصر، وتنقل لا يعود للأعلى» — إصلاحات واجهة الهاتف

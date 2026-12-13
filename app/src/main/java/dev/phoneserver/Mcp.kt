@@ -62,13 +62,20 @@ class Mcp(
         // The origin checks alone (GET needs no custom header): stops DNS rebinding and other sites.
         if (!AuthSecurity.browserAllowed("GET", r.headers)) return Response.error(403, "Cross-origin requests are not allowed")
         val given = AuthSecurity.bearer(r.headers) ?: return unauthorized("Send the MCP token as: Authorization: Bearer <token>")
+        val now = System.currentTimeMillis()
         val scoped = McpCore.scopedMatch(given, cfg.scopedTokens)
+        if (scoped != null) {
+            val clientIp = FirewallCore.clientIp(r.remote, r.headers)?.let { FirewallCore.format(it) }
+            McpCore.unusableReason(scoped, clientIp, now)
+                ?.let { return unauthorized("This MCP token is $it") }
+        }
         val result = guard.password(r.client) { scoped != null || McpCore.tokenMatches(given, cfg.mcpToken) }
         if (!result.accepted) {
             return if (result.retrySeconds > 0) Response.json(JSONObject().put("error", "Too many wrong tokens; try again in ${result.retrySeconds} seconds"),
                 429, mapOf("Retry-After" to result.retrySeconds.toString()))
             else unauthorized("Wrong MCP token")
         }
+        if (scoped != null) cfg.touchScopedToken(scoped.label, now)
         val limit = cfg.mcpRateLimit
         if (limit > 0) {
             val now = System.currentTimeMillis()
@@ -103,19 +110,27 @@ class Mcp(
 
     private fun reply(text: String?) = if (text == null) Response(202, ByteArray(0), "text/plain") else Response(200, text.toByteArray())
 
-    private fun server(client: String, scoped: McpCore.ScopedToken? = null) = McpCore.Server(
-        version(),
-        tools = { McpCore.tools(cfg.mcpAllowWrite, scoped?.project, cfg.mcpDisabledTools) },
-        run = { tool, args ->
-            val label = if (scoped == null) client else "$client (project ${scoped.project})"
-            runTool(tool, args, label, "mcp", scoped?.project)
-        },
-        rejected = { name, args, why -> record(client, "mcp", name, args, why) },
-        resources = { if (scoped == null) mcpResources() else scopedResources(scoped) },
-        readResource = { uri -> if (scoped == null) mcpReadResource(uri) else null },
-        prompts = { if (scoped == null) mcpPrompts() else JSONArray() },
-        getPrompt = { name, args -> if (scoped == null) mcpGetPrompt(name, args) else null },
-    )
+    private fun server(client: String, scoped: McpCore.ScopedToken? = null): McpCore.Server {
+        // A token with no project covers the whole phone; a project token is confined to it.
+        val restricted = scoped?.takeIf { it.project.isNotEmpty() }
+        val project = scoped?.project?.takeIf { it.isNotEmpty() }
+        return McpCore.Server(
+            version(),
+            tools = { McpCore.tools(cfg.mcpAllowWrite && (scoped?.allowWrite ?: true), project,
+                cfg.mcpDisabledTools, scoped?.toolSet()) },
+            run = { tool, args ->
+                if (scoped != null && !McpCore.toolAllowed(scoped, tool))
+                    throw McpCore.ToolError("This token may not use ${tool.name}")
+                val label = if (scoped == null) client else "$client (token ${scoped.label})"
+                runTool(tool, args, label, "mcp", project)
+            },
+            rejected = { name, args, why -> record(client, "mcp", name, args, why) },
+            resources = { if (restricted == null) mcpResources() else scopedResources(restricted) },
+            readResource = { uri -> if (restricted == null) mcpReadResource(uri) else null },
+            prompts = { if (restricted == null) mcpPrompts() else JSONArray() },
+            getPrompt = { name, args -> if (restricted == null) mcpGetPrompt(name, args) else null },
+        )
+    }
 
     /** A scoped client sees its project's README and file list, not the rest of the phone. */
     private fun scopedResources(token: McpCore.ScopedToken): JSONArray {
@@ -256,11 +271,32 @@ class Mcp(
                 val label = body.optString("label").trim()
                 val project = body.optString("project").trim()
                 if (!Regex("^[A-Za-z0-9._-]{1,32}$").matches(label)) return Response.error(400, "Give the token a short name (letters, digits, . _ -)")
-                if (!ProjectsCore.safeProject(project)) return Response.error(400, "Pick a project from the developer workspace")
-                if (!Projects(ctx, Paths(ctx)).dir(project).isDirectory) return Response.error(404, "There is no project called $project yet")
-                if (cfg.scopedTokens.size >= 20) return Response.error(400, "Revoke an old project token first (20 at most)")
+                if (project.isNotEmpty() && !ProjectsCore.safeProject(project))
+                    return Response.error(400, "Pick a project from the developer workspace, or leave it empty for the whole phone")
+                if (project.isNotEmpty() && !Projects(ctx, Paths(ctx)).dir(project).isDirectory)
+                    return Response.error(404, "There is no project called $project yet")
+                if (cfg.scopedTokens.size >= 50) return Response.error(400, "Revoke an old token first (50 at most)")
+                val expiresIn = body.optLong("expiresIn").coerceIn(0, 315_360_000) // 0..10 years
+                if (expiresIn in 1L..59L) return Response.error(400, "A lifetime shorter than a minute is not useful")
+                val ipAllow = body.optString("ipAllow").trim()
+                if (ipAllow.isNotEmpty()) {
+                    val bad = ipAllow.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                        .firstOrNull { FirewallCore.parseCidr(it) == null }
+                    if (bad != null) return Response.error(400, "“$bad” is not an address or range")
+                }
+                val wanted = body.optJSONArray("tools")
+                val tools = if (wanted == null || wanted.length() == 0) ""
+                    else (0 until wanted.length()).map { wanted.optString(it) }
+                        .filter { name -> McpCore.TOOLS.any { it.name == name } }.distinct().joinToString(",")
+                if (wanted != null && wanted.length() > 0 && tools.isEmpty())
+                    return Response.error(400, "Pick at least one real tool, or leave the list empty for all of them")
                 val token = McpCore.newToken()
-                if (!cfg.addScopedToken(McpCore.ScopedToken.issue(label, project, token, System.currentTimeMillis())))
+                val issued = McpCore.ScopedToken.issue(
+                    label = label, project = project, token = token, created = System.currentTimeMillis(),
+                    expires = if (expiresIn > 0) System.currentTimeMillis() + expiresIn * 1000 else 0,
+                    ipAllow = ipAllow, tools = tools, allowWrite = body.optBoolean("allowWrite", true),
+                )
+                if (!cfg.addScopedToken(issued))
                     return Response.error(409, "A token with that name already exists")
                 Response.json(JSONObject().put("token", token).put("label", label).put("project", project))
             }

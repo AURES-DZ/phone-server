@@ -211,7 +211,13 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       const i = c.files.findIndex(x => x.name === s[1]);
       if (i === -1) fail(404, 'No such capture');
       c.files.splice(i, 1);
+      c.order = (c.order || []).filter(n => n !== s[1]);
       return send(res, {deleted: s[1]});
+    }
+    if (method === 'POST' && action === 'order') {
+      const existing = new Set(c.files.map(f => f.name));
+      c.order = [...new Set((b.names || []).filter(n => existing.has(n)))];
+      return send(res, {order: c.order});
     }
     if (method === 'GET' && action === 'audio') {
       const sequence = Math.floor((Date.now() - c.mic.startedAt) / 100), after = +(url.searchParams.get('after') || sequence);

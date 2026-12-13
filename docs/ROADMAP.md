@@ -73,13 +73,30 @@ and what is still open; nothing is marked done unless the code is in this tree a
 - [~] **Firewall policies, sections and real-time alerts.** Rules, presets, simulation, scopes and
   the live table are in place; pushing an Android-side packet filter is not possible without root or
   a VPN service, so alerts read the socket table on demand rather than watching every packet.
-- [ ] **Wi-Fi repeater maintenance, speed, client count and advanced settings.** The existing repeater
-  module still needs the client list, throughput graph and restart/repair actions.
-- [ ] **Phone Control: ADB wireless/Shizuku presets, per-app permission editing and app install/delete
-  from the dashboard.** The capability matrix and shell already exist; the preset command buttons and
-  APK install/delete actions are not wired yet.
-- [ ] **IPCam: ordering, image/video controls, delete/share/stream.** Capture delete already works;
-  reordering and sharing are still open.
+- [~] **Wi-Fi repeater maintenance, speed, client count and advanced settings.** 1.0.41 adds
+  **Restart** (rebuilds the group without changing the name or passphrase and resets the retry
+  delay), a live **speed-history** chart beside the client table and the existing sent/received
+  totals, and the client list is polled every three seconds while the page is open. Advanced
+  channel selection, per-client limits and a proxy rate cap are still open.
+- [~] **Phone Control: ADB wireless/Shizuku presets, per-app permission editing and app install/delete
+  from the dashboard.** 1.0.41 ships the ready-made command buttons (battery, storage, memory,
+  uptime, top, packages, Wi-Fi, Doze whitelist, animation on/off) that run through root or Shizuku
+  and report which mechanism ran them, **APK install streamed from the browser** into Android's
+  `PackageInstaller` (PK check, 300 MB cap, one-time “allow installs” switch, abandoned session on
+  failure) and a package-name-checked uninstall endpoint. Per-permission **editing** (grant/revoke)
+  and wireless-ADB pairing are still open.
+- [~] **IPCam: ordering, image/video controls, delete/share/stream.** 1.0.41 adds a saved gallery
+  order with up/down buttons (`POST /api/camera/order`), sharing through the browser's Web Share API
+  (file when supported, otherwise a copied link), and keeps the existing delete/select-all and
+  preview/download actions. Deleting a capture also removes it from the saved order. Stream quality
+  presets and per-capture trimming remain open.
+- [x] **MCP: multiple tokens with scope, address/domain rules, advanced settings and a usage table.**
+  1.0.41 replaces project-only tokens with **access tokens**: optional project scope, read-only or
+  full role, tool allow-list, lifetime (enforced by the server), IPv4/IPv6 source ranges, revoke,
+  and per-token `uses`/`lastUsed`; only the SHA-256 hash is stored, comparison is constant time, and
+  every request re-checks expiry, address and tool scope. The dashboard table shows scope, role,
+  expiry, last use and key hint. One limit remains honest: an SSE stream opened before a token
+  expires keeps its session until it reconnects.
 - [ ] **MirrorCast: direct audio/video calls to one or many phones, direct messages and a silent
   background mode.** Screen mirroring, screenshots and permission checks shipped in 1.0.39; calls,
   group calls and messaging are a separate WebRTC/signalling project.
@@ -89,13 +106,41 @@ and what is still open; nothing is marked done unless the code is in this tree a
 - [ ] **Desktop/Macro rebuild: mouse, keyboard, folders, camera and settings access.** Unchanged.
 - [ ] **AI rebuild: provider grouping, enabled → installed → not installed ordering and multiple
   tokens with scope and lifetime.** The current AI page is unchanged in this release.
-- [ ] **MCP: multiple tokens with scope, address/domain rules, advanced settings and a usage table.**
-  Project tokens already store hashes only; expiry, IP/domain scoping and per-token statistics are
-  still to add.
 - [ ] **Rebuild Updates/Settings, app shortcuts and the cluster dashboard page.** Not in this slice.
 - [ ] **Dock: extensions, display controls, cluster and phone status.** Not in this slice.
 - [ ] **Update Alpine and its components.** Needs a chosen stable version and a CI verification pass.
 - [ ] **Linux/Windows cluster nodes.** Depends on the cluster rebuild above.
+
+## 1.0.41 — access tokens, app installs, media order and repeater repair (requested 13 December 2026)
+
+The maintainer asked for the remaining large items to be solved properly. This slice ships the parts
+that can be verified without new hardware or a signalling service, and leaves the rest visibly open.
+
+- [x] **MCP access tokens with real scope.** Project scope (optional), read-only/full role, tool
+  allow-list, server-enforced lifetime, IPv4/IPv6 source ranges, revoke, per-token uses/last-used and
+  a key hint. Hashes only, constant-time matching; the endpoint re-checks expiry, address and tool
+  scope on every request. Files: `McpCore.kt`, `Config.kt`, `Mcp.kt`, `dashboard.html`.
+- [x] **Install an APK from the dashboard.** The browser streams the file; the phone writes it straight
+  into a `PackageInstaller` session (never buffering 60 MB in memory), rejects a non-PK stream, caps
+  at 300 MB, abandons the session on failure, and opens the one-time “install unknown apps” screen.
+  Android still shows its own confirmation — silent installs need Device Owner. Files:
+  `PhoneControl.kt`, `Dashboard.kt`, `AndroidManifest.xml`, `dashboard.html`.
+- [x] **Ready-made shell commands in Phone Control.** Battery, storage, memory, uptime, top, installed
+  apps, Wi-Fi, Doze whitelist and animation switches fill and run the shell box; the output says
+  whether root, Shizuku or a plain shell ran it.
+- [x] **IPCam gallery order and sharing.** `POST /api/camera/order` stores the user's order (unknown
+  names are dropped, deletes clean it up), up/down buttons reorder without leaving the page, and each
+  capture can be shared through the Web Share API (file when the browser supports it, copied link
+  otherwise). Files: `CameraOrderCore.kt`, `CameraPreferences.kt`, `Dashboard.kt`, `dashboard.html`.
+- [x] **Wi-Fi repeater repair and speed history.** Restart rebuilds the group without changing the
+  name/passphrase and resets the retry delay; the Devices card draws a download/upload history next
+  to the live client table. Files: `WifiRepeater.kt`, `dashboard.html`.
+- [ ] **MirrorCast calls, group calls and direct messages.** Needs a WebRTC/signalling service and
+  real-device acceptance; not attempted here.
+- [ ] **Cluster, Desktop, AI, Updates/Settings and Dock rebuilds.** Tracked open below; no partial
+  claim is made in this release.
+- [ ] **Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster
+  rebuild first. No advertising of automatic failover or unsupported editions.
 
 ## Security fixes — defensive audit of 12 December 2026
 

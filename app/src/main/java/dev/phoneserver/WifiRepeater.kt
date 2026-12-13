@@ -83,6 +83,18 @@ class WifiRepeater private constructor(private val app: Context) {
         if (running && cfg.repeaterEnabled) { end("starting", "Applying the new settings"); begin() }
     }
 
+    /**
+     * Maintenance: rebuild the group without changing the settings. This is the repair for the
+     * cases Android leaves a half-open group or a stuck proxy behind; it also resets the retry
+     * delay so a phone that had been failing tries immediately.
+     */
+    fun restart() {
+        cfg.repeaterEnabled = true
+        retryDelaySec = 3L
+        end("starting", "Restarting the network…")
+        worker.schedule({ if (cfg.repeaterEnabled && !running) begin() }, 700, TimeUnit.MILLISECONDS)
+    }
+
     private fun refreshIdle() {
         when {
             !supported -> { state = "unsupported"; message = "This phone doesn't support Wi-Fi Direct, which the repeater needs." }
@@ -286,6 +298,7 @@ class WifiRepeater private constructor(private val app: Context) {
                     configure(b.optString("name").takeIf { b.has("name") }, pass, band, if (b.has("allowLan")) b.optBoolean("allowLan") else null)
                 }
                 if (b.has("enabled")) error = setEnabled(b.optBoolean("enabled"))
+                if (b.optBoolean("restart")) { restart(); error = null }
                 if (error != null) Response.json(json().put("error", error), 409) else Response.json(json())
             }
             else -> Response.error(405, "GET or POST only")

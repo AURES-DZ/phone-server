@@ -3,14 +3,17 @@ package dev.phoneserver
 import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.NotificationManager
-import android.app.usage.UsageStats
-import android.app.usage.UsageStatsManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.app.usage.UsageStats
+import android.app.usage.UsageStatsManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
@@ -22,6 +25,8 @@ import android.os.Process
 import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
+import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 
 /**
@@ -237,6 +242,50 @@ class PhoneControl(private val ctx: Context) {
             return Pair(false, "Failed to open uninstall dialog")
         }
     }
+
+    /**
+     * Installs an APK streamed from the dashboard through Android's PackageInstaller, so a 60 MB
+     * upload is never held in memory. The system still shows its own confirmation screen — an app
+     * cannot install silently without Device Owner. The session result comes back to
+     * [InstallResultReceiver].
+     */
+    fun installApk(name: String, size: Long, write: (OutputStream) -> Unit): Pair<Boolean, String> {
+        if (size <= 0L) return false to "The upload is empty"
+        if (size > 300L * 1024 * 1024) return false to "The APK is larger than 300 MB"
+        return runCatching {
+            val installer = ctx.packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            params.setSize(size)
+            val id = installer.createSession(params)
+            try {
+                installer.openSession(id).use { session ->
+                    session.openWrite("base.apk", 0, size).use { out ->
+                        val checked = ApkHeaderStream(out)
+                        write(checked)
+                        checked.flush()
+                        session.fsync(out)
+                    }
+                    val intent = Intent(ctx, InstallResultReceiver::class.java)
+                        .putExtra(InstallResultReceiver.EXTRA_NAME, name)
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                        (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                    val pending = PendingIntent.getBroadcast(ctx, id, intent, flags)
+                    session.commit(pending.intentSender)
+                }
+                true to "Android is asking you to confirm the install on the phone"
+            } catch (e: Exception) {
+                runCatching { installer.abandonSession(id) }
+                throw e
+            }
+        }.getOrElse { false to (it.message ?: "Android refused to start the install") }
+    }
+
+    /** Opens the system screen that lets this app install APKs (needed once). */
+    fun requestInstallPermission(): Boolean = runCatching {
+        ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    }.getOrDefault(false)
 
     // --- Permissions -----------------------------------------------------------
 
@@ -689,4 +738,64 @@ class PhoneControl(private val ctx: Context) {
     // --- Helpers ---------------------------------------------------------------
 
     private fun getPermissionGroup(permission: String): String = PhoneControlCore.permissionGroup(permission)
+}
+
+/** Refuses a stream that does not start with the ZIP signature every APK has ("PK"). */
+private class ApkHeaderStream(private val out: OutputStream) : OutputStream() {
+    private val head = ByteArray(4)
+    private var n = 0
+    private var checked = false
+
+    private fun check(b: ByteArray, off: Int, len: Int) {
+        if (checked) return
+        var i = 0
+        while (n < 4 && i < len) head[n++] = b[off + i++]
+        if (n == 4) {
+            if (head[0] != 'P'.code.toByte() || head[1] != 'K'.code.toByte())
+                throw IOException("That file is not an APK (it must start with PK)")
+            checked = true
+        }
+    }
+
+    override fun write(b: Int) {
+        check(byteArrayOf(b.toByte()), 0, 1)
+        out.write(b)
+    }
+
+    override fun write(b: ByteArray, off: Int, len: Int) {
+        check(b, off, len)
+        out.write(b, off, len)
+    }
+
+    override fun flush() = out.flush()
+    override fun close() = out.close()
+}
+
+/** Receives Android's answer to a PackageInstaller session and tells the user on the phone. */
+class InstallResultReceiver : BroadcastReceiver() {
+    companion object { const val EXTRA_NAME = "name" }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val name = intent.getStringExtra(EXTRA_NAME).orEmpty()
+        val message = when (status) {
+            PackageInstaller.STATUS_SUCCESS -> "$name installed"
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent
+                if (confirm != null) runCatching {
+                    context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                "$name: confirm the install on the phone"
+            }
+            PackageInstaller.STATUS_FAILURE_ABORTED -> "$name: install cancelled"
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> "$name: install blocked by the phone"
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> "$name: conflicts with the installed version"
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "$name: not compatible with this Android version"
+            PackageInstaller.STATUS_FAILURE_INVALID -> "$name: the APK is invalid"
+            PackageInstaller.STATUS_FAILURE_STORAGE -> "$name: not enough storage"
+            else -> "$name: install failed (${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: status})"
+        }
+        runCatching { android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show() }
+    }
 }

@@ -149,6 +149,44 @@ class McpCoreTest {
         assertEquals(issued.hash.removePrefix("sha256:").take(12), issued.json().getString("hint"))
     }
 
+    @Test fun accessTokensCarryExpiryAddressesAndTools() {
+        val token = McpCore.newToken()
+        val now = 1_700_000_000_000L
+        val issued = McpCore.ScopedToken.issue(
+            label = "cli", project = "", token = token, created = now,
+            expires = now + 60_000, ipAllow = "10.0.0.0/8, 2001:db8::/32",
+            tools = "get_status,list_services", allowWrite = false,
+        )
+        assertNull(McpCore.unusableReason(issued, "10.4.5.6", now))
+        assertNull(McpCore.unusableReason(issued, "2001:db8::5", now))
+        assertEquals("not allowed from this address", McpCore.unusableReason(issued, "192.168.1.9", now))
+        assertEquals("not allowed from this address", McpCore.unusableReason(issued, null, now))
+        assertEquals("expired", McpCore.unusableReason(issued, "10.4.5.6", now + 60_001))
+        assertEquals("revoked", McpCore.unusableReason(issued.copy(revoked = true), "10.4.5.6", now))
+
+        val write = McpCore.TOOLS.first { it.write }
+        val read = McpCore.TOOLS.first { !it.write && it.name != "get_status" && it.name != "list_services" }
+        assertFalse(McpCore.toolAllowed(issued, write), "a read-only token may never write")
+        assertTrue(McpCore.toolAllowed(issued, McpCore.TOOLS.first { it.name == "get_status" }))
+        assertFalse(McpCore.toolAllowed(issued, read), "tools outside the list are refused")
+
+        val open = issued.copy(allowWrite = true, tools = "")
+        assertTrue(McpCore.toolAllowed(open, write))
+        assertTrue(McpCore.toolAllowed(open, read))
+        assertEquals(setOf("get_status", "list_services"), issued.toolSet())
+        assertNull(open.toolSet())
+        assertTrue(issued.json().getBoolean("expired"))
+        assertFalse(issued.copy(expires = 0).json().getBoolean("expired"))
+    }
+
+    @Test fun theToolListFiltersByAnExplicitAllowList() {
+        val names = McpCore.tools(true).map { it.name }.toSet()
+        val only = McpCore.tools(true, allowed = setOf("get_status", "list_services")).map { it.name }.toSet()
+        assertEquals(setOf("get_status", "list_services"), only)
+        assertTrue(only.all { it in names })
+        assertEquals(names, McpCore.tools(true, allowed = null).map { it.name }.toSet())
+    }
+
     @Test fun projectTokensSeeOnlyProjectToolsWithoutTheProjectArgument() {
         val all = McpCore.tools(true)
         val scoped = McpCore.tools(true, "site")

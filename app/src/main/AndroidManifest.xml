@@ -53,6 +53,7 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Dock mode: opening over the lock screen when the phone is plugged in (see DockLauncher). -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -207,6 +208,7 @@
         <activity android:name=".PermissionActivity" android:exported="false"
             android:excludeFromRecents="true" android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <receiver android:name=".InstallResultReceiver" android:exported="false" />
 
         <!-- Autostart: normal boot, OEM quick boot, first unlock and app updates. -->
         <receiver

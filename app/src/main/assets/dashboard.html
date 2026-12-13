@@ -1461,6 +1461,7 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 3.5 9.5 8 7.5 9.8a13 13 0 0 0 6.7 6.7l1.8-2 4.5 2.5-.7 3a2 2 0 0 1-2 1.5A17.5 17.5 0 0 1 3.5 6.2a2 2 0 0 1 1.5-2z"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3 14 21l-4-7-7-4z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-3.4M8.6 13.3l6.8 3.4"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.5 16a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9z"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
@@ -1608,6 +1609,22 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
           <label class="field"><span data-i18n="phone.shell.command">Command</span><input id="shellCmd" placeholder="pm list packages" autocomplete="off" spellcheck="false"></label>
           <div class="row"><button class="btn primary" type="button" data-act="shellRun" data-i18n="phone.shell.run">Run</button></div>
           <pre id="shellOut" class="mono" style="white-space:pre-wrap;max-height:300px;overflow:auto"></pre>
+        </div>
+        <h2 data-i18n="phone.presets.title">Ready-made commands</h2>
+        <div class="card pad ipcam-stack">
+          <div class="hint" data-i18n="phone.presets.hint">One tap fills the command and runs it through root or Shizuku. On a phone with neither, the buttons stay disabled and say so.</div>
+          <div class="row" style="flex-wrap:wrap;gap:8px" id="presetBox">
+            <button class="btn sm" type="button" data-preset="dumpsys battery | head -30">Battery</button>
+            <button class="btn sm" type="button" data-preset="df -h /data /storage/emulated/0">Storage</button>
+            <button class="btn sm" type="button" data-preset="cat /proc/meminfo | head -6">Memory</button>
+            <button class="btn sm" type="button" data-preset="uptime">Uptime</button>
+            <button class="btn sm" type="button" data-preset="top -b -n 1 -m 12">Top processes</button>
+            <button class="btn sm" type="button" data-preset="pm list packages | wc -l">Installed apps</button>
+            <button class="btn sm" type="button" data-preset="dumpsys wifi | head -40">Wi‑Fi</button>
+            <button class="btn sm" type="button" data-preset="dumpsys deviceidle whitelist +dev.phoneserver">Whitelist from Doze</button>
+            <button class="btn sm" type="button" data-preset="settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0">Disable animations</button>
+            <button class="btn sm" type="button" data-preset="settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put global animator_duration_scale 1">Restore animations</button>
+          </div>
         </div>
       </div>
 
@@ -2478,7 +2495,7 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
       <div id="mcpSetup">
         <h2>Server addresses</h2><div id="mcpEndpoints"></div>
         <h2>Token</h2><div id="mcpToken"></div>
-        <h2 data-i18n="mcp.projects.title">Project tokens</h2><div id="mcpProjectTokens"></div>
+        <h2 data-i18n="mcp.projects.title">Access tokens</h2><div id="mcpProjectTokens"></div>
         <h2>Connect a client</h2><div id="mcpClients"></div>
       </div>
       <h2 data-i18n="mcp.matrix.title">Tool permissions</h2><div id="mcpTools"></div>
@@ -2657,6 +2674,17 @@ async function api(path, {method = 'GET', body, local = false, at} = {}) {
     headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
   });
   if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), {status: res.status});
+  return data;
+}
+/** POSTs raw bytes (an APK upload) to the managed phone; the name rides in the query. */
+async function apiRaw(path, blob, name) {
+  const res = await fetch(apiBase() + path + '?name=' + encodeURIComponent(name || 'app.apk'), {
+    method: 'POST', body: blob,
+    headers: {'X-PhoneServer-Request': '1', 'Content-Type': 'application/octet-stream'},
+  });
+  if (res.status === 401) { showLogin(); throw new Error('Log in first'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), {status: res.status});
   return data;
@@ -6221,6 +6249,28 @@ const ACT = {
     if (!await ask({title: dt('camera.delete.title', 'Delete capture'), text: `${dt('camera.delete.text', 'Delete')} ${esc(name)} ${dt('camera.delete.undo', '? This cannot be undone.')}`, confirm: dt('camera.delete.confirm', 'Delete'), danger: true})) return;
     try { await api(`camera/files/${encodeURIComponent(name)}`, {method: 'DELETE'}); toast(dt('camera.delete.done', 'Deleted')); await renderCamera(); } catch (e) { toast(e.message, true); }
   },
+  async captureMove(b) {
+    const name = b.dataset.name, delta = Number(b.dataset.move || 0);
+    const names = (cameraState.files || []).map(f => f.name);
+    const at = names.indexOf(name), to = Math.max(0, Math.min(names.length - 1, at + delta));
+    if (at < 0 || to === at) return;
+    names.splice(to, 0, names.splice(at, 1)[0]);
+    try { await api('camera/order', {method: 'POST', body: {names}}); await renderCamera(); }
+    catch (e) { toast(e.message, true); }
+  },
+  async shareCapture(b) {
+    const name = b.dataset.name, url = new URL(captureUrl(name, false), location.origin).href;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.statusText || 'Could not read the capture');
+      const blob = await res.blob();
+      const file = new File([blob], name, {type: blob.type || 'application/octet-stream'});
+      if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); return; }
+      if (navigator.share) { await navigator.share({title: name, url}); return; }
+      await copyText(url, cameraText('camera.shareLink', 'Link copied'));
+      toast(cameraText('camera.shareCopy', 'This browser cannot share files, so the link was copied'));
+    } catch (e) { if (e.name !== 'AbortError') toast(e.message, true); }
+  },
   dismissCapture: () => setHTML($('#captureNotice'), ''),
   updCheck: () => renderUpdate(true),
   async updInstall() {
@@ -8869,14 +8919,23 @@ function drawMcpClients() {
 }
 function drawMcpProjectTokens() {
   const list = mcpx.s.projectTokens || [];
+  const scope = t => t.project ? `<span class="mono">${esc(t.project)}</span>` : `<span class="badge starting">${esc(dt('mcp.tokens.whole', 'Whole phone'))}</span>`;
+  const role = t => t.allowWrite ? esc(dt('mcp.tokens.full', 'Full')) : `<span class="badge running">${esc(dt('mcp.tokens.readonly', 'Read-only'))}</span>`;
+  const expiry = t => !t.expires ? esc(dt('mcp.tokens.never', 'Never'))
+    : (t.expired ? `<span class="badge failed">${esc(dt('mcp.tokens.expired', 'Expired'))}</span>` : esc(dateFmt.format(t.expires)));
+  const used = t => t.uses ? `${esc(String(t.uses))} · ${esc(t.lastUsed ? timeAgo(t.lastUsed) : '')}` : '—';
   setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
-    <div class="hint">${esc(dt('mcp.projects.body', 'A project token opens only the developer tools (files, search, run_command and git) and only inside one project. It cannot restart services, change settings or see other projects. Leave Allow changes off for a read-only token.'))}</div>
-    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.projects.project', 'Project'))}</th><th>${esc(dt('mcp.projects.created', 'Created'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project)}</td><td class="nowrap">${esc(dateFmt.format(t.created || Date.now()))}</td><td class="mono muted">${esc(t.hint)}…</td><td><button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No project tokens yet.'))}</div>`}
+    <div class="hint">${esc(dt('mcp.projects.body', 'Each token can be limited to one project, to read-only actions, to a list of source addresses and to a lifetime. A project token opens only the developer tools inside that project; leave the project empty for a token that can reach the whole phone.'))}</div>
+    ${list.length ? `<div class="table-wrap"><table class="ftable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.tokens.scope', 'Scope'))}</th><th>${esc(dt('mcp.tokens.role', 'Role'))}</th><th>${esc(dt('mcp.tokens.expires', 'Expires'))}</th><th>${esc(dt('mcp.tokens.used', 'Used'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b>${t.ipAllow ? `<div class="hint mono">${esc(t.ipAllow)}</div>` : ''}</td><td>${scope(t)}</td><td>${role(t)}</td><td class="nowrap">${expiry(t)}</td><td class="nowrap">${used(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td><button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No access tokens yet. The main token above still works.'))}</div>`}
     <div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:8px">
-      <label class="field" style="min-width:150px">${esc(dt('mcp.projects.name', 'Name'))}<input id="mcpProjectLabel" maxlength="32" placeholder="laptop"></label>
-      <label class="field" style="min-width:180px">${esc(dt('mcp.projects.project', 'Project'))}<input id="mcpProjectName" maxlength="64" placeholder="site"></label>
-      <button class="btn primary sm" data-act="mcpAddProjectToken">${icon('plus')}${esc(dt('mcp.projects.create', 'Create token'))}</button>
+      <label class="field" style="min-width:130px">${esc(dt('mcp.projects.name', 'Name'))}<input id="mcpProjectLabel" maxlength="32" placeholder="laptop" autocomplete="off"></label>
+      <label class="field" style="min-width:150px">${esc(dt('mcp.projects.project', 'Project (optional)'))}<input id="mcpProjectName" maxlength="64" placeholder="${esc(dt('mcp.tokens.wholeShort', 'whole phone'))}" autocomplete="off"></label>
+      <label class="field" style="min-width:120px">${esc(dt('mcp.tokens.role', 'Role'))}<select id="mcpProjectRole"><option value="full">${esc(dt('mcp.tokens.full', 'Full'))}</option><option value="read">${esc(dt('mcp.tokens.readonly', 'Read-only'))}</option></select></label>
+      <label class="field" style="min-width:120px">${esc(dt('mcp.tokens.expires', 'Expires'))}<select id="mcpProjectExpiry"><option value="0">${esc(dt('mcp.tokens.never', 'Never'))}</option><option value="3600">1 ${esc(dt('mcp.tokens.hour', 'hour'))}</option><option value="86400">1 ${esc(dt('mcp.tokens.day', 'day'))}</option><option value="604800">7 ${esc(dt('mcp.tokens.days', 'days'))}</option><option value="2592000">30 ${esc(dt('mcp.tokens.days', 'days'))}</option><option value="7776000">90 ${esc(dt('mcp.tokens.days', 'days'))}</option></select></label>
+      <label class="field" style="min-width:160px">${esc(dt('mcp.tokens.ip', 'Only from (optional)'))}<input id="mcpProjectIp" placeholder="192.168.0.0/16, 100.64.0.0/10" autocomplete="off" spellcheck="false"></label>
+      <button class="btn primary sm" data-act="mcpAddProjectToken">${icon('plus')}${esc(dt('mcp.tokens.create', 'Create token'))}</button>
     </div>
+    <div class="hint">${esc(dt('mcp.tokens.ipHint', 'Addresses are comma-separated IPv4/IPv6 ranges. Empty means the token works from any address. A lifetime is enforced by the server, not the client.'))}</div>
     ${mcpx.newProjectToken ? `<div class="notice info wrap"><span>${esc(dt('mcp.projects.once', 'Copy this now; it is shown once:'))} <code class="mono">${esc(mcpx.newProjectToken)}</code></span><button class="btn ghost sm" data-act="mcpCopyProjectToken">${icon('copy')}${esc(dt('common.copy', 'Copy'))}</button></div>` : ''}
   </div>`);
 }
@@ -9027,11 +9086,14 @@ Object.assign(ACT, {
   },
   async mcpAddProjectToken() {
     const label = ($('#mcpProjectLabel')?.value || '').trim(), project = ($('#mcpProjectName')?.value || '').trim();
-    if (!label || !project) return toast('Give the token a name and a project', true);
+    if (!label) return toast('Give the token a name', true);
+    const allowWrite = ($('#mcpProjectRole')?.value || 'full') !== 'read';
+    const expiresIn = Number($('#mcpProjectExpiry')?.value || 0);
+    const ipAllow = ($('#mcpProjectIp')?.value || '').trim();
     try {
-      const r = await api('mcp/tokens', {method: 'POST', body: {label, project}});
+      const r = await api('mcp/tokens', {method: 'POST', body: {label, project, allowWrite, expiresIn, ipAllow}});
       mcpx.newProjectToken = r.token; mcpx.s = await api('mcp/settings');
-      toast(dt('mcp.projects.made', 'Project token made')); drawMcpProjectTokens();
+      toast(dt('mcp.projects.made', 'Access token made')); drawMcpProjectTokens();
     } catch (e) { toast(e.message, true); }
   },
   async mcpCopyProjectToken() { try { copyText(mcpx.newProjectToken, dt('mcp.projects.copied', 'Token copied')); } catch (e) { toast(e.message, true); } },
@@ -9044,6 +9106,21 @@ Object.assign(ACT, {
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),
   notifyHistory: () => { notifyHistoryOpen = !notifyHistoryOpen; renderNotify(); },
+  async apkInstall() {
+    const file = $('#apkFile')?.files?.[0], msg = $('#apkMsg');
+    if (!file) return toast(tx('phone.app.pickApk', 'Choose an APK file first'), true);
+    if (!/\.apk$/i.test(file.name)) return toast(tx('phone.app.notApk', 'That is not an .apk file'), true);
+    if (msg) msg.textContent = tx('phone.app.uploading', 'Uploading to the phone…');
+    try {
+      const r = await apiRaw('phone/apps/install', file, file.name);
+      if (msg) msg.textContent = r.message || tx('phone.app.installing', 'Android is asking for confirmation on the phone.');
+      toast(tx('phone.app.installStarted', 'Install started on the phone'));
+    } catch (e) { if (msg) msg.textContent = e.message; toast(e.message, true); }
+  },
+  async apkPerm() {
+    try { await api('phone/apps/install-permission', {method: 'POST'}); toast(tx('phone.app.permOpened', 'Allow “install unknown apps” for Phone Server on the phone')); }
+    catch (e) { toast(e.message, true); }
+  },
   shellRun: async () => {
     const cmd = ($('#shellCmd')?.value || '').trim();
     if (!cmd) return;
@@ -10230,10 +10307,12 @@ registerPage('mail', renderMail, 0);
 // ---- Wi-Fi repeater --------------------------------------------------------------------
 // Shares the phone's internet through a Wi-Fi Direct network and built-in proxies. Polls while open for the clients and traffic.
 const RP_GUIDE = 'https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/wifi-repeater.md';
-const rp = {s: null, reveal: false, os: 0, prev: null, prevAt: 0, rates: {up: 0, down: 0}, qrFor: '', qrSvg: '', qrErr: ''};
+const rp = {s: null, reveal: false, os: 0, prev: null, prevAt: 0, rates: {up: 0, down: 0}, history: [], qrFor: '', qrSvg: '', qrErr: ''};
 async function renderRepeater() {
   const s = await api('repeater'), now = Date.now();
   rp.rates = s.state === 'running' ? repeaterRates(rp.prev, s.traffic, now - rp.prevAt) : {up: 0, down: 0};
+  if (s.state === 'running') { rp.history.push({down: rp.rates.down, up: rp.rates.up}); if (rp.history.length > 60) rp.history.shift(); }
+  else rp.history = [];
   rp.prev = s.traffic; rp.prevAt = now; rp.s = s;
   drawRepeater();
 }
@@ -10277,7 +10356,9 @@ function rpHeadHtml(s) {
   return `<div class="card pad stack"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="avatar" style="background:var(--accent-soft);color:var(--accent)">${icon('wifi')}</div>
     <div class="grow" style="flex:1 1 180px"><div class="title" style="font-size:var(--text-lg);font-weight:650">Share this phone’s internet</div>
       <div class="hint">${s.state === 'running' ? `${s.clients.count} ${s.clients.count === 1 ? 'device' : 'devices'} connected` : 'Other devices join a Wi-Fi network made by this phone and use it as their proxy.'}</div></div>
-    <span class="badge ${st.badge}">${esc(st.label)}</span>${s.state === 'running' ? `<button type="button" class="btn sm" data-act="rpJoin">${icon('camera')}${esc(rpText('repeater.joinCamera', 'Join with a camera'))}</button>` : ''}${switchBtn('rpToggle', s.enabled, 'Wi-Fi repeater on', s.state === 'unsupported' ? 'disabled' : '')}</div>
+    <span class="badge ${st.badge}">${esc(st.label)}</span>
+    ${s.state === 'running' ? `<button type="button" class="btn ghost sm" data-act="rpRestart">${icon('restart')}${esc(rpText('repeater.restart', 'Restart'))}</button>` : ''}
+    ${s.state === 'running' ? `<button type="button" class="btn sm" data-act="rpJoin">${icon('camera')}${esc(rpText('repeater.joinCamera', 'Join with a camera'))}</button>` : ''}${switchBtn('rpToggle', s.enabled, 'Wi-Fi repeater on', s.state === 'unsupported' ? 'disabled' : '')}</div>
     ${detail ? notice(st.tone === 'bad' ? 'bad' : '', detail) : ''}
     ${s.state === 'running' && c?.note ? notice(c.stationKept === false ? '' : 'info', esc(c.note)) : ''}
     ${s.state === 'off' ? `<div class="hint max">Turn it on, then join the network from another device and set that device’s proxy. The steps for each system are further down. It is not a true repeater: devices must be told to use the phone as their proxy.</div>` : ''}</div>`;
@@ -10319,10 +10400,24 @@ function rpHowHtml(s, running) {
     ${cur ? `<ol class="steps">${cur.steps.map(t => `<li>${step(t)}</li>`).join('')}</ol>` : ''}</div>`;
 }
 const fmtRate = n => n ? rate(n) : '0 B/s';
+/** Recent download/upload rates as two lines; only drawn while the network is running. */
+function rpSparkline() {
+  const h = rp.history;
+  if (h.length < 2) return '';
+  const max = Math.max(1, ...h.map(x => Math.max(x.down, x.up)));
+  const points = key => h.map((x, i) => `${(i / (h.length - 1) * 200).toFixed(1)},${(34 - x[key] / max * 30).toFixed(1)}`).join(' ');
+  const label = esc(rpText('repeater.speed', 'Speed history'));
+  return `<div class="stack" style="gap:4px"><div class="row" style="justify-content:space-between"><span class="hint">${label}</span><span class="hint mono">${fmtRate(max)}</span></div>
+    <svg viewBox="0 0 200 36" preserveAspectRatio="none" role="img" aria-label="${label}" style="width:100%;height:54px;background:var(--card-2,#0000);border-radius:var(--r-sm,8px)">
+      <polyline fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" points="${points('down')}"/>
+      <polyline fill="none" stroke="var(--warn,#d08a2e)" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" points="${points('up')}"/>
+    </svg></div>`;
+}
 function rpClientsHtml(s, running) {
   const c = s.clients, t = s.traffic, tile = (k, v, sub) => `<div class="mini"><div class="mini-k">${k}</div><div class="mini-v">${v}</div><div class="hint">${sub}</div></div>`;
   return `<div class="card pad stack"><div><h3 style="margin:0 0 2px">Devices and traffic</h3><div class="hint">${running ? 'Updates every few seconds.' : 'Shown while the network is running.'}</div></div>
     <div class="minis">${tile('Sent to devices', bytes(t.bytesDown), running ? fmtRate(rp.rates.down) : '–')}${tile('Received from devices', bytes(t.bytesUp), running ? fmtRate(rp.rates.up) : '–')}${tile('Open connections', String(t.connections), `${t.totalConnections} since it started`)}</div>
+    ${rpSparkline()}
     ${c.devices.length ? `<div class="gridwrap" style="max-height:none"><table class="dtable"><thead><tr><th>Device</th><th>Address</th></tr></thead><tbody>${c.devices.map(d => `<tr><td>${esc(d.name)}</td><td class="mono">${esc(d.mac)}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hint">${running ? 'No device has joined yet. Join the network from another device, then set its proxy.' : 'No devices.'}</div>`}</div>`;
 }
@@ -10346,6 +10441,10 @@ Object.assign(ACT, {
       </div>`});
   },
   rpReveal() { rp.reveal = !rp.reveal; drawRepeater(); },
+  async rpRestart() {
+    if (!await ask({title: rpText('repeater.restart', 'Restart the network?'), text: rpText('repeater.restartAsk', 'Every device is disconnected and has to join again. The name and passphrase stay the same.'), confirm: rpText('repeater.restart', 'Restart')})) return;
+    rpPost({restart: true}, rpText('repeater.restarting', 'Restarting the network'));
+  },
   rpCopyPass() { copyText(rp.s.network.passphrase, 'Passphrase copied'); },
   rpBand(b) { rpPost({band: b.dataset.v}, 'Band set to ' + (b.dataset.v === 'auto' ? 'automatic' : b.dataset.v + ' GHz')); },
   rpOs(b) { rp.os = +b.dataset.t; drawRepeater(); },
@@ -10780,6 +10879,12 @@ $('#callForm').onsubmit = async e => {
 registerPage('inbox', renderInbox, 5000);
 
 registerPage('phone', renderPhone, 5000);
+$('#presetBox').onclick = ev => {
+  const b = ev.target.closest('[data-preset]');
+  if (!b) return;
+  const cmd = $('#shellCmd'); if (cmd) cmd.value = b.dataset.preset;
+  ACT.shellRun();
+};
 registerPage('shares', renderShares, 0);
 
 
@@ -10963,6 +11068,16 @@ async function renderAppControl() {
       <button class="btn ghost icon" data-app-refresh="1" title="${esc(tx('phone.refresh', 'Refresh'))}" aria-label="${esc(tx('phone.refresh', 'Refresh'))}">${icon('sync')}</button>
     </div>
     <div class="hint">${esc(tx('phone.appsHint', 'Open starts the app on the phone. Limit and Stop need Shizuku to be reliable; Info opens Android’s own app page.'))}</div>
+    <div class="card pad">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+        <b class="grow">${esc(tx('phone.app.installTitle', 'Install an APK from this device'))}</b>
+        <input id="apkFile" type="file" accept=".apk,application/vnd.android.package-archive" aria-label="APK file">
+        <button class="btn primary sm" type="button" data-act="apkInstall">${icon('upload')}${esc(tx('phone.app.install', 'Install'))}</button>
+        <button class="btn ghost sm" type="button" data-act="apkPerm">${esc(tx('phone.app.installPerm', 'Allow installs'))}</button>
+      </div>
+      <div class="hint">${esc(tx('phone.app.installHint', 'Android still shows its own confirmation on the phone. “Allow installs” opens the one-time system switch for Phone Server.'))}</div>
+      <div class="hint" id="apkMsg"></div>
+    </div>
     <div id="appCtlList"></div>
   </div>`);
   const input = box.querySelector('#appCtlSearch');
@@ -12165,8 +12280,13 @@ function captureRow(f, base) {
   const thumb = kind === 'Photo' ? `<img class="thumb" src="${captureUrl(f.name, true, base)}" alt="" loading="lazy">`
     : `<span class="thumb">${icon(kind === 'Video' ? 'video' : 'audio')}</span>`;
   const del = `<button class="btn sm danger" data-act="deleteCapture" data-name="${esc(f.name)}">${icon('trash')}<span class="lbl">Delete</span></button>`;
+  const share = `<button class="btn ghost sm icon" data-act="shareCapture" data-name="${esc(f.name)}" title="${esc(cameraText('camera.share', 'Share'))}" aria-label="${esc(cameraText('camera.share', 'Share'))}">${icon('share')}</button>`;
+  const move = base ? '' : `<span class="row" style="gap:0">
+    <button class="btn ghost sm icon" data-act="captureMove" data-name="${esc(f.name)}" data-move="-1" title="${esc(cameraText('camera.moveUp', 'Move up'))}" aria-label="${esc(cameraText('camera.moveUp', 'Move up'))}">${icon('chev-up')}</button>
+    <button class="btn ghost sm icon" data-act="captureMove" data-name="${esc(f.name)}" data-move="1" title="${esc(cameraText('camera.moveDown', 'Move down'))}" aria-label="${esc(cameraText('camera.moveDown', 'Move down'))}">${icon('chev-down')}</button></span>`;
   return `<div class="capture">${pick}${thumb}
     <div class="grow"><div class="ellipsis" style="font-weight:550">${kind} · ${esc(captureTime(f.name))}${f.phone ? ` · ${esc(f.phone)}` : ''}</div><div class="hint ellipsis">${bytes(f.bytes)} · ${esc(f.name)}</div></div>
+    ${move}${share}
     <button class="btn sm" data-act="previewCapture" data-name="${esc(f.name)}"${base ? ` data-base="${esc(base)}"` : ''}>${icon('eye')}<span class="lbl">Preview</span></button>
     ${del}
     <a class="btn ghost sm icon" href="${captureUrl(f.name, false, base)}" download title="Download" aria-label="Download">${icon('download')}</a></div>`;

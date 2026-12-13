@@ -32,16 +32,36 @@ object McpCore {
         given != null && expected.isNotEmpty() && MessageDigest.isEqual(given.toByteArray(), expected.toByteArray())
 
     /**
-     * A developer token that can only use the project tools, and only for one project.
-     * The token itself is shown once; only this SHA-256 hash is stored.
+     * An access token for MCP clients. It can be limited to one project, to a set of tools, to a
+     * read-only role, to a list of source addresses and to a lifetime. The token itself is shown
+     * once; only this SHA-256 hash is stored. Usage counters are kept for the dashboard table.
      */
-    data class ScopedToken(val label: String, val project: String, val hash: String, val created: Long) {
+    data class ScopedToken(
+        val label: String,
+        val project: String,
+        val hash: String,
+        val created: Long,
+        val expires: Long = 0,
+        val ipAllow: String = "",
+        val tools: String = "",
+        val allowWrite: Boolean = true,
+        val lastUsed: Long = 0,
+        val uses: Long = 0,
+        val revoked: Boolean = false,
+    ) {
+        /** The tools this token may use, or null for "the role decides". */
+        fun toolSet(): Set<String>? = tools.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet().ifEmpty { null }
+
         fun json() = JSONObject().put("label", label).put("project", project)
             .put("hint", hash.removePrefix("sha256:").take(12)).put("created", created)
+            .put("expires", expires).put("ipAllow", ipAllow).put("tools", tools)
+            .put("allowWrite", allowWrite).put("lastUsed", lastUsed).put("uses", uses)
+            .put("revoked", revoked).put("expired", expires > 0 && expires < System.currentTimeMillis())
 
         companion object {
-            fun issue(label: String, project: String, token: String, created: Long) =
-                ScopedToken(label, project, tokenHash(token), created)
+            fun issue(label: String, project: String, token: String, created: Long,
+                expires: Long = 0, ipAllow: String = "", tools: String = "", allowWrite: Boolean = true) =
+                ScopedToken(label, project, tokenHash(token), created, expires, ipAllow, tools, allowWrite)
         }
     }
 
@@ -55,6 +75,26 @@ object McpCore {
         var found: ScopedToken? = null
         for (t in tokens) if (MessageDigest.isEqual(hash, t.hash.toByteArray())) found = t
         return found
+    }
+
+    /** Why [token] must be refused right now, or null when it may be used. */
+    fun unusableReason(token: ScopedToken, clientIp: String?, now: Long = System.currentTimeMillis()): String? {
+        if (token.revoked) return "revoked"
+        if (token.expires > 0 && token.expires < now) return "expired"
+        if (token.ipAllow.isNotBlank()) {
+            val ip = clientIp?.let { FirewallCore.parseIp(it) } ?: return "not allowed from this address"
+            val ranges = token.ipAllow.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                .mapNotNull { FirewallCore.parseCidr(it) }
+            if (ranges.none { it.contains(ip) }) return "not allowed from this address"
+        }
+        return null
+    }
+
+    /** Whether [token] may call [tool] at all (its tool list and its write role). */
+    fun toolAllowed(token: ScopedToken, tool: Tool): Boolean {
+        if (!token.allowWrite && tool.write) return false
+        val set = token.toolSet() ?: return true
+        return tool.name in set
     }
 
     /** Tools a project token may use. Everything else stays with the dashboard's main token. */
@@ -270,8 +310,10 @@ object McpCore {
     )
 
     /** Tools a client may see and call. [project] limits them to one project's developer tools. */
-    fun tools(allowWrite: Boolean, project: String? = null, disabled: Set<String> = emptySet()) = TOOLS
-        .filter { (allowWrite || !it.write) && (project == null || it.name in PROJECT_TOOLS) && it.name !in disabled }
+    fun tools(allowWrite: Boolean, project: String? = null, disabled: Set<String> = emptySet(),
+        allowed: Set<String>? = null) = TOOLS
+        .filter { (allowWrite || !it.write) && (project == null || it.name in PROJECT_TOOLS) &&
+            (allowed == null || it.name in allowed) && it.name !in disabled }
         .map { if (project == null) it else it.limitedTo(project) }
 
     /**

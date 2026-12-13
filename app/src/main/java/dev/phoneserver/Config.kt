@@ -432,7 +432,7 @@ class Config(ctx: Context) {
         }
         set(v) = secrets.put("mcp_token", v)
 
-    /** Developer tokens limited to one project each (hashes only; the token is shown once). */
+    /** Access tokens (hashes only; the token is shown once). */
     val scopedTokens: List<McpCore.ScopedToken>
         get() = runCatching {
             val arr = JSONArray(prefs.getString("mcp_scoped", "[]"))
@@ -441,8 +441,14 @@ class Config(ctx: Context) {
                 val label = o.optString("label")
                 val project = o.optString("project")
                 val hash = o.optString("hash")
-                if (label.isEmpty() || project.isEmpty() || !hash.startsWith("sha256:")) null
-                else McpCore.ScopedToken(label, project, hash, o.optLong("created"))
+                if (label.isEmpty() || !hash.startsWith("sha256:")) null
+                else McpCore.ScopedToken(
+                    label = label, project = project, hash = hash, created = o.optLong("created"),
+                    expires = o.optLong("expires"), ipAllow = o.optString("ipAllow"),
+                    tools = o.optString("tools"), allowWrite = o.optBoolean("allowWrite", true),
+                    lastUsed = o.optLong("lastUsed"), uses = o.optLong("uses"),
+                    revoked = o.optBoolean("revoked", false),
+                )
             }
         }.getOrDefault(emptyList())
 
@@ -461,10 +467,21 @@ class Config(ctx: Context) {
         return true
     }
 
+    /** Records that [label] just authenticated and what it has done so far. */
+    fun touchScopedToken(label: String, now: Long = System.currentTimeMillis()) {
+        val list = scopedTokens
+        val idx = list.indexOfFirst { it.label == label }
+        if (idx < 0) return
+        val t = list[idx]
+        setScopedTokens(list.toMutableList().also { it[idx] = t.copy(lastUsed = now, uses = t.uses + 1) })
+    }
+
     private fun setScopedTokens(list: List<McpCore.ScopedToken>) {
         val arr = JSONArray()
-        list.forEach { arr.put(JSONObject().put("label", it.label).put("project", it.project)
-            .put("hash", it.hash).put("created", it.created)) }
+        list.forEach { t -> arr.put(JSONObject().put("label", t.label).put("project", t.project)
+            .put("hash", t.hash).put("created", t.created).put("expires", t.expires)
+            .put("ipAllow", t.ipAllow).put("tools", t.tools).put("allowWrite", t.allowWrite)
+            .put("lastUsed", t.lastUsed).put("uses", t.uses).put("revoked", t.revoked)) }
         prefs.edit().putString("mcp_scoped", arr.toString()).apply()
     }
 

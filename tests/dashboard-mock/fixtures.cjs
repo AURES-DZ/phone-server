@@ -515,9 +515,12 @@ function cameraJson(p) {
 }
 function cameraState(p) {
   const c = p.camera;
+  const order = c.order || [];
+  const rank = n => { const i = order.indexOf(n); return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
   return {...cameraJson(p), cameras: c.cameras.map(x => ({...x, settings: c.settings[x.id]})),
     storage: {quotaMb: c.quotaMb, usedBytes: c.files.reduce((s, x) => s + x.bytes, 0), freeBytes: 218 * 1024 * 1024 * 1024},
-    files: [...c.files].sort((a, b) => b.name.localeCompare(a.name)).slice(0, 100)};
+    order: order.filter(n => c.files.some(f => f.name === n)),
+    files: [...c.files].sort((a, b) => rank(a.name) - rank(b.name) || b.name.localeCompare(a.name)).slice(0, 100)};
 }
 
 function updateJson(p) {

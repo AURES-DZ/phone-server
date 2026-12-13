@@ -1,6 +1,7 @@
 ﻿package dev.phoneserver
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Camera IDs are stable on a device. Capture settings are independent of browser sessions. */
@@ -12,6 +13,14 @@ class CameraPreferences(ctx: Context) {
     var quotaMb: Int
         get() = prefs.getInt("quotaMb", 2048)
         set(value) { require(value in 128..102400) { "Storage must be between 128 and 102400 MB" }; prefs.edit().putInt("quotaMb", value).apply() }
+
+    /** The user's gallery order; names that are gone are ignored when the list is applied. */
+    var order: List<String>
+        get() = runCatching {
+            val arr = JSONArray(prefs.getString("order", "[]"))
+            (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotEmpty() }
+        }.getOrDefault(emptyList())
+        set(value) { prefs.edit().putString("order", JSONArray(value).toString()).apply() }
 
     fun get(id: String) = CameraOptions.parse(JSONObject(prefs.getString("camera:$id", "{}")!!))
     fun save(id: String, body: JSONObject): CameraOptions {

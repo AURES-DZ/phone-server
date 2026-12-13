@@ -493,6 +493,28 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 val body = r.json()
                 phoneControl.clearCache(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
             }
+            r.method == "POST" && seg == listOf("phone", "apps", "uninstall") -> {
+                val body = r.json()
+                val pkg = body.optString("package")
+                if (!PhoneControlCore.validPackage(pkg)) Response.error(400, "That is not an Android package name")
+                else phoneControl.uninstallApp(pkg).let { (ok, msg) ->
+                    if (ok) Response.json(JSONObject().put("ok", true).put("message", msg)) else Response.error(409, msg)
+                }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "install") -> {
+                if (r.length <= 0L) Response.error(400, "Upload an APK file in the request body")
+                else {
+                    val raw = r.query["name"] ?: "app.apk"
+                    val name = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifEmpty { "app.apk" }
+                    phoneControl.installApk(name, r.length) { out ->
+                        if (!r.bodyTo(out)) throw java.io.IOException("The upload was cut short")
+                    }.let { (ok, msg) ->
+                        if (ok) Response.json(JSONObject().put("ok", true).put("message", msg)) else Response.error(409, msg)
+                    }
+                }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "install-permission") ->
+                Response.json(JSONObject().put("opened", phoneControl.requestInstallPermission()))
             r.method == "POST" && seg == listOf("phone", "apps", "enable") -> {
                 val body = r.json()
                 phoneControl.setEnabled(body.getString("package"), true).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
@@ -524,10 +546,6 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 val body = r.json()
                 val ok = phoneControl.openAppStorage(body.getString("package"))
                 Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
-            }
-            r.method == "POST" && seg == listOf("phone", "apps", "uninstall") -> {
-                val body = r.json()
-                phoneControl.uninstallApp(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
             }
 
             // Permissions
@@ -1839,11 +1857,15 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             state.put("storage", JSONObject().put("quotaMb", preferences.quotaMb)
                 .put("usedBytes", CaptureStore(dir) { preferences.quotaMb * 1024L * 1024 }.used())
                 .put("freeBytes", dir.usableSpace))
-            state.put("files", jsonArray(dir.listFiles().orEmpty()
+            val names = dir.listFiles().orEmpty()
                 .filter { it.isFile && it.extension in setOf("jpg", "mp4", "wav") }
-                .sortedByDescending { it.name }.take(100).map {
-                    JSONObject().put("name", it.name).put("bytes", it.length())
-                }))
+                .sortedByDescending { it.name }
+                .map { it.name }
+            state.put("order", JSONArray(CameraOrderCore.keepExisting(preferences.order, names)))
+            state.put("files", jsonArray(CameraOrderCore.arrange(names, preferences.order).take(100).map { name ->
+                val file = java.io.File(dir, name)
+                JSONObject().put("name", name).put("bytes", file.length())
+            }))
             return Response.json(state)
         }
         if (r.method == "GET" && seg == listOf("audio")) {
@@ -1863,10 +1885,23 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val file = java.io.File(dir, name)
             if (!file.isFile) return Response.error(404, "No such capture")
             if (file.delete()) {
+                val preferences = CameraPreferences(ctx)
+                preferences.order = preferences.order.filterNot { it == name }
                 Jobs.line("Deleted camera capture $name")
                 return Response.json(JSONObject().put("deleted", name))
             }
             return Response.error(500, "Could not delete $name")
+        }
+        if (r.method == "POST" && seg == listOf("order")) {
+            val body = r.json()
+            val wanted = body.optJSONArray("names") ?: return Response.error(400, "Send the capture names in order")
+            val existing = dir.listFiles().orEmpty()
+                .filter { it.isFile && it.extension in setOf("jpg", "mp4", "wav") }
+                .map { it.name }.toSet()
+            val names = (0 until wanted.length()).map { wanted.optString(it) }
+                .filter { it in existing }.distinct()
+            CameraPreferences(ctx).order = names
+            return Response.json(JSONObject().put("order", JSONArray(names)))
         }
         if (r.method == "GET" && seg == listOf("live", "frame")) {
             val live = service ?: return Response.error(409, "Enable IPCam access in the phone app")
