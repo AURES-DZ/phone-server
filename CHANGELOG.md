@@ -3,6 +3,20 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.37
+
+- **AdGuard named clients fixed (root cause)**: Alpine edge ships AdGuard Home v1.0.0, which rejects
+  `clients/add` with HTTP 400 when the name/IP is already taken; the sync now plans add/skip/update
+  per device (`AdGuardClientsCore` + JVM tests), so device names register again.
+- **Cluster-wide Lite mode**: one switch (dashboard Cluster page, or app Settings → Control & cluster)
+  moves every paired phone between Full and Lite over mTLS; Lite only hides the heavy modules —
+  nothing installed is stopped, so the host notices nothing.
+- **Phone storage bridge**: with all-files access, modules can create folders and files directly on
+  the phone — primary storage at `/mnt/phone`, extra volumes under `/mnt/phones/`.
+- **UI unification**: module card buttons share one grammar (primary action / ghost / danger, uniform
+  height); sidebar icons are always sized and legible.
+- **App**: new **Control & cluster** section in Settings (phone control, cluster, edition).
+
 ## 1.0.36
 
 - **Status order**: running → starting → failing → stopped → not installed for services and modules

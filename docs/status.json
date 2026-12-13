@@ -1,14 +1,49 @@
 {
-  "version": "1.0.36",
+  "version": "1.0.37",
   "branch": "my-main",
-  "generatedAt": "2026-12-11T21:33:27.741Z",
+  "generatedAt": "2026-12-13T23:08:05.000Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 7,
+    "roadmapOpen": 14,
     "roadmapPartial": 30,
     "notesNeedingCheck": 48
   },
   "roadmap": [
+    {
+      "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
+      "state": "open",
+      "text": "Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at `/mnt/phoneserver` and the linked folder at `/mnt/phoneserver/projects/${AgentFolderCore.GUEST_NAME}` in `Alpine.kt`, and also bind the same"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763` (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (als"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project folder's canonical path (a symlinked project escapes), `Projects.kt:100-122` (`search()`) follows symlinked directories via `walkTo"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Update `serde_json` to ≥1.0.157 in the desktop app.** `desktop/Cargo.lock:138-140` pins 1.0.154, flagged by OSV as RUSTSEC-2026-0649/0650 (fixed 1.0.157) and RUSTSEC-2026-0659 (fixed 1.0.156). Run `cargo update -p serde_json` and add a `cargo audit` step to "
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**CI hardening.** `build.yml` triggers on `main`, which does not exist (only `my-main`), so pushes to the default branch run no build; pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `go"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Clean up the stale Go manifests or document the override.** OSV flags `native/go-jose-v3-patched/go.mod|go.sum` and `native/sshd/go.mod`, but `native/go-security-deps.txt` + `build.sh patchdeps` already pin fixed versions at build time; confirm `pkg/sftp v1."
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Run Gitleaks in CI.** The 12 December scan found no real secrets (only test fixtures and false positives); keep it that way with a CI job."
+    },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
@@ -197,7 +232,12 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.0.35 — 11 December 2026",
+      "release": "1.0.37 — 13 December 2026",
+      "title": "AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed",
+      "status": "Fixed — needs device check: restart AdGuard Home on the phone and confirm `/control/clients` lists one named client per tailnet device and the job log shows `added/updated` with no HTTP 400."
+    },
+    {
+      "release": "1.0.36 — 11 December 2026",
       "title": "Running services and modules were not at the top",
       "status": "Fixed — needs device check: open Modules and Overview on the phone; the native Apps list still groups by category (next step)."
     },
@@ -207,7 +247,7 @@
       "status": "Fixed — needs device check: install ntfy and open Connection details."
     },
     {
-      "release": "1.0.34 — 11 December 2026",
+      "release": "1.0.35 — 11 December 2026",
       "title": "An installed module could be \"not running\" for ever, and its log was unreachable",
       "status": "Fixed — needs device check: start a switched-off module from Modules."
     },
@@ -217,7 +257,7 @@
       "status": "Fixed — needs device check: copy the token from MCP after updating (its prefix changes; the value is the same) and confirm the cluster still lists its phones."
     },
     {
-      "release": "1.0.33 — 11 December 2026",
+      "release": "1.0.34 — 11 December 2026",
       "title": "SQL dumps could be written into a backup but never loaded back",
       "status": "Fixed — needs device check: restore a backup with the `databases` category and press **Import the SQL dumps**."
     },
@@ -227,7 +267,7 @@
       "status": "Fixed — needs device check: add the **AI model** and **Updates** tiles in Dock settings."
     },
     {
-      "release": "1.0.32 — 11 December 2026",
+      "release": "1.0.33 — 11 December 2026",
       "title": "Phone control looked inconsistent on the phone",
       "status": "Fixed — needs device check: open Phone control on the phone and switch tabs."
     },
@@ -237,12 +277,12 @@
       "status": "Fixed — needs device check: start MariaDB and connect from **Connection details**."
     },
     {
-      "release": "1.0.31 — 11 December 2026",
+      "release": "1.0.32 — 11 December 2026",
       "title": "The phone folder for OpenCode was never actually created",
       "status": "Fixed — needs device check: open MCP → Phone folder, press **Create the folder**, restart, then open OpenCode and look for `phone/`."
     },
     {
-      "release": "1.0.30 — 11 December 2026",
+      "release": "1.0.31 — 11 December 2026",
       "title": "ntfy install still failed: `--config` is not a flag at all",
       "status": "Fixed — needs device check: install ntfy and open Connection details."
     },
@@ -252,12 +292,12 @@
       "status": "Fixed — needs device check: on the rooted phone the matrix shows `root`, and the Shell card runs a command."
     },
     {
-      "release": "1.0.28 — 11 December 2026",
+      "release": "1.0.30 — 11 December 2026",
       "title": "The AI page was long, the notification list blocked it, and it was not phone-friendly",
       "status": "Fixed — needs device check: open AI and Settings on the phone."
     },
     {
-      "release": "1.0.27 — 11 December 2026",
+      "release": "1.0.28 — 11 December 2026",
       "title": "PostgreSQL's install failed: initdb needs an empty data folder",
       "status": "Fixed — needs device check: install PostgreSQL and confirm `initdb` finishes and the server listens on 5432."
     },
@@ -274,11 +314,6 @@
     {
       "release": "1.0.27 — 11 December 2026",
       "title": "OpenCode loses all its data when the module is restarted",
-      "status": "Open — needs the phone."
-    },
-    {
-      "release": "1.0.27 — 11 December 2026",
-      "title": "AdGuard's named clients: the server now answers, but with HTTP 400",
       "status": "Open — needs the phone."
     },
     {
@@ -307,7 +342,7 @@
       "status": "Fixed — needs device check (confirm the warning is gone after the next install/update)."
     },
     {
-      "release": "1.0.23 — 11 December 2026",
+      "release": "1.0.27 — 11 December 2026",
       "title": "AdGuard Home's named clients stayed empty after it was reinstalled",
       "status": "Fixed — needs device check: restart AdGuard Home and confirm `/control/clients`."
     },
@@ -322,12 +357,12 @@
       "status": "Fixed — needs device check: the query log should show device names after the retry completes."
     },
     {
-      "release": "1.0.22 — 11 December 2026",
+      "release": "1.0.23 — 11 December 2026",
       "title": "OpenCode installed but never started",
       "status": "Fixed — needs device check: install or update OpenCode and open its web UI on port 4096."
     },
     {
-      "release": "1.0.21 — 10 December 2026",
+      "release": "1.0.22 — 11 December 2026",
       "title": "AdGuard Home showed IP addresses instead of device names",
       "status": "Fixed — needs device check: install 1.0.22 and confirm the AdGuard query log shows device names within a minute of the sync, and that the job log line appears."
     },
@@ -352,7 +387,7 @@
       "status": "Fixed — needs device check: the JVM and Node suites pass; opening the panel from the phone and from another browser still needs one run on the device."
     },
     {
-      "release": "1.0.19 — 10 December 2026",
+      "release": "1.0.21 — 10 December 2026",
       "title": "IPCam captures: select many, see free space",
       "status": "Fixed — needs device check: the dashboard and i18n checks pass; the gallery still needs one look on the phone."
     },
@@ -372,7 +407,7 @@
       "status": "Fixed — needs device check: the theme contrast, site and i18n/JVM checks pass and the icon was reviewed at 32–512 px; the launcher icon still needs one look on the phone."
     },
     {
-      "release": "1.0.17 — 10 December 2026",
+      "release": "1.0.19 — 10 December 2026",
       "title": "Lite and Full editions",
       "status": "Fixed — needs device check: `compileFullDebugKotlin` and `compileLiteDebugKotlin` build; a CI release run and a phone install of each edition still need to confirm the split."
     },
@@ -382,7 +417,7 @@
       "status": "Fixed — needs device check: `compileDebugKotlin` and the Node contract tests pass; the 1.0.17 APK needs one launch on the phone."
     },
     {
-      "release": "1.0.16 — 9 December 2026",
+      "release": "1.0.17 — 10 December 2026",
       "title": "Notification Intelligence and ntfy/Telegram guides",
       "status": "Fixed — needs device check: the full JVM suite, the dashboard/mock and i18n Node tests pass; a real ntfy topic and Telegram bot still need a send from the phone."
     },
@@ -422,7 +457,7 @@
       "status": "Open - the lease and heartbeat work from this release is the base; the dashboard is still to build."
     },
     {
-      "release": "1.0.15 — 8 December 2026",
+      "release": "1.1 — requested 8 December 2026",
       "title": "Every service needs a name, and AdGuard DHCP must really work",
       "status": "Open - naming landed in 1.1: every installed module and the phone's own tools get a stable `<name>.home.arpa` and URL, listed on the Domains page with Copy/Open and a **Publish to AdGuard** button that writes rewrites fo"
     },
@@ -437,5 +472,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.36.md"
+  "latestRelease": "v1.0.37.md"
 }
