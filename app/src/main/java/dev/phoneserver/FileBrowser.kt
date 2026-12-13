@@ -73,6 +73,12 @@ class FileBrowser(private val ctx: Context, private val paths: Paths) {
         }
         // Upload a .gguf model from the computer here, then pick it in AI.
         if (AiConfig(ctx).enabled) add(FileRoot("aimodels", "AI models", Ai.dir(ctx).apply { mkdirs() }))
+        // The mount table, so the phone's storage and the Alpine/OpenCode mounts show up as real
+        // folders. Android hides most of /mnt from an app; only the readable entries are listed.
+        run {
+            val mnt = File("/mnt")
+            if (mnt.isDirectory && mnt.canRead()) add(FileRoot("mnt", "System: /mnt (phone storage mounts)", mnt))
+        }
         if (Storage.hasAccess(ctx)) {
             @Suppress("DEPRECATION")
             val primary = Environment.getExternalStorageDirectory()

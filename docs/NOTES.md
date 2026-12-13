@@ -17,6 +17,38 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.40 — 13 December 2026
+
+### «بطء فتح لوحة التحكم، وتراكب العناصر، وتنقل لا يعود للأعلى» — إصلاحات واجهة الهاتف
+- **Report:** «لوحة التحكم بطيئة في الفتح/الاستجابة»، «أعد ترتيب كل الصفحات لتتناسب مع عرض الهاتف وامنع تراكب العناصر»، «عند سحب/تغيير الواجهة تعود لعرض المحتوى من الأعلى»، «الـ Sidebar لا يغطي الشاشة كاملة ولا يظهر أعلاه عند التمرير، وخلل الأيقونة/الأسفل»، و«أزل زر deployment الذي يظهر في كل الأقسام».
+- **Cause:** طبقات CSS قديمة تتنافس على `min-width` والارتفاع؛ الـ sidebar كان `position: sticky` بمنطقة تمرير ثانية فظهر شريط سفلي وأعلى مقطوعان؛ `route()` لم يكن يعيد التمرير؛ وقسم Deployments كان خارج `data-view` فظهر رأسه وزرّه داخل الصفحة المجاورة.
+- **Fix:** قواعد واحدة أخيرة داخل نقاط توقف الهاتف تصلح الشبكات والبطاقات والجداول والنوافذ، وsidebar كامل الارتفاع بتمرير واحد (nav) وتذييل ثابت وهوامش `env(safe-area-inset-*)`، وإعادة تمرير علوية عند تغيّر الصفحة فقط، ووضع قسم Deployments في `<section data-view="deploys">` خاص به. الملفات: `app/src/main/assets/dashboard.html`.
+- **Status:** Fixed — guarded by `tests/dashboard-syntax.test.cjs` and `tests/mobile-dashboard.test.cjs`; needs one on-phone scroll check on iOS Safari and Android Chrome.
+
+### «التطبيق لا يظهر في قائمة تطبيقات الوصول للإشعارات» — صندوق وارد حقيقي
+- **Report:** «أصلح صلاحية الإشعارات: التطبيق لا يظهر في قائمة تطبيقات الوصول للإشعارات؛ وأضف صفحات لعرض الإشعارات والرسائل والمكالمات والتحكم بها»، وطلبت «إخفاء كل ما يتعلق بالتطبيق بضغطة».
+- **Cause:** لم يكن هناك `NotificationListenerService` مُعلن في المانيفست، وأندرويد لا يدرج التطبيق في «الوصول إلى الإشعارات» بدون خدمة تحمل `BIND_NOTIFICATION_LISTENER_SERVICE`؛ ولم تكن صلاحيات SMS/سجل المكالمات مُعلنة.
+- **Fix:** `PhoneFeeds.kt` يضيف `PhoneNotificationService` + قراءة SMS وسجل المكالمات وإرسال رسالة وطلب إذن، ومسارات `/api/inbox*`، وصفحة `#inbox` بثلاثة تبويبات (إشعارات/رسائل/مكالمات) مع مسح الكل وفتح التطبيق والرد والاتصال. إخفاء التطبيق: نقل أيقونة التشغيل إلى `activity-alias` وإتاحة تعطيلها/إرجاعها عبر `/api/phone/hidden`. القيد الصادق: إشعار الخدمة الأمامية الإلزامي لا يمكن إزالته قانونيًا.
+- **Status:** Fixed — needs device check: بعد التثبيت افتح «الوصول إلى الإشعارات» وتأكد من ظهور Phone Server، ثم أرسل رسالة/مكالمة وشاهدها في Inbox، وجرّب إخفاء الأيقونة وإرجاعها.
+
+### «جدار الحماية: سياسات وتنبيهات لحظية وجدول اتصالات حالية» — جدول حقيقي من النواة
+- **Report:** «أعد تصميم Firewall: سياسات وتقسيمات وتنبيهات لحظية، قطع/سماح/مراقبة اتصال، سجل وجدول اتصالات حالية».
+- **Cause:** الصفحة كانت تعرض قواعد وسماح/منع ومحاكاة فقط، بلا أي عرض للاتصالات الفعلية.
+- **Fix:** `ConnectionTable.kt` يقرأ `/proc/net/{tcp,tcp6,udp,udp6}` ويحوّل عناوين IPv4/IPv6 ويسمّي الحالات ويحوّل uid إلى اسم التطبيق، ويعرضه `GET /api/firewall/connections`؛ وأضيفت للصفحة بطاقة «Live connections» بعدّادات ومفتاح Refresh وزر Block يضيف قاعدة منع. القيد: تطبيق غير root لا يستطيع إسقاط مقبس تطبيق آخر، فالزر يضيف قاعدة لا يقطع الجلسة القائمة.
+- **Status:** Fixed — guarded by `tests/firewall.test.cjs` and dashboard syntax tests; needs one on-phone check that the table lists real sockets.
+
+### «أظهر مجلدات /mnt لذاكرة الهاتف داخل Files/OpenCode»
+- **Report:** «أظهر مجلدات `/mnt` لذاكرة الهاتف داخل Files/OpenCode».
+- **Cause:** `FileBrowser.roots()` كان يعرض جذور التطبيقات و`home` والمجلدات الصريحة فقط، ولا يعرض `/mnt`.
+- **Fix:** أضيف جذر `mnt` («System: /mnt») عند قابلية القراءة، فلا يظهر إن منعه أندرويد. الملف: `app/src/main/java/dev/phoneserver/FileBrowser.kt`.
+- **Status:** Fixed — needs device check; Android hides most of `/mnt` from an app, so only readable mounts will appear.
+
+### بقية طلبات 1.0.40 — خطة صريحة للنسخة التالية
+- **Report:** طلبات كبيرة: Wi-Fi repeater، Phone Control/ADB، IPCam، مكالمات MirrorCast جماعية، إعادة بناء Cluster وDesktop وAI وMCP وUpdates/Settings وDock، تحديث Alpine، وعقد Linux/Windows.
+- **Cause:** كل واحدة منها ميزة مستقلة تحتاج تصميمًا واختبارًا على جهاز؛ تنفيذها جزئيًا في هذه النسخة كان سيُنشر وعودًا غير مكتملة.
+- **Fix:** سُجّلت كلها بحالة `[ ]` أو `[~]` في `docs/ROADMAP.md` تحت قسم 1.0.40، مع ما نُفّذ فعلًا وما تبقّى. لم يُدّعَ إنجاز أي منها.
+- **Status:** Open — planned for 1.0.41+.
+
 ## 1.0.39 — 12 December 2026
 ### «نفذ ما في roadmap في النسخة القادمة» — بث الشاشة والصوت، لقطة شاشة بإعدادات، تحكم ADB/الصلاحيات، الكلاستر على dock/dashboard
 - **Report:** «نفذ ما تراه مناسباً في النسخة القادمة، المهم تنفيذ جميع ما في roadmap في النسخة القادمة»، مع طلبات مباشرة: بث الشاشة والصوت، لقطة شاشة بإعدادات، تحكم ADB والصلاحيات، وعرض حالة الكلاستر على الـ dock والـ dashboard.

@@ -5,6 +5,7 @@ import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -517,6 +518,27 @@ class PhoneControl(private val ctx: Context) {
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
+
+    /**
+     * Hides the launcher icon (and its entry in the app drawer) without stopping the server.
+     * The dashboard stays the only way in until the user turns it back on. Android still shows
+     * the mandatory foreground-service notification while a capture or server is running; the
+     * app cannot legally remove that.
+     */
+    fun hiddenMode(): Boolean = runCatching {
+        pm.getComponentEnabledSetting(ComponentName(ctx, "${ctx.packageName}.LauncherAlias")) ==
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    }.getOrDefault(false)
+
+    fun setHiddenMode(hidden: Boolean): Pair<Boolean, String> = runCatching {
+        pm.setComponentEnabledSetting(
+            ComponentName(ctx, "${ctx.packageName}.LauncherAlias"),
+            if (hidden) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+        true to if (hidden) "Launcher icon hidden. Open this dashboard to bring it back." else "Launcher icon restored."
+    }.getOrElse { false to (it.message ?: "Android refused to change the launcher icon") }
 
     /** Lock screen now (needs Device Admin) */
     fun lockNow(): Pair<Boolean, String> {

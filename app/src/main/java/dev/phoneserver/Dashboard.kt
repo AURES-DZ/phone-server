@@ -49,6 +49,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
     // .ts.net certificate terminating TLS in front of it.
     private val doh = Http(Doh.PORT, threads = 4, bindAddress = java.net.InetAddress.getLoopbackAddress(), handler = Doh::route)
+    private val phoneFeeds = PhoneFeeds(ctx)
 
     fun start() {
         http.start()
@@ -253,6 +254,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 auth.logout(r.cookie(COOKIE)); auth.logout(r.cookie(LEGACY_COOKIE))
                 Response.json(JSONObject().put("ok", true), headers = mapOf("Set-Cookie" to "$COOKIE=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"))
             }
+            seg.firstOrNull() == "inbox" -> phoneFeeds.handle(r, seg.drop(1))
             seg.firstOrNull() == "camera" -> cameraRoute(r, seg.drop(1))
             seg.firstOrNull() == "mirror" -> mirrorRoute(r, seg.drop(1))
             seg.firstOrNull() == "ai" && seg.getOrNull(1) in setOf("routines", "briefs", "speak") -> routines.handle(r, seg.drop(1))
@@ -315,6 +317,14 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
             }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("phone", "hidden") -> Response.json(JSONObject()
+                .put("hidden", phoneControl.hiddenMode()))
+            r.method == "POST" && seg == listOf("phone", "hidden") -> {
+                val hidden = r.json().optBoolean("hidden")
+                val (ok, message) = phoneControl.setHiddenMode(hidden)
+                if (ok) Response.json(JSONObject().put("hidden", phoneControl.hiddenMode()).put("message", message))
+                else Response.error(409, message)
+            }
             r.method == "GET" && seg == listOf("phone", "shell") -> Response.json(JSONObject()
                 .put("via", phoneControl.shellVia()).put("root", Root.available).put("shizuku", ShizukuBridge.ready()))
             r.method == "POST" && seg == listOf("phone", "shell") -> {

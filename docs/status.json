@@ -1,18 +1,83 @@
 {
-  "version": "1.0.39",
+  "version": "1.0.40",
   "branch": "my-main",
-  "generatedAt": "2026-12-12T21:52:57.660Z",
+  "generatedAt": "2026-12-13T04:01:28.794Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 56,
-    "roadmapPartial": 60,
-    "notesNeedingCheck": 56
+    "roadmapOpen": 68,
+    "roadmapPartial": 61,
+    "notesNeedingCheck": 59
   },
   "roadmap": [
     {
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
       "text": "Drop the legacy binds/symlinks and read-fallbacks in 1.1: `/mnt/homedroid`,"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "partial",
+      "text": "**Firewall policies, sections and real-time alerts.** Rules, presets, simulation, scopes and"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Wi-Fi repeater maintenance, speed, client count and advanced settings.** The existing repeater"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Phone Control: ADB wireless/Shizuku presets, per-app permission editing and app install/delete"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**IPCam: ordering, image/video controls, delete/share/stream.** Capture delete already works;"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**MirrorCast: direct audio/video calls to one or many phones, direct messages and a silent"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Rebuild Cluster from scratch with real data, a dedicated dashboard, technical detail and"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Desktop/Macro rebuild: mouse, keyboard, folders, camera and settings access.** Unchanged."
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**AI rebuild: provider grouping, enabled → installed → not installed ordering and multiple"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**MCP: multiple tokens with scope, address/domain rules, advanced settings and a usage table.**"
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Rebuild Updates/Settings, app shortcuts and the cluster dashboard page.** Not in this slice."
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Dock: extensions, display controls, cluster and phone status.** Not in this slice."
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Update Alpine and its components.** Needs a chosen stable version and a CI verification pass."
+    },
+    {
+      "section": "1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Linux/Windows cluster nodes.** Depends on the cluster rebuild above."
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
@@ -592,6 +657,21 @@
   ],
   "notesNeedingCheck": [
     {
+      "release": "1.0.40 — 13 December 2026",
+      "title": "«التطبيق لا يظهر في قائمة تطبيقات الوصول للإشعارات» — صندوق وارد حقيقي",
+      "status": "Fixed — needs device check: بعد التثبيت افتح «الوصول إلى الإشعارات» وتأكد من ظهور Phone Server، ثم أرسل رسالة/مكالمة وشاهدها في Inbox، وجرّب إخفاء الأيقونة وإرجاعها."
+    },
+    {
+      "release": "1.0.40 — 13 December 2026",
+      "title": "«أظهر مجلدات /mnt لذاكرة الهاتف داخل Files/OpenCode»",
+      "status": "Fixed — needs device check; Android hides most of `/mnt` from an app, so only readable mounts will appear."
+    },
+    {
+      "release": "1.0.39 — 12 December 2026",
+      "title": "بقية طلبات 1.0.40 — خطة صريحة للنسخة التالية",
+      "status": "Open — planned for 1.0.41+."
+    },
+    {
       "release": "1.0.39 — 12 December 2026",
       "title": "«نفذ ما في roadmap في النسخة القادمة» — بث الشاشة والصوت، لقطة شاشة بإعدادات، تحكم ADB/الصلاحيات، الكلاستر على dock/dashboard",
       "status": "Fixed — needs device check: on a real phone, start MirrorCast over LAN and Tailscale, allow the consent, check frames/audio, take a screenshot, grant the new special permissions from the page, and confirm loopback withou"
@@ -872,5 +952,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.39.md"
+  "latestRelease": "v1.0.40.md"
 }

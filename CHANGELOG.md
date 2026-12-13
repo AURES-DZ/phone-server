@@ -3,6 +3,26 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.40
+
+- **Phone-first interface**: a final phone-breakpoint stylesheet layer stops cards, tables, dialogs
+  and action rows from overlapping; the sidebar is a full-height drawer with one scroll area and a
+  static footer; changing page scrolls back to the top; the Deployments button now lives only on
+  Deployments.
+- **Inbox**: a real `NotificationListenerService` (so Android finally lists the app under
+  Notification access), plus notifications (open/dismiss/clear), SMS (read by conversation, send)
+  and the call log (read, place a call) with each permission's real state and a one-tap request.
+  New `#inbox` page and `/api/inbox*` routes.
+- **Hide the app in one tap**: the launcher icon is an `activity-alias` that
+  `POST /api/phone/hidden` can disable and restore; the mandatory foreground notification remains,
+  as Android requires.
+- **Firewall live connections**: `ConnectionTable` reads `/proc/net/{tcp,tcp6,udp,udp6}`, names
+  each app by uid and shows sockets, states and counts, with a Block button that adds a deny rule.
+- **Files**: `/mnt` is exposed as a readable root when Android allows it.
+- Larger requests (repeater, Phone Control presets/install, IPCam, MirrorCast calls, Cluster /
+  Desktop / AI / MCP / Settings / Dock rebuilds, Alpine update, Linux/Windows nodes) are tracked as
+  open in `docs/ROADMAP.md`.
+
 ## 1.0.39
 
 - **MirrorCast**: live screen mirroring in the dashboard — JPEG frames over HTTP (one request per

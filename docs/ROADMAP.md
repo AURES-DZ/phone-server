@@ -35,6 +35,68 @@ the old paths, this was a migration with a one-release compatibility shim, not a
   `/usr/local/lib/homedroid`, `HOMEDROID_TERMINAL_TOKEN`, the old session cookie and header names.
   Accept when a fresh 1.1 install greps clean and an upgraded one still keeps its workspace.
 
+## 1.0.40 — phone-fit interface, inbox, live sockets and honest limits (requested 13 December 2026)
+
+This release responds to a long list of interface and control requests. Each line says what shipped
+and what is still open; nothing is marked done unless the code is in this tree and the tests pass.
+
+- [x] **Stop the Control Panel opening slowly and overlapping on a phone.** One ruleset at the end of
+  the stylesheet (inside the phone breakpoints only) sets `min-width: 0` on cards, grids and rows,
+  wraps action rows and page headers, scrolls wide tables inside their card, keeps dialogs within
+  `100dvh`, and stops iOS zooming inputs below 16px, which was pushing the whole layout sideways.
+- [x] **Reorder every page for a phone and stop elements overlapping.** The sidebar is a modal drawer
+  with one scroll area (the nav), a static footer, safe-area padding and a full-height background, so
+  it no longer stops short or shows a gap above the icon; cards, list rows, buttons and tabs stack or
+  scroll horizontally instead of colliding.
+- [x] **Return to the top when the page changes.** `route()` remembers the last page and scrolls the
+  window and `#mainContent` to the top only when the tab actually changes, so polling does not jump
+  the reader back while they are scrolling.
+- [x] **Remove the deployment button from the other sections.** The Deployments header and its list
+  lived outside a `data-view` wrapper and were rendered inside the neighbouring page; it now has its
+  own hidden section, so the button appears only on `#deploys`.
+- [x] **Make Phone Server appear in Android's Notification access list.** Added a real
+  `NotificationListenerService` (`PhoneNotificationService`) declared with
+  `BIND_NOTIFICATION_LISTENER_SERVICE`; Android only lists an app there when the service exists.
+- [x] **Add Inbox pages for notifications, SMS and calls, with controls.** New `#inbox` page and
+  `/api/inbox*` routes: read and dismiss notifications (one or all), open the owning app, list SMS by
+  conversation, send an SMS, read the call log and place a call. Each permission is shown with its
+  real granted state and a one-tap request; the SMS/call/contact permissions are now declared.
+- [x] **Hide every trace of the app in one tap.** The launcher icon moved to an `activity-alias`, so
+  `POST /api/phone/hidden` can disable it and bring it back later. The mandatory foreground-service
+  notification cannot be removed by Android law; the quieter notification option remains the honest
+  limit.
+- [x] **Show `/mnt` (the phone's mounts) in Files and OpenCode.** `FileBrowser.roots()` now exposes
+  `/mnt` as a readable root when Android lets the app read it, next to the existing explicit roots.
+- [x] **Firewall: live connections, states and one-tap blocking.** New `ConnectionTable` reads
+  `/proc/net/{tcp,tcp6,udp,udp6}`, resolves each uid to its app, and the Firewall page shows the
+  sockets, their states, established/listening counts and a *Block* button that adds a deny rule.
+- [~] **Firewall policies, sections and real-time alerts.** Rules, presets, simulation, scopes and
+  the live table are in place; pushing an Android-side packet filter is not possible without root or
+  a VPN service, so alerts read the socket table on demand rather than watching every packet.
+- [ ] **Wi-Fi repeater maintenance, speed, client count and advanced settings.** The existing repeater
+  module still needs the client list, throughput graph and restart/repair actions.
+- [ ] **Phone Control: ADB wireless/Shizuku presets, per-app permission editing and app install/delete
+  from the dashboard.** The capability matrix and shell already exist; the preset command buttons and
+  APK install/delete actions are not wired yet.
+- [ ] **IPCam: ordering, image/video controls, delete/share/stream.** Capture delete already works;
+  reordering and sharing are still open.
+- [ ] **MirrorCast: direct audio/video calls to one or many phones, direct messages and a silent
+  background mode.** Screen mirroring, screenshots and permission checks shipped in 1.0.39; calls,
+  group calls and messaging are a separate WebRTC/signalling project.
+- [ ] **Rebuild Cluster from scratch with real data, a dedicated dashboard, technical detail and
+  Linux/Windows node support.** The current cluster pages and HA engine are the starting point; the
+  rebuild is not done.
+- [ ] **Desktop/Macro rebuild: mouse, keyboard, folders, camera and settings access.** Unchanged.
+- [ ] **AI rebuild: provider grouping, enabled → installed → not installed ordering and multiple
+  tokens with scope and lifetime.** The current AI page is unchanged in this release.
+- [ ] **MCP: multiple tokens with scope, address/domain rules, advanced settings and a usage table.**
+  Project tokens already store hashes only; expiry, IP/domain scoping and per-token statistics are
+  still to add.
+- [ ] **Rebuild Updates/Settings, app shortcuts and the cluster dashboard page.** Not in this slice.
+- [ ] **Dock: extensions, display controls, cluster and phone status.** Not in this slice.
+- [ ] **Update Alpine and its components.** Needs a chosen stable version and a CI verification pass.
+- [ ] **Linux/Windows cluster nodes.** Depends on the cluster rebuild above.
+
 ## Security fixes — defensive audit of 12 December 2026
 
 Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.1, a token-pattern

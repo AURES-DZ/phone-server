@@ -248,6 +248,7 @@ object FirewallCore {
  */
 class Firewall(private val ctx: Context, private val onWebChange: () -> String?) {
     private val file = File(ctx.filesDir, "firewall.json")
+    private val table by lazy { ConnectionTable(ctx) }
     @Volatile var rules: List<FirewallCore.Rule> = load()
         private set
 
@@ -272,6 +273,8 @@ class Firewall(private val ctx: Context, private val onWebChange: () -> String?)
     fun handle(r: Request, seg: List<String>): Response {
         return when {
             r.method == "GET" && (seg.isEmpty() || seg == listOf("rules")) -> Response.json(json(r))
+            r.method == "GET" && seg == listOf("connections") ->
+                Response.json(table.json(r.query["limit"]?.toIntOrNull() ?: 250))
             r.method == "POST" && seg == listOf("simulate") -> {
                 val body = r.json()
                 val ip = FirewallCore.parseIp(body.optString("ip"))
