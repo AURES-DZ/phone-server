@@ -39,18 +39,30 @@ object AdGuardClients {
             return true
         }
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
-        val known = existingIds(auth)
+        val existing = existingClients(auth)
         val knownDomains = existingRewrites(auth)
         var added = 0
+        var updated = 0
         var failed = 0
         var lastCode = 0
         var lastWhy = ""
-        for ((name, ip) in peers) {
-            val synthetic = AdGuardClientsCore.synthetic(ip) ?: continue
-            if (synthetic !in known) {
-                val body = JSONObject().put("name", name).put("ids", JSONArray().put(synthetic)).toString()
-                val (code, why) = runCatching { post("/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
-                if (code in 200..299) added++ else { failed++; lastCode = code; lastWhy = why }
+        // AdGuard Home ≥ v1.0.0 answers /control/clients/add with HTTP 400 when another
+        // persistent client already uses the same name or IP, so the writes are planned up
+        // front: known ids are skipped, known names are updated in place, the rest is added.
+        for (action in AdGuardClientsCore.planClientActions(existing, peers)) {
+            when (action) {
+                is AdGuardClientsCore.ClientAction.Skip -> {}
+                is AdGuardClientsCore.ClientAction.Add -> {
+                    val body = JSONObject().put("name", action.name).put("ids", JSONArray().put(action.id)).toString()
+                    val (code, why) = runCatching { post("/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+                    if (code in 200..299) added++ else { failed++; lastCode = code; lastWhy = why }
+                }
+                is AdGuardClientsCore.ClientAction.Update -> {
+                    val data = JSONObject().put("name", action.name).put("ids", JSONArray(action.ids))
+                    val body = JSONObject().put("name", action.name).put("data", data).toString()
+                    val (code, why) = runCatching { post("/control/clients/update", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+                    if (code in 200..299) updated++ else { failed++; lastCode = code; lastWhy = why }
+                }
             }
         }
         // Tailnet and LAN devices both get <name>.home.arpa when that name is still free.
@@ -63,7 +75,7 @@ object AdGuardClients {
             if (code in 200..299) rewrites++ else { failed++; lastCode = code; lastWhy = why }
         }
         // Say plainly what happened: a failure here used to look like success and silently stop naming.
-        Jobs.line("AdGuard names: $added device name(s) and $rewrites rewrite(s) registered" +
+        Jobs.line("AdGuard names: $added added, $updated updated, $rewrites rewrite(s) registered" +
             (if (failed > 0) ", $failed failed (last HTTP " + (if (lastCode <= 0) "no answer" else lastCode.toString()) +
                 (if (lastWhy.isNotBlank()) ": ${lastWhy.take(140)}" else "") + ")" else "") +
             ", ${peers.size} tailnet device(s), ${lanNames.size} LAN name(s)")
@@ -116,17 +128,17 @@ object AdGuardClients {
         }.toMap()
     }.getOrDefault(emptyMap())
 
-    /** All client ids already configured in AdGuard, so we don't re-add them each run. */
-    private fun existingIds(auth: String): Set<String> = runCatching {
-        val text = get("/control/clients", auth) ?: return emptySet()
-        val clients = JSONObject(text).optJSONArray("clients") ?: return emptySet()
-        val out = HashSet<String>()
-        for (i in 0 until clients.length()) {
-            val ids = clients.getJSONObject(i).optJSONArray("ids") ?: continue
-            for (j in 0 until ids.length()) out += ids.optString(j)
+    /** Every persistent client in AdGuard as (name, ids), so the add/update plan cannot clash. */
+    private fun existingClients(auth: String): List<Pair<String, List<String>>> = runCatching {
+        val text = get("/control/clients", auth) ?: return emptyList()
+        val clients = JSONObject(text).optJSONArray("clients") ?: return emptyList()
+        (0 until clients.length()).mapNotNull { i ->
+            val c = clients.optJSONObject(i) ?: return@mapNotNull null
+            val idsArr = c.optJSONArray("ids") ?: JSONArray()
+            val ids = (0 until idsArr.length()).map(idsArr::optString)
+            c.optString("name") to ids
         }
-        out
-    }.getOrDefault(emptySet())
+    }.getOrDefault(emptyList())
 
     private fun open(path: String, auth: String): HttpURLConnection =
         (URL("http://127.0.0.1:$WEB_PORT$path").openConnection() as HttpURLConnection).apply {

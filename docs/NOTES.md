@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.37 — 13 December 2026
+
+### AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed
+- **Report:** «not fixed» — AdGuard's *Top clients* still show `127.78.145.66`, `127.109.146.1`, `127.72.53.126`; the sync logged `0 registered, 6 failed (last HTTP 400)`.
+- **Cause:** Alpine edge now ships AdGuard Home **v1.0.0** (the `apk` update driver), and its `POST /control/clients/add` rejects a client whose **name or IP another persistent client already uses** — HTTP 400 `another client uses the same name/IP` (`internal/client/index.go clashes()`). Phone Server only skipped known *ids*, so a device whose tailnet address moved (new synthetic `127.x.y.z`) but whose name was already registered failed on every add. A blank peer name would 400 with `empty name` too.
+- **Fix:** the sync now plans every write up front (`AdGuardClientsCore.planClientActions`): a known id is skipped, a known **name** is updated in place via `POST /control/clients/update` with the merged ids, everything else is added; peer names are sanitized and never blank (`clientName`). `AdGuardClientsCoreTest` covers add/skip/update, idempotence and non-IPv4 peers.
+- **Status:** Fixed — needs device check: restart AdGuard Home on the phone and confirm `/control/clients` lists one named client per tailnet device and the job log shows `added/updated` with no HTTP 400.
+
 ## 1.0.36 — 11 December 2026
 
 ### Running services and modules were not at the top
@@ -134,8 +142,8 @@ the reports behind them and for anything that is not a feature.
 ### AdGuard's named clients: the server now answers, but with HTTP 400
 - **Report:** «not fixed» — AdGuard's *Top clients* still show `127.78.145.66`, `127.109.146.1`, `127.72.53.126`.
 - **Cause:** AdGuard Home is healthy on `127.0.0.1:3000` (HTTP 200 with the password) and listening (`*:3000`, plus DoT `8854`), but the app's sync now logs `0 registered, 6 failed (last HTTP 400)` — AdGuard rejects the `POST /control/clients/add` body, where a manual add of the same shape succeeded earlier. To reproduce cleanly on the phone and read AdGuard's error text.
-- **Fix:** pending — capture AdGuard's 400 message for the exact body the app sends and correct the payload (see the earlier "named clients stayed empty" entry).
-- **Status:** Open — needs the phone.
+- **Fix:** fixed in 1.0.37 (see the 1.0.37 section): the writes are now planned add/skip/update, so a taken name no longer fails with HTTP 400.
+- **Status:** Fixed in 1.0.37 — needs device check.
 
 ### llama.cpp's GPU path crashes on Adreno, so models run on the CPU
 - **Report:** «dont forget to fix this "GPU: Adreno (TM) 740, QUALCOMM Adreno(TM) · Adreno (TM) 740 crashed llama.cpp in the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM Adreno(TM) 8.3 words/s (reads 92/s)"».
