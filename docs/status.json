@@ -1,12 +1,12 @@
 {
-  "version": "1.0.43",
+  "version": "1.0.44",
   "branch": "my-main",
-  "generatedAt": "2026-12-13T13:09:32.029Z",
+  "generatedAt": "2026-12-13T17:28:59.763Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 71,
+    "roadmapOpen": 72,
     "roadmapPartial": 64,
-    "notesNeedingCheck": 64
+    "notesNeedingCheck": 68
   },
   "roadmap": [
     {
@@ -108,6 +108,11 @@
       "section": "1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)",
       "state": "open",
       "text": "**Cluster page with a pro dashboard inside the app, and app-level controls without opening the"
+    },
+    {
+      "section": "1.0.44 — supervisor self-heal, HTTPS mounts on the tailnet name, mobile sidebar redesign (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Red device in AdGuard's clients list** (reported 13 December with the query log). Live check"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
@@ -687,6 +692,26 @@
   ],
   "notesNeedingCheck": [
     {
+      "release": "1.0.44 — 13 December 2026",
+      "title": "«الخلل ما زال في sidebar في نسخة الهاتف» — إعادة تصميم جذرية",
+      "status": "Fixed — needs device check (لم تُجرَّب بعد على شاشة الهاتف فعليًا)."
+    },
+    {
+      "release": "1.0.44 — 13 December 2026",
+      "title": "HTTPS على اسم ts.net: /mcp وAdGuard وOpenCode",
+      "status": "Fixed — needs device check (يحتاج تأكيد أن Tailscale يقبل المنفذين 8443/10000 على هذا الـ tailnet)."
+    },
+    {
+      "release": "1.0.44 — 13 December 2026",
+      "title": "المشرف: لا يتوقف نهائيًا + لا عمليات يتيمة تحتجز المنافذ",
+      "status": "Fixed — needs device check (الإصلاح المباشر تحقق منه عبر MCP؛ الكود يحتاج تشغيلًا على الهاتف)."
+    },
+    {
+      "release": "1.0.43 — 13 December 2026",
+      "title": "جهاز أحمر في قائمة عملاء AdGuard",
+      "status": "Open."
+    },
+    {
       "release": "1.0.43 — 13 December 2026",
       "title": "«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقتًا» — أداء لوحة التحكم",
       "status": "Fixed — needs device check (قياس زمن الفتح على الهاتف)؛ يبقى suspect: تحليل ملف 1 MB في WebView."
@@ -1007,5 +1032,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.43.md"
+  "latestRelease": "v1.0.44.md"
 }

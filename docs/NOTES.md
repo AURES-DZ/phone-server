@@ -17,6 +17,48 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.44 — 13 December 2026
+
+### «الخلل ما زال في sidebar في نسخة الهاتف» — إعادة تصميم جذرية
+- **Report:** «أيضا الخلل مزال في sidebar في نسخة الهاتف. اريد ان تعالج المظهر و المكونات جذريا للـ sidebar».
+- **Cause:** في نسخة الهاتف كان `.side` نفسه هو الذي يُمرَّر (`overflow-y: auto`)، بينما `.side .nav` و`.side-foot`
+  كانا `flex-shrink: 0`؛ فالقائمة والفوتر يتحركان مع الصفحة كلها بدل أن يُمرَّر الناف فقط، فيختفي الفوتر
+  أو «يقفز» عند أسفل الصفحة، خاصة على الشاشات القصيرة.
+- **Fix:** drawer عائم بحواف دائرية (`--radius-lg`، هامش 10px، احترام safe-area)؛ `.nav` فقط هو الذي يُمرَّر
+  (`flex: 1 1 auto; min-height: 0; overflow-y: auto`)، الهيدر `position: sticky; top: 0` والفوتر
+  `flex-shrink: 0` بفاصل خاص؛ صفوف 44px بحواف دائرية، خلفية ضبابية، حركة دخول بـ scale/fade، وفي RTL
+  ينزلق من اليمين. الملف: `dashboard.html`؛ الحارس: `tests/sidebar-mobile-css.test.cjs`.
+- **Status:** Fixed — needs device check (لم تُجرَّب بعد على شاشة الهاتف فعليًا).
+
+### HTTPS على اسم ts.net: /mcp وAdGuard وOpenCode
+- **Report:** «another pb all https not working only https://phone-server-p.tail3d28bc.ts.net but /mcp and :3000 and :4096».
+- **Cause:** Tailscale يخدم HTTPS على اسم tailnet فقط على المنافذ 443/8443/10000؛ لذلك
+  `https://<name>:3000` و`:4096` مستحيلة بنيويًا، و`/mcp` يحتاج ترويسة Bearer (المتصفح يعطي 401).
+- **Fix:** `TailscaleServeCore.extraMounts` تُثبّت `/mcp` صراحة على 443، وAdGuard على `:8443`، وOpenCode
+  على `:10000` عند تثبيتهما؛ و`serve reset` يمسح كل شيء عند إيقاف Serve/Funnel. على الـ tailnet تبقى
+  الوحدات على `http://100.x.y.z:3000/4096`. الملفات: `TailscaleServeCore.kt`، `Tailscale.kt`؛
+  الحارس: `tests/tailscale-serve.test.cjs`.
+- **Status:** Fixed — needs device check (يحتاج تأكيد أن Tailscale يقبل المنفذين 8443/10000 على هذا الـ tailnet).
+
+### المشرف: لا يتوقف نهائيًا + لا عمليات يتيمة تحتجز المنافذ
+- **Report:** «pb in opencode» / «adguard not working» بعد `restart_server`، مع `Failed to start server. Is port 4096 in use?`
+  و`session_storage … err=timeout`.
+- **Cause:** أطفال proot يبقون أحياء بعد قتل المتتبِّع، فيحتجزون المنفذ/قفل قاعدة البيانات؛ وبعد `gave up`
+  كان خيط المراقبة يعود نهائيًا فلا إعادة محاولة أبدًا.
+- **Fix:** `GIVEUP_RETRY_MS` (5 دقائق) يجعل الاستسلام فترة انتظار ثم إعادة محاولة، و`runOnce` يقتل مجموعة
+  العمليات القديمة (`Os.kill(-stale, SIGKILL)`) قبل كل تشغيل. الملفات: `Supervisor.kt`، `SupervisorCore.kt`؛
+  الحارس: `tests/supervisor-selfheal.test.cjs`.
+- **Status:** Fixed — needs device check (الإصلاح المباشر تحقق منه عبر MCP؛ الكود يحتاج تشغيلًا على الهاتف).
+
+### جهاز أحمر في قائمة عملاء AdGuard
+- **Report:** «يمكنك الاطلاع على log query أيضًا هناك جهاز يظهر باللون الأحمر في قائمة الأجهزة العملاء».
+- **Cause:** غير محدد بعد — فحص مباشر عبر `/control/clients`: ستة عملاء مسمّين، كلهم `use_global_settings: true`
+  وليس أي منهم `disallowed`؛ `auto_clients` فقط 127.0.0.1/::1؛ و`/control/status` يعطي
+  `stats.total_queries: null`.
+- **Fix:** لم يُنفَّذ بعد — مسجّل في `docs/ROADMAP.md` (1.0.44) مع الخطوة التالية: تحديد العميل الذي يعرضه
+  AdGuard بالأحمر (الأرجح عميل نُشر اسمه ولم يستعلم قط) وإيقاف نشره أو وسمه.
+- **Status:** Open.
+
 ## 1.0.43 — 13 December 2026
 
 ### «خلل عاجل: AdGuard Home متوقف — افحص عبر MCP» — crash loop على sessions.db + إيقاف الحماية

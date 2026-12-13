@@ -3,6 +3,25 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.44
+
+- **The supervisor never stays dead.** After a crash loop it used to give up permanently; now it
+  pauses for 5 minutes and tries again, so a cause fixed while waiting (a quarantined database, a
+  freed port, a new build) recovers without a manual restart. Every start also SIGKILLs the stale
+  process group of the previous run, so orphan children (which survive a killed proot tracer) can
+  no longer hold a daemon's port or database lock — the root cause of the 13 December AdGuard and
+  OpenCode outages after `restart_server`.
+- **HTTPS on the tailnet name beyond the dashboard.** Tailscale only serves 443/8443/10000, so
+  `:3000`/`:4096` can never be ts.net ports; instead `/mcp` is mounted explicitly on 443, AdGuard's
+  UI is published on `https://<name>:8443` and OpenCode on `https://<name>:10000` when installed
+  (plain `http://100.x.y.z:3000/4096` still works inside the tailnet).
+- **Mobile sidebar redesigned.** A floating rounded drawer in which only the nav scrolls: the brand
+  header and footer are pinned (the footer used to scroll away or pop in at the page bottom), links
+  are 44px with rounded active pills, the backdrop blurs, entry is animated, and in RTL the drawer
+  slides from the right.
+- **AdGuard clients report opened:** 6 named clients, none disallowed, but `/control/status` returns
+  `stats.total_queries: null` — the red entry is still to be identified (see `docs/ROADMAP.md`).
+
 ## 1.0.43
 
 - **AdGuard Home crash loop self-heals.** Found live via MCP: a corrupt/locked `sessions.db` made

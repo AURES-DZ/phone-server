@@ -114,14 +114,24 @@ main { min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 48px; max-width: 1180p
 h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin: 28px 0 10px; }
 @media (max-width: 860px) {
   .shell { display: block; }
-  .side { position: fixed; inset: 0 auto 0 0; z-index: 40; display: flex; width: min(300px, calc(100vw - 48px)); height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateX(-100%); transition: transform .2s var(--ease), visibility .2s; box-shadow: var(--pop); }
-  .nav-open .side { visibility: visible; transform: translateX(0); }
+  /* Mobile drawer: a floating rounded panel. Only .nav scrolls — the brand header and the
+     footer stay pinned — so the footer can never scroll away or pop in at the page bottom. */
+  .side { position: fixed; z-index: 40; display: flex; flex-direction: column; gap: 4px;
+    inset: 10px auto 10px 10px; width: min(320px, calc(100vw - 56px)); height: auto; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+    border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-2);
+    box-shadow: var(--pop); visibility: hidden; opacity: 0; transform: translateX(-24px) scale(.98);
+    transition: transform .22s var(--ease), opacity .22s var(--ease), visibility .22s; }
+  .nav-open .side { visibility: visible; opacity: 1; transform: none; }
   body.nav-open { overflow: hidden; }
-  .side .brand { padding-bottom: 12px; }
+  .side .brand { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 2px 4px 12px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
   .btn.side-close { display: inline-flex; margin-left: auto; }
-  .side .nav a { min-height: 44px; }
-  .side .nav, .side-foot { flex-shrink: 0; }
-  .nav-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 39; border: 0; border-radius: 0; background: rgba(8,10,14,.48); padding: 0; cursor: pointer; }
+  .side .nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 0; }
+  .side .nav a { min-height: 44px; border-radius: var(--r); }
+  .side-foot { flex-shrink: 0; border-top: 1px solid var(--line); background: var(--surface-2); }
+  [dir="rtl"] .side { inset: 10px 10px 10px auto; transform: translateX(24px) scale(.98); }
+  [dir="rtl"] .nav-open .side { transform: none; }
+  .nav-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 39; border: 0; border-radius: 0; background: rgba(8,10,14,.48); backdrop-filter: blur(2px); padding: 0; cursor: pointer; }
   .top { display: flex; position: sticky; top: 0; z-index: 5; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .top .brand { padding: 0; font-size: calc(15px * var(--fs)); }
   .top #navToggle { min-width: 44px; min-height: 44px; margin-right: 6px; }

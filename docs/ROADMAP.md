@@ -214,6 +214,41 @@ and the watchdog now repairs the same crash loop by itself.
   control panel.** `DashboardActivity` opens a single web page; the native app screens (MainActivity)
   have no cluster view. Needs a scope decision: native cluster screen vs in-app dashboard shortcuts.
 
+## 1.0.44 — supervisor self-heal, HTTPS mounts on the tailnet name, mobile sidebar redesign (requested 13 December 2026)
+
+Follow-up to the 13 December live incident: after `restart_server`, orphan daemon processes survived
+and held their ports, so freshly started daemons crash-looped ("port in use" / `sessions.db` lock
+timeout) until the supervisor gave up and stayed dead. Also requested: the sidebar bug still showed
+on the phone, and HTTPS access to `/mcp`, AdGuard (3000) and OpenCode (4096) on the tailnet name.
+
+- [x] **Supervisor never stays dead.** A give-up is now a 5-minute cooldown, after which the daemon
+  is tried again (`SupervisorCore.GIVEUP_RETRY_MS`, `inGiveupCooldown`), so a fixed cause recovers
+  without a manual restart; a `restart()` during the cooldown still works. And every start first
+  SIGKILLs the stale process group of the previous run, so orphan children (proot's traced process
+  survives a killed tracer) can no longer hold the port or the database lock. Files:
+  `Supervisor.kt`, `SupervisorCore.kt`; guarded by `tests/supervisor-selfheal.test.cjs`.
+- [x] **HTTPS mounts on the ts.net name.** Tailscale serves only ports 443/8443/10000 on a tailnet
+  name, so `https://<name>:3000` / `:4096` can never exist; instead the dashboard keeps 443,
+  `/mcp` is mounted explicitly on 443, AdGuard's UI is served on `https://<name>:8443` and OpenCode
+  on `https://<name>:10000` when those modules are installed (`TailscaleServeCore.extraMounts`,
+  applied in `Tailscale.applyServe`; `serve reset` still clears everything when serve is off).
+  Inside the tailnet the modules stay reachable as plain HTTP on `100.x.y.z:3000` / `:4096`.
+  Guarded by `tests/tailscale-serve.test.cjs`.
+- [x] **«الخلل ما زال في sidebar في نسخة الهاتف — أصلح المظهر والمكونات جذريًا»** — the mobile sidebar
+  is now a floating rounded drawer (`border-radius: var(--radius-lg)`, inset 10px, safe-area aware)
+  in which **only** `.nav` scrolls (`flex: 1 1 auto; min-height: 0; overflow-y: auto`); the brand
+  header is pinned (`position: sticky; top: 0`) and `.side-foot` stays at the bottom
+  (`flex-shrink: 0`, own border-top) — the old rule that let the whole drawer scroll together is
+  removed. Links are 44px with rounded active pills, the backdrop blurs, the drawer slides in with a
+  scale/fade animation, and in RTL it slides from the right. `dashboard.html`; guarded by
+  `tests/sidebar-mobile-css.test.cjs`. Needs one on-phone check.
+- [ ] **Red device in AdGuard's clients list** (reported 13 December with the query log). Live check
+  via the admin API: 6 named clients (OnePlus 12R, ThinkPad-L16, V2109, home-server-2,
+  phone-server-p, phone-server-s-2), all `use_global_settings: true`, none `disallowed`;
+  `auto_clients` only 127.0.0.1/::1; `/control/status` answers `protection_enabled: true` but
+  `stats.total_queries` is null. Next: find which entry AdGuard's UI renders red (likely a client
+  whose name the app published but that never queried) and either stop publishing it or mark it.
+
 ## Security fixes — defensive audit of 12 December 2026
 
 Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.1, a token-pattern

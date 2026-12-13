@@ -13,9 +13,20 @@ object SupervisorCore {
     /** How many quick exits in a row before the Supervisor stops restarting the daemon. */
     const val MAX_FAST_CRASHES = 6
 
+    /**
+     * After giving up the Supervisor does not stay dead forever: it waits this long and tries
+     * again, so a cause fixed in the meantime (a quarantined database, a freed port, a new
+     * version) recovers without anyone restarting the service by hand. The wait is long enough
+     * that a real crash loop still cannot spin the phone.
+     */
+    const val GIVEUP_RETRY_MS = 5 * 60_000L
+
     /** The next streak: a run that lasted [ranMs] resets it, a quick exit grows it. */
     fun nextStreak(streak: Int, ranMs: Long) = if (ranMs < FAST_CRASH_MS) streak + 1 else 0
 
-    /** True when the daemon has crashed too many times in a row and should be left stopped. */
+    /** True when the daemon has crashed too many times in a row and should pause restarting. */
     fun gaveUp(streak: Int) = streak >= MAX_FAST_CRASHES
+
+    /** True while a gave-up daemon is inside its [GIVEUP_RETRY_MS] cooldown. */
+    fun inGiveupCooldown(waitedMs: Long) = waitedMs < GIVEUP_RETRY_MS
 }

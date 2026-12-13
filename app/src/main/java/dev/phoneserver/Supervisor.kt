@@ -147,11 +147,27 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                 fastCrashes = SupervisorCore.nextStreak(fastCrashes, ranMs)
                 if (SupervisorCore.gaveUp(fastCrashes)) {
                     // A crash loop (a driver llama.cpp cannot use, a bad model) must not spin the
-                    // phone forever: leave it stopped and say why, so the cause can be fixed.
+                    // phone forever: pause instead of stopping for good, so a cause fixed while
+                    // waiting (a quarantined database, a freed port, a new build) recovers alone.
                     state = State.FAILED
                     stoppedByUser = false
-                    log.add("! gave up after ${fastCrashes} quick exits (last exit $rc); fix the cause and start it again")
-                    return
+                    log.add("! gave up after ${fastCrashes} quick exits (last exit $rc); retrying in ${SupervisorCore.GIVEUP_RETRY_MS / 60_000} min")
+                    val giveupStart = SystemClock.elapsedRealtime()
+                    while (!stopping && !restartRequested &&
+                        SupervisorCore.inGiveupCooldown(SystemClock.elapsedRealtime() - giveupStart)) {
+                        try { Thread.sleep(1_000) } catch (_: InterruptedException) { break }
+                    }
+                    if (stopping) break
+                    if (restartRequested) {
+                        restartRequested = false
+                        stoppedByUser = false
+                        backoff = MIN_BACKOFF_MS
+                        fastCrashes = 0
+                        continue
+                    }
+                    fastCrashes = 0
+                    backoff = MAX_BACKOFF_MS
+                    continue
                 }
                 if (ranMs > STABLE_MS) backoff = MIN_BACKOFF_MS
                 restarts++
@@ -171,6 +187,11 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
 
         private fun runOnce(): Int {
             state = State.STARTING
+            // A previous run can leave orphans in its process group (proot's traced child survives
+            // when the tracer is killed); they hold the daemon's ports and make every restart
+            // fail with "address already in use". Kill the stale group before starting.
+            val stale = pgid
+            if (stale > 0) runCatching { Os.kill(-stale, SIGKILL) }
             val pb = ProcessBuilder(Setsid.prefix + spec.command).directory(spec.workdir ?: paths.home).redirectErrorStream(true)
             pb.environment().putAll(paths.env())
             pb.environment().putAll(spec.env)

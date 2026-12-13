@@ -102,7 +102,17 @@ class Tailscale(private val p: Paths, private val c: Config) {
             "funnel" -> cli(listOf("funnel", "--bg", "--yes", port), 20)
             else -> { cli(listOf("serve", "reset"), 15); return null }
         }
-        if (rc == 0) return null
+        if (rc == 0) {
+            // Extra HTTPS mounts next to the dashboard: /mcp explicitly on 443, AdGuard's UI on
+            // 8443 and OpenCode on 10000 when installed (Tailscale only serves 443/8443/10000).
+            val adguardInstalled = File(p.root, "apps/adguard").exists()
+            val opencodeInstalled = File(p.root, "apps/opencode").exists()
+            for (args in TailscaleServeCore.extraMounts(c.dashboardPort, adguardInstalled, opencodeInstalled)) {
+                val (mrc, mout) = cli(listOf("serve") + args, 20)
+                if (mrc != 0) return remember(mout.lines().lastOrNull { it.isNotBlank() } ?: "tailscale serve mount failed ($mrc)")
+            }
+            return null
+        }
         // The CLI asks the admin to turn on HTTPS or Funnel for the tailnet and prints where.
         return out.lines().firstOrNull { "https://login.tailscale.com" in it }?.trim()?.let { "Needs a tailnet setting: $it" }
             ?: out.lines().lastOrNull { it.isNotBlank() } ?: "tailscale ${c.tailscaleServe} failed ($rc)"
