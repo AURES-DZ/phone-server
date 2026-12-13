@@ -55,6 +55,43 @@ object AdGuardWatchdogCore {
         lastRestartMs <= 0L || now - lastRestartMs >= cooldownMs
 
     /**
+     * Markers of the fatal session-storage crash loop seen live on 13 Dec 2026: a corrupt or
+     * locked `sessions.db` makes every fresh instance exit with `session_storage … err=timeout`
+     * until the supervisor logs `gave up after N quick exits`.
+     */
+    fun crashLoopInLog(logTail: String): Boolean =
+        logTail.contains("session_storage") && logTail.contains("gave up after")
+
+    /**
+     * Sets the top-level `protection_enabled` flag in an AdGuard YAML config. Returns the
+     * repaired YAML, or null when the flag is absent or already on. Used when the HTTP API
+     * refuses `/control/protection/enable` (404 on some v0.107.x builds).
+     */
+    fun enableProtection(yaml: String): String? {
+        var found = false
+        val out = yaml.split('\n').map { l ->
+            if (!found && l.trim() == "protection_enabled: false" && l.takeWhile { it == ' ' || it == '\t' }.isEmpty()) {
+                found = true
+                l.replace("protection_enabled: false", "protection_enabled: true")
+            } else l
+        }
+        return if (found) out.joinToString("\n") else null
+    }
+
+    /**
+     * Moves `sessions.db*` aside (never deletes) so AdGuard recreates a clean session database;
+     * the quarantined copy keeps the name plus `.ps-quarantine`. Returns the moved names.
+     */
+    fun quarantineSessionsDb(dataDir: java.io.File): List<String> {
+        val moved = mutableListOf<String>()
+        for (f in dataDir.listFiles()?.orEmpty()?.filter { it.name.startsWith("sessions.db") } ?: return moved) {
+            val dest = java.io.File(f.parentFile, f.name + ".ps-quarantine")
+            if (f.renameTo(dest) || (f.copyTo(dest, overwrite = true) && f.delete())) moved.add(f.name)
+        }
+        return moved
+    }
+
+    /**
      * Removes the `dns.bind_hosts` block (and only that block) from an AdGuard YAML config.
      * Returns the repaired YAML, or null when there is nothing to remove.
      */

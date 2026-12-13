@@ -1,12 +1,12 @@
 {
-  "version": "1.0.42",
+  "version": "1.0.43",
   "branch": "my-main",
-  "generatedAt": "2026-12-13T09:35:46.147Z",
+  "generatedAt": "2026-12-13T11:55:52.575Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 70,
+    "roadmapOpen": 73,
     "roadmapPartial": 64,
-    "notesNeedingCheck": 61
+    "notesNeedingCheck": 64
   },
   "roadmap": [
     {
@@ -103,6 +103,21 @@
       "section": "1.0.42 — install-failure diagnosis, sidebar scroll, sheet radius (requested 13 December 2026)",
       "state": "open",
       "text": "**Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster"
+    },
+    {
+      "section": "1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)",
+      "state": "open",
+      "text": "**«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقت» — dashboard performance.** Suspects: the 1 MB"
+    },
+    {
+      "section": "1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)",
+      "state": "open",
+      "text": "**«sidebar خلل في الظهور عندما الصفحة في الأسفل»** — sidebar glitch at page bottom."
+    },
+    {
+      "section": "1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Cluster page with a pro dashboard inside the app, and app-level controls without opening the"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
@@ -682,6 +697,21 @@
   ],
   "notesNeedingCheck": [
     {
+      "release": "1.0.43 — 13 December 2026",
+      "title": "«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقتًا» — أداء لوحة التحكم",
+      "status": "Open."
+    },
+    {
+      "release": "1.0.43 — 13 December 2026",
+      "title": "«sidebar تعاني من خلل في الظهور عندما تكون الصفحة في الأسفل»",
+      "status": "Open."
+    },
+    {
+      "release": "1.0.42 — 13 December 2026",
+      "title": "«واجهة التطبيق لا تملك صفحة Cluster بداشبورد احترافي، ولا تحكم احترافي دون دخول الكونترول بانال»",
+      "status": "Open."
+    },
+    {
       "release": "1.0.42 — 13 December 2026",
       "title": "«النسخة 41 لا تثبت خلل في التثبيت» — التثبيت يفشل بلا سبب concepto",
       "status": "Fixed — needs device check — guarded by `tests/phone-apk-install.test.cjs`; the actual"
@@ -987,5 +1017,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.42.md"
+  "latestRelease": "v1.0.43.md"
 }

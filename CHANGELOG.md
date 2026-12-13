@@ -3,6 +3,18 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.43
+
+- **AdGuard Home crash loop self-heals.** Found live via MCP: a corrupt/locked `sessions.db` made
+  every fresh AdGuard instance exit with `session_storage … timeout` until the supervisor gave up,
+  and `protection_enabled` had been left off in the YAML. The watchdog now detects the
+  `session_storage` + `gave up` markers in `adguard.log`, quarantines `sessions.db*` (kept as
+  `.ps-quarantine`) and restarts the daemon; protection repair also falls back to the YAML flag when
+  `/control/protection/enable` is refused. Verified on the phone: service running, DNS 1053 answers,
+  ads blocked (`doubleclick.net → 0.0.0.0`), DoH/DoT listening, watchdog `ok: true`.
+- New reports recorded and open in `docs/ROADMAP.md`: control-panel performance, a sidebar glitch at
+  the bottom of the page, and a cluster page/quick controls inside the app itself.
+
 ## 1.0.42
 
 - **APK install failures now say why.** `installApk` checks the “install unknown apps” switch

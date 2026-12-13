@@ -87,4 +87,37 @@ class AdGuardWatchdogCoreTest {
         assertFalse(AdGuardWatchdogCore.restartDue(now, now - 60_000L, 300_000L))
         assertTrue(AdGuardWatchdogCore.restartDue(now, now - 300_000L, 300_000L))
     }
+
+    @Test fun sessionStorageCrashLoopIsDetectedInTheLogTail() {
+        val tail = """
+            [error] session_storage: opening db filename=/var/lib/adguardhome/data/sessions.db err=timeout
+            [fatal] initializing auth module: creating session storage: timeout
+            ! gave up after 6 quick exits (last exit 1); fix the cause and start it again
+        """.trimIndent()
+        assertTrue(AdGuardWatchdogCore.crashLoopInLog(tail))
+        assertFalse(AdGuardWatchdogCore.crashLoopInLog("starting adguard home version=\"v0.107.77\"\nlistening to udp addr=[::]:1053"))
+        assertFalse(AdGuardWatchdogCore.crashLoopInLog(""))
+    }
+
+    @Test fun enableProtectionFlipsOnlyTheTopLevelFlag() {
+        val yaml = "dns:\n  port: 1053\n  protection_enabled: false\nprotection_enabled: false\n"
+        val out = AdGuardWatchdogCore.enableProtection(yaml)!!
+        assertTrue(out.contains("\nprotection_enabled: true"))
+        assertTrue(out.contains("  protection_enabled: false")) // nested flag untouched
+        assertNull(AdGuardWatchdogCore.enableProtection("protection_enabled: true\n"))
+        assertNull(AdGuardWatchdogCore.enableProtection("dns:\n  port: 1053\n"))
+    }
+
+    @Test fun quarantineMovesSessionsDbAsideWithoutDeleting() {
+        val dir = java.nio.file.Files.createTempDirectory("agh").toFile()
+        java.io.File(dir, "sessions.db").writeText("corrupt")
+        java.io.File(dir, "sessions.db-wal").writeText("")
+        java.io.File(dir, "stats.db").writeText("keep")
+        val moved = AdGuardWatchdogCore.quarantineSessionsDb(dir)
+        assertEquals(listOf("sessions.db", "sessions.db-wal").sorted(), moved.sorted())
+        assertFalse(java.io.File(dir, "sessions.db").exists())
+        assertTrue(java.io.File(dir, "sessions.db.ps-quarantine").exists())
+        assertTrue(java.io.File(dir, "stats.db").exists())
+        dir.deleteRecursively()
+    }
 }

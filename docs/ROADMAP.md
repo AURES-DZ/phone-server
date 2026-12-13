@@ -185,6 +185,30 @@ install path still needs one real-device confirmation.
 - [ ] **Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster
   rebuild first. No advertising of automatic failover or unsupported editions.
 
+## 1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)
+
+Live incident found through MCP (`/mcp` on the phone): AdGuard Home crash-looped on a corrupt
+`sessions.db` and the supervisor gave up, while `protection_enabled: false` had been left in the
+YAML. Fixed live on the phone (quarantine + YAML flag + restart; ads blocked again, watchdog ok),
+and the watchdog now repairs the same crash loop by itself.
+
+- [x] **AdGuard Home crash loop self-heal.** When the API stops answering and the tail of
+  `adguard.log` shows the `session_storage … gave up after` markers, the watchdog quarantines
+  `data/sessions.db*` (`.ps-quarantine`, never deleted) and restarts the daemon. Protection repair
+  also falls back to flipping `protection_enabled` in the YAML when `/control/protection/enable`
+  returns non-2xx (404 observed on v0.107.77). Files: `AdGuardWatchdogCore.kt`, `AdGuardWatchdog.kt`,
+  `AdGuardWatchdogCoreTest.kt`, `tests/adguard-watchdog.test.cjs`. Verified live on the phone via MCP.
+- [ ] **«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقت» — dashboard performance.** Suspects: the 1 MB
+  `dashboard.html` parsed whole in the phone WebView, `api('settings')` fetched on every poll on every
+  page, and `paintWidgets`/`renderDash` running each cycle even when data is unchanged. To diagnose
+  on-device: time initial load, count poll requests, profile a page.
+- [ ] **«sidebar خلل في الظهور عندما الصفحة في الأسفل»** — sidebar glitch at page bottom.
+  Suspects: the `--fade-b` nav mask, or the nested scroll areas (`.side` and `.side .nav`) fighting at
+  the bottom of the drawer.
+- [ ] **Cluster page with a pro dashboard inside the app, and app-level controls without opening the
+  control panel.** `DashboardActivity` opens a single web page; the native app screens (MainActivity)
+  have no cluster view. Needs a scope decision: native cluster screen vs in-app dashboard shortcuts.
+
 ## Security fixes — defensive audit of 12 December 2026
 
 Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.1, a token-pattern

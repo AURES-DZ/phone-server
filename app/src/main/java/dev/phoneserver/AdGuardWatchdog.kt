@@ -51,6 +51,20 @@ object AdGuardWatchdog {
         val filtering = AdGuardClients.authedGet(paths, "/control/filtering/status")
         val clients = AdGuardClients.authedGet(paths, "/control/clients")
         if (status == null || filtering == null) {
+            // A corrupt/locked sessions.db crash-loops AdGuard until the supervisor gives up
+            // (live incident, 13 Dec 2026). Quarantine the db and restart instead of just reporting.
+            val logTail = runCatching {
+                File(paths.logs, "adguard.log").takeIf { it.isFile }?.readText()?.takeLast(4000).orEmpty()
+            }.getOrDefault("")
+            if (AdGuardWatchdogCore.crashLoopInLog(logTail)) {
+                val dataDir = File(paths.root, "alpine/var/lib/adguardhome/data")
+                val moved = runCatching { AdGuardWatchdogCore.quarantineSessionsDb(dataDir) }.getOrNull().orEmpty()
+                if (moved.isNotEmpty()) {
+                    report.optJSONArray("actions")!!.put("crash-loop: quarantined ${moved.joinToString(", ")}")
+                    cfg.adguardWatchdogLastRepair = now
+                    restartAdGuard()
+                }
+            }
             report.put("ok", false).put("error", "AdGuard Home did not answer on 127.0.0.1:3000")
             lastReport = report
             return report
@@ -123,7 +137,24 @@ object AdGuardWatchdog {
         fun act(label: String, code: Int) {
             if (code in 200..299) actions.put(label) else actions.put("$label (HTTP $code)")
         }
-        if (!health.protectionEnabled) act("protection/enable", AdGuardClients.authedPost(paths, "/control/protection/enable").first)
+        if (!health.protectionEnabled) {
+            val (code, _) = AdGuardClients.authedPost(paths, "/control/protection/enable")
+            if (code in 200..299) {
+                actions.put("protection/enable")
+            } else {
+                // Some v0.107.x builds 404 that endpoint; fix the YAML flag instead and restart,
+                // the same repair that worked by hand on 13 Dec 2026.
+                val file = yaml(paths)
+                val repaired = if (file.isFile) runCatching { AdGuardWatchdogCore.enableProtection(file.readText()) }.getOrNull() else null
+                if (repaired != null) {
+                    runCatching { file.copyTo(File(file.path + ".ps-backup"), overwrite = true) }
+                    if (runCatching { file.writeText(repaired) }.isSuccess) {
+                        actions.put("config/protection-enabled")
+                        restartAdGuard()
+                    } else act("protection/enable", code)
+                } else act("protection/enable", code)
+            }
+        }
         if (!health.filteringEnabled) act("filtering/enable", AdGuardClients.authedPost(paths, "/control/filtering/enable").first)
         if (health.enabledFilters <= 0 || health.rulesTotal <= 0) act("filter/update", AdGuardClients.authedPost(paths, "/control/filter/update", JSONObject()).first)
         if (health.nonGlobalClients > 0) {

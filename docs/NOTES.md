@@ -17,6 +17,42 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.43 — 13 December 2026
+
+### «خلل عاجل: AdGuard Home متوقف — افحص عبر MCP» — crash loop على sessions.db + إيقاف الحماية
+- **Report:** «هناك أيضًا خلل عاجل: اتصل عبر MCP لترى حالة AdGuard Home … http://10.112.249.193:8800/mcp».
+- **Cause:** (تم التحقق مباشرة على الهاتف) ملف `/var/lib/adguardhome/data/sessions.db` فسد (`file is not a database`)،
+  وكانت العملية 13675 عالقة وتُقفل الملف؛ فكل إعادة تشغيل جديدة فشلت بـ `session_storage: opening db … err=timeout`
+  حتى أوقف المشرف المحاولات (`gave up after 6 quick exits`)؛ وبالإضافة كان `protection_enabled: false` في `AdGuardHome.yaml`
+  ( والـ watchdog أرجع 404 على `/control/protection/enable` في هذا الإصدار من AdGuard).
+- **Fix:** (مباشر على الهاتف) عزل يدوي لـ `sessions.db` (نسخة `sessions.db.corrupt-20261213`)، تفعيل `protection_enabled: true`
+  في الـ YAML، إعادة تشغيل الخدمة — النتيجة: `doubleclick.net → 0.0.0.0` وexample.com يعمل، وwatchdog `ok:true`.
+  (code) أضيف للـ watchdog إصلاح ذاتي: `crashLoopInLog` يكتشف علامات الـ crash loop في ذيل `adguard.log`،
+  و`quarantineSessionsDb` يعزل `sessions.db*` (لا يحذف) ويعيد تشغيل الخدمة؛ و`enableProtection` كبديل في الـ YAML
+  عندما يرفض الـ API مسار `/control/protection/enable`.
+  الملفات: `AdGuardWatchdogCore.kt`، `AdGuardWatchdog.kt`، `AdGuardWatchdogCoreTest.kt`، `tests/adguard-watchdog.test.cjs`.
+- **Status:** Fixed — verified live on the phone via MCP (service running, DNS 1053 answering, ads blocked,
+  DoH/DoT 8443/8854 listening, watchdog ok:true with no problems).
+
+### «الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقتًا» — أداء لوحة التحكم
+- **Report:** «بالنسبة للكونترول بانال أؤكد لك إنها ما زالت ثقيلة جدًا وتأخذ وقت يجب تصحيحها».
+- **Cause:** under investigation — suspects: ملف `dashboard.html` حجمه 1 MB يُفسَّر كاملًا في WebView الهاتف،
+  وكل دورة poll تجلب `api('settings')` مع صفحة الحالية، و`paintWidgets/renderDash` تعمل كل دورة بغض النظر عن تغيّر البيانات.
+- **Fix:** planned.
+- **Status:** Open.
+
+### «sidebar تعاني من خلل في الظهور عندما تكون الصفحة في الأسفل»
+- **Report:** «sidebar تعاني من خلل في الظهور عندما تكون الصفحة في الأسفل».
+- **Cause:** under investigation — suspects: الـ mask fade (`--fade-b`) أو Suk scroll متداخل بين `.side` و`.nav` عند أسفل الصفحة.
+- **Fix:** planned.
+- **Status:** Open.
+
+### «واجهة التطبيق لا تملك صفحة Cluster بداشبورد احترافي، ولا تحكم احترافي دون دخول الكونترول بانال»
+- **Report:** «واجهة التطبيق لم يتم إضافة صفحة خاصة بالكليستر مع داشبورد احترافي، وصفحة التطبيق لا توفر تحكم احترافي دون الدخول إلى control panel».
+- **Cause:** واجهة التطبيق Native (MainActivity) محدودة؛ لوحة الويب داخل التطبيق (DashboardActivity) تفتح صفحة واحدة فقط دون quick controls.
+- **Fix:** planned — needs a decision on scope (native cluster page vs in-app dashboard shortcuts).
+- **Status:** Open.
+
 ## 1.0.42 — 13 December 2026
 
 ### «النسخة 41 لا تثبت خلل في التثبيت» — التثبيت يفشل بلا سبب concepto
