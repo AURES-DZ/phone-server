@@ -3,6 +3,23 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.42
+
+- **APK install failures now say why.** `installApk` checks the “install unknown apps” switch
+  *before* creating the `PackageInstaller` session and returns a plain message pointing at the
+  **Allow installs** button; the session is labelled and on Android 12+ may skip the system prompt
+  when allowed. The result receiver maps every failure status to a readable toast, re-opens the
+  confirmation through a high-priority notification when Android blocks `startActivity`, and hints
+  at the missing switch. `install-permission` now also reports whether the switch is already on.
+  New strings in EN/AR/PT-BR.
+- **The sidebar no longer drags the page around.** Nav highlighting used `scrollIntoView`, which
+  scrolled the whole window during polling/routing; a new `scrollNavTo()` scrolls only the nav
+  list. Page changes still reset scroll; polling never does.
+- **Bottom sheets follow the theme radius** (`var(--radius-lg)` instead of a hardcoded 22px) with
+  proper top padding for the grab handle.
+- Larger requests — MirrorCast calls, Cluster/Desktop/AI/Updates/Dock rebuilds, Alpine and
+  Linux/Windows nodes — remain visibly open in `docs/ROADMAP.md`.
+
 ## 1.0.41
 
 - **MCP access tokens**: optional project scope, read-only/full role, tool allow-list, server-enforced

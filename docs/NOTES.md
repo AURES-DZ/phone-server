@@ -17,6 +17,43 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.42 — 13 December 2026
+
+### «النسخة 41 لا تثبت خلل في التثبيت» — التثبيت يفشل بلا سبب concepto
+- **Report:** «النسخة 41 لا تثبت خلل في التثبيت» — رفع APK من لوحة Phone Control يفشل بلا رسالة مفهومة.
+- **Cause:** جلسة `PackageInstaller` كانت تُنشأ بلا فحص مسبق لـ `canRequestPackageInstalls()`،
+  ففشل مفتاح «تثبيت التطبيقات غير المعروفة» كان يظهر كخطأ غامض؛ و`STATUS_PENDING_USER_ACTION`
+  كان يستدعي `startActivity` من تطبيق في الخلفية (يَمنعه أندرويد) بلا إشعار بديل؛ ورسائل `STATUS_FAILURE_*`
+  كانت غير مفسَّرة؛ وزر «Allow installs» لم يُخبر إن المفتاح مفتوح أصلًا.
+- **Fix:** فحص `canRequestPackageInstalls()` قبل إنشاء الجلسة برسالة صريحة، و`setAppLabel` +
+  `USER_ACTION_NOT_REQUIRED` على Android 12+، و`InstallResultReceiver` يعرض toastًا لكل حالة فشل
+  وإشعارًا عالي الأولوية يفتح شاشة التأكيد عند `PENDING_USER_ACTION` مع تلميح المفتاح عند غيابه،
+  وردّ `install-permission` يعيد `allowed`، وسلسلة نصوص جديدة (en/ar/pt-BR). الملفات:
+  `PhoneControl.kt`، `Dashboard.kt`، `strings.xml` ×3، `dashboard.html`، `dashboard-i18n.js`.
+- **Status:** Fixed — needs device check — guarded by `tests/phone-apk-install.test.cjs`; the actual
+  install on a real phone (with and without the "install unknown apps" switch) is still unverified here.
+
+### «خلل آخر في control panel: عند تحديث البيانات آليًا يتم نقلي إلى أعلى الصفحة، وما زال هناك خلل sidebar»
+- **Report:** «خلل آخر في control panel نسخة 40/41: عند تحديث البيانات آليًا يتم إعادة تحميل الصفحة
+  وتغيير المكان بحيث أكون أسفل الصفحة فيتم آليًا نقلي إلى أعلاها. ما زال هناك خلل sidebar».
+- **Cause:** `openNavGroup()` وعرض علامة `aria-current` كانا يستخدمان `scrollIntoView({block:'nearest'})`
+  على عناصر القائمة، فيُمرِّر المستعرض النافذة كلها لا قائمة الـ sidebar فقط؛ فكل استعلام poll أو
+  hashchange كان يسحب القارئ إلى الأعلى.
+- **Fix:** دالة `scrollNavTo()` جديدة تعدّل `scrollTop` الخاص بـ `.side .nav` فقط، واستُبدلت بكلا
+  الاستدعاءين؛ `route()` ما زال يعيد التمرير عند تغيّر الصفحة فقط، و`refresh()` لا يلمس التمرير
+  أو الـ hash أو إعادة التحميل. الملف: `app/src/main/assets/dashboard.html`.
+- **Status:** Fixed — guarded by `tests/nav-scroll.test.cjs` (no nav `scrollIntoView`, refresh never
+  scrolls/reloads); needs one on-phone scroll check while polling runs.
+
+### «أوراق الحوار السفلية تتجاوز نصف القطر المخصص» — radius ثابت 22px
+- **Report:** (متابعة لطبقة الهاتف في 1.0.41) كانت أوراق الحوار السفلية تستخدم نصف قطر ثابتًا.
+- **Cause:** `dialog:not(.slideover):not(#commandPalette)` had `border-radius: 22px 22px 0 0` and no
+  top padding, ignoring the theme radius preference.
+- **Fix:** `border-radius: var(--radius-lg) var(--radius-lg) 0 0`, `padding-top: 18px`, and
+  `.dlg-head { padding-top: 8px }` so the grab handle has room. Guarded by
+  `tests/mobile-appearance.test.cjs`.
+- **Status:** Fixed — verified by tests; visual check on a phone still pending.
+
 ## 1.0.41 — 13 December 2026
 
 ### «استخدم أفضل المهارات؛ أريد أفضل مظهر وتوافق مع شاشة الهاتف» — شريط علوي حقيقي وشريط سفلي وأوراق سفلية

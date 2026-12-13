@@ -151,6 +151,40 @@ that can be verified without new hardware or a signalling service, and leaves th
 - [ ] **Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster
   rebuild first. No advertising of automatic failover or unsupported editions.
 
+## 1.0.42 — install-failure diagnosis, sidebar scroll, sheet radius (requested 13 December 2026)
+
+Follow-up reports against 1.0.41: the APK install still failed without a usable reason, and the
+polling/route path could still scroll the window while reading. Both are addressed here; the
+install path still needs one real-device confirmation.
+
+- [x] **«النسخة 41 لا تثبت خلل في التثبيت» — the install failure now says why.** `PhoneControl.installApk`
+  checks `canRequestPackageInstalls()` *before* creating the session and returns a plain message
+  pointing at the “Allow installs” button (Android otherwise fails the session with an opaque
+  error); the session is labelled (`setAppLabel`) and on Android 12+ asks the system to skip its
+  own prompt when allowed (`USER_ACTION_NOT_REQUIRED`). `InstallResultReceiver` now maps every
+  `STATUS_FAILURE_*` to a readable toast, re-opens the confirmation via a high-priority
+  notification when Android blocks `startActivity` (`PENDING_USER_ACTION`), and appends the
+  “allow install unknown apps” hint when that switch is off.
+  `POST /api/phone/apps/install-permission` now also returns `allowed`, so the dashboard can say
+  “already allowed” instead of re-opening a screen. Files: `PhoneControl.kt`, `Dashboard.kt`,
+  `strings.xml` (en/ar/pt-BR), `dashboard.html`, `dashboard-i18n.js`. Guarded by
+  `tests/phone-apk-install.test.cjs`. **Needs one real install on the phone.**
+- [x] **Polling/routing no longer yanks the reader to the top (sidebar).** `openNavGroup()` and the
+  `aria-current` highlight used `scrollIntoView({block:'nearest'})` on nav elements, which scrolled
+  the whole window; both now go through `scrollNavTo()`, which adjusts only `.side .nav`
+  `scrollTop`. `route()` still resets scroll only when the tab actually changes, and `refresh()`
+  never touches scroll, hash or reload. Files: `dashboard.html`. Guarded by
+  `tests/nav-scroll.test.cjs`.
+- [x] **Bottom sheets follow the theme radius.** `dialog:not(.slideover):not(#commandPalette)` now
+  uses `var(--radius-lg)` instead of a hardcoded `22px`, with `padding-top: 18px` and a `.dlg-head`
+  of `8px`, so sheets respect the radius preference. Guarded by `tests/mobile-appearance.test.cjs`.
+- [ ] **MirrorCast calls, group calls and direct messages.** Needs a WebRTC/signalling service and
+  real-device acceptance; not attempted here.
+- [ ] **Cluster, Desktop, AI, Updates/Settings and Dock rebuilds.** Tracked open below; no partial
+  claim is made in this release.
+- [ ] **Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster
+  rebuild first. No advertising of automatic failover or unsupported editions.
+
 ## Security fixes — defensive audit of 12 December 2026
 
 Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.1, a token-pattern

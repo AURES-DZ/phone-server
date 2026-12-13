@@ -1,12 +1,12 @@
 {
-  "version": "1.0.41",
+  "version": "1.0.42",
   "branch": "my-main",
-  "generatedAt": "2026-12-13T06:54:27.300Z",
+  "generatedAt": "2026-12-13T09:35:46.147Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 67,
+    "roadmapOpen": 70,
     "roadmapPartial": 64,
-    "notesNeedingCheck": 60
+    "notesNeedingCheck": 61
   },
   "roadmap": [
     {
@@ -86,6 +86,21 @@
     },
     {
       "section": "1.0.41 — access tokens, app installs, media order and repeater repair (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster"
+    },
+    {
+      "section": "1.0.42 — install-failure diagnosis, sidebar scroll, sheet radius (requested 13 December 2026)",
+      "state": "open",
+      "text": "**MirrorCast calls, group calls and direct messages.** Needs a WebRTC/signalling service and"
+    },
+    {
+      "section": "1.0.42 — install-failure diagnosis, sidebar scroll, sheet radius (requested 13 December 2026)",
+      "state": "open",
+      "text": "**Cluster, Desktop, AI, Updates/Settings and Dock rebuilds.** Tracked open below; no partial"
+    },
+    {
+      "section": "1.0.42 — install-failure diagnosis, sidebar scroll, sheet radius (requested 13 December 2026)",
       "state": "open",
       "text": "**Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster"
     },
@@ -667,6 +682,11 @@
   ],
   "notesNeedingCheck": [
     {
+      "release": "1.0.42 — 13 December 2026",
+      "title": "«النسخة 41 لا تثبت خلل في التثبيت» — التثبيت يفشل بلا سبب concepto",
+      "status": "Fixed — needs device check — guarded by `tests/phone-apk-install.test.cjs`; the actual"
+    },
+    {
       "release": "1.0.40 — 13 December 2026",
       "title": "بقية الطلبات الكبيرة — خطة صريحة، بلا ادعاء إنجاز",
       "status": "Open — planned for 1.0.42+."
@@ -967,5 +987,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.41.md"
+  "latestRelease": "v1.0.42.md"
 }

@@ -399,6 +399,12 @@
     <string name="update_progress">%1$s de %2$s</string>
     <string name="update_ready_title">Atualização do Phone Server pronta</string>
     <string name="update_ready_text">Toque para instalar</string>
+    <string name="install_channel">Instalações</string>
+    <string name="install_confirm_title">Confirmar “%1$s”</string>
+    <string name="install_confirm_text">Toque para o Android concluir a instalação</string>
+    <string name="install_confirm_toast">%1$s: confirme a instalação no telefone</string>
+    <string name="install_allow_title">Permitir instalações do Phone Server</string>
+    <string name="install_allow_text">Toque para abrir a chave do sistema e tente de novo</string>
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">Abrir o Shizuku</string>
     <string name="shizuku_open_text">Toque para iniciar o Shizuku ou revisar a permissão do Phone Server.</string>

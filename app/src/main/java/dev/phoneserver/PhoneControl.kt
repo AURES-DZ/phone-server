@@ -2,6 +2,8 @@ package dev.phoneserver
 
 import android.app.ActivityManager
 import android.app.AppOpsManager
+import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -252,10 +254,19 @@ class PhoneControl(private val ctx: Context) {
     fun installApk(name: String, size: Long, write: (OutputStream) -> Unit): Pair<Boolean, String> {
         if (size <= 0L) return false to "The upload is empty"
         if (size > 300L * 1024 * 1024) return false to "The APK is larger than 300 MB"
+        val pm = ctx.packageManager
+        // Without this system switch Android fails the session at once with an opaque error;
+        // say it plainly instead, and point at the "Allow installs" button.
+        if (!pm.canRequestPackageInstalls())
+            return false to "Allow “install unknown apps” for Phone Server first (the “Allow installs” button), then install again"
         return runCatching {
-            val installer = ctx.packageManager.packageInstaller
-            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            params.setSize(size)
+            val installer = pm.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+                setSize(size)
+                setAppLabel(name)
+                // On Android 12+ the system may skip its own prompt when it is allowed to.
+                if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
             val id = installer.createSession(params)
             try {
                 installer.openSession(id).use { session ->
@@ -281,11 +292,27 @@ class PhoneControl(private val ctx: Context) {
     }
 
     /** Opens the system screen that lets this app install APKs (needed once). */
-    fun requestInstallPermission(): Boolean = runCatching {
-        ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    }.getOrDefault(false)
+    fun requestInstallPermission(): Boolean {
+        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = runCatching { ctx.startActivity(intent); true }.getOrDefault(false)
+        // Android 10+ blocks a background app from opening a screen itself; a notification can.
+        if (!opened) notifyAllowInstalls(intent)
+        return opened
+    }
+
+    private fun notifyAllowInstalls(intent: Intent) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(InstallResultReceiver.CHANNEL,
+            ctx.getString(R.string.install_channel), NotificationManager.IMPORTANCE_HIGH))
+        val tap = PendingIntent.getActivity(ctx, InstallResultReceiver.NOTIF_ALLOW, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(InstallResultReceiver.NOTIF_ALLOW, Notification.Builder(ctx, InstallResultReceiver.CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(ctx.getString(R.string.install_allow_title))
+            .setContentText(ctx.getString(R.string.install_allow_text))
+            .setContentIntent(tap).setAutoCancel(true).build())
+    }
 
     // --- Permissions -----------------------------------------------------------
 
@@ -773,29 +800,59 @@ private class ApkHeaderStream(private val out: OutputStream) : OutputStream() {
 
 /** Receives Android's answer to a PackageInstaller session and tells the user on the phone. */
 class InstallResultReceiver : BroadcastReceiver() {
-    companion object { const val EXTRA_NAME = "name" }
+    companion object {
+        const val EXTRA_NAME = "name"
+        const val CHANNEL = "installs"
+        const val NOTIF_ID = 3
+        const val NOTIF_ALLOW = 4
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val name = intent.getStringExtra(EXTRA_NAME).orEmpty()
-        val message = when (status) {
-            PackageInstaller.STATUS_SUCCESS -> "$name installed"
+        when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent
-                if (confirm != null) runCatching {
-                    context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-                "$name: confirm the install on the phone"
+                if (confirm != null) askOnPhone(context, confirm, name)
+                toast(context, context.getString(R.string.install_confirm_toast, name))
             }
-            PackageInstaller.STATUS_FAILURE_ABORTED -> "$name: install cancelled"
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> "$name: install blocked by the phone"
-            PackageInstaller.STATUS_FAILURE_CONFLICT -> "$name: conflicts with the installed version"
-            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "$name: not compatible with this Android version"
-            PackageInstaller.STATUS_FAILURE_INVALID -> "$name: the APK is invalid"
-            PackageInstaller.STATUS_FAILURE_STORAGE -> "$name: not enough storage"
-            else -> "$name: install failed (${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: status})"
+            PackageInstaller.STATUS_SUCCESS -> toast(context, "$name installed")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> toast(context, "$name: install cancelled")
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> toast(context, "$name: install blocked by the phone")
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> toast(context, "$name: conflicts with the installed version")
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> toast(context, "$name: not compatible with this Android version")
+            PackageInstaller.STATUS_FAILURE_INVALID -> toast(context, "$name: the APK is invalid")
+            PackageInstaller.STATUS_FAILURE_STORAGE -> toast(context, "$name: not enough storage")
+            else -> {
+                val raw = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "install failed ($status)"
+                // The commonest cause is the missing "install unknown apps" switch.
+                val hint = if (!context.packageManager.canRequestPackageInstalls())
+                    " Allow “install unknown apps” for Phone Server in Settings, then try again." else ""
+                toast(context, "$name: $raw$hint")
+            }
         }
-        runCatching { android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show() }
     }
+
+    /**
+     * Android won't let a background app open the installer prompt itself, so a high-priority
+     * notification does; if the Phone Server screen is already open, the prompt appears at once.
+     */
+    private fun askOnPhone(context: Context, confirm: Intent, name: String) {
+        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(confirm) }
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL,
+            context.getString(R.string.install_channel), NotificationManager.IMPORTANCE_HIGH))
+        val tap = PendingIntent.getActivity(context, NOTIF_ID, confirm,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(NOTIF_ID, Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(context.getString(R.string.install_confirm_title, name))
+            .setContentText(context.getString(R.string.install_confirm_text))
+            .setContentIntent(tap).setAutoCancel(true).build())
+    }
+
+    private fun toast(context: Context, message: String) =
+        runCatching { android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show() }
 }

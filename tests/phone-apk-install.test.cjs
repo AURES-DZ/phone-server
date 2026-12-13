@@ -36,7 +36,43 @@ test('the Apps pane offers the APK picker and the one-time install switch', () =
 
 test('the APK install copy is translated in every catalogue', () => {
   const i18n = read('app/src/main/assets/dashboard-i18n.js');
-  for (const key of ['phone.app.installTitle', 'phone.app.install', 'phone.app.installHint', 'phone.app.permOpened', 'phone.presets.title']) {
+  for (const key of ['phone.app.installTitle', 'phone.app.install', 'phone.app.installHint', 'phone.app.permOpened', 'phone.app.permAlready', 'phone.presets.title']) {
     assert.equal(i18n.split(`'${key}':`).length - 1, 3, `${key} must exist in en, ar and pt-BR`);
+  }
+});
+
+test('a missing "install unknown apps" switch fails with a plain message, not an opaque one', () => {
+  const control = read('app/src/main/java/dev/phoneserver/PhoneControl.kt');
+  assert.match(control, /if \(!pm\.canRequestPackageInstalls\(\)\)/);
+  assert.match(control, /Allow “install unknown apps” for Phone Server first/);
+  // The session is labelled and may skip the system prompt when allowed (Android 12+).
+  assert.match(control, /setAppLabel\(name\)/);
+  assert.match(control, /setRequireUserAction\(PackageInstaller\.SessionParams\.USER_ACTION_NOT_REQUIRED\)/);
+});
+
+test('the install result tells the user why Android refused, on the phone too', () => {
+  const control = read('app/src/main/java/dev/phoneserver/PhoneControl.kt');
+  assert.match(control, /STATUS_PENDING_USER_ACTION ->/);
+  assert.match(control, /askOnPhone\(context, confirm, name\)/);
+  assert.match(control, /nm\.notify\(NOTIF_ID/);
+  assert.match(control, /canRequestPackageInstalls\(\)\)\s*\n?\s*" Allow “install unknown apps”/);
+  // The permission screen falls back to a tappable notification when Android blocks startActivity.
+  assert.match(control, /if \(!opened\) notifyAllowInstalls\(intent\)/);
+  assert.match(control, /nm\.notify\(InstallResultReceiver\.NOTIF_ALLOW/);
+});
+
+test('the permission endpoint reports whether the switch is already on', () => {
+  const dashboard = read('app/src/main/java/dev/phoneserver/Dashboard.kt');
+  assert.match(dashboard, /\.put\("allowed", ctx\.packageManager\.canRequestPackageInstalls\(\)\)/);
+  const html = read('app/src/main/assets/dashboard.html');
+  assert.match(html, /r\.allowed \? tx\('phone\.app\.permAlready'/);
+});
+
+test('the install channel and prompts exist in all three string catalogues', () => {
+  for (const f of ['app/src/main/res/values/strings.xml', 'app/src/main/res/values-ar/strings.xml', 'app/src/main/res/values-pt-rBR/strings.xml']) {
+    const s = read(f);
+    for (const key of ['install_channel', 'install_confirm_title', 'install_confirm_text', 'install_confirm_toast', 'install_allow_title', 'install_allow_text']) {
+      assert.ok(s.includes(`name="${key}"`), `${key} missing in ${f}`);
+    }
   }
 });

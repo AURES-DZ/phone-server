@@ -49,7 +49,10 @@ test('the bottom dock is hidden with the drawer and stays above the home indicat
 test('dialogs become bottom sheets and the palette fills the screen', () => {
   const css = phone();
   assert.match(css, /dialog:not\(\.slideover\):not\(#commandPalette\)[\s\S]*?margin: auto 0 0/);
-  assert.match(css, /border-radius: 22px 22px 0 0/);
+  // The sheet follows the theme radius instead of a hardcoded 22px.
+  assert.match(css, /border-radius: var\(--radius-lg\) var\(--radius-lg\) 0 0/);
+  assert.match(css, /dialog:not\(\.slideover\):not\(#commandPalette\) \{\s*width: 100% !important;[\s\S]*?padding-top: 18px/);
+  assert.match(css, /dialog:not\(\.slideover\):not\(#commandPalette\) \.dlg-head \{ padding-top: 8px; \}/);
   assert.match(css, /@keyframes sheet-up/);
   assert.match(css, /padding-bottom: env\(safe-area-inset-bottom\)/);
   assert.match(css, /#commandPalette[\s\S]*?height: 100dvh/);

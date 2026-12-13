@@ -1462,8 +1462,8 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   dialog:not(.slideover):not(#commandPalette) {
     width: 100% !important; max-width: 100% !important;
     max-height: 92dvh; margin: auto 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-    border-width: 1px 0 0; border-radius: 22px 22px 0 0;
+    padding-top: 18px; padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     box-shadow: 0 -18px 48px rgba(4, 6, 12, .34);
   }
   dialog:not(.slideover):not(#commandPalette)[open] { animation: sheet-up .26s var(--ease); }
@@ -1472,7 +1472,7 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
     width: 38px; height: 4px; border-radius: 99px;
     background: var(--line-2); opacity: .5;
   }
-  dialog:not(.slideover):not(#commandPalette) .dlg-head { padding-top: 24px; }
+  dialog:not(.slideover):not(#commandPalette) .dlg-head { padding-top: 8px; }
   @keyframes sheet-up { from { opacity: 0; transform: translateY(28px); } }
 
   /* Command palette fills the phone screen so the keyboard never hides results. */
@@ -3374,7 +3374,14 @@ function openNavGroup(id, scroll) {
   navOpenGroup = id || '';
   store(NAV_OPEN_KEY, navOpenGroup);
   syncNavGroups();
-  if (id && scroll) $(`.nav .ng[data-group="${id}"] .nav-group`)?.scrollIntoView({block: 'nearest'});
+  if (id && scroll) scrollNavTo($(`.nav .ng[data-group="${id}"] .nav-group`));
+}
+/** Scrolls only the nav list — never the window — so routing can't yank the reader around. */
+function scrollNavTo(el) {
+  const nav = $('.side .nav');
+  if (!nav || !el) return;
+  const r = el.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+  nav.scrollTop += r.top - nr.top - nr.height / 2;
 }
 function toggleNavGroup(ng) {
   if (!navGroupHead(ng)) return;
@@ -3503,7 +3510,7 @@ function route() {
     settingsLoaded = false; settingsDirty.clear(); $('#settingsMessage').textContent = '';
   }
   $$('[data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('.nav a[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
+  scrollNavTo($('.nav a[aria-current="page"]'));
   revealActiveNavGroup();
   $$('[data-view]').forEach(s => s.classList.toggle('hidden', s.dataset.view !== tab));
   updateBreadcrumbs();
@@ -9286,8 +9293,11 @@ Object.assign(ACT, {
     } catch (e) { if (msg) msg.textContent = e.message; toast(e.message, true); }
   },
   async apkPerm() {
-    try { await api('phone/apps/install-permission', {method: 'POST'}); toast(tx('phone.app.permOpened', 'Allow “install unknown apps” for Phone Server on the phone')); }
-    catch (e) { toast(e.message, true); }
+    try {
+      const r = await api('phone/apps/install-permission', {method: 'POST'});
+      toast(r.allowed ? tx('phone.app.permAlready', 'Phone Server is already allowed to install apps')
+        : tx('phone.app.permOpened', 'Allow “install unknown apps” for Phone Server on the phone'));
+    } catch (e) { toast(e.message, true); }
   },
   shellRun: async () => {
     const cmd = ($('#shellCmd')?.value || '').trim();

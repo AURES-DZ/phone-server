@@ -408,6 +408,12 @@
     <string name="update_progress">%1$s of %2$s</string>
     <string name="update_ready_title">Phone Server update ready</string>
     <string name="update_ready_text">Tap to install it</string>
+    <string name="install_channel">Installs</string>
+    <string name="install_confirm_title">Confirm “%1$s”</string>
+    <string name="install_confirm_text">Tap to let Android finish installing it</string>
+    <string name="install_confirm_toast">%1$s: confirm the install on the phone</string>
+    <string name="install_allow_title">Allow installs for Phone Server</string>
+    <string name="install_allow_text">Tap to open the system switch, then install again</string>
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">Open Shizuku</string>
     <string name="shizuku_open_text">Tap to start Shizuku or review Phone Server\'s permission.</string>

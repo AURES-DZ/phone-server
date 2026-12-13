@@ -514,7 +514,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 }
             }
             r.method == "POST" && seg == listOf("phone", "apps", "install-permission") ->
-                Response.json(JSONObject().put("opened", phoneControl.requestInstallPermission()))
+                Response.json(JSONObject()
+                    .put("opened", phoneControl.requestInstallPermission())
+                    .put("allowed", ctx.packageManager.canRequestPackageInstalls()))
             r.method == "POST" && seg == listOf("phone", "apps", "enable") -> {
                 val body = r.json()
                 phoneControl.setEnabled(body.getString("package"), true).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
