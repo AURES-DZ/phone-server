@@ -1,7 +1,7 @@
 {
-  "version": "1.0.37",
+  "version": "1.0.45",
   "branch": "my-main",
-  "generatedAt": "2026-12-13T23:08:05.000Z",
+  "generatedAt": "2026-12-13T23:24:41.000Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "roadmapOpen": 14,
@@ -232,7 +232,7 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.0.37 — 13 December 2026",
+      "release": "1.0.45 — 13 December 2026",
       "title": "AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed",
       "status": "Fixed — needs device check: restart AdGuard Home on the phone and confirm `/control/clients` lists one named client per tailnet device and the job log shows `added/updated` with no HTTP 400."
     },
@@ -472,5 +472,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.37.md"
+  "latestRelease": "v1.0.45.md"
 }

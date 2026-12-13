@@ -3,7 +3,7 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
-## 1.0.37
+## 1.0.45
 
 - **AdGuard named clients fixed (root cause)**: Alpine edge ships AdGuard Home v1.0.0, which rejects
   `clients/add` with HTTP 400 when the name/IP is already taken; the sync now plans add/skip/update

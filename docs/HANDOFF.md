@@ -1,6 +1,6 @@
 # Handoff — Phone Server: features, faults and remaining work
 
-Last updated: 13 December 2026 (release **1.0.37**).
+Last updated: 13 December 2026 (release **1.0.45**).
 
 **Resume from any machine:** read [`AGENT-PROMPT.md`](AGENT-PROMPT.md) first — the full brief
 (permissions to obtain first, repo map, stages, release steps, MCP tools, where the last session

@@ -17,7 +17,7 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.37 — 13 December 2026
+## 1.0.45 — 13 December 2026
 
 ### AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed
 - **Report:** «not fixed» — AdGuard's *Top clients* still show `127.78.145.66`, `127.109.146.1`, `127.72.53.126`; the sync logged `0 registered, 6 failed (last HTTP 400)`.
@@ -142,8 +142,8 @@ the reports behind them and for anything that is not a feature.
 ### AdGuard's named clients: the server now answers, but with HTTP 400
 - **Report:** «not fixed» — AdGuard's *Top clients* still show `127.78.145.66`, `127.109.146.1`, `127.72.53.126`.
 - **Cause:** AdGuard Home is healthy on `127.0.0.1:3000` (HTTP 200 with the password) and listening (`*:3000`, plus DoT `8854`), but the app's sync now logs `0 registered, 6 failed (last HTTP 400)` — AdGuard rejects the `POST /control/clients/add` body, where a manual add of the same shape succeeded earlier. To reproduce cleanly on the phone and read AdGuard's error text.
-- **Fix:** fixed in 1.0.37 (see the 1.0.37 section): the writes are now planned add/skip/update, so a taken name no longer fails with HTTP 400.
-- **Status:** Fixed in 1.0.37 — needs device check.
+- **Fix:** fixed in 1.0.45 (see the 1.0.45 section): the writes are now planned add/skip/update, so a taken name no longer fails with HTTP 400.
+- **Status:** Fixed in 1.0.45 — needs device check.
 
 ### llama.cpp's GPU path crashes on Adreno, so models run on the CPU
 - **Report:** «dont forget to fix this "GPU: Adreno (TM) 740, QUALCOMM Adreno(TM) · Adreno (TM) 740 crashed llama.cpp in the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM Adreno(TM) 8.3 words/s (reads 92/s)"».
