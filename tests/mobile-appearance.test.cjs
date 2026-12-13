@@ -41,6 +41,9 @@ test('the bottom dock is hidden with the drawer and stays above the home indicat
   assert.match(css, /main \{ padding-bottom: calc\(88px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /\.toasts \{ bottom: calc\(88px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /\.mobile-bar a\[aria-current="page"\] svg\.i \{ background: var\(--accent-soft\)/);
+  // The dock belongs to the signed-in app, not the login card.
+  assert.match(html, /mobileBar\.hidden = !mobile \|\| sidebarOpen \|\| !signedIn/);
+  assert.match(html, /if \(mobileBar\) mobileBar\.hidden = true;/);
 });
 
 test('dialogs become bottom sheets and the palette fills the screen', () => {
@@ -57,6 +60,7 @@ test('phone typography is calm and touch targets answer the finger', () => {
   const css = phone();
   assert.match(css, /h2 \{[\s\S]*?text-transform: none/);
   assert.match(css, /text-wrap: balance/);
+  assert.match(css, /\.breadcrumbs \{ display: none; \}/);
   assert.match(css, /@media \(hover: none\), \(pointer: coarse\)/);
   assert.match(css, /transform: scale\(\.97\)/);
   assert.match(css, /html \{ -webkit-tap-highlight-color: transparent; \}/);

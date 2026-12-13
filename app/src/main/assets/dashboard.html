@@ -1491,6 +1491,8 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   /* --- Type and rhythm: calmer section labels, balanced page titles -------- */
   .page-head h1 { font-size: clamp(21px, 6.2vw, 26px); text-wrap: balance; }
   .page-head .sub { font-size: calc(13.5px * var(--fs)); line-height: 1.6; }
+  /* The app bar already names the page; a second copy above the title is noise. */
+  .breadcrumbs { display: none; }
   h2 {
     text-transform: none; letter-spacing: -.01em;
     font-size: calc(13.5px * var(--fs)); font-weight: 650; color: var(--text-2);
@@ -3289,15 +3291,19 @@ function setSidebar(open, restoreFocus = true) {
   $('.top').inert = sidebarOpen;
   if (sidebarOpen) $('#navClose').focus();
   else if (wasOpen && restoreFocus && mobile) $('#navToggle').focus();
-  // Show/hide mobile bottom bar
+  // Show/hide mobile bottom bar (never over the login screen)
   const mobileBar = $('#mobileBar');
-  if (mobileBar) mobileBar.hidden = !mobile || sidebarOpen;
+  const appView = $('#appView');
+  const signedIn = appView ? !appView.classList?.contains('hidden') : true;
+  if (mobileBar) mobileBar.hidden = !mobile || sidebarOpen || !signedIn;
 }
 function syncMobileBar() {
   const mobileBar = $('#mobileBar');
   if (!mobileBar) return;
   const mobile = narrowScreen.matches;
-  mobileBar.hidden = !mobile || sidebarOpen;
+  const appView = $('#appView');
+  const signedIn = appView ? !appView.classList?.contains('hidden') : true;
+  mobileBar.hidden = !mobile || sidebarOpen || !signedIn;
   // Update active state
   $$('.mobile-bar [data-tab]').forEach(a => {
     a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false');
@@ -3567,6 +3573,8 @@ function showLogin() {
   ['#currentPassword', '#newPassword', '#confirmPassword'].forEach(id => $(id).value = '');
   authed = false; clearTimeout(pollTimer);
   $('#appView').classList.add('hidden'); $('#loginView').classList.remove('hidden');
+  const mobileBar = $('#mobileBar');
+  if (mobileBar) mobileBar.hidden = true;
   $('#password').focus();
 }
 function showApp() {

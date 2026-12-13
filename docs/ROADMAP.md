@@ -141,8 +141,9 @@ that can be verified without new hardware or a signalling service, and leaves th
   full-screen command palette that survives the on-screen keyboard, balanced page titles and calmer
   section labels, press feedback on touch, a scroll-aware app-bar hairline, `interactive-widget` in
   the viewport, and a `theme-color` that follows the active skin. The dock is now really hidden when
-  the drawer opens (its old `hidden` attribute lost to `display:flex`). Files: `dashboard.html`.
-  Not yet checked on a physical phone in light, dark and RTL.
+  the drawer opens (its old `hidden` attribute lost to `display:flex`) and never covers the login
+  screen; breadcrumbs no longer repeat the app-bar title. Files: `dashboard.html`. Not yet checked
+  on a physical phone in light, dark and RTL.
 - [ ] **MirrorCast calls, group calls and direct messages.** Needs a WebRTC/signalling service and
   real-device acceptance; not attempted here.
 - [ ] **Cluster, Desktop, AI, Updates/Settings and Dock rebuilds.** Tracked open below; no partial
