@@ -78,9 +78,11 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 
 /* One navigation sidebar: persistent on desktop, a modal drawer on phones. */
 .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
-.side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
-/* The sidebar stretches to fill the grid row (default align-items: stretch), so on desktop it
-   covers the full scrolled page height instead of stopping at one viewport (height: 100vh). */
+.side { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+/* The sidebar is exactly one viewport tall and sticks to it, so the nav scrolls inside it (with
+   the edge fade, see syncNavScroll) and the footer stays pinned at the viewport bottom. Letting it
+   stretch to the full page height instead made the footer and the fade pop in only when the page
+   was scrolled to its very bottom. */
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: calc(16px * var(--fs)); padding: 4px 8px 16px; letter-spacing: -.01em; }
 .brand img { width: 28px; height: 28px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
@@ -2811,9 +2813,18 @@ async function api(path, {method = 'GET', body, local = false, at} = {}) {
     headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
   });
   if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
+  if (method !== 'GET') settingsCache = {at: 0, data: null}; // any write may change settings
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), {status: res.status});
   return data;
+}
+// Settings only gate nav visibility (camera/WoL) outside the Settings tab, so a poll does not
+// need a fresh copy every cycle: cache it for 30 s and let any write invalidate it immediately.
+let settingsCache = {at: 0, data: null};
+async function settingsCached() {
+  if (tab === 'settings' || !settingsCache.data || Date.now() - settingsCache.at > 30_000)
+    settingsCache = {at: Date.now(), data: await api('settings')};
+  return settingsCache.data;
 }
 /** POSTs raw bytes (an APK upload) to the managed phone; the name rides in the query. */
 async function apiRaw(path, blob, name) {
@@ -3552,7 +3563,7 @@ async function refresh() {
       // fire the overview request early so it travels in parallel with settings,
       // cutting the overview paint to a single round trip instead of two.
       const overviewFetch = tab === 'overview' ? api('overview') : null;
-      const settings = await api('settings');
+      const settings = await settingsCached();
       if (my !== seq || !authed) return;
       if (!syncCameraNavigation(settings)) return;
       if (pageLoaders[tab]) await pageLoaders[tab]();
@@ -7518,12 +7529,18 @@ async function paintWidgets() {
     try { await p.paint(el, w); } catch (e) { setHTML(el, `<div class="hint" style="color:var(--bad)">${esc(e.message)}</div>`); }
   }));
 }
+let ovSig = '';
 async function renderOverview(prefetched) {
   const d = prefetched !== undefined ? prefetched : await api('overview');
   ovData = d; noteJob(d.modules.job);
   const s = d.status, mt = s.metrics;
   $('#sideDevice').textContent = `${s.model} · Android ${s.android}`;
   setHTML($('#ovSub'), `${esc(s.model)} · Android ${esc(s.android)} · up ${ago(s.uptime)}`);
+  // Skip all painting when the payload is byte-identical to the last poll: setHTML no-ops anyway,
+  // but the inspector, the grid and every widget paint would still run and burn main-thread time.
+  const sig = JSON.stringify(d);
+  if (sig === ovSig) return;
+  ovSig = sig;
   push('cpu', mt.cpu); push('rx', mt.rxBps); push('tx', mt.txBps);
   paintInspector(d); renderDash();
   await paintWidgets();

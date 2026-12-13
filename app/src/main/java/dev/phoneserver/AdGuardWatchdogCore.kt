@@ -86,7 +86,8 @@ object AdGuardWatchdogCore {
         val moved = mutableListOf<String>()
         for (f in dataDir.listFiles()?.orEmpty()?.filter { it.name.startsWith("sessions.db") } ?: return moved) {
             val dest = java.io.File(f.parentFile, f.name + ".ps-quarantine")
-            if (f.renameTo(dest) || (f.copyTo(dest, overwrite = true) && f.delete())) moved.add(f.name)
+            val ok = f.renameTo(dest) || runCatching { f.copyTo(dest, overwrite = true); f.delete() }.isSuccess
+            if (ok) moved.add(f.name)
         }
         return moved
     }

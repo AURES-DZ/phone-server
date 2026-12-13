@@ -36,17 +36,20 @@ the reports behind them and for anything that is not a feature.
 
 ### «الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقتًا» — أداء لوحة التحكم
 - **Report:** «بالنسبة للكونترول بانال أؤكد لك إنها ما زالت ثقيلة جدًا وتأخذ وقت يجب تصحيحها».
-- **Cause:** under investigation — suspects: ملف `dashboard.html` حجمه 1 MB يُفسَّر كاملًا في WebView الهاتف،
-  وكل دورة poll تجلب `api('settings')` مع صفحة الحالية، و`paintWidgets/renderDash` تعمل كل دورة بغض النظر عن تغيّر البيانات.
-- **Fix:** planned.
-- **Status:** Open.
+- **Cause:** كل دورة poll كانت تجلب `api('settings')` مع بيانات الصفحة على كل الصفحات، و`renderOverview`
+  كانت تعيد رسم الـ inspector والomma والودجات كل 5 ثوانٍ حتى لو لم تتغير البيانات.
+- **Fix:** كاش `settings` لمدة 30 ثانية (`settingsCached`؛ يُبطل عند أي طلب كتابة ودائمًا على تبويب الإعدادات)،
+  وتخطٍّ لإعادة الرسم عند تشابه بيانات الـ overview (`ovSig`). الملف: `app/src/main/assets/dashboard.html`.
+  Guarded by `tests/dashboard-refresh-parallel.test.cjs`.
+- **Status:** Fixed — needs device check (قياس زمن الفتح على الهاتف)؛ يبقى suspect: تحليل ملف 1 MB في WebView.
 
 ### «sidebar تعاني من خلل في الظهور عندما تكون الصفحة في الأسفل»
 - **Report:** «sidebar تعاني من خلل في الظهور عندما تكون الصفحة في الأسفل».
-- **Cause:** under investigation — suspects: الـ mask fade (`--fade-b`) أو Suk scroll متداخل بين `.side` و`.nav` عند أسفل الصفحة.
-- **Fix:** planned.
-- **Status:** Open.
-
+- **Cause:** الـ `.side` على سطح المكتب كان يتمدد لطول الصفحة كلها (grid stretch)، ففوتر الشريط والـ fade
+  الخاص بالقائمة لا يظهران إلا عند الوصول إلى آخر الصفحة.
+- **Fix:** `.side` أصبح `position: sticky; top: 0; height: 100dvh` — القائمة تمرر داخل الشريط (مع الـ fade)
+  والفوتر ثابت أسفل الـ viewport دائمًا. الملف: `app/src/main/assets/dashboard.html`. Guarded by `tests/nav-scroll.test.cjs`.
+- **Status:** Fixed — needs device check؛ layout الـ topbar يتجاوز الارتفاع (56px) كما هو.
 ### «واجهة التطبيق لا تملك صفحة Cluster بداشبورد احترافي، ولا تحكم احترافي دون دخول الكونترول بانال»
 - **Report:** «واجهة التطبيق لم يتم إضافة صفحة خاصة بالكليستر مع داشبورد احترافي، وصفحة التطبيق لا توفر تحكم احترافي دون الدخول إلى control panel».
 - **Cause:** واجهة التطبيق Native (MainActivity) محدودة؛ لوحة الويب داخل التطبيق (DashboardActivity) تفتح صفحة واحدة فقط دون quick controls.

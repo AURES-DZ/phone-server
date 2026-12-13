@@ -198,13 +198,18 @@ and the watchdog now repairs the same crash loop by itself.
   also falls back to flipping `protection_enabled` in the YAML when `/control/protection/enable`
   returns non-2xx (404 observed on v0.107.77). Files: `AdGuardWatchdogCore.kt`, `AdGuardWatchdog.kt`,
   `AdGuardWatchdogCoreTest.kt`, `tests/adguard-watchdog.test.cjs`. Verified live on the phone via MCP.
-- [ ] **«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقت» — dashboard performance.** Suspects: the 1 MB
-  `dashboard.html` parsed whole in the phone WebView, `api('settings')` fetched on every poll on every
-  page, and `paintWidgets`/`renderDash` running each cycle even when data is unchanged. To diagnose
-  on-device: time initial load, count poll requests, profile a page.
-- [ ] **«sidebar خلل في الظهور عندما الصفحة في الأسفل»** — sidebar glitch at page bottom.
-  Suspects: the `--fade-b` nav mask, or the nested scroll areas (`.side` and `.side .nav`) fighting at
-  the bottom of the drawer.
+- [x] **«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقت» — dashboard performance, first pass.**
+  `api('settings')` is no longer fetched on every poll on every page: it is cached for 30 s
+  (`settingsCached`), always fresh on the Settings tab and invalidated by any write call; and
+  `renderOverview` skips the inspector/grid/widget repaint when the payload is byte-identical to the
+  last poll (`ovSig`) — widgets already self-throttle via `wFetch`. The 1 MB single-file parse in the
+  phone WebView remains; splitting it is a bigger change, not done here. Guarded by
+  `tests/dashboard-refresh-parallel.test.cjs`. Needs an on-device timing check.
+- [x] **«sidebar خلل في الظهور عندما الصفحة في الأسفل»** — the desktop sidebar is now exactly one
+  viewport tall and sticky (`height: 100dvh`), so the nav scrolls inside it (with the edge fade) and
+  the footer stays pinned to the viewport bottom; previously it stretched to the full page height,
+  so the footer/fade popped in only at the very bottom of the page. The topbar layout still overrides
+  the height (56px). Guarded by `tests/nav-scroll.test.cjs`. Needs one on-phone scroll check.
 - [ ] **Cluster page with a pro dashboard inside the app, and app-level controls without opening the
   control panel.** `DashboardActivity` opens a single web page; the native app screens (MainActivity)
   have no cluster view. Needs a scope decision: native cluster screen vs in-app dashboard shortcuts.

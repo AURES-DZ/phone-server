@@ -14,6 +14,10 @@ const full = html.split('<script>')[2].split('</script>')[0];
 const setTimeoutLine = full.indexOf('if (ms) pollTimer = setTimeout(refresh, ms);');
 const end = full.indexOf('}', setTimeoutLine) + 1; // include the function's closing brace
 const refreshFn = full.slice(full.indexOf('async function refresh()'), end);
+// The settings cache used by refresh() (declared just after api()).
+const scStart = full.indexOf('let settingsCache');
+const scEnd = full.indexOf('/** POSTs raw bytes', scStart);
+const settingsFn = full.slice(scStart, scEnd);
 
 function element() {
   return {textContent: '', setAttribute() {}, removeAttribute() {}, classList: {add() {}, remove() {}, contains() {}, toggle() {}}};
@@ -46,7 +50,7 @@ function setup() {
     renderFiles: () => Promise.resolve(), renderSsh: () => Promise.resolve(),
     Promise,
   });
-  vm.runInContext(refreshFn, context);
+  vm.runInContext(settingsFn + '\n' + refreshFn, context);
   const run = code => vm.runInContext(code, context);
   return {run, state, releaseSettings: () => state.deferred && state.deferred()};
 }
@@ -77,4 +81,31 @@ test('non-overview tabs do not fire api("overview")', async () => {
   assert.equal(t.state.calls.filter(c => c === 'overview').length, 0, 'overview not requested for settings tab');
   t.releaseSettings();
   await promise.catch(() => {});
+});
+
+test('settings is cached across polls for 30s and refetched on the settings tab', async () => {
+  const t = setup();
+  const p1 = t.run('refresh()');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  t.releaseSettings();
+  await p1.catch(() => {});
+  assert.equal(t.state.calls.filter(c => c === 'settings').length, 1, 'first poll fetches settings');
+  // Second poll within the cache window must not fetch settings again.
+  const p2 = t.run('refresh()');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  await p2.catch(() => {});
+  assert.equal(t.state.calls.filter(c => c === 'settings').length, 1, 'settings served from cache on the next poll');
+  // The settings tab always fetches fresh.
+  t.run('tab = \'settings\'');
+  const p3 = t.run('refresh()');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  t.releaseSettings();
+  await p3.catch(() => {});
+  assert.equal(t.state.calls.filter(c => c === 'settings').length, 2, 'settings tab bypasses the cache');
+});
+
+test('an unchanged overview payload skips repainting the widgets', () => {
+  const src = full;
+  assert.match(src, /let ovSig = '';/);
+  assert.match(src, /const sig = JSON\.stringify\(d\);\s*\n\s*if \(sig === ovSig\) return;/);
 });

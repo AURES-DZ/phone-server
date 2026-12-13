@@ -1,10 +1,10 @@
 {
   "version": "1.0.43",
   "branch": "my-main",
-  "generatedAt": "2026-12-13T11:55:52.575Z",
+  "generatedAt": "2026-12-13T13:09:32.029Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 73,
+    "roadmapOpen": 71,
     "roadmapPartial": 64,
     "notesNeedingCheck": 64
   },
@@ -103,16 +103,6 @@
       "section": "1.0.42 — install-failure diagnosis, sidebar scroll, sheet radius (requested 13 December 2026)",
       "state": "open",
       "text": "**Alpine update and Linux/Windows cluster nodes.** Need a chosen stable version / the cluster"
-    },
-    {
-      "section": "1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)",
-      "state": "open",
-      "text": "**«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقت» — dashboard performance.** Suspects: the 1 MB"
-    },
-    {
-      "section": "1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)",
-      "state": "open",
-      "text": "**«sidebar خلل في الظهور عندما الصفحة في الأسفل»** — sidebar glitch at page bottom."
     },
     {
       "section": "1.0.43 — AdGuard crash-loop self-heal + new reports (requested 13 December 2026)",
@@ -699,12 +689,12 @@
     {
       "release": "1.0.43 — 13 December 2026",
       "title": "«الكونترول بانال ما زالت ثقيلة جدًا وتأخذ وقتًا» — أداء لوحة التحكم",
-      "status": "Open."
+      "status": "Fixed — needs device check (قياس زمن الفتح على الهاتف)؛ يبقى suspect: تحليل ملف 1 MB في WebView."
     },
     {
       "release": "1.0.43 — 13 December 2026",
       "title": "«sidebar تعاني من خلل في الظهور عندما تكون الصفحة في الأسفل»",
-      "status": "Open."
+      "status": "Fixed — needs device check؛ layout الـ topbar يتجاوز الارتفاع (56px) كما هو."
     },
     {
       "release": "1.0.42 — 13 December 2026",

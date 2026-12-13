@@ -27,3 +27,13 @@ test('routing to a new page resets scroll, polling never does', () => {
   const refresh = html.slice(html.indexOf('async function refresh()'), html.indexOf('document.addEventListener(\'visibilitychange\''));
   assert.doesNotMatch(refresh, /scrollTo|scrollIntoView|location\.(reload|hash)|route\(\)/);
 });
+
+test('the desktop sidebar is exactly one viewport tall, so its footer/fade never pop in at page bottom', () => {
+  // Sticky + viewport height: the nav scrolls inside the sidebar and the footer stays pinned to
+  // the viewport bottom at any page scroll position (glitch reported at the bottom of the page).
+  assert.match(html, /\.side \{ position: sticky; top: 0; height: 100vh; height: 100dvh;/);
+  // The topbar layout overrides the height, so the base rule must not leak into it.
+  assert.match(html, /html\[data-layout="topbar"\] \.side \{[^}]*height: 56px/);
+  // The mobile drawer is already fixed + full height.
+  assert.match(html, /@media[^{]*\{[^}]*\.side \{ position: fixed;[^}]*height: 100dvh/);
+});
