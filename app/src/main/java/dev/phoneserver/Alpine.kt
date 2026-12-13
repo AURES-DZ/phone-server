@@ -59,6 +59,10 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         if (Storage.hasAccess(ctx)) {
             val volumes = Storage.volumes(ctx)
             for (v in volumes) addAll(listOf("-b", v.root.path))
+            // A stable path so every module can create folders and files directly on the phone:
+            // the primary volume is always /mnt/phone, extra volumes sit under /mnt/phones/.
+            val vols = volumes.map { StorageCore.Vol(it.root.path, it.removable, it.root.name) }
+            for ((host, guest) in StorageCore.moduleBinds(vols)) addAll(listOf("-b", "$host:$guest"))
             // A folder the user linked to the developer tools, or the phone's own storage, appears
             // inside the agent's workspace at "phone/" on every start, so it survives a reinstall.
             val shared = Config(ctx).sharedProjectsDir?.let(::File)?.takeIf { it.isDirectory }
