@@ -166,9 +166,9 @@ class McpCoreTest {
 
         val write = McpCore.TOOLS.first { it.write }
         val read = McpCore.TOOLS.first { !it.write && it.name != "get_status" && it.name != "list_services" }
-        assertFalse(McpCore.toolAllowed(issued, write), "a read-only token may never write")
+        assertFalse("a read-only token may never write", McpCore.toolAllowed(issued, write))
         assertTrue(McpCore.toolAllowed(issued, McpCore.TOOLS.first { it.name == "get_status" }))
-        assertFalse(McpCore.toolAllowed(issued, read), "tools outside the list are refused")
+        assertFalse("tools outside the list are refused", McpCore.toolAllowed(issued, read))
 
         val open = issued.copy(allowWrite = true, tools = "")
         assertTrue(McpCore.toolAllowed(open, write))
