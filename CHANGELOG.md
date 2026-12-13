@@ -17,6 +17,11 @@ What changed in each Phone Server release, newest first. Each release also has f
   through the Web Share API, with a copied link as the fallback.
 - **Wi-Fi repeater**: Restart/repair without losing the name or passphrase, and a download/upload
   speed-history chart beside the live client table.
+- **Phone-first appearance**: a translucent app bar named after the current page, a thumb-reachable
+  dock with a soft accent pill on the active icon, bottom-sheet dialogs with a grab handle and
+  safe-area padding, a full-screen command palette that survives the keyboard, calmer section labels,
+  touch press feedback, a scroll-aware app-bar hairline and a `theme-color` that follows the skin.
+  The dock now really hides when the drawer opens.
 - Larger requests — MirrorCast calls, Cluster/Desktop/AI/Updates/Dock rebuilds, Alpine and
   Linux/Windows nodes — remain visibly open in `docs/ROADMAP.md`.
 

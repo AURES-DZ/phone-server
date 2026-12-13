@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f7f9" data-theme-color>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Phone Server</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script data-theme-init>/* Paint the saved theme before first render; the Appearance script applies everything else. */
@@ -1392,6 +1395,135 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   .btn { padding-inline: 10px; }
   .badge { white-space: normal; }
 }
+
+/* ===== Phone experience ======================================================
+   The phone is the primary screen, not a shrunken desktop. This final layer
+   gives it a real app bar, a thumb-reachable dock, sheet dialogs and press
+   feedback. It only applies at the phone breakpoint, inherits every theme and
+   leaves the radius/density/shadow preferences alone. */
+#mobilePageTitle { display: none; }
+
+@media (max-width: 860px) {
+  /* --- App bar: the page you are on, where the eye lands after a jump ------ */
+  .top {
+    height: auto; min-height: 56px;
+    padding: calc(6px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+    gap: 2px;
+    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+    transition: box-shadow .2s var(--ease), border-color .2s var(--ease);
+  }
+  html[data-scrolled="1"] .top { border-bottom-color: var(--line); box-shadow: 0 10px 24px -20px rgba(4, 6, 12, .7); }
+  .top .brand { display: none; }
+  .top #navToggle { min-width: 42px; min-height: 42px; margin: 0 2px 0 0; }
+  #mobilePageTitle {
+    display: block; flex: 1 1 auto; min-width: 0; padding-inline: 4px;
+    font-family: var(--font-head); font-size: calc(17px * var(--fs)); font-weight: 650;
+    line-height: 1.2; letter-spacing: -.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .top .nodesel { flex: 0 1 auto; max-width: 36vw; margin-inline-start: 0; }
+  .top .nodesel select { min-height: 40px; font-size: calc(13px * var(--fs)) !important; }
+  .top > .btn.icon { min-width: 42px; min-height: 42px; }
+
+  /* --- Dock: five thumb destinations, with the active icon in a soft pill -- */
+  .mobile-bar[hidden] { display: none !important; }
+  .mobile-bar {
+    z-index: 30;
+    padding: calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left));
+    gap: 2px;
+    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  }
+  .mobile-bar a, .mobile-bar button {
+    min-height: 54px; gap: 2px; border-radius: 14px;
+    font-size: calc(10.5px * var(--fs)); font-weight: 600; letter-spacing: .01em;
+  }
+  .mobile-bar svg.i {
+    width: 21px; height: 21px; padding: 5px 13px; box-sizing: content-box;
+    border-radius: 11px;
+    transition: background-color .18s var(--ease), transform .18s var(--ease);
+  }
+  .mobile-bar a[aria-current="page"] { background: transparent; color: var(--accent); }
+  .mobile-bar a[aria-current="page"] svg.i { background: var(--accent-soft); }
+  .mobile-bar a:active svg.i, .mobile-bar button:active svg.i { transform: scale(.9); }
+  main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
+
+  /* --- Dialogs are bottom sheets: reachable with one thumb, keyboard-safe -- */
+  dialog:not(.slideover):not(#commandPalette) {
+    width: 100% !important; max-width: 100% !important;
+    max-height: 92dvh; margin: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0; border-radius: 22px 22px 0 0;
+    box-shadow: 0 -18px 48px rgba(4, 6, 12, .34);
+  }
+  dialog:not(.slideover):not(#commandPalette)[open] { animation: sheet-up .26s var(--ease); }
+  dialog:not(.slideover):not(#commandPalette)::before {
+    content: ""; position: absolute; top: 8px; inset-inline: 0; margin-inline: auto;
+    width: 38px; height: 4px; border-radius: 99px;
+    background: var(--line-2); opacity: .5;
+  }
+  dialog:not(.slideover):not(#commandPalette) .dlg-head { padding-top: 24px; }
+  @keyframes sheet-up { from { opacity: 0; transform: translateY(28px); } }
+
+  /* Command palette fills the phone screen so the keyboard never hides results. */
+  #commandPalette {
+    width: 100% !important; max-width: 100% !important;
+    height: 100dvh; max-height: 100dvh; margin: 0 !important;
+    padding-top: env(safe-area-inset-top);
+    border: 0; border-radius: 0;
+    display: flex; flex-direction: column;
+  }
+  #commandPalette[open] { animation: sheet-up .2s var(--ease); }
+  #commandPalette .command-results { max-height: none; flex: 1; }
+  #commandPalette .command-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  dialog.slideover { height: 88dvh; padding-bottom: env(safe-area-inset-bottom); }
+
+  /* --- Type and rhythm: calmer section labels, balanced page titles -------- */
+  .page-head h1 { font-size: clamp(21px, 6.2vw, 26px); text-wrap: balance; }
+  .page-head .sub { font-size: calc(13.5px * var(--fs)); line-height: 1.6; }
+  h2 {
+    text-transform: none; letter-spacing: -.01em;
+    font-size: calc(13.5px * var(--fs)); font-weight: 650; color: var(--text-2);
+    margin-top: 26px;
+  }
+  .item { min-height: 60px; }
+  .card:has(> .ftable) { overscroll-behavior-x: contain; }
+  ::selection { background: var(--accent-soft); color: var(--text); }
+  html { -webkit-tap-highlight-color: transparent; }
+}
+
+@media (max-width: 480px) {
+  #mobilePageTitle { font-size: calc(16px * var(--fs)); }
+  .top .nodesel { max-width: 30vw; }
+  main { padding-inline: 12px; }
+}
+
+/* Landscape phones: shorter chrome, a horizontal dock, more content in view. */
+@media (max-width: 860px) and (orientation: landscape) and (max-height: 500px) {
+  .top { min-height: 48px; padding-top: calc(3px + env(safe-area-inset-top)); }
+  #mobilePageTitle { font-size: calc(15px * var(--fs)); }
+  .mobile-bar a, .mobile-bar button { min-height: 46px; flex-direction: row; gap: 6px; }
+  .mobile-bar svg.i { padding: 2px; }
+  dialog:not(.slideover):not(#commandPalette) { max-height: 96dvh; }
+}
+
+/* Touch feedback answers the finger; it never fires for a mouse. */
+@media (hover: none), (pointer: coarse) {
+  .btn, .nav a, .fchips > button, .tabs > a, .seg > button,
+  .mobile-bar a, .mobile-bar button {
+    transition: transform .12s var(--ease), background-color .16s var(--ease), color .16s var(--ease);
+  }
+  .btn:active, .nav a:active, .fchips > button:active, .tabs > a:active,
+  .seg > button:active, .mobile-bar a:active, .mobile-bar button:active { transform: scale(.97); }
+}
 </style>
 </head>
 <body>
@@ -1560,6 +1692,7 @@ pre { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   <header class="top">
     <button class="btn ghost icon" id="navToggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
     <div class="brand"><img src="/favicon.svg" alt="">Phone Server</div>
+    <span id="mobilePageTitle" aria-hidden="true"></span>
     <button class="btn ghost icon" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar"><svg class="i"><use href="#i-chev-right"/></svg></button>
     <span class="context-label">Workspace <b>/</b></span>
     <label class="nodesel hidden" data-nodewrap><select data-nodesel aria-label="Phone to manage"></select></label>
@@ -3168,6 +3301,15 @@ function syncMobileBar() {
     a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false');
   });
 }
+/** The compact app bar names the page you are on; the drawer keeps the brand. */
+function syncMobileTitle() {
+  const el = $('#mobilePageTitle');
+  if (!el) return;
+  const view = $('[data-view="' + tab + '"]');
+  const label = view?.querySelector('h1')?.textContent?.trim()
+    || $(`.nav a[data-tab="${tab}"] .nav-label`)?.textContent?.trim();
+  if (label) el.textContent = label;
+}
 narrowScreen.addEventListener('change', syncMobileBar);
 $('#navToggle').onclick = () => setSidebar(true);
 $('#navClose').onclick = $('#navBackdrop').onclick = () => setSidebar(false);
@@ -3376,6 +3518,7 @@ function route() {
     if (main) main.scrollTop = 0;
   }
   document.title = ($('[data-view="' + tab + '"] h1')?.textContent || 'Overview') + ' · ' + dashTitle(); markDock();
+  syncMobileTitle();
   refresh();
 }
 addEventListener('hashchange', route);
@@ -3444,8 +3587,21 @@ document.addEventListener('langchange', () => {
     if (modules) drawModuleList();
     if (tab === 'updates') renderUpdateModules();
     else if (tab === 'phone') renderPhone();
+    syncMobileTitle();
   } catch (_) {}
 });
+
+// The app bar earns its hairline shadow only once the page moves, so it reads
+// as a layer above the content instead of a permanent frame.
+let scrolledQueued = false;
+addEventListener('scroll', () => {
+  if (scrolledQueued) return;
+  scrolledQueued = true;
+  requestAnimationFrame(() => {
+    scrolledQueued = false;
+    document.documentElement.dataset.scrolled = window.scrollY > 2 ? '1' : '0';
+  });
+}, {passive: true});
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.submitter; if (btn) btn.disabled = true;
@@ -6777,6 +6933,8 @@ function applyAppearance() {
     radius: t.radius, density: t.density, shadow: t.shadow, bg: t.bg, fontUi: f.ui, fontHead: f.head, fontMono: f.mono, lh: f.lh,
     tnum: f.tnum ? '1' : '0', motion: prefs.motion, lowlum: prefs.oled.lowLum ? '1' : '0'});
   st.setProperty('--fscale', f.scale / 100); st.setProperty('--hw', f.hw);
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = getComputedStyle(rootEl).getPropertyValue('--surface').trim() || themeColor.content;
   const custom = (prop, on, name) => on && name ? st.setProperty(prop, `"${name}", var(--ff-system)`) : st.removeProperty(prop);
   custom('--font-sans', f.ui === 'custom', f.uiCustom); custom('--font-head', f.head === 'custom', f.headCustom);
   if (f.mono === 'custom' && f.monoCustom) st.setProperty('--font-mono', `"${f.monoCustom}", ui-monospace, Menlo, Consolas, monospace`); else st.removeProperty('--font-mono');
