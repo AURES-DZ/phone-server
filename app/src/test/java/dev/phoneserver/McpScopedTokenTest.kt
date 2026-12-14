@@ -123,7 +123,12 @@ class McpScopedTokenTest {
         val now = System.currentTimeMillis()
         val t = McpCore.ScopedToken("ops", "demo", McpCore.tokenHash("ps_z"), now,
             listOf("read", "write", "git"), now - 60, now + 86_400_000L)
-        val back = McpCore.ScopedToken.fromJson(JSONObject(t.json().toString()))!!
+        // Storage keeps the hash; the API view (json()) shows only a hint and must not leak it.
+        val stored = JSONObject().put("label", t.label).put("project", t.project)
+            .put("hash", t.hash).put("created", t.created)
+            .put("scopes", JSONArray(t.scopes)).put("lastUsed", t.lastUsed)
+            .put("expiresAt", t.expiresAt ?: JSONObject.NULL)
+        val back = McpCore.ScopedToken.fromJson(stored)!!
         assertEquals(t.label, back.label)
         assertEquals(t.project, back.project)
         assertEquals(t.hash, back.hash)
@@ -131,5 +136,6 @@ class McpScopedTokenTest {
         assertEquals(t.lastUsed, back.lastUsed)
         assertEquals(t.expiresAt, back.expiresAt)
         assertTrue(t.json().has("hint") && t.json().has("expired"))
+        assertFalse("the API view must not expose the hash", t.json().has("hash"))
     }
 }
