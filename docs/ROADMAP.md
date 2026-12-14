@@ -14,14 +14,23 @@ audit of everything every account does. Builds on — and stays gated by — the
 token-safety work and the open loopback-trust security item (no widening of trust).
 
 - [ ] Accounts & permissions model (1.1):
-  - Account store with hashed passwords and roles (admin / operator / viewer); the current
-    dashboard password migrates to the initial admin account. Every `ScopedToken` gains an
-    owner account; dashboard sessions are per-account; the audit actor is account + token
-    label for dashboard, MCP and cluster-exec calls alike.
+  - Two-tier accounts: phone-local accounts (this device only) and cluster accounts (one
+    identity everywhere). Cluster accounts are created on the leader and replicated to all
+    members as signed, per-record-versioned entries (passwords and tokens only as hashes):
+    the same credentials then work on every member dashboard + MCP, and disabling an account
+    on the leader propagates to all members. Local accounts stay valid when the cluster
+    partitions, and every phone always keeps a local break-glass admin so no replication
+    failure can lock the owner out. While partitioned, followers verify cluster credentials
+    from the replicated cache read-only (no account creation or role changes until the
+    leader/quorum returns). Members reject unsigned account records (pinned cluster
+    fingerprints already exist for the cluster channel).
+  - Every `ScopedToken` gains an owner account and a validity scope (this phone / whole
+    cluster); dashboard sessions are per-account; the audit actor is account + token label
+    + source phone for dashboard, MCP and cluster-exec calls alike.
   - Scope matrix v3 on top of the shipped v2 (read/write + group scopes): dedicated scopes
     `shell` (local ADB/Shizuku exec), `firewall`, `tailscale`, `cluster`, `device-admin`
     (lock/erase stay separately confirmed). Enforced identically at `tools/list`, at run
-    time, and in dashboard page visibility; project tokens stay project-confined.
+    time, and in dashboard page visibility; project tokens stay project-confined. Cluster tokens are honored on all members (still subject to each tool's local capabilities, e.g. `shell` only where ADB is paired on that phone); local tokens never leave their phone.
   - Account & token administration (admin only): create/disable/reset accounts, issue/
     revoke/expire/rotate tokens with owner, scopes, project and last-used shown; other
     accounts manage only their own tokens.
