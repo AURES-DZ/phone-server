@@ -11,7 +11,7 @@ class ModuleConnectionCoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @Test fun readsOnlyTheInstalledDefaultPassword() {
-        val connection = ModuleConnection("homedroid", "/var/lib/module/default-password")
+        val connection = ModuleConnection("phoneserver", "/var/lib/module/default-password")
         val root = tmp.newFolder("alpine")
         val dir = root.resolve("var/lib/module").apply { mkdirs() }
         val password = dir.resolve("default-password")
@@ -42,13 +42,13 @@ class ModuleConnectionCoreTest {
         val root = tmp.newFolder("alpine")
         val outside = tmp.newFile("outside").apply { writeText("secret") }
         val path = root.resolve("password")
-        assertNull(ModuleConnection("homedroid", "../outside").password(root))
+        assertNull(ModuleConnection("phoneserver", "../outside").password(root))
         path.mkdir()
-        assertNull(ModuleConnection("homedroid", "/password").password(root))
+        assertNull(ModuleConnection("phoneserver", "/password").password(root))
         path.delete()
         if (!System.getProperty("os.name").lowercase().startsWith("windows")) {
             Files.createSymbolicLink(path.toPath(), outside.toPath())
-            assertNull(ModuleConnection("homedroid", "/password").password(root))
+            assertNull(ModuleConnection("phoneserver", "/password").password(root))
         }
     }
 }

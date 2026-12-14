@@ -46,18 +46,18 @@ phones already running**, which is why a few persisted identifiers wait for a mi
    installed module's database. Needs a migration that renames the folder while the module is
    stopped, updates the module's config paths, and keeps the old name as a symlink for one release.
    Until then every module's own data path is stable.
-2. **Guest mount `/mnt/homedroid`** (`Alpine`, `Projects`, `DatabaseDump`, module scripts, OpenCode's
-   start folder). Inside `proot` this is the workspace path. Safe plan: bind the same folder at
-   `/mnt/phoneserver` **as well**, switch constants and scripts, keep the old bind for one release.
+2. **Guest mount `/mnt/phoneserver`** (`Alpine`, `Projects`, `DatabaseDump`, module scripts, OpenCode's
+   start folder). The home folder is now bound at `/mnt/phoneserver` (canonical) **and** still at
+   `/mnt/homedroid` for one release; constants and scripts switched. Remove the old bind next release.
 3. **`.homedroid-*` markers inside module data** (`media-stack.sh`: `.homedroid-linked-*`,
    `.homedroid-build`, `.homedroid-tagged-indexers`). They record what the installer already did;
    renaming without reading both would re-link twice.
 4. **Keystore aliases `homedroid_secrets`, `homedroid_vault_aes`** (`SecretStore`, `CredentialVault`).
    The alias names the encrypted secrets (MCP token, dashboard password, module passwords). Renaming
    means decrypting with the old alias and re-encrypting with the new one in one step.
-5. **`Homedroid/` on shared storage** (`Storage.folderOn`, e.g. `/storage/emulated/0/Homedroid/Media`).
-   Visible in file managers. Needs the same rename-while-stopped migration as (1), plus updating each
-   module's media paths.
+5. **`PhoneServer/` on shared storage** (`Storage.folderOn`, e.g. `/storage/emulated/0/PhoneServer/Media`).
+   `folderOn` now renames the legacy `Homedroid/<folder>` to `PhoneServer/<folder>` on first use;
+   module media paths stored inside module configs keep resolving through the renamed folder.
 6. **Cluster pairing salt `homedroid-pair-v1`** (`ClusterCore`). Both phones derive the same secret
    from it; changing it unpairs an existing cluster. Needs a version-negotiated re-pair.
 7. **Direct Share channel `homedroid-direct-share-v1`** (`direct-share.js`). Two browsers must agree;

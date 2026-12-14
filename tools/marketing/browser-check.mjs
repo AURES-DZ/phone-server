@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile,stat} from 'node:fs/promises';
 import {connect,sleep} from './cdp.mjs';
 const base=process.env.SITE_URL||'http://127.0.0.1:8765';
-const out=process.env.QA_DIR||'/tmp/homedroid-site-qa';await mkdir(out,{recursive:true});
+const out=process.env.QA_DIR||'/tmp/phoneserver-site-qa';await mkdir(out,{recursive:true});
 const c=await connect();const errors=[];const checks=[];
 c.on('Runtime.exceptionThrown',e=>errors.push(e.exceptionDetails.text));
 await c.send('Network.enable');c.on('Network.responseReceived',e=>{if(e.response.status>=400)errors.push(`${e.response.status} ${e.response.url}`);});

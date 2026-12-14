@@ -42,7 +42,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         for (bind in BINDS) addAll(listOf("-b", bind))
         // Android hides these from apps; programs that read them get plausible stand-ins.
         for (name in FAKE_PROC.keys + "meminfo") addAll(listOf("-b", "${File(meta, "proc/$name").path}:/proc/$name"))
-        addAll(listOf("-b", "${paths.home.path}:/mnt/homedroid"))
+        addAll(listOf("-b", "${paths.home.path}:/mnt/homedroid", "-b", "${paths.home.path}:/mnt/phoneserver"))
         // Android's own userland, so bionic programs (the MediaCodec FFmpeg) run in Alpine
         // too. The lib dir keeps its real path: the linker picks its namespace from it. Not in
         // images: they may mount their own data at /data, where the lib dir would appear.
@@ -70,7 +70,8 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
             val link = shared ?: primary?.root
             if (link != null) {
                 File(paths.home, "projects/${AgentFolderCore.GUEST_NAME}").mkdirs()
-                addAll(listOf("-b", "${link.path}:/mnt/homedroid/projects/${AgentFolderCore.GUEST_NAME}"))
+                addAll(listOf("-b", "${link.path}:/mnt/homedroid/projects/${AgentFolderCore.GUEST_NAME}",
+                    "-b", "${link.path}:/mnt/phoneserver/projects/${AgentFolderCore.GUEST_NAME}"))
             }
         }
         for ((host, guest) in binds) addAll(listOf("-b", "$host:$guest"))
@@ -403,8 +404,8 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         private const val LINKER_CONFIG = "/linkerconfig/ld.config.txt"
 
         /** Path of the FFmpeg shim inside Alpine; see [writeFfmpegShim]. */
-        const val FFMPEG_SHIM = "/usr/local/lib/homedroid/ffmpeg"
-        const val MEDIA_STACK = "/usr/local/lib/homedroid/media-stack"
+        const val FFMPEG_SHIM = "/usr/local/lib/phoneserver/ffmpeg"
+        const val MEDIA_STACK = "/usr/local/lib/phoneserver/media-stack"
 
         val BASE_ENV = mapOf(
             "HOME" to "/root",

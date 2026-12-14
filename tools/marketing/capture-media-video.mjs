@@ -1,5 +1,5 @@
 // Records site/media/guide-media-automation.webm: the media apps in the dashboard, a movie
-// requested in Jellyseerr (Seerr), and the same movie arriving in Radarr. Uses a real Homedroid
+// requested in Jellyseerr (Seerr), and the same movie arriving in Radarr. Uses a real Phone Server
 // (phone or emulator) with Jellyfin, qBittorrent, Prowlarr, Radarr, Sonarr and Seerr installed and
 // Seerr already set up, so everything on screen is genuine. Needs Chrome on :9227 and:
 //   adb forward tcp:8800 tcp:8800; adb forward tcp:5055 tcp:5055; adb forward tcp:7878 tcp:7878

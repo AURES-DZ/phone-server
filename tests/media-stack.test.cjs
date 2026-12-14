@@ -247,7 +247,7 @@ test('the aria2 module is set up like the other torrent client', () => {
   const app = catalog.find(a => a.id === 'aria2');
   assert.equal(app.port, 6800);
   assert.equal(app.storage.shared, 'Media', 'aria2 shares the media library with Jellyfin');
-  assert.deepEqual(app.run, ['/usr/local/bin/homedroid-aria2']);
+  assert.deepEqual(app.run, ['/usr/local/bin/phoneserver-aria2']);
   assert.match(app.install, /^dir=\/media\/Downloads$/m);
   assert.match(app.install, /^rpc-listen-port=6800$/m);
   assert.match(app.install, /^rpc-secret=\$secret$/m);
@@ -384,7 +384,7 @@ test('every CPU an app is offered on has a pinned build', () => {
     const app = catalog.find(a => a.id === id);
     const arches = app.arches?.length ? app.arches : Object.keys(arch);
     for (const a of arches) assert.ok(builds.some(b => b[1] === id && b[2] === arch[a]), `${id} on ${a}`);
-    assert.deepEqual(app.run, ['/usr/local/lib/homedroid/media-stack', 'run', id]);
+    assert.deepEqual(app.run, ['/usr/local/lib/phoneserver/media-stack', 'run', id]);
     assert.equal(app.storage.shared, 'Media', `${id} shares the media library with Jellyfin and qBittorrent`);
   }
   for (const b of builds) assert.match(b[3], /^https:\/\/github\.com\/(Prowlarr|Radarr|Sonarr)\//);

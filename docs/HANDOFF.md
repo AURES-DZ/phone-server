@@ -72,7 +72,7 @@ and llama bundles. Device: `adb connect <ip:port>`, install the `-arm64-v8a.apk`
 | Full modular dashboard rebuild (speed) | Open | Plan in [`DASHBOARD-REBUILD.md`](DASHBOARD-REBUILD.md). |
 | Cluster rebuild (keepalive, automatic pull, moved DNS) | Open | Plan in [`CLUSTER-REBUILD.md`](CLUSTER-REBUILD.md). |
 | GPU on Adreno in llama.cpp | Open | **OpenCL works**, **Vulkan crashes** on Adreno 740; "auto" keeps the CPU for chat. |
-| Remove the `homedroid` name everywhere | Partial | Keys `PS-…`, `DIRECT-ps-…`, headers `X-PhoneServer-*`, prefs `ps.*`. Open: `.homedroid/` paths, `_homedroid._tcp`, MinIO's user, `Storage.folderOn`'s `Homedroid/` folder, some docs. |
+| Remove the `phoneserver` name everywhere | Partial | Keys `PS-…`, `DIRECT-ps-…`, headers `X-PhoneServer-*`, prefs `ps.*`. Open: `.phoneserver/` paths, `_phoneserver._tcp`, MinIO's user, `Storage.folderOn`'s `Phone Server/` folder, some docs. |
 | Dock 2.0 UI, design system, unified guides, editions table | Open | Tracked in ROADMAP. |
 
 ## Faults reported — status
@@ -113,7 +113,7 @@ Full cause/fix in [`NOTES.md`](NOTES.md); this is the short list, newest first.
 4. Start the **dashboard modular rebuild** ([`DASHBOARD-REBUILD.md`](DASHBOARD-REBUILD.md)); Phase 1
    extracts the inline script into deferred `js/*` and adapts the test slicing.
 5. Rebuild the **cluster** keepalive/pull/DNS ([`CLUSTER-REBUILD.md`](CLUSTER-REBUILD.md)).
-6. Finish the **`homedroid`** identifiers (including `Storage.folderOn`) and the Adreno GPU work.
+6. Finish the **`phoneserver`** identifiers (including `Storage.folderOn`) and the Adreno GPU work.
 
 ## Gotchas
 

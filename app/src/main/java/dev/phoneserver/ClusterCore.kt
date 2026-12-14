@@ -82,7 +82,7 @@ class ClusterIdentity private constructor(val key: PrivateKey, val cert: X509Cer
         /** A minimal X.509 v1 certificate, valid 2020–2099, signed by its own key. */
         internal fun selfSigned(publicKey: ByteArray, key: PrivateKey): ByteArray {
             val algorithm = Der.seq(Der.oid(1, 2, 840, 10045, 4, 3, 2)) // ecdsa-with-SHA256
-            val name = Der.seq(Der.set(Der.seq(Der.oid(2, 5, 4, 3), Der.utf8("Homedroid cluster node"))))
+            val name = Der.seq(Der.set(Der.seq(Der.oid(2, 5, 4, 3), Der.utf8("Phone Server cluster node"))))
             val serial = BigInteger(1, ByteArray(16).also(SecureRandom()::nextBytes))
             val tbs = Der.seq(
                 Der.tlv(0x02, serial.toByteArray()),

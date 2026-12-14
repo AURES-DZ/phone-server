@@ -532,7 +532,7 @@ Python, Go, PHP, Bun, Deno and static sites.
 The dashboard also has pages for verified domains and path routes, DuckDNS/Cloudflare dynamic
 DNS, firewall rules and request logs. Deploy from ZIP/tar archives or CI with per-deployment tokens. Hooks
 work with GitHub Actions, GitLab and CircleCI; GitHub push webhooks use signature verification.
-A `.homedroid/pipeline.json` lists steps after the build and before startup. A failed step
+A `.phoneserver/pipeline.json` lists steps after the build and before startup. A failed step
 stops the deploy. Rolling deployment and load balancing target paired cluster phones. Each
 deployment has a Pipelines tab with run history and per-step timings.
 

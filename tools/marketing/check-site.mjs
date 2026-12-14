@@ -54,7 +54,7 @@ if(fs.existsSync(path.join(root,'CNAME')))errors.push('remove the inherited CNAM
 const banned=/\b(?:unleash\w*|unlock the power|seamless\w*|effortless\w*|elevate|supercharge\w*|revolutionize\w*|game.changer|cutting.edge|robust|leverage|empower\w*|harness|dive in|deep dive|in today.s (?:world|digital age)|whether you.re|look no further|the possibilities are endless|it.s not just|say goodbye to|transform your|next.level|all.in.one solution|at your fingertips|peace of mind)\b/gi;
 for(const file of [...pages,path.join(root,'llms.txt'),path.join(root,'llms-full.txt'),path.resolve('README.md')]){
  const s=fs.readFileSync(file,'utf8');
- if(s.includes('sudiptacmd.github.io/homedroid'))fail(file,'old website origin');
+ if(s.includes('sudiptacmd.github.io/phoneserver'))fail(file,'old website origin');
  const text=s.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<[^>]*>/g,' ');
  const hits=text.match(banned);if(hits)fail(file,'banned copy: '+hits.join(', '));
 }

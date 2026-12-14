@@ -193,6 +193,6 @@ test("website locale routes expose a scalable language selector", () => {
   }
   const englishFaq = read(path.join(root, "site/faq/index.html"));
   const portugueseFaq = read(path.join(root, "site/pt-br/faq/index.html"));
-  assert.doesNotMatch(englishFaq, /Is Homedroid available in Portuguese/i);
-  assert.doesNotMatch(portugueseFaq, /O Homedroid está disponível em português/i);
+  assert.doesNotMatch(englishFaq, /Is Phone Server available in Portuguese/i);
+  assert.doesNotMatch(portugueseFaq, /O Phone Server está disponível em português/i);
 });

@@ -10,7 +10,7 @@ class UpdaterTest {
         JSONObject().put("tag_name", tag).put("draft", draft).put("prerelease", pre)
             .put("assets", JSONArray().apply {
                 put(JSONObject().put("name", "SHA256SUMS"))
-                if (apk) put(JSONObject().put("name", "homedroid-${tag.removePrefix("v")}-arm64-v8a.apk"))
+                if (apk) put(JSONObject().put("name", "phoneserver-${tag.removePrefix("v")}-arm64-v8a.apk"))
             })
 
     @Test fun picksTheHighestReleaseIncludingPreReleases() {
@@ -37,17 +37,17 @@ class UpdaterTest {
         assertEquals("0.9.10-beta", out.getJSONObject(0).getString("version"))
         assertEquals("0.9.3-beta", out.getJSONObject(1).getString("version"))
         assertEquals("0.8.4", out.getJSONObject(2).getString("version"))
-        assertEquals("homedroid-0.9.10-beta-arm64-v8a.apk", out.getJSONObject(0).getString("apkName"))
+        assertEquals("phoneserver-0.9.10-beta-arm64-v8a.apk", out.getJSONObject(0).getString("apkName"))
         assertEquals("0.9.10-beta", Updater.newest(list)?.getString("tag_name")?.removePrefix("v"))
     }
 
     @Test fun keepsTheUniversalApkWhenTheAbiIsMissing() {
         val r = JSONObject().put("tag_name", "v1.0.0")
-            .put("assets", JSONArray().put(JSONObject().put("name", "homedroid-1.0.0-universal.apk")
+            .put("assets", JSONArray().put(JSONObject().put("name", "phoneserver-1.0.0-universal.apk")
                 .put("browser_download_url", "https://example.test/u.apk")))
         val out = Updater.releases(JSONArray().put(r), "arm64-v8a")
         assertEquals("https://example.test/u.apk", out.getJSONObject(0).getString("apk"))
-        assertEquals("homedroid-1.0.0-universal.apk", out.getJSONObject(0).getString("apkName"))
+        assertEquals("phoneserver-1.0.0-universal.apk", out.getJSONObject(0).getString("apkName"))
     }
 
     @Test fun listsOnlyPublishedReleasesThatShipAnApk() {

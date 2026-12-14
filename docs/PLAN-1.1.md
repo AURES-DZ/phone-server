@@ -24,7 +24,7 @@ code, not a wish list: every section names the files, APIs and tests that change
 | HA | `Ha.kt` + `HaCore.kt`: per-app primary, 90 s `lastSeen` grace, start/stop only; `Cluster.kt` mTLS peer API and `/api/nodes/<id>/…` forwarding | No heartbeat/lease/quorum, no data replication, no fencing, no hot migration, no stable endpoint |
 | Data movement | `AppArchive`, `Backup.kt`, `/api/modules/<id>/export` and `/import`; whole-server backup | Full snapshots only, no incremental/delta, no per-app migration policy |
 | Navigation | 24 `data-view` pages, 7 accordion groups, one sidebar shell (plus rail/topbar) | Too many top-level targets, hidden groups, duplicated concepts, no command palette |
-| Appearance | 13 skins, tokens in `dashboard.html`, mixed icons | Some skins still named `homedroid-*`, novelty themes, no density/motion scale, inconsistent icon family |
+| Appearance | 13 skins, tokens in `dashboard.html`, mixed icons | Some skins still named `phoneserver-*`, novelty themes, no density/motion scale, inconsistent icon family |
 | AI | Local GGUF catalog + OpenAI-compatible providers, fallback model, chat | No provider presets, no routing policy, no cost/usage view, no OmniRoute |
 | MCP | Project tokens, tool catalog, audit log, opencode card | No tool permission matrix, no test console, no per-client limits |
 | Dock | `DockScreen.kt`, `DockFaces.kt`, `DockCore.kt`, fixed tile set | Limited tile choice/layout, no editor preview, no HA/cluster media tiles |
@@ -116,7 +116,7 @@ SVG sprite pruned to used icons.
 
 - **Professional set (default):** Phone Server Light, Dark, OLED, Midnight, Forest, Paper.
 - **High contrast:** Light and Dark.
-- Remove `homedroid-*` skin ids; keep old ids as aliases so saved preferences do not break.
+- Remove `phoneserver-*` skin ids; keep old ids as aliases so saved preferences do not break.
 - Accent picker (6 colours), not a free colour wheel. Theme preview cards, no dropdown-only.
 - Rename novelty skins (`terminal`, `lavender`, `ember`, `nordic`, `solar`, `contrast-*`) as an
   optional “Classic” pack, off by default.
@@ -126,8 +126,8 @@ SVG sprite pruned to used icons.
 - Strings: `Phone Server`, `Mecheri Abdellatif` (maintainer and author).
 - Apply to: launcher label, notification channel, IPCam, Direct Share, Dock, About, APK
   `applicationLabel`, site metadata/JSON-LD, README, release notes, MCP server name.
-- About shows the maintainer credit and links; no “Homedroid” in user-visible copy.
-- Add `tests/identity.test.cjs` that rejects user-visible `Homedroid`/`homedroid` in assets,
+- About shows the maintainer credit and links; no “Phone Server” in user-visible copy.
+- Add `tests/identity.test.cjs` that rejects user-visible `Phone Server`/`phoneserver` in assets,
   resources and site while allowing internal ids/paths.
 
 ---
@@ -437,7 +437,7 @@ shell and tokens; each phase is a reviewable series of commits with its own test
 | Work | Files | Acceptance |
 | --- | --- | --- |
 | Shell, routes, command palette | `dashboard.html`, `dashboard-i18n.js`, new `tests/navigation.test.cjs` | Old hashes redirect; 7 destinations; keyboard palette; budgets met |
-| Design system + themes + identity | `dashboard.html`, `res/values*/strings.xml`, `site/**` | No `homedroid` in visible copy; 6 professional themes; contrast AA |
+| Design system + themes + identity | `dashboard.html`, `res/values*/strings.xml`, `site/**` | No `phoneserver` in visible copy; 6 professional themes; contrast AA |
 | Direct Share 2.0 | `direct-share.*` or new `shares` view, `DirectShareCore.kt`, `Dashboard.kt` | Wizard flow, queue/resume, fallback, QR, tests, phone share-intent |
 | Phone Control Center | `Power.kt`, `PowerCore.kt`, `dashboard.html`, `AppsActivity.kt` | Six sections, action matrix, honest disabled reasons, on-phone Shizuku round-trip |
 | AI/MCP + OmniRoute | `AiCore.kt`, `Ai.kt`, `McpCore.kt`, `dashboard.html` | Provider presets, routing preview, usage, MCP console and permissions |
