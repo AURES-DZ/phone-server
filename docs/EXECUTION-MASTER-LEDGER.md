@@ -37,7 +37,7 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-02 | Supervisor and crash-loop-breaker code review | PENDING | — |
 | TASK-001-03 | Android lifecycle / foreground-service / battery constraints | PENDING | — |
 | TASK-001-04 | Alpine/proot path, permission and bind review | PENDING | — |
-| TASK-001-10 | **OpenCode incident: page opens and closes** | BLOCKED → needs device observation | IR-001 |
+| TASK-001-10 | **OpenCode incident: page opens and closes** | VERIFYING — one-tap Basic open + stable password pushed; needs device check | IR-001 |
 | TASK-001-11 | OpenCode restart vs data-wipe mechanism | VERIFYING | IR-002 (restarts proven non-destructive in situ) |
 | TASK-001-12 | Supervisor vs process: who ends the session | PENDING | — |
 | TASK-001-13 | OpenCode version/compat vs `apps.json` run line | PENDING | module 1.19.6, run line uses `OPENCODE_SERVER_PASSWORD` |
@@ -154,12 +154,23 @@ Status:           OPEN — page verified stable for 30 s when authenticated and 
                   Chromium 1.19.6 profile; the opening path still needs a device check (14 Dec 11:24Z)
 Reproduction:     tap Open on the OpenCode card; with a stale/absent credential the tab prompts and
                   is dismissed; repeat → the same cycle
-Fix (planned):    (a) one-tap open — dashboard endpoint that mints a short-lived, single-use URL for a
-                  module with a `connection` block (or a same-origin proxy path), audited; (b) the app
-                  WebView answers `onReceivedHttpAuthRequest` from the same loopback endpoint;
-                  (c) tests for both, then a device check
+Fix:              (a) catalog `open.auth: "basic"` + `GET /api/modules/<id>/open`: a 302 to the real
+                  module URL with the `connection` account as URL userinfo, so the first request is
+                  already Basic; the dashboard Open button uses it (other modules stay direct);
+                  (b) the Android Open button does the same, and `DashboardActivity.onReceivedHttpAuthRequest`
+                  answers from the catalog when a Basic page loads in the WebView;
+                  (c) the sign-in password moved to `/var/lib/opencode-credentials/password`, outside
+                  the wiped data folder, with install/run migration from `/var/lib/opencode/password`
+                  so a module update or Clear data no longer rotates it
+Tests:            `ModuleOpenCoreTest` (userinfo + `:@%` encoding), `AppsTest` (new path + migration),
+                  `dashboard-redesign` (Basic module uses the redirect, others stay direct);
+                  Node 292 pass / 1 skipped. Chromium: a 302 carrying userinfo reached a Basic target
+                  with 200 from the first request
+Status:           FIXED — needs device check (14 Dec): open OpenCode from the dashboard and from the
+                  app, confirm it stays after signing in, then Clear data and confirm a saved login
+                  survives
 Deferred test:    read Connection details on the phone, open the page, confirm no prompt loop
-Release target:   1.0.47
+Release target:   1.0.48
 ```
 
 ### IR-002 — "OpenCode loses all its data when the module is restarted"

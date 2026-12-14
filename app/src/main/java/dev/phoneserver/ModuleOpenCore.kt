@@ -28,6 +28,8 @@ object ModuleOpenCore {
         val port: Int? = null,
         val host: String? = null,
         val config: String? = null,
+        /** `"basic"` when the module answers HTTP Basic with the catalog `connection` account. */
+        val auth: String? = null,
     )
 
     /**
@@ -63,4 +65,31 @@ object ModuleOpenCore {
     /** A literal IPv6 host must be bracketed in a URL; IPv4 and names stay as they are. */
     fun bracket(host: String): String =
         if (host.contains(':') && !host.startsWith("[")) "[$host]" else host
+
+    /**
+     * [url] with [username] and [password] as URL userinfo, so the first request already carries
+     * HTTP Basic and the module does not answer 401. OpenCode (IR-001) accepts no query token or
+     * Bearer credential, only Basic, so this is the one-tap link the dashboard and the app open.
+     *
+     * Only the unreserved URL characters stay literal; `:`, `@` and `%` in a credential are
+     * percent-encoded, because they would otherwise change the authority.
+     */
+    fun withCredentials(url: String, username: String, password: String): String {
+        val schemeEnd = url.indexOf("://")
+        if (schemeEnd <= 0) return url
+        return url.substring(0, schemeEnd + 3) + encode(username) + ":" + encode(password) + "@" +
+            url.substring(schemeEnd + 3)
+    }
+
+    private fun encode(value: String): String = buildString {
+        for (byte in value.toByteArray(Charsets.UTF_8)) {
+            val c = byte.toInt() and 0xff
+            val unreserved = c in 'A'.code..'Z'.code || c in 'a'.code..'z'.code ||
+                c in '0'.code..'9'.code || c == '-'.code || c == '.'.code || c == '_'.code || c == '~'.code
+            if (unreserved) append(c.toChar())
+            else append('%').append(HEX[c shr 4]).append(HEX[c and 0x0f])
+        }
+    }
+
+    private const val HEX = "0123456789ABCDEF"
 }
