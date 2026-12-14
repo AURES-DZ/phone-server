@@ -141,6 +141,76 @@ duplicates become pointers to one canonical thread.
   parent checkbox with sub-bullets; every new section states its release target up
   front; the monthly review gate (Next major release section) runs this checklist.
 
+## Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)
+
+Review basis: `dashboard.html` is still one 11,624-line file (~24 pages, 44 draw
+functions, 8 dialogs) and the modular rebuild in `docs/DASHBOARD-REBUILD.md` has not
+started (1.0.46 kept the single file, guarded by tests). Six layouts x 13 skins x
+density/width/overview styles are driven by html attributes, which is powerful but a
+combinatorial QA surface. Already landed from the earlier critique: grouped navigation,
+command palette, tested modal mobile drawer, numeric AA theme checks, 44px mobile
+targets. Still open from that critique: flat page hierarchy, scattered type/spacing
+values, dialog accessible names + focus restore, blank/loading/error states, and
+per-page pattern drift. The recovered sidebar rebuild (stranded local commit) lands
+on the extracted shell, not back onto the monolith.
+
+- [ ] Foundation first — execute DASHBOARD-REBUILD phases 1-2 with zero behaviour change:
+  extract `app.css` and `js/core.js` + `js/router.js` + `js/pages/*` + `js/actions.js`
+  (deferred classic scripts, no bundler), lazy page init on first visit, keep every
+  `// ---- section` marker and add the `tests/dashboard-src.cjs` assembly helper so all
+  slicing tests keep working. Shell paints before deferred scripts run (first-paint win).
+- [ ] Design tokens from one source: spacing (4/8px), radii, elevations, type scale,
+  motion, and semantic aliases (surface/text/border/accent/status) generated for all
+  13 skins from a single token table; parity-checked against Android `UiTokens` in
+  tests. Density (Comfortable/Compact) becomes token sets, not scattered media-query
+  overrides. Lint budget in dashboard-syntax tests: no raw font-size/spacing literals
+  on migrated pages.
+- [ ] One shell, modes instead of six layouts: sidebar expanded / rail-collapsed /
+  mobile drawer are ONE component with responsive modes (the recovered sidebar rebuild);
+  topbar becomes a horizontal variant of the same nav model/accordion logic (no separate
+  hover-dropdown CSS universe); split = sidebar + inspector region; focus/kiosk =
+  chrome-visibility flags. Prefs migration maps old layout values to the nearest mode
+  (never silently resets user prefs); old values kept readable for one release.
+- [ ] One implementation per component, used by every page:
+  - Buttons & card footers (1.0.45 grammar extended): one primary action per page,
+    secondary Update/quiet destructive; identical rhythm in lists and grids.
+  - Forms: one `.field` + segment + switch + select pattern; the migrated pages carry
+    zero inline `style=` attributes (tracked count trending to zero, not a big-bang rewrite).
+  - Dialogs & menus: one native `<dialog>` wrapper — accessible name, focus restore to
+    trigger, Escape stacking (drawer < dialog < palette), Home/End in menus (critique P2).
+  - Tables & lists: one sortable-table pattern (real buttons in `th`, `aria-sort`, sort
+    scoped to its own table — the old first-table bug class stays impossible), one row
+    pattern for modules/files/logs with status tokens.
+  - Page template: breadcrumbs/title/subtitle/primary action, optional summary strip
+    (health), toolbar, content, and uniform loading (skeletons) / empty (CTA) / error
+    (persistent banner + Retry, last-good data retained) states per critique P1.
+- [ ] Navigation IA order kept, one nav model everywhere: Overview (solo, pinned) ->
+  Apps -> Storage -> Network -> Devices -> AI & automation -> System. Recent/Pinned/
+  Quick-links become first-class sections INSIDE `<nav>` sharing the accordion/keyboard
+  model (today Recent sits outside it). Sidebar, rail, topbar, mobile bottom bar and the
+  command palette all render from the single `navPages()` source.
+- [ ] i18n & RTL completion for the shell: logical properties audit (no physical
+  left/right/margin left in shell CSS — the drawer direction fix is the reference),
+  pseudo-localization (long-string expansion) in the shots matrix, guide bodies in
+  Arabic via the existing guides items, parity gate extended from the dashboard
+  catalogue to guide keys in CI.
+- [ ] Responsive & touch matrix: 360/390px visual shots for every migrated page;
+  tables scroll inside their wrapper; node selector shrinks before brand; 44px targets
+  and reduced-motion retained (critique P1/P2 list).
+- [ ] Performance gates in CI (existing item, made measurable): first-paint and
+  view-switch budgets measured by the mock shots harness, per-page lazy init verified
+  (only shell+core+router+first view parse on open), virtualized long lists
+  (modules/files/logs/audit), metrics tiles update independently of page redraws,
+  APK growth budget checked in the release workflow.
+- [ ] Visual regression matrix: shots.cjs extended to layouts x {light,dark} x {LTR,RTL}
+  x {desktop,mobile} for the shell and each migrated page, thresholded diffs as CI
+  artifacts (not committed binaries); a11y checks (focus order, names, contrast pairs)
+  run on the same matrix.
+- [ ] Migration slices with rollback: land in the order foundation -> tokens -> shell ->
+  primitives -> page template -> per-page migration (Overview, Modules, Files, Cluster,
+  Settings first). Each slice keeps old ids/classes/hashes working behind the existing
+  tests and legacy hash redirects; a slice that regresses is reverted whole, not patched.
+
 ## Requested 14 December 2026 — Silent install & silent update as first-class transports
 
 Silent self-update already exists on one tier: `Updater` hands the staged APK to
