@@ -111,4 +111,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: phone-server-apks
-          path: app/build/outputs/apk/release/*.apk
+          # With product flavors the APKs land under app/build/outputs/apk/<flavor>/<buildType>/,
+          # so glob the whole tree (same as release.yml; IR-007).
+          path: app/build/outputs/apk/**/app-*-release.apk
+          # An empty artifact used to pass silently; now it fails the build loudly.
+          if-no-files-found: error

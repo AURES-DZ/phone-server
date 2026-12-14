@@ -51,6 +51,7 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
 | TASK-001-22 | **Tailscale token-field safety (IR-005)**: blank = unchanged, no `--reset` while Running, dead-man rollback, core tests | PLANNED | FINDING-008; target 1.0.48 |
 | TASK-001-23 | Keep the resume index in step with docs commits (IR-006) | VERIFYING | `2834f65` regenerates `docs/status.json` at `46621b7`; Build #113 `Dashboard and helper tests` green |
+| TASK-001-24 | **Verify Phase 2 APK path (IR-007)**: glob the flavor dirs in verify-phase2.yml and the build.yml artifact | VERIFYING | fix pushed on `my-main`; re-run update-branch on #7/#4 and watch `verify` |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |
 | TASK-001-31 | Polling/timer/race review (incl. `waitForNewVersion`) | DISCOVERING | `dashboard.html` reload paths reviewed |
 | TASK-001-40 | Android screens vs real capabilities | PENDING | — |
@@ -249,7 +250,7 @@ Evidence:
   - live: GET https://127.0.0.1:8443/control/clients → {"clients":null,...} — zero persistent clients
   - live: TCP 3000 closed; the old sync URL http://127.0.0.1:3000 fails for every control call
   - live: the numbers map exactly: 100.72.53.126 → 127.72.53.126, 100.109.146.1 → 127.109.146.1
-  - code: native/patches/tailscale-local-port-map.patch `phoneserverClientLoopback` dials the local
+  - code: native/patches/tailscale-local-port-map.patch `homedroidClientLoopback` dials the local
     listener from 127.<b1>.<b2>.<b3> for a client at 100.<b1>.<b2>.<b3>, because Android cannot
     bind 100.64/10 as a source address; the mapping is deliberate and the name is the label
   - code: AdGuardClients had WEB_PORT = 3000 and built http://127.0.0.1:3000 for list/add/update;
@@ -340,6 +341,41 @@ Fix:              regenerated the index and cancelled the doomed #112 run so it 
                   failure notification. The next docs commit must regenerate the index in the same
                   change; the guard stays as-is.
 Deferred test:    watch the next docs-only push and confirm its Build is green
+Release target:   repository tooling (no app release)
+```
+
+### IR-007 — Verify Phase 2 red on Dependabot PRs (APK glob misses the flavor directories)
+
+```
+Component:        CI: .github/workflows/verify-phase2.yml, .github/workflows/build.yml
+Affected version: my-main at de7cb1d (phone 1.0.47 unchanged)
+First observed:   14 Dec 2026 12:15Z (PR #7 head cc41e51, job 151630576357, run 49283062586; same on PR #4)
+Severity/Impact:  P1 (CI) — the unsigned-release guard could never pass; only PRs touching
+                  version.properties / app/build.gradle.kts / verify-phase2.yml trigger it
+                  (#7 setup-java, #4 org.json), which is why it surfaced only now
+Observed:         verify fails with "FAIL: unexpected" right after BUILD SUCCESSFUL; the log shows
+                  `ls: cannot access 'app/build/outputs/apk/release/*.apk'` then apksigner
+                  FileNotFoundException on the empty path
+Expected:         apksigner verify on the unsigned release APK reports "DOES NOT VERIFY"
+Evidence:
+  - live: run 49283062586 job 151630576357 (PR #7) ends in FAIL: unexpected
+  - code: app/build.gradle.kts productFlavors lite/full + abi splits, so outputs land in
+    app/build/outputs/apk/<flavor>/release/ (release.yml:89 already documents and searches the tree)
+  - code: verify-phase2.yml used the flat apk/release/ glob and build.yml uploaded the same flat
+    path, so the phone-server-apks artifact was silently empty
+Root cause:       CONFIRMED — stale flat path from before the flavor split; the APK was built fine,
+                  the workflows just looked in the wrong directory
+Confidence:       CONFIRMED (job log + build config + release.yml comment)
+Status:           FIXED — needs CI check: this commit makes verify-phase2 search the whole
+                  app/build/outputs/apk tree and fail loudly when no APK exists, and makes
+                  build.yml glob the tree with if-no-files-found: error; re-run update-branch on
+                  #7/#4 and confirm verify goes green
+Reproduction:     open a PR that touches app/build.gradle.kts; verify fails with FAIL: unexpected
+Fix:              verify-phase2.yml: find app/build/outputs/apk -name 'app-*-release.apk' plus an
+                  empty-result guard, output-metadata.json under */release/; build.yml: path
+                  app/build/outputs/apk/**/app-*-release.apk + if-no-files-found: error.
+                  Step logic exercised locally (found and empty cases)
+Deferred test:    verify green on #7 and #4 after update-branch; apk artifact non-empty on my-main
 Release target:   repository tooling (no app release)
 ```
 
