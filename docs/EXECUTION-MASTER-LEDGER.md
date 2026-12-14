@@ -87,7 +87,7 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | TASK-004-09 | Cluster trust (mTLS, pairing, replay, target scope) | PENDING |
 | TASK-004-10 | Native/Rust review | ACCEPTED (partial) | `serde_json` 1.0.157 in `desktop/Cargo.lock` fixes RUSTSEC-2026-0649/0650/0659 (OSV API), `rustsec/audit-check` added; `pkg/sftp` v1.13.13 fixes GO-2026-7077; `native/README.md` documents the override |
 | TASK-004-11 | Dependencies + SBOM (serde_json ≥1.0.157 is already a roadmap item) | PENDING |
-| TASK-004-12 | CI/release hardening (branch trigger, SHA pins, workflow perms) | ACCEPTED (partial) | `my-main` added to `push` branches, Dependabot covers cargo + both gomod manifests; remaining: action SHA pinning and explicit `permissions:` per workflow |
+| TASK-004-12 | CI/release hardening (branch trigger, SHA pins, workflow perms) | ACCEPTED (partial) | `my-main` added to `push` branches, Dependabot groups both gomod manifests (`cargo` excluded: its `windows` graph cannot resolve, `cargo audit` guards advisories instead); the first `rustsec/audit-check` run failed with "Resource not accessible by integration" (needs `checks: write`), replaced by a plain `cargo audit` step; remaining: action SHA pinning |
 | TASK-004-13 | Isolated dynamic tests | DEFERRED (isolated env required) |
 | TASK-004-14 | Regression tests per fix | PENDING |
 | TASK-004-15 | Release security gate | PENDING |
