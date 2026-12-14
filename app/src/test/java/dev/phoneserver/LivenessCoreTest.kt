@@ -4,8 +4,6 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LivenessCoreTest {
-    private typealias P = LivenessCore.PeerState
-    private typealias T = LivenessCore.Table
 
     @Test fun firstSampleInitializesEwma() {
         val peers = LivenessCore.recordSample(emptyMap(), "a", 42.0, now = 1_000)
@@ -16,7 +14,7 @@ class LivenessCoreTest {
     }
 
     @Test fun ewmaConvergesTowardTrueRtt() {
-        var peers = emptyMap<String, P>()
+        var peers = emptyMap<String, LivenessCore.PeerState>()
         repeat(60) { i -> peers = LivenessCore.recordSample(peers, "a", 100.0, now = i * 1_000L) }
         assertEquals(100.0, peers.getValue("a").rttEwmaMs, 0.5)
         // And it actually moved from the initial 100 toward a new truth of 20.
@@ -67,7 +65,7 @@ class LivenessCoreTest {
     }
 
     @Test fun bestSwitchesToFasterPeerOnlyAfterStickinessExpires() {
-        var t = T().recordSample("slow", 100.0, now = 0)
+        var t = LivenessCore.Table().recordSample("slow", 100.0, now = 0)
         t = t.chooseBest(now = 0)
         assertEquals("slow", t.best)
         // A faster peer appears, but inside the sticky window: no switch.
@@ -84,7 +82,7 @@ class LivenessCoreTest {
     }
 
     @Test fun downBestIsReplacedImmediatelyWithoutStickiness() {
-        var t = T().recordSample("slow", 100.0, now = 0).chooseBest(now = 0)
+        var t = LivenessCore.Table().recordSample("slow", 100.0, now = 0).chooseBest(now = 0)
         assertEquals("slow", t.best)
         t = t.recordSample("fast", 20.0, now = 1_000)
         repeat(LivenessCore.MISS_LIMIT) { i -> t = t.recordSample("slow", null, now = 2_000L + i) }
@@ -102,7 +100,7 @@ class LivenessCoreTest {
         }
         assertNull(LivenessCore.chooseBest(peers, "a", now = 99_000))
         assertNull(LivenessCore.chooseBest(peers, "a", lastSwitch = 0, now = 99_000))
-        val t = T(peers = peers).chooseBest(now = 99_000)
+        val t = LivenessCore.Table(peers = peers).chooseBest(now = 99_000)
         assertNull(t.best)
         assertTrue(t.peers.values.none { it.best })
         assertTrue(t.peers.containsKey("a") && t.peers.containsKey("b"))
@@ -119,7 +117,7 @@ class LivenessCoreTest {
     }
 
     @Test fun stickyCurrentBestSurvivesViaTableEvenWhenNotLowest() {
-        var t = T().recordSample("a", 10.0, now = 0).recordSample("b", 90.0, now = 0).chooseBest(now = 0)
+        var t = LivenessCore.Table().recordSample("a", 10.0, now = 0).recordSample("b", 90.0, now = 0).chooseBest(now = 0)
         assertEquals("a", t.best)
         // Make "a" slower than "b" but keep it up; inside the window it stays best.
         repeat(20) { i -> t = t.recordSample("a", 200.0, now = 1_000L + i) }
