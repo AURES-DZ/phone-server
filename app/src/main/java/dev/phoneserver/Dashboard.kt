@@ -644,6 +644,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
             r.method == "POST" && seg == listOf("backup", "sql-import") -> importSqlDumps()
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
+            // A top-level link: 302 to the module's real URL, with Basic credentials in the URL when
+            // the catalog declares them (OpenCode; IR-001). A plain <a> works in every browser.
+            r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "open" -> moduleOpen(seg[1], r)
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
             seg[0] == "deploys" && seg.size >= 3 && seg[2] in DeployApi.ACTIONS -> deployApi.handle(r, seg[1], seg[2], seg.drop(3), peer)
             r.method == "GET" && seg.size == 3 && seg[0] == "deploys" && seg[2] == "config" -> {
@@ -947,6 +950,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     JSONObject().put("scheme", spec.scheme)
                         .put("port", spec.port ?: JSONObject.NULL)
                         .put("host", spec.host ?: JSONObject.NULL)
+                        .put("auth", spec.auth ?: JSONObject.NULL)
                 } ?: JSONObject.NULL)
                 .put("hasConnection", installed && a.connection != null)
                 .put("size", a.size)
@@ -1155,6 +1159,41 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             .put("username", connection.resolveUsername(alpine.root))
             .put("password", password).put("label", connection.label),
             headers = mapOf("Cache-Control" to "no-store"))
+    }
+
+    /**
+     * The one-tap "Open" link: the module's real URL, taken from the same `open` spec as the card.
+     * When the catalog declares `"auth": "basic"`, the URL carries the connection account as
+     * userinfo, so the browser's first request already has HTTP Basic and no sign-in dialog or
+     * 401 loop appears (IR-001). The response is a redirect: no JavaScript, no popup blocker.
+     */
+    private fun moduleOpen(id: String, r: Request): Response {
+        val app = apps.catalog.firstOrNull { it.id == id && apps.isInstalled(it) }
+            ?: return Response.error(404, "That module isn't installed")
+        val spec = openSpec(app)
+        val host = requestHost(r)
+        val tailnet = if (spec?.host.equals("tailnet", ignoreCase = true))
+            runCatching { tailscale.status().optString("dnsName") }.getOrNull() else null
+        var url = ModuleOpenCore.url(spec, app.port, host, tailnet)
+        if (spec?.auth.equals("basic", ignoreCase = true)) {
+            val connection = app.connection ?: return Response.error(404, "This module has no account")
+            val password = connection.password(alpine.root)
+                ?: return Response.error(404, "Default credentials are unavailable")
+            url = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
+        }
+        return Response(
+            302, ByteArray(0), "text/plain; charset=utf-8",
+            headers = mapOf("Location" to url, "Cache-Control" to "no-store"),
+        )
+    }
+
+    /** The host the dashboard was reached on, without its port (IPv6 brackets stripped). */
+    private fun requestHost(r: Request): String {
+        val raw = r.headers["host"]?.trim().orEmpty()
+        if (raw.isEmpty()) return "127.0.0.1"
+        val parsed = runCatching { java.net.URI("http://$raw").host }.getOrNull()
+        return parsed?.trim('[', ']')?.takeIf { it.isNotEmpty() }
+            ?: raw.substringBefore(':').trim('[', ']').ifEmpty { "127.0.0.1" }
     }
 
     private fun moduleAction(id: String, action: String, r: Request): Response {

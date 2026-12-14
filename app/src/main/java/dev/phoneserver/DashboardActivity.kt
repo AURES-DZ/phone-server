@@ -91,6 +91,22 @@ class DashboardActivity : MobileActivity() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) showError("The control panel is unavailable. Start the server or retry the connection.")
                 }
+                // A module page that lands in this WebView with HTTP Basic (OpenCode) is answered
+                // with its catalog account instead of showing a credential dialog (IR-001).
+                override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+                    val paths = Paths(this@DashboardActivity)
+                    val apps = Apps(this@DashboardActivity, paths)
+                    val alpine = Alpine(this@DashboardActivity, paths)
+                    val accounts = apps.catalog.filter {
+                        apps.isInstalled(it) && it.connection != null && it.open?.auth.equals("basic", ignoreCase = true)
+                    }.mapNotNull { app ->
+                        val connection = app.connection ?: return@mapNotNull null
+                        val password = connection.password(alpine.root) ?: return@mapNotNull null
+                        Triple(app.id, connection.resolveUsername(alpine.root), password)
+                    }
+                    val account = accounts.firstOrNull { it.first == "opencode" } ?: accounts.singleOrNull()
+                    if (account != null) handler.proceed(account.second, account.third) else handler.cancel()
+                }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {

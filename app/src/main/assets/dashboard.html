@@ -2412,6 +2412,7 @@ const appUrl = (port, open) => {
   const h = declared.toLowerCase() === 'tailnet' ? (tailnet || hostFor()) : (declared || hostFor());
   return `${scheme}://${h.includes(':') ? `[${h}]` : h}:${p}`;
 };
+
 /** Human-readable byte count, used by the backup and download progress. */
 function bytesText(n) {
   if (!n || n < 1) return '0 B';
@@ -3238,6 +3239,11 @@ function spark(series, max, cls = ['']) {
 }
 const rate = b => b < 1024 ? b + ' B/s' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB/s' : (b / 1048576).toFixed(1) + ' MB/s';
 // ---- Modules ---------------------------------------------------------------------------
+// A module that signs in with HTTP Basic (OpenCode) is opened through the dashboard's redirect,
+// which adds the connection account to the URL. The browser's first request is already signed in,
+// so no 401 dialog and no reload loop. Other modules keep their plain URL.
+const modOpenUrl = x => x.open?.auth === 'basic' && x.hasConnection
+  ? `${apiBase()}modules/${encodeURIComponent(x.id)}/open` : appUrl(x.port, x.open);
 const MODULE_LOGOS = new Set([
   'adguard', 'homeassistant', 'immich', 'jellyfin', 'mosquitto', 'prowlarr', 'qbittorrent',
   'radarr', 'seerr', 'sonarr', 'stalwart', 'syncthing', 'tailscale', 'vaultwarden',
@@ -3584,7 +3590,7 @@ function modCard(x) {
       ${x.id === 'ai' && x.enabled ? `<a class="btn ghost sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
       ${x.id === 'wol' && x.enabled ? `<a class="btn ghost sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
       ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}${esc(tx('mod.logs', 'Logs'))}</button>` : ''}
-      ${openable ? `<a class="btn primary sm" href="${appUrl(x.port, x.open)}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${openable ? `<a class="btn primary sm" href="${esc(modOpenUrl(x))}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
       ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn ghost sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
       ${x.id === 'tailscale' && x.enabled ? `<button class="btn ghost sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
       ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}

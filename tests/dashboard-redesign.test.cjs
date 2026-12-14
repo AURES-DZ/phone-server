@@ -222,7 +222,7 @@ test('module cards render all five update states and header Update all controls'
     esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
     icon: name => `<i-${name}/>`,
     badge: st => `<badge>${st}</badge>`,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     GUIDES: {},
     tailscaleInfo: () => '',
     setHTML() {},
@@ -312,7 +312,7 @@ test('renderModules triggers ?check=1 once per selected phone and retries after 
     esc: String,
     icon: n => `<i-${n}/>`,
     badge: String,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     dt: (k, f) => f,
     GUIDES: {},
     tailscaleInfo: () => '',
@@ -494,7 +494,7 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
     esc: s => String(s ?? ''),
     icon: name => `<i-${name}/>`,
     badge: st => `<badge>${st}</badge>`,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     GUIDES: guideCtx.GUIDES,
     tailscaleInfo: () => '',
     setHTML() {},
@@ -506,12 +506,16 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   vm.runInContext(modSlice + '\nthis.exports = {modCard, setModules: m => { modules = m; }};', modCtx);
   const vwApp = {id: 'vaultwarden', name: 'Vaultwarden', description: 'desc', port: 8000, openable: false, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
   const jfApp = {id: 'jellyfin', name: 'Jellyfin', description: 'desc', port: 8096, openable: true, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
-  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp]});
+  const ocApp = {id: 'opencode', name: 'OpenCode', description: 'desc', port: 4096, openable: true, hasConnection: true, open: {scheme: 'http', auth: 'basic'}, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
+  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp, ocApp]});
   const card = modCtx.exports.modCard(vwApp);
   assert.match(card, /data-act="guide" data-id="vaultwarden"/);
   assert.match(card, />Guide</);
   assert.doesNotMatch(card, />.*Open</);
   assert.match(modCtx.exports.modCard(jfApp), />.*Open</);
+  // Basic-auth modules open through the redirect that adds the account (IR-001); others stay direct.
+  assert.match(modCtx.exports.modCard(ocApp), /href="\/api\/modules\/opencode\/open"/);
+  assert.match(modCtx.exports.modCard(jfApp), /href="http:\/\/host:8096"/);
 });
 
 test('module descriptions follow the selected dashboard language', () => {
@@ -519,7 +523,7 @@ test('module descriptions follow the selected dashboard language', () => {
   const make = lang => {
     const ctx = vm.createContext({
       esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: st => `<badge>${st}</badge>`,
-      appUrl: p => `http://host:${p}`, GUIDES: {}, tailscaleInfo: () => '', setHTML() {}, renderJob() {},
+      appUrl: p => `http://host:${p}`, apiBase: () => '/api/', GUIDES: {}, tailscaleInfo: () => '', setHTML() {}, renderJob() {},
       $: () => ({}), api: async () => ({}), node: null,
       window: {DashboardI18n: {currentLang: () => lang}},
     });
@@ -546,7 +550,7 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   const els = {};
   const el = id => els[id] ||= {value: '', textContent: '', html: '', classList: {hidden: false, toggle(token, force) { this.hidden = force === undefined ? !this.hidden : force; }}};
   const ctx = vm.createContext({
-    esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p,
+    esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p, apiBase: () => '/api/',
     dt: (k, f) => f,
     GUIDES: {}, tailscaleInfo: () => '', renderJob() {},
     setHTML: (node, html) => { node.html = html; },

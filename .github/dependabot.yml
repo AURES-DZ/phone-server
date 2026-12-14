@@ -12,17 +12,25 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-  # The desktop app (serde_json was pinned below its fixed release) and the two Go modules the
-  # native build compiles; `native/go-security-deps.txt` still overrides versions at build time.
-  - package-ecosystem: "cargo"
-    directory: "/desktop"
-    schedule:
-      interval: "weekly"
+  # The two Go modules the native build compiles; `native/go-security-deps.txt` still overrides
+  # versions at build time. Grouped so one shared dependency (x/crypto, x/net) is one PR, not five.
   - package-ecosystem: "gomod"
     directory: "/native/sshd"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      go-deps:
+        patterns: ["*"]
   - package-ecosystem: "gomod"
     directory: "/native/go-jose-v3-patched"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      go-deps:
+        patterns: ["*"]
+  # The desktop app is NOT watched by Dependabot on purpose: its `windows`/`windows-core` graph
+  # cannot resolve a Dependabot bump (the updater fails with "failed to select a version for
+  # `windows`"), and each attempt opened a flood of PRs. `cargo audit` in desktop.yml guards it
+  # for advisories; refresh it by hand with `cargo update` in a reviewed change.

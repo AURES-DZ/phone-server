@@ -3,6 +3,19 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.47
+
+- **Module Open uses the real admin URL**: catalog entries may declare an `open` block; `auto`
+  resolves AdGuard's TLS state (https/8443 with TLS, http/3000 without) and `tailnet` picks the
+  MagicDNS name for the certificate. Dashboard, connection sheet and the Android Open button.
+- **AdGuard names devices again**: `AdGuardEndpointCore` reads `AdGuardHome.yaml`, so client
+  naming reaches the TLS admin API instead of the dead plain port.
+- **Security**: project-token confinement on disk (symlink escape closed), Gitleaks in CI
+  (`.gitleaks.toml`), `serde_json` 1.0.157, `pkg/sftp` v1.13.13, `native/README.md` documents the
+  Go override.
+- **CI**: `my-main` builds on push, grouped gomod Dependabot, `cargo audit` gate; `Mcp.kt`, JUnit 4
+  argument order and the scoped-token round-trip test fixed — `checks`, `secrets`, `apk` green.
+
 ## 1.0.46
 
 - **Cluster control center**: a fixed, allowlisted quick-action catalog (`ClusterCommandsCore`, 15 actions)

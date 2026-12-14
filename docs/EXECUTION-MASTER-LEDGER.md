@@ -3,7 +3,7 @@
 The single place that answers "what is happening now". Any session, on any machine, resumes here.
 Every state change lands in the same commit as the work it describes.
 
-**Last checkpoint:** 14 December 2026 · repo `my-main` @ `b3d2bdd` (working tree: AdGuard naming + CI fixes) · phone `1.0.45` · OpenCode module
+**Last checkpoint:** 14 December 2026 · repo `my-main` @ `6e3d93f` (1.0.47 published; two roadmap updates reviewed) · phone `1.0.45` · OpenCode module
 `opencode-ai 1.19.6` on :4096 (running, 0 restarts)
 
 ## Current checkpoint
@@ -13,12 +13,12 @@ a backlog.
 
 ```
 Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
-Current phase:     1.0.47 delivery: code + tests written, CI green, device checks pending
-Current task:      TASK-001-19 (module open URL) — fix written, device check after 1.0.47
+Current phase:     1.0.47 published (GitHub release `v1.0.47`, run `49261970981`, 14 assets); device checks pending
+Current task:      TASK-001-19 (module open URL) — device check after 1.0.47; TASK-001-22 (IR-005 token safety) — PLANNED for 1.0.48
 Current agent:     orchestrator
 Current skill:     debugging, code-review, security-audit
 Current tools:     phone-server MCP (read-only) through a local stdio bridge, git, node, gitleaks, OSV API
-Next task:         TASK-004-02 (loopback auth review) → TASK-001-10 (device observation)
+Next task:         TASK-001-22 (IR-005 token safety) → TASK-004-02 (loopback auth review) → TASK-001-10
 Remaining blockers: no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind
 Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column
 ```
@@ -37,7 +37,7 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-02 | Supervisor and crash-loop-breaker code review | PENDING | — |
 | TASK-001-03 | Android lifecycle / foreground-service / battery constraints | PENDING | — |
 | TASK-001-04 | Alpine/proot path, permission and bind review | PENDING | — |
-| TASK-001-10 | **OpenCode incident: page opens and closes** | BLOCKED → needs device observation | IR-001 |
+| TASK-001-10 | **OpenCode incident: page opens and closes** | VERIFYING — one-tap Basic open + stable password pushed; needs device check | IR-001 |
 | TASK-001-11 | OpenCode restart vs data-wipe mechanism | VERIFYING | IR-002 (restarts proven non-destructive in situ) |
 | TASK-001-12 | Supervisor vs process: who ends the session | PENDING | — |
 | TASK-001-13 | OpenCode version/compat vs `apps.json` run line | PENDING | module 1.19.6, run line uses `OPENCODE_SERVER_PASSWORD` |
@@ -45,10 +45,12 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-15 | MCP client connectivity: automatic LAN → Tailscale fallback without an engine restart | ACCEPTED | stdio bridge `~/.config/opencode/mcp/phone-server-bridge.mjs`, token in 0600 file; tested: LAN init + 45 tools, LAN killed → Tailscale answered `get_status`, LAN restored → back on LAN; registered in `opencode.json` for the next natural start |
 | TASK-001-16 | AdGuard Home "does not work" — dead Open link | ACCEPTED (fix + tests) | live: admin 302 on `https://…:8443`, DoT cert valid; code: catalog `port` 3000 vs `tls.enabled` → 8443; fixed by TASK-001-19 (`ModuleOpenCore` + catalog `open` block); `IR-003` / `FINDING-004` |
 | TASK-001-17 | AdGuard stops naming devices (`127.x` instead of names); permanent TLS-aware fix | ACCEPTED (fix + tests) | live: `/control/clients` → `clients: null` while statistics list `127.72.53.126` / `127.109.146.1`; code: `AdGuardClients` posted to `http://127.0.0.1:3000`, TLS moved the API to `:8443`; `AdGuardEndpointCore` reads `AdGuardHome.yaml`, verifies the tailnet certificate, 7 JVM tests; `100.x → 127.x` is the patched tailscaled loopback mapping (by design) — `IR-004` / `FINDING-005` |
-| TASK-001-18 | `my-main` build was red: `Mcp.kt` syntax error + 11 stale tests + JUnit 4 argument order | ACCEPTED | error was an extra `)` in the tokens branch; skins renamed `ps-*`, cross-realm assertions, mock scope drift, release asset contract; `ClusterCommandsCoreTest`/`McpScopedTokenTest` used JUnit 5 message position and failed `compileFullDebugUnitTestKotlin`, converted to JUnit 4 order; `jsonRoundTripsAllFields` fed the API view (no hash) to `fromJson` and NPE'd, now round-trips the stored shape and asserts the view hides the hash; Node suite 292 pass / 1 skipped; run `49251865637` found the round-trip test; run `49254237525` on `e89781d` is green (`checks` + `apk` success) |
+| TASK-001-18 | `my-main` build was red: `Mcp.kt` syntax error + 11 stale tests + JUnit 4 argument order | ACCEPTED | error was an extra `)` in the tokens branch; skins renamed `ps-*`, cross-realm assertions, mock scope drift, release asset contract; `ClusterCommandsCoreTest`/`McpScopedTokenTest` used JUnit 5 message position and failed `compileFullDebugUnitTestKotlin`, converted to JUnit 4 order; `jsonRoundTripsAllFields` fed the API view (no hash) to `fromJson` and NPE'd, now round-trips the stored shape and asserts the view hides the hash; Node suite 292 pass / 1 skipped; run `49251865637` found the round-trip test; `49254237525` on `e89781d` and `49259497903` on `9ee6904` are green (`checks` + `secrets` + `apk`), Desktop `49259497939` green (`check` + `check-windows`) |
 | TASK-001-19 | Every module card opens its real admin URL (AdGuard HTTPS 8443) | ACCEPTED (fix + tests) | catalog `open` block (`scheme`/`port`/`host`/`config`); `ModuleOpenCore.effective` resolves `auto` through `AdGuardEndpointCore` (TLS on → https/8443, off → http/3000); `host: "tailnet"` picks MagicDNS for the certificate; dashboard `appUrl`, connection sheet and `AppsActivity` share it; `ModuleOpenCoreTest` 11 cases; run `49254237525` green; `FINDING-004` |
 | TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
+| TASK-001-22 | **Tailscale token-field safety (IR-005)**: blank = unchanged, no `--reset` while Running, dead-man rollback, core tests | PLANNED | FINDING-008; target 1.0.48 |
+| TASK-001-23 | Keep the resume index in step with docs commits (IR-006) | VERIFYING | `2834f65` regenerates `docs/status.json` at `46621b7`; Build #113 `Dashboard and helper tests` green |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |
 | TASK-001-31 | Polling/timer/race review (incl. `waitForNewVersion`) | DISCOVERING | `dashboard.html` reload paths reviewed |
 | TASK-001-40 | Android screens vs real capabilities | PENDING | — |
@@ -87,7 +89,7 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | TASK-004-09 | Cluster trust (mTLS, pairing, replay, target scope) | PENDING |
 | TASK-004-10 | Native/Rust review | ACCEPTED (partial) | `serde_json` 1.0.157 in `desktop/Cargo.lock` fixes RUSTSEC-2026-0649/0650/0659 (OSV API), `rustsec/audit-check` added; `pkg/sftp` v1.13.13 fixes GO-2026-7077; `native/README.md` documents the override |
 | TASK-004-11 | Dependencies + SBOM (serde_json ≥1.0.157 is already a roadmap item) | PENDING |
-| TASK-004-12 | CI/release hardening (branch trigger, SHA pins, workflow perms) | ACCEPTED (partial) | `my-main` added to `push` branches, Dependabot covers cargo + both gomod manifests; remaining: action SHA pinning and explicit `permissions:` per workflow |
+| TASK-004-12 | CI/release hardening (branch trigger, SHA pins, workflow perms) | ACCEPTED (partial) | `my-main` added to `push` branches, Dependabot groups both gomod manifests (`cargo` excluded: its `windows` graph cannot resolve, `cargo audit` guards advisories instead); the first `rustsec/audit-check` run failed with "Resource not accessible by integration" (needs `checks: write`), replaced by a plain `cargo audit` step; remaining: action SHA pinning |
 | TASK-004-13 | Isolated dynamic tests | DEFERRED (isolated env required) |
 | TASK-004-14 | Regression tests per fix | PENDING |
 | TASK-004-15 | Release security gate | PENDING |
@@ -103,6 +105,7 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | FINDING-005 | AdGuard's device naming stopped silently when TLS moved the admin API to HTTPS 8443: `AdGuardClients` kept calling the hard-coded plain `http://127.0.0.1:3000`, so no persistent client was registered and the log showed `127.x.y.z` (the patch's deliberate loopback derivation of the tailnet `100.x.y.z`) instead of names | P1 (usability) | CONFIRMED (live + code) | CONFIRMED — fix written, device check pending (see IR-004) |
 | FINDING-006 | A project folder (or any file inside it) that is a symlink resolving outside the workspace escapes the project pin: `Projects.dir()` returned it as-is, `search()` followed symlinked dirs, and the scoped MCP README was read with a plain `File` | P1 (security) | HIGH | CONFIRMED (code) — fixed in 1.0.47 (`ProjectsCore.within`, `Projects.read`), tests added; `run_command` bind remains |
 | FINDING-007 | Supply chain: `serde_json` 1.0.154 (below the 1.0.157 fix), no secret scan in CI, CI trigger named a branch that does not exist, and Go manifests diverge from the build-time pins | P2 (supply chain) | HIGH | CONFIRMED (OSV API + code) — fixed in 1.0.47 (lock bump, Gitleaks job, `my-main` trigger, `sftp` v1.13.13, `native/README.md`); SHA pinning remains |
+| FINDING-008 | Clearing the native Settings auth-key field (or saving it empty) deletes `tailscale_authkey` and runs `tailscale up --reset` with no key, so the embedded node goes to interactive login and the phone drops off the tailnet; with no DDNS or subnet route the owner has no remote path back (vivo V2109 went offline this way) | P0 (availability) | CONFIRMED (code + live incident) | CONFIRMED — fix planned for 1.0.48 (see IR-005) |
 
 ## Incidents
 
@@ -126,6 +129,15 @@ Evidence:
     "Clearing data of OpenCode / Deleting /var/lib/opencode" job line — any saved browser login is stale
   - live: app_usage (24 h) shows Phone Server 11 h, Files 3 min, Settings 3 min; no browser session
     of comparable length
+  - live (14 Dec 11:00:10Z): /var/lib/opencode/password was written again while the data directory
+    held only that file, so a browser credential saved before 11:00 is stale
+  - live: `?auth_token=<password>` and `Authorization: Bearer <password>` both answer 401; only
+    Basic (or userinfo in the URL) answers 200
+  - browser: Chromium 1.19.6 at 390x844 with the correct credential -> one navigation request,
+    0 x 401, performance.navigation.type=0; the two framenavigated events are SPA history
+    navigations (history.length=2), not reloads
+  - code: the bundle's only reload sites are settings.v3.newLayoutDesigns (layout migration) and
+    platform.restart; a fresh profile performs two quick loads (~0.4 s apart) and then settles
 Rejected hypotheses:
   - server crash loop: list_services restarts=0, no crash lines, /global/health healthy
   - page closes itself: no window.close() in the bundle; only 2 location.reload() sites, both tied to
@@ -134,16 +146,31 @@ Rejected hypotheses:
 Root cause:       PROBABLE — the Basic-auth prompt cannot be answered by the surface that opens the
                   page (no credential passing anywhere), and the stored credential in the browser is
                   stale after the module's data was cleared. Both produce "open → prompt → gone".
+Contributing:     OpenCode 1.19.6's client runs a one-time layout-migration reload (settings.v3
+                  newLayoutDesigns) on a fresh profile: two quick loads, then stable. In a private or
+                  in-app browser that keeps no storage this repeats on every open.
 Confidence:       PROBABLE (mechanism proven in code and live API; the phone-side visual sequence is not machine-observed)
-Status:           OPEN — page verified stable for 30 s when authenticated; the opening path still needs a device check
+Status:           OPEN — page verified stable for 30 s when authenticated and no reload in a clean
+                  Chromium 1.19.6 profile; the opening path still needs a device check (14 Dec 11:24Z)
 Reproduction:     tap Open on the OpenCode card; with a stale/absent credential the tab prompts and
                   is dismissed; repeat → the same cycle
-Fix (planned):    (a) one-tap open — dashboard endpoint that mints a short-lived, single-use URL for a
-                  module with a `connection` block (or a same-origin proxy path), audited; (b) the app
-                  WebView answers `onReceivedHttpAuthRequest` from the same loopback endpoint;
-                  (c) tests for both, then a device check
+Fix:              (a) catalog `open.auth: "basic"` + `GET /api/modules/<id>/open`: a 302 to the real
+                  module URL with the `connection` account as URL userinfo, so the first request is
+                  already Basic; the dashboard Open button uses it (other modules stay direct);
+                  (b) the Android Open button does the same, and `DashboardActivity.onReceivedHttpAuthRequest`
+                  answers from the catalog when a Basic page loads in the WebView;
+                  (c) the sign-in password moved to `/var/lib/opencode-credentials/password`, outside
+                  the wiped data folder, with install/run migration from `/var/lib/opencode/password`
+                  so a module update or Clear data no longer rotates it
+Tests:            `ModuleOpenCoreTest` (userinfo + `:@%` encoding), `AppsTest` (new path + migration),
+                  `dashboard-redesign` (Basic module uses the redirect, others stay direct);
+                  Node 292 pass / 1 skipped. Chromium: a 302 carrying userinfo reached a Basic target
+                  with 200 from the first request
+Status:           FIXED — needs device check (14 Dec): open OpenCode from the dashboard and from the
+                  app, confirm it stays after signing in, then Clear data and confirm a saved login
+                  survives
 Deferred test:    read Connection details on the phone, open the page, confirm no prompt loop
-Release target:   1.0.47
+Release target:   1.0.48
 ```
 
 ### IR-002 — "OpenCode loses all its data when the module is restarted"
@@ -247,6 +274,73 @@ Fix (written):    AdGuardEndpointCore reads AdGuardHome.yaml (http.address, tls.
 Deferred test:    install 1.0.47, wait for the 15-minute sync (or restart the server), then confirm
                   /control/clients lists the tailnet devices and the query log shows their names
 Release target:   1.0.47
+```
+
+### IR-005 — Clearing the Tailscale auth key stranded the vivo phone off the tailnet
+
+```
+Component:        Android Settings -> Tailscale sheet (SettingsActivity.editTailscale) + Tailscale.apply()
+Affected version: phone 1.0.46 on the vivo V2109 cluster member (embedded node phone-server-s)
+First observed:   14 Dec 2026, owner away from home; roadmap record pushed 10:09:53Z
+Severity/Impact:  P0 — the phone lost every remote path: cluster :8801, embedded tailnet node and
+                  the official Tailscale app node were all unreachable; no DDNS, no subnet route
+Observed:         the native auth-key field was saved empty; the embedded node left Running for
+                  interactive login and never came back on its own
+Expected:         an empty secret field means "keep the saved key"; only an explicit, confirmed
+                  clear action may forget it, and losing remote access must self-revert
+Evidence:
+  - code: SettingsActivity.kt:441 — `cfg.tailscaleAuthKey = key.value.trim()` runs unconditionally,
+    so a blank field overwrites the saved key with ""
+  - code: Tailscale.kt:69-71 — an empty key deletes `tailscale_authkey` and the args always include
+    `up --reset`; without a key the command starts an interactive login
+  - code: Dashboard.kt:1561-1563 — the dashboard already keeps an empty key and only clears on
+    `clearAuthKey: true`, proving the safe semantics exist on one surface only
+  - live: the embedded node `phone-server-s` disappeared from the tailnet; LAN dashboard stayed up
+Root cause:       CONFIRMED — two surfaces disagree on what an empty secret means, and the native
+                  one applies it with `--reset`. There is no watchdog that restores the last working
+                  network config when the new one cuts the only remote path.
+Confidence:       HIGH (code path reproduced by inspection; the incident sequence was reported live)
+Status:           OPEN — fix planned for 1.0.48
+Reproduction:     save the Settings Tailscale sheet with the auth-key field blank while the node is
+                  Running; the node drops to interactive login
+Fix (planned):    (a) empty = unchanged in native settings and MCP, with an explicit clear action
+                  and double confirmation; (b) use `tailscale set` for hostname/routes/tags while
+                  Running and reserve `up --reset` for explicit re-login/logout; (c) dead-man
+                  rollback: snapshot, apply, auto-revert after 90 s without a confirmed connection
+                  (BootWatchdog alarm pattern); (d) extract the decision into a JVM-tested core
+Deferred test:    blank the field on the phone and confirm the saved key survives; change the
+                  hostname while Running and confirm `tailscale set`, not `--reset`
+Release target:   1.0.48
+```
+
+### IR-006 — Build red after the 14 December roadmap revision (stale resume index)
+
+```
+Component:        repository tooling: tools/handoff.mjs, docs/status.json, tests/handoff.test.cjs
+Affected version: my-main at 0e91bce..46621b7 (phone 1.0.47 unchanged)
+First observed:   14 Dec 2026 10:51Z (Build #104); notifications at 10:56, 11:09, 11:13, 11:21, 11:25
+Severity/Impact:  P1 (CI) — every docs push failed the only guard that keeps the resume index honest;
+                  no APK or product code was affected
+Observed:         Build #104-#108 and #110 red in "Dashboard and helper tests"; apk and secrets green
+Expected:         the committed index equals the generator output for the same tree
+Evidence:
+  - live: runs 49269392857, 49271424709, 49271844702, 49273637391, 49274345485, 49274969929
+  - live: every failure is "not ok 155 - the generator and the index agree"
+  - code: tests/handoff.test.cjs:73 runs tools/handoff.mjs and deep-compares roadmap/notes/missions
+  - live: 0e91bce (10:51) added a roadmap section without regenerating docs/status.json; the same
+    pattern repeated in 3744e9a, ec05cd1, effc3cb, ea0073e, ed08e55, 63cedf0, 022720d, 46621b7
+Root cause:       CONFIRMED — docs-only commits changed docs/ROADMAP.md without running the
+                  generator; the guard is correct and caught real drift (19 open items indexed vs
+                  68 in the tree)
+Confidence:       CONFIRMED (live runs + code + local regeneration)
+Status:           FIXED — 2834f65 regenerates docs/status.json at 46621b7; local handoff tests 6/6;
+                  Build #113 passed "Dashboard and helper tests"
+Reproduction:     edit ROADMAP.md and push without `node tools/handoff.mjs`; Build fails
+Fix:              regenerated the index and cancelled the doomed #112 run so it would not add another
+                  failure notification. The next docs commit must regenerate the index in the same
+                  change; the guard stays as-is.
+Deferred test:    watch the next docs-only push and confirm its Build is green
+Release target:   repository tooling (no app release)
 ```
 
 ## Coverage matrix (requirement → task → test → evidence)
