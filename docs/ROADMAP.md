@@ -11,6 +11,9 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 Status legend: `[x]` done, `[~]` in progress, `[ ]` open. Counts below are computed
 from the checkboxes in each section; update them in the same change that moves an item.
 
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service
+  alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) —
+  done 0, in progress 0, open 13
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled
   backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) —
   done 0, in progress 0, open 5
@@ -51,12 +54,13 @@ from the checkboxes in each section; update them in the same change that moves a
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
 
-**Totals:** 99 done, 37 in progress, 22 open.
+**Totals:** 99 done, 37 in progress, 79 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
+| App phones/services interface (14 Dec request) | 0 | 0 | 13 |
 | Requested 14 December 2026 | 0 | 0 | 5 |
 | Requested 14 December 2026 | 0 | 0 | 2 |
 | Requested 14 December 2026 | 0 | 0 | 5 |
@@ -224,6 +228,58 @@ on the extracted shell, not back onto the monolith.
   primitives -> page template -> per-page migration (Overview, Modules, Files, Cluster,
   Settings first). Each slice keeps old ids/classes/hashes working behind the existing
   tests and legacy hash redirects; a slice that regresses is reverted whole, not patched.
+
+## Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode
+
+Maintainer request (14 December 2026, recorded verbatim in `docs/NOTES.md` under 1.0.48):
+improve the content of the phones/services interface in the Android app so it allows greater
+control and a better presentation, with service start/stop, clear divisions and branching, and
+realistic cluster control. This section complements the UI unification section above; it is
+recorded for later implementation by the development agent and is not implemented by the
+change that records it. First execution step: inventory the current app interface (screens,
+cards, actions, redirects to the control panel, duplicated areas, and what each phone/cluster
+really supports) so no new dead controls are built.
+
+- [ ] YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:
+  - The phones/services surface becomes a working management surface, not a landing page that forwards elsewhere.
+  - Keep existing routes, ids, tests and i18n keys working; extend them rather than inventing parallel entry points.
+- [ ] Every visible element works in place — no control-panel redirect as the action:
+  - An element shown in the app performs its task in the app, or states inline why it is unavailable on this phone/cluster.
+  - Leaving the app for the control panel happens only from the explicit control-panel card/action.
+- [ ] Radical card rebuild so cards carry out the various tasks inside the app:
+  - Rebuild the cards around tasks (service, phone/cluster and task cards) instead of bouncing the user between screens.
+  - Each card shows real state and its actions where the task is presented, following the master page pattern above.
+- [ ] A dedicated control-panel card:
+  - One clear card provides the control-panel entry, alongside the rebuilt task cards — not as a substitute for them.
+  - The card states plainly what it opens and on which phone/cluster it acts.
+- [ ] Clear divisions and clear branching (hierarchy) in the app interface:
+  - Separate phones, cluster, services, tasks and settings with one understandable hierarchy and section titles.
+  - No flat pile of equivalent entry points; the same model as the grouped navigation above.
+- [ ] Remove duplication in the app interface:
+  - Inventory the repeated screens, cards, buttons, status displays and entry points the maintainer reported.
+  - Delete or merge each duplicate to a single source; guard the result so the duplicates do not return.
+- [ ] Service start/stop toggle switches:
+  - Toggle controls start/stop services directly from the interface, with immediate state feedback.
+  - A failed start/stop is reported on the card itself; no silent no-op and no forced page reload.
+- [ ] Per-service password designation:
+  - The user can designate which services require a password to be opened and/or controlled.
+  - Protected actions ask once for that service; services not so designated stay one-tap.
+- [ ] App lock with password or PIN:
+  - Optional lock prevents opening/using the app without the password or PIN.
+  - Lock triggers (on background, idle timeout) are settings; provide a documented recovery path that never strands the phone.
+- [ ] Per-service notifications/alerts:
+  - Alerts are configured per service (which services notify, and for what), instead of one global behaviour.
+  - Alert state is visible per service in the interface; the silent-mode item below can suppress them all.
+- [ ] Realistic cluster control over all phones in the cluster — show only what the cluster really supports:
+  - Controls adapt to each phone's real capability (online, privilege tier, supported actions).
+  - Unsupported actions are hidden or disabled with the reason shown; nothing dead is rendered as if it worked.
+  - Start/stop and the other supported controls work across all phones in the cluster where supported.
+- [ ] Silent mode: background execution without showing any notification:
+  - Global silent mode runs all tasks in the background without showing notifications or popups.
+  - Results stay visible in the app's own status/log surfaces; the few cases that must interrupt (security, failure needing action) are defined explicitly.
+- [ ] Extended Arabic localization of the phones/services interface:
+  - Complete Arabic strings for the rebuilt/new surfaces, with correct RTL layout.
+  - Arabic labels for toggles, per-service alerts/passwords, app lock and cluster states, kept at parity with English in the i18n tests.
 
 ## Requested 14 December 2026 — Silent install & silent update as first-class transports
 

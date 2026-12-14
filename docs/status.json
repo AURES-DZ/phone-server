@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T22:05:40.940Z",
+  "generatedAt": "2026-12-14T23:03:02.653Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 66,
+    "roadmapOpen": 79,
     "roadmapPartial": 37,
-    "notesNeedingCheck": 62
+    "notesNeedingCheck": 63
   },
   "missions": [
     {
@@ -256,6 +256,71 @@
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "open",
       "text": "Migration slices with rollback: land in the order foundation -> tokens -> shell ->"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Every visible element works in place — no control-panel redirect as the action:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Radical card rebuild so cards carry out the various tasks inside the app:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "A dedicated control-panel card:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Clear divisions and clear branching (hierarchy) in the app interface:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Remove duplication in the app interface:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Service start/stop toggle switches:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Per-service password designation:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "App lock with password or PIN:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Per-service notifications/alerts:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Realistic cluster control over all phones in the cluster — show only what the cluster really supports:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Silent mode: background execution without showing any notification:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Extended Arabic localization of the phones/services interface:"
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
@@ -664,6 +729,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "«تحسين محتوى واجهة yourphones» — واجهة الهواتف/الخدمات في التطبيق: تحكم فعلي في التطبيق بدل النقل إلى control panel",
+      "status": "Open — planned (roadmap only, 14 December 2026); لا ادعاء تنفيذ ولا تحقق على جهاز في هذا التغيير."
+    },
     {
       "release": "1.0.48 — 14 December 2026",
       "title": "«غير متوفر 1.0.48 ربما هناك خلل» — إصدار السلامة 1.0.48 لم يكن موجوداً بعد",
