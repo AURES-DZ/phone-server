@@ -337,7 +337,7 @@
     "size": "≈ 15 MB",
     "openable": false,
     "connection": { "username": "homedroid", "passwordFile": "/var/lib/homedroid-mosquitto/default-password" },
-    "install": "apk add --no-cache mosquitto mosquitto-clients\numask 077\ndata=/var/lib/homedroid-mosquitto\nmkdir -p \"$data\"\nif [ ! -s \"$data/passwords\" ]; then\n  if [ ! -s \"$data/default-password\" ]; then\n    password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n    [ \"${#password}\" -eq 32 ]\n    printf '%s\\n' \"$password\" > \"$data/default-password.tmp\"\n    mv -f \"$data/default-password.tmp\" \"$data/default-password\"\n  fi\n  mosquitto_passwd -b -c \"$data/passwords.tmp\" phoneserver \"$(cat \"$data/default-password\")\"\n  mv -f \"$data/passwords.tmp\" \"$data/passwords\"\nfi\nif [ ! -e \"$data/mosquitto.conf\" ]; then\n  cat > \"$data/mosquitto.conf.tmp\" <<'CONF'\n# proot already confines this service to Phone Server's unprivileged Android UID.\nuser root\nlistener 18830 0.0.0.0\nallow_anonymous false\npassword_file /var/lib/homedroid-mosquitto/passwords\npersistence true\npersistence_location /var/lib/homedroid-mosquitto/\nlog_dest stderr\nCONF\n  mv -f \"$data/mosquitto.conf.tmp\" \"$data/mosquitto.conf\"\nfi",
+    "install": "apk add --no-cache mosquitto mosquitto-clients\numask 077\ndata=/var/lib/homedroid-mosquitto\nmkdir -p \"$data\"\nif [ ! -s \"$data/passwords\" ]; then\n  if [ ! -s \"$data/default-password\" ]; then\n    password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n    [ \"${#password}\" -eq 32 ]\n    printf '%s\\n' \"$password\" > \"$data/default-password.tmp\"\n    mv -f \"$data/default-password.tmp\" \"$data/default-password\"\n  fi\n  mosquitto_passwd -b -c \"$data/passwords.tmp\" homedroid \"$(cat \"$data/default-password\")\"\n  mv -f \"$data/passwords.tmp\" \"$data/passwords\"\nfi\nif [ ! -e \"$data/mosquitto.conf\" ]; then\n  cat > \"$data/mosquitto.conf.tmp\" <<'CONF'\n# proot already confines this service to Phone Server's unprivileged Android UID.\nuser root\nlistener 18830 0.0.0.0\nallow_anonymous false\npassword_file /var/lib/homedroid-mosquitto/passwords\npersistence true\npersistence_location /var/lib/homedroid-mosquitto/\nlog_dest stderr\nCONF\n  mv -f \"$data/mosquitto.conf.tmp\" \"$data/mosquitto.conf\"\nfi",
     "uninstall": "apk del mosquitto mosquitto-clients",
     "data": ["/var/lib/homedroid-mosquitto"],
     "run": ["/usr/sbin/mosquitto", "-c", "/var/lib/homedroid-mosquitto/mosquitto.conf"],
@@ -645,7 +645,7 @@
     "install": "apk add --no-cache minio\numask 077\ndata=/var/lib/homedroid-minio\nmkdir -p \"$data/data\"\nif [ ! -s \"$data/password\" ]; then\n  password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n  printf '%s\\n' \"$password\" > \"$data/password.tmp\"\n  mv -f \"$data/password.tmp\" \"$data/password\"\nfi",
     "uninstall": "apk del minio",
     "data": ["/var/lib/homedroid-minio"],
-    "run": ["/bin/sh", "-lc", "MINIO_ROOT_USER=phoneserver MINIO_ROOT_PASSWORD=$(cat /var/lib/homedroid-minio/password) exec /usr/bin/minio server /var/lib/homedroid-minio/data --address :9000 --console-address :9001"],
+    "run": ["/bin/sh", "-lc", "MINIO_ROOT_USER=homedroid MINIO_ROOT_PASSWORD=$(cat /var/lib/homedroid-minio/password) exec /usr/bin/minio server /var/lib/homedroid-minio/data --address :9000 --console-address :9001"],
     "update": { "kind": "apk", "packages": ["minio"] }
   },
   {
