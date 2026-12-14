@@ -6,6 +6,58 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups
+
+The pieces exist (stable `ha-<app>.<cluster>.home.arpa` lease with 30s TTL in
+HaEndpointCore; SHA-256 chunk store with delta sync, snapshots, retention and battery-aware
+scheduling in HaReplicationCore; stable per-service names in ServiceNamesCore). This request
+completes the path: the address moves automatically with the lease, the data strategy is
+chosen per service, and backups run on schedules.
+
+- [ ] Automatic address failover (finish the Stable HA endpoint item):
+  - Publish the lease automatically: AdGuard rewrites + mDNS advertised by the current owner
+    only, and the unified ingress (section below) switches its upstream on lease term change
+    (retry idempotent requests; no client reconfiguration, same name on LAN and tailnet).
+    Failover time = heartbeat detection budget + short TTL, measured and shown on the
+    service page (RTO) alongside last-sync age (RPO).
+  - Optional advanced mode, documented not default: a per-service Tailscale node (own
+    MagicDNS name/IP) whose state directory moves with the service between phones. Record
+    the trade-offs: node-key migration and expiry handling, one tailscaled per service,
+    console approvals — versus the logical-name approach above which needs none of that.
+  - Per-service page: logical name, owner + term, replica health, data class, exposure
+    (LAN / tailnet / ingress route), measured RTO/RPO, drain and manual failover actions.
+- [ ] Per-service HA policies (complete the hot-migration policy list):
+  - `stateless`: no data sync, instant move. `config+data`: existing chunk delta sync.
+    `database`: snapshot-standby first (consistent snapshot via per-module quiesce hooks,
+    restore on the standby — the honest RPO for a two-phone cluster); native MariaDB/Postgres
+    primary-replica only as an experiment with quorum/witness and term fencing (replica
+    refuses writes from a stale owner, rewind/rebuild on rejoin). `media`: file delta +
+    manifest as today. `manual`: never auto-move.
+  - Placement per service: preferred node order, minimum replicas, quorum requirement,
+    anti-affinity, battery/network constraints (reuse the replication scheduler), and a
+    maintenance drain that moves the service before a phone is taken offline.
+  - Automated move sequence: fence+demote old owner (term advance) -> final delta sync ->
+    quiesce+verify on the new owner -> start -> advertise endpoint; rollback window reuses
+    snapshot pinning. RTO and RPO are measured and recorded to the failover timeline.
+- [ ] Load balancing where it fits:
+  - Stateless services may run N replicas behind the ingress (least-connections /
+    round-robin weighted by the keep-alive liveness table, ejection on failed health).
+  - Stateful services stay single-owner in v1 (documented loudly); read-only DB replicas
+    are a later step behind the same ingress weights. No active-active stateful writes.
+- [ ] Scheduled backup engine (extends the 1.0.26 include-selection):
+  - Profiles on the leader scheduler: daily / weekly / monthly (and custom cron), scope
+    presets (full server / modules+data / settings only / per-module partial), GFS-style
+    retention (e.g. 7 daily + 4 weekly + 3 monthly) over the same chunk store replication
+    already uses (dedupe for free).
+  - Destinations: a second cluster phone over the replication channel, LAN share, and
+    WebDAV/S3-compatible endpoints; encryption at rest reuses the chunk-store AES-GCM.
+  - Verification: manifest + hash check on create, periodic restore drill into a sandbox
+    profile, and failure notifications through the existing notification routines.
+- [ ] Tests & drills: policy/placement decision tests (pure core), endpoint publish/switch
+  tests, backup schedule/retention tests; device drills: kill the owner mid-service and
+  watch the address move with data loss bounded by the measured RPO, partition the cluster
+  and prove no dual owner (fencing), restore a scheduled backup onto a spare profile.
+
 ## Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint
 
 Access today: Tailscale Serve/Funnel and the dashboard port publish each phone directly;
