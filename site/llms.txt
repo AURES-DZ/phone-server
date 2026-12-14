@@ -1,6 +1,6 @@
 # Phone Server
 
-> Phone Server turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.17. Last updated: 2026-12-10.
+> Phone Server turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.45. Last updated: 2026-12-14.
 
 Requires Android 10+. 64-bit recommended; Immich and local llama.cpp need 64-bit. Dashboard: port 8800. Phone Server Desktop is a separate Rust companion for webcam and MacroPads actions on Linux and Windows.
 
@@ -16,8 +16,8 @@ Requires Android 10+. 64-bit recommended; Immich and local llama.cpp need 64-bit
 
 ## Authoritative project sources
 - [Source and README](https://github.com/mecheri-abdellatif-dz/phone-server): code and build instructions.
-- [1.0.17 release](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.17): APKs and Desktop downloads.
-- [Release notes](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.17): changes and verification limits.
+- [1.0.45 release](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45): APKs and Desktop downloads.
+- [Release notes](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45): changes and verification limits.
 - [MacroPads guide](https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/macropads.md): actions and permissions.
 - [Deploy hooks](https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/deploy-hooks.md): CI and pipelines.
 - [MCP guide](https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/mcp.md): assistant connection and client setup.
