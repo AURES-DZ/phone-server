@@ -122,9 +122,22 @@ object StorageCore {
         }
     }
 
-    /** A folder-safe name for a volume mount point: lowercase, no separators, bounded. */
-    fun safeDirName(name: String): String = buildString {
-        for (c in name.trim().lowercase()) append(if (c in 'a'..'z' || c in '0'..'9' || c == '-') c else '_')
-    }.trim('_').take(40).ifEmpty { "volume" }
+    /**
+     * A folder-safe name for a volume mount point: bounded, no separators. A FAT volume serial
+     * (XXXX-XXXX hex, e.g. 0032-C5D5) keeps its canonical uppercase form; anything else is
+     * lowercased with runs of other characters collapsed to '-' ("SD Card 1" -> "sd-card-1").
+     */
+    fun safeDirName(name: String): String {
+        val t = name.trim()
+        if (Regex("^[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}$").matches(t)) return t.uppercase()
+        val out = buildString {
+            var lastDash = false
+            for (c in t.lowercase()) {
+                if (c in 'a'..'z' || c in '0'..'9') { append(c); lastDash = false }
+                else if (!lastDash && isNotEmpty()) { append('-'); lastDash = true }
+            }
+        }.trim('-').take(40)
+        return out.ifEmpty { "volume" }
+    }
 }
 
