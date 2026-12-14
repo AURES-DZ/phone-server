@@ -6,6 +6,47 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint
+
+Access today: Tailscale Serve/Funnel and the dashboard port publish each phone directly;
+Domains already generates Caddy reverse-proxy config for modules (`ps-domains.caddy`), and
+the cluster heartbeat exists (`Ha.watch` -> POST `/cluster/heartbeat`, `Cluster.heartbeat`)
+but candidates are tried in stored order over a fresh TLS connection per call
+(`PeerHttp.request`, ClusterCore.kt:218) with no RTT memory. Two upgrades:
+
+- [ ] Unified ingress — Caddy first, nginx optional:
+  - Extend the existing Caddy Domains routing into the single entrypoint per phone:
+    Tailscale Serve 443 -> Caddy (loopback, high port) -> dashboard :8800, MCP, and module
+    upstreams, generated from the MISSION-003 route registry with per-route exposure
+    (loopback / tailnet / public DENY by default), rate limits, security headers, and an
+    access log that feeds the live audit (MCP rework section above).
+  - Health-aware upstreaming for module routes and `/api/nodes` proxy paths: active health
+    checks, passive failure ejection, retry on idempotent GETs, and keep-alive connection
+    pooling to upstreams instead of a fresh connect per request.
+  - Nginx only as an optional Alpine module for stream/TCP cases Caddy does not cover
+    (TCP passthrough with upstream groups, geo/IP filtering) — never in front of cluster
+    mTLS :8801 (pinned fingerprints stay end-to-end), high ports only (Android cannot bind
+    <1024 unprivileged), fronted by Tailscale Serve --tcp like AdGuard DoT today. The direct
+    tailnet path stays available with the proxy module off; a proxy hop on a low-power
+    phone must earn its keep.
+- [ ] Cluster keep-alive to the fastest live endpoint:
+  - Extend the heartbeat payload with per-candidate RTT samples and the sender's current
+    addresses; the leader keeps a liveness table (lastSeen, RTT EWMA, consecutive misses,
+    current best candidate) beside the lease terms it already exchanges.
+  - Candidate scoring in `peerJson`/probe paths: healthy first, then lowest RTT EWMA
+    (tailnet-direct preferred over relayed/LAN), sticky to the current candidate unless it
+    fails or another is ~2x faster (anti-flap); persist the best candidate per peer
+    (extends `state.seen`).
+  - Connection reuse: pool `PeerHttp` TLS connections per (host, port, pin) — idle 60s,
+    max 2 per peer, socket keep-alive on — returning fully-consumed sockets to the pool
+    instead of a fresh handshake per call; heartbeats ride the pool.
+  - Detection budget: heartbeat every 15s on the scheduler, suspect after 3 misses,
+    offline at the existing failAfter window; expose the table via MCP `cluster_status`
+    and on dashboard cluster cards (age / RTT / candidate in use).
+  - Tests: pure LivenessCore logic (EWMA, scoring, stickiness, miss thresholds) in JVM
+    tests; device check: drop a member's network and watch demotion, then recovery onto
+    its fastest candidate.
+
 ## Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB
 
 MCP grows from one dashboard password + scoped tokens into accounts: every caller is an
