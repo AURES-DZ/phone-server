@@ -149,7 +149,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** Still logged in: rechecked while a forwarded terminal is open. */
     private fun sessionValid(r: Request) = synchronized(auth) {
-        localRequest(r) || auth.session(r.cookie(COOKIE)) ||
+        localRequest(r) || (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) ||
             AuthSecurity.bearer(r.headers)?.let(::passwordMatches) == true
     }
 
@@ -162,10 +162,26 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         r.remote == "0:0:0:0:0:0:0:1" || r.remote.startsWith("::ffff:127.")
 
     private fun clusterRoute(r: Request, seg: List<String>): Response {
+        // Between phones only the control center is exposed (Cluster.handle gates the rest too):
+        // the allowlisted catalog and its execution, and every run is written to the audit log here.
+        if (r.peer != null && !((r.method == "GET" && seg == listOf("commands")) || (r.method == "POST" && seg == listOf("exec"))))
+            return Response.error(403, "Not available between phones")
         val body = if (r.method == "POST") r.json() else JSONObject()
         return when {
             r.method == "GET" && seg.isEmpty() -> Response.json(cluster.json())
+            r.method == "GET" && seg == listOf("edition") -> Response.json(JSONObject()
+                .put("mode", cfg.editionMode)
+                .put("buildLite", BuildConfig.LITE)
+                .put("modes", JSONArray(EditionCore.MODES)))
+            r.method == "GET" && seg == listOf("commands") -> Response.json(JSONObject()
+                .put("actions", ClusterCommandsCore.json())
+                .put("categories", JSONArray(ClusterCommandsCore.CATEGORIES)))
             r.method != "POST" -> Response.error(404, "No such cluster endpoint")
+            seg == listOf("edition") -> {
+                val mode = EditionCore.normalize(body.optString("mode"))
+                if (mode !in EditionCore.MODES) Response.error(400, "Unknown edition: use full or lite")
+                else Response.json(cluster.setEdition(mode))
+            }
             seg == listOf("discover") -> { cluster.discovery.discover(); Response.ok() }
             seg == listOf("pair") -> {
                 val target = body.optString("address").trim()
@@ -187,7 +203,48 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 cluster.state.rename(name)
                 Response.ok()
             }
+            // Run one allowlisted quick action on this phone. Other phones reach it through
+            // /api/nodes/<id>/cluster/exec, so every run is audited with actor and target.
+            seg == listOf("exec") -> clusterExec(r, body)
             else -> Response.error(404, "No such cluster endpoint")
+        }
+    }
+
+    /**
+     * Executes one [ClusterCommandsCore] quick action locally: an internal call to the phone's own
+     * API for endpoint actions, or the single fixed shell command through Shizuku/root for elevated
+     * ones. The client can only pick an id from the catalog, never a command.
+     */
+    private fun clusterExec(r: Request, body: JSONObject): Response {
+        val action = ClusterCommandsCore.find(body.optString("action").trim())
+            ?: return Response.error(400, "Unknown quick action; see GET /api/cluster/commands")
+        val target = body.optString("target").trim().ifEmpty { "self" }
+        val args = JSONObject().put("action", action.id).put("risk", action.risk).put("target", target)
+        return try {
+            val out = if (action.shell != null) {
+                if (!ShizukuBridge.granted())
+                    throw IllegalStateException("Shizuku isn't granted on this phone; grant it under Phone control first")
+                val res = ShizukuBridge.exec(action.shell, action.timeoutMs)
+                    ?: throw IllegalStateException("Shizuku didn't answer")
+                JSONObject().put("exit", res.exit).put("output", res.output.take(4000))
+            } else {
+                val bytes = action.body?.toString()?.toByteArray() ?: ByteArray(0)
+                val req = Request(action.method, action.path, action.query,
+                    mapOf("host" to "localhost", "content-type" to "application/json"),
+                    java.io.ByteArrayInputStream(bytes), bytes.size.toLong(), "127.0.0.1")
+                val res = route(req)
+                val text = res.stream?.let { s -> java.io.ByteArrayOutputStream().also(s).toString("UTF-8") }
+                    ?: String(res.body, Charsets.UTF_8)
+                if (res.status >= 400) throw IllegalStateException(
+                    try { JSONObject(text).optString("error") } catch (_: Exception) { "" }.ifEmpty { "Failed (HTTP ${res.status})" })
+                JSONObject(text)
+            }
+            mcp.auditEvent(r.client, "cluster", "quick:${action.id}", args, null)
+            Response.json(JSONObject().put("ok", true).put("action", action.id).put("target", target).put("result", out))
+        } catch (e: Exception) {
+            mcp.auditEvent(r.client, "cluster", "quick:${action.id}", args, e.message ?: "failed")
+            Response.json(JSONObject().put("ok", false).put("action", action.id).put("target", target)
+                .put("error", (e.message ?: "failed").take(300)))
         }
     }
 
@@ -249,7 +306,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val phoneControl = PhoneControl(ctx)
         return when {
             r.method == "POST" && seg == listOf("logout") -> {
-                auth.logout(r.cookie(COOKIE))
+                auth.logout(r.cookie(COOKIE)); auth.logout(r.cookie(LEGACY_COOKIE))
                 Response.json(JSONObject().put("ok", true), headers = mapOf("Set-Cookie" to "$COOKIE=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"))
             }
             seg.firstOrNull() == "camera" -> cameraRoute(r, seg.drop(1))
@@ -260,13 +317,22 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "mail" -> mail.handle(r, seg.drop(1))
             seg.firstOrNull() == "repeater" -> repeater.handle(r, seg.drop(1))
             seg.firstOrNull() == "mcp" -> mcp.api(r, seg.drop(1), peer != null)
+            seg.firstOrNull() == "cluster" -> clusterRoute(r, seg.drop(1))
             seg.firstOrNull() == "network" -> network.handle(r, seg.drop(1))
             seg.firstOrNull() == "ddns" -> ddns.handle(r, seg.drop(1))
             r.method == "GET" && seg == listOf("domains", "services") ->
-                Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys))
+                Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys, check = r.query["check"] == "1"))
             r.method == "POST" && seg == listOf("domains", "services") ->
                 Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys)
                     .put("added", ServiceNames.publish(ctx, paths, apps, cfg, deploys)))
+            r.method == "POST" && seg == listOf("domains", "services", "every") -> {
+                val minutes = r.json().optInt("minutes", 60)
+                if (minutes !in 0..1440) Response.error(400, "Choose 0 (off) or 1–1440 minutes")
+                else {
+                    cfg.adguardNameSyncMinutes = minutes
+                    Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys))
+                }
+            }
             seg.firstOrNull() == "domains" -> domains.handle(r, seg.drop(1))
             seg.firstOrNull() == "firewall" -> firewall.handle(r, seg.drop(1))
             seg.firstOrNull() == "ui" && seg.getOrNull(1) == "prefs" -> uiPrefs.handle(r, seg.drop(2))
@@ -288,15 +354,29 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("modules", "update-all") -> updateAllModules(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "export" -> exportApp(seg[1], r, peer)
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "import" -> importApp(seg[1], r)
-            r.method == "GET" && seg == listOf("backup") -> backup()
-            r.method == "POST" && seg == listOf("backup", "prepare") ->
-                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("backup") -> backup(r)
+            r.method == "POST" && seg == listOf("backup", "prepare") -> {
+                val include = r.json().optJSONArray("include")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { c -> c in BackupCore.ALL } }.toSet()
+                }.orEmpty().ifEmpty { BackupCore.ALL }
+                BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
             r.method == "GET" && seg == listOf("backup", "file") -> backupFile()
             r.method == "POST" && seg == listOf("backup", "save") -> backupSave()
-            r.method == "POST" && seg == listOf("backup", "prepare") ->
-                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "POST" && seg == listOf("backup", "prepare") -> {
+                val include = r.json().optJSONArray("include")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { c -> c in BackupCore.ALL } }.toSet()
+                }.orEmpty().ifEmpty { BackupCore.ALL }
+                BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("phone", "shell") -> Response.json(JSONObject()
+                .put("via", phoneControl.shellVia()).put("root", Root.available).put("shizuku", ShizukuBridge.ready()))
+            r.method == "POST" && seg == listOf("phone", "shell") -> {
+                val (ok, out) = phoneControl.shell(r.json().optString("command"))
+                if (ok) Response.json(JSONObject().put("ok", true).put("output", out)) else Response.error(409, out)
+            }
             r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
             r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
             r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
@@ -319,7 +399,48 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
-            r.method == "GET" && seg == listOf("phone", "admin") -> Response.json(PhoneAdmin.status(ctx))
+            r.method == "GET" && seg == listOf("databases", "presets") -> {
+                val list = org.json.JSONArray()
+                for (app in apps.installed()) {
+                    val connection = app.connection ?: continue
+                    val password = connection.password(alpine.root) ?: continue
+                    val preset = DatabasePresetCore.preset(app.id, app.name, app.port, password) ?: continue
+                    list.put(JSONObject().put("id", app.id).put("name", app.name).put("port", app.port)
+                        .put("host", preset.host).put("user", preset.user).put("password", preset.password)
+                        .put("database", preset.database).put("dsn", preset.dsn))
+                }
+                Response.json(JSONObject().put("presets", list), headers = mapOf("Cache-Control" to "no-store"))
+            }
+            r.method == "GET" && seg == listOf("phone", "admin") ->
+                Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
+            r.method == "GET" && seg == listOf("developer", "folder") -> {
+                val agent = Storage.agentFolder(ctx, cfg)
+                Response.json(JSONObject()
+                    .put("path", cfg.sharedProjectsDir ?: JSONObject.NULL)
+                    .put("access", Storage.hasAccess(ctx))
+                    .put("default", Storage.primaryRoot(ctx)?.let { "${it.path}/${AgentFolderCore.PROJECTS}" } ?: JSONObject.NULL)
+                    .put("resolved", agent?.path ?: JSONObject.NULL)
+                    .put("exists", agent != null)
+                    .put("guest", "${AgentFolderCore.GUEST_NAME}/"))
+            }
+            r.method == "POST" && seg == listOf("developer", "folder") -> {
+                val path = r.json().optString("path").trim()
+                val dir = Storage.ensureAgentFolderFor(ctx, cfg, path)
+                    ?: return Response.error(400, "That folder could not be created. Grant file access on this phone first.")
+                cfg.sharedProjectsDir = dir.path.ifEmpty { null }
+                Response.json(JSONObject()
+                    .put("path", dir.path).put("resolved", dir.path).put("exists", true)
+                    .put("created", true).put("restart", true))
+            }
+            r.method == "POST" && seg == listOf("developer", "access") -> {
+                if (!Storage.hasAccess(ctx)) runCatching {
+                    ctx.startActivity(android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        android.net.Uri.parse("package:${ctx.packageName}"),
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                Response.json(JSONObject().put("access", Storage.hasAccess(ctx)))
+            }
             r.method == "POST" && seg == listOf("phone", "admin") -> {
                 val body = r.json()
                 when (body.optString("action")) {
@@ -337,7 +458,20 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                         else if (!PhoneAdmin.resetPassword(ctx, password)) Response.error(409, "Activate the device administrator first")
                         else Response.json(PhoneAdmin.status(ctx).put("message", "Password changed"))
                     }
-                    else -> Response.error(400, "action must be lock, wipe or password")
+                    "uninstall" -> {
+                        if (!passwordMatches(body.optString("password"))) Response.error(403, "The dashboard password is wrong")
+                        else {
+                            val on = body.optBoolean("on", true)
+                            // Only a device owner can block the uninstall in the system; turning the
+                            // lock off also turns the administrator off so the app can be removed.
+                            PhoneAdmin.setUninstallBlocked(ctx, on)
+                            if (!on) PhoneAdmin.deactivate(ctx)
+                            cfg.uninstallLock = on
+                            Response.json(PhoneAdmin.status(ctx).put("uninstallLock", on)
+                                .put("message", if (on) "Uninstall protection on" else "Uninstall protection off; the administrator was turned off"))
+                        }
+                    }
+                    else -> Response.error(400, "action must be lock, wipe, password or uninstall")
                 }
             }
             r.method == "GET" && seg == listOf("shizuku") -> Response.json(ShizukuBridge.status(ctx))
@@ -347,6 +481,31 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
             // --- Phone Control Center ---
             r.method == "GET" && seg == listOf("phone", "overview") -> Response.json(phoneControl.overview())
+            r.method == "GET" && seg == listOf("phone", "capabilities") -> Response.json(phoneControl.capabilities())
+            r.method == "GET" && seg == listOf("phone", "device") -> Response.json(phoneControl.deviceState())
+            r.method == "POST" && seg == listOf("phone", "apps", "bulk") -> {
+                val body = r.json()
+                val action = body.optString("action")
+                val raw = body.optJSONArray("packages")?.let { arr ->
+                    (0 until arr.length()).map { arr.optString(it) }
+                } ?: emptyList()
+                val packages = PhoneControlCore.cleanPackages(raw)
+                when {
+                    !PhoneControlCore.validBulkAction(action) ->
+                        Response.error(400, "action must be stop, limit, clear or disable")
+                    packages.isEmpty() -> Response.error(400, "Select at least one valid package")
+                    PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() ->
+                        Response.error(409, "This bulk action needs Shizuku. Grant it in Permissions, or change the apps one at a time.")
+                    else -> Response.json(phoneControl.bulk(action, packages))
+                }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "limit") -> {
+                val body = r.json()
+                val pkg = body.optString("package")
+                if (!PhoneControlCore.validPackage(pkg)) Response.error(400, "That is not an Android package name")
+                else ShizukuBridge.amStandby(ctx, pkg, body.optString("bucket", "restricted"))
+                    .let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
             r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(phoneControl.listApps(
                 r.query.getOrDefault("filter", "all"),
                 r.query.getOrDefault("query", "")
@@ -483,7 +642,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
 
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
+            r.method == "POST" && seg == listOf("backup", "sql-import") -> importSqlDumps()
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
+            // A top-level link: 302 to the module's real URL, with Basic credentials in the URL when
+            // the catalog declares them (OpenCode; IR-001). A plain <a> works in every browser.
+            r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "open" -> moduleOpen(seg[1], r)
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
             seg[0] == "deploys" && seg.size >= 3 && seg[2] in DeployApi.ACTIONS -> deployApi.handle(r, seg[1], seg[2], seg.drop(3), peer)
             r.method == "GET" && seg.size == 3 && seg[0] == "deploys" && seg[2] == "config" -> {
@@ -537,9 +700,25 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
             seg.firstOrNull() == "emergency" -> emergencyRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("ha") -> Response.json(Ha(ctx, cfg, apps).status())
+            r.method == "GET" && seg == listOf("ha", "endpoint") -> Response.json(HaEndpoint.status(ctx, cfg))
+            r.method == "GET" && seg == listOf("ha", "replication") -> {
+                val id = r.query["app"].orEmpty()
+                if (id.isEmpty()) Response.json(JSONObject().put("apps", JSONArray().apply {
+                    for (app in cfg.haApps.sorted()) put(HaReplication.state(ctx, app))
+                }))
+                else Response.json(HaReplication.state(ctx, id))
+            }
             r.method == "POST" && seg == listOf("ha") -> {
                 val body = r.json()
-                if (body.has("failover")) {
+                if (body.has("reconnect")) {
+                    return Response.json(HaEndpoint.reconnect(ctx, cfg, body.optString("reconnect")))
+                }
+                if (body.has("endpointSync")) {
+                    return Response.json(HaEndpoint.publish(ctx, cfg))
+                }
+                // Mode changes arrive as a string ("auto"/"manual"/"witness"); a per-app forced
+                // failover sends the number 1 and must not overwrite the global mode.
+                if (body.has("failover") && body.opt("failover") is String) {
                     cfg.haFailover = body.optString("failover")
                     if (r.peer == null) broadcastHa(JSONObject().put("failover", cfg.haFailover))
                 }
@@ -550,6 +729,17 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 if (body.has("singleActive")) {
                     cfg.haSingleActive = body.getBoolean("singleActive")
                     if (r.peer == null) broadcastHa(JSONObject().put("singleActive", cfg.haSingleActive))
+                }
+                // Witness policy: a chosen phone's reported terms can grant promotion.
+                if (body.has("witness")) {
+                    val on = body.getBoolean("witness")
+                    cfg.haWitness = on
+                    cfg.haFailover = if (on) "witness" else "auto"
+                    if (r.peer == null) broadcastHa(JSONObject().put("witness", on).put("failover", cfg.haFailover))
+                }
+                if (body.has("witnessPhone")) {
+                    cfg.haWitnessPhone = body.optString("witnessPhone").ifEmpty { null }
+                    if (r.peer == null) broadcastHa(JSONObject().put("witnessPhone", cfg.haWitnessPhone ?: ""))
                 }
                 val id = body.optString("id")
                 if (id.isEmpty()) Response.json(Ha(ctx, cfg, apps).status())
@@ -571,6 +761,31 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                         "sync", cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id), "manual sync")
                     if (r.peer == null) broadcastHa(JSONObject().put("sync", 1).put("id", id))
                     Response.json(Ha(ctx, cfg, apps).status())
+                } else if (body.has("replicate")) {
+                    // Snapshot locally (or resume a killed one) for this app on this phone.
+                    val result = HaReplication.snapshotWithHooks(ctx, id, body.optBoolean("force", false))
+                    if (result.ok) Ha.recordEvent(System.currentTimeMillis(), id,
+                        apps.catalog.firstOrNull { it.id == id }?.name, "sync",
+                        cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id), "snapshot ${result.files} file(s)")
+                    Response.json(HaReplication.state(ctx, id)
+                        .put("ok", result.ok).put("message", result.message)
+                        .put("resumed", result.resumed).put("snapshot", result.snapshot?.name ?: JSONObject.NULL))
+                } else if (body.has("pin")) {
+                    val snapshotId = body.optString("pin")
+                    val ok = HaReplication.pin(ctx, id, snapshotId, body.optBoolean("pinned", true))
+                    Response.json(HaReplication.state(ctx, id).put("ok", ok))
+                } else if (body.has("rollback")) {
+                    // Real rollback: restore this app's newest local snapshot (verified chunks),
+                    // instead of silently turning HA off.
+                    val result = HaReplication.restoreLatest(ctx, id)
+                    mcp.auditEvent(r.client, "dashboard", "ha.rollback", JSONObject().put("id", id),
+                        if (result.ok) null else result.message)
+                    Ha.recordEvent(System.currentTimeMillis(), id, apps.catalog.firstOrNull { it.id == id }?.name,
+                        "rollback", cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id),
+                        if (result.ok) "restored ${result.files} file(s) from ${result.snapshot}" else result.message)
+                    if (r.peer == null) broadcastHa(JSONObject().put("rollback", 1).put("id", id))
+                    Response.json(HaReplication.state(ctx, id).put("ok", result.ok).put("message", result.message)
+                        .put("snapshot", result.snapshot ?: JSONObject.NULL))
                 } else if (body.has("failover")) {
                     // Force a failover: the primary phone is forced to stop, the next healthy one takes over.
                     val c = Cluster.instance ?: return Response.error(503, "No cluster")
@@ -632,7 +847,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     private fun authorized(r: Request): Response? = synchronized(auth) {
         if (localRequest(r)) return null
-        if (auth.session(r.cookie(COOKIE))) return null
+        if (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) return null
         val bearer = AuthSecurity.bearer(r.headers) ?: return Response.error(401, "log in first")
         val result = auth.password(r.client) { passwordMatches(bearer) }
         if (result.accepted) null else authError(result)
@@ -660,6 +875,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return JSONObject()
             .put("model", d.model)
             .put("android", d.android)
+            .put("root", Root.available)
+            .put("rootSu", Root.binaryPath() ?: JSONObject.NULL)
             .put("battery", d.batteryPercent)
             .put("batteryTemp", d.batteryTempC.toDouble())
             .put("charging", d.charging)
@@ -677,9 +894,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private fun servicesJson() = jsonArray(
-        ServerService.supervisor?.daemons.orEmpty().map { d ->
-            JSONObject().put("name", d.spec.name).put("state", d.state.name.lowercase()).put("restarts", d.restarts)
-        }
+        StateOrderCore.sort(
+            ServerService.supervisor?.daemons.orEmpty().map { d ->
+                JSONObject().put("name", d.spec.name).put("state", d.state.name.lowercase()).put("restarts", d.restarts)
+            },
+            state = { it.getString("state") },
+            name = { it.getString("name") },
+        )
     )
 
     private fun deploysJson() = jsonArray(deploys.all().map { it.toJson(daemon(it.service), deploys.state(it, alpine)) })
@@ -716,7 +937,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 m.service,
             )
         })
-        val catalog = jsonArray(apps.catalog.map { a ->
+        val catalog = jsonArray(apps.catalogFor(cfg.editionMode).map { a ->
             val installed = apps.isInstalled(a)
             val o = JSONObject()
                 .put("id", a.id)
@@ -725,6 +946,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("category", a.category)
                 .put("port", a.port)
                 .put("openable", a.openable)
+                .put("open", openSpec(a)?.let { spec ->
+                    JSONObject().put("scheme", spec.scheme)
+                        .put("port", spec.port ?: JSONObject.NULL)
+                        .put("host", spec.host ?: JSONObject.NULL)
+                        .put("auth", spec.auth ?: JSONObject.NULL)
+                } ?: JSONObject.NULL)
                 .put("hasConnection", installed && a.connection != null)
                 .put("size", a.size)
                 .put("kind", "app")
@@ -792,8 +1019,21 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val m = list.getJSONObject(i)
             resources[m.getString("id")]?.let { m.put("resources", it.json()) }
         }
-        return JSONObject().put("core", core).put("apps", catalog).put("job", job())
+        return JSONObject().put("core", sortedModules(core)).put("apps", sortedModules(catalog))
+            .put("job", job())
             .put("updateChecking", AppUpdates.checking)
+    }
+
+    /** Running first, then starting, failing, stopped and never-installed (StateOrderCore). */
+    private fun sortedModules(arr: JSONArray): JSONArray {
+        val list = (0 until arr.length()).map { arr.getJSONObject(it) }
+        return jsonArray(StateOrderCore.sort(
+            list,
+            state = { it.optString("state") },
+            name = { it.optString("name") },
+            installed = { it.optBoolean("installed", true) },
+            enabled = { it.optBoolean("enabled", true) },
+        ))
     }
 
     private fun job() = JSONObject()
@@ -804,8 +1044,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     private fun logs(name: String): Response {
         if (name == "solver") return Response.json(JSONObject().put("name", name).put("lines", jsonArray(solver.log.tail(200))))
-        val d = daemon(name) ?: return Response.error(404, "$name is not running")
-        return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200).map(SensitiveDataCore::redactLog))))
+        val d = daemon(name)
+        if (d != null)
+            return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200).map(SensitiveDataCore::redactLog))))
+        // A stopped or switched-off module still has its last log on disk; reading it is what lets
+        // the cause be found ("is not running" alone says nothing).
+        val file = java.io.File(paths.logs, "$name.log")
+        val lines = runCatching { file.takeIf { it.isFile }?.readLines()?.takeLast(200) }.getOrNull()
+        return if (lines != null)
+            Response.json(JSONObject().put("name", name).put("lines", jsonArray(lines.map(SensitiveDataCore::redactLog))))
+        else Response.error(404, "$name is not running")
     }
 
     // --- actions ------------------------------------------------------------------------
@@ -813,15 +1061,49 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private fun restart(name: String): Response {
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
         d.restart()
+        // A restart can follow a delete and reinstall, which wipes AdGuard's client list; register
+        // the names again instead of waiting for the periodic reconciliation.
+        if (name == "adguard") republishNames()
         return Response.ok()
     }
 
     /** Starts a service the user had stopped; keeps it across server restarts. */
     private fun startService(name: String): Response {
-        val d = daemon(name) ?: return Response.error(404, "$name is not running")
         cfg.servicesStopped = cfg.servicesStopped - name
+        val d = daemon(name)
+        if (d == null) {
+            // Installed but switched off (by the user, safe mode, or an HA failover): a "start" here
+            // must bring it back instead of answering "is not running" for ever.
+            val app = apps.catalog.firstOrNull { it.id == name }
+                ?: apps.catalog.firstOrNull { name in it.serviceNames }
+                ?: return Response.error(404, "no module $name")
+            if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
+            cfg.setDisabled(app.id, false)
+            ServerService.restart(ctx)
+            return Response.json(JSONObject().put("ok", true).put("enabled", true))
+        }
         d.startNow()
+        if (name == "adguard") republishNames()
         return Response.ok()
+    }
+
+    /**
+     * After AdGuard Home (re)starts — including after a delete and reinstall, which makes a new
+     * admin password and an empty config — re-register every Tailscale device name and republish
+     * every `<name>.home.arpa` rewrite in the background, so names come back without waiting for
+     * the periodic reconciliation.
+     */
+    private fun republishNames() {
+        Thread {
+            // AdGuard Home takes a while to answer after a start (proot), so retry a few times
+            // instead of once: the first attempts may get "connection refused".
+            repeat(6) { attempt ->
+                Thread.sleep(if (attempt == 0) 5_000 else 15_000)
+                val synced = runCatching { AdGuardClients.sync(paths, cfg, NetworkDiscovery(ctx).savedNames()) }.getOrDefault(false)
+                runCatching { ServiceNames.publish(ctx, paths, Apps(ctx, paths), cfg, Deploys(ctx, paths)) }
+                if (synced) return@Thread
+            }
+        }.apply { isDaemon = true; start() }
     }
 
     /** Stops a service and remembers it, so the supervisor does not bring it back. */
@@ -852,14 +1134,66 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return Response.json(JSONObject().put("ok", true).put("ids", jsonArray(ids)))
     }
 
+    /**
+     * The catalog `open` spec with `auto` resolved from the module's own config file (AdGuard's
+     * `tls.enabled` moves its admin UI to HTTPS 8443). The file is read here, the decision stays
+     * in the pure [ModuleOpenCore]/[AdGuardEndpointCore].
+     */
+    private fun openSpec(app: AppDef): ModuleOpenCore.Open? {
+        val yaml = app.open?.config?.let { rel ->
+            java.io.File(alpine.root, rel.trimStart('/'))
+        }?.takeIf { it.isFile }?.readText()
+        return ModuleOpenCore.effective(app.open, yaml)
+    }
+
     private fun moduleConnection(id: String): Response {
         val app = apps.catalog.firstOrNull { it.id == id && it.connection != null && apps.isInstalled(it) }
             ?: return Response.error(404, "No module connection details")
         val connection = checkNotNull(app.connection)
         val password = connection.password(alpine.root) ?: return Response.error(404, "Default credentials are unavailable")
-        return Response.json(JSONObject().put("port", app.port).put("username", connection.resolveUsername(alpine.root))
+        val open = openSpec(app)
+        return Response.json(JSONObject().put("port", app.port)
+            .put("scheme", open?.scheme ?: "http")
+            .put("openPort", open?.port ?: app.port)
+            .put("openHost", open?.host ?: JSONObject.NULL)
+            .put("username", connection.resolveUsername(alpine.root))
             .put("password", password).put("label", connection.label),
             headers = mapOf("Cache-Control" to "no-store"))
+    }
+
+    /**
+     * The one-tap "Open" link: the module's real URL, taken from the same `open` spec as the card.
+     * When the catalog declares `"auth": "basic"`, the URL carries the connection account as
+     * userinfo, so the browser's first request already has HTTP Basic and no sign-in dialog or
+     * 401 loop appears (IR-001). The response is a redirect: no JavaScript, no popup blocker.
+     */
+    private fun moduleOpen(id: String, r: Request): Response {
+        val app = apps.catalog.firstOrNull { it.id == id && apps.isInstalled(it) }
+            ?: return Response.error(404, "That module isn't installed")
+        val spec = openSpec(app)
+        val host = requestHost(r)
+        val tailnet = if (spec?.host.equals("tailnet", ignoreCase = true))
+            runCatching { tailscale.status().optString("dnsName") }.getOrNull() else null
+        var url = ModuleOpenCore.url(spec, app.port, host, tailnet)
+        if (spec?.auth.equals("basic", ignoreCase = true)) {
+            val connection = app.connection ?: return Response.error(404, "This module has no account")
+            val password = connection.password(alpine.root)
+                ?: return Response.error(404, "Default credentials are unavailable")
+            url = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
+        }
+        return Response(
+            302, ByteArray(0), "text/plain; charset=utf-8",
+            headers = mapOf("Location" to url, "Cache-Control" to "no-store"),
+        )
+    }
+
+    /** The host the dashboard was reached on, without its port (IPv6 brackets stripped). */
+    private fun requestHost(r: Request): String {
+        val raw = r.headers["host"]?.trim().orEmpty()
+        if (raw.isEmpty()) return "127.0.0.1"
+        val parsed = runCatching { java.net.URI("http://$raw").host }.getOrNull()
+        return parsed?.trim('[', ']')?.takeIf { it.isNotEmpty() }
+            ?: raw.substringBefore(':').trim('[', ']').ifEmpty { "127.0.0.1" }
     }
 
     private fun moduleAction(id: String, action: String, r: Request): Response {
@@ -921,7 +1255,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val app = apps.catalog.firstOrNull { it.id == id } ?: return Response.error(404, "no module $id")
         if (Jobs.running && action in setOf("install", "update", "remove", "clear")) return Response.error(409, "another install is running")
         when (action) {
-            "install" -> ServerService.install(ctx, app)
+            "install" -> {
+                cfg.setDisabled(app.id, false)
+                cfg.servicesStopped = cfg.servicesStopped - app.id
+                ServerService.install(ctx, app)
+            }
             "update" -> {
                 if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
                 ServerService.update(ctx, app)
@@ -1007,9 +1345,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     /** Streams one archive: every installed app's data, the Tailscale state, the app prefs and a manifest. */
-    private fun backup(): Response {
-        val roots = Backup.roots(apps, cfg, alpine, paths)
-        val manifest = Backup.manifest(apps, cfg)
+    private fun backup(r: Request): Response {
+        // ?include=settings,modules,media,databases picks what goes in; absent means everything.
+        val include = r.query["include"]?.split(',')?.map { it.trim() }?.filter { it in BackupCore.ALL }?.toSet()
+            ?.takeIf { it.isNotEmpty() } ?: BackupCore.ALL
+        if ("databases" in include) DatabaseDump.before(alpine, apps)
+        val roots = Backup.roots(apps, cfg, alpine, paths, include)
+        val manifest = Backup.manifest(apps, cfg, include)
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it, manifest) })
     }
 
@@ -1054,6 +1396,42 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (!isArchive) { tmp.delete(); return Response.error(400, "This file is not a Phone Server backup") }
         ServerService.restoreBackup(ctx, tmp)
         return Response.json(JSONObject().put("ok", true).put("queued", true))
+    }
+
+    /**
+     * Loads the SQL dumps a restored backup carried (`dbdump/<module>.sql`) back into the database
+     * modules. Explicit, not automatic: importing on top of a restored data folder would duplicate
+     * rows, so the dashboard offers it as its own step. Waits for the module to be running first.
+     */
+    private fun importSqlDumps(): Response {
+        if (Jobs.running) return Response.error(409, "another job is running")
+        val present = apps.installed().filter { DatabaseDumpCore.dumpScript(it.id) != null }
+            .filter { java.io.File(java.io.File(paths.home, "dbdump"), "${it.id}.sql").isFile }
+        if (present.isEmpty()) return Response.error(409, "This backup carried no SQL dump for an installed database module")
+        val ids = jsonArray(present.map { it.id })
+        Thread {
+            Jobs.begin("Importing database dumps")
+            var error: String? = null
+            try {
+                val deadline = System.currentTimeMillis() + 90_000
+                while (System.currentTimeMillis() < deadline && present.any { a ->
+                        ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == a.id }?.state != Supervisor.State.RUNNING
+                    }) Thread.sleep(1_000)
+                for (app in present) {
+                    Jobs.step("Importing ${app.name}")
+                    val out = StringBuilder()
+                    alpine.run(DatabaseDumpCore.restoreScript(app.id) ?: continue, { line ->
+                        if (out.length < 8_000) out.append(line).append('\n')
+                    })
+                    Jobs.line(out.toString().trim().ifEmpty { "${app.name}: imported" })
+                }
+            } catch (e: Exception) {
+                error = e.message ?: e.toString()
+            } finally {
+                Jobs.finish(error)
+            }
+        }.apply { isDaemon = true; name = "sql-import" }.start()
+        return Response.json(JSONObject().put("ok", true).put("databases", ids))
     }
 
     /** The update preferences, plus the recommended values so the UI can offer a reset. */
@@ -1237,6 +1615,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         .put("mcpAllowWrite", cfg.mcpAllowWrite)
         .put("clusterName", cluster.name)
         .put("nodeName", cluster.name)
+        .put("edition", cfg.editionMode)
 
     private fun saveSettings(r: Request): Response = synchronized(auth) {
         val body = r.json()
@@ -1684,7 +2063,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
 
-        private const val COOKIE = "homedroid_session"
+        private const val COOKIE = "ps_session"
+        /** Sessions set before 1.0.34; accepted so a dashboard tab is not logged out by the rename. */
+        private const val LEGACY_COOKIE = "homedroid_session"
         private val VENDOR = setOf("xterm.js", "xterm.css", "addon-fit.js", "JetBrainsMono-Regular.woff2")
 
         private val SECURITY_HEADERS = mapOf(

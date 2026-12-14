@@ -116,11 +116,11 @@ const treeSize = n => n.dir ? n.children.reduce((s, c) => s + treeSize(c), 0) : 
 /**
  * variant 'self' is the phone serving the dashboard; 'member' a phone in its cluster.
  */
-function createPhone({id, name, model, ips, variant = 'self', online = true, android = '15', ramTotalMb = 11_811}) {
+function createPhone({id, name, model, ips, variant = 'self', online = true, android = '15', ramTotalMb = 11_811, edition = 'full'}) {
   const apps = catalog();
   const self = variant === 'self';
   const p = {
-    id, name, model, ips, variant, online, android, ramTotalMb,
+    id, name, model, ips, variant, online, android, ramTotalMb, edition,
     fingerprint: crypto.createHash('sha256').update(id).digest('hex'),
     bootAt: now() - (self ? 3 * DAY + 4.2 * 3600_000 : 11 * 3600_000),
     password: 'demo',
@@ -192,7 +192,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       ]},
     version: VERSION,
     ai: {
-      enabled: self, key: 'hd-' + hex(40), localSupported: true, runtimeInstalled: self, runtimeOutdated: false, runtimeBytes: 17_301_504,
+      enabled: self, key: 'PS-' + hex(40), localSupported: true, runtimeInstalled: self, runtimeOutdated: false, runtimeBytes: 17_301_504,
       device: 'auto', devices: self ? [{id: 'Vulkan0', name: 'Adreno (TM) 740'}] : [],
       benchmark: self ? {model: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', bytes: 1117320736, at: now() - 6 * DAY,
         cpu: {pp: 61.4, tg: 11.8}, gpu: {pp: 142.9, tg: 17.3, device: 'Vulkan0', name: 'Adreno (TM) 740'}} : null,
@@ -313,7 +313,7 @@ function status(p) {
     model: p.model, android: p.android, battery: p.battery, batteryTemp: round1(p.metrics.batteryTemp), charging: p.charging,
     hot: metrics.thermal === 'hot', ramFreeMb: Math.round(p.ramTotalMb * rand(0.36, 0.4)), ramTotalMb: p.ramTotalMb,
     storageFreeMb: p.storageFreeMb, storageTotalMb: p.storageTotalMb, ips: p.ips, uptime: Math.floor((now() - p.bootAt) / 1000),
-    running: true, version: p.version, metrics, node: {id: p.id, name: p.name},
+    running: true, version: p.version, edition: p.edition || 'full', metrics, node: {id: p.id, name: p.name},
   };
 }
 
@@ -615,8 +615,34 @@ function macroLooks() {
   };
 }
 
+/**
+ * The cluster quick-action catalog, mirroring ClusterCommandsCore.kt so the dashboard's control
+ * center can be exercised against the mock exactly like against a real phone.
+ */
+function clusterCommands() {
+  const A = (id, category, risk, extra = {}) => ({id, category, risk, elevated: !!extra.shell, dryRun: extra.shell ? `shizuku shell: ${extra.shell} (timeout ${extra.timeoutMs / 1000}s)` : `${extra.method || 'GET'} ${extra.path || ''}`.trim(), method: extra.method || 'GET', path: extra.path || '', shell: extra.shell || null, timeoutMs: extra.timeoutMs || 20000});
+  const actions = [
+    A('restart-server', 'system', 'medium', {method: 'POST', path: '/api/server/restart'}),
+    A('check-app-updates', 'system', 'low', {path: '/api/update'}),
+    A('check-module-updates', 'services', 'low', {method: 'POST', path: '/api/modules/check-updates'}),
+    A('update-all-modules', 'services', 'medium', {method: 'POST', path: '/api/modules/update-all'}),
+    A('backup-now', 'services', 'medium', {method: 'POST', path: '/api/backup/prepare'}),
+    A('adguard-dns', 'network', 'low', {path: '/api/adguard/tls'}),
+    A('status', 'diagnostics', 'low', {path: '/api/status'}),
+    A('services', 'diagnostics', 'low', {path: '/api/services'}),
+    A('job', 'diagnostics', 'low', {path: '/api/job'}),
+    A('audit-log', 'security', 'low', {path: '/api/mcp/audit'}),
+    A('shizuku-status', 'device', 'low', {path: '/api/shizuku'}),
+    A('power-saver', 'device', 'medium', {method: 'POST', path: '/api/power/apply'}),
+    A('reboot', 'device', 'high', {shell: 'svc power reboot', timeoutMs: 15000}),
+    A('ha-status', 'cluster', 'low', {path: '/api/ha'}),
+    A('discover', 'cluster', 'low', {method: 'POST', path: '/api/cluster/discover'}),
+  ];
+  return {actions, categories: ['system', 'services', 'network', 'diagnostics', 'security', 'device', 'cluster']};
+}
+
 module.exports = {
-  MACRO_ASSET_IDS, macroAssets, macroLooks,
+  MACRO_ASSET_IDS, macroAssets, macroLooks, clusterCommands,
   ASSETS, VERSION, CORE, AI_CATALOG, now, rand, pick, hex, clamp,
   createPhone, createCluster, startJob, installLines, bump, walk, treeSize,
   status, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,

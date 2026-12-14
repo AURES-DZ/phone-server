@@ -215,7 +215,7 @@ class NetworkDiscovery(private val ctx: Context) {
 
     companion object {
         private val TYPES = listOf("_http._tcp", "_ipp._tcp", "_googlecast._tcp", "_airplay._tcp", "_smb._tcp", "_ssh._tcp",
-            "_workstation._tcp", "_hap._tcp", "_spotify-connect._tcp", "_homedroid._tcp")
+            "_workstation._tcp", "_hap._tcp", "_spotify-connect._tcp", "_phoneserver._tcp", "_homedroid._tcp")
     }
 }
 

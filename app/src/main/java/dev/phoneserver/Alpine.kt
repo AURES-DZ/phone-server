@@ -18,7 +18,7 @@ import kotlin.concurrent.withLock
  */
 class Alpine(private val ctx: Context, private val paths: Paths) {
     val root = File(paths.root, "alpine")
-    private val meta = File(root, ".homedroid")
+    private val meta = File(root, ".ps")
 
     val installed get() = File(root, "etc/alpine-release").exists()
 
@@ -51,8 +51,28 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
             if (File(LINKER_CONFIG).canRead()) addAll(listOf("-b", LINKER_CONFIG))
             addAll(listOf("-b", paths.libDir.path))
         }
-        // With storage access, expose each volume at the path Android makes accessible.
-        if (Storage.hasAccess(ctx)) for (v in Storage.volumes(ctx)) addAll(listOf("-b", v.root.path))
+        // The agent's workspace must exist even without storage access, or OpenCode starts in its
+        // own data folder and the user never sees a phone folder.
+        File(paths.home, "projects").mkdirs()
+        // With storage access, expose each volume at the path Android makes accessible, and put the
+        // phone's own storage inside the agent's workspace so OpenCode can open local files.
+        if (Storage.hasAccess(ctx)) {
+            val volumes = Storage.volumes(ctx)
+            for (v in volumes) addAll(listOf("-b", v.root.path))
+            // A stable path so every module can create folders and files directly on the phone:
+            // the primary volume is always /mnt/phone, extra volumes sit under /mnt/phones/.
+            val vols = volumes.map { StorageCore.Vol(it.root.path, it.removable, it.root.name) }
+            for ((host, guest) in StorageCore.moduleBinds(vols)) addAll(listOf("-b", "$host:$guest"))
+            // A folder the user linked to the developer tools, or the phone's own storage, appears
+            // inside the agent's workspace at "phone/" on every start, so it survives a reinstall.
+            val shared = Config(ctx).sharedProjectsDir?.let(::File)?.takeIf { it.isDirectory }
+            val primary = volumes.firstOrNull { !it.removable } ?: volumes.firstOrNull()
+            val link = shared ?: primary?.root
+            if (link != null) {
+                File(paths.home, "projects/${AgentFolderCore.GUEST_NAME}").mkdirs()
+                addAll(listOf("-b", "${link.path}:/mnt/homedroid/projects/${AgentFolderCore.GUEST_NAME}"))
+            }
+        }
         for ((host, guest) in binds) addAll(listOf("-b", "$host:$guest"))
         add("/usr/bin/env")
         add("-i")
@@ -411,7 +431,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
                 "cpu0 1957 0 2877 93280 262 342 254 87 0 0\n" +
                 "intr 0\nctxt 0\nbtime 0\nprocesses 0\nprocs_running 1\nprocs_blocked 0\nsoftirq 0\n",
             "uptime" to "124.08 932.80\n",
-            "version" to "Linux version 6.1.0-homedroid (homedroid@android) #1 SMP PREEMPT\n",
+            "version" to "Linux version 6.1.0-phone-server (server@android) #1 SMP PREEMPT\n",
             "vmstat" to "nr_free_pages 0\npgpgin 0\npgpgout 0\npswpin 0\npswpout 0\n",
         )
 

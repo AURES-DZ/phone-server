@@ -179,19 +179,35 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
         scheduler.scheduleWithFixedDelay({ runCatching { StatusWidget.refresh(this) } }, 5, 60, TimeUnit.SECONDS)
-        // Keep AdGuard Home's named clients in step with the tailnet devices. Names change rarely,
-        // so this is a 15-minute reconciliation, not a minute-by-minute network call; skip it
-        // entirely while AdGuard Home isn't the running instance.
+        // Reconcile AdGuard Home's device names and every `<name>.home.arpa` rewrite on the
+        // interval set on the Domains page (0 = off), so nothing has to be reached by an address
+        // and a port. The check runs once a minute and only does work when the interval is due and
+        // AdGuard Home is the running instance; a name the user set by hand is never overwritten.
+        // A fresh start or reinstall is handled immediately by Dashboard.republishNames.
+        val namesLastRun = java.util.concurrent.atomic.AtomicLong(0)
         scheduler.scheduleWithFixedDelay(
             {
                 runCatching {
+                    val cfg = Config(this)
+                    val minutes = cfg.adguardNameSyncMinutes
                     val adguard = supervisor?.daemons?.any {
                         it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
                     } == true
-                    if (adguard) AdGuardClients.sync(Paths(this), Config(this), NetworkDiscovery(this).savedNames())
+                    val now = System.currentTimeMillis()
+                    val first = namesLastRun.get() == 0L
+                    val due = minutes > 0 && (first || now - namesLastRun.get() >= minutes * 60_000L)
+                    if (adguard && due) {
+                        val paths = Paths(this)
+                        val done = AdGuardClients.sync(paths, cfg, NetworkDiscovery(this).savedNames())
+                        ServiceNames.publish(this, paths, Apps(this, paths), cfg, Deploys(this, paths))
+                        // Only count the run as done when AdGuard accepted every name; a failure
+                        // (AdGuard still starting) retries on the next minute instead of waiting
+                        // for the whole interval.
+                        if (done) namesLastRun.set(now)
+                    }
                 }
             },
-            2, 15, TimeUnit.MINUTES,
+            30, 60, TimeUnit.SECONDS,
         )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(
@@ -293,6 +309,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         if (alpine.installed) paths.writeShellRc(alpine.shellCommand(), alpine.shellPrefix())
         else paths.writeShellRc(null, null)
         val cfg = Config(this)
+        // A visible project folder on the phone that the agent sees as "phone/". Created here, not
+        // only at install, so it exists even after a reinstall or when access was granted later.
+        Storage.ensureAgentFolder(this, cfg)
         supervisor = Supervisor(paths, Services.enabled(this, paths, cfg).filter { it.name !in cfg.servicesStopped }).also { it.start() }
         // tailscaled keeps its own state, but settings changed while it was off still need applying.
         if (cfg.tailscaleEnabled) Thread({ Tailscale(paths, cfg).apply() }, "tailscale-up").apply { isDaemon = true; start() }
@@ -511,6 +530,8 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         val cfg = Config(this)
         Jobs.begin("Restoring backup")
         val error = try {
+            if (!Backup.verifyBackup(file)) throw java.io.IOException("That file is not a valid Phone Server backup")
+            if (Backup.snapshotBeforeRestore(paths)) Jobs.line("Saved the current settings in case the restore must be undone")
             val manifest = file.inputStream().use { AppArchive.peekManifest(it) }.let(BackupCore::parse)
             // Install missing modules first so their data unpacks into a working install.
             for (entry in manifest) {

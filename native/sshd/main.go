@@ -1,4 +1,4 @@
-// Command sshd is a minimal SSH server for Homedroid: public-key auth only, interactive
+// Command sshd is a minimal SSH server for Phone Server: public-key auth only, interactive
 // shells with a PTY, exec, SFTP and local port forwarding (ssh -L). It also serves the
 // dashboard's web terminal on a loopback port (see terminal.go) and keeps a short log of
 // sessions (see sessions.go).
@@ -33,9 +33,18 @@ var (
 	authKeys = flag.String("authorized-keys", "authorized_keys", "authorized_keys path, re-read on every login")
 	home     = flag.String("home", ".", "working directory for sessions")
 	shell    = flag.String("shell", "/system/bin/sh", "shell for sessions")
-	termAddr = flag.String("terminal-listen", "", "loopback address for the web terminal (token in $HOMEDROID_TERMINAL_TOKEN)")
+	termAddr = flag.String("terminal-listen", "", "loopback address for the web terminal (token in $PHONE_SERVER_TERMINAL_TOKEN)")
 	logPath  = flag.String("session-log", "", "file to append one JSON line per session to")
 )
+
+// terminalToken reads the web terminal's token, accepting the variable name used before 1.0.34 so
+// an older app and a newer binary (or the reverse) still work together.
+func terminalToken() string {
+	if t := os.Getenv("PHONE_SERVER_TERMINAL_TOKEN"); t != "" {
+		return t
+	}
+	return os.Getenv("HOMEDROID_TERMINAL_TOKEN")
+}
 
 func main() {
 	flag.Parse()
@@ -49,7 +58,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("host key: %v", err)
 	}
-	cfg := &ssh.ServerConfig{PublicKeyCallback: checkKey, MaxAuthTries: 5, ServerVersion: "SSH-2.0-homedroid"}
+	cfg := &ssh.ServerConfig{PublicKeyCallback: checkKey, MaxAuthTries: 5, ServerVersion: "SSH-2.0-PhoneServer"}
 	cfg.AddHostKey(signer)
 
 	ln, err := net.Listen("tcp", *listen)
@@ -58,7 +67,7 @@ func main() {
 	}
 	log.Printf("listening on %s, host key %s", ln.Addr(), ssh.FingerprintSHA256(signer.PublicKey()))
 	if *termAddr != "" {
-		go serveTerminal(*termAddr, os.Getenv("HOMEDROID_TERMINAL_TOKEN"))
+		go serveTerminal(*termAddr, terminalToken())
 	}
 	connections := make(chan struct{}, 64)
 	for {
@@ -89,7 +98,7 @@ func loadHostKey(path string) (ssh.Signer, error) {
 	if err != nil {
 		return nil, err
 	}
-	block, err := ssh.MarshalPrivateKey(priv, "homedroid")
+	block, err := ssh.MarshalPrivateKey(priv, "phone-server")
 	if err != nil {
 		return nil, err
 	}
@@ -375,7 +384,7 @@ func exit(ch ssh.Channel, cmd *exec.Cmd) {
 }
 
 func fail(ch ssh.Channel, err error) {
-	fmt.Fprintf(ch.Stderr(), "homedroid: %v\n", err)
+	fmt.Fprintf(ch.Stderr(), "phone-server: %v\n", err)
 	sendExit(ch, 127)
 }
 

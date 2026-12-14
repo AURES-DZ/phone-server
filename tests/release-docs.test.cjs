@@ -237,10 +237,10 @@ test('the docs bump refuses, with exit code 3 and no changes, until GitHub has e
   assert.match(noRelease.read('README.md'), /Download 0\.9\.6\.5 beta/);
 
   const partial = await complete('v0.9.6.6-beta');
-  partial.assets = partial.assets.filter(a => !a.name.endsWith('.zip'));
+  partial.assets = partial.assets.filter(a => !a.name.endsWith('.apk'));
   const f2 = cli(t, partial);
   const r2 = f2.run(['v0.9.6.6-beta']);
-  assert.equal(r2.code, 3); assert.match(r2.out, /homedroid-desktop-v0\.9\.6\.6-beta-windows-x86_64\.zip/);
+  assert.equal(r2.code, 3); assert.match(r2.out, /phone-server-0\.9\.6\.6-beta-arm64-v8a\.apk/);
   assert.match(f2.read('README.md'), /Download 0\.9\.6\.5 beta/);
   assert.match(f2.read('tools/marketing/check-site.mjs'), /softwareVersion!=='0\.9\.6\.5-beta'/);
   assert.match(fs.readFileSync(path.join(f2.root, 'gh.log'), 'utf8'), /api repos\/x\/y\/releases\/tags\/v0\.9\.6\.6-beta/);

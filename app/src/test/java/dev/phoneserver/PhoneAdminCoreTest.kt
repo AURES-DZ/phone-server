@@ -31,6 +31,13 @@ class PhoneAdminCoreTest {
         assertTrue(PhoneAdminCore.canResetPassword(true))
     }
 
+    @Test fun onlyADeviceOwnerCanBlockTheUninstall() {
+        assertFalse(PhoneAdminCore.canBlockUninstall(false))
+        assertTrue(PhoneAdminCore.canBlockUninstall(true))
+        assertFalse(PhoneAdminCore.status(true, false, 34).getBoolean("canBlockUninstall"))
+        assertTrue(PhoneAdminCore.status(true, true, 34).getBoolean("canBlockUninstall"))
+    }
+
     @Test fun statusExplainsHowToBecomeDeviceOwner() {
         val off = PhoneAdminCore.status(false, false, 34)
         assertFalse(off.getBoolean("active"))

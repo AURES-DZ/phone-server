@@ -243,7 +243,7 @@
   };
 
   async function runCommand(cmd) {
-    try { await fetch('/api/phone/device/' + cmd, { method: 'POST', headers: { 'X-Homedroid-Request': '1' } }); } catch {}
+    try { await fetch('/api/phone/device/' + cmd, { method: 'POST', headers: { 'X-PhoneServer-Request': '1' } }); } catch {}
   }
 
   // Guide renderer

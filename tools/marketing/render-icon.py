@@ -12,11 +12,12 @@ BASE = 256  # geometry is always drawn in the 256-unit space, then resized
 SS = 4  # supersample for clean small icons
 GREEN_TOP = (139, 240, 168)
 GREEN_BOTTOM = (52, 211, 153)
-TILE_TOP = (18, 24, 32)
-TILE_BOTTOM = (9, 13, 18)
-PHONE = (27, 34, 44)
-SCREEN = (11, 16, 21)
-SPEAKER = (58, 68, 84)
+# Dark-blue tile with a soft top light; emerald accents (Phone Server 1.0.23 mark).
+TILE_TOP = (16, 28, 48)
+TILE_BOTTOM = (7, 12, 22)
+PHONE = (22, 34, 58)
+SCREEN = (8, 17, 31)
+SPEAKER = (58, 74, 99)
 
 
 def canvas():
@@ -56,59 +57,54 @@ def rounded_mask(mask, coords, radius, width=None):
 
 def icon(size):
     img = canvas()
-    # Tile: a warm-cool charcoal with a soft top light.
+    # Tile: a dark navy blue with a soft top light.
     tile = mask_new()
     ImageDraw.Draw(tile).rounded_rectangle(box((0, 0, 256, 256)), radius=56 * SS, fill=255)
     paint(img, tile, gradient(BASE * SS, TILE_TOP, TILE_BOTTOM))
 
     # Phone shell.
     body = mask_new()
-    rounded_mask(body, (58, 14, 198, 242), 30)
+    rounded_mask(body, (60, 10, 196, 246), 32)
     paint(img, body, PHONE)
     frame = mask_new()
-    rounded_mask(frame, (58, 14, 198, 242), 30, width=6)
+    rounded_mask(frame, (60, 10, 196, 246), 32, width=7)
     paint(img, frame, gradient(BASE * SS, GREEN_TOP, GREEN_BOTTOM))
 
     # Screen (slightly inset) and speaker.
     screen = mask_new()
-    rounded_mask(screen, (70, 36, 186, 220), 14)
+    rounded_mask(screen, (72, 32, 184, 224), 16)
     paint(img, screen, SCREEN)
     speaker = mask_new()
-    rounded_mask(speaker, (112, 23, 144, 28), 2.5)
+    rounded_mask(speaker, (116, 19, 140, 24), 2.5)
     paint(img, speaker, SPEAKER)
 
     accent = gradient(BASE * SS, GREEN_TOP, GREEN_BOTTOM)
 
-    # Signal arcs above the roof.
-    def arc(centre, radius, width):
+    # Broadcast: a dot with three rising arcs above it.
+    dot = mask_new()
+    cx, cy, r = 128 * SS, 140 * SS, 11 * SS
+    ImageDraw.Draw(dot).ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    paint(img, dot, accent)
+
+    def arc(radius, width):
         m = mask_new()
-        r = radius * SS
-        cx, cy = (round(v * SS) for v in centre)
-        ImageDraw.Draw(m).arc([cx - r, cy - r, cx + r, cy + r], start=200, end=340,
-                              fill=255, width=round(width * SS))
+        radius = radius * SS
+        ImageDraw.Draw(m).arc([cx - radius, cy - radius, cx + radius, cy + radius],
+                              start=206, end=334, fill=255, width=round(width * SS))
         paint(img, m, accent)
 
-    arc((128, 90), 32, 7)
-    arc((128, 90), 19, 7)
+    arc(30, 10)
+    arc(48, 10)
+    arc(62, 10)
 
-    # House: a roof outline over a body of two server units (the 1.0.16 shape, refined).
-    roof = mask_new()
-    dr = ImageDraw.Draw(roof)
-    pts = [box((86, 128))[0:2], box((128, 94))[0:2], box((170, 128))[0:2]]
-    dr.line(pts, fill=255, width=round(10 * SS), joint="curve")
-    for (x, y) in (pts[0], pts[-1]):
-        r = 5 * SS
-        dr.ellipse([x - r, y - r, x + r, y + r], fill=255)
-    paint(img, roof, accent)
-
-    for y in (136, 172):
-        unit = mask_new()
-        rounded_mask(unit, (94, y, 162, y + 30), 7)
-        paint(img, unit, accent)
-        d = ImageDraw.Draw(img)
-        for x in (106, 120):
-            d.ellipse([(x - 4) * SS, (y + 11 - 4) * SS, (x + 4) * SS, (y + 11 + 4) * SS], fill=SCREEN)
-        d.rounded_rectangle(box((132, y + 9, 154, y + 15)), radius=3 * SS, fill=SCREEN)
+    # Server unit below the broadcast.
+    unit = mask_new()
+    rounded_mask(unit, (94, 178, 162, 210), 9)
+    paint(img, unit, accent)
+    d = ImageDraw.Draw(img)
+    for x in (110, 126):
+        d.ellipse([(x - 5) * SS, 189 * SS, (x + 5) * SS, 199 * SS], fill=SCREEN)
+    d.rounded_rectangle(box((140, 191, 154, 197)), radius=3 * SS, fill=SCREEN)
 
     return img.resize((size, size), Image.LANCZOS)
 

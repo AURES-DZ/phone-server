@@ -23,6 +23,15 @@ object ServiceNames {
                 out += ServiceNamesCore.service(d.id, d.name, d.port)
             }
         }
+        // Every camera is served by the dashboard's IPCam page, so each gets its own name too.
+        runCatching {
+            for (cam in CameraService.cameras(ctx)) {
+                val id = cam.optString("id")
+                if (id.isBlank()) continue
+                val name = cam.optString("name").ifBlank { "Camera $id" }
+                out += ServiceNamesCore.service("cam-$id", name, cfg.dashboardPort, "/#cameras")
+            }
+        }
         return out.distinctBy { it.host }
     }
 
@@ -47,9 +56,27 @@ object ServiceNames {
         return AdGuardClients.publish(paths, services(ctx, apps, cfg, deploys).associate { it.host to ips })
     }
 
-    fun json(ctx: Context, paths: Paths, apps: Apps, cfg: Config, deploys: Deploys): JSONObject = JSONObject()
-        .put("zone", ServiceNamesCore.ZONE)
-        .put("adguard", adguardReady(paths))
-        .put("addresses", JSONArray(addresses(ctx, paths, cfg)))
-        .put("services", JSONArray().apply { services(ctx, apps, cfg, deploys).forEach { put(it.json()) } })
+    fun json(ctx: Context, paths: Paths, apps: Apps, cfg: Config, deploys: Deploys, check: Boolean = false): JSONObject {
+        val list = services(ctx, apps, cfg, deploys)
+        val services = JSONArray().apply {
+            list.forEach { put(if (check) it.json().put("reachable", reachable(it.port)) else it.json()) }
+        }
+        return JSONObject()
+            .put("zone", ServiceNamesCore.ZONE)
+            .put("adguard", adguardReady(paths))
+            .put("every", cfg.adguardNameSyncMinutes)
+            .put("checked", check)
+            .put("addresses", JSONArray(addresses(ctx, paths, cfg)))
+            .put("services", services)
+    }
+
+    /**
+     * Whether something is listening on the phone's own loopback for a service's port. Runs only
+     * when the caller asks (`?check=1`), never on the polled status, so a name whose service is
+     * down can be flagged instead of silently failing to open.
+     */
+    fun reachable(port: Int, timeoutMs: Int = 400): Boolean = runCatching {
+        if (port !in 1..65535) return false
+        java.net.Socket().use { s -> s.connect(java.net.InetSocketAddress("127.0.0.1", port), timeoutMs); true }
+    }.getOrDefault(false)
 }

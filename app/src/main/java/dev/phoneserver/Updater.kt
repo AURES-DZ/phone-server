@@ -47,6 +47,13 @@ object Updater {
     @Volatile private var checkedAt = 0L
     @Volatile private var checkError: String? = null
 
+    /**
+     * Whether the last completed check found a newer build. `null` until a check finishes; read by
+     * the dock, which must never make a network call itself.
+     */
+    @Volatile var updateAvailable: Boolean? = null
+        private set
+
     fun json(ctx: Context, refresh: Boolean): JSONObject {
         if (refresh || System.currentTimeMillis() - checkedAt > CHECK_EVERY_MS) check(ctx)
         // Dismissing Android's prompt doesn't always report back; don't wait on it forever.
@@ -87,6 +94,7 @@ object Updater {
             if (all.length() == 0) throw IOException("no release with an APK yet")
             catalog = all
             latest = all.getJSONObject(0)
+            updateAvailable = newer(latest!!.optString("version"), installed(ctx).versionName ?: "")
             checkError = null
             afterCheck(ctx, prefs)
         } catch (e: Exception) {
@@ -379,7 +387,7 @@ object Updater {
     /** Copies a downgrade APK to app storage so a computer can install it with `adb install -d`. */
     private fun copyForAdb(ctx: Context, apk: File, version: String?): File? = try {
         val dir = File(ctx.getExternalFilesDir(null), "updates").also { it.mkdirs() }
-        val out = File(dir, "homedroid-${version ?: "downgrade"}.apk")
+        val out = File(dir, "phone-server-${version ?: "downgrade"}.apk")
         apk.inputStream().use { input -> out.outputStream().use { output -> input.copyTo(output) } }
         out
     } catch (_: Exception) {

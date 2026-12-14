@@ -6,27 +6,19 @@
       <stop offset="1" stop-color="#34d399"/>
     </linearGradient>
   </defs>
-  <!-- Phone -->
-  <rect x="58" y="14" width="140" height="228" rx="30" fill="#1b222c"/>
-  <rect x="58" y="14" width="140" height="228" rx="30" fill="none" stroke="url(#accent)" stroke-width="6"/>
-  <rect x="70" y="36" width="116" height="184" rx="14" fill="#0b1015"/>
-  <rect x="112" y="23" width="32" height="5" rx="2.5" fill="#3a4454"/>
-  <!-- Serving: signal arcs -->
-  <path d="M97.9 79.1 A32 32 0 0 1 158.1 79.1" fill="none" stroke="url(#accent)" stroke-width="7" stroke-linecap="round"/>
-  <path d="M110.15 83.5 A19 19 0 0 1 145.85 83.5" fill="none" stroke="url(#accent)" stroke-width="7" stroke-linecap="round"/>
-  <!-- Home: roof -->
-  <path d="M86 128 L128 94 L170 128" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Home: two server units -->
-  <g fill="url(#accent)">
-    <rect x="94" y="136" width="68" height="30" rx="7"/>
-    <rect x="94" y="172" width="68" height="30" rx="7"/>
-  </g>
-  <g fill="#0b1015">
-    <circle cx="106" cy="147" r="4"/>
-    <circle cx="120" cy="147" r="4"/>
-    <rect x="132" y="145" width="22" height="6" rx="3"/>
-    <circle cx="106" cy="183" r="4"/>
-    <circle cx="120" cy="183" r="4"/>
-    <rect x="132" y="181" width="22" height="6" rx="3"/>
-  </g>
+  <!-- The phone that broadcasts a service: a signal rising from a server unit. -->
+  <rect x="60" y="10" width="136" height="236" rx="32" fill="#16223a"/>
+  <rect x="60" y="10" width="136" height="236" rx="32" fill="none" stroke="url(#accent)" stroke-width="7"/>
+  <rect x="72" y="32" width="112" height="192" rx="16" fill="#08111f"/>
+  <rect x="116" y="19" width="24" height="5" rx="2.5" fill="#3a4a63"/>
+  <!-- Broadcast: dot and three rising arcs -->
+  <circle cx="128" cy="140" r="11" fill="url(#accent)"/>
+  <path d="M101.04 126.85 A30 30 0 0 1 154.96 126.85" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M84.86 118.96 A48 48 0 0 1 171.14 118.96" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M72.27 112.82 A62 62 0 0 1 183.73 112.82" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <!-- Server unit -->
+  <rect x="94" y="178" width="68" height="32" rx="9" fill="url(#accent)"/>
+  <circle cx="110" cy="194" r="5" fill="#08111f"/>
+  <circle cx="126" cy="194" r="5" fill="#08111f"/>
+  <rect x="140" y="191" width="14" height="6" rx="3" fill="#08111f"/>
 </svg>

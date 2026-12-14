@@ -6,7 +6,7 @@
   <title data-i18n="share.title">Direct Share</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <script data-theme-init>
-    try { const d=document.documentElement, p=JSON.parse(localStorage.getItem('hd.prefs')||'{}'); const t=p.theme&&typeof p.theme==='object'?p.theme:{}, l=localStorage.getItem('theme'), dm=matchMedia('(prefers-color-scheme: dark)').matches; let s=t.mode==='fixed'?t.skin:dm?t.dark:t.light; if(!p.v&&(l==='dark'||l==='light')) s='homedroid-'+l; d.dataset.skin=/^[a-z-]{3,20}$/.test(s||'')?s:dm?'homedroid-dark':'homedroid-light'; if(p.layout&&/^[a-z]{3,8}$/.test(p.layout.shell||'')) d.dataset.layout=p.layout.shell; } catch(_) {}
+    try { const d=document.documentElement, p=JSON.parse(localStorage.getItem('ps.prefs')||localStorage.getItem('hd.prefs')||'{}'); const t=p.theme&&typeof p.theme==='object'?p.theme:{}, l=localStorage.getItem('theme'), dm=matchMedia('(prefers-color-scheme: dark)').matches; let s=t.mode==='fixed'?t.skin:dm?t.dark:t.light; if(!p.v&&(l==='dark'||l==='light')) s='homedroid-'+l; d.dataset.skin=/^[a-z-]{3,20}$/.test(s||'')?s:dm?'homedroid-dark':'homedroid-light'; if(p.layout&&/^[a-z]{3,8}$/.test(p.layout.shell||'')) d.dataset.layout=p.layout.shell; } catch(_) {}
   </script>
   <script src="/dashboard-i18n.js"></script>
   <style>

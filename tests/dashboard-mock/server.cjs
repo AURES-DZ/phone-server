@@ -53,8 +53,10 @@ function download(req, res, url, name, data, type) {
   }
   send(res, data, 200, headers);
 }
-function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} = {}) {
+function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
+  // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
+  if (shizuku) extras.shizuku = shizuku;
   const directShare = S.createDirectShare();
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const phones = () => [cluster.self, ...cluster.members];
@@ -315,7 +317,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback']) if (k in b) a[k] = b[k];
       a.loadingUntil = Date.now() + delayMs; return send(res, ok);
     }
-    if (action === 'key') { a.key = 'hd-' + F.hex(40); return send(res, ok); }
+    if (action === 'key') { a.key = 'PS-' + F.hex(40); return send(res, ok); }
     if (action === 'usage/reset') { a.usage = {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}}; return send(res, ok); }
     if (action === 'chain') {
       if (!b.tasks || typeof b.tasks !== 'object') fail(400, 'Send the routing chain');
@@ -467,7 +469,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');
       if (method === 'GET') return send(res, cluster.uiPrefs || {});
-      if (req.headers['x-homedroid-request'] !== '1') fail(403, 'Missing X-Homedroid-Request header');
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       if (method === 'PUT') {
         if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Preferences must be a JSON object');
         if (raw.length > 256 * 1024) fail(413, 'Preferences are limited to 256 KB');
@@ -479,7 +481,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     }
     if (s[0] === 'cluster') {
       if (method === 'GET' && s.length === 1) return send(res, clusterJson());
+      if (method === 'GET' && action === 'cluster/edition') return send(res, {mode: p.edition || 'full'});
+      if (method === 'GET' && action === 'cluster/commands') return send(res, F.clusterCommands());
       if (method === 'POST') {
+        if (action === 'cluster/edition') {
+          if (!['full', 'lite'].includes(b.mode)) fail(400, 'Unknown edition: use full or lite');
+          p.edition = b.mode;
+          // The real server broadcasts the switch to every online peer (Cluster.setEdition).
+          const applied = cluster.members.filter(m => m.online !== false).length;
+          for (const m of cluster.members) m.edition = b.mode;
+          return send(res, {mode: p.edition, applied});
+        }
         if (action === 'cluster/name') { if (!b.name?.trim()) fail(400, 'Enter a name'); cluster.self.name = b.name.trim(); }
         else if (action === 'cluster/discover') { cluster.discovering = true; later(() => { cluster.discovering = false; cluster.discovered = [{id: 'new-phone', name: 'Kitchen phone', address: '192.168.1.52', port: 8801, member: cluster.members.some(m => m.id === 'new-phone')}]; }); }
         else if (action === 'cluster/pair') {
@@ -490,6 +502,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
         else if (action === 'cluster/leave') cluster.members = [];
         else if (s[1] === 'members' && s[3] === 'remove') { phoneById(s[2]); cluster.members = cluster.members.filter(m => m.id !== s[2]); }
         else if (s[1] === 'requests' && ['approve', 'reject'].includes(s[3])) { const r = need(cluster.pending.find(x => x.id === s[2])); if (s[3] === 'approve') cluster.members.push(F.createPhone({id: r.id, name: r.name, model: r.model, ips: [r.address], variant: 'member'})); cluster.pending = cluster.pending.filter(x => x !== r); }
+        else if (action === 'cluster/exec') {
+          // Mirror the real gate: the client only picks an id from the catalog, and elevated
+          // actions need Shizuku granted on the target. Every run lands in the audit log.
+          const act = F.clusterCommands().actions.find(a => a.id === String(b.action || ''));
+          if (!act) fail(400, 'Unknown quick action; see GET /api/cluster/commands');
+          const target = String(b.target || 'self');
+          if (act.elevated && extras.shizuku !== 'ready')
+            return send(res, {ok: false, action: act.id, target, error: "Shizuku isn't granted on this phone; grant it under Phone control first"});
+          extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'cluster', tool: 'quick:' + act.id, args: JSON.stringify({action: act.id, target}), ok: true});
+          return send(res, {ok: true, action: act.id, target, result: {ran: act.dryRun, mock: true}});
+        }
         else return unknown(req, res);
         return send(res, ok);
       }

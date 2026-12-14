@@ -19,7 +19,7 @@ class ImageConfig(
 ) {
     companion object {
         fun read(rootfs: File): ImageConfig? {
-            val f = File(rootfs, Oci.CONFIG_FILE)
+            val f = Oci.configFile(rootfs)
             if (!f.exists()) return null
             val c = JSONObject(f.readText())
             fun list(key: String) = c.optJSONArray(key)?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
@@ -167,8 +167,19 @@ class Oci(private val arch: String) {
     }
 
     companion object {
-        const val CONFIG_FILE = ".homedroid-image.json"
-        const val META_FILE = ".homedroid-image-meta.json"
+        const val CONFIG_FILE = ".phoneserver-image.json"
+        const val META_FILE = ".phoneserver-image-meta.json"
+
+        /** Names used before 1.0.34; read as a fallback so a pulled image stays up to date. */
+        private const val LEGACY_CONFIG_FILE = ".homedroid-image.json"
+        private const val LEGACY_META_FILE = ".homedroid-image-meta.json"
+
+        /** The image config, preferring the current name over the pre-1.0.34 one. */
+        fun configFile(dir: File): File =
+            File(dir, CONFIG_FILE).takeIf { it.exists() } ?: File(dir, LEGACY_CONFIG_FILE)
+
+        private fun metaFile(dir: File): File =
+            File(dir, META_FILE).takeIf { it.exists() } ?: File(dir, LEGACY_META_FILE)
 
         /** Persists pulled image ref and resolved manifest/config digest alongside [CONFIG_FILE]. */
         fun writeMeta(dir: File, ref: String, digest: String) {
@@ -177,7 +188,7 @@ class Oci(private val arch: String) {
 
         /** The image reference recorded when [rootfs] was pulled, or null for older installs. */
         fun installedRef(rootfs: File): String? {
-            val f = File(rootfs, META_FILE)
+            val f = metaFile(rootfs)
             if (!f.isFile) return null
             return try {
                 JSONObject(f.readText()).optString("ref").ifEmpty { null }
@@ -188,7 +199,7 @@ class Oci(private val arch: String) {
 
         /** True when [dir] already holds [expectedRef] with an intact image config. */
         fun isUpToDate(dir: File, expectedRef: String): Boolean =
-            File(dir, CONFIG_FILE).exists() && installedRef(dir) == expectedRef
+            configFile(dir).exists() && installedRef(dir) == expectedRef
 
         private val MANIFEST_TYPES = listOf(
             "application/vnd.oci.image.index.v1+json",

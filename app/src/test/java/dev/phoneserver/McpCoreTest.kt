@@ -123,11 +123,17 @@ class McpCoreTest {
 
     @Test fun tokensCompareExactly() {
         val t = McpCore.newToken()
-        assertTrue(Regex("hdm_[0-9a-f]{64}").matches(t))
+        assertTrue(Regex("ps_[0-9a-f]{64}").matches(t))
         assertTrue(McpCore.tokenMatches(t, t))
         assertFalse(McpCore.tokenMatches(t.dropLast(1), t))
         assertFalse(McpCore.tokenMatches(null, t))
         assertFalse(McpCore.tokenMatches("", ""))
+    }
+
+    @Test fun theOldTokenPrefixIsMigrated() {
+        assertEquals("ps_" + "a".repeat(64), McpCore.migrateToken("hdm_" + "a".repeat(64)))
+        assertEquals("ps_abc", McpCore.migrateToken("ps_abc"))
+        assertNull(McpCore.migrateToken(null))
     }
 
     @Test fun projectTokensAreHashedAndMatchOnlyThemselves() {
@@ -135,7 +141,7 @@ class McpCoreTest {
         val other = McpCore.newToken()
         val issued = McpCore.ScopedToken.issue("laptop", "site", mine, 42L)
         assertTrue(issued.hash.startsWith("sha256:"))
-        assertFalse(issued.hash.contains(mine.removePrefix("hdm_")))
+        assertFalse(issued.hash.contains(mine.removePrefix("ps_")))
         assertEquals(issued, McpCore.scopedMatch(mine, listOf(issued)))
         assertNull(McpCore.scopedMatch(other, listOf(issued)))
         assertNull(McpCore.scopedMatch(null, listOf(issued)))

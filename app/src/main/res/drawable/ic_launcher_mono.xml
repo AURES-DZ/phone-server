@@ -3,18 +3,20 @@
     android:viewportWidth="108" android:viewportHeight="108">
     <!-- Monochrome launcher icon (Android 13 themed icons): the Phone Server mark as one silhouette. -->
     <group android:scaleX="0.25" android:scaleY="0.25" android:translateX="22" android:translateY="22">
-        <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="6"
-            android:pathData="M88,14 H168 A30,30 0 0 1 198,44 V212 A30,30 0 0 1 168,242 H88 A30,30 0 0 1 58,212 V44 A30,30 0 0 1 88,14 Z"/>
         <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="7"
-            android:strokeLineCap="round"
-            android:pathData="M97.9,79.1 A32,32 0 0 1 158.1,79.1"/>
-        <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="7"
-            android:strokeLineCap="round"
-            android:pathData="M110.15,83.5 A19,19 0 0 1 145.85,83.5"/>
-        <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="10"
-            android:strokeLineCap="round" android:strokeLineJoin="round"
-            android:pathData="M86,128 L128,94 L170,128"/>
+            android:pathData="M92,10 H164 A32,32 0 0 1 196,42 V214 A32,32 0 0 1 164,246 H92 A32,32 0 0 1 60,214 V42 A32,32 0 0 1 92,10 Z"/>
         <path android:fillColor="#FFFFFFFF"
-            android:pathData="M101,136 H155 A7,7 0 0 1 162,143 V159 A7,7 0 0 1 155,166 H101 A7,7 0 0 1 94,159 V143 A7,7 0 0 1 101,136 Z M101,172 H155 A7,7 0 0 1 162,179 V195 A7,7 0 0 1 155,202 H101 A7,7 0 0 1 94,195 V179 A7,7 0 0 1 101,172 Z"/>
+            android:pathData="M117,140 a11,11 0 1 0 22,0 a11,11 0 1 0 -22,0 Z"/>
+        <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="10"
+            android:strokeLineCap="round"
+            android:pathData="M101.04,126.85 A30,30 0 0 1 154.96,126.85"/>
+        <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="10"
+            android:strokeLineCap="round"
+            android:pathData="M84.86,118.96 A48,48 0 0 1 171.14,118.96"/>
+        <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="10"
+            android:strokeLineCap="round"
+            android:pathData="M72.27,112.82 A62,62 0 0 1 183.73,112.82"/>
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M103,178 H153 A9,9 0 0 1 162,187 V201 A9,9 0 0 1 153,210 H103 A9,9 0 0 1 94,201 V187 A9,9 0 0 1 103,178 Z"/>
     </group>
 </vector>

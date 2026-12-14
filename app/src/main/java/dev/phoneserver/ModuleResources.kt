@@ -4,11 +4,19 @@ import android.content.Context
 import org.json.JSONObject
 
 /** Typical memory and CPU use of a module, from assets/resources.json. */
-data class ModuleResources(val ram: String, val cpu: String, val note: String) {
+data class ModuleResources(
+    val ram: String,
+    val cpu: String,
+    val note: String,
+    /** Translated ram/cpu/note by dashboard locale ("ar", "pt-BR"); a missing field falls back to the English one. */
+    val i18n: Map<String, Map<String, String>> = emptyMap(),
+) {
     /** "Memory 150–200 MB · CPU low": one line for cards. */
     val summary get() = "Memory $ram · CPU $cpu"
 
-    fun json(): JSONObject = JSONObject().put("ram", ram).put("cpu", cpu).put("note", note)
+    fun json(): JSONObject = JSONObject().put("ram", ram).put("cpu", cpu).put("note", note).apply {
+        if (i18n.isNotEmpty()) put("i18n", JSONObject(i18n.mapValues { JSONObject(it.value) }))
+    }
 
     companion object {
         @Volatile private var cache: Map<String, ModuleResources>? = null
@@ -22,7 +30,14 @@ data class ModuleResources(val ram: String, val cpu: String, val note: String) {
             val o = JSONObject(json)
             return o.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { id ->
                 val r = o.getJSONObject(id)
-                ModuleResources(r.getString("ram"), r.getString("cpu"), r.optString("note"))
+                val i18n = r.optJSONObject("i18n")?.let { t ->
+                    t.keys().asSequence().associateWith { lang ->
+                        t.optJSONObject(lang)?.let { v ->
+                            v.keys().asSequence().associateWith { key -> v.optString(key) }
+                        }.orEmpty()
+                    }
+                }.orEmpty()
+                ModuleResources(r.getString("ram"), r.getString("cpu"), r.optString("note"), i18n)
             }
         }
     }

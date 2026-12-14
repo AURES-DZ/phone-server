@@ -137,5 +137,32 @@ class StorageCoreTest {
             raw.setReadable(true, true)
         }
     }
+
+    @Test fun moduleBindsPutPrimaryAtPhoneMount() {
+        val binds = StorageCore.moduleBinds(listOf(
+            StorageCore.Vol("/storage/emulated/0", removable = false, name = "emulated"),
+            StorageCore.Vol("/storage/0032-C5D5", removable = true, name = "0032-C5D5"),
+        ))
+        assertEquals(
+            listOf("/storage/emulated/0" to StorageCore.PHONE_MOUNT,
+                "/storage/0032-C5D5" to "${StorageCore.PHONES_MOUNT}/0032-C5D5"),
+            binds,
+        )
+    }
+
+    @Test fun moduleBindsFallsBackToFirstVolumeWhenAllRemovable() {
+        val binds = StorageCore.moduleBinds(listOf(
+            StorageCore.Vol("/storage/AAAA-BBBB", removable = true, name = "AAAA-BBBB"),
+        ))
+        assertEquals(listOf("/storage/AAAA-BBBB" to StorageCore.PHONE_MOUNT), binds)
+        assertEquals(emptyList<Pair<String, String>>(), StorageCore.moduleBinds(emptyList()))
+    }
+
+    @Test fun safeDirNameIsFolderSafe() {
+        assertEquals("sd-card-1", StorageCore.safeDirName("SD Card 1"))
+        assertEquals("0032-C5D5", StorageCore.safeDirName("0032-C5D5"))
+        assertEquals("volume", StorageCore.safeDirName("///"))
+        assertEquals("volume", StorageCore.safeDirName(""))
+    }
 }
 

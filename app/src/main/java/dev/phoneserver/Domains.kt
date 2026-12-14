@@ -29,7 +29,7 @@ class Site(
 /** Validation, Caddy config generation and access-log parsing for [Domains], free of Android so it can be tested. */
 object DomainsCore {
     const val IMPORT = "import Caddyfile.d/*.caddy"
-    const val VERIFY_PATH = "/.well-known/homedroid-verify/"
+    const val VERIFY_PATH = "/.well-known/phoneserver-verify/"
     const val MAX_DOMAINS = 64
     const val MAX_ROUTES = 32
     const val MAX_HEADERS = 32
@@ -135,25 +135,25 @@ object DomainsCore {
     }
 
     /**
-     * The managed file (Caddyfile.d/homedroid-domains.caddy): snippets for the access log and
+     * The managed file (Caddyfile.d/ps-domains.caddy): snippets for the access log and
      * the "web" firewall, then one site per domain on the existing :[port] listener, plain
      * HTTP since TLS ends at the tunnel or Tailscale. Everything sits in a `route` so it runs
      * in the order written: verification first, then the firewall, headers, longest path first.
      */
     fun caddyConfig(sites: List<Site>, firewall: String?, logFile: String, port: Int = 8080): String = buildString {
         append("# Managed by Phone Server; changes here are overwritten. Edit domains in the dashboard.\n\n")
-        append("(homedroid-log) {\n\tlog {\n\t\toutput file ").append(quote(logFile)).append(" {\n")
+        append("(ps-log) {\n\tlog {\n\t\toutput file ").append(quote(logFile)).append(" {\n")
         append("\t\t\troll_size 5MiB\n\t\t\troll_keep 3\n\t\t}\n\t\tformat json\n\t}\n}\n\n")
-        if (firewall != null) append("(homedroid-firewall) {\n").append(firewall).append("}\n\n")
+        if (firewall != null) append("(ps-firewall) {\n").append(firewall).append("}\n\n")
         // For the default :8080 site in the user's Caddyfile.
-        append("(homedroid-site) {\n\timport homedroid-log\n")
-        if (firewall != null) append("\troute {\n\t\timport homedroid-firewall\n\t}\n")
+        append("(ps-site) {\n\timport ps-log\n")
+        if (firewall != null) append("\troute {\n\t\timport ps-firewall\n\t}\n")
         append("}\n")
         for (s in sites.sortedBy { it.host }) {
-            append("\nhttp://").append(s.host).append(':').append(port).append(" {\n\timport homedroid-log\n\troute {\n")
+            append("\nhttp://").append(s.host).append(':').append(port).append(" {\n\timport ps-log\n\troute {\n")
             append("\t\thandle ").append(VERIFY_PATH).append(s.token).append(" {\n")
             append("\t\t\trespond ").append(quote(s.token)).append(" 200\n\t\t}\n")
-            if (firewall != null) append("\t\timport homedroid-firewall\n")
+            if (firewall != null) append("\t\timport ps-firewall\n")
             if (s.headers.isNotEmpty()) {
                 append("\t\theader {\n\t\t\tdefer\n")
                 for ((k, v) in s.headers) {
@@ -244,8 +244,8 @@ object DomainsCore {
             val end = blockEnd(lines, open)
             if (end > open) {
                 val block = lines.subList(open + 1, end).map { code(it).trim() }
-                if (block.none { "homedroid-site" in it || it == "log" || it.startsWith("log ") || it.startsWith("log{") }) {
-                    lines.add(open + 1, "\timport homedroid-site")
+                if (block.none { "ps-site" in it || it == "log" || it.startsWith("log ") || it.startsWith("log{") }) {
+                    lines.add(open + 1, "\timport ps-site")
                 }
             }
         }
@@ -289,7 +289,7 @@ object DomainsCore {
 /**
  * Custom domains: each hostname points at a deployment, a catalog app, a folder under ~/www
  * or a local port, served by Caddy on its usual :8080 listener. Stored in domains.json and
- * written to Caddyfile.d/homedroid-domains.caddy, which the user's Caddyfile imports.
+ * written to Caddyfile.d/ps-domains.caddy, which the user's Caddyfile imports.
  */
 class Domains(
     ctx: Context,
@@ -299,7 +299,7 @@ class Domains(
     private val firewall: () -> List<FirewallCore.Rule>,
 ) {
     private val file = File(paths.root, "domains.json")
-    private val managed = File(paths.etc, "Caddyfile.d/homedroid-domains.caddy")
+    private val managed = File(paths.etc, "Caddyfile.d/ps-domains.caddy")
     val accessLog = File(paths.logs, "caddy-access.log")
     private val rnd = SecureRandom()
     @Volatile private var applyError: String? = null

@@ -3,8 +3,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {createMockServer, CSP} = require('./dashboard-mock/server.cjs');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function fixture(t) {
-  const logs = [], server = createMockServer({log: s => logs.push(s), delayMs: 15, jobStepMs: 1});
+async function fixture(t, options = {}) {
+  const logs = [], server = createMockServer({log: s => logs.push(s), delayMs: 15, jobStepMs: 1, ...options});
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(() => { server.closeAllConnections(); server.close(); });
@@ -602,4 +602,74 @@ test('AI provider health check answers with latency and model count', async t =>
   assert.ok(h.data.ms >= 0);
   assert.ok(h.data.models >= 0);
   assert.equal((await f.request('ai/providers/nope/health', 'POST', {})).status, 404);
+});
+
+test('service names publish and the refresh interval round-trip', async t => {
+  const f = await fixture(t);
+  const names = (await f.request('domains/services')).data;
+  assert.equal(names.zone, 'home.arpa');
+  assert.ok(names.services.some(s => s.host === 'jellyfin.home.arpa'));
+  assert.equal(names.every, 60);
+  assert.equal((await f.request('domains/services/every', 'POST', {minutes: 1441})).status, 400);
+  assert.equal((await f.request('domains/services/every', 'POST', {minutes: 180})).data.every, 180);
+  assert.equal((await f.request('domains/services', 'POST', {})).data.added, 3);
+});
+
+test('cluster control center: catalog is allowlisted and exec is gated + audited', async t => {
+  const f = await fixture(t, {shizuku: 'missing'});
+  const cat = (await f.request('cluster/commands')).data;
+  assert.ok(cat.actions.length >= 15);
+  assert.ok(cat.actions.every(a => a.id && a.category && a.risk && typeof a.dryRun === 'string'));
+  assert.ok(cat.actions.some(a => a.id === 'reboot' && a.elevated && a.risk === 'high'));
+  // The client can only pick a catalog id, never a command.
+  assert.equal((await f.request('cluster/exec', 'POST', {action: 'rm -rf /'})).status, 400);
+  // Elevated action without Shizuku granted fails gracefully.
+  const denied = (await f.request('cluster/exec', 'POST', {action: 'reboot', target: 'self'})).data;
+  assert.equal(denied.ok, false);
+  assert.match(denied.error, /Shizuku/);
+  // A low-risk action runs and lands in the audit log with the cluster "via".
+  const ran = (await f.request('cluster/exec', 'POST', {action: 'status', target: 'self'})).data;
+  assert.equal(ran.ok, true);
+  const audit = (await f.request('mcp/audit')).data.entries;
+  assert.ok(audit.some(e => e.via === 'cluster' && e.tool === 'quick:status'));
+});
+
+test('MCP scoped tokens: create with scopes/expiry, update, revoke, audit', async t => {
+  const f = await fixture(t);
+  const list0 = (await f.request('mcp/tokens')).data;
+  assert.deepEqual(list0.tokens, []);
+  assert.ok(list0.scopes.includes('read') && list0.scopes.includes('cluster'));
+  // "read" is required; unknown scopes are dropped, as McpCore.normalizeScopes does.
+  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'bad', project: '', scopes: ['write', 'shell']})).status, 400);
+  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'bad', project: '', scopes: ['bogus']})).status, 400);
+  const filtered = await f.request('mcp/tokens', 'POST', {label: 'filtered', project: '', scopes: ['read', 'bogus']});
+  assert.equal(filtered.status, 200);
+  assert.deepEqual(filtered.data.scopes, ['read']);
+  assert.equal((await f.request('mcp/tokens/revoke', 'POST', {label: 'filtered'})).status, 200);
+  // Server-wide token (empty project) with expiry.
+  const made = await f.request('mcp/tokens', 'POST', {label: 'ops', project: '', scopes: ['read', 'write', 'cluster'], expiresDays: 30});
+  assert.equal(made.status, 200);
+  assert.match(made.data.token, /^ps_/);
+  assert.deepEqual(made.data.scopes, ['cluster', 'read', 'write']);
+  assert.ok(made.data.expiresAt > Date.now());
+  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'ops', project: '', scopes: ['read']})).status, 409);
+  // Legacy project token still works (non-empty project).
+  const proj = await f.request('mcp/tokens', 'POST', {label: 'ci', project: 'demo', scopes: ['read', 'write', 'files', 'shell', 'git']});
+  assert.equal(proj.status, 200);
+  // Update scopes and clear expiry; the listing shows scopes/lastUsed/expiry.
+  const upd = (await f.request('mcp/tokens/update', 'POST', {label: 'ops', scopes: ['read'], expiresDays: 0})).data;
+  assert.deepEqual(upd.scopes, ['read']);
+  assert.equal(upd.expiresAt, null);
+  assert.equal((await f.request('mcp/tokens/update', 'POST', {label: 'nope'})).status, 404);
+  const list = (await f.request('mcp/tokens')).data.tokens;
+  assert.equal(list.length, 2);
+  assert.ok(list.find(t => t.label === 'ci').scopes.includes('git'));
+  assert.equal(list.find(t => t.label === 'ops').expired, false);
+  // settings() exposes the scope catalogue for the dashboard dialog.
+  assert.ok((await f.request('mcp/settings')).data.scopes.includes('shell'));
+  // Revoke is audited and removes the token.
+  assert.equal((await f.request('mcp/tokens/revoke', 'POST', {label: 'ci'})).status, 200);
+  assert.equal((await f.request('mcp/tokens/revoke', 'POST', {label: 'ci'})).status, 404);
+  const audit = (await f.request('mcp/audit')).data.entries.map(e => e.tool);
+  for (const ev of ['token.create', 'token.update', 'token.revoke']) assert.ok(audit.includes(ev), ev);
 });

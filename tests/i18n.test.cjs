@@ -170,12 +170,26 @@ test("website locale routes expose a scalable language selector", () => {
     ["site/pt-br/faq/index.html", 'lang="pt-BR"', 'href="/faq/"'],
     ["site/ar/index.html", 'lang="ar"', 'href="/"'],
     ["site/ar/faq/index.html", 'lang="ar"', 'href="/faq/"'],
+    ["site/guides/index.html", 'lang="en"', 'href="/ar/guides/"'],
+    ["site/ar/guides/index.html", 'lang="ar"', 'href="/guides/"'],
   ];
   for (const [file, language, alternate] of pages) {
     const html = read(path.join(root, file));
     assert.ok(html.includes(`<html ${language}`), `${file} has wrong document language`);
     assert.match(html, /class="nav-language"/, `${file} has no language selector`);
     assert.ok(html.includes(alternate), `${file} does not link to its alternate locale`);
+  }
+  const guides = path.join(root, "site/guides");
+  for (const entry of fs.readdirSync(guides, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const slug = entry.name;
+    const english = read(path.join(guides, slug, "index.html"));
+    assert.match(english, /class="nav-language"/, `guides/${slug} has no language selector`);
+    assert.ok(english.includes(`href="/ar/guides/${slug}/"`), `guides/${slug} does not link to Arabic`);
+    const arabic = read(path.join(root, "site/ar/guides", slug, "index.html"));
+    assert.ok(arabic.includes('<html lang="ar" dir="rtl"'), `ar/guides/${slug} is not Arabic RTL`);
+    assert.match(arabic, /class="nav-language"/, `ar/guides/${slug} has no language selector`);
+    assert.ok(arabic.includes(`href="/guides/${slug}/"`), `ar/guides/${slug} does not link to English`);
   }
   const englishFaq = read(path.join(root, "site/faq/index.html"));
   const portugueseFaq = read(path.join(root, "site/pt-br/faq/index.html"));

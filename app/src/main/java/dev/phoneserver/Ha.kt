@@ -93,6 +93,8 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
                 mode = mode,
                 currentOwner = cfg.haOwner(id),
                 primaryReady = primaryReady(id),
+                // The witness phone's newest reported term can grant promotion in witness mode.
+                witnessTerm = if (mode == HaLeaseCore.Mode.WITNESS) cfg.haWitnessPhone?.let { cfg.haPeerTerm(id, it) } ?: 0L else 0L,
             )
         )
     }
@@ -131,11 +133,13 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             .put("leader", HaCore.leader(healthy) ?: JSONObject.NULL)
             .put("isLeader", HaCore.isLeader(healthy, selfId))
             .put("singleActive", cfg.haSingleActive)
-            // Witness state is read-only here: `witness` mode is the external-grant failover policy.
+            // Witness state: which phone's terms grant promotion in witness mode.
             .put("witness", if (cfg.haFailover == "witness") "dynamic" else "none")
-            .put("witnessPhone", JSONObject.NULL)
+            .put("witnessPhone", cfg.haWitnessPhone ?: JSONObject.NULL)
+            .put("witnessEnabled", cfg.haWitness)
             .put("memberHealth", memberHealth)
             .put("timeline", timelineJson())
+            .put("endpoint", HaEndpoint.status(ctx, cfg))
             .put("apps", JSONArray().apply {
                 for (id in cfg.haApps.sorted()) {
                     val app = apps.catalog.firstOrNull { it.id == id }
@@ -184,6 +188,8 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
         val mode = mode(members.size)
         val stopped = cfg.haStopped.toMutableSet()
         var changed = false
+        var endpointChanged = false
+        val owned = ArrayList<String>()
 
         for (id in ha) {
             val app = apps.catalog.firstOrNull { it.id == id } ?: continue
@@ -193,6 +199,7 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             if (d.term > cfg.haTerm(id)) cfg.setHaTerm(id, d.term)
             if (previousOwner != d.owner) {
                 cfg.setHaOwner(id, d.owner)
+                endpointChanged = true
                 recordEvent(System.currentTimeMillis(), id, app.name,
                     if (d.owner == null) "released" else "promote", previousOwner, d.owner, d.term, d.reason)
             } else if (d.term > previousTerm) {
@@ -200,6 +207,7 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             }
 
             val isOwner = d.owner == selfId
+            if (isOwner && apps.isInstalled(app)) owned.add(id)
             val installed = apps.isInstalled(app)
             val enabled = !cfg.isDisabled(id)
             when (HaCore.action(isOwner, cfg.haSingleActive, installed, enabled, id in stopped)) {
@@ -216,6 +224,10 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
                 HaCore.Action.NONE -> {}
             }
         }
+        if (endpointChanged) runCatching { HaEndpoint.publish(ctx, cfg) }
+        // The owner takes one resumable snapshot per due interval; the battery rule is inside.
+        val due = HaReplication.shouldSyncNow(ctx)
+        if (due.sync) owned.firstOrNull()?.let { runCatching { HaReplication.snapshotWithHooks(ctx, it) } }
         if (changed) ServerService.restart(ctx)
     }
 

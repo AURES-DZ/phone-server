@@ -22,6 +22,13 @@ object AppUpdates {
 
     /** Called after a completed check with how many installed apps are outdated; 0 is common. */
     @Volatile var onChecked: ((Int) -> Unit)? = null
+
+    /**
+     * How many installed modules the last completed check found outdated; -1 until one finishes.
+     * Read by the dock, which must not run an update check itself.
+     */
+    @Volatile var outdatedCount = -1
+        private set
     @Volatile private var lastNetworkCheckMs = 0L
     @Volatile private var mediaStackTargets: Map<Pair<String, String>, AppUpdatesCore.MediaStackTarget>? = null
 
@@ -260,6 +267,7 @@ object AppUpdates {
         }
         if (completed) {
             val outdated = installed.count { onlineCache[it.id]?.status == AppUpdatesCore.STATUS_OUTDATED }
+            outdatedCount = outdated
             runCatching { onChecked?.invoke(outdated) }
         }
         return completed

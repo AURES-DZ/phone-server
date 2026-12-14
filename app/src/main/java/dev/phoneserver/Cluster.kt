@@ -116,6 +116,21 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         state.seen(peer, r.remote)
         return when {
             r.method == "POST" && r.path == "/cluster/heartbeat" -> heartbeat(r, peer)
+            // HA replication: a paired phone fetches the owner's manifest and the chunks it lacks.
+            // The cluster socket is mutual TLS, so these bytes never leave the encrypted channel.
+            r.method == "GET" && r.path == "/cluster/ha/manifest" -> {
+                val app = r.query["app"].orEmpty()
+                if (app.isBlank() || app !in Config(ctx).haApps) Response.error(404, "not an HA app")
+                else HaReplication.manifestJson(ctx, app)
+                    ?.let { Response.json(it) }
+                    ?: Response.error(404, "no manifest for $app")
+            }
+            r.method == "GET" && r.path == "/cluster/ha/chunk" -> {
+                val hash = r.query["hash"].orEmpty()
+                val data = if (HaReplicationCore.isHash(hash)) HaReplication.chunkBytes(ctx, hash) else null
+                if (data == null) Response.error(404, "no chunk")
+                else Response(200, data, "application/octet-stream")
+            }
             r.method == "POST" && r.path == "/cluster/members" -> {
                 val added = state.addMembers(r.json().optJSONArray("members"))
                 if (added.isNotEmpty()) Jobs.line("Cluster: ${peer.name} added ${added.joinToString { it.name }}")
@@ -126,10 +141,22 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 if (id == state.id) state.clear() else state.remove(id)
                 Response.ok()
             }
+            // A paired phone can move the whole cluster into Lite (or back to Full) in one call.
+            r.method == "POST" && r.path == "/cluster/edition" -> {
+                val mode = EditionCore.normalize(r.json().optString("mode"))
+                Config(ctx).editionMode = mode
+                Jobs.line("Cluster: ${peer.name} switched this phone to $mode mode")
+                Response.json(JSONObject().put("mode", mode))
+            }
             r.path.startsWith("/api/") -> {
-                // Pairing and forwarding stay with the phone they happen on.
+                // Pairing and forwarding stay with the phone they happen on. The cluster control
+                // center is the exception: the quick-action catalog and its execution are fixed
+                // allowlists, and every run is written to the audit log on the target phone.
                 val first = r.path.removePrefix("/api/").substringBefore('/')
-                if (first in setOf("nodes", "cluster", "login", "logout")) Response.error(403, "Not available between phones")
+                val rest = r.path.removePrefix("/api/cluster/")
+                val controlCenter = first == "cluster" &&
+                    ((r.method == "GET" && rest == "commands") || (r.method == "POST" && rest == "exec"))
+                if (!controlCenter && first in setOf("nodes", "cluster", "login", "logout")) Response.error(403, "Not available between phones")
                 else route(r, peer)
             }
             else -> Response.error(404, "no such endpoint")
@@ -262,6 +289,31 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         for (p in state.peers()) pool.execute { call(p) { PeerHttp.json(identity, p.address, p.port, p.fingerprint, "POST", "/cluster/remove", body) } }
         state.remove(target.id)
         return true
+    }
+
+    /**
+     * Switches this phone and every paired phone to edition [mode] ("full"/"lite"), so the host
+     * never notices: Lite only hides the heavy catalog modules, nothing installed is stopped.
+     * Returns what was applied where; unreachable phones are listed in "failed".
+     */
+    fun setEdition(mode: String): JSONObject {
+        val m = EditionCore.normalize(mode)
+        Config(ctx).editionMode = m
+        val peers = state.peers()
+        var applied = 0
+        val failed = ArrayList<String>()
+        for (p in peers) {
+            val ok = p.candidates().any { host ->
+                runCatching {
+                    PeerHttp.json(identity, host, p.port, p.fingerprint, "POST", "/cluster/edition",
+                        JSONObject().put("mode", m), timeoutMs = 1500, readTimeoutMs = 2500).first == 200
+                }.getOrDefault(false)
+            }
+            if (ok) applied++ else failed.add(p.name)
+        }
+        Jobs.line("Edition: $m mode applied on this phone and $applied other phone(s)" +
+            (if (failed.isNotEmpty()) ", unreachable: ${failed.joinToString()}" else ""))
+        return JSONObject().put("mode", m).put("applied", applied).put("failed", JSONArray(failed))
     }
 
     /**
@@ -563,6 +615,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         private val FORWARD = listOf("content-type", "range", "upgrade", "connection", "sec-websocket-key", "sec-websocket-version")
         private val RETURN = listOf("content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
             "x-frame", "retry-after", "upgrade", "connection", "sec-websocket-accept",
+            "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note",
             "x-homedroid-model", "x-homedroid-where", "x-homedroid-note")
 
         private fun canonical(h: String) = h.split('-').joinToString("-") { it.replaceFirstChar(Char::uppercase) }
@@ -602,7 +655,9 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
     private val nsd = ctx.getSystemService(NsdManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private var registration: NsdManager.RegistrationListener? = null
+    private val registrations = mutableListOf<NsdManager.RegistrationListener>()
     private var listener: NsdManager.DiscoveryListener? = null
+    private val listeners = mutableListOf<NsdManager.DiscoveryListener>()
     private var lock: WifiManager.MulticastLock? = null
     private val queue = ArrayDeque<NsdServiceInfo>()
     private var resolving = false
@@ -623,6 +678,21 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
             override fun onUnregistrationFailed(i: NsdServiceInfo, code: Int) {}
         }
         try { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, l); registration = l } catch (_: Exception) {}
+        // Phones older than 1.0.34 still browse the old service type; announce both for now.
+        val legacy = NsdServiceInfo().apply {
+            serviceName = info.serviceName
+            serviceType = LEGACY_TYPE
+            port = ClusterState.PORT
+            setAttribute("id", cluster.state.id)
+            setAttribute("v", ClusterState.PROTOCOL.toString())
+        }
+        val ll = object : NsdManager.RegistrationListener {
+            override fun onServiceRegistered(i: NsdServiceInfo) {}
+            override fun onRegistrationFailed(i: NsdServiceInfo, code: Int) {}
+            override fun onServiceUnregistered(i: NsdServiceInfo) {}
+            override fun onUnregistrationFailed(i: NsdServiceInfo, code: Int) {}
+        }
+        runCatching { nsd.registerService(legacy, NsdManager.PROTOCOL_DNS_SD, ll); registrations += ll }
     }
 
     /** Searches for ~20 seconds; repeated calls while searching (or just after) do nothing. */
@@ -630,7 +700,7 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
         if (running || System.currentTimeMillis() - lastSearch < 15_000) return@post
         running = true
         lastSearch = System.currentTimeMillis()
-        lock = ctx.applicationContext.getSystemService(WifiManager::class.java).createMulticastLock("homedroid:discovery")
+        lock = ctx.applicationContext.getSystemService(WifiManager::class.java).createMulticastLock("phone-server:discovery")
             .apply { setReferenceCounted(false); acquire() }
         val l = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(type: String) {}
@@ -643,12 +713,24 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
         try {
             nsd.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, l)
             listener = l
+            listeners += l
         } catch (_: Exception) { finish(); return@post }
+        // Also look for phones that still announce the old type.
+        val legacy = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(type: String) {}
+            override fun onServiceFound(info: NsdServiceInfo) { main.post { queue.addLast(info); resolveNext() } }
+            override fun onServiceLost(info: NsdServiceInfo) {}
+            override fun onDiscoveryStopped(type: String) {}
+            override fun onStartDiscoveryFailed(type: String, code: Int) {}
+            override fun onStopDiscoveryFailed(type: String, code: Int) {}
+        }
+        runCatching { nsd.discoverServices(LEGACY_TYPE, NsdManager.PROTOCOL_DNS_SD, legacy); listeners += legacy }
         main.postDelayed(::finish, 20_000)
     }
 
     private fun finish() {
-        listener?.let { try { nsd.stopServiceDiscovery(it) } catch (_: Exception) {} }
+        for (l in listeners) runCatching { nsd.stopServiceDiscovery(l) }
+        listeners.clear()
         listener = null
         lock?.release(); lock = null
         running = false
@@ -683,10 +765,14 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
         finish()
         registration?.let { try { nsd.unregisterService(it) } catch (_: Exception) {} }
         registration = null
+        for (r in registrations) runCatching { nsd.unregisterService(r) }
+        registrations.clear()
     }
 
     companion object {
-        private const val TYPE = "_homedroid._tcp"
+        private const val TYPE = "_phoneserver._tcp"
+        /** What phones before 1.0.34 announce and browse; kept so a mixed cluster still pairs. */
+        private const val LEGACY_TYPE = "_homedroid._tcp"
     }
 }
 
