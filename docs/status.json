@@ -1,15 +1,15 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T10:47:01.027Z",
+  "generatedAt": "2026-12-14T12:16:40.733Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
-    "incidents": 5,
-    "roadmapOpen": 19,
+    "incidents": 6,
+    "roadmapOpen": 68,
     "roadmapPartial": 37,
-    "notesNeedingCheck": 60
+    "notesNeedingCheck": 61
   },
   "missions": [
     {
@@ -107,7 +107,7 @@
       "id": "IR-001",
       "title": "The OpenCode page \"opens and closes several times\"",
       "confidence": "PROBABLE (mechanism proven in code and live API; the phone-side visual sequence is not machine-observed)",
-      "status": "OPEN — page verified stable for 30 s when authenticated; the opening path still needs a device check"
+      "status": "FIXED — needs device check (14 Dec): Build #115 on 9b4124b is green (checks,"
     },
     {
       "id": "IR-002",
@@ -132,9 +132,260 @@
       "title": "Clearing the Tailscale auth key stranded the vivo phone off the tailnet",
       "confidence": "HIGH (code path reproduced by inspection; the incident sequence was reported live)",
       "status": "OPEN — fix planned for 1.0.48"
+    },
+    {
+      "id": "IR-006",
+      "title": "Build red after the 14 December roadmap revision (stale resume index)",
+      "confidence": "CONFIRMED (live runs + code + local regeneration)",
+      "status": "FIXED — 2834f65 regenerates docs/status.json at 46621b7; local handoff tests 6/6;"
     }
   ],
   "roadmap": [
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Consolidate the HA thread into one canonical sequence: membership/liveness ->"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Consolidate guides/i18n the same way: unified guides (1.1), Arabic dashboard +"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Homedroid removal is one programme in three places (First priority folder"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Priority order until 1.1 — freeze new 1.1 starts while more than 15 items are"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Observability as a first-class item: Prometheus-compatible metrics endpoint"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Tamper-evident audit: hash-chained append (each entry carries the previous"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Accessibility pass (WCAG 2.2 AA) for the dashboard shell: the rebuilt sidebar"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Upgrade-path tests: install-over-previous-version drills in CI"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Isolated fuzzing in CI for parsers (manifests, cluster hello/heartbeat, backup"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Privacy & account lifecycle: per-account data export and deletion, retention"
+    },
+    {
+      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
+      "state": "open",
+      "text": "Hygiene rules for this file: any `[~]` item older than two releases is"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Master page pattern (one template for every page — the anti-scatter rule):"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Foundation first — execute DASHBOARD-REBUILD phases 1-2 with zero behaviour change:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Design tokens from one source: spacing (4/8px), radii, elevations, type scale,"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "One shell, modes instead of six layouts: sidebar expanded / rail-collapsed /"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "One implementation per component, used by every page:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Navigation IA order kept, one nav model everywhere: Overview (solo, pinned) ->"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "i18n & RTL completion for the shell: logical properties audit (no physical"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Responsive & touch matrix: 360/390px visual shots for every migrated page;"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Performance gates in CI (existing item, made measurable): first-paint and"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Visual regression matrix: shots.cjs extended to layouts x {light,dark} x {LTR,RTL}"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Migration slices with rollback: land in the order foundation -> tokens -> shell ->"
+    },
+    {
+      "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
+      "state": "open",
+      "text": "Tier completion for app updates (extends Adaptive self-update):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
+      "state": "open",
+      "text": "Generalized staged-APK install (dashboard + MCP):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
+      "state": "open",
+      "text": "Silent-by-default everywhere else:"
+    },
+    {
+      "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
+      "state": "open",
+      "text": "First-provisioning path (in the permissions tour): Device Owner enrollment"
+    },
+    {
+      "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
+      "state": "open",
+      "text": "Tests & drills: transport-selection tests including wrong-signer, wrong-path and"
+    },
+    {
+      "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
+      "state": "open",
+      "text": "Tour engine (pure core + Android shell):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
+      "state": "open",
+      "text": "Step order — unlockers first, then let the highest tier grant the rest:"
+    },
+    {
+      "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
+      "state": "open",
+      "text": "Triggers: first install; major updates that introduce new permissions (tourVersion"
+    },
+    {
+      "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
+      "state": "open",
+      "text": "Verification sweep at tour end: capability self-tests (write a test file in"
+    },
+    {
+      "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
+      "state": "open",
+      "text": "Safety & honesty rules: skipped stays visibly skipped (never green); restricted"
+    },
+    {
+      "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
+      "state": "open",
+      "text": "Tests & drills: tour-core unit tests (ordering, delta, skip, resume); intent"
+    },
+    {
+      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
+      "state": "open",
+      "text": "Privilege ladder (detected live, shown on the update card):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
+      "state": "open",
+      "text": "Download stage (all tiers): automatic on unmetered Wi-Fi (policy: metered only on"
+    },
+    {
+      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
+      "state": "open",
+      "text": "Install transports by tier:"
+    },
+    {
+      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
+      "state": "open",
+      "text": "Cluster-coordinated rollout: never update all members at once — followers first,"
+    },
+    {
+      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
+      "state": "open",
+      "text": "Post-install verification & rollback: version readback + self-check (dashboard and"
+    },
+    {
+      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
+      "state": "open",
+      "text": "User controls: channel (stable/beta), per-tier auto-install toggles, defer/snooze,"
+    },
+    {
+      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
+      "state": "open",
+      "text": "Tests: transport-selection decision as pure core logic (tier detection inputs ->"
+    },
+    {
+      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "state": "open",
+      "text": "Expose module data folders in the dashboard file browser:"
+    },
+    {
+      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "state": "open",
+      "text": "Per-module storage grants (least privilege instead of binds-for-all):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "state": "open",
+      "text": "Database folders first-class (with the scheduled-backup engine above):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "state": "open",
+      "text": "Tests: bind generation per grant (pure StorageCore logic), Files roots include"
+    },
+    {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Automatic address failover (finish the Stable HA endpoint item):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Per-service HA policies (complete the hot-migration policy list):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Load balancing where it fits:"
+    },
+    {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Scheduled backup engine (extends the 1.0.26 include-selection):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Tests & drills: policy/placement decision tests (pure core), endpoint publish/switch"
+    },
     {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
       "state": "open",
@@ -178,7 +429,7 @@
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
       "state": "open",
-      "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface already flagged in Security fixes):"
+      "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface"
     },
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
@@ -188,235 +439,240 @@
     {
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
-      "text": "Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at `/mnt/phoneserver` and the linked folder at `/mnt/phoneserver/projects/${AgentFolderCore.GUEST_NAME}` in `Alpine.kt`, and also bind the same"
+      "text": "Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
       "state": "open",
-      "text": "**Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763` (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (als"
+      "text": "**Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763`"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
       "state": "partial",
-      "text": "**Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project folder's canonical path (a symlinked project escapes), `Projects.kt:100-122` (`search()`) follows symlinked directories via `walkTo"
+      "text": "**Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
       "state": "partial",
-      "text": "**CI hardening.** `build.yml` triggers on `main`, which does not exist (only `my-main`), so pushes to the default branch run no build; pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `go"
+      "text": "**CI hardening.** `build.yml` trigger now includes `my-main` (fixed; green Build + Desktop runs recorded); remaining:"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Complete Phone control into one centre covering Overview, Apps, Permissions, Device and Automation: device settings (Wi-Fi, data, Bluetooth, hotspot, brightness, rotation, volume, DND, timeout, lock), per-app permissions/notifications/cache/disable/uninstall, "
+      "text": "Complete Phone control into one centre covering Overview, Apps, Permissions, Device and Automation: device settings (Wi-Fi, data,"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Real HA membership and failure detection: a signed `POST /cluster/heartbeat` exchanges lease terms between members, member liveness comes from the heartbeat/status probe timestamps, the fail-after window is configurable from 15 to 300 seconds on the cluster pa"
+      "text": "Real HA membership and failure detection: a signed `POST /cluster/heartbeat` exchanges lease terms between members, member liveness"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Real HA ownership: per-app term and lease, fencing so a stale owner cannot act, quorum of healthy members, and an explicit witness mode — 3 nodes automatic, 2 nodes manual or witness, never a silent claim of automatic failover (1.1: `HaLeaseCore` and 17 JVM te"
+      "text": "Real HA ownership: per-app term and lease, fencing so a stale owner cannot act, quorum of healthy members, and an explicit witness"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "HA replication engine: content-addressed chunk store and per-app manifest, resumable full snapshot then delta sync on a configurable interval, quiesce/resume/verify hooks in `apps.json`, retention and pinning, battery-aware scheduling, encryption at rest and m"
+      "text": "HA replication engine: content-addressed chunk store and per-app manifest, resumable full snapshot then delta sync on a configurable"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Hot migration per app: the existing **Move** action already stops the source, streams its archive, restores it on the target and starts it there; moving an HA app now also hands the lease over (this phone becomes the primary, the term moves forward and every m"
+      "text": "Hot migration per app: the existing **Move** action already stops the source, streams its archive, restores it on the target and"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Stable HA endpoint and reconnect: advertise the current owner (AdGuard/mDNS plus the tailnet name), update DNS/reverse proxy with the lease, short TTL, redirect hint and a dashboard reconnect action, so clients return to the primary once it is back and the dat"
+      "text": "Stable HA endpoint and reconnect: advertise the current owner (AdGuard/mDNS plus the tailnet name), update DNS/reverse proxy with the"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "HA UI and guides: the cluster page now shows the failover mode, the majority it needs, the per-app term and a visible warning while a majority is missing, and lets the user switch between automatic (three or more phones) and manual (two phones) and set the fai"
+      "text": "HA UI and guides: the cluster page now shows the failover mode, the majority it needs, the per-app term and a visible warning while a"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "open",
-      "text": "Design system and identity: 4/8 px spacing, three radii, two elevations, one type scale and icon family, mandatory interaction states, Comfortable/Compact density, reduced motion and high contrast; six professional themes (Light, Dark, OLED, Midnight, Forest, "
+      "text": "Design system and identity: 4/8 px spacing, three radii, two elevations, one type scale and icon family, mandatory interaction states,"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Notification Intelligence, built on the ntfy and Telegram settings routines already use instead of a second notification server: a severity-aware event catalogue (server online, job finished or failed, updates waiting, low battery, low storage, a stopped modul"
+      "text": "Notification Intelligence, built on the ntfy and Telegram settings routines already use instead of a second notification server: a"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "AI and MCP control: provider presets and model discovery shipped in 1.0.17 — OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, Ollama, LM Studio and a custom OpenAI-compatible endpoint, each with a key link and `/models` discovery;"
+      "text": "AI and MCP control: provider presets and model discovery shipped in 1.0.17 — OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI,"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Dock 2.0: Clock/Dashboard/Media/Photo modes, a tile library (weather, CPU/RAM/storage, updates, HA owner, cameras, now playing, quick actions, clock/battery/network, photo frame), 1×1/2×2/3×3 layouts with drag reorder and live preview, burn-in shift, dim sched"
+      "text": "Dock 2.0: Clock/Dashboard/Media/Photo modes, a tile library (weather, CPU/RAM/storage, updates, HA owner, cameras, now playing, quick"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "open",
-      "text": "Unified guides and onboarding: one `GuideCore` JSON schema with why/requires/steps/action/check/troubleshoot, automatic step checks, saved progress, the same component in the dashboard and Android, a first-run wizard from zero to a configured server, and one g"
+      "text": "Unified guides and onboarding: one `GuideCore` JSON schema with why/requires/steps/action/check/troubleshoot, automatic step checks,"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Performance gates for the shell: ≤300 ms first paint on LAN, ≤100 ms view switch, ≤50 ms main-thread task, polling only while the tab is visible, virtualized long lists, lazy sections, and a 2 % APK growth budget. The dashboard page already gzips on the phone "
+      "text": "Performance gates for the shell: ≤300 ms first paint on LAN, ≤100 ms view switch, ≤50 ms main-thread task, polling only while the tab"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Retake every GitHub/site capture from the current build: the dashboard pages were recaptured at 1440×900, the social card was regenerated with the Phone Server 1.0.16 copy and the new mark, and the site icons/social preview were replaced (1.0.16). Still to do:"
+      "text": "Retake every GitHub/site capture from the current build: the dashboard pages were recaptured at 1440×900, the social card was"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "High availability only for the apps the user picks, never for everything: the cluster page already toggles HA per app; 1.1 adds a per-app replication policy (stateless, config+data, database, media path, manual) and per-app failover settings so nothing becomes"
+      "text": "High availability only for the apps the user picks, never for everything: the cluster page already toggles HA per app; 1.1 adds a"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "A professional HA cluster dashboard: member cards with heartbeat age, round-trip time, version and health, the quorum and witness state, per-app owner/term/sync/RPO, a live timeline of leases and failovers, one-click Sync/Migrate/Fail over/Rollback, and the cl"
+      "text": "A professional HA cluster dashboard: member cards with heartbeat age, round-trip time, version and health, the quorum and witness"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Phone Server Desktop is part of every release, not an afterthought: the dashboard and the site offer the desktop installer for the user's platform as an **offline download** for each published version, with SHA-256 checksums and the desktop version shown besid"
+      "text": "Phone Server Desktop is part of every release, not an afterthought: the dashboard and the site offer the desktop installer for the"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "Keep serving with the screen off on vivo and other OEM skins (1.1): the watchdog now also arms a `setAndAllowWhileIdle` alarm that fires in Doze, `BootReceiver` answers the new `KEEPALIVE` broadcast and the service re-arms it on every start; Phone control has "
+      "text": "Keep serving with the screen off on vivo and other OEM skins (1.1): the watchdog now also arms a `setAndAllowWhileIdle` alarm that"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "OmniRoute and OpenRouter provider presets with `/v1/models` discovery and a health check, so the user only pastes a base URL and key (1.1; the OpenRouter preset and `/models` discovery for all twelve presets shipped in 1.0.17, the OmniRoute preset shipped in 1"
+      "text": "OmniRoute and OpenRouter provider presets with `/v1/models` discovery and a health check, so the user only pastes a base URL and key"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "A complete, easy naming scheme for every service and component (1.1): `ServiceNamesCore` gives each installed module, each deployment and each camera, plus the phone's own tools, a stable `<name>.home.arpa` plus a URL, and the Domains page lists them with Copy"
+      "text": "A complete, easy naming scheme for every service and component (1.1): `ServiceNamesCore` gives each installed module, each deployment"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
-      "text": "AdGuard Home DHCP guidance and control: show the DHCP settings (range, gateway, DNS handed to clients), let the user enable it from the dashboard, and say plainly when the phone cannot bind the privileged port 67 without root, with the working alternative of k"
+      "text": "AdGuard Home DHCP guidance and control: show the DHCP settings (range, gateway, DNS handed to clients), let the user enable it from"
     },
     {
       "section": "Next major release — radical identity and editions (requested 10 December 2026)",
       "state": "partial",
-      "text": "Explain the editions on the site, README and release page: the README download table, the site's Android paragraph and the release page name the ABIs and the desktop targets, and the `SHA256SUMS` file lets a download be checked. 1.0.18 adds a Lite/Full compari"
+      "text": "Explain the editions on the site, README and release page: the README download table, the site's Android paragraph and the release"
     },
     {
       "section": "Next major release — radical identity and editions (requested 10 December 2026)",
       "state": "partial",
-      "text": "Automate the matrix in CI so one tag builds every edition and publishes it: pushing a `v*` tag starts the Release and Desktop workflows, which build every APK (both editions) and the llama runtimes; the Release workflow now fails loudly when the Full arm64-v8a"
+      "text": "Automate the matrix in CI so one tag builds every edition and publishes it: pushing a `v*` tag starts the Release and Desktop"
     },
     {
       "section": "Next major release — radical identity and editions (requested 10 December 2026)",
       "state": "open",
-      "text": "Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or keep it visibly open — never drop one."
+      "text": "Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or"
     },
     {
       "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
       "state": "partial",
-      "text": "`MISSION-001` runtime integrity: service/process inventory done; every reported fault needs an incident record with root cause, evidence, confidence, regression test and release target (`IR-001`, `IR-002` opened). Remaining: supervisor/crash-loop review, Andro"
+      "text": "`MISSION-001` runtime integrity: service/process inventory done; every reported fault needs an incident record with root cause,"
     },
     {
       "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
       "state": "partial",
-      "text": "`MISSION-004` security hardening: threat model and audit opened; `FINDING-001` (module page cannot be opened authenticated), `FINDING-002` (`/api/config` returns the SPA HTML), `FINDING-003` (module update/clear-data deletes `/var/lib/opencode`) recorded. Rema"
+      "text": "`MISSION-004` security hardening: threat model and audit opened; `FINDING-001` (module page cannot be opened authenticated),"
     },
     {
       "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
       "state": "open",
-      "text": "`MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry, exposure policy (public DENY by default), TLS/DNS management, dashboard and Android views, isolated tests. No live port, tunnel "
+      "text": "`MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry,"
     },
     {
       "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
       "state": "open",
-      "text": "Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test (`TASK-002-04`), and reference the release security gate from `RELEASES.md` (`TASK-002-05`)."
+      "text": "Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test"
     },
     {
       "section": "DNS & AdGuard",
       "state": "partial",
-      "text": "Automatic naming survives AdGuard TLS (reported 14 December 2026: «لم يتم تمرير اسم الجهاز الذي قام بالاستعلام … 127.72.53.126»). When TLS was enabled the admin API moved to HTTPS 8443, but the sync kept calling the hard-coded `http://127.0.0.1:3000`, so every"
+      "text": "Automatic naming survives AdGuard TLS (reported 14 December 2026: «لم يتم تمرير اسم الجهاز الذي قام بالاستعلام … 127.72.53.126»). When"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
-      "text": "A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a generated root password, `mariadbd --user=root` on `127.0.0.1:3306`, a data folder under `/var/lib/mariadb`, an `apk` update d"
+      "text": "A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "open",
-      "text": "Smart preset wiring between modules: when a database module is installed, offer one-click presets that fill another module's connection settings with the values that actually exist (host `127.0.0.1`, port, user, password, database name) and **test the connecti"
+      "text": "Smart preset wiring between modules: when a database module is installed, offer one-click presets that fill another module's"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
-      "text": "The **ntfy** module's install works end to end (reported failing 11 December 2026). 1.0.24 fixes the cause found in the phone log — `flag provided but not defined: -config`: ntfy takes `--config` only as a root flag, so the install now runs `ntfy --config \"$da"
+      "text": "The **ntfy** module's install works end to end (reported failing 11 December 2026). 1.0.24 fixes the cause found in the phone log —"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
-      "text": "A **VPN server / VPN service** module, free and open source (requested 11 December 2026). Unrooted Android forbids opening `/dev/net/tun` from the Alpine side, so a kernel-tun daemon (OpenVPN, ocserv) cannot run. The honest options are (a) **Tailscale exit nod"
+      "text": "A **VPN server / VPN service** module, free and open source (requested 11 December 2026). Unrooted Android forbids opening"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
-      "text": "Give **OpenCode access to the phone's local files** (requested 11 December 2026). `Alpine` binds each storage volume at its Android path when all-files access is granted, and 1.0.26 binds the **linked folder** (`Config.sharedProjectsDir`, or the phone's primar"
+      "text": "Give **OpenCode access to the phone's local files** (requested 11 December 2026). `Alpine` binds each storage volume at its Android"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "open",
-      "text": "llama.cpp's GPU path crashes on Adreno and falls back to the CPU (requested 11 December 2026: «Adreno (TM) 740 crashed llama.cpp in the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM"
+      "text": "llama.cpp's GPU path crashes on Adreno and falls back to the CPU (requested 11 December 2026: «Adreno (TM) 740 crashed llama.cpp in"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
-      "text": "Choose what a backup includes and make restore failure-safe (requested 11 December 2026: «أريد أن تعاين وتحقق وتحسن النسخ الاحتياطي والاستعادة في حالة حدوث خلل، مع إمكانية الاختيار ماذا يضمّن… تطبيقات وبيانات خاصة بالمودلات»). 1.0.26 records the selection in t"
+      "text": "Choose what a backup includes and make restore failure-safe (requested 11 December 2026: «أريد أن تعاين وتحقق وتحسن النسخ الاحتياطي"
     },
     {
       "section": "High availability",
       "state": "partial",
-      "text": "Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus an opt-in **single-active** mode that stops each follower's copy and starts it again when the node becomes leader, single-acti"
+      "text": "Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus"
     },
     {
       "section": "Interface & localisation",
       "state": "partial",
-      "text": "Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.1"
+      "text": "Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full"
     },
     {
       "section": "Guides & explanation",
       "state": "partial",
-      "text": "Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the Arabic website index and FAQ (RTL), and the guide bodies remain English (requested 6 December 2026)."
+      "text": "Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the"
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
       "state": "partial",
-      "text": "Full modular dashboard rebuild: extract the styles and the inline script into deferred app.css + js/* modules, render a page on first visit, add a design system and perf-budget gates. Plan: docs/DASHBOARD-REBUILD.md. **1.0.46:** the single-file dashboard stays"
+      "text": "Full modular dashboard rebuild: extract the styles and the inline script into deferred app.css + js/* modules, render a page on first"
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
       "state": "partial",
-      "text": "Cluster rebuild for real HA: keepalive, automatic recovery (follower pull loop + owner push, per-app cursor), a safe failover sequence with quorum and rollback, and the moved-DNS publication on owner change. Plan: docs/CLUSTER-REBUILD.md. **1.0.46:** real roll"
+      "text": "Cluster rebuild for real HA: keepalive, automatic recovery (follower pull loop + owner push, per-app cursor), a safe failover sequence"
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
       "state": "partial",
-      "text": "Remove the remaining **`homedroid`** branding everywhere (requested 11 December 2026: «كلمة homedroid ما زالت تظهر في العديد من الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS» ثم «مازالت هناك أسماء توحي إلى homedroid مثلا توكن mcp باسم hdm يجب تغييره"
+      "text": "Remove the remaining **`homedroid`** branding everywhere (requested 11 December 2026: «كلمة homedroid ما زالت تظهر في العديد من"
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.47 — 14 December 2026",
+      "title": "«هل تم إصلاح إعادة تحميل صفحة OpenCode في المتصفح؟» (IR-001)",
+      "status": "Fixed — needs device check: نجحت اختبارات Node محلياً (292/293) وبناء CI #115 على `9b4124b` بكل مهامه (`checks` و`secrets` و`apk`). يلزم فتح OpenCode من اللوحة ومن التطبيق على الهاتف والتأكد أن الصفحة تبقى بعد الدخول، ثم"
+    },
     {
       "release": "1.0.47 — 14 December 2026",
       "title": "طلب مدخل موحّد (Caddy ثم nginx اختيارياً) وkeep-alive لأسرع عقدة",

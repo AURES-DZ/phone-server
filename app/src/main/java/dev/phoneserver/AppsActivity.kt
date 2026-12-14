@@ -230,7 +230,16 @@ class AppsActivity : MobileActivity() {
                 ?.takeIf { it.isFile }?.readText()
             val spec = ModuleOpenCore.effective(app.open, yaml)
             val tailnet = runCatching { Tailscale(Paths(this), cfg).status().optString("dnsName") }.getOrNull()
-            val url = ModuleOpenCore.url(spec, app.port, "127.0.0.1", tailnet)
+            var url = ModuleOpenCore.url(spec, app.port, "127.0.0.1", tailnet)
+            // HTTP Basic modules (OpenCode) get the catalog account in the URL, so the first
+            // request is signed in and the page does not stop at a 401 dialog (IR-001).
+            if (spec?.auth.equals("basic", ignoreCase = true)) {
+                app.connection?.let { connection ->
+                    connection.password(alpine.root)?.let { password ->
+                        url = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
+                    }
+                }
+            }
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 .onFailure { design.snackbar("Install a browser to open ${app.name}") }
         }

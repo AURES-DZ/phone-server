@@ -99,4 +99,27 @@ class ModuleOpenCoreTest {
         val open = ModuleOpenCore.Open(scheme = "gopher", port = 70)
         assertEquals("http://phone:70", ModuleOpenCore.url(open, 8080, "phone"))
     }
+
+    @Test
+    fun aBasicModuleGetsItsAccountInTheUrl() {
+        assertEquals(
+            "http://opencode:1e3411027d973907fb7a9656ed4e394a@100.109.146.1:4096",
+            ModuleOpenCore.withCredentials(
+                "http://100.109.146.1:4096", "opencode", "1e3411027d973907fb7a9656ed4e394a",
+            ),
+        )
+    }
+
+    @Test
+    fun userinfoMetacharactersArePercentEncoded() {
+        assertEquals(
+            "https://a%40b:p%3Aq%25r%2Fs@phone:8443/",
+            ModuleOpenCore.withCredentials("https://phone:8443/", "a@b", "p:q%r/s"),
+        )
+    }
+
+    @Test
+    fun credentialsAreNotAddedToAMalformedUrl() {
+        assertEquals("phone:4096", ModuleOpenCore.withCredentials("phone:4096", "u", "p"))
+    }
 }

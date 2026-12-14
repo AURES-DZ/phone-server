@@ -187,6 +187,7 @@ class Apps(ctx: Context, private val paths: Paths) {
                             port = spec.optInt("port", 0).takeIf { it in 1..65535 },
                             host = spec.optString("host").takeIf { it.isNotBlank() },
                             config = spec.optString("config").takeIf { it.isNotBlank() },
+                            auth = spec.optString("auth").takeIf { it.isNotBlank() },
                         )
                     },
                     connection = o.optJSONObject("connection")?.let { connection ->
