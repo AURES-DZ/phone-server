@@ -1,13 +1,13 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T16:38:25.854Z",
+  "generatedAt": "2026-12-14T19:54:29.443Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 68,
+    "roadmapOpen": 66,
     "roadmapPartial": 37,
     "notesNeedingCheck": 61
   },
@@ -430,11 +430,6 @@
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
       "state": "open",
-      "text": "Token-field safety (1.0.48):"
-    },
-    {
-      "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
-      "state": "open",
       "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface"
     },
     {
@@ -446,11 +441,6 @@
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
       "text": "Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "**Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763`"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",

@@ -129,4 +129,15 @@ class LivenessCoreTest {
         t = t.chooseBest(now = LivenessCore.STICKY_MS + 1)
         assertEquals("b", t.best)
     }
+
+    @Test fun missFirstPeerDoesNotBeatSampledPeer() {
+        // A host first seen through a failed try must not look fastest (EWMA +infinity).
+        var peers = LivenessCore.recordSample(emptyMap(), "dead", null, now = 0)
+        peers = LivenessCore.recordSample(peers, "live", 40.0, now = 0)
+        assertEquals("live", LivenessCore.chooseBest(peers, currentBest = null, now = 1_000))
+        // Its first real sample initializes the EWMA instead of staying infinite.
+        peers = LivenessCore.recordSample(peers, "dead", 10.0, now = 2_000)
+        assertEquals(10.0, peers.getValue("dead").rttEwmaMs, 0.0001)
+        assertEquals("dead", LivenessCore.chooseBest(peers, currentBest = null, lastSwitch = 0, now = 99_000))
+    }
 }

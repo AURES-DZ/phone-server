@@ -570,6 +570,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("overlay", phoneControl.hasOverlayPermission())
                 .put("exactAlarm", phoneControl.hasExactAlarmPermission())
                 .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
+                .put("tour", permissionsTour())
             )
             r.method == "POST" && seg == listOf("phone", "permissions", "request") -> {
                 val body = r.json()
@@ -869,6 +870,50 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     // --- views --------------------------------------------------------------------------
+
+    /**
+     * Live permissions-tour snapshot (PermissionsTourCore): each step's DONE/PENDING comes
+     * from its real detection input today — notifications, battery exemption, all-files
+     * access, Shizuku readiness, accessibility service, device owner. Steps the guided
+     * shell will own (OEM autostart, local ADB pairing, auto-grant sweep, Tailscale/DDNS
+     * prompt) stay PENDING until their detection exists; nothing is marked done on a tap.
+     */
+    private fun permissionsTour(): JSONObject {
+        val notifications = runCatching {
+            (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)
+                ?.areNotificationsEnabled() == true
+        }.getOrDefault(false)
+        val allFiles = runCatching {
+            android.os.Build.VERSION.SDK_INT >= 30 && android.os.Environment.isExternalStorageManager()
+        }.getOrDefault(false)
+        val accessibility = runCatching {
+            val enabled = android.provider.Settings.Secure.getString(
+                ctx.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            enabled != null && enabled.contains(ctx.packageName)
+        }.getOrDefault(false)
+        val granted = mapOf(
+            PermissionsTourCore.Step.NOTIFICATIONS to notifications,
+            PermissionsTourCore.Step.BATTERY_OPTIMIZATION to phoneControl.isIgnoringBatteryOptimizations(),
+            PermissionsTourCore.Step.ALL_FILES_ACCESS to allFiles,
+            PermissionsTourCore.Step.SHIZUKU to ShizukuBridge.ready(),
+            PermissionsTourCore.Step.ACCESSIBILITY to accessibility,
+            PermissionsTourCore.Step.DEVICE_OWNER to PhoneAdmin.status(ctx).optBoolean("owner"),
+        )
+        val state = PermissionsTourCore.ORDER.map { step ->
+            PermissionsTourCore.StepState(
+                step,
+                if (granted[step] == true) PermissionsTourCore.Status.DONE else PermissionsTourCore.Status.PENDING,
+            )
+        }
+        return JSONObject()
+            .put("steps", JSONArray().apply {
+                state.forEach { put(JSONObject().put("step", it.step.name).put("status", it.status.name.lowercase())) }
+            })
+            .put("next", PermissionsTourCore.nextPending(state)?.name ?: JSONObject.NULL)
+            .put("complete", PermissionsTourCore.isComplete(state))
+            .put("autoGrantable", JSONArray(PermissionsTourCore.autoGrantable(state)))
+            .put("verificationPlan", JSONArray(PermissionsTourCore.verificationPlan(state)))
+    }
 
     private fun status(): JSONObject {
         val d = Device(ctx)

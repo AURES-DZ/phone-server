@@ -638,14 +638,56 @@ class Mcp(
         }
     }
 
+    // Hash-chain state for AuditCore (see record): last chained hash + next id, recovered
+    // from the log's tail on first use so the chain survives process restarts.
+    private var auditPrevHash: String? = null
+    private var auditNextId = 1L
+    private var auditChainReady = false
+
+    /** Recovers [auditPrevHash]/[auditNextId] from the last chained line already in the log. */
+    private fun initAuditChain() {
+        if (auditChainReady) return
+        auditChainReady = true
+        try {
+            val lines = audit.readLines()
+            for (i in lines.indices.reversed()) {
+                val o = try { JSONObject(lines[i]) } catch (_: Exception) { null } ?: continue
+                val hash = o.optString("hash")
+                if (hash.isNotEmpty()) {
+                    auditPrevHash = hash
+                    auditNextId = o.optLong("id", 0L) + 1L
+                    return
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
     @Synchronized private fun record(client: String, via: String, tool: String, args: JSONObject, error: String?) {
         try {
             audit.parentFile?.mkdirs()
-            if (audit.length() > AUDIT_BYTES) audit.renameTo(File(audit.path + ".1"))
-            val line = JSONObject().put("time", System.currentTimeMillis()).put("client", client).put("via", via).put("tool", tool)
-                .put("args", McpCore.summarize(args)).put("ok", error == null)
-                .apply { error?.let { put("error", it.take(300)) } }
+            if (audit.length() > AUDIT_BYTES) {
+                audit.renameTo(File(audit.path + ".1"))
+                // The rotated file starts a fresh chain (GENESIS/id 1) so this file verifies alone.
+                auditPrevHash = null; auditNextId = 1L; auditChainReady = true
+            }
+            initAuditChain()
+            val now = System.currentTimeMillis()
+            val argsText = AuditCore.redact(McpCore.summarize(args))
+            val errorText = error?.let { AuditCore.redact(it.take(300)) }
+            val detail = if (errorText != null) "$argsText ERROR: $errorText" else argsText
+            val prevHash = auditPrevHash ?: AuditCore.GENESIS
+            val id = auditNextId
+            val hash = AuditCore.hashOf(prevHash, now, client, tool, via, detail)
+            // Legacy fields (time/client/via/tool/args/ok/error) stay for the dashboard and
+            // get_audit_log consumers; AuditCore fields (id/at/actor/action/target/detail/
+            // prevHash/hash) are added so the line is part of a tamper-evident chain.
+            val line = JSONObject().put("time", now).put("client", client).put("via", via).put("tool", tool)
+                .put("args", argsText).put("ok", error == null)
+                .put("id", id).put("at", now).put("actor", client).put("action", tool).put("target", via)
+                .put("detail", detail).put("prevHash", prevHash).put("hash", hash)
+                .apply { errorText?.let { put("error", it) } }
             audit.appendText(line.toString() + "\n")
+            auditPrevHash = hash; auditNextId = id + 1L
         } catch (_: Exception) {}
     }
 

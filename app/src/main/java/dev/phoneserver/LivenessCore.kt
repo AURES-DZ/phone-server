@@ -80,11 +80,13 @@ object LivenessCore {
     ): Map<String, PeerState> {
         val old = peers[id]
         val next = if (rttMs == null) {
-            (old ?: PeerState(id, rttEwmaMs = 0.0, lastSeen = now, misses = 0, best = false))
+            // A peer first seen through a miss has no RTT sample yet: EWMA stays at
+            // +infinity so it cannot win chooseBest over a peer with a real sample.
+            (old ?: PeerState(id, rttEwmaMs = Double.POSITIVE_INFINITY, lastSeen = now, misses = 0, best = false))
                 .copy(misses = (old?.misses ?: 0) + 1)
         } else {
             val base = old ?: PeerState(id, rttEwmaMs = rttMs, lastSeen = now, misses = 0, best = false)
-            val ewma = if (old == null) rttMs
+            val ewma = if (old == null || old.rttEwmaMs == Double.POSITIVE_INFINITY) rttMs
             else EWMA_ALPHA * rttMs + (1.0 - EWMA_ALPHA) * old.rttEwmaMs
             base.copy(rttEwmaMs = ewma, lastSeen = now, misses = 0)
         }
@@ -94,7 +96,7 @@ object LivenessCore {
     /** Records a heartbeat from [id]: misses reset to 0, lastSeen set to [now]. */
     fun touch(peers: Map<String, PeerState>, id: String, now: Long): Map<String, PeerState> {
         val old = peers[id]
-        val next = (old ?: PeerState(id, rttEwmaMs = 0.0, lastSeen = now, misses = 0, best = false))
+        val next = (old ?: PeerState(id, rttEwmaMs = Double.POSITIVE_INFINITY, lastSeen = now, misses = 0, best = false))
             .copy(misses = 0, lastSeen = now)
         return peers + (id to next)
     }

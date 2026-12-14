@@ -21,13 +21,13 @@ from the checkboxes in each section; update them in the same change that moves a
   ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress
   0, open 5
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone
-  (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 0,
-  in progress 0, open 3
+  (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1,
+  in progress 0, open 2
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage
   bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December
   2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
-- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 3, in progress 2, open 1
+- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 4, in progress 2, open 0
 - [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) —
   done 6, in progress 19, open 2
 - [Next major release — radical identity and editions (requested 10 December
@@ -51,7 +51,7 @@ from the checkboxes in each section; update them in the same change that moves a
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
 
-**Totals:** 97 done, 37 in progress, 24 open.
+**Totals:** 99 done, 37 in progress, 22 open.
 
 ### Status snapshot
 
@@ -60,10 +60,10 @@ from the checkboxes in each section; update them in the same change that moves a
 | Requested 14 December 2026 | 0 | 0 | 5 |
 | Requested 14 December 2026 | 0 | 0 | 2 |
 | Requested 14 December 2026 | 0 | 0 | 5 |
-| Requested 14 December 2026 | 0 | 0 | 3 |
+| Requested 14 December 2026 | 1 | 0 | 2 |
 | Requested 13 December 2026 | 6 | 0 | 0 |
 | First priority | 0 | 0 | 1 |
-| Security fixes | 3 | 2 | 1 |
+| Security fixes | 4 | 2 | 0 |
 | 1.1 → 1.2 | 6 | 19 | 2 |
 | Next major release | 2 | 2 | 1 |
 | Mission programme | 4 | 2 | 2 |
