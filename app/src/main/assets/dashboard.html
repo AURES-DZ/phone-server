@@ -73,23 +73,24 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 :focus { outline-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
-/* One navigation sidebar: persistent on desktop, a modal drawer on phones. */
+/* One navigation sidebar: persistent on desktop, a modal drawer on phones.
+   Logical properties throughout so RTL mirrors without physical overrides. */
 .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
-.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+.side { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-inline-end: 1px solid var(--line); background: var(--surface); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: calc(16px * var(--fs)); padding: 4px 8px 16px; letter-spacing: -.01em; }
 .brand img { width: 28px; height: 28px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
 .nav a:hover { background: var(--hover); text-decoration: none; }
 .nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
-.nav .count { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
-.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.nav .count { margin-inline-start: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+/* Footer is a pinned flex sibling (never a second sticky rule); the menu above it scrolls. */
+.side-foot { margin-top: auto; flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); background: var(--surface-2); }
 .side-foot .row { justify-content: space-between; }
 /* The credit block already sits in a bordered footer; a second rule there reads as a broken line. */
 .side-foot .sig { margin-top: 0; padding-top: 0; border-top: 0; }
 /* Keep the footer visible while a long menu scrolls, and let the menu shrink instead. */
-.side .nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.side-foot { position: sticky; bottom: 0; z-index: 2; background: var(--surface-2); }
+.side .nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 /* Sidebar icons are always sized and legible, active or not — never a faint glyph. */
 .nav a svg.i { width: 20px; height: 20px; flex: none; opacity: 1; color: var(--text-2); }
 .nav a:hover svg.i { color: var(--text); }
@@ -110,13 +111,16 @@ main { min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 48px; max-width: 1180p
 h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin: 28px 0 10px; }
 @media (max-width: 860px) {
   .shell { display: block; }
-  .side { position: fixed; inset: 0 auto 0 0; z-index: 40; display: flex; width: min(300px, calc(100vw - 48px)); height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateX(-100%); transition: transform .2s var(--ease), visibility .2s; box-shadow: var(--pop); }
+  .side { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40; display: flex; flex-direction: column; width: min(300px, calc(100vw - 48px)); height: 100dvh; overflow: hidden; padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateX(calc(-100% - 8px)); transition: transform .2s var(--ease), visibility .2s; box-shadow: var(--pop); }
+  [dir="rtl"] .side { transform: translateX(calc(100% + 8px)); }
   .nav-open .side { visibility: visible; transform: translateX(0); }
+  .side .nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .side-foot { flex: none; }
   body.nav-open { overflow: hidden; }
   .side .brand { padding-bottom: 12px; }
   .btn.side-close { display: inline-flex; margin-left: auto; }
   .side .nav a { min-height: 44px; }
-  .side .nav, .side-foot { flex-shrink: 0; }
+  /* Single scroll container is .nav (above); drawer and footer never scroll. */
   .nav-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 39; border: 0; border-radius: 0; background: rgba(8,10,14,.48); padding: 0; cursor: pointer; }
   .top { display: flex; position: sticky; top: 0; z-index: 5; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .top .brand { padding: 0; font-size: calc(15px * var(--fs)); }
@@ -512,15 +516,19 @@ body { font-family: var(--font-sans); }
 .nav-more svg.i { width: 16px; height: 16px; }
 .side[data-more~="down"] .nav-more:not([hidden]) { display: grid; }
 @media (prefers-reduced-motion: no-preference) { .side[data-more~="down"] .nav-more svg { animation: navnudge 2.4s ease-in-out 3; } }
+@media (prefers-reduced-motion: reduce) { .side, #sidebarCollapse svg, .nav-group .chev { transition: none; } }
 @keyframes navnudge { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(3px); } }
 .nav-group { display: flex; align-items: center; gap: 6px; margin: 20px 10px 6px; font-size: calc(10px * var(--fs)); line-height: 16px; color: var(--muted); font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
-.nav-group .chev { width: 12px; height: 12px; margin-left: auto; opacity: 0; transition: opacity .15s, transform .16s ease; }
-.nav-group:hover .chev, .nav-group:focus-within .chev { opacity: .55; }
+/* Accordion headers are real buttons: full-width hit area, visible chevron always
+   (touch has no hover), keyboard activation comes free. Sold/Recent/Links labels
+   stay plain divs with only the base .nav-group look. */
+button.nav-group { width: calc(100% - 20px); padding: 2px 0; background: none; border: 0; font: inherit; font-size: calc(10px * var(--fs)); line-height: 16px; color: var(--muted); font-weight: 650; letter-spacing: .09em; text-transform: uppercase; text-align: start; cursor: pointer; }
+button.nav-group:hover { color: var(--text); }
+.nav-group .chev { width: 12px; height: 12px; margin-inline-start: auto; opacity: .55; flex: none; transition: transform .16s ease; }
 .ng.collapsed > .ng-items { display: none; }
-.ng.collapsed > .nav-group .chev { transform: rotate(-90deg); opacity: .55; }
-.nav-group[role="button"] { cursor: pointer; }
-.nav-group[role="button"]:hover { color: var(--text); }
-.nav-group[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+.ng.collapsed > button.nav-group .chev { transform: rotate(-90deg); }
+[dir="rtl"] .ng.collapsed > button.nav-group .chev { transform: scaleX(-1) rotate(-90deg); }
+button.nav-group:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
 #settingsTabs { flex-wrap: wrap; margin-bottom: 20px; }
 .settings-pane { animation: panein .16s ease; }
 @keyframes panein { from { opacity: 0; transform: translateY(3px); } }
@@ -609,7 +617,12 @@ dialog { border-radius: var(--radius-lg); }
 #refreshState { font-size: var(--text-xs); color: var(--muted); }
 @media (min-width: 861px) {
   .nav-collapsed .shell { grid-template-columns: 72px minmax(0, 1fr); }
-  .nav-collapsed .brand-name, .nav-collapsed .nav-label, .nav-collapsed .nav-group, .nav-collapsed .side-foot, .nav-collapsed .nav .count { display: none; }
+  .nav-collapsed .brand-name, .nav-collapsed .nav-label, .nav-collapsed .nav-group, .nav-collapsed .nav .count { display: none; }
+  /* Icons-only rail keeps a compact footer (theme/logout) instead of dropping it. */
+  .nav-collapsed .side-foot .sig, .nav-collapsed #sideDevice, .nav-collapsed .update-pill, .nav-collapsed .lang-picker { display: none; }
+  .nav-collapsed .side-foot .row { flex-direction: column; }
+  .nav-collapsed .side-foot .row .btn span { display: none; }
+  .nav-collapsed .side-foot .row .btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .nav-collapsed .side { padding-inline: 8px; }
   .nav-collapsed .side .brand { padding-inline: 12px; }
   .nav-collapsed .nav { padding-inline: 0; }
@@ -624,8 +637,7 @@ dialog { border-radius: var(--radius-lg); }
   .top .nodesel { max-width: min(60vw, 280px); min-width: 0; flex: 1; }
   .top .nodesel select { text-overflow: ellipsis; min-height: 44px; font-size: calc(14px * var(--fs)); }
   .top > .grow { display: none; }
-  .side { padding: 20px 12px; }
-  .side .nav { flex: 1 1 auto; overflow-y: auto; }
+  /* Drawer padding/scroll live in the first max-width:860px block (single source). */
   .side > .nodesel { display: none; }
   main { padding: 24px 16px 48px; }
   .page-head { margin-bottom: 24px; }
@@ -707,8 +719,8 @@ h1, .stat .v, .brand { font-weight: var(--hw); }
 .ng-items { display: flex; flex-direction: column; gap: 2px; }
 .ng:not(:has(a:not(.hidden):not(.pref-hidden))) { display: none; }
 .nav a.pref-hidden { display: none; }
-.nav a .pin { margin-left: auto; width: 14px; height: 14px; opacity: .55; }
-.nav-ext svg.i:last-child { margin-left: auto; width: 14px; height: 14px; opacity: .55; }
+.nav a .pin { margin-inline-start: auto; width: 14px; height: 14px; opacity: .55; }
+.nav-ext svg.i:last-child { margin-inline-start: auto; width: 14px; height: 14px; opacity: .55; }
 #railTip { position: fixed; z-index: 60; padding: 6px 10px; border-radius: var(--r-sm); background: var(--text); color: var(--bg); font-size: var(--text-sm); pointer-events: none; white-space: nowrap; box-shadow: var(--pop); }
 #dock, #inspector, #focusMenu, #kioskHead { display: none; }
 #appView { transition: transform 4s ease-in-out; }
@@ -720,8 +732,13 @@ html[data-width="full"] main { max-width: none; }
   /* Rail: the sidebar as a slim icon column */
   html[data-layout="rail"] .shell { grid-template-columns: 72px minmax(0, 1fr); }
   html[data-layout="rail"] #sidebarCollapse { display: none; }
-  html[data-layout="rail"] .brand-name, html[data-layout="rail"] .nav-label, html[data-layout="rail"] .side-foot, html[data-layout="rail"] .nav .count { display: none; }
+  html[data-layout="rail"] .brand-name, html[data-layout="rail"] .nav-label, html[data-layout="rail"] .nav .count { display: none; }
+  html[data-layout="rail"] .side-foot .sig, html[data-layout="rail"] #sideDevice, html[data-layout="rail"] .update-pill, html[data-layout="rail"] .lang-picker { display: none; }
+  html[data-layout="rail"] .side-foot .row { flex-direction: column; }
+  html[data-layout="rail"] .side-foot .row .btn span { display: none; }
+  html[data-layout="rail"] .side-foot .row .btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
   html[data-layout="rail"] .nav-group { height: 1px; margin: 10px 14px; padding: 0; background: var(--line); font-size: 0; overflow: hidden; }
+  html[data-layout="rail"] button.nav-group { pointer-events: none; }
   html[data-layout="rail"] .side { padding-inline: 8px; }
   html[data-layout="rail"] .side .brand { padding-inline: 12px; }
   html[data-layout="rail"] .nav { padding-inline: 0; }
@@ -736,7 +753,8 @@ html[data-width="full"] main { max-width: none; }
   html[data-layout="topbar"] .nav-group { display: flex; align-items: center; gap: 6px; margin: 0; padding: 7px 12px; border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: 550; letter-spacing: 0; text-transform: none; color: var(--text-2); cursor: pointer; }
   html[data-layout="topbar"] .nav-group::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -2px); opacity: .6; }
   html[data-layout="topbar"] .ng:hover > .nav-group, html[data-layout="topbar"] .ng:focus-within > .nav-group, html[data-layout="topbar"] .ng:has(a[aria-current]) > .nav-group { background: var(--hover); color: var(--text); }
-  html[data-layout="topbar"] .ng-items { display: none; position: absolute; top: calc(100% - 2px); left: 0; min-width: 232px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--pop); z-index: 40; }
+  html[data-layout="topbar"] .ng-items { display: none; position: absolute; top: calc(100% - 2px); inset-inline-start: 0; min-width: 232px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--pop); z-index: 40; }
+  html[data-layout="topbar"] .nav-group .chev { display: none; }
   html[data-layout="topbar"] .ng:hover > .ng-items, html[data-layout="topbar"] .ng:focus-within > .ng-items, html[data-layout="topbar"] .ng.open > .ng-items { display: flex; }
   html[data-layout="topbar"] .ng.solo > .ng-items { display: flex; position: static; min-width: 0; padding: 0; border: 0; box-shadow: none; background: none; }
   html[data-layout="topbar"] .side-foot { margin: 0; flex-direction: row; border: 0; padding: 0; }
@@ -1242,7 +1260,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .nav-group { padding-right: 12px; padding-left: 0; }
 [dir="rtl"] .chev { transform: scaleX(-1); }
 [dir="rtl"] .nav-more { right: auto; left: 8px; }
-[dir="rtl"] .sidebar { right: 0; left: auto; }
+/* (Mobile drawer direction is handled with logical properties in its media block.) */
 [dir="rtl"] .top { direction: rtl; }
 [dir="rtl"] .top .brand { direction: rtl; }
 [dir="rtl"] .top .context-label { direction: rtl; }
@@ -1287,7 +1305,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .theme-preview { direction: rtl; }
 [dir="rtl"] .font-preview { direction: rtl; }
 [dir="rtl"] .widget-gallery { direction: rtl; }
-[dir="rtl"] .nav-collapsed .brand-name, [dir="rtl"] .nav-collapsed .nav-label, [dir="rtl"] .nav-collapsed .nav-group, [dir="rtl"] .nav-collapsed .side-foot, [dir="rtl"] .nav-collapsed .nav .count { display: none; }
+[dir="rtl"] .nav-collapsed .brand-name, [dir="rtl"] .nav-collapsed .nav-label, [dir="rtl"] .nav-collapsed .nav-group, [dir="rtl"] .nav-collapsed .nav .count { display: none; }
 [dir="rtl"] html[data-layout="rail"] .brand-name, [dir="rtl"] html[data-layout="rail"] .nav-label, [dir="rtl"] html[data-layout="rail"] .side-foot, [dir="rtl"] html[data-layout="rail"] .nav .count { display: none; }
 [dir="rtl"] html[data-layout="topbar"] .side-foot { margin: 0; flex-direction: row-reverse; border: 0; padding: 0; }
 [dir="rtl"] html[data-layout="topbar"] .side-foot .hint, [dir="rtl"] html[data-layout="topbar"] .side-foot .update-pill { display: none; }
@@ -1402,19 +1420,19 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="ng solo" data-group="overview"><div class="ng-items">
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
-      <div class="ng" data-group="apps"><div class="nav-group" id="ng-apps"><span data-i18n="nav.group.apps">Apps</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-apps">
+      <div class="ng" data-group="apps"><button type="button" class="nav-group" id="ng-apps" aria-expanded="false" aria-controls="ng-items-apps"><span data-i18n="nav.group.apps">Apps</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-apps" role="group" aria-labelledby="ng-apps">
         <a title="Modules" href="#modules" data-tab="modules"><svg class="i"><use href="#i-modules"/></svg><span class="nav-label" data-i18n="nav.modules">Modules</span><span class="count hidden" data-jobdot title="A job is running"></span></a>
         <a title="Deployments" href="#deploys" data-tab="deploys"><svg class="i"><use href="#i-deploy"/></svg><span class="nav-label" data-i18n="nav.deployments">Deployments</span></a>
         <a title="Mail" href="#mail" data-tab="mail"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label" data-i18n="nav.mail">Mail</span></a>
         <!-- Pipelines live inside each deployment (Deployments, Pipelines tab); a top-level slot stays free: href="#pipelines" data-tab="pipelines" -->
       </div></div>
-      <div class="ng" data-group="data"><div class="nav-group" id="ng-data"><span data-i18n="nav.group.storage">Storage</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-data">
+      <div class="ng" data-group="data"><button type="button" class="nav-group" id="ng-data" aria-expanded="false" aria-controls="ng-items-data"><span data-i18n="nav.group.storage">Storage</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-data" role="group" aria-labelledby="ng-data">
         <a title="Shares" href="#shares" data-tab="shares"><svg class="i"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.share">Shares</span></a>
         <a title="Files" href="#files" data-tab="files"><svg class="i"><use href="#i-folder"/></svg><span class="nav-label" data-i18n="nav.files">Files</span></a>
         <a title="Databases" href="#databases" data-tab="databases"><svg class="i"><use href="#i-db"/></svg><span class="nav-label" data-i18n="nav.databases">Databases</span></a>
         <a title="Documents" href="#documents" data-tab="documents"><svg class="i"><use href="#i-docs"/></svg><span class="nav-label" data-i18n="nav.documents">Documents</span></a>
       </div></div>
-      <div class="ng" data-group="network" ><div class="nav-group" id="ng-network"><span data-i18n="nav.group.network">Network</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-network">
+      <div class="ng" data-group="network" ><button type="button" class="nav-group" id="ng-network" aria-expanded="false" aria-controls="ng-items-network"><span data-i18n="nav.group.network">Network</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-network" role="group" aria-labelledby="ng-network">
         <a title="Network" href="#network" data-tab="network" data-network-nav class="hidden"><svg class="i"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.networkPage">Network</span></a>
         <a title="Domains" href="#domains" data-tab="domains"><svg class="i"><use href="#i-globe"/></svg><span class="nav-label" data-i18n="nav.domains">Domains</span></a>
         <a title="Dynamic DNS" href="#ddns" data-tab="ddns"><svg class="i"><use href="#i-cloud"/></svg><span class="nav-label" data-i18n="nav.ddns">Dynamic DNS</span></a>
@@ -1423,18 +1441,18 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav class="hidden"><svg class="i"><use href="#i-power"/></svg><span class="nav-label" data-i18n="nav.wol">Wake on LAN</span></a>
         <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label" data-i18n="nav.logs">Request logs</span></a>
       </div></div>
-      <div class="ng" data-group="devices"><div class="nav-group" id="ng-devices"><span data-i18n="nav.group.devices">Devices</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-devices">
+      <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
         <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
         <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
         <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
         <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
       </div></div>
-      <div class="ng" data-group="intelligence"><div class="nav-group" id="ng-intelligence"><span data-i18n="nav.group.ai">AI &amp; automation</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-intelligence">
+      <div class="ng" data-group="intelligence"><button type="button" class="nav-group" id="ng-intelligence" aria-expanded="false" aria-controls="ng-items-intelligence"><span data-i18n="nav.group.ai">AI &amp; automation</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-intelligence" role="group" aria-labelledby="ng-intelligence">
         <a title="AI" href="#ai" data-tab="ai"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.aiPage">AI</span></a>
         <a title="MCP" href="#mcp" data-tab="mcp"><svg class="i"><use href="#i-plug"/></svg><span class="nav-label" data-i18n="nav.mcp">MCP</span></a>
       </div></div>
-      <div class="ng" data-group="system"><div class="nav-group" id="ng-system"><span data-i18n="nav.group.system">System</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-system">
+      <div class="ng" data-group="system"><button type="button" class="nav-group" id="ng-system" aria-expanded="false" aria-controls="ng-items-system"><span data-i18n="nav.group.system">System</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-system" role="group" aria-labelledby="ng-system">
         <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label" data-i18n="nav.ssh">Terminal &amp; SSH</span></a>
         <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
         <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label" data-i18n="nav.settings">Settings</span></a>
@@ -2950,22 +2968,22 @@ let navOpenGroup = stored(NAV_OPEN_KEY) || '', navReady = false;
 function navAccordion() { return ['sidebar', 'split'].includes(prefs.layout.shell); }
 function navGroupHead(ng) { return ng && !ng.classList.contains('solo') && ng.dataset.group !== 'links' ? $('.nav-group', ng) : null; }
 function syncNavGroups() {
+  // Heads are native <button>s: keyboard activation and focus come free, so sync
+  // only aria-expanded here, and inert-out heads in layouts where they are not
+  // controls at all (rail divider, focus/kiosk chrome-less layouts).
   const acc = navAccordion(), topbar = prefs.layout.shell === 'topbar';
   $$('.nav .ng[data-group]').forEach(ng => {
     const head = navGroupHead(ng);
     if (!head) return;
     if (acc) {
-      head.tabIndex = 0;
-      head.setAttribute('role', 'button');
+      head.inert = false;
       head.setAttribute('aria-expanded', String(!ng.classList.contains('collapsed')));
     } else if (topbar) {
-      head.tabIndex = 0;
-      head.setAttribute('role', 'button');
+      head.inert = false;
       head.setAttribute('aria-expanded', String(ng.classList.contains('open')));
       ng.classList.remove('collapsed');
     } else {
-      head.tabIndex = -1;
-      head.removeAttribute('role');
+      head.inert = true;
       head.removeAttribute('aria-expanded');
       ng.classList.remove('collapsed');
     }
@@ -6591,7 +6609,7 @@ function applyNav() {
   let pinned = $('.ng[data-group="pinned"]', nav);
   if (!pinned) {
     pinned = document.createElement('div'); pinned.className = 'ng'; pinned.dataset.group = 'pinned';
-    pinned.innerHTML = '<div class="nav-group" id="ng-pinned">Pinned<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-pinned"></div>';
+    pinned.innerHTML = '<button type="button" class="nav-group" id="ng-pinned" aria-expanded="false" aria-controls="ng-items-pinned">Pinned<svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-pinned" role="group" aria-labelledby="ng-pinned"></div>';
     nav.children[0].after(pinned);
   }
   pinnedIds.forEach(id => $('.ng-items', pinned).append(byId(id)));
@@ -6695,9 +6713,20 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   const g = e.target.closest?.('.nav-group');
-  if (g && navReady && navAccordion() && ['Enter', ' '].includes(e.key) && navGroupHead(g.closest('.ng'))) { e.preventDefault(); toggleNavGroup(g.closest('.ng')); return; }
+  // Accordion heads are native buttons now: Enter/Space fire click for free.
   if (g && prefs.layout.shell === 'topbar' && ['Enter', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const ng = g.closest('.ng'); ng.classList.add('open'); g.setAttribute('aria-expanded', 'true'); $('a:not(.hidden):not(.pref-hidden)', ng)?.focus(); }
   if (e.key === 'Escape') $$('.ng.open').forEach(x => { x.classList.remove('open'); $('.nav-group', x)?.setAttribute('aria-expanded', 'false'); });
+});
+// Arrow/Home/End move through the visible sidebar controls (links + group headers).
+document.addEventListener('keydown', e => {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || prefs.layout.shell === 'topbar') return;
+  if (!e.target.closest?.('#sidebar') || !['A', 'BUTTON'].includes(document.activeElement?.tagName || '')) return;
+  const items = $$('#sidebar a[data-tab], #sidebar button.nav-group').filter(el => !el.inert && el.offsetParent !== null && !el.classList.contains('pref-hidden') && !el.classList.contains('hidden'));
+  const i = items.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const next = e.key === 'Home' ? items[0] : e.key === 'End' ? items[items.length - 1] : items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
+  next?.focus();
 });
 
 // ---- Split layout: the live inspector ----
