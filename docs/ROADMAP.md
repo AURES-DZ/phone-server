@@ -550,7 +550,7 @@ Incident (vivo V2109, cluster member): the native Settings auth-key field was sa
   was away from home with no recovery path. The dashboard API already has safe semantics (empty keeps the saved key, explicit `clearAuthKey`
   forgets it — `Dashboard.kt:1561-1563`); native settings does not. Full incident record to register as IR-005 under MISSION-001.
 
-- [ ] Token-field safety (1.0.48):
+- [x] Token-field safety (1.0.48): shipped in fb1cf0f (TailscaleCore blank-means-keep, no --reset while Running; regression tests) —
   - Empty means unchanged on every surface (native settings, dashboard, MCP): align `editTailscale()` and `editTunnel()` with the dashboard
     semantics; clearing a secret requires a separate explicit action with double confirmation naming the consequence.
   - No `--reset` when no key and BackendState is Running: change hostname/routes/tags via `tailscale set` only; `up --reset` only on
@@ -634,7 +634,7 @@ Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.
 regex, manual review) plus harmless live checks through the phone's MCP. No real secrets were found;
 the findings below are what needs fixing. Each item names its evidence.
 
-- [ ] **Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763`
+- [x] **Loopback must not bypass the dashboard password.** shipped in fb1cf0f (Request.internal flag; loopback socket no longer trusted) — `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763`
   (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (also
   with a `Cf-Connecting-Ip` header), while the Tailscale address returns 401. Any app on the phone can reach the dashboard this way, and a
   Cloudflare tunnel whose ingress points at `127.0.0.1:8800` would expose it to the internet once enabled (currently off). Fix: give the
