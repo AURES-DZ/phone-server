@@ -3,8 +3,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {createMockServer, CSP} = require('./dashboard-mock/server.cjs');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function fixture(t) {
-  const logs = [], server = createMockServer({log: s => logs.push(s), delayMs: 15, jobStepMs: 1});
+async function fixture(t, options = {}) {
+  const logs = [], server = createMockServer({log: s => logs.push(s), delayMs: 15, jobStepMs: 1, ...options});
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(() => { server.closeAllConnections(); server.close(); });
@@ -616,7 +616,7 @@ test('service names publish and the refresh interval round-trip', async t => {
 });
 
 test('cluster control center: catalog is allowlisted and exec is gated + audited', async t => {
-  const f = await fixture(t);
+  const f = await fixture(t, {shizuku: 'missing'});
   const cat = (await f.request('cluster/commands')).data;
   assert.ok(cat.actions.length >= 15);
   assert.ok(cat.actions.every(a => a.id && a.category && a.risk && typeof a.dryRun === 'string'));
@@ -639,9 +639,13 @@ test('MCP scoped tokens: create with scopes/expiry, update, revoke, audit', asyn
   const list0 = (await f.request('mcp/tokens')).data;
   assert.deepEqual(list0.tokens, []);
   assert.ok(list0.scopes.includes('read') && list0.scopes.includes('cluster'));
-  // Scopes must include "read" and known names only.
+  // "read" is required; unknown scopes are dropped, as McpCore.normalizeScopes does.
   assert.equal((await f.request('mcp/tokens', 'POST', {label: 'bad', project: '', scopes: ['write', 'shell']})).status, 400);
-  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'bad', project: '', scopes: ['read', 'bogus']})).status, 400);
+  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'bad', project: '', scopes: ['bogus']})).status, 400);
+  const filtered = await f.request('mcp/tokens', 'POST', {label: 'filtered', project: '', scopes: ['read', 'bogus']});
+  assert.equal(filtered.status, 200);
+  assert.deepEqual(filtered.data.scopes, ['read']);
+  assert.equal((await f.request('mcp/tokens/revoke', 'POST', {label: 'filtered'})).status, 200);
   // Server-wide token (empty project) with expiry.
   const made = await f.request('mcp/tokens', 'POST', {label: 'ops', project: '', scopes: ['read', 'write', 'cluster'], expiresDays: 30});
   assert.equal(made.status, 200);

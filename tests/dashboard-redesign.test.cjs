@@ -257,7 +257,7 @@ test('module cards render all five update states and header Update all controls'
   assert.match(errCard, /Couldn't check for updates: &lt;timeout&gt;/);
 
   const unkBtn = modUpdateBtn(app('immich', 'Immich', {status: 'unknown'}), false);
-  assert.match(unkBtn, /class="btn sm"/);
+  assert.match(unkBtn, /class="btn ghost sm"/);
   assert.doesNotMatch(unkBtn, / disabled/);
 
   const actsOut = renderModAppsActsMarkup({

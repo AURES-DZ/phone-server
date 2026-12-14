@@ -6,6 +6,8 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Base64
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.HttpsURLConnection
 
 /**
  * Registers every Tailscale device as a named client in AdGuard Home, so its query log and
@@ -16,7 +18,13 @@ import java.util.Base64
  * Runs on the server's scheduler; every step is best-effort and never throws.
  */
 object AdGuardClients {
-    private const val WEB_PORT = 3000
+
+    /** The admin API address, read from AdGuard's own config (TLS moves it to https :8443). */
+    private fun endpoint(paths: Paths): AdGuardEndpointCore.Endpoint {
+        val yaml = File(paths.root, "alpine/var/lib/adguardhome/AdGuardHome.yaml")
+            .takeIf { it.isFile }?.readText()
+        return AdGuardEndpointCore.resolve(yaml)
+    }
 
     /** True when every client name was accepted; false when AdGuard was not ready, so a retry is due. */
     fun sync(paths: Paths, cfg: Config, lanNames: Map<String, String> = emptyMap()): Boolean {
@@ -39,8 +47,9 @@ object AdGuardClients {
             return true
         }
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
-        val existing = existingClients(auth)
-        val knownDomains = existingRewrites(auth)
+        val ep = endpoint(paths)
+        val existing = existingClients(ep, auth)
+        val knownDomains = existingRewrites(ep, auth)
         var added = 0
         var updated = 0
         var failed = 0
@@ -54,13 +63,13 @@ object AdGuardClients {
                 is AdGuardClientsCore.ClientAction.Skip -> {}
                 is AdGuardClientsCore.ClientAction.Add -> {
                     val body = JSONObject().put("name", action.name).put("ids", JSONArray().put(action.id)).toString()
-                    val (code, why) = runCatching { post("/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+                    val (code, why) = runCatching { post(ep, "/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
                     if (code in 200..299) added++ else { failed++; lastCode = code; lastWhy = why }
                 }
                 is AdGuardClientsCore.ClientAction.Update -> {
                     val data = JSONObject().put("name", action.name).put("ids", JSONArray(action.ids))
                     val body = JSONObject().put("name", action.name).put("data", data).toString()
-                    val (code, why) = runCatching { post("/control/clients/update", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+                    val (code, why) = runCatching { post(ep, "/control/clients/update", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
                     if (code in 200..299) updated++ else { failed++; lastCode = code; lastWhy = why }
                 }
             }
@@ -71,11 +80,11 @@ object AdGuardClients {
             val domain = AdGuardClientsCore.domain(name) ?: continue
             if (domain in knownDomains) continue
             val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-            val (code, why) = runCatching { post("/control/rewrite/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+            val (code, why) = runCatching { post(ep, "/control/rewrite/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
             if (code in 200..299) rewrites++ else { failed++; lastCode = code; lastWhy = why }
         }
         // Say plainly what happened: a failure here used to look like success and silently stop naming.
-        Jobs.line("AdGuard names: $added added, $updated updated, $rewrites rewrite(s) registered" +
+        Jobs.line("AdGuard names on ${ep.baseUrl}: $added added, $updated updated, $rewrites rewrite(s) registered" +
             (if (failed > 0) ", $failed failed (last HTTP " + (if (lastCode <= 0) "no answer" else lastCode.toString()) +
                 (if (lastWhy.isNotBlank()) ": ${lastWhy.take(140)}" else "") + ")" else "") +
             ", ${peers.size} tailnet device(s), ${lanNames.size} LAN name(s)")
@@ -93,13 +102,14 @@ object AdGuardClients {
             .takeIf { it.isFile }?.readText()?.trim().orEmpty()
         if (password.isEmpty()) return 0
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
-        val have = existingRewritePairs(auth)
+        val ep = endpoint(paths)
+        val have = existingRewritePairs(ep, auth)
         var added = 0
         for ((domain, answers) in services) {
             for (ip in answers.map { it.trim() }.filter { it.isNotEmpty() }.distinct()) {
                 if ("$domain\u0000$ip" in have) continue
                 val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-                val (code, _) = runCatching { post("/control/rewrite/add", auth, body) }.getOrElse { -1 to "" }
+                val (code, _) = runCatching { post(ep, "/control/rewrite/add", auth, body) }.getOrElse { -1 to "" }
                 if (code in 200..299) added++
             }
         }
@@ -108,8 +118,8 @@ object AdGuardClients {
     }
 
     /** Every (domain, answer) rewrite already in AdGuard, so a repeat run does not duplicate one. */
-    private fun existingRewritePairs(auth: String): Set<String> = runCatching {
-        val text = get("/control/rewrite/list", auth) ?: return emptySet()
+    private fun existingRewritePairs(ep: AdGuardEndpointCore.Endpoint, auth: String): Set<String> = runCatching {
+        val text = get(ep, "/control/rewrite/list", auth) ?: return emptySet()
         val arr = JSONArray(text)
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -119,8 +129,8 @@ object AdGuardClients {
     }.getOrDefault(emptySet())
 
     /** Domains already in AdGuard's DNS rewrites, with their answers, so we don't re-add or hijack one. */
-    private fun existingRewrites(auth: String): Map<String, String> = runCatching {
-        val text = get("/control/rewrite/list", auth) ?: return emptyMap()
+    private fun existingRewrites(ep: AdGuardEndpointCore.Endpoint, auth: String): Map<String, String> = runCatching {
+        val text = get(ep, "/control/rewrite/list", auth) ?: return emptyMap()
         val arr = JSONArray(text)
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -129,8 +139,8 @@ object AdGuardClients {
     }.getOrDefault(emptyMap())
 
     /** Every persistent client in AdGuard as (name, ids), so the add/update plan cannot clash. */
-    private fun existingClients(auth: String): List<Pair<String, List<String>>> = runCatching {
-        val text = get("/control/clients", auth) ?: return emptyList()
+    private fun existingClients(ep: AdGuardEndpointCore.Endpoint, auth: String): List<Pair<String, List<String>>> = runCatching {
+        val text = get(ep, "/control/clients", auth) ?: return emptyList()
         val clients = JSONObject(text).optJSONArray("clients") ?: return emptyList()
         (0 until clients.length()).mapNotNull { i ->
             val c = clients.optJSONObject(i) ?: return@mapNotNull null
@@ -140,15 +150,24 @@ object AdGuardClients {
         }
     }.getOrDefault(emptyList())
 
-    private fun open(path: String, auth: String): HttpURLConnection =
-        (URL("http://127.0.0.1:$WEB_PORT$path").openConnection() as HttpURLConnection).apply {
+    private fun open(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String): HttpURLConnection =
+        (URL("${ep.baseUrl}$path").openConnection() as HttpURLConnection).apply {
             setRequestProperty("Authorization", auth)
             connectTimeout = 4000
             readTimeout = 4000
+            // With TLS on, AdGuard's certificate is issued for the phone's tailnet name (for
+            // example phone-server-p.tail3d28bc.ts.net), not for 127.0.0.1. Verify it against that
+            // configured name instead of disabling verification, so a wrong certificate still fails.
+            val serverName = ep.serverName
+            if (this is HttpsURLConnection && serverName != null) {
+                hostnameVerifier = HostnameVerifier { _, session ->
+                    HttpsURLConnection.getDefaultHostnameVerifier().verify(serverName, session)
+                }
+            }
         }
 
-    private fun get(path: String, auth: String): String? {
-        val c = open(path, auth)
+    private fun get(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String): String? {
+        val c = open(ep, path, auth)
         return try {
             if (c.responseCode == 200) c.inputStream.readBytes().toString(Charsets.UTF_8) else null
         } finally {
@@ -157,8 +176,8 @@ object AdGuardClients {
     }
 
     /** Returns the HTTP status and, on an error, AdGuard's message, so a refused write is never silent. */
-    private fun post(path: String, auth: String, body: String): Pair<Int, String> {
-        val c = open(path, auth)
+    private fun post(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String, body: String): Pair<Int, String> {
+        val c = open(ep, path, auth)
         return try {
             c.requestMethod = "POST"
             c.doOutput = true

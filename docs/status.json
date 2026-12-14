@@ -1,15 +1,15 @@
 {
   "version": "1.0.46",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T08:11:20.763Z",
+  "generatedAt": "2026-12-14T09:01:18.688Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
-    "findingsOpen": 4,
-    "incidents": 3,
+    "findingsOpen": 5,
+    "incidents": 4,
     "roadmapOpen": 15,
-    "roadmapPartial": 34,
-    "notesNeedingCheck": 55
+    "roadmapPartial": 35,
+    "notesNeedingCheck": 56
   },
   "missions": [
     {
@@ -36,13 +36,13 @@
   "checkpoint": {
     "Current mission": "MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel",
     "Current phase": "discovery / evidence collection (read-only)",
-    "Current task": "TASK-001-10 (OpenCode incident) — blocked on device-side observation",
+    "Current task": "TASK-001-17 (AdGuard device names) — fix written, device check after 1.0.47",
     "Current agent": "orchestrator",
     "Current skill": "debugging, code-review",
     "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git, node, playwright, repo grep",
-    "Next task": "TASK-001-11 (restart/data-loss evidence) → TASK-004-02 (auth review)",
+    "Next task": "TASK-001-10 (device observation) → TASK-004-02 (auth review)",
     "Remaining blockers": "see \"Blockers\" below",
-    "Completion": "0 of 42 tasks accepted (charters written, evidence collected)"
+    "Completion": "7 of 44 tasks accepted (001-01/15/16/17/18, 002-01/02); the rest open"
   },
   "findings": [
     {
@@ -72,6 +72,13 @@
       "severity": "P1 (usability/availability)",
       "confidence": "HIGH",
       "state": "CONFIRMED (live + code) — fix planned (see IR-003)"
+    },
+    {
+      "id": "FINDING-005",
+      "title": "AdGuard's device naming stopped silently when TLS moved the admin API to HTTPS 8443: `AdGuardClients` kept calling the hard-coded plain `http://127.0.0.1:3000`, so no persistent client was registered and the log showed `127.x.y.z` (the patch's deliberate loopback derivation of the tailnet `100.x.y.z`) instead of names",
+      "severity": "P1 (usability)",
+      "confidence": "CONFIRMED (live + code)",
+      "state": "CONFIRMED — fix written, device check pending (see IR-004)"
     }
   ],
   "incidents": [
@@ -90,6 +97,12 @@
     {
       "id": "IR-003",
       "title": "\"AdGuard Home does not work\" (the page never opens)",
+      "confidence": "CONFIRMED (live + code)",
+      "status": ""
+    },
+    {
+      "id": "IR-004",
+      "title": "\"AdGuard no longer shows device names\" (`127.72.53.126` instead of the name)",
       "confidence": "CONFIRMED (live + code)",
       "status": ""
     }
@@ -271,6 +284,11 @@
       "text": "Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test (`TASK-002-04`), and reference the release security gate from `RELEASES.md` (`TASK-002-05`)."
     },
     {
+      "section": "DNS & AdGuard",
+      "state": "partial",
+      "text": "Automatic naming survives AdGuard TLS (reported 14 December 2026: «لم يتم تمرير اسم الجهاز الذي قام بالاستعلام … 127.72.53.126»). When TLS was enabled the admin API moved to HTTPS 8443, but the sync kept calling the hard-coded `http://127.0.0.1:3000`, so every"
+    },
+    {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
       "text": "A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a generated root password, `mariadbd --user=root` on `127.0.0.1:3306`, a data folder under `/var/lib/mariadb`, an `apk` update d"
@@ -346,6 +364,11 @@
       "release": "1.0.46 — 14 December 2026",
       "title": "AdGuard Home «لا يعمل»: الصفحة لا تفتح",
       "status": "Open — immediate workaround: open `https://phone-server-p.tail3d28bc.ts.net:8443` (works, verified 302 → login)."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "أسماء الأجهزة لا تظهر في AdGuard: العناوين `127.x` بدل الأسماء",
+      "status": "Fixed — needs device check: بعد تثبيت بناء 1.0.47 يجب أن تكتب مزامنة الـ 15 دقيقة `AdGuard names on https://127.0.0.1:8443: … added` وأن تسرد `/control/clients` الأجهزة، ثم يعرض سجل الاستعلامات الأسماء بدل `127.x`. تحويل"
     },
     {
       "release": "1.0.46 — 14 December 2026",

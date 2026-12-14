@@ -25,8 +25,9 @@ function setup() {
   };
   const dlg = {onclose: null, returnValue: '', showModal() {}};
   const context = vm.createContext({
-    $: sel => sel === '#modal' ? dlg : sel === '#modalForm' ? form : mk(sel.slice(2)),
+    $: sel => sel === '#modal' ? dlg : sel === '#modalForm' ? form : mk(sel.replace(/^#/, '')),
     esc: s => String(s), dt: (k, f) => f, icon: () => '', copyText() {},
+    setHTML: (el, html) => { el.innerHTML = html; },
     dateFmt: {format: () => 'date'},
     api: async (path, opts = {}) => {
       requests.push({path, opts});
@@ -48,8 +49,8 @@ test('the token table renders scopes, last used, expiry and the edit/revoke acti
   vm.runInContext('drawMcpProjectTokens()', t.context);
   const out = t.els.mcpProjectTokens.innerHTML;
   assert.match(out, /ops/);
-  assert.match(out, /badge plain mono">read</);           // scope badges
-  assert.match(out, /badge plain mono">cluster</);
+  assert.match(out, /badge plain mono"[^>]*>read</);           // scope badges
+  assert.match(out, /badge plain mono"[^>]*>cluster</);
   assert.match(out, /whole server/);                      // empty project
   assert.match(out, /demo/);                              // project token
   assert.match(out, /never/);                             // no expiry
@@ -77,7 +78,7 @@ test('the create dialog posts label, scopes (read always included), project and 
   assert.ok(req, 'a POST to mcp/tokens was made');
   assert.equal(req.opts.body.label, 'ops2');
   assert.equal(req.opts.body.project, '');
-  assert.deepEqual(req.opts.body.scopes, ['read', 'shell']);
+  assert.deepEqual(JSON.parse(JSON.stringify(req.opts.body.scopes)), ['read', 'shell']);
   assert.equal(req.opts.body.expiresDays, 30);
   assert.equal(t.mcpx.newProjectToken, 'ps_new', 'the one-time secret is shown');
 });
@@ -88,7 +89,7 @@ test('the edit dialog updates an existing token through tokens/update without a 
   vm.runInContext(dlgFn, t.context);
   vm.runInContext('mcpTokDialog(mcpx.s.projectTokens[0])', t.context);
   assert.doesNotMatch(t.form.innerHTML, /name="tokLabel"/, 'editing never re-asks the label');
-  assert.match(t.form.innerHTML, /name="tokProject" value=""/);
+  assert.match(t.form.innerHTML, /name="tokProject"[^>]*value=""/);
   t.form.elements = {tokProject: {value: 'demo'}, tokDays: {value: '0'}};
   t.dlg.returnValue = 'ok';
   await t.dlg.onclose();
@@ -96,7 +97,7 @@ test('the edit dialog updates an existing token through tokens/update without a 
   assert.ok(req, 'a POST to mcp/tokens/update was made');
   assert.equal(req.opts.body.label, 'ops');
   assert.equal(req.opts.body.project, 'demo');
-  assert.deepEqual(req.opts.body.scopes, ['read', 'shell']);
+  assert.deepEqual(JSON.parse(JSON.stringify(req.opts.body.scopes)), ['read', 'shell']);
   assert.equal(req.opts.body.expiresDays, 0, '0 clears the expiry');
   assert.equal(t.mcpx.newProjectToken, null, 'no new secret on edit');
 });

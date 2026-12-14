@@ -188,7 +188,7 @@ test('control center: catalog fills the selects, exec targets self or a peer, no
   assert.equal(asked, null, 'low-risk actions skip the confirmation');
   assert.equal(requests.at(-1).path, 'cluster/exec');
   assert.equal(requests.at(-1).opts.local, true);
-  assert.deepEqual(requests.at(-1).opts.body, {action: 'status', target: 'self'});
+  assert.deepEqual(JSON.parse(JSON.stringify(requests.at(-1).opts.body)), {action: 'status', target: 'self'});
   // High risk on a peer: confirmation with danger styling, then the nodes proxy path.
   vm.runInContext("$('#clCtlAction').value = 'reboot'; $('#clCtlTarget').value = 'm1'; updateClCtlHint();", context);
   await vm.runInContext('ACT.clCtlRun()', context);
@@ -196,7 +196,7 @@ test('control center: catalog fills the selects, exec targets self or a peer, no
   assert.match(asked.text, /svc power reboot/);
   assert.equal(requests.at(-1).path, 'cluster/exec');
   assert.equal(requests.at(-1).opts.at, 'm1');
-  assert.deepEqual(requests.at(-1).opts.body, {action: 'reboot'});
+  assert.deepEqual(JSON.parse(JSON.stringify(requests.at(-1).opts.body)), {action: 'reboot'});
   // The hint names the dry run, the target and the elevation requirement.
   assert.match(vm.runInContext("$('#clCtlHint').textContent", context), /svc power reboot/);
   assert.match(vm.runInContext("$('#clCtlHint').textContent", context), /Kitchen/);

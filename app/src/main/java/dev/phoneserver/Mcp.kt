@@ -256,7 +256,7 @@ class Mcp(
             }
             seg == listOf("tokens") && fromPeer -> Response.error(403, "Only this phone's dashboard can manage tokens")
             seg == listOf("tokens") && r.method == "GET" -> Response.json(JSONObject()
-                .put("tokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } }))
+                .put("tokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } })
                 .put("scopes", JSONArray(McpCore.SCOPES)))
             seg == listOf("tokens") && r.method == "POST" -> {
                 val label = body.optString("label").trim()

@@ -298,7 +298,8 @@ const MCP_SCOPES = ['read', 'write', 'files', 'shell', 'git', 'services', 'netwo
 /** Mirrors McpCore.normalizeScopes: unknown scopes dropped, "read" always required. */
 function normalizeScopes(arr) {
   if (!Array.isArray(arr)) return null;
-  const out = [...new Set(arr.filter(s => typeof s === 'string' && MCP_SCOPES.includes(s)).concat('read'))];
+  const out = [...new Set(arr.filter(s => typeof s === 'string' && MCP_SCOPES.includes(s)))];
+  if (!out.includes('read')) return null;
   return out.sort();
 }
 /** Mirrors ScopedToken.json(): the expired flag is computed at read time. */

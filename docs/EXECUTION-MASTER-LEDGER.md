@@ -3,7 +3,7 @@
 The single place that answers "what is happening now". Any session, on any machine, resumes here.
 Every state change lands in the same commit as the work it describes.
 
-**Last checkpoint:** 14 December 2026 · repo `my-main` @ `7857de7` · phone `1.0.45` · OpenCode module
+**Last checkpoint:** 14 December 2026 · repo `my-main` @ `b3d2bdd` (working tree: AdGuard naming + CI fixes) · phone `1.0.45` · OpenCode module
 `opencode-ai 1.19.6` on :4096 (running, 0 restarts)
 
 ## Current checkpoint
@@ -14,13 +14,13 @@ a backlog.
 ```
 Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
 Current phase:     discovery / evidence collection (read-only)
-Current task:      TASK-001-10 (OpenCode incident) — blocked on device-side observation
+Current task:      TASK-001-17 (AdGuard device names) — fix written, device check after 1.0.47
 Current agent:     orchestrator
 Current skill:     debugging, code-review
 Current tools:     phone-server MCP (read-only) through a local stdio bridge, git, node, playwright, repo grep
-Next task:         TASK-001-11 (restart/data-loss evidence) → TASK-004-02 (auth review)
+Next task:         TASK-001-10 (device observation) → TASK-004-02 (auth review)
 Remaining blockers: see "Blockers" below
-Completion:        0 of 42 tasks accepted (charters written, evidence collected)
+Completion:        7 of 44 tasks accepted (001-01/15/16/17/18, 002-01/02); the rest open
 ```
 
 ## State vocabulary
@@ -44,6 +44,8 @@ Completion:        0 of 42 tasks accepted (charters written, evidence collected)
 | TASK-001-14 | Dashboard-reported state vs real process state | PENDING | — |
 | TASK-001-15 | MCP client connectivity: automatic LAN → Tailscale fallback without an engine restart | ACCEPTED | stdio bridge `~/.config/opencode/mcp/phone-server-bridge.mjs`, token in 0600 file; tested: LAN init + 45 tools, LAN killed → Tailscale answered `get_status`, LAN restored → back on LAN; registered in `opencode.json` for the next natural start |
 | TASK-001-16 | AdGuard Home "does not work" — root cause of the dead Open link | ACCEPTED (diagnosis) | live: process health, listeners, admin 302 on `https://…:8443`, DoT cert valid, 567 queries / 55 blocked; code: `apps.json` port 3000 vs `tls.enabled` → 8443, `appUrl` builds `http://host:3000`, native app `http://127.0.0.1:3000`; fix planned (`IR-003`) |
+| TASK-001-17 | AdGuard stops naming devices (`127.x` instead of names); permanent TLS-aware fix | ACCEPTED (fix + tests) | live: `/control/clients` → `clients: null` while statistics list `127.72.53.126` / `127.109.146.1`; code: `AdGuardClients` posted to `http://127.0.0.1:3000`, TLS moved the API to `:8443`; `AdGuardEndpointCore` reads `AdGuardHome.yaml`, verifies the tailnet certificate, 7 JVM tests; `100.x → 127.x` is the patched tailscaled loopback mapping (by design) — `IR-004` / `FINDING-005` |
+| TASK-001-18 | `my-main` build was red: `Mcp.kt` syntax error + 11 stale tests | ACCEPTED | error was an extra `)` in the tokens branch; skins renamed `ps-*`, cross-realm assertions, mock scope drift, release asset contract; full suite 292 pass / 1 skipped; CI re-run tracked |
 | TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |
@@ -97,6 +99,7 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | FINDING-002 | `GET /api/config` answers `200` with the SPA HTML instead of JSON; any client treating it as config silently mis-parses | P3 (contract) | HIGH | CONFIRMED (live) — needs a decision: implement or 404 |
 | FINDING-003 | Module `update`/`clear data` deletes `/var/lib/opencode`, rotating the OpenCode password and all sessions; the UI does not warn that logins will break | P0 (data loss) | CONFIRMED (job log) | CONFIRMED — fix planned (see IR-002) |
 | FINDING-004 | A module whose admin UI moved to TLS (AdGuard Home, `tls.enabled` → HTTPS 8443) still advertises its old plain port (`"port": 3000`), so the card's Open link is `http://host:3000` and fails; no module can declare its real scheme/port | P1 (usability/availability) | HIGH | CONFIRMED (live + code) — fix planned (see IR-003) |
+| FINDING-005 | AdGuard's device naming stopped silently when TLS moved the admin API to HTTPS 8443: `AdGuardClients` kept calling the hard-coded plain `http://127.0.0.1:3000`, so no persistent client was registered and the log showed `127.x.y.z` (the patch's deliberate loopback derivation of the tailnet `100.x.y.z`) instead of names | P1 (usability) | CONFIRMED (live + code) | CONFIRMED — fix written, device check pending (see IR-004) |
 
 ## Incidents
 
@@ -202,11 +205,52 @@ Workaround:       open https://phone-server-p.tail3d28bc.ts.net:8443 (verified 3
 Release target:   1.0.47
 ```
 
+### IR-004 — "AdGuard no longer shows device names" (`127.72.53.126` instead of the name)
+
+```
+Component:        AdGuardClients (naming sync) + AdGuardEndpointCore + patched tailscaled
+Affected version: phone 1.0.45, AdGuard Home v0.107.77 (TLS on)
+First observed:   maintainer report 14 Dec 2026: «كان سابقا يعمل و يجلب الاسماء الان اصبح لا يعمل»;
+                  «العنوان من tailscale هو 100.72.53.126 وليس 127.72.53.126»
+Severity/Impact:  P1 — the query log and "top clients" cannot be read per device; DNS keeps working
+Observed:         top clients for 24 h: 127.72.53.126 and 127.109.146.1, with no device names
+Expected:         each tailnet/LAN device appears by name; the loopback address is only its key
+Evidence:
+  - live: GET https://127.0.0.1:8443/control/clients → {"clients":null,...} — zero persistent clients
+  - live: TCP 3000 closed; the old sync URL http://127.0.0.1:3000 fails for every control call
+  - live: the numbers map exactly: 100.72.53.126 → 127.72.53.126, 100.109.146.1 → 127.109.146.1
+  - code: native/patches/tailscale-local-port-map.patch `homedroidClientLoopback` dials the local
+    listener from 127.<b1>.<b2>.<b3> for a client at 100.<b1>.<b2>.<b3>, because Android cannot
+    bind 100.64/10 as a source address; the mapping is deliberate and the name is the label
+  - code: AdGuardClients had WEB_PORT = 3000 and built http://127.0.0.1:3000 for list/add/update;
+    after tls.enabled the API answers only on https://…:8443
+  - code: the failure was swallowed by best-effort runCatching and the job line did not name the
+    endpoint, so "no names" looked like "no devices"
+Rejected hypotheses:
+  - wrong Tailscale address: 100.72.53.126 is the real tailnet id; 127.72.53.126 is its loopback key
+  - AdGuard dropped its clients: the list is empty because registration never succeeded
+  - DNS not attributed: per-client loopback works (two devices get two different addresses)
+Root cause:       the naming sync called a plain-http port that stopped existing when TLS was enabled;
+                  with registration dead, only the raw loopback key remained visible
+Confidence:       CONFIRMED (live + code)
+Reproduction:     with TLS on, run the sync against http://127.0.0.1:3000 → refused;
+                  GET /control/clients over https :8443 → clients:null
+Fix (written):    AdGuardEndpointCore reads AdGuardHome.yaml (http.address, tls.enabled,
+                  tls.port_https, tls.server_name); sync/publish use https:8443 when TLS is on and
+                  verify the certificate against the configured tailnet name (verification is never
+                  disabled); the job line reports the endpoint and add/update/failure counts;
+                  AdGuardEndpointCoreTest covers plain, TLS, custom port, quoted name, half-written
+                  config and comments
+Deferred test:    install 1.0.47, wait for the 15-minute sync (or restart the server), then confirm
+                  /control/clients lists the tailnet devices and the query log shows their names
+Release target:   1.0.47
+```
+
 ## Coverage matrix (requirement → task → test → evidence)
 
 | Requirement | Mission | Tasks | Tests | State |
 |---|---|---|---|---|
-| Prove every reported fault's root cause | 001 | 001-10…14 | IR-001/IR-002 records | PARTIAL |
+| Prove every reported fault's root cause | 001 | 001-10…18 | IR-001…IR-004 records | PARTIAL |
 | No service disturbance during audit | 001/003/004 | all | runtime status in this ledger | ACCEPTED |
 | Governance: skills/tools/agents/evidence | 002 | 002-01…05 | this ledger + charters | ACCEPTED |
 | Roadmap carries every requirement with a marker | 002 | 002-04 | `tests/roadmap.test.cjs` | ACCEPTED |
@@ -218,8 +262,9 @@ Release target:   1.0.47
 
 1. OpenCode from the phone: read **Connection details**, open the page, confirm it stays (IR-001).
 2. After a module update (not a clear-data), confirm the password and sessions survive (IR-002).
-3. AdGuard names, cluster Lite mode, HA rollback/witness — from earlier releases, still pending.
-4. Read `/var/lib/opencode` before/after a real update to capture what the updater deletes.
+3. AdGuard names: after installing 1.0.47, wait for the 15-minute sync or open AdGuard → Clients, confirm every device has its name and the query log shows names, not 127.x (IR-004).
+4. Cluster Lite mode, HA rollback/witness — from earlier releases, still pending.
+5. Read `/var/lib/opencode` before/after a real update to capture what the updater deletes.
 
 ## Blockers (real, not excuses)
 
