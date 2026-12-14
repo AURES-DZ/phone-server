@@ -253,6 +253,7 @@ object Power {
                 .put("package", pkg)
                 .put("name", runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg))
                 .put("system", (ri.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+                .put("enabled", appEnabled(pm, pkg))
                 .put("ms", ms)
                 .put("time", if (ms > 0) PowerCore.duration(ms) else JSONObject.NULL)
         }
@@ -260,6 +261,15 @@ object Power {
             .put("access", access)
             .put("apps", PowerCore.filterApps(JSONArray(rows.values.toList()), ""))
             .put("count", rows.size)
+    }
+
+    /** False when the user disabled the app, so the dashboard can offer Enable instead of Disable. */
+    private fun appEnabled(pm: android.content.pm.PackageManager, pkg: String): Boolean {
+        val state = runCatching { pm.getApplicationEnabledSetting(pkg) }
+            .getOrDefault(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+        return state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
     }
 
     /**

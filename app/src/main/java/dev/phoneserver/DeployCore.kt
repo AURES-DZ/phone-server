@@ -76,8 +76,8 @@ object Runtimes {
         Runtime(
             "go",
             "command -v go >/dev/null || apk add --no-cache go git\ngo mod download",
-            "mkdir -p .homedroid && go build -o .homedroid/server .",
-            "exec ./.homedroid/server",
+            "mkdir -p .ps && go build -o .ps/server .",
+            "exec ./.ps/server",
         ),
         Runtime(
             "php",
@@ -187,7 +187,7 @@ object Pipelines {
     const val MAX_STEPS = 30
 
     /**
-     * Steps from a deployment's settings or .homedroid/pipeline.json: a list of {name, run},
+     * Steps from a deployment's settings or .ps/pipeline.json: a list of {name, run},
      * or an object with such a list in "steps". Throws IllegalArgumentException when invalid.
      */
     fun parse(value: Any?): List<PipelineStep> {
@@ -299,7 +299,7 @@ class Balance(val port: Int, val policy: String, val healthUri: String, val inte
 /** The Caddy configuration for load-balanced deployments. */
 object Balancer {
     const val IMPORT = "import Caddyfile.d/*.caddy"
-    const val SNIPPET = "homedroid-balancer.caddy"
+    const val SNIPPET = "ps-balancer.caddy"
 
     class Site(val id: String, val balance: Balance, val upstreams: List<String>)
 

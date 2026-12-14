@@ -17,7 +17,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.17](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.17) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.45](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -28,12 +28,21 @@ It also earns its place on the desk: a standby clock, a MacroPads button
 deck and a wireless webcam through Phone Server Desktop. Free software, built and maintained by
 Mecheri Abdellatif.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.17 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.45 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 10 December 2026.*
+mock API data, not hardware benchmarks. Last updated: 14 December 2026.*
 
 ## What’s new
+
+**1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
+`Bind on unix socket: No such file or directory` because proot has no init to create `/run/mysqld`,
+so the install and every start now create it. It also gives **OpenCode a real folder on the phone**:
+`/storage/emulated/0/Projects` is created and saved at every server start and appears inside the
+agent's workspace as `phone/` (the rest of the storage stays reachable at `/storage/emulated/0`), and
+the MCP page shows the resolved folder with a **Create the folder** button and a live status.
+Carries 1.0.30 (tidier, phone-friendly AI page; cluster and update rows in the app's Settings) and
+1.0.31 (the ntfy install fix).
 
 **1.0.17** is a hotfix and a step forward for AI. **Android 14+ no longer stops the server at
 launch**: the foreground service asked for a `dataSync` type the manifest didn't declare, so it
@@ -127,23 +136,57 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.17**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.45**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.17-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-1.0.17-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.45-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-1.0.45-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+### Lite or Full?
+
+Two editions share the same package name and version, so switching edition replaces the app and
+keeps your data:
+
+| | Lite | Full |
+|---|:--:|:--:|
+| Dashboard, files/NAS, SSH, Direct Share, MCP, cloud AI | ✅ | ✅ |
+| Core catalog apps (Syncthing, MinIO, Memos, Radicale) | ✅ | ✅ |
+| Media stack (Jellyfin, Immich, the *arr apps) | — | ✅ |
+| On-device llama.cpp runtime and local models | — | ✅ |
+| Other optional modules (Home Assistant, Vaultwarden, Gitea, OpenCode and more) | — | ✅ |
+
+**Full** is the default download above. **Lite** files are named
+`phone-server-<version>-lite-<abi>.apk` on the releases page: pick it for a minimal files-and-AI
+server with none of the heavy media or local-model code.
+
+### Which file to download?
+
+| Your device | File |
+|---|---|
+| Most phones (64-bit ARM) | `phone-server-<version>-arm64-v8a.apk` — add `-lite-` for the Lite edition |
+| Older 32-bit ARM phones | `phone-server-<version>-armeabi-v7a.apk` |
+| x86_64 Android (emulator, some tablets) | `phone-server-<version>-x86_64.apk` |
+| Unsure which ABI, or sideloading once | `phone-server-<version>-universal.apk` (largest) |
+| Windows x86_64, Linux x86_64, Linux ARM64 | the desktop companion table below |
+
+Install and upgrade order:
+
+1. Install the phone APK first, then the desktop companion on the computer.
+2. To upgrade, install the newer APK over the old one — the same signing key keeps your apps and
+   data. To switch edition, install the other edition's APK the same way.
+3. Verify every download against `SHA256SUMS` on the release page.
+
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.17-arm64-v8a.apk
+adb install phone-server-1.0.45-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -154,11 +197,15 @@ The companion is a small Rust binary, about 1 MB on Linux, with no separate lang
 Unpack it and run `phone-server-desktop` (`phone-server-desktop.exe` on Windows). With no
 arguments, it opens a local control page at `http://127.0.0.1:8891`.
 
+Each published version has its own archives, so the desktop companion can be downloaded offline
+and matched to the phone's version. Verify the desktop archive with the same `SHA256SUMS` file as
+the APKs (it lists both), and check the version with `phone-server-desktop --version`.
+
 | Computer | Download |
 |---|---|
-| Windows x86_64 | [phone-server-desktop-v1.0.17-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-desktop-v1.0.17-windows-x86_64.zip) |
-| Linux x86_64 | [phone-server-desktop-v1.0.17-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-desktop-v1.0.17-linux-x86_64.tar.gz) |
-| Linux ARM64 | [phone-server-desktop-v1.0.17-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-desktop-v1.0.17-linux-aarch64.tar.gz) |
+| Windows x86_64 | [phone-server-desktop-v1.0.45-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-windows-x86_64.zip) |
+| Linux x86_64 | [phone-server-desktop-v1.0.45-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-x86_64.tar.gz) |
+| Linux ARM64 | [phone-server-desktop-v1.0.45-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-aarch64.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
@@ -654,7 +701,7 @@ to a release only after it is complete (four APKs, `SHA256SUMS` and the four des
    same; it refuses (exit code 3) and changes nothing while GitHub's release is incomplete.
 
 ```sh
-./gradlew testDebugUnitTest
+./gradlew testFullDebugUnitTest
 node --test tests/*.test.cjs
 cd desktop
 cargo build --release
@@ -666,6 +713,12 @@ The marketing site is static HTML/CSS/JS in [`site/`](site/), published by
 [Site validation and media capture](tools/marketing/README.md) needs no npm dependencies.
 
 ## Contributing and feedback
+
+Resuming development from another machine starts with [`docs/AGENT-PROMPT.md`](docs/AGENT-PROMPT.md):
+the permissions to obtain first, the repo map, how work is staged, the release checklist, the MCP
+tools, and exactly where the last session stopped. [`docs/HANDOFF.md`](docs/HANDOFF.md) is the state
+and ledger narrative; `node tools/handoff.mjs` regenerates [`docs/status.json`](docs/status.json),
+the machine-readable index of open items, faults still awaiting a device check and the newest release.
 
 The most useful contribution is trying it on a phone and reporting what happened. Include the
 model, Android version and service log. [`tools/bench.py`](tools/bench.py) measures your device;

@@ -230,13 +230,13 @@ object FirewallCore {
         if (deny.isEmpty() && allow.isEmpty()) return null
         return buildString {
             if (deny.isNotEmpty()) {
-                append("\t@homedroid_denied {\n\t\tclient_ip ").append(deny.joinToString(" ")).append("\n")
+                append("\t@ps_denied {\n\t\tclient_ip ").append(deny.joinToString(" ")).append("\n")
                 append("\t\tnot client_ip 127.0.0.0/8 ::1\n\t}\n")
-                append("\trespond @homedroid_denied \"Forbidden\" 403\n")
+                append("\trespond @ps_denied \"Forbidden\" 403\n")
             }
             if (allow.isNotEmpty()) {
-                append("\t@homedroid_unlisted not client_ip ").append((allow + listOf("127.0.0.0/8", "::1")).joinToString(" ")).append("\n")
-                append("\trespond @homedroid_unlisted \"Forbidden\" 403\n")
+                append("\t@ps_unlisted not client_ip ").append((allow + listOf("127.0.0.0/8", "::1")).joinToString(" ")).append("\n")
+                append("\trespond @ps_unlisted \"Forbidden\" 403\n")
             }
         }
     }

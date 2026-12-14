@@ -13,7 +13,7 @@ CADDY_VERSION="${CADDY_VERSION:-v2.11.4}"
 CLOUDFLARED_VERSION="${CLOUDFLARED_VERSION:-2026.9.3}"
 TAILSCALE_VERSION="${TAILSCALE_VERSION:-v1.102.5}"
 DNSPROXY_VERSION="${DNSPROXY_VERSION:-v0.86.0}"
-# Tailscale features Homedroid doesn't use (it runs in userspace mode, without root or a VPN).
+# Tailscale features Phone Server doesn't use (it runs in userspace mode, without root or a VPN).
 TAILSCALE_TAGS="ts_include_cli,ts_omit_aws,ts_omit_bird,ts_omit_tap,ts_omit_kube,ts_omit_completion,ts_omit_ssh"
 TAILSCALE_TAGS+=",ts_omit_wakeonlan,ts_omit_capture,ts_omit_relayserver,ts_omit_systray,ts_omit_taildrop,ts_omit_tpm"
 TAILSCALE_TAGS+=",ts_omit_desktop_sessions"
@@ -75,6 +75,11 @@ patchdeps() {
 patchdeps caddy "$work/caddy-$CADDY_VERSION"
 patchdeps cloudflared "$work/cloudflared-$CLOUDFLARED_VERSION"
 patchdeps tailscaled "$work/tailscale-$TAILSCALE_VERSION"
+patchdeps sshd "$here/sshd"
+# go-jose/v3 has no upstream release with its JSON, CBC-HMAC and RSA-modulus advisories fixed
+# (its last release, v3.0.5, is still affected), so caddy builds against the backported copy in
+# native/go-jose-v3-patched instead. See that folder's README.
+(cd "$work/caddy-$CADDY_VERSION" && go mod edit -replace "github.com/go-jose/go-jose/v3=$here/go-jose-v3-patched" && go mod tidy)
 (cd "$work/caddy-$CADDY_VERSION" && {
   patch="$here/patches/caddy-cel-v2.patch"
   if ! git apply --reverse --check "$patch" 2>/dev/null; then git apply "$patch"; fi

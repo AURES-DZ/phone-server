@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف تشغّل AdGuard Home على هاتف Android دون root | Phone Server</title>
+<meta name="description" content="شغّل AdGuard Home على هاتف Android دون root. فلتر DNS عبر Tailscale أو موجّه بمنفذ مخصص، واختبر وصول الطلبات إلى الهاتف.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/adguard/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/adguard/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="كيف تشغّل AdGuard Home على هاتف Android دون root | Phone Server">
+<meta property="og:description" content="شغّل AdGuard Home على هاتف Android دون root. فلتر DNS عبر Tailscale أو موجّه بمنفذ مخصص، واختبر وصول الطلبات إلى الهاتف.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كيف تشغّل AdGuard Home على هاتف Android دون root | Phone Server">
+<meta name="twitter:description" content="شغّل AdGuard Home على هاتف Android دون root. فلتر DNS عبر Tailscale أو موجّه بمنفذ مخصص، واختبر وصول الطلبات إلى الهاتف.">
+<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="icon" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer>
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "inLanguage": "ar",
+  "name": "كيف تشغّل AdGuard Home على هاتف Android دون root",
+  "description": "شغّل AdGuard Home على هاتف Android مع Phone Server لفلترة طلبات DNS من أجهزتك. يستمع على المنفذ 1053 دون root؛ ويمكن لـ Tailscale أو موجّه بمنفذ DNS مخصص إرسال طلبات الأجهزة إليه.",
+  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/",
+  "video": {
+    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#video"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "ثبّت AdGuard Home",
+      "text": "افتح الوحدات واختر تثبيت على AdGuard Home. انتظر تشغيله، ثم اختر فتح. واجهته على المنفذ 3000؛ استخدم تسجيل الدخول الظاهر على البطاقة.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#step-1"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "تحقق من الفلترة",
+      "text": "في AdGuard Home، راجع قوائم الحجب وسجل الاستعلامات. من حاسوب عليه dig، جرّب dig @&lt;phone-ip&gt; -p 1053 doubleclick.net. ينبغي أن يعيد الناتج المحجوب 0.0.0.0 مع وضع الحجب المضبوط.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#step-2"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اربط عملاء Tailscale",
+      "text": "فعّل وحدة Tailscale على الهاتف واتصل بها. في صفحة إدارة DNS في Tailscale، أضف خادم أسماء مخصصًا باستخدام عنوان الهاتف 100.x.y.z، ثم فعّل تجاوز خوادم DNS. يمرّر Phone Server منفذ DNS في tailnet 53 إلى 1053 في AdGuard.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#step-3"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أو أعدّ موجّهًا متوافقًا",
+      "text": "إذا استخدمت شبكتك المحلية بدلًا من ذلك، اضبط DNS المصدر في موجّهك على عنوان الهاتف والمنفذ 1053. امنح الهاتف حجز DHCP ليبقى عنوانه ثابتًا. يتطلب هذا موجّهًا يدعم المنفذ إضافة إلى العنوان.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#step-4"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "تأكد من وصول الطلبات",
+      "text": "تصفّح من عميل مضبوط وتحقق من سجل الاستعلامات في AdGuard Home. تظهر طلبات tailnet على أنها 127.0.0.1. عدّل قوائم الحجب أو أضف استثناءً إذا حُجب نطاق تحتاجه.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#step-5"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#video",
+  "name": "احجب الإعلانات على كل جهاز باستخدام AdGuard Home",
+  "description": "شغّل AdGuard Home على هاتف Android مع Phone Server لفلترة طلبات DNS من أجهزتك. يستمع على المنفذ 1053 دون root؛ ويمكن لـ Tailscale أو موجّه بمنفذ DNS مخصص إرسال طلبات الأجهزة إليه.",
+  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-adguard.webp",
+  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-adguard.webm",
+  "uploadDate": "2026-12-10T00:00:00+06:00",
+  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/adguard/#video"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية">
+<img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span>
+</a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="/ar/#recursos">المزايا</a>
+<a href="/ar/faq/">الأسئلة الشائعة</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/guides/adguard/" lang="en">English</a><a href="/ar/guides/adguard/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span>
+</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article guide-article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span><a href="/ar/guides/">الأدلة</a><span>/</span>احجب الإعلانات على كل جهاز باستخدام AdGuard Home</nav>
+<span class="eyebrow">دليل بالفيديو / لوحة التحكم</span>
+<h1>كيف تشغّل AdGuard Home على هاتف Android دون root</h1>
+<p class="lead">شغّل AdGuard Home على هاتف Android مع Phone Server لفلترة طلبات DNS من أجهزتك. يستمع على المنفذ 1053 دون root؛ ويمكن لـ Tailscale أو موجّه بمنفذ DNS مخصص إرسال طلبات الأجهزة إليه.</p>
+<figure class="guide-video guide-video-dashboard" id="video">
+<video controls playsinline preload="none" poster="/media/guide-adguard.webp" width="1280" height="800" aria-label="احجب الإعلانات على كل جهاز باستخدام AdGuard Home">
+<source src="/media/guide-adguard.webm" type="video/webm">
+<p><a href="/media/guide-adguard.webm">نزّل فيديو الإعداد</a>، أو اتبع الخطوات المكتوبة أدناه.</p>
+</video>
+<figcaption>إعداد اللوحة · تسجيل شاشة صامت · بيانات تجريبية. تشرح الخطوات أدناه الإجراءات.</figcaption>
+</figure>
+<h2>قبل أن تبدأ</h2>
+<ul><li>خادم Phone Server يعمل ومساحة لقوائم حجب AdGuard Home.</li><li>إما Tailscale على أجهزة العملاء، أو موجّه/عميل DNS يقبل منفذ مصدر مخصصًا. إعداد DNS العادي بالـ IP وحده سيجرّب المنفذ 53 ولن يصل إلى الهاتف مباشرة.</li></ul>
+<h2>كيف تشغّل AdGuard Home على هاتف Android دون root: خطوة بخطوة</h2>
+<ol class="guide-steps">
+<li id="step-1"><h3>ثبّت AdGuard Home</h3><p>افتح الوحدات واختر تثبيت على AdGuard Home. انتظر تشغيله، ثم اختر فتح. واجهته على المنفذ 3000؛ استخدم تسجيل الدخول الظاهر على البطاقة.</p></li>
+<li id="step-2"><h3>تحقق من الفلترة</h3><p>في AdGuard Home، راجع قوائم الحجب وسجل الاستعلامات. من حاسوب عليه dig، جرّب dig @&lt;phone-ip&gt; -p 1053 doubleclick.net. ينبغي أن يعيد الناتج المحجوب 0.0.0.0 مع وضع الحجب المضبوط.</p></li>
+<li id="step-3"><h3>اربط عملاء Tailscale</h3><p>فعّل وحدة Tailscale على الهاتف واتصل بها. في صفحة إدارة DNS في Tailscale، أضف خادم أسماء مخصصًا باستخدام عنوان الهاتف 100.x.y.z، ثم فعّل تجاوز خوادم DNS. يمرّر Phone Server منفذ DNS في tailnet 53 إلى 1053 في AdGuard.</p></li>
+<li id="step-4"><h3>أو أعدّ موجّهًا متوافقًا</h3><p>إذا استخدمت شبكتك المحلية بدلًا من ذلك، اضبط DNS المصدر في موجّهك على عنوان الهاتف والمنفذ 1053. امنح الهاتف حجز DHCP ليبقى عنوانه ثابتًا. يتطلب هذا موجّهًا يدعم المنفذ إضافة إلى العنوان.</p></li>
+<li id="step-5"><h3>تأكد من وصول الطلبات</h3><p>تصفّح من عميل مضبوط وتحقق من سجل الاستعلامات في AdGuard Home. تظهر طلبات tailnet على أنها 127.0.0.1. عدّل قوائم الحجب أو أضف استثناءً إذا حُجب نطاق تحتاجه.</p></li>
+</ol>
+<h2>الذاكرة والمعالج المعتادان</h2>
+<p>هذه تقديرات Phone Server من بيانات موارد الوحدات. الذاكرة هي ذاكرة العملية المقيمة؛ ويصف المعالج الاستخدام أثناء الانشغال. يعتمد الاستخدام الفعلي على الهاتف وحجم العمل.</p>
+<div class="table-scroll"><table class="needs"><caption>الموارد المعتادة أثناء التشغيل، لا أحجام التنزيل أو القرص</caption><thead><tr><th scope="col">الوحدة</th><th scope="col">الذاكرة</th><th scope="col">المعالج</th><th scope="col">ما يؤثّر فيه</th></tr></thead><tbody><tr><th scope="row">AdGuard Home</th><td>40–100 MB</td><td><span class="cpu low">منخفض</span></td><td>تستخدم قوائم الحجب الأكبر ذاكرة أكثر.</td></tr><tr><th scope="row">Tailscale</th><td>40–80 MB</td><td><span class="cpu medium">متوسط</span></td><td>يشفّر حركة المرور برمجيًا، لذا تُشغل النقلات الكبيرة نواة كاملة.</td></tr></tbody></table></div>
+<h2>معلومات مفيدة واستكشاف الأخطاء</h2>
+<ul><li>لا يمكن لفلترة DNS حجب الإعلانات المقدّمة من اسم المضيف نفسه للمحتوى، مثل كثير من إعلانات YouTube.</li><li>قد يتجاوز DNS المشفّر في المتصفح هذا الإعداد. راجع ذلك الإعداد في المتصفح إذا لم تظهر طلباته أبدًا في سجل الاستعلامات.</li><li>إذا كان الهاتف غير متصل، فقد تفقد عملاء DNS حلّ الأسماء. أوقف تجاوز خوادم DNS أو أعد إعداد DNS السابق في الموجّه أثناء غياب الهاتف.</li></ul>
+
+
+<aside class="article-cta"><h2>أدلة ذات صلة</h2><ul><li><a href="/ar/guides/remote-access/">صل إلى خادمك من أي مكان</a></li>
+<li><a href="/ar/guides/apps/">ثبّت التطبيقات واختر مكان بياناتها</a></li>
+<li><a href="/ar/guides/wifi-repeater/">شارك إنترنت الهاتف عبر مكرّر Wi-Fi</a></li></ul><a href="/ar/guides/">كل أدلة الفيديو</a></aside>
+</article>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="brand" href="/ar/">
+<img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
+<p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>للهاتف الذي ما زال لديه عمل يؤدّيه.</p>
+</div>
+<nav aria-label="تذييل الصفحة">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">رخصة GPL-3.0</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
+<a href="/dock/">وضع Dock</a>
+<a href="/mail/">خادم البريد</a>
+<a href="/macropads/">MacroPads</a>
+<a href="/compare/">Phone مقابل Raspberry Pi</a>
+<a href="/llms.txt">llms.txt</a>
+</nav>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+</footer>
+</body>
+</html>

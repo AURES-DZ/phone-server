@@ -93,16 +93,16 @@ class Paths(ctx: Context) {
          * runs in the shell itself, so remembering the previous entry costs no process.
          */
         private val HISTORY_HOOK = """
-            _homedroid_history() {
+            _ps_history() {
             	REPLY=
             	typeset c
             	c=${'$'}(fc -ln -1 2>/dev/null) || return 0
             	c=${'$'}{c#${'$'}'\t'}
-            	[[ -n ${'$'}c && ${'$'}c != "${'$'}_homedroid_last" ]] || return 0
-            	_homedroid_last=${'$'}c
+            	[[ -n ${'$'}c && ${'$'}c != "${'$'}_ps_last" ]] || return 0
+            	_ps_last=${'$'}c
             	print -r -- "${'$'}{EPOCHREALTIME%.*} ${'$'}c" >> "${'$'}HOME/.shell_history"
             }
-            [[ -o interactive ]] && PS1='${'$'}{|_homedroid_history;}'"${'$'}PS1"
+            [[ -o interactive ]] && PS1='${'$'}{|_ps_history;}'"${'$'}PS1"
         """.trimIndent() + "\n"
 
         /** Command name to bundled binary; tailscaled is also the CLI when run as "tailscale". */

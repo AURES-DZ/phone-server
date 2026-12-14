@@ -190,16 +190,19 @@ relative paths). Clear states for “waiting for the other side”, “connectio
 
 ## 5. Phone Control Center (1.1)
 
-### 5.1 One surface, six sections
+### 5.1 One surface, five sections
 
 | Section | Contents | Mechanism |
 | --- | --- | --- |
-| **Overview** | Battery, temperature, CPU, memory, storage, uptime, charging state, power profile, quick toggles | Existing `/api/phone`, `Power.status` |
-| **Apps** | Search, All/Recent/System/User filters, sort by name/use/size; per-app Open, Stop, Clear cache, Disable/Enable, Permissions, Notifications, Battery, Storage, Uninstall, App info | `Power.installedApps`, UsageStats, Shizuku `am`/`pm`/`appops`, Device Owner |
-| **Permissions** | Usage access, notification access, Shizuku state, Device Admin/Owner, camera/mic, overlay, exact alarm, battery exemption; one-tap request + explanation | `Power`, `ShizukuBridge`, `PhoneAdmin` |
-| **Device** | Wi-Fi, mobile data, Bluetooth, hotspot, airplane, location, brightness, rotation, volume, DND, screen timeout, lock, screenshot | Android intents + Shizuku `svc`/`settings`; honest limits |
-| **Automation** | Profiles (Home/Away/Night/Saver), rules by time/charging/network, run now | Existing `Routines` extended |
-| **Admin** | Lock, wipe, password reset, device owner status | `PhoneAdmin` |
+| **Overview** | Battery, temperature, CPU, memory, storage, uptime, charging state, active power profile, quick actions (lock, screenshot) | `/api/phone/overview`, `/api/phone/capabilities`, `Power.status` |
+| **Apps** | Search, All/Recent filters, sort by name/use; per-app Open, Stop, Limit, Clear cache, Disable/Enable, Permissions, Notifications, Battery, Storage, Uninstall, App info; bulk selection with Stop/Limit/Clear cache/Disable | `Power.installedApps`, UsageStats, Shizuku `am`/`pm`, `appops` |
+| **Permissions** | Usage access, notification access, Shizuku state, Device Admin/Owner, camera/mic, overlay, exact alarm, battery exemption; one-tap request; lock, wipe, password reset | `PhoneControl`, `ShizukuBridge`, `PhoneAdmin` |
+| **Device** | Wi-Fi, mobile data, Bluetooth, hotspot, airplane, location, brightness, auto-brightness, rotation, volume, DND, screen timeout, lock, screenshot | Android intents + Shizuku `svc`/`settings`; honest limits |
+| **Automation** | Power profiles (Ultimate/Balanced/Saver/Maximum saver), keep-the-server-running, a link to AI Routines for time/charging/network rules | `Power`, AI Routines |
+
+The Admin actions (lock, wipe, password, device owner) live inside **Permissions**. A **What
+Android allows** capability matrix on **Overview** lists every action with the mechanism it needs
+and a plain reason whenever it is disabled, so nothing is hidden.
 
 ### 5.2 Action matrix (what is actually possible)
 
@@ -230,8 +233,9 @@ shown disabled with the reason, never silently ignored.
 
 ### 5.4 Tests
 
-- `PowerCoreTest`: filter/sort, package validation, action gating by capability.
-- `tests/phone-control.test.cjs`: sections, disabled reasons, bulk actions, confirmations.
+- `PhoneControlCoreTest`: the capability matrix, bulk-action and package guards, device-value clamping.
+- `tests/phone-control.test.cjs`: sections, disabled reasons, bulk actions, confirmations, and mock
+  coverage for every new endpoint.
 - On-phone: open/stop/disable/permission round-trip with Shizuku; Device Owner on a spare phone.
 
 ---

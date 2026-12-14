@@ -2,11 +2,58 @@ package dev.phoneserver
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotifyCoreTest {
     private val settings = NotifyCore.Settings()
+
+    @Test fun diskAndModuleEventsAreKnownAndOnByDefault() {
+        assertEquals(NotifyCore.Severity.WARNING, NotifyCore.event("disk.low")?.severity)
+        assertEquals(NotifyCore.Severity.WARNING, NotifyCore.event("module.down")?.severity)
+        assertTrue("disk.low" in NotifyCore.DEFAULT_EVENTS)
+        assertTrue("module.down" in NotifyCore.DEFAULT_EVENTS)
+    }
+
+    @Test fun everyEventGoesToEveryChannelUnlessRouted() {
+        assertEquals(NotifyCore.CHANNELS.toSet(), NotifyCore.channelsFor(settings, "job.failed"))
+        val routed = settings.copy(routes = mapOf("job.done" to setOf("telegram")))
+        assertEquals(setOf("telegram"), NotifyCore.channelsFor(routed, "job.done"))
+        // A different event is unaffected.
+        assertEquals(NotifyCore.CHANNELS.toSet(), NotifyCore.channelsFor(routed, "job.failed"))
+    }
+
+    @Test fun webhookTargetOnlyAcceptsHttpUrls() {
+        assertEquals("https://example.com/hook", NotifyCore.webhookTarget("  https://example.com/hook  "))
+        assertEquals("http://192.168.1.10:9000/x", NotifyCore.webhookTarget("http://192.168.1.10:9000/x"))
+        assertNull(NotifyCore.webhookTarget("ftp://example.com"))
+        assertNull(NotifyCore.webhookTarget("example.com/hook"))
+        assertNull(NotifyCore.webhookTarget(""))
+        assertNull(NotifyCore.webhookTarget(null))
+    }
+
+    @Test fun digestIsDueOnceADayAfterItsTime() {
+        assertTrue(NotifyCore.digestDue(9 * 60, 8 * 60, 0, 1))
+        assertFalse(NotifyCore.digestDue(7 * 60, 8 * 60, 0, 1))   // before its time
+        assertFalse(NotifyCore.digestDue(9 * 60, 8 * 60, 1, 1))   // already sent today
+        assertFalse(NotifyCore.digestDue(9 * 60, -1, 0, 1))       // disabled
+    }
+
+    @Test fun settingsFromDropsUnknownEventsAndEmptyRoutes() {
+        val s = NotifyCore.settingsFrom(
+            enabled = true, eventsCsv = "job.failed", minSeverity = "info", quiet = false,
+            quietStart = "22:00", quietEnd = "07:00", cooldown = 30,
+            routes = mapOf(
+                "job.failed" to setOf("ntfy", "email"),   // unknown channel dropped
+                "bogus.event" to setOf("ntfy"),           // unknown event dropped
+                "job.done" to setOf("ntfy", "telegram"),  // both = not a route, dropped
+            ),
+        )
+        assertEquals(setOf("ntfy"), s.routes["job.failed"])
+        assertFalse("bogus.event" in s.routes)
+        assertFalse("job.done" in s.routes)
+    }
 
     @Test fun quietWindowWrapsMidnight() {
         assertTrue(NotifyCore.inQuietHours(23 * 60, 22 * 60, 7 * 60))

@@ -129,7 +129,7 @@ class CameraService : Service() {
             if (Build.VERSION.SDK_INT >= 30) startForeground(2, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(2, notification)
             wakeLock = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "homedroid:camera")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "phone-server:camera")
                 .apply { setReferenceCounted(false) }
             instance = this
             speech = TextToSpeech(this) { speechReady = it == TextToSpeech.SUCCESS }

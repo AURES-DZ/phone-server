@@ -19,6 +19,18 @@ object ProjectsCore {
         id.isNotEmpty() && id.length <= 64 && id != "." && id != ".." &&
             id.all { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }
 
+    /**
+     * True when [candidate] is [base] itself or lives under it (both canonical paths). Used to
+     * reject a project folder that is a symlink pointing outside its workspace base, and every
+     * file found by a search walk that resolves outside the project.
+     */
+    fun within(base: String, candidate: String): Boolean {
+        val b = base.replace('\\', '/').trimEnd('/')
+        val c = candidate.replace('\\', '/').trimEnd('/')
+        if (b.isEmpty()) return c.startsWith("/")
+        return c == b || c.startsWith("$b/")
+    }
+
     /** Quotes one argument for /bin/sh, so a git message or path can't break out of the command. */
     fun shellQuote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 }

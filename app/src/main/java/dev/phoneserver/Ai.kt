@@ -91,7 +91,7 @@ class AiConfig(ctx: Context) {
     val effectiveThreads get() = threads.takeIf { it > 0 } ?: (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
 
     companion object {
-        fun newKey() = "hd-" + ByteArray(20).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        fun newKey() = "PS-" + ByteArray(20).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
     }
 }
 
@@ -258,11 +258,11 @@ class Ai(context: Context) {
                 continue
             }
             val headers = buildMap {
-                put("X-Homedroid-Model", t.id)
-                put("X-Homedroid-Where", if (t.local) "local" else "cloud")
-                put("X-Homedroid-Task", task)
-                if (i > 0) put("X-Homedroid-Note", "Answered by ${t.label} · ${t.model} instead of $requested")
-                t.note?.let { put("X-Homedroid-Note", it) }
+                put("X-PhoneServer-Model", t.id)
+                put("X-PhoneServer-Where", if (t.local) "local" else "cloud")
+                put("X-PhoneServer-Task", task)
+                if (i > 0) put("X-PhoneServer-Note", "Answered by ${t.label} · ${t.model} instead of $requested")
+                t.note?.let { put("X-PhoneServer-Note", it) }
             }
             return Response(status, ByteArray(0), conn.contentType ?: "application/json", headers, stream = { out ->
                 val tap = UsageTap()
@@ -337,7 +337,7 @@ class Ai(context: Context) {
                 for (i in 0 until ms.length()) put(JSONObject().put("id", ms.getJSONObject(i).getString("id")).put("object", "model")
                     .put("owned_by", ms.getJSONObject(i).getString("label")))
             }))
-            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json(), r.headers["x-homedroid-task"]?.takeIf { it.isNotBlank() } ?: "default")
+            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json(), (r.headers["x-phoneserver-task"] ?: r.headers["x-homedroid-task"])?.takeIf { it.isNotBlank() } ?: "default")
             else -> Response.error(404, "Supported: GET /v1/models, POST /v1/chat/completions")
         }
     }
@@ -356,7 +356,8 @@ class Ai(context: Context) {
             .put("ips", jsonArray(dev.ips))
             .put("ramTotalMb", dev.ramTotalMb)
             .put("cores", Runtime.getRuntime().availableProcessors())
-            .put("localSupported", localSupported)
+            .put("localSupported", localSupported && !BuildConfig.LITE)
+            .put("lite", BuildConfig.LITE)
             .put("runtimeInstalled", runtimeInstalled)
             .put("runtimeOutdated", llama.outdated)
             .put("runtimeBytes", llama.bundle?.optLong("bytes") ?: 0)
@@ -412,6 +413,11 @@ class Ai(context: Context) {
         val body by lazy { if (r.method == "POST") r.json() else JSONObject() }
         return when {
             r.method == "GET" && seg.isEmpty() -> Response.json(json())
+            // The Lite edition ships the cloud-AI core only; the on-device runtime, local models
+            // and benchmarking are part of the Full edition.
+            BuildConfig.LITE && (seg.firstOrNull() == "download" || seg.firstOrNull() == "benchmark" ||
+                (seg.firstOrNull() == "runtime" && seg.getOrNull(1) in listOf("install", "upload"))) ->
+                Response.error(403, "Local AI is part of the Full edition")
             r.method == "POST" && seg == listOf("chat") -> {
                 val task = body.optString("task", "chat").takeIf { it in AiUsageCore.TASKS } ?: "chat"
                 body.remove("task")
@@ -428,6 +434,16 @@ class Ai(context: Context) {
                 refresh(p).fold({ Response.json(it.toPublic()) }, { Response.error(502, it.message ?: "Couldn't list models") })
             }
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "models" -> saveModelVisibility(seg[1], body)
+            r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "health" -> {
+                val p = cfg.providers.firstOrNull { it.id == seg[1] } ?: return Response.error(404, "No such service")
+                val started = System.currentTimeMillis()
+                val probe = refresh(p, save = false)
+                Response.json(JSONObject()
+                    .put("ok", probe.isSuccess)
+                    .put("ms", System.currentTimeMillis() - started)
+                    .put("models", probe.getOrNull()?.models?.size ?: 0)
+                    .put("error", probe.exceptionOrNull()?.message ?: JSONObject.NULL))
+            }
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "prices" -> savePrices(seg[1], body)
             r.method == "DELETE" && seg.size == 2 && seg[0] == "providers" -> {
                 cfg.providers = cfg.providers.filter { it.id != seg[1] }
@@ -534,10 +550,16 @@ class Ai(context: Context) {
         val id = existing?.id ?: AiCore.slug(if (type == "compatible") name else type, cfg.providers.map { it.id })
         val p = Provider(id, type, name, base, key, existing?.models.orEmpty(), existing?.hidden.orEmpty(),
             existing?.priceIn ?: 0.0, existing?.priceOut ?: 0.0)
-        // Check the key works before saving it: listing models is free on every service.
-        val listed = refresh(p, save = false).getOrElse { return Response.error(400, "Couldn't connect: ${it.message}") }
-        cfg.providers = cfg.providers.filter { it.id != id } + listed
-        return Response.json(listed.toPublic())
+        // Check the key works before saving it: listing models is free on every service. A server
+        // that does not answer /models (or exposes no discovery) can still be used by naming its model.
+        val manual = body.optString("model").trim()
+        val listed = refresh(p, save = false).getOrElse { err ->
+            if (manual.isEmpty()) return Response.error(400, "Couldn't connect: ${err.message}. Name the model to add it anyway.")
+            p.withModels(listOf(manual))
+        }
+        val saved = if (manual.isNotEmpty() && manual !in listed.models) listed.withModels(listed.models + manual) else listed
+        cfg.providers = cfg.providers.filter { it.id != id } + saved
+        return Response.json(saved.toPublic())
     }
 
     /**

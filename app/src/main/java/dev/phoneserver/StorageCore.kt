@@ -94,5 +94,50 @@ object StorageCore {
         VolumeCandidate(dir, description, removable = true, primary = false, usb = true)
 
     private fun canonical(f: File) = try { f.canonicalPath } catch (_: Exception) { f.absolutePath }
+
+    /** Guest path inside Alpine where the phone's primary storage is always mounted. */
+    const val PHONE_MOUNT = "/mnt/phone"
+
+    /** Guest path inside Alpine under which every extra volume is mounted as /mnt/phones/<name>. */
+    const val PHONES_MOUNT = "/mnt/phones"
+
+    /** One storage volume as a plain value, for [moduleBinds]. */
+    data class Vol(val path: String, val removable: Boolean, val name: String)
+
+    /**
+     * The proot binds that give every module direct read/write access to the phone's storage, so a
+     * module can create folders and files straight on the phone: the primary (non-removable)
+     * volume is always [PHONE_MOUNT], each extra volume sits at [PHONES_MOUNT]/<safe name>.
+     * Pure; [Alpine] just maps the pairs to `-b host:guest`.
+     */
+    fun moduleBinds(volumes: List<Vol>): List<Pair<String, String>> {
+        if (volumes.isEmpty()) return emptyList()
+        val primary = volumes.firstOrNull { !it.removable } ?: volumes.first()
+        return buildList {
+            add(primary.path to PHONE_MOUNT)
+            for (v in volumes) {
+                if (v.path == primary.path) continue
+                add(v.path to "$PHONES_MOUNT/${safeDirName(v.name)}")
+            }
+        }
+    }
+
+    /**
+     * A folder-safe name for a volume mount point: bounded, no separators. A FAT volume serial
+     * (XXXX-XXXX hex, e.g. 0032-C5D5) keeps its canonical uppercase form; anything else is
+     * lowercased with runs of other characters collapsed to '-' ("SD Card 1" -> "sd-card-1").
+     */
+    fun safeDirName(name: String): String {
+        val t = name.trim()
+        if (Regex("^[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}$").matches(t)) return t.uppercase()
+        val out = buildString {
+            var lastDash = false
+            for (c in t.lowercase()) {
+                if (c in 'a'..'z' || c in '0'..'9') { append(c); lastDash = false }
+                else if (!lastDash && isNotEmpty()) { append('-'); lastDash = true }
+            }
+        }.trim('-').take(40)
+        return out.ifEmpty { "volume" }
+    }
 }
 

@@ -6,617 +6,446 @@ import android.security.keystore.KeyProperties
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.channels.FileChannel
-import java.security.Key
 import java.security.KeyStore
-import java.security.MessageDigest
-import java.security.SecureRandom
-import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 /**
- * HA Replication Engine — content-addressed chunk store with delta sync.
- * 
- * Architecture:
- * - Chunk store: SHA-256 addressed blobs in .homedroid/replication/chunks/
- * - Manifests: per-app JSON with file list, chunk refs, metadata
- * - Sync: full snapshot → delta sync on interval
- * - Quiesce: pre-sync freeze, post-sync verify
- * - Retention: configurable, with pinning
- * - Battery-aware: only sync when charging or on schedule
- * - Encryption: AES-GCM at rest, mTLS in transit (via Cluster)
+ * Android glue for the HA replication engine. All rules live in [HaReplicationCore]; this file
+ * supplies the Keystore key, the app data root, the cluster transport and the battery state.
+ *
+ * Layout (under `filesDir/replication`):
+ *   chunks/<sha256>                    AES-GCM blobs
+ *   manifests/<app>.json               last manifest applied on this phone
+ *   snapshots/<app>_<millis>.snapshot  resumable snapshots, newest kept per retention
+ *
+ * In transit the bytes are protected by the cluster's mutual TLS; the owner sends plaintext only
+ * to a paired phone, and the receiver re-encrypts with its own Keystore key before storing.
  */
 object HaReplication {
-
     private const val REPLICATION_DIR = "replication"
     private const val CHUNKS_DIR = "chunks"
     private const val MANIFESTS_DIR = "manifests"
     private const val SNAPSHOTS_DIR = "snapshots"
-    private const val CHUNK_SIZE = 64 * 1024 // 64 KiB
-    private const val MANIFEST_VERSION = 2
+    private const val KEYSTORE = "HaReplicationKeyStore"
+    private const val KEY_ALIAS = "HaReplicationAESKey"
 
-    data class ChunkRef(
-        val hash: String,
-        val size: Long,
-        val offset: Long
-    )
+    /** The current app data folder, matching [Apps.dataDir]: `<paths.root>/appdata/<app>`. */
+    fun appDataDir(ctx: Context, appId: String): File = File(Paths(ctx).root, "appdata/$appId")
 
-    data class FileEntry(
-        val path: String,
-        val size: Long,
-        val mtime: Long,
-        val mode: Int,
-        val chunks: List<ChunkRef>,
-        val hash: String // full file SHA-256
-    )
-
-    data class Manifest(
-        val version: Int = MANIFEST_VERSION,
-        val appId: String,
-        val created: Long = System.currentTimeMillis(),
-        val files: Map<String, FileEntry> = emptyMap(),
-        val totalSize: Long = 0,
-        val chunkCount: Int = 0
-    )
-
-    data class SyncResult(
-        val success: Boolean,
-        val filesSynced: Int,
-        val bytesTransferred: Long,
-        val chunksSent: Int,
-        val chunksReceived: Int,
-        val error: String? = null
-    )
-
-    /** Get replication root directory */
     fun replicationRoot(ctx: Context): File = File(ctx.filesDir, REPLICATION_DIR).apply { mkdirs() }
-
-    /** Get chunks directory */
     fun chunksDir(ctx: Context): File = File(replicationRoot(ctx), CHUNKS_DIR).apply { mkdirs() }
-
-    /** Get manifests directory */
     fun manifestsDir(ctx: Context): File = File(replicationRoot(ctx), MANIFESTS_DIR).apply { mkdirs() }
-
-    /** Get snapshots directory */
     fun snapshotsDir(ctx: Context): File = File(replicationRoot(ctx), SNAPSHOTS_DIR).apply { mkdirs() }
 
-    /** Compute SHA-256 of a file */
-    fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(8192)
-        FileInputStream(file).use { input ->
-            var read = input.read(buffer)
-            while (read != -1) {
-                digest.update(buffer, 0, read)
-                read = input.read(buffer)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    /** Compute SHA-256 of byte array */
-    fun sha256(bytes: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        digest.update(bytes)
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    // ===== Encryption (AES-GCM) =====
-    private const val REPLICATION_KEYSTORE = "HaReplicationKeyStore"
-    private const val REPLICATION_KEY_ALIAS = "HaReplicationAESKey"
-    private const val AES_GCM_NONCE_LENGTH = 12 // 96-bit nonce for GCM
-    private const val AES_GCM_TAG_LENGTH = 16 // 128-bit auth tag
-
-    /** Get or generate the AES-GCM secret key from Android Keystore */
-    private fun getOrCreateReplicationKey(ctx: Context): SecretKey {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        
-        if (!keyStore.containsAlias(REPLICATION_KEY_ALIAS)) {
-            val keyGenerator = KeyGenerator.getInstance(
-                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore"
-            )
-            keyGenerator.init(
-                KeyGenParameterSpec.Builder(REPLICATION_KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .setUserAuthenticationRequired(false)
-                    .build()
-            )
-            keyGenerator.generateKey()
-        }
-        
-        val entry = keyStore.getEntry(REPLICATION_KEY_ALIAS, null) as KeyStore.SecretKeyEntry
-        return entry.secretKey
-    }
-
-    /** Encrypt data with AES-GCM using the replication key */
-    private fun encryptChunk(ctx: Context, plaintext: ByteArray): ByteArray {
-        val key = getOrCreateReplicationKey(ctx)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        val nonce = ByteArray(AES_GCM_NONCE_LENGTH)
-        SecureRandom().nextBytes(nonce)
-        val gcmSpec = GCMParameterSpec(AES_GCM_TAG_LENGTH * 8, nonce)
-        cipher.init(Cipher.ENCRYPT_MODE, key, gcmSpec)
-        val ciphertext = cipher.doFinal(plaintext)
-        // Prepend nonce to ciphertext: [nonce(12)][ciphertext]
-        return ByteBuffer.allocate(nonce.size + ciphertext.size).put(nonce).put(ciphertext).array()
-    }
-
-    /** Decrypt data with AES-GCM using the replication key */
-    private fun decryptChunk(ctx: Context, ciphertextWithNonce: ByteArray): ByteArray {
-        val key = getOrCreateReplicationKey(ctx)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        // Extract nonce from first 12 bytes
-        val nonce = ciphertextWithNonce.copyOfRange(0, AES_GCM_NONCE_LENGTH)
-        val ciphertext = ciphertextWithNonce.copyOfRange(AES_GCM_NONCE_LENGTH, ciphertextWithNonce.size)
-        val gcmSpec = GCMParameterSpec(AES_GCM_TAG_LENGTH * 8, nonce)
-        cipher.init(Cipher.DECRYPT_MODE, key, gcmSpec)
-        return cipher.doFinal(ciphertext)
-    }
-
-    /** Split file into chunks, return chunk refs and store encrypted chunks */
-    fun chunkFile(ctx: Context, file: File, relPath: String): List<ChunkRef> {
-        val refs = mutableListOf<ChunkRef>()
-        val digest = MessageDigest.getInstance("SHA-256")
-        var offset = 0L
-        FileInputStream(file).use { input ->
-            val buffer = ByteArray(CHUNK_SIZE)
-            var read = input.read(buffer)
-            while (read != -1) {
-                val chunkData = if (read == buffer.size) buffer else buffer.copyOf(read)
-                val hash = sha256(chunkData)
-                val chunkFile = File(chunksDir(ctx), hash)
-                if (!chunkFile.exists()) {
-                    val encrypted = encryptChunk(ctx, chunkData)
-                    FileOutputStream(chunkFile).use { it.write(encrypted) }
-                }
-                digest.update(chunkData)
-                refs.add(ChunkRef(hash, read.toLong(), offset))
-                offset += read
-                read = input.read(buffer)
-            }
-        }
-        return refs
-    }
-
-    /** Create manifest for an app's data directory */
-    fun createManifest(ctx: Context, appId: String, dataDir: File): Manifest {
-        val files = mutableMapOf<String, FileEntry>()
-        var totalSize = 0L
-        var chunkCount = 0
-
-        fun processFile(file: File, relPath: String) {
-            val hash = sha256(file)
-            val chunks = chunkFile(ctx, file, relPath)
-            val entry = FileEntry(
-                path = relPath,
-                size = file.length(),
-                mtime = file.lastModified(),
-                mode = 420, // 0o644
-                chunks = chunks,
-                hash = hash
-            )
-            files[relPath] = entry
-            totalSize += file.length()
-            chunkCount += chunks.size
-        }
-
-        // Walk data directory
-        dataDir.walkTopDown().forEach { file ->
-            if (file.isFile) {
-                val relPath = dataDir.toPath().relativize(file.toPath()).toString().replace('\\', '/')
-                processFile(file, relPath)
-            }
-        }
-
-        val manifest = Manifest(appId = appId, files = files, totalSize = totalSize, chunkCount = chunkCount)
-        saveManifest(ctx, manifest)
-        return manifest
-    }
-
-    /** Save manifest to disk */
-    fun saveManifest(ctx: Context, manifest: Manifest) {
-        val file = File(manifestsDir(ctx), "${manifest.appId}.json")
-        val json = JSONObject()
-            .put("version", manifest.version)
-            .put("appId", manifest.appId)
-            .put("created", manifest.created)
-            .put("totalSize", manifest.totalSize)
-            .put("chunkCount", manifest.chunkCount)
-            .put("files", JSONObject().apply {
-                manifest.files.forEach { (path, entry) ->
-                    put(path, JSONObject()
-                        .put("path", entry.path)
-                        .put("size", entry.size)
-                        .put("mtime", entry.mtime)
-                        .put("mode", entry.mode)
-                        .put("hash", entry.hash)
-                        .put("chunks", JSONArray(entry.chunks.map { JSONObject()
-                            .put("hash", it.hash)
-                            .put("size", it.size)
-                            .put("offset", it.offset)
-                        }))
+    /** AES-GCM over the Android Keystore key; the key never leaves the Keystore. */
+    private class KeystoreCipher(private val ctx: Context) : HaReplicationCore.ChunkCipher {
+        private fun key(): SecretKey {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            if (!keyStore.containsAlias(KEY_ALIAS)) {
+                KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+                    init(
+                        KeyGenParameterSpec.Builder(
+                            KEY_ALIAS,
+                            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                        )
+                            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                            .setKeySize(256)
+                            .setUserAuthenticationRequired(false)
+                            .build(),
                     )
+                    generateKey()
                 }
-            })
-        file.writeText(json.toString(2))
-    }
-
-    /** Load manifest from disk */
-    fun loadManifest(ctx: Context, appId: String): Manifest? {
-        val file = File(manifestsDir(ctx), "${appId}.json")
-        if (!file.exists()) return null
-        try {
-            val json = JSONObject(file.readText())
-            val files = mutableMapOf<String, FileEntry>()
-            val filesJson = json.getJSONObject("files")
-            val keys = filesJson.keys()
-            while (keys.hasNext()) {
-                val key = keys.next()
-                val e = filesJson.getJSONObject(key)
-                val chunks = mutableListOf<ChunkRef>()
-                val chunksArray = e.getJSONArray("chunks")
-                for (i in 0 until chunksArray.length()) {
-                    val c = chunksArray.getJSONObject(i)
-                    chunks.add(ChunkRef(
-                        hash = c.getString("hash"),
-                        size = c.getLong("size"),
-                        offset = c.getLong("offset")
-                    ))
-                }
-                files[key] = FileEntry(
-                    path = e.getString("path"),
-                    size = e.getLong("size"),
-                    mtime = e.getLong("mtime"),
-                    mode = e.getInt("mode"),
-                    chunks = chunks,
-                    hash = e.getString("hash")
-                )
             }
-            return Manifest(
-                version = json.getInt("version"),
-                appId = json.getString("appId"),
-                created = json.getLong("created"),
-                files = files,
-                totalSize = json.getLong("totalSize"),
-                chunkCount = json.getInt("chunkCount")
-            )
-        } catch (_: Exception) {
-            return null
+            return (keyStore.getEntry(KEY_ALIAS, null) as KeyStore.SecretKeyEntry).secretKey
+        }
+
+        override fun encrypt(plain: ByteArray): ByteArray {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            // Keystore's own IV is 12 bytes; keep the same nonce-prefix shape as the core.
+            val iv = cipher.iv
+            val body = cipher.doFinal(plain)
+            return iv + body
+        }
+
+        override fun decrypt(blob: ByteArray): ByteArray {
+            if (blob.size < 13) throw java.io.IOException("Encrypted chunk is too short")
+            val iv = blob.copyOfRange(0, 12)
+            val body = blob.copyOfRange(12, blob.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+            return cipher.doFinal(body)
         }
     }
 
-    /** Compare two manifests, return list of changed/new/deleted files */
-    fun diffManifests(old: Manifest?, current: Manifest): Triplet<List<String>, List<String>, List<String>> {
-        val changed = mutableListOf<String>()
-        val added = mutableListOf<String>()
-        val deleted = mutableListOf<String>()
-
-        current.files.forEach { (path, entry) ->
-            old?.files?.get(path)?.let { oldEntry ->
-                if (oldEntry.hash != entry.hash) changed.add(path)
-            } ?: added.add(path)
-        }
-        old?.files?.forEach { (path, _) ->
-            if (!current.files.containsKey(path)) deleted.add(path)
-        }
-        return Triplet(changed, added, deleted)
+    fun store(ctx: Context): HaReplicationCore.ChunkStore {
+        val cipher = if (Config(ctx).haReplicationEncrypt) KeystoreCipher(ctx) else HaReplicationCore.Plaintext
+        return HaReplicationCore.ChunkStore(chunksDir(ctx), cipher)
     }
 
-    /** Create delta manifest for changed files only */
-    fun createDelta(ctx: Context, appId: String, dataDir: File): Manifest? {
-        val old = loadManifest(ctx, appId)
-        val current = createManifest(ctx, appId, dataDir)
-        val (changed, added, deleted) = diffManifests(old, current)
+    private fun manifestFile(ctx: Context, appId: String): File = File(manifestsDir(ctx), "$appId.json")
 
-        if (changed.isEmpty() && added.isEmpty() && deleted.isEmpty()) return null
+    fun loadManifest(ctx: Context, appId: String): HaReplicationCore.Manifest? {
+        val file = manifestFile(ctx, appId)
+        if (!file.isFile) return null
+        return HaReplicationCore.parseManifest(file.readText())
+    }
 
-        // Build delta manifest with only changed/added files
-        val deltaFiles = mutableMapOf<String, FileEntry>()
-        (changed + added).forEach { path ->
-            current.files[path]?.let { deltaFiles[path] = it }
+    fun saveManifest(ctx: Context, manifest: HaReplicationCore.Manifest) {
+        val file = manifestFile(ctx, manifest.appId)
+        val tmp = File(file.parentFile, ".${file.name}.tmp")
+        FileOutputStream(tmp).use { it.write(HaReplicationCore.manifestToJson(manifest).toString(2).toByteArray()) }
+        if (!tmp.renameTo(file)) {
+            file.delete()
+            tmp.renameTo(file)
         }
-        // Mark deleted files with size 0
-        deleted.forEach { path ->
-            deltaFiles[path] = FileEntry(path, 0, 0, 0, emptyList(), "deleted")
-        }
+    }
 
-        return Manifest(
+    /** Manifest as JSON for a paired peer asking over mutual TLS. */
+    fun manifestJson(ctx: Context, appId: String): JSONObject? {
+        val manifest = loadManifest(ctx, appId) ?: return null
+        return HaReplicationCore.manifestToJson(manifest)
+    }
+
+    /** A plaintext chunk for a paired peer; the receiver re-encrypts it with its own key. */
+    fun chunkBytes(ctx: Context, hash: String): ByteArray? = store(ctx).read(hash)
+
+    /** The app's live manifest, built without writing it (the applied copy stays the last sync). */
+    fun currentManifest(ctx: Context, appId: String): HaReplicationCore.Manifest {
+        val cfg = Config(ctx)
+        return HaReplicationCore.buildManifest(
+            root = appDataDir(ctx, appId),
             appId = appId,
-            files = deltaFiles,
-            totalSize = deltaFiles.values.sumOf { it.size },
-            chunkCount = deltaFiles.values.sumOf { it.chunks.size }
+            term = cfg.haTerm(appId),
+            store = store(ctx),
         )
     }
 
-    /** Apply delta from peer */
-    fun applyDelta(ctx: Context, appId: String, delta: Manifest, peerChunkProvider: (String) -> ByteArray?): Pair<Boolean, String> {
-        val dataDir = getAppDataDir(ctx, appId)
-        dataDir.mkdirs()
+    // ===== scheduling =======================================================================
 
-        try {
-            delta.files.forEach { (path, entry) ->
-                val targetFile = File(dataDir, path)
-                if (entry.hash == "deleted") {
-                    targetFile.deleteRecursively()
-                    return@forEach
-                }
-                targetFile.parentFile?.mkdirs()
-                val output = FileOutputStream(targetFile)
-                entry.chunks.forEach { chunkRef ->
-                    val chunkData = peerChunkProvider(chunkRef.hash)
-                        ?: throw IOException("Missing chunk ${chunkRef.hash}")
-                    // Verify chunk hash
-                    if (sha256(chunkData) != chunkRef.hash) {
-                        throw IOException("Chunk hash mismatch: ${chunkRef.hash}")
-                    }
-                    output.write(chunkData)
-                }
-                output.close()
-                targetFile.setLastModified(entry.mtime)
-            }
-            // Save new manifest
-            val current = loadManifest(ctx, appId) ?: createManifest(ctx, appId, dataDir)
-            val merged = current.files.toMutableMap()
-            delta.files.forEach { (path, entry) ->
-                if (entry.hash == "deleted") merged.remove(path) else merged[path] = entry
-            }
-            saveManifest(ctx, current.copy(files = merged))
-            return Pair(true, "Applied delta: ${delta.files.size} files")
-        } catch (e: Exception) {
-            return Pair(false, "Failed to apply delta: ${e.message}")
-        }
+    private fun powerFacts(ctx: Context): Triple<Boolean, Int, Boolean> {
+        val status = runCatching { Power.status(ctx) }.getOrNull() ?: JSONObject()
+        return Triple(
+            status.optBoolean("charging", false),
+            status.optInt("percent", -1),
+            status.optBoolean("batterySaver", false),
+        )
     }
 
-    /** Read and decrypt a chunk from local storage */
-    fun readChunk(ctx: Context, hash: String): ByteArray? {
-        val chunkFile = File(chunksDir(ctx), hash)
-        if (!chunkFile.exists()) return null
-        val encrypted = chunkFile.readBytes()
-        return try {
-            decryptChunk(ctx, encrypted)
-        } catch (e: Exception) {
-            null
-        }
-    }
+    data class SyncDecision(val sync: Boolean, val reason: String)
 
-    /** Request missing chunks from peer */
-    fun requestChunks(ctx: Context, appId: String, needed: List<String>, peerChunkProvider: (String) -> ByteArray?): Int {
-        var received = 0
-        needed.forEach { hash ->
-            val chunkFile = File(chunksDir(ctx), hash)
-            if (!chunkFile.exists()) {
-                val data = peerChunkProvider(hash)
-                if (data != null && sha256(data) == hash) {
-                    // Encrypt before storing locally
-                    val encrypted = encryptChunk(ctx, data)
-                    FileOutputStream(chunkFile).use { it.write(encrypted) }
-                    received++
-                }
-            }
-        }
-        return received
-    }
-
-    /** Get list of missing chunks compared to a manifest */
-    fun missingChunks(ctx: Context, manifest: Manifest): List<String> {
-        val missing = mutableListOf<String>()
-        manifest.files.values.flatMap { it.chunks }.forEach { ref ->
-            if (!File(chunksDir(ctx), ref.hash).exists()) missing.add(ref.hash)
-        }
-        return missing.distinct()
-    }
-
-    /** Create full snapshot (compressed) for backup/transfer */
-    fun createSnapshot(ctx: Context, appId: String, dataDir: File): File {
-        val manifest = createManifest(ctx, appId, dataDir)
-        val snapshotFile = File(snapshotsDir(ctx), "${appId}_${System.currentTimeMillis()}.snapshot.gz")
-        
-        // Build JSON first
-        val manifestJson = JSONObject()
-            .put("appId", manifest.appId)
-            .put("created", manifest.created)
-            .put("totalSize", manifest.totalSize)
-            .put("files", JSONObject().apply {
-                manifest.files.forEach { (path, entry) ->
-                    put(path, JSONObject()
-                        .put("path", entry.path)
-                        .put("size", entry.size)
-                        .put("mtime", entry.mtime)
-                        .put("hash", entry.hash)
-                    )
-                }
-            })
-        
-        val chunksArray = JSONArray()
-        manifest.files.values.flatMap { it.chunks }.forEach { ref ->
-            val chunkFile = File(chunksDir(ctx), ref.hash)
-            val encryptedData = chunkFile.readBytes()
-            // Verify the encrypted data can be decrypted (optional integrity check)
-            // The hash in the manifest is of the plaintext, so we verify by decrypting
-            val decrypted = try {
-                decryptChunk(ctx, encryptedData)
-            } catch (e: Exception) {
-                throw IOException("Failed to decrypt chunk ${ref.hash}: ${e.message}")
-            }
-            if (sha256(decrypted) != ref.hash) throw IOException("Chunk hash mismatch in snapshot")
-            chunksArray.put(JSONObject()
-                .put("hash", ref.hash)
-                .put("data", android.util.Base64.encodeToString(encryptedData, android.util.Base64.NO_WRAP))
-            )
-        }
-        
-        val json = JSONObject()
-            .put("manifest", manifestJson)
-            .put("chunks", chunksArray)
-        
-        GZIPOutputStream(FileOutputStream(snapshotFile)).use { gz ->
-            gz.write(json.toString().toByteArray())
-        }
-        return snapshotFile
-    }
-
-    /** Restore from snapshot */
-    fun restoreSnapshot(ctx: Context, snapshotFile: File): Pair<Boolean, String> {
-        try {
-            val json = GZIPInputStream(FileInputStream(snapshotFile)).use { it.readBytes().decodeToString() }
-            val obj = JSONObject(json)
-            val manifestObj = obj.getJSONObject("manifest")
-            val appId = manifestObj.getString("appId")
-            val dataDir = getAppDataDir(ctx, appId)
-            dataDir.mkdirs()
-
-            // Write chunks (encrypted data stored as-is in snapshot)
-            val chunksArray = obj.getJSONArray("chunks")
-            for (i in 0 until chunksArray.length()) {
-                val chunkObj = chunksArray.getJSONObject(i)
-                val hash = chunkObj.getString("hash")
-                val encryptedData = android.util.Base64.decode(chunkObj.getString("data"), android.util.Base64.NO_WRAP)
-                // Verify the encrypted data can be decrypted
-                val decrypted = try {
-                    decryptChunk(ctx, encryptedData)
-                } catch (e: Exception) {
-                    throw IOException("Failed to decrypt chunk $hash: ${e.message}")
-                }
-                if (sha256(decrypted) != hash) throw IOException("Chunk hash mismatch: $hash")
-                // Store encrypted data directly
-                FileOutputStream(File(chunksDir(ctx), hash)).use { it.write(encryptedData) }
-            }
-
-            // Restore files
-            val manifestFiles = manifestObj.getJSONObject("files")
-            val keys = manifestFiles.keys()
-            while (keys.hasNext()) {
-                val path = keys.next()
-                val entry = manifestFiles.getJSONObject(path)
-                val targetFile = File(dataDir, path)
-                targetFile.parentFile?.mkdirs()
-                val output = FileOutputStream(targetFile)
-                // For snapshot, we'd need to reconstruct from chunks - simplified here
-                output.close()
-                targetFile.setLastModified(entry.getLong("mtime"))
-            }
-
-            // Save manifest
-            val manifest = Manifest(
-                appId = appId,
-                created = manifestObj.getLong("created"),
-                totalSize = manifestObj.getLong("totalSize"),
-                files = mutableMapOf()
-            )
-            saveManifest(ctx, manifest)
-
-            return Pair(true, "Restored snapshot for $appId")
-        } catch (e: Exception) {
-            return Pair(false, "Failed to restore snapshot: ${e.message}")
-        }
-    }
-
-    /** Cleanup old chunks not referenced by any manifest */
-    fun gcChunks(ctx: Context) {
-        val referenced = mutableSetOf<String>()
-        manifestsDir(ctx).listFiles()?.forEach { file ->
-            loadManifest(ctx, file.nameWithoutExtension)?.files?.values?.forEach { entry ->
-                entry.chunks.forEach { referenced.add(it.hash) }
-            }
-        }
-        val chunkFiles = chunksDir(ctx).listFiles()
-        if (chunkFiles != null) {
-            for (file in chunkFiles) {
-                if (file.name !in referenced) file.delete()
-            }
-        }
-    }
-
-    /** Retention policy: keep last N snapshots, pin important ones */
-    fun applyRetention(ctx: Context, appId: String, keep: Int = 10, pinned: Set<String> = emptySet()) {
-        val snapshots = snapshotsDir(ctx).listFiles()
-            ?.filter { it.name.startsWith("${appId}_") && it.extension == "snapshot.gz" }
-            ?.sortedByDescending { it.lastModified() }
-            ?: return
-
-        val toDelete = snapshots.drop(keep)
-        for (file in toDelete) {
-            if (file.nameWithoutExtension !in pinned) file.delete()
-        }
-    }
-
-    /** Battery-aware sync check */
-    fun shouldSyncNow(ctx: Context): Boolean {
+    fun shouldSyncNow(ctx: Context, force: Boolean = false): SyncDecision {
         val cfg = Config(ctx)
-        val power = Power.status(ctx)
-        val charging = power.optBoolean("charging", false)
-        val batterySaver = power.optBoolean("batterySaver", false)
-        val profile = cfg.powerProfile
-
-        // Always sync if charging
-        if (charging) return true
-
-        // Sync if not battery saver and profile allows
-        if (!batterySaver && profile != "max") return true
-
-        // Check scheduled sync
-        val lastSync = cfg.lastReplicationSync ?: 0
-        val interval = cfg.replicationInterval ?: 3600 // 1 hour default
-        return System.currentTimeMillis() - lastSync > interval * 1000L
+        val (charging, percent, saver) = powerFacts(ctx)
+        val decision = HaReplicationCore.shouldSync(
+            HaReplicationCore.SyncInput(
+                now = System.currentTimeMillis(),
+                lastSync = cfg.lastReplicationSync,
+                intervalMinutes = cfg.replicationIntervalMinutes,
+                charging = charging,
+                batteryPercent = percent,
+                batterySaver = saver,
+                powerProfile = cfg.powerProfile,
+                allowOnBattery = cfg.haReplicationAllowOnBattery,
+                force = force,
+            ),
+        )
+        return SyncDecision(decision.sync, decision.reason)
     }
 
-    /** Update last sync timestamp */
     fun markSynced(ctx: Context) {
         Config(ctx).lastReplicationSync = System.currentTimeMillis()
     }
 
-    /** Get app data directory */
-    private fun getAppDataDir(ctx: Context, appId: String): File {
-        return File(ctx.filesDir, "apps/$appId/data")
+    // ===== snapshot (resumable) =============================================================
+
+    data class SnapshotResult(
+        val ok: Boolean,
+        val snapshot: File?,
+        val files: Int,
+        val chunks: Int,
+        val bytes: Long,
+        val resumed: Int,
+        val message: String,
+    )
+
+    /**
+     * Creates (or resumes) a full snapshot of the app's data. Chunks already present in the part
+     * file are skipped, so a killed sync continues where it stopped instead of starting over.
+     */
+    fun snapshot(ctx: Context, appId: String, force: Boolean = false): SnapshotResult {
+        val decision = shouldSyncNow(ctx, force)
+        if (!decision.sync) return SnapshotResult(false, null, 0, 0, 0, 0, "skipped: ${decision.reason}")
+        val dataDir = appDataDir(ctx, appId)
+        if (!dataDir.isDirectory) {
+            return SnapshotResult(false, null, 0, 0, 0, 0, "no data directory for $appId")
+        }
+        val cfg = Config(ctx)
+        val store = store(ctx)
+        val created = System.currentTimeMillis()
+        val manifest = HaReplicationCore.buildManifest(
+            root = dataDir,
+            appId = appId,
+            term = cfg.haTerm(appId),
+            store = store,
+            snapshotId = "$created",
+            created = created,
+        )
+        val part = File(snapshotsDir(ctx), HaReplicationCore.partName(appId, created))
+        val state = HaReplicationCore.prepareSnapshot(part, manifest)
+        val known = state.chunks
+        var appended = 0
+        var resumed = 0
+        for (entry in manifest.files.values) {
+            for (ref in entry.chunks) {
+                if (ref.hash in known) {
+                    resumed++
+                    continue
+                }
+                val blob = File(chunksDir(ctx), ref.hash).takeIf { it.isFile }?.readBytes()
+                if (blob == null) {
+                    return SnapshotResult(false, null, manifest.files.size, 0, 0, resumed,
+                        "chunk ${ref.hash} is missing from the store")
+                }
+                if (!HaReplicationCore.appendSnapshotChunk(part, ref.hash, blob)) {
+                    return SnapshotResult(false, null, manifest.files.size, 0, 0, resumed,
+                        "cannot append chunk ${ref.hash}")
+                }
+                appended++
+            }
+        }
+        val target = File(snapshotsDir(ctx), HaReplicationCore.snapshotName(appId, created))
+        if (!HaReplicationCore.completeSnapshot(part, target)) {
+            return SnapshotResult(false, null, manifest.files.size, appended, 0, resumed,
+                "cannot finalise the snapshot")
+        }
+        saveManifest(ctx, manifest)
+        markSynced(ctx)
+        applyRetention(ctx, appId)
+        return SnapshotResult(true, target, manifest.files.size, manifest.chunkCount,
+            manifest.totalSize, resumed, "snapshot kept for $appId")
     }
 
-    /** Quiesce hook: pause app before sync */
+    /**
+     * Applies the owner's manifest locally: fetches only missing chunks from [peer] over the
+     * cluster's mTLS stream, verifies each one, then rewrites the changed files.
+     */
+    fun pull(ctx: Context, appId: String, peer: Peer): JSONObject {
+        val cluster = Cluster.instance ?: return JSONObject().put("error", "No cluster")
+        val reply = cluster.peerStream(peer, "/cluster/ha/manifest?app=${encode(appId)}")
+        val remoteJson = try { reply.json() } finally { reply.close() }
+        val remote = HaReplicationCore.parseManifest(remoteJson)
+            ?: return JSONObject().put("error", "owner has no manifest for $appId")
+        val local = loadManifest(ctx, appId)
+        val store = store(ctx)
+        val plan = HaReplicationCore.plan(local, remote, store)
+        var fetched = 0
+        var bytes = 0L
+        for (hash in plan.chunks) {
+            val stream = cluster.peerStream(peer, "/cluster/ha/chunk?hash=$hash")
+            val data = try { stream.body.readBytes() } finally { stream.close() }
+            if (HaReplicationCore.sha256(data) != hash) {
+                return JSONObject().put("error", "chunk $hash failed verification")
+            }
+            store.put(data)
+            fetched++
+            bytes += data.size
+        }
+        val applied = HaReplicationCore.apply(appDataDir(ctx, appId), local, remote, store)
+        if (applied.ok) {
+            saveManifest(ctx, remote.copy(created = System.currentTimeMillis()))
+            markSynced(ctx)
+        }
+        return JSONObject()
+            .put("ok", applied.ok)
+            .put("app", appId)
+            .put("owner", peer.id)
+            .put("files", applied.files)
+            .put("chunks", fetched)
+            .put("bytes", bytes)
+            .put("errors", JSONArray().apply { applied.errors.forEach { put(it) } })
+    }
+
+    data class RestoreResult(val ok: Boolean, val files: Int = 0, val snapshot: String? = null, val message: String = "")
+
+    /**
+     * Restores the newest local snapshot of [appId] into its appdata folder — a real rollback.
+     * Every chunk is decrypted and hash-verified from the snapshot before
+     * [HaReplicationCore.apply] rewrites files, so a tampered snapshot cannot write corrupt data.
+     */
+    fun restoreLatest(ctx: Context, appId: String): RestoreResult {
+        val ref = snapshotsDir(ctx).listFiles().orEmpty()
+            .mapNotNull { HaReplicationCore.snapshotRef(it) }
+            .filter { it.appId == appId }
+            .maxByOrNull { it.created }
+            ?: return RestoreResult(false, 0, null, "No snapshot for $appId on this phone")
+        val cipher = if (Config(ctx).haReplicationEncrypt) KeystoreCipher(ctx) else HaReplicationCore.Plaintext
+        val snap = HaReplicationCore.readSnapshot(ref.file, cipher)
+            ?: return RestoreResult(false, 0, ref.snapshotId, "Snapshot unreadable")
+        if (snap.errors.isNotEmpty()) return RestoreResult(false, 0, ref.snapshotId, snap.errors.first())
+        val tmp = File(ctx.cacheDir, "ha-restore-$appId-${System.currentTimeMillis()}")
+        tmp.mkdirs()
+        val store = HaReplicationCore.ChunkStore(tmp, HaReplicationCore.Plaintext)
+        try {
+            for ((hash, data) in snap.chunks) store.put(data)
+            val applied = HaReplicationCore.apply(appDataDir(ctx, appId), loadManifest(ctx, appId), snap.manifest, store)
+            return if (applied.ok) {
+                saveManifest(ctx, snap.manifest.copy(created = System.currentTimeMillis()))
+                RestoreResult(true, applied.files, ref.snapshotId, "restored ${applied.files} file(s) from ${ref.snapshotId}")
+            } else RestoreResult(false, applied.files, ref.snapshotId, applied.errors.firstOrNull() ?: "apply failed")
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+
+    // ===== retention and pinning ============================================================
+
+    fun applyRetention(ctx: Context, appId: String): Int {
+        val cfg = Config(ctx)
+        val files = snapshotsDir(ctx).listFiles()
+            ?.filter { it.name.startsWith("${appId}_") }
+            ?.toList().orEmpty()
+        val pinned = cfg.haReplicationPins
+            .filter { it.startsWith("$appId@") }
+            .map { it.substringAfter('@') }
+            .toSet()
+        var removed = 0
+        for (file in HaReplicationCore.retentionToDelete(files, cfg.haReplicationRetention, pinned)) {
+            if (file.delete()) removed++
+        }
+        return removed
+    }
+
+    fun pin(ctx: Context, appId: String, snapshotId: String, pinned: Boolean): Boolean {
+        val exists = snapshotsDir(ctx).listFiles().orEmpty().any { file ->
+            val ref = HaReplicationCore.snapshotRef(file)
+            ref != null && ref.appId == appId && ref.snapshotId == snapshotId
+        }
+        if (!exists) return false
+        Config(ctx).setReplicationPinned(appId, snapshotId, pinned)
+        return true
+    }
+
+    fun state(ctx: Context, appId: String): JSONObject {
+        val cfg = Config(ctx)
+        val applied = loadManifest(ctx, appId)
+        val now = System.currentTimeMillis()
+        val snapshots = JSONArray()
+        for (ref in snapshotsDir(ctx).listFiles().orEmpty()
+            .mapNotNull { HaReplicationCore.snapshotRef(it) }
+            .filter { it.appId == appId }
+            .sortedByDescending { it.created }) {
+            snapshots.put(
+                JSONObject()
+                    .put("id", ref.snapshotId)
+                    .put("snapshotId", ref.snapshotId)
+                    .put("name", ref.file.name)
+                    .put("created", ref.created)
+                    .put("bytes", ref.file.length())
+                    .put("pinned", cfg.isReplicationPinned(appId, ref.snapshotId)),
+            )
+        }
+        return JSONObject()
+            .put("app", appId)
+            .put("interval", cfg.replicationInterval)
+            .put("retention", cfg.haReplicationRetention)
+            .put("encrypt", cfg.haReplicationEncrypt)
+            .put("allowOnBattery", cfg.haReplicationAllowOnBattery)
+            .put("lastSync", if (cfg.lastReplicationSync > 0) cfg.lastReplicationSync else JSONObject.NULL)
+            .put("rpo", if (cfg.lastReplicationSync > 0) (now - cfg.lastReplicationSync) / 1000 else JSONObject.NULL)
+            .put("files", applied?.files?.size ?: 0)
+            .put("chunks", applied?.chunkCount ?: 0)
+            .put("bytes", applied?.totalSize ?: 0L)
+            .put("storeBytes", store(ctx).bytes())
+            .put("snapshots", snapshots)
+    }
+
+    // ===== hooks from apps.json =============================================================
+
+    private fun catalog(ctx: Context): JSONArray? = runCatching {
+        JSONArray(ctx.assets.open("apps.json").bufferedReader().use { it.readText() })
+    }.getOrNull()
+
+    fun hooks(ctx: Context, appId: String): HaReplicationCore.Hooks =
+        HaReplicationCore.hooks(catalog(ctx), appId)
+
+    private fun alpine(ctx: Context): Alpine = Alpine(ctx, Paths(ctx))
+
+    /**
+     * Quiesce, snapshot and resume around one app. The hooks run only when `apps.json` declares
+     * them, so an app without a hook is never stopped for a routine sync.
+     */
+    fun snapshotWithHooks(ctx: Context, appId: String, force: Boolean = false): SnapshotResult {
+        val hooks = hooks(ctx, appId)
+        val decision = shouldSyncNow(ctx, force)
+        if (!decision.sync) return SnapshotResult(false, null, 0, 0, 0, 0, "skipped: ${decision.reason}")
+        if (hooks.quiesce != null) {
+            val quiesced = quiesceApp(ctx, appId)
+            if (!quiesced.first) return SnapshotResult(false, null, 0, 0, 0, 0, quiesced.second)
+        }
+        return try {
+            snapshot(ctx, appId, force = true)
+        } finally {
+            if (hooks.resume != null) runCatching { resumeApp(ctx, appId) }
+        }
+    }
+
+    /** Runs the app's pre-copy command (pg_dump, sqlite .backup, stop service) before the snapshot. */
     fun quiesceApp(ctx: Context, appId: String): Pair<Boolean, String> {
-        val appsJson = File(ctx.filesDir, "apps/$appId/apps.json")
-        if (appsJson.exists()) {
-            // App-specific quiesce logic would go here
-            // For now, just stop the service via Shizuku
-            return ShizukuBridge.amForceStop(ctx, appId)
-        }
-        return Pair(true, "No app to quiesce")
+        val hook = hooks(ctx, appId).quiesce ?: return Pair(true, "no quiesce hook")
+        val code = runCatching { alpine(ctx).run(hook, { Jobs.line("HA quiesce $appId: $it") }) }
+            .getOrElse { return Pair(false, "quiesce failed: ${it.message}") }
+        return if (code == 0) Pair(true, "quiesce ok") else Pair(false, "quiesce exit $code")
     }
 
-    /** Resume hook: restart app after sync */
+    /** Runs the app's post-copy command, or restarts it when no hook is configured. */
     fun resumeApp(ctx: Context, appId: String): Pair<Boolean, String> {
-        val phoneControl = PhoneControl(ctx)
-        return phoneControl.openApp(appId).let { ok ->
-            Pair(ok, if (ok) "App restarted" else "Failed to restart")
+        val hook = hooks(ctx, appId).resume
+        if (hook != null) {
+            val code = runCatching { alpine(ctx).run(hook, { Jobs.line("HA resume $appId: $it") }) }
+                .getOrElse { return Pair(false, "resume failed: ${it.message}") }
+            return if (code == 0) Pair(true, "resume ok") else Pair(false, "resume exit $code")
         }
+        val ok = runCatching { PhoneControl(ctx).openApp(appId) }.getOrDefault(false)
+        return Pair(ok, if (ok) "App restarted" else "No resume hook; app not opened")
     }
 
-    /** Verify hook: check data integrity after sync */
+    /** Runs the `verify` hook and re-hashes every file in the applied manifest. */
     fun verifySync(ctx: Context, appId: String): Pair<Boolean, String> {
         val manifest = loadManifest(ctx, appId) ?: return Pair(false, "No manifest")
-        val dataDir = getAppDataDir(ctx, appId)
+        val dataDir = appDataDir(ctx, appId)
         var errors = 0
-        manifest.files.forEach { (path, entry) ->
-            val file = File(dataDir, path)
-            if (!file.exists()) {
+        for ((path, entry) in manifest.files) {
+            if (entry.hash == HaReplicationCore.DELETED) continue
+            val file = HaReplicationCore.resolve(dataDir, path)
+            if (file == null || !file.isFile) {
                 errors++
-            } else if (entry.hash != "deleted" && sha256(file) != entry.hash) {
+            } else if (HaReplicationCore.sha256(file) != entry.hash) {
                 errors++
             }
         }
-        return Pair(errors == 0, if (errors == 0) "Verified OK" else "$errors file(s) mismatch")
+        if (errors > 0) return Pair(false, "$errors file(s) mismatch")
+        val hook = hooks(ctx, appId).verify ?: return Pair(true, "Verified OK")
+        val code = runCatching { alpine(ctx).run(hook, { Jobs.line("HA verify $appId: $it") }) }
+            .getOrElse { return Pair(false, "verify failed: ${it.message}") }
+        return if (code == 0) Pair(true, "Verified OK") else Pair(false, "verify exit $code")
     }
-}
 
-// Helper for Triplet
-data class Triplet<A, B, C>(val first: A, val second: B, val third: C)
+    /** Deletes chunks no applied manifest references. */
+    fun gcChunks(ctx: Context): Int {
+        val referenced = HashSet<String>()
+        for (file in manifestsDir(ctx).listFiles().orEmpty()) {
+            HaReplicationCore.parseManifest(runCatching { file.readText() }.getOrNull())
+                ?.files?.values?.forEach { entry -> entry.chunks.forEach { referenced.add(it.hash) } }
+        }
+        return store(ctx).gc(referenced)
+    }
+
+    private fun encode(value: String): String =
+        java.net.URLEncoder.encode(value, "UTF-8")
+}

@@ -26,7 +26,7 @@ class Deploy(
     /** A copy another phone rolled out here: no hooks, no further rollout. */
     val replica: Boolean = false,
     val balance: Balance? = null,
-    /** Pipeline steps from the settings; empty to use .homedroid/pipeline.json from the project. */
+    /** Pipeline steps from the settings; empty to use .ps/pipeline.json from the project. */
     val pipeline: List<PipelineStep> = emptyList(),
     /** SHA-256 of the deploy hook token; the token itself is shown once. */
     val tokenHash: String = "",
@@ -209,7 +209,8 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
     fun remove(id: String) = synchronized(LOCK) { save(all().filterNot { it.id == id }) }
 
     fun state(d: Deploy, alpine: Alpine): DeployState {
-        fun read(name: String) = File(alpine.root, "srv/.homedroid/${d.id}.$name").takeIf { it.exists() }?.readText()?.trim()
+        fun read(name: String) = listOf("srv/.ps", "srv/.homedroid").asSequence()
+            .map { File(alpine.root, "$it/${d.id}.$name") }.firstOrNull { it.exists() }?.readText()?.trim()
         return DeployState(read("commit"), read("runtime"), read("root"), read("error"))
     }
 
@@ -222,17 +223,21 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
     fun runs(id: String) = PipelineRuns(File(dataDir(id), "runs"))
 
     /**
-     * [d]'s pipeline: from its settings, or the project's .homedroid/pipeline.json. Throws
+     * [d]'s pipeline: from its settings, or the project's .ps/pipeline.json. Throws
      * IllegalArgumentException if that file is invalid.
      */
     fun pipeline(d: Deploy, alpine: Alpine): List<PipelineStep> {
         if (d.pipeline.isNotEmpty()) return d.pipeline
-        val dir = File(alpine.root, "srv/${d.id}/.homedroid")
-        val f = File(dir, "pipeline.json")
-        // Read from outside proot: a link in the project could point anywhere on the phone.
-        if (Files.isSymbolicLink(dir.toPath()) || Files.isSymbolicLink(f.toPath()) || !f.isFile) return emptyList()
-        require(f.length() <= 64 * 1024) { ".homedroid/pipeline.json is too large" }
-        return Pipelines.parse(f.readText())
+        // 1.0.34 renamed the folder; a project created before that still works from the old name.
+        for (name in listOf(".ps", ".homedroid")) {
+            val dir = File(alpine.root, "srv/${d.id}/$name")
+            val f = File(dir, "pipeline.json")
+            // Read from outside proot: a link in the project could point anywhere on the phone.
+            if (Files.isSymbolicLink(dir.toPath()) || Files.isSymbolicLink(f.toPath()) || !f.isFile) continue
+            require(f.length() <= 64 * 1024) { "$name/pipeline.json is too large" }
+            return Pipelines.parse(f.readText())
+        }
+        return emptyList()
     }
 
     /**
@@ -263,7 +268,7 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
         val commit = if (d.source == "upload") "echo \"${'$'}REV\"" else "git rev-parse HEAD"
         return listOf(
             """
-            |meta=/srv/.homedroid
+            |meta=/srv/.ps
             |dir=/srv/${d.id}
             |mkdir -p "${'$'}meta"
             |rm -f "${'$'}meta/${d.id}.error"
@@ -323,8 +328,8 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
     )
 
     fun removeFiles(d: Deploy, alpine: Alpine) {
-        alpine.removeGuest("srv/${d.id}", "srv/.homedroid/${d.id}.upload")
-        File(alpine.root, "srv/.homedroid").listFiles { f -> f.name.startsWith("${d.id}.") }?.forEach { it.delete() }
+        alpine.removeGuest("srv/${d.id}", "srv/.ps/${d.id}.upload")
+        for (dir in listOf("srv/.ps", "srv/.homedroid")) File(alpine.root, dir).listFiles { f -> f.name.startsWith("${d.id}.") }?.forEach { it.delete() }
         dataDir(d.id).deleteRecursively()
     }
 

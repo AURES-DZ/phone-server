@@ -23,6 +23,15 @@ class Config(ctx: Context) {
         get() = prefs.getString("appearance", "system")!!
         set(v) = prefs.edit().putString("appearance", v).apply()
 
+    /**
+     * Runtime edition: "full" or "lite" (see [EditionCore]). Lite hides the heavy catalog
+     * modules without stopping anything; the whole cluster can be switched at once through
+     * [Cluster.setEdition], so the host never notices.
+     */
+    var editionMode: String
+        get() = EditionCore.normalize(prefs.getString("edition_mode", EditionCore.FULL))
+        set(v) = prefs.edit().putString("edition_mode", EditionCore.normalize(v)).apply()
+
     /** Native phone interface only: colours from the wallpaper on Android 12+. */
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic_color", true)
@@ -32,6 +41,16 @@ class Config(ctx: Context) {
     var keepScreenOn: Boolean
         get() = prefs.getBoolean("keep_screen_on", false)
         set(v) = prefs.edit().putBoolean("keep_screen_on", v).apply()
+
+    /**
+     * Ask for the dashboard password before the device administrator is turned off, so the app
+     * cannot be uninstalled casually. Android already blocks the uninstall while the administrator
+     * is active; this gates the in-app deactivation and, on a device owner, the system uninstall
+     * block ([android.app.admin.DevicePolicyManager.setUninstallBlocked]).
+     */
+    var uninstallLock: Boolean
+        get() = prefs.getBoolean("uninstall_lock", true)
+        set(v) = prefs.edit().putBoolean("uninstall_lock", v).apply()
 
     /** Switch an untouched Overview to a dim, drifting standby view (see [BurnIn]). */
     var burnInProtection: Boolean
@@ -349,6 +368,16 @@ class Config(ctx: Context) {
         get() = prefs.getString("ha_failover", "auto").orEmpty().ifEmpty { "auto" }
         set(v) = prefs.edit().putString("ha_failover", if (v in setOf("auto", "manual", "witness")) v else "auto").apply()
 
+    /** Witness mode: promotion may be granted by the witness phone's term (see [haWitnessPhone]). */
+    var haWitness: Boolean
+        get() = prefs.getBoolean("ha_witness", false)
+        set(v) = prefs.edit().putBoolean("ha_witness", v).apply()
+
+    /** The phone whose reported HA terms count as the witness grant; empty for none. */
+    var haWitnessPhone: String?
+        get() = prefs.getString("ha_witness_phone", "")?.ifEmpty { null }
+        set(v) = prefs.edit().putString("ha_witness_phone", v ?: "").apply()
+
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean
         get() = !isDisabled("adguard") && prefs.getBoolean("adguard_enabled", false)
@@ -402,22 +431,29 @@ class Config(ctx: Context) {
 
     /** The MCP clients' bearer token, made on first use. */
     var mcpToken: String
-        get() = secrets.get("mcp_token")
-            ?: if (secrets.unreadable("mcp_token")) "" else McpCore.newToken().also { secrets.put("mcp_token", it) }
+        get() {
+            val saved = secrets.get("mcp_token") ?: run {
+                if (secrets.unreadable("mcp_token")) return ""
+                McpCore.newToken().also { secrets.put("mcp_token", it) }
+            }
+            // 1.0.34 renamed the prefix; keep the same secret so connected clients only re-copy it.
+            val migrated = McpCore.migrateToken(saved)
+            if (migrated != null && migrated != saved) {
+                secrets.put("mcp_token", migrated)
+                return migrated
+            }
+            return saved
+        }
         set(v) = secrets.put("mcp_token", v)
 
-    /** Developer tokens limited to one project each (hashes only; the token is shown once). */
+    /**
+     * Scoped MCP tokens (hashes only; the token is shown once). A non-empty [McpCore.ScopedToken.project]
+     * limits the token to one project's developer tools; an empty project means server-wide, limited by scopes.
+     */
     val scopedTokens: List<McpCore.ScopedToken>
         get() = runCatching {
             val arr = JSONArray(prefs.getString("mcp_scoped", "[]"))
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                val label = o.optString("label")
-                val project = o.optString("project")
-                val hash = o.optString("hash")
-                if (label.isEmpty() || project.isEmpty() || !hash.startsWith("sha256:")) null
-                else McpCore.ScopedToken(label, project, hash, o.optLong("created"))
-            }
+            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(McpCore.ScopedToken::fromJson) }
         }.getOrDefault(emptyList())
 
     /** Adds a token unless its label is already used; false when the label exists. */
@@ -435,10 +471,28 @@ class Config(ctx: Context) {
         return true
     }
 
+    /** Edits scopes/project/expiry/lastUsed of one token; false when the label doesn't exist. */
+    fun updateScopedToken(label: String, scopes: List<String>? = null, project: String? = null,
+                          expiresAt: Long? = null, clearExpiry: Boolean = false, lastUsed: Long? = null): Boolean {
+        val list = scopedTokens.toMutableList()
+        val i = list.indexOfFirst { it.label == label }
+        if (i < 0) return false
+        val old = list[i]
+        list[i] = old.copy(
+            scopes = scopes ?: old.scopes,
+            project = project ?: old.project,
+            expiresAt = when { clearExpiry -> null; expiresAt != null -> expiresAt; else -> old.expiresAt },
+            lastUsed = lastUsed ?: old.lastUsed)
+        setScopedTokens(list)
+        return true
+    }
+
     private fun setScopedTokens(list: List<McpCore.ScopedToken>) {
         val arr = JSONArray()
         list.forEach { arr.put(JSONObject().put("label", it.label).put("project", it.project)
-            .put("hash", it.hash).put("created", it.created)) }
+            .put("hash", it.hash).put("created", it.created)
+            .put("scopes", JSONArray(it.scopes)).put("lastUsed", it.lastUsed)
+            .put("expiresAt", it.expiresAt ?: JSONObject.NULL)) }
         prefs.edit().putString("mcp_scoped", arr.toString()).apply()
     }
 
@@ -448,6 +502,14 @@ class Config(ctx: Context) {
     var appsDns: String
         get() = prefs.getString("apps_dns", "")!!
         set(v) = prefs.edit().putString("apps_dns", v).apply()
+
+    /**
+     * How often (minutes) AdGuard Home's device names and service names are reconciled. 0 turns
+     * the periodic pass off; the immediate republish when AdGuard Home starts still runs.
+     */
+    var adguardNameSyncMinutes: Int
+        get() = prefs.getInt("adguard_name_sync_min", 60).coerceIn(0, 1440)
+        set(v) = prefs.edit().putInt("adguard_name_sync_min", v.coerceIn(0, 1440)).apply()
 
     /** Another SSH server on the phone (Termux's, for one) may already hold 8022. */
     var sshPort: Int
@@ -475,13 +537,58 @@ class Config(ctx: Context) {
             _lastReplicationSync = v
             prefs.edit().putLong("last_replication_sync", v).apply()
         }
+
+    /** Seconds between incremental syncs. Floor 5 minutes, default 15 minutes (the 1.1 plan). */
     private var _replicationInterval: Int = 0
     var replicationInterval: Int
         get() = computeReplicationInterval()
         set(v) {
-            _replicationInterval = v
-            prefs.edit().putInt("replication_interval", v).apply()
+            val safe = v.coerceIn(HaReplicationCore.MIN_INTERVAL_MINUTES * 60, 86_400)
+            _replicationInterval = safe
+            prefs.edit().putInt("replication_interval", safe).apply()
         }
+
+    /** Kept as a convenience for the dashboard and the core's minute-based policy. */
+    val replicationIntervalMinutes: Int
+        get() = (replicationInterval / 60).coerceAtLeast(HaReplicationCore.MIN_INTERVAL_MINUTES)
+
+    /** Snapshots kept per app; pinned snapshots are always kept in addition. */
+    var haReplicationRetention: Int
+        get() = prefs.getInt("ha_replication_retention", HaReplicationCore.DEFAULT_RETENTION)
+            .let { HaReplicationCore.retentionCount(it) }
+        set(v) = prefs.edit().putInt("ha_replication_retention", HaReplicationCore.retentionCount(v)).apply()
+
+    /** Pinned snapshots as `app@snapshotId`, so a migration can keep a known-good copy. */
+    var haReplicationPins: Set<String>
+        get() = prefs.getString("ha_replication_pins", "").orEmpty().split(',')
+            .map { it.trim() }.filter { it.contains('@') }.toSet()
+        set(v) = prefs.edit().putString("ha_replication_pins",
+            v.map { it.trim() }.filter { it.contains('@') }.joinToString(",")).apply()
+
+    fun isReplicationPinned(appId: String, snapshotId: String): Boolean =
+        HaReplicationCore.isPinned(haReplicationPins, appId, snapshotId)
+
+    fun setReplicationPinned(appId: String, snapshotId: String, pinned: Boolean) {
+        val key = HaReplicationCore.pinKey(appId, snapshotId)
+        val set = haReplicationPins.toMutableSet()
+        if (pinned) set.add(key) else set.remove(key)
+        haReplicationPins = set
+    }
+
+    /** Off by default: idle sync never runs on battery unless the user explicitly allows it. */
+    var haReplicationAllowOnBattery: Boolean
+        get() = prefs.getBoolean("ha_replication_on_battery", false)
+        set(v) = prefs.edit().putBoolean("ha_replication_on_battery", v).apply()
+
+    /** Whether chunks are encrypted at rest with the Android Keystore key. */
+    var haReplicationEncrypt: Boolean
+        get() = prefs.getBoolean("ha_replication_encrypt", true)
+        set(v) = prefs.edit().putBoolean("ha_replication_encrypt", v).apply()
+
+    /** Short TTL for the stable `ha.<cluster>.home.arpa` record (30 s by default). */
+    var haEndpointTtl: Int
+        get() = HaReplicationCore.ttlSeconds(prefs.getInt("ha_endpoint_ttl", HaReplicationCore.DEFAULT_TTL_SECONDS))
+        set(v) = prefs.edit().putInt("ha_endpoint_ttl", HaReplicationCore.ttlSeconds(v)).apply()
 
     // AI Routing
     private var _aiRoutingChain: String? = null
@@ -536,7 +643,8 @@ class Config(ctx: Context) {
 
     private fun computeReplicationInterval(): Int {
         if (_replicationInterval != 0) return _replicationInterval
-        return prefs.getInt("replication_interval", 3600)
+        return prefs.getInt("replication_interval", HaReplicationCore.DEFAULT_INTERVAL_MINUTES * 60)
+            .coerceIn(HaReplicationCore.MIN_INTERVAL_MINUTES * 60, 86_400)
     }
 
     private fun computeAiRoutingChain(): String {

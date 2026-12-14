@@ -78,14 +78,14 @@ class DomainsCoreTest {
             Upstream.Static("/data/files/home/www/blog"),
         )
         val c = DomainsCore.caddyConfig(listOf(site), null, "/data/files/logs/caddy-access.log")
-        assertTrue(c.contains("(homedroid-log) {"))
+        assertTrue(c.contains("(ps-log) {"))
         assertTrue(c.contains("output file \"/data/files/logs/caddy-access.log\" {"))
         assertTrue(c.contains("roll_size 5MiB"))
         assertTrue(c.contains("format json"))
-        assertFalse(c.contains("homedroid-firewall"))
-        assertTrue(c.contains("(homedroid-site) {\n\timport homedroid-log\n}"))
-        assertTrue(c.contains("http://blog.example.com:8080 {\n\timport homedroid-log\n\troute {\n"))
-        assertTrue(c.contains("handle /.well-known/homedroid-verify/abc123 {\n\t\t\trespond \"abc123\" 200"))
+        assertFalse(c.contains("ps-firewall"))
+        assertTrue(c.contains("(ps-site) {\n\timport ps-log\n}"))
+        assertTrue(c.contains("http://blog.example.com:8080 {\n\timport ps-log\n\troute {\n"))
+        assertTrue(c.contains("handle /.well-known/phoneserver-verify/abc123 {\n\t\t\trespond \"abc123\" 200"))
         assertTrue(c.contains("\t\t\tdefer\n\t\t\tX-Frame-Options \"DENY\"\n\t\t\t-Server\n"))
         // Longest prefix first, each matching the prefix itself and below it.
         val v2 = c.indexOf("@route0 path /api/v2 /api/v2/*")
@@ -99,9 +99,9 @@ class DomainsCoreTest {
         assertEquals(c.count { it == '{' }, c.count { it == '}' })
 
         val fw = DomainsCore.caddyConfig(listOf(site), "\trespond @x 403\n", "/l")
-        assertTrue(fw.contains("(homedroid-firewall) {\n\trespond @x 403\n}"))
-        assertTrue(fw.contains("(homedroid-site) {\n\timport homedroid-log\n\troute {\n\t\timport homedroid-firewall\n\t}\n}"))
-        val inSite = fw.indexOf("\t\timport homedroid-firewall", fw.indexOf("http://"))
+        assertTrue(fw.contains("(ps-firewall) {\n\trespond @x 403\n}"))
+        assertTrue(fw.contains("(ps-site) {\n\timport ps-log\n\troute {\n\t\timport ps-firewall\n\t}\n}"))
+        val inSite = fw.indexOf("\t\timport ps-firewall", fw.indexOf("http://"))
         assertTrue(fw.indexOf("homedroid-verify/abc123") < inSite)
         assertTrue(inSite < fw.indexOf("header {"))
         assertEquals(fw.count { it == '{' }, fw.count { it == '}' })
@@ -119,7 +119,7 @@ class DomainsCoreTest {
         val import = lines.indexOf(DomainsCore.IMPORT)
         val site = lines.indexOfFirst { it.startsWith(":8080") }
         assertTrue(closeGlobal < import && import < site)
-        assertEquals("\timport homedroid-site", lines[site + 1])
+        assertEquals("\timport ps-site", lines[site + 1])
         assertTrue(once.contains("root * {\$HOME}/www\n\tencode gzip\n\tfile_server"))
         assertTrue(once.endsWith("}\n"))
     }
@@ -145,7 +145,7 @@ class DomainsCoreTest {
         """.trimIndent() + "\n"
         val out = DomainsCore.ensureCaddyfile(custom)
         assertFalse("existing servers block is left alone", out.contains("trusted_proxies"))
-        assertFalse("a site that logs isn't given a second log", out.contains("import homedroid-site"))
+        assertFalse("a site that logs isn't given a second log", out.contains("import ps-site"))
         assertTrue(out.startsWith("# my server\n{\n\tadmin localhost:2019"))
         assertTrue(out.contains("}\n\n# Sites managed by Phone Server (Domains in the dashboard).\n${DomainsCore.IMPORT}\n\n:8080 {"))
         assertTrue(out.contains("example.org:8080 {\n\trespond \"hi\"\n}"))
@@ -156,7 +156,7 @@ class DomainsCoreTest {
         val b = DomainsCore.ensureCaddyfile(bare)
         assertTrue(b.startsWith("{\n"))
         assertTrue(b.indexOf(DomainsCore.IMPORT) < b.indexOf(":8080 {"))
-        assertTrue(b.contains(":8080 {\n\timport homedroid-site\n\tfile_server\n}"))
+        assertTrue(b.contains(":8080 {\n\timport ps-site\n\tfile_server\n}"))
         assertEquals(b, DomainsCore.ensureCaddyfile(b))
 
         // An import the user already wrote (or moved) isn't added again.

@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+          # Take the newest patch: stdlib advisories (net/http) are fixed in a Go patch release.
+          check-latest: true
 
       - name: Install NDK
         run: |
@@ -64,7 +66,7 @@ jobs:
           test -n "$PHONE_SERVER_KEYSTORE_B64" || { echo "signing secrets are missing" >&2; exit 1; }
           echo "$PHONE_SERVER_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export PHONE_SERVER_KEYSTORE="$RUNNER_TEMP/release.jks"
-          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+          ./gradlew --no-daemon testFullDebugUnitTest lintFullDebug assembleRelease
           rm -f "$RUNNER_TEMP/release.jks"
 
       - uses: actions/setup-node@v4
@@ -84,10 +86,27 @@ jobs:
         run: |
           version="${TAG#v}"
           mkdir dist
-          for apk in app/build/outputs/apk/release/app-*-release.apk; do
-            abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
-            cp "$apk" "dist/phone-server-$version-$abi.apk"
-          done
+          # With product flavors the APKs land under app/build/outputs/apk/<flavor>/<buildType>/,
+          # so search the whole tree instead of one directory.
+          found=0
+          while IFS= read -r apk; do
+            found=1
+            name=$(basename "$apk" .apk); name=${name%-release}; name=${name#app-}   # full-arm64-v8a
+            edition=${name%%-*}
+            abi=${name#"$edition"-}
+            case "$edition" in lite|full) ;; *) abi=$name; edition=full ;; esac
+            # The Full edition keeps the well-known name, so existing download links and
+            # SHA256SUMS stay valid; the Lite edition adds "-lite" to its own assets.
+            if [ "$edition" = "full" ]; then
+              cp "$apk" "dist/phone-server-$version-$abi.apk"
+            else
+              cp "$apk" "dist/phone-server-$version-$edition-$abi.apk"
+            fi
+          done < <(find app/build/outputs/apk -type f -name 'app-*-release.apk')
+          test "$found" = 1 || { echo "no release APKs were built" >&2; exit 1; }
+          # Fail loudly when an edition is missing instead of publishing a half set.
+          test -f "dist/phone-server-$version-arm64-v8a.apk" || { echo "missing the Full arm64-v8a APK" >&2; exit 1; }
+          ls dist/phone-server-$version-lite-*.apk > /dev/null 2>&1 || { echo "missing the Lite APKs" >&2; exit 1; }
           cp native/out/llama-runtime-*.tar.gz dist/
           (cd dist && sha256sum *.apk *.tar.gz > SHA256SUMS)
           ls -l dist

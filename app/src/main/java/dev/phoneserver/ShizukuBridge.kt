@@ -280,6 +280,14 @@ object ShizukuBridge {
         return if (result?.ok == true) Pair(true, "Stopped") else Pair(false, result?.output ?: "am force-stop failed")
     }
 
+    /** Put an app in a standby bucket (active, working_set, frequent, rare, restricted). */
+    fun amStandby(ctx: Context, packageName: String, bucket: String): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        if (!PhoneControlCore.validStandbyBucket(bucket)) return Pair(false, "Unknown standby bucket")
+        val result = exec("am set-standby-bucket ${quote(packageName)} $bucket")
+        return if (result?.ok == true) Pair(true, "Limited") else Pair(false, result?.output ?: "am set-standby-bucket failed")
+    }
+
     /** Clear app cache */
     fun pmClearCache(ctx: Context, packageName: String): Pair<Boolean, String> {
         if (!granted()) return Pair(false, "Shizuku not granted")

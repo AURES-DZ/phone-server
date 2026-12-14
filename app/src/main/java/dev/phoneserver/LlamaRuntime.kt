@@ -121,7 +121,7 @@ class LlamaRuntime(context: Context) {
         val p = ProcessBuilder(command(program, args)).directory(dir).redirectErrorStream(true).start()
         p.outputStream.close()
         val out = StringBuilder()
-        val reader = Thread { p.inputStream.bufferedReader().forEachLine { synchronized(out) { if (out.length < 200_000) out.append(it).append('\n') } } }
+        val reader = Thread { try { p.inputStream.bufferedReader().forEachLine { synchronized(out) { if (out.length < 200_000) out.append(it).append('\n') } } } catch (_: java.io.InterruptedIOException) { Thread.currentThread().interrupt() } catch (_: java.io.IOException) {} }
             .apply { isDaemon = true; start() }
         if (!p.waitFor(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); throw IOException("$program took too long") }
         reader.join(2000)

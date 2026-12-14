@@ -17,7 +17,7 @@ On a Windows checkout with project-local tools installed, run:
 
 ```powershell
 . .\tools\dev.ps1
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+.\gradlew.bat assembleDebug testFullDebugUnitTest lintFullDebug
 node tests/ipcam-dashboard.test.cjs
 ```
 

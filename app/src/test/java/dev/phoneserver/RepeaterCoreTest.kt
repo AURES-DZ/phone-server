@@ -14,13 +14,13 @@ class RepeaterCoreTest {
     private fun ip(s: String) = InetAddress.getByName(s)
 
     @Test fun networkNamesGetTheDirectPrefix() {
-        assertEquals("DIRECT-hd-Phone Server", RepeaterCore.networkName(""))
-        assertEquals("DIRECT-hd-Kitchen", RepeaterCore.networkName("Kitchen"))
+        assertEquals("DIRECT-ps-Phone Server", RepeaterCore.networkName(""))
+        assertEquals("DIRECT-ps-Kitchen", RepeaterCore.networkName("Kitchen"))
         assertEquals("DIRECT-xy-Kitchen", RepeaterCore.networkName("DIRECT-xy-Kitchen"))
-        assertEquals("DIRECT-hd-Kitchen", RepeaterCore.networkName("DIRECT-Kitchen"))
+        assertEquals("DIRECT-ps-Kitchen", RepeaterCore.networkName("DIRECT-Kitchen"))
         assertTrue(RepeaterCore.networkName("x".repeat(100)).toByteArray().size <= 32)
         assertTrue(RepeaterCore.networkName("Küche ☕").all { it.code in 32..126 })
-        assertEquals("DIRECT-hd-Phone Server", RepeaterCore.networkName("DIRECT-"))
+        assertEquals("DIRECT-ps-Phone Server", RepeaterCore.networkName("DIRECT-"))
     }
 
     @Test fun passphrasesAreWpa2Sized() {
@@ -42,7 +42,7 @@ class RepeaterCoreTest {
     }
 
     @Test fun wifiQrEscapesSpecialCharacters() {
-        assertEquals("WIFI:T:WPA;S:DIRECT-hd-Home;P:abcd-1234;;", RepeaterCore.wifiQr("DIRECT-hd-Home", "abcd-1234"))
+        assertEquals("WIFI:T:WPA;S:DIRECT-ps-Home;P:abcd-1234;;", RepeaterCore.wifiQr("DIRECT-ps-Home", "abcd-1234"))
         assertEquals("WIFI:T:WPA;S:a\\;b\\,c\\:d\\\\e\\\"f;P:p\\;w;;", RepeaterCore.wifiQr("a;b,c:d\\e\"f", "p;w"))
     }
 
@@ -150,7 +150,7 @@ class RepeaterCoreTest {
     }
 
     @Test fun instructionsNameTheAddressAndPorts() {
-        val all = RepeaterCore.instructions("192.168.49.1", ssid = "DIRECT-hd-Home", passphrase = "pass").toString()
+        val all = RepeaterCore.instructions("192.168.49.1", ssid = "DIRECT-ps-Home", passphrase = "pass").toString()
         for (os in listOf("Android", "iPhone and iPad", "Windows 11", "macOS", "Linux")) assertTrue(os, all.contains(os))
         assertTrue(all.contains("192.168.49.1"))
         assertTrue(all.contains("8282"))

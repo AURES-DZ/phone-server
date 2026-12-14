@@ -82,6 +82,20 @@ android {
         buildConfig = true
     }
 
+    // Editions: the same app in a minimal core (Lite) and the full set (Full). They share the
+    // package name and version, so switching edition replaces the app and keeps its data.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("lite") {
+            dimension = "edition"
+            buildConfigField("boolean", "LITE", "true")
+        }
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "LITE", "false")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

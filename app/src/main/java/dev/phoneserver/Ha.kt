@@ -93,6 +93,8 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
                 mode = mode,
                 currentOwner = cfg.haOwner(id),
                 primaryReady = primaryReady(id),
+                // The witness phone's newest reported term can grant promotion in witness mode.
+                witnessTerm = if (mode == HaLeaseCore.Mode.WITNESS) cfg.haWitnessPhone?.let { cfg.haPeerTerm(id, it) } ?: 0L else 0L,
             )
         )
     }
@@ -131,11 +133,28 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             .put("leader", HaCore.leader(healthy) ?: JSONObject.NULL)
             .put("isLeader", HaCore.isLeader(healthy, selfId))
             .put("singleActive", cfg.haSingleActive)
+            // Witness state: which phone's terms grant promotion in witness mode.
+            .put("witness", if (cfg.haFailover == "witness") "dynamic" else "none")
+            .put("witnessPhone", cfg.haWitnessPhone ?: JSONObject.NULL)
+            .put("witnessEnabled", cfg.haWitness)
             .put("memberHealth", memberHealth)
+            .put("timeline", timelineJson())
+            .put("endpoint", HaEndpoint.status(ctx, cfg))
             .put("apps", JSONArray().apply {
                 for (id in cfg.haApps.sorted()) {
                     val app = apps.catalog.firstOrNull { it.id == id }
                     val d = decision(id, members, mode, single, selfId)
+                    // Read-only replication facts: the last snapshot manifest gives the sync state
+                    // and RPO (how far behind the newest copy a restore could be).
+                    val manifest = runCatching { HaReplication.loadManifest(ctx, id) }.getOrNull()
+                    val lastSync = manifest?.created ?: 0L
+                    val rpo = if (lastSync > 0) ((now - lastSync) / 1000).coerceAtLeast(0) else -1L
+                    val interval = (cfg.replicationInterval.coerceAtLeast(60)) * 1000L
+                    val syncState = when {
+                        manifest == null -> "never"
+                        lastSync > 0 && now - lastSync <= interval -> "synced"
+                        else -> "stale"
+                    }
                     put(JSONObject().put("id", id).put("name", app?.name ?: id)
                         .put("installed", app != null && apps.isInstalled(app))
                         .put("enabled", !cfg.isDisabled(id))
@@ -147,7 +166,11 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
                         .put("quorum", d.quorum)
                         .put("reason", d.reason)
                         .put("healthy", d.healthy)
-                        .put("needed", d.needed))
+                        .put("needed", d.needed)
+                        .put("sync", syncState)
+                        .put("lastSync", if (lastSync > 0) lastSync else JSONObject.NULL)
+                        .put("rpo", if (rpo >= 0) rpo else JSONObject.NULL)
+                        .put("snapshotSize", manifest?.totalSize ?: 0L))
                 }
             })
     }
@@ -165,14 +188,26 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
         val mode = mode(members.size)
         val stopped = cfg.haStopped.toMutableSet()
         var changed = false
+        var endpointChanged = false
+        val owned = ArrayList<String>()
 
         for (id in ha) {
             val app = apps.catalog.firstOrNull { it.id == id } ?: continue
+            val previousOwner = cfg.haOwner(id)
+            val previousTerm = cfg.haTerm(id)
             val d = decision(id, members, mode, single = false, selfId = selfId)
             if (d.term > cfg.haTerm(id)) cfg.setHaTerm(id, d.term)
-            if (cfg.haOwner(id) != d.owner) cfg.setHaOwner(id, d.owner)
+            if (previousOwner != d.owner) {
+                cfg.setHaOwner(id, d.owner)
+                endpointChanged = true
+                recordEvent(System.currentTimeMillis(), id, app.name,
+                    if (d.owner == null) "released" else "promote", previousOwner, d.owner, d.term, d.reason)
+            } else if (d.term > previousTerm) {
+                recordEvent(System.currentTimeMillis(), id, app.name, "term", previousOwner, d.owner, d.term, d.reason)
+            }
 
             val isOwner = d.owner == selfId
+            if (isOwner && apps.isInstalled(app)) owned.add(id)
             val installed = apps.isInstalled(app)
             val enabled = !cfg.isDisabled(id)
             when (HaCore.action(isOwner, cfg.haSingleActive, installed, enabled, id in stopped)) {
@@ -189,6 +224,10 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
                 HaCore.Action.NONE -> {}
             }
         }
+        if (endpointChanged) runCatching { HaEndpoint.publish(ctx, cfg) }
+        // The owner takes one resumable snapshot per due interval; the battery rule is inside.
+        val due = HaReplication.shouldSyncNow(ctx)
+        if (due.sync) owned.firstOrNull()?.let { runCatching { HaReplication.snapshotWithHooks(ctx, it) } }
         if (changed) ServerService.restart(ctx)
     }
 
@@ -372,5 +411,26 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
 
         return JSONObject().put("focus", focus).put("timestamp", System.currentTimeMillis())
             .put("recommendations", recs)
+    }
+
+    companion object {
+        /** A bounded, newest-first log of lease and failover events for the dashboard timeline. */
+        private const val TIMELINE_MAX = 50
+        private val timeline = ArrayDeque<JSONObject>()
+        private val timelineLock = Any()
+
+        /** Records one observation; read-only for HA decisions, only shown in the dashboard. */
+        fun recordEvent(at: Long, app: String, name: String?, kind: String, from: String?, to: String?, term: Long, reason: String) {
+            synchronized(timelineLock) {
+                timeline.addFirst(JSONObject().put("at", at).put("app", app).put("name", name ?: app)
+                    .put("kind", kind).put("from", from ?: JSONObject.NULL).put("to", to ?: JSONObject.NULL)
+                    .put("term", term).put("reason", reason))
+                while (timeline.size > TIMELINE_MAX) timeline.removeLast()
+            }
+        }
+
+        fun timelineJson(): JSONArray = synchronized(timelineLock) {
+            JSONArray().apply { for (e in timeline) put(JSONObject(e.toString())) }
+        }
     }
 }

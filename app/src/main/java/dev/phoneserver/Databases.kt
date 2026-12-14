@@ -51,7 +51,7 @@ class Databases(
     fun roots(): List<FileRoot> = buildList {
         addAll(files.roots())
         if (alpine.root.isDirectory) add(FileRoot("alpine", "Alpine (app settings and databases)", alpine.root))
-        add(FileRoot("homedroid", "Phone Server documents", docsDir.apply { mkdirs() }))
+        add(FileRoot("documents", "Phone Server documents", docsDir.apply { mkdirs() }))
     }.distinctBy { it.id }
 
     fun handle(r: Request, seg: List<String>): Response = guard {

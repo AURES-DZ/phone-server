@@ -35,7 +35,7 @@ test('domains: targets, labels and the request body', () => {
   assert.match(H.targetLabel({type: 'deploy', id: 'gone'}), /missing/);
   const body = H.domainBody({host: ' Blog.Example.com ', target: {type: 'port', port: 1}, headers: [{k: 'X-A', v: '1'}, {k: '-Server', v: 'ignored'}, {k: ' ', v: 'x'}], routes: [{path: '/api', target: {type: 'port', port: 2}, strip: 1}, {path: '', target: null}]});
   assert.equal(body.host, 'blog.example.com'); assert.deepEqual(JSON.parse(JSON.stringify(body.headers)), {'X-A': '1', '-Server': ''}); assert.equal(body.routes.length, 1); assert.equal(body.routes[0].strip, true);
-  assert.equal(H.verifyUrl({host: 'a.b', token: 't'}), 'http://a.b/.well-known/homedroid-verify/t');
+  assert.equal(H.verifyUrl({host: 'a.b', token: 't'}), 'http://a.b/.well-known/phoneserver-verify/t');
 });
 test('ddns bodies keep a blank token and name entries', () => {
   assert.equal(H.ddnsBody({provider: 'duckdns', domain: ' me ', token: ''}).token, ''); assert.equal(H.ddnsBody({provider: 'cloudflare', zone: 'a.com', record: 'h.a.com', proxied: 1}).proxied, true);
@@ -52,11 +52,11 @@ test('deployments: env, steps, balancing, hooks and workflow', () => {
   assert.equal(H.fmtMs(0.2), '<1 ms'); assert.equal(H.fmtMs(1500), '1.50 s'); assert.equal(H.statusClass(404), '4xx');
 });
 test('mcp snippets and agent history', () => {
-  const s = H.mcpSnippets('http://h:8800/mcp', 'hdm_x');
-  assert.match(s.claude, /claude mcp add --transport http phone-server http:\/\/h:8800\/mcp/); assert.match(s.claude, /Bearer hdm_x/);
-  assert.equal(JSON.parse(s.cursor).mcpServers['phone-server'].headers.Authorization, 'Bearer hdm_x'); assert.equal(JSON.parse(s.vscode).servers['phone-server'].type, 'http'); assert.ok(JSON.parse(s.desktop).mcpServers['phone-server'].args.includes('--allow-http'));
-  const oc = JSON.parse(s.opencode); assert.equal(oc.mcp.phoneserver.type, 'remote'); assert.equal(oc.mcp.phoneserver.headers.Authorization, 'Bearer hdm_x'); assert.equal(oc.mcp.phoneserver.url, 'http://h:8800/mcp');
-  assert.match(H.mcpSnippets('u').claude, /hdm_…/);
+  const s = H.mcpSnippets('http://h:8800/mcp', 'ps_x');
+  assert.match(s.claude, /claude mcp add --transport http phone-server http:\/\/h:8800\/mcp/); assert.match(s.claude, /Bearer ps_x/);
+  assert.equal(JSON.parse(s.cursor).mcpServers['phone-server'].headers.Authorization, 'Bearer ps_x'); assert.equal(JSON.parse(s.vscode).servers['phone-server'].type, 'http'); assert.ok(JSON.parse(s.desktop).mcpServers['phone-server'].args.includes('--allow-http'));
+  const oc = JSON.parse(s.opencode); assert.equal(oc.mcp.phoneserver.type, 'remote'); assert.equal(oc.mcp.phoneserver.headers.Authorization, 'Bearer ps_x'); assert.equal(oc.mcp.phoneserver.url, 'http://h:8800/mcp');
+  assert.match(H.mcpSnippets('u').claude, /ps_…/);
   assert.deepEqual(JSON.parse(JSON.stringify(H.agentHistory([{role: 'user', content: 'a'}, {role: 'assistant', error: 'x'}, {role: 'assistant', content: 'b', toolCalls: []}]))), [{role: 'user', content: 'a'}, {role: 'assistant', content: 'b'}]);
 });
 test('databases: cells, parameters and relation layout', () => {

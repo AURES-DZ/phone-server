@@ -8,11 +8,11 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script data-theme-init>/* Paint the saved theme before first render; the Appearance script applies everything else. */
 try {
-  const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('hd.prefs')) || {}; } catch (e) {}
+  const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('ps.prefs') || localStorage.getItem('hd.prefs')) || {}; } catch (e) {}
   const t = p.theme && typeof p.theme === 'object' ? p.theme : {}, legacy = localStorage.getItem('theme'), dark = matchMedia('(prefers-color-scheme: dark)').matches;
   let skin = t.mode === 'fixed' ? t.skin : dark ? t.dark : t.light;
   if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'homedroid-' + legacy;
-  d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'homedroid-dark' : 'homedroid-light';
+  d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'ps-dark' : 'ps-light';
   if (p.layout && /^[a-z]{3,8}$/.test(p.layout.shell || '')) d.dataset.layout = p.layout.shell;
 } catch (_) {}</script>
 <script src="/dashboard-i18n.js"></script>
@@ -44,8 +44,8 @@ try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}<
   --k-audio-bg: color-mix(in srgb, var(--k-audio) 14%, var(--surface)); --k-archive-bg: color-mix(in srgb, var(--k-archive) 14%, var(--surface));
   --chart-1: var(--accent); --chart-2: var(--ok); --chart-3: var(--warn); --chart-4: var(--bad);
 }
-:root, [data-skin="homedroid-light"] { color-scheme: light; --bg: #f6f7f9; --surface: #ffffff; --surface-2: #fafbfc; --line: #e3e6eb; --line-2: #7d879a; --text: #15171c; --text-2: #4b5261; --muted: #596375; --accent: #4f46e5; --on-accent: #ffffff; --ok: #137035; --warn: #a84b08; --bad: #c62828; --on-danger: #ffffff; --code: #f1f3f6; --term-bg: #16181d; --term-fg: #e8eaf0; }
-[data-skin="homedroid-dark"] { color-scheme: dark; --bg: #101114; --surface: #18191e; --surface-2: #1e2026; --line: #30333d; --line-2: #6b7485; --text: #f0f1f5; --text-2: #b4bac6; --muted: #a0a8b8; --accent: #a6a2ff; --on-accent: #0a0d14; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --on-danger: #101114; --code: #10131a; --term-bg: #101114; --term-fg: #f0f1f5; }
+:root, [data-skin="ps-light"] { color-scheme: light; --bg: #f6f7f9; --surface: #ffffff; --surface-2: #fafbfc; --line: #e3e6eb; --line-2: #7d879a; --text: #15171c; --text-2: #4b5261; --muted: #596375; --accent: #4f46e5; --on-accent: #ffffff; --ok: #137035; --warn: #a84b08; --bad: #c62828; --on-danger: #ffffff; --code: #f1f3f6; --term-bg: #16181d; --term-fg: #e8eaf0; }
+[data-skin="ps-dark"] { color-scheme: dark; --bg: #101114; --surface: #18191e; --surface-2: #1e2026; --line: #30333d; --line-2: #6b7485; --text: #f0f1f5; --text-2: #b4bac6; --muted: #a0a8b8; --accent: #a6a2ff; --on-accent: #0a0d14; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --on-danger: #101114; --code: #10131a; --term-bg: #101114; --term-fg: #f0f1f5; }
 [data-skin="oled"] { color-scheme: dark; --bg: #000000; --surface: #0b0b0d; --surface-2: #111114; --line: #25262c; --line-2: #6c6f7a; --text: #e8e9ee; --text-2: #aeb2bd; --muted: #9a9fac; --accent: #8cb4ff; --on-accent: #000000; --ok: #4ade80; --warn: #fbbf24; --bad: #ff7b7b; --on-danger: #000000; --code: #050506; --term-bg: #000000; --term-fg: #e8e9ee; }
 [data-skin="midnight"] { color-scheme: dark; --bg: #0a0f1f; --surface: #111a33; --surface-2: #16213f; --line: #26335a; --line-2: #6c7ba6; --text: #e9eeff; --text-2: #b3bfe0; --muted: #9eacd1; --accent: #7fa6ff; --on-accent: #06102a; --ok: #5be0a0; --warn: #ffc24d; --bad: #ff8585; --on-danger: #0a0f1f; --code: #0b1226; --term-bg: #0a0f1f; --term-fg: #e9eeff; }
 [data-skin="forest"] { color-scheme: dark; --bg: #0d1411; --surface: #141f1a; --surface-2: #19281f; --line: #28392f; --line-2: #6d8a78; --text: #e8f2ec; --text-2: #b0c6b8; --muted: #9bb2a3; --accent: #6fdc9a; --on-accent: #06180e; --ok: #6fdc9a; --warn: #f2c04b; --bad: #ff8a80; --on-danger: #0d1411; --code: #0a100d; --term-bg: #0a100d; --term-fg: #e8f2ec; }
@@ -57,8 +57,8 @@ try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}<
 [data-skin="contrast-light"] { color-scheme: light; --bg: #ffffff; --surface: #ffffff; --surface-2: #f3f3f3; --line: #505050; --line-2: #303030; --text: #000000; --text-2: #1a1a1a; --muted: #333333; --accent: #0030c8; --on-accent: #ffffff; --ok: #00601f; --warn: #7a3f00; --bad: #a40000; --on-danger: #ffffff; --code: #eeeeee; --term-bg: #000000; --term-fg: #ffffff; }
 [data-skin="terminal"] { color-scheme: dark; --bg: #050a06; --surface: #0a120c; --surface-2: #0e1a10; --line: #1d3a22; --line-2: #4f8a5b; --text: #b9f5c4; --text-2: #8fd69d; --muted: #78bd86; --accent: #3dff7f; --on-accent: #031208; --ok: #3dff7f; --warn: #e8d44d; --bad: #ff7a6e; --on-danger: #050a06; --code: #040804; --term-bg: #030703; --term-fg: #b9f5c4; }
 [data-skin="lavender"] { color-scheme: light; --bg: #f4f1fb; --surface: #ffffff; --surface-2: #faf8ff; --line: #e2dcf2; --line-2: #8479a6; --text: #1f1a33; --text-2: #4d4668; --muted: #5f5880; --accent: #6a43d8; --on-accent: #ffffff; --ok: #177a46; --warn: #a1520a; --bad: #c0263c; --on-danger: #ffffff; --code: #eeeaf8; --term-bg: #1f1a33; --term-fg: #f1eefc; }
-:root, [data-skin="homedroid-light"], [data-skin="paper"], [data-skin="solar"], [data-skin="contrast-light"], [data-skin="lavender"] { --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06); --pop: 0 12px 32px rgba(16,24,40,.16); --k-video: #7c3aed; --k-image: #137035; --k-audio: #8c5300; --k-archive: #b3261e; }
-[data-skin="homedroid-dark"], [data-skin="oled"], [data-skin="midnight"], [data-skin="forest"], [data-skin="ember"], [data-skin="nordic"], [data-skin="contrast-dark"], [data-skin="terminal"] { --shadow: none; --pop: 0 12px 32px rgba(0,0,0,.5); --k-video: #a78bfa; --k-image: #4ade80; --k-audio: #fbbf24; --k-archive: #f87171; }
+:root, [data-skin="ps-light"], [data-skin="paper"], [data-skin="solar"], [data-skin="contrast-light"], [data-skin="lavender"] { --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06); --pop: 0 12px 32px rgba(16,24,40,.16); --k-video: #7c3aed; --k-image: #137035; --k-audio: #8c5300; --k-archive: #b3261e; }
+[data-skin="ps-dark"], [data-skin="oled"], [data-skin="midnight"], [data-skin="forest"], [data-skin="ember"], [data-skin="nordic"], [data-skin="contrast-dark"], [data-skin="terminal"] { --shadow: none; --pop: 0 12px 32px rgba(0,0,0,.5); --k-video: #a78bfa; --k-image: #4ade80; --k-audio: #fbbf24; --k-archive: #f87171; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-size: calc(14px * var(--fs)); line-height: var(--lh); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
@@ -90,7 +90,10 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 /* Keep the footer visible while a long menu scrolls, and let the menu shrink instead. */
 .side .nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .side-foot { position: sticky; bottom: 0; z-index: 2; background: var(--surface-2); }
-.nav a svg.i { opacity: .9; }
+/* Sidebar icons are always sized and legible, active or not — never a faint glyph. */
+.nav a svg.i { width: 20px; height: 20px; flex: none; opacity: 1; color: var(--text-2); }
+.nav a:hover svg.i { color: var(--text); }
+.nav a[aria-current="page"] svg.i { color: var(--accent); }
 #sidebarCollapse svg { transition: transform .2s ease; }
 #sidebarCollapse[aria-expanded="true"] svg { transform: rotate(180deg); }
 .top { display: none; }
@@ -260,6 +263,8 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .conn-row:last-child { border-bottom: 0; }
 .conn-row .grow { flex: 1 1 16rem; min-width: 0; }
 .mod-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; min-height: 34px; }
+/* One button style per role on every card: primary = the single main action, ghost = the rest. */
+.mod-foot .btn, .mod-foot a.btn { min-height: 32px; }
 .mod-foot .btn.ghost:not(.icon) { padding: 0 8px; }
 .job { margin-bottom: 20px; overflow: hidden; }
 .job-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; }
@@ -342,7 +347,23 @@ dialog[open] { animation: pop .14s var(--ease); }
 .ipcam-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ipcam-file { overflow-wrap: anywhere; }
 .ipcam-title { font-weight: 650; font-size: calc(15px * var(--fs)); }
-@media (max-width: 600px) { .ipcam-grid { grid-template-columns: 1fr; } }
+#notifyHistory { max-height: 360px; overflow-y: auto; }
+#notifyHistory > .hint { position: sticky; top: 0; background: var(--surface); padding-bottom: 4px; }
+@media (max-width: 600px) {
+  .ipcam-grid { grid-template-columns: 1fr; }
+  /* AI page on a phone: the chat input, its header, the provider rows and the session bar each get
+     their own line instead of being squeezed. */
+  .ai-input { flex-wrap: wrap; }
+  .ai-input textarea { flex-basis: 100%; }
+  .ai-input .btn { width: 100%; }
+  .ai-chat .job-head { flex-wrap: wrap; }
+  .ai-chat .job-head > * { flex-basis: 100%; }
+  .ai-sessionbar > * { flex-basis: 100%; }
+  #aiProviders .row { flex-wrap: wrap; }
+  #aiProviders .item { flex-wrap: wrap; }
+  #aiProviders .item .grow { flex-basis: 100%; }
+  #aiModelList .item { flex-wrap: wrap; }
+}
 /* Setup guides */
 .guide-body { padding: 4px 18px 0; display: flex; flex-direction: column; gap: 12px; color: var(--text-2); min-height: 280px; }
 .guide-body h4 { margin: 0; font-size: calc(15px * var(--fs)); color: var(--text); }
@@ -493,9 +514,10 @@ body { font-family: var(--font-sans); }
 @media (prefers-reduced-motion: no-preference) { .side[data-more~="down"] .nav-more svg { animation: navnudge 2.4s ease-in-out 3; } }
 @keyframes navnudge { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(3px); } }
 .nav-group { display: flex; align-items: center; gap: 6px; margin: 20px 10px 6px; font-size: calc(10px * var(--fs)); line-height: 16px; color: var(--muted); font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
-.nav-group .chev { width: 13px; height: 13px; margin-left: auto; opacity: .55; transition: transform .16s ease; }
+.nav-group .chev { width: 12px; height: 12px; margin-left: auto; opacity: 0; transition: opacity .15s, transform .16s ease; }
+.nav-group:hover .chev, .nav-group:focus-within .chev { opacity: .55; }
 .ng.collapsed > .ng-items { display: none; }
-.ng.collapsed > .nav-group .chev { transform: rotate(-90deg); }
+.ng.collapsed > .nav-group .chev { transform: rotate(-90deg); opacity: .55; }
 .nav-group[role="button"] { cursor: pointer; }
 .nav-group[role="button"]:hover { color: var(--text); }
 .nav-group[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
@@ -973,7 +995,16 @@ label.check.slim { padding: 6px 10px; white-space: nowrap; }
 .chipbtn:hover { border-color: var(--accent); color: var(--text); }
 .fchips { display: flex; gap: 4px; flex-wrap: wrap; }
 .fchips button { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 4px 12px; font-size: var(--text-sm); font-weight: 550; color: var(--muted); cursor: pointer; }
-.fchips button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.fchips button[aria-pressed="true"],
+.fchips button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.fchips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Phone control on a phone: one scrollable row of tabs (the current one first), not a 3-row wrap. */
+@media (max-width: 600px) {
+  #phoneTabs { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; scrollbar-width: none; }
+  #phoneTabs::-webkit-scrollbar { display: none; }
+  #phoneTabs button { flex: 0 0 auto; scroll-snap-align: start; }
+  #phoneTabs button[aria-selected="true"] { order: -1; }
+}
 details > summary { cursor: pointer; }
 .domhelp { margin-top: 20px; }
 .domhelp > summary { font-weight: 600; }
@@ -1457,16 +1488,60 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="grow"><h1 data-i18n="phone.title">Phone control</h1><div class="sub" data-i18n="phone.sub">Choose how this phone balances battery and speed, open or stop its apps, and grant the optional access that unlocks more.</div></div>
         <button class="btn ghost sm" type="button" data-act="guide" data-id="phone"><svg class="i"><use href="#i-book"/></svg><span data-i18n="mod.guide">Guide</span></button>
       </div>
-      <h2 data-i18n="phone.power">Battery &amp; performance</h2>
-      <div class="card pad ipcam-stack" id="powerBox"><div class="hint" data-i18n="phone.loading">Loading power profiles…</div></div>
-      <h2 data-i18n="phone.keepalive">Keep the server running</h2>
-      <div class="card pad ipcam-stack" id="batteryBox"><div class="hint" data-i18n="phone.batteryLoading">Checking background restrictions…</div></div>
-      <h2 data-i18n="phone.apps">Apps on this phone</h2>
-      <div class="card pad ipcam-stack" id="appCtlBox"><div class="hint" data-i18n="phone.appsLoading">Reading installed apps…</div></div>
-      <h2 data-i18n="phone.optional">Optional access</h2>
-      <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint">Checking Shizuku…</div></div>
-      <div class="card pad ipcam-stack" id="adminBox"><div class="hint" data-i18n="admin.loading">Checking the device administrator…</div></div>
+      <div class="fchips" id="phoneTabs" role="tablist" aria-label="Phone control sections">
+        <button type="button" role="tab" id="phoneTab-overview" aria-controls="phonePane-overview" data-phone-tab="overview" aria-selected="true" tabindex="0" data-i18n="phone.tab.overview">Overview</button>
+        <button type="button" role="tab" id="phoneTab-apps" aria-controls="phonePane-apps" data-phone-tab="apps" aria-selected="false" tabindex="-1" data-i18n="phone.tab.apps">Apps</button>
+        <button type="button" role="tab" id="phoneTab-permissions" aria-controls="phonePane-permissions" data-phone-tab="permissions" aria-selected="false" tabindex="-1" data-i18n="phone.tab.permissions">Permissions</button>
+        <button type="button" role="tab" id="phoneTab-device" aria-controls="phonePane-device" data-phone-tab="device" aria-selected="false" tabindex="-1" data-i18n="phone.tab.device">Device</button>
+        <button type="button" role="tab" id="phoneTab-automation" aria-controls="phonePane-automation" data-phone-tab="automation" aria-selected="false" tabindex="-1" data-i18n="phone.tab.automation">Automation</button>
+        <button type="button" role="tab" id="phoneTab-advanced" aria-controls="phonePane-advanced" data-phone-tab="advanced" aria-selected="false" tabindex="-1" data-i18n="phone.tab.advanced">Advanced</button>
+      </div>
+
+      <div data-phone-pane="overview" id="phonePane-overview" role="tabpanel" aria-labelledby="phoneTab-overview" tabindex="0">
+        <h2 data-i18n="phone.overviewTitle">This phone</h2>
+        <div class="card pad ipcam-stack" id="phoneOverviewBox"><div class="hint" data-i18n="phone.overviewLoading">Reading phone status…</div></div>
+        <h2 data-i18n="phone.cap.title">What Android allows</h2>
+        <div class="card pad ipcam-stack" id="capBox"><div class="hint" data-i18n="phone.cap.loading">Checking what Android allows…</div></div>
+      </div>
+
+      <div data-phone-pane="advanced" id="phonePane-advanced" role="tabpanel" aria-labelledby="phoneTab-advanced" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.shell.title">Run a shell command</h2>
+        <div class="card pad ipcam-stack">
+          <div class="hint" id="shellVia"></div>
+          <label class="field"><span data-i18n="phone.shell.command">Command</span><input id="shellCmd" placeholder="pm list packages" autocomplete="off" spellcheck="false"></label>
+          <div class="row"><button class="btn primary" type="button" data-act="shellRun" data-i18n="phone.shell.run">Run</button></div>
+          <pre id="shellOut" class="mono" style="white-space:pre-wrap;max-height:300px;overflow:auto"></pre>
+        </div>
+      </div>
+
+      <div data-phone-pane="apps" id="phonePane-apps" role="tabpanel" aria-labelledby="phoneTab-apps" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.apps">Apps on this phone</h2>
+        <div class="card pad ipcam-stack" id="appCtlBox"><div class="hint" data-i18n="phone.appsLoading">Reading installed apps…</div></div>
+      </div>
+
+      <div data-phone-pane="permissions" id="phonePane-permissions" role="tabpanel" aria-labelledby="phoneTab-permissions" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.perms.title">Permissions &amp; access</h2>
+        <div class="card pad ipcam-stack" id="permsBox"><div class="hint" data-i18n="phone.perms.loading">Checking permissions…</div></div>
+        <h2 data-i18n="phone.optional">Optional access</h2>
+        <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint">Checking Shizuku…</div></div>
+        <div class="card pad ipcam-stack" id="adminBox"><div class="hint" data-i18n="admin.loading">Checking the device administrator…</div></div>
+      </div>
+
+      <div data-phone-pane="device" id="phonePane-device" role="tabpanel" aria-labelledby="phoneTab-device" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.device.title">Device settings</h2>
+        <div class="card pad ipcam-stack" id="deviceBox"><div class="hint" data-i18n="phone.device.loading">Reading device settings…</div></div>
+      </div>
+
+      <div data-phone-pane="automation" id="phonePane-automation" role="tabpanel" aria-labelledby="phoneTab-automation" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.auto.profiles">Power profiles</h2>
+        <div class="card pad ipcam-stack" id="powerBox"><div class="hint" data-i18n="phone.loading">Loading power profiles…</div></div>
+        <h2 data-i18n="phone.keepalive">Keep the server running</h2>
+        <div class="card pad ipcam-stack" id="batteryBox"><div class="hint" data-i18n="phone.batteryLoading">Checking background restrictions…</div></div>
+        <div class="card pad" id="autoBox"><div class="hint" data-i18n="phone.auto.routines">Time, charging and network rules live in AI → Routines.</div>
+          <a class="btn sm" href="#ai" data-i18n="phone.auto.openRoutines">Open Routines</a></div>
+      </div>
     </section>
+
 
     <section data-view="vault" class="hidden">
       <div class="page-head">
@@ -1488,11 +1563,26 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
       </div>
       <div id="clusterHealth"></div>
+      <div id="clConsensus"></div>
       <div id="clRequests"></div>
       <h2 style="margin-top:0">This phone</h2>
       <div class="card pad" id="clSelf"><div class="skeleton" style="width:40%"></div></div>
+      <div class="card pad" id="clEdition"><div class="skeleton" style="width:30%"></div></div>
+      <h2 data-i18n="cl.ctl.title">Control center</h2>
+      <div class="card pad stack" id="clControl">
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
+          <label class="field grow" style="min-width:180px"><span data-i18n="cl.ctl.target">Target phone</span><select id="clCtlTarget" data-change="clCtlSel"></select></label>
+          <label class="field grow" style="min-width:240px"><span data-i18n="cl.ctl.action">Quick action</span><select id="clCtlAction" data-change="clCtlSel"></select></label>
+          <button class="btn sm" type="button" data-act="clCtlPreview" data-i18n="cl.ctl.preview">Preview</button>
+          <button class="btn primary sm" type="button" data-act="clCtlRun" data-i18n="cl.ctl.run">Run</button>
+        </div>
+        <div class="hint" id="clCtlHint"></div>
+        <div id="clCtlResult"></div>
+      </div>
       <h2>Phones in the cluster</h2>
       <div class="grid" id="clMembers"></div>
+      <div id="clNetBox" class="hidden"></div>
+      <div id="clTimelineBox" class="hidden"></div>
       <div id="clPlacementBox" class="hidden">
         <h2>Where apps run</h2>
         <div id="clJobs"></div>
@@ -1534,9 +1624,9 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="row ai-sessionbar" style="margin-bottom:10px;flex-wrap:wrap">
         <label class="field grow" style="margin:0;min-width:12rem"><span data-i18n="ai.session">Chat session</span>
           <select id="aiSession" aria-label="Chat session"></select></label>
-        <button class="btn ghost sm" data-act="aiNew">${icon('plus')}<span data-i18n="ai.newChat">New chat</span></button>
+        <button class="btn ghost sm" data-act="aiNew"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="ai.newChat">New chat</span></button>
         <button class="btn ghost sm" data-act="aiRenameSession" data-i18n="ai.rename">Rename</button>
-        <button class="btn ghost sm icon danger" data-act="aiDeleteSession" title="Delete chat" aria-label="Delete chat">${icon('trash')}</button>
+        <button class="btn ghost sm icon danger" data-act="aiDeleteSession" title="Delete chat" aria-label="Delete chat"><svg class="i"><use href="#i-trash"/></svg></button>
       </div>
       <div class="card ai-chat">
         <div class="job-head" style="flex-wrap:wrap">
@@ -1580,9 +1670,10 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </form>
       </details>
 
-      <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0" data-i18n="notify.title">Notifications</h2></div>
-      <p class="hint" style="margin:6px 0 10px" data-i18n="notify.intro">Phone Server can push the events that matter to the ntfy app or a Telegram chat you already use: a failed job, updates waiting, a low battery, or the server coming back. Nothing is sent to anyone else.</p>
-      <div class="card pad stack" id="notifyCard">
+      <details class="card pad" id="notifyCard" style="margin-top:28px">
+        <summary style="cursor:pointer;font-weight:600" data-i18n="notify.title">Notifications</summary>
+        <p class="hint" style="margin:10px 0" data-i18n="notify.intro">Phone Server can push the events that matter to the ntfy app or a Telegram chat you already use: a failed job, updates waiting, a low battery, or the server coming back. Nothing is sent to anyone else.</p>
+        <div class="stack">
         <div class="row" style="flex-wrap:wrap">
           <div class="grow"><label class="check"><input type="checkbox" id="notifyEnabled"><b data-i18n="notify.enabled">Send notifications</b></label><div class="hint" id="notifyChannels"></div></div>
           <button class="btn ghost sm" data-act="guide" data-id="notify"><svg class="i"><use href="#i-book"/></svg><span data-i18n="mod.guide">Guide</span></button>
@@ -1601,10 +1692,16 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <label class="field"><span data-i18n="notify.from">From</span><input type="time" id="notifyQuietStart" value="22:00"></label>
           <label class="field"><span data-i18n="notify.to">Until</span><input type="time" id="notifyQuietEnd" value="07:00"></label>
         </div>
+        <div class="ai-row">
+          <label class="field grow"><span data-i18n="notify.webhook">Webhook URL (optional)</span><input id="notifyWebhook" type="url" placeholder="https://example.com/hook" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span data-i18n="notify.digest">Daily digest at</span><input type="time" id="notifyDigest"></label>
+        </div>
+        <div class="hint" data-i18n="notify.webhookHint">A webhook gets a JSON body (id, title, body, severity, time). The digest sends one summary a day; leave either empty to turn it off.</div>
         <div class="grid" id="notifyEvents"></div>
         <div class="row" style="flex-wrap:wrap"><button class="btn" data-act="notifySave" data-i18n="notify.save">Save</button><span class="hint" id="notifyMsg"></span><div class="grow"></div><button class="btn ghost sm" data-act="notifyRead" data-i18n="notify.read">Mark read</button><button class="btn ghost sm" data-act="notifyClear" data-i18n="notify.clear">Clear history</button></div>
         <div id="notifyHistory"></div>
-      </div>
+        </div>
+      </details>
 
       <h2>On this phone</h2>
       <div class="card pad ipcam-stack">
@@ -1620,11 +1717,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div id="aiDownload"></div>
         <div id="aiCatalog"></div>
         
-        <h2 style="margin-top:24px">Model Manager</h2>
-        <div class="card">
-          <div class="section-head"><h2>Downloaded Models</h2><span class="hint" id="aiStorageInfo"></span></div>
-          <div class="grid" id="aiModelList"></div>
-        </div>
+        <div class="section-head" style="margin-top:24px"><h3>Downloaded models</h3><span class="hint" id="aiStorageInfo"></span></div>
+        <div class="grid" id="aiModelList"></div>
         <form id="aiUrlForm" class="row" style="flex-wrap:wrap; margin-top:16px">
           <input name="url" aria-label="Model download URL" placeholder="Paste Hugging Face link to .gguf file" spellcheck="false" autocomplete="off" style="flex:1 1 260px">
           <button class="btn" type="submit">Download</button>
@@ -1640,6 +1734,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
             <label class="field">Service<select name="preset" id="aiPreset" aria-label="AI service"></select></label>
             <label class="field" data-compat>Name<input name="name" placeholder="My PC" autocomplete="off"></label>
             <label class="field" data-compat>API address<input name="baseUrl" placeholder="http://192.168.1.10:11434/v1" spellcheck="false" autocomplete="off"></label>
+            <label class="field" data-compat>Model<input name="model" placeholder="e.g. llama3.1:8b or gpt-4o-mini" spellcheck="false" autocomplete="off"></label>
             <label class="field" data-key>API key<input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
           </div>
           <div class="hint" id="aiPresetHint"></div>
@@ -1653,7 +1748,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="pad" style="border-top:1px solid var(--line)">
           <div class="row" style="flex-wrap:wrap">
             <div class="grow"><b data-i18n="ai.chain.title">Routing chain</b>
-              <div class="hint" data-i18n="ai.chain.text">When the model you picked cannot answer, these models are tried in order. Chat uses this chain; the OpenAI API uses it when the caller sends an X-Homedroid-Task header.</div></div>
+              <div class="hint" data-i18n="ai.chain.text">When the model you picked cannot answer, these models are tried in order. Chat uses this chain; the OpenAI API uses it when the caller sends an X-PhoneServer-Task header.</div></div>
             <button class="btn sm" data-act="aiChainSave" data-i18n="common.save">Save</button>
           </div>
           <div class="ai-row" style="margin-top:10px">
@@ -1755,6 +1850,11 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <option value="ai">AI</option>
           <option value="other">Other apps</option>
         </select></label>
+        <label class="field" style="flex:0 1 10rem">Sort<select id="modSort" aria-label="Sort modules" data-i18n-aria="mod.sortLabel">
+          <option value="state" data-i18n="mod.sortState">Status (running first)</option>
+          <option value="name" data-i18n="mod.sortName">Name</option>
+          <option value="category" data-i18n="mod.sortCategory">Category</option>
+        </select></label>
       </div>
       <p id="modCategoryHint" class="hint" role="status"></p>
       <p id="modNoMatches" class="hint hidden" role="status"></p>
@@ -1831,11 +1931,20 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="card pad ipcam-stack" id="backupBox">
           <div class="hint"><b>Save full backup:</b> one file with every installed module's data, the Tailscale identity and settings. You choose where to save it.</div>
           <div class="hint"><b>Restore from a file:</b> missing modules are installed, their data is put back and the server restarts — no re-registration.</div>
+          <div class="hint" data-i18n="bk.include">Choose what the backup includes:</div>
+          <div class="row" style="flex-wrap:wrap;gap:14px" id="backupInclude">
+            <label class="check"><input type="checkbox" data-bk-inc="settings" checked><span data-i18n="bk.settings">Settings and identity</span></label>
+            <label class="check"><input type="checkbox" data-bk-inc="modules" checked><span data-i18n="bk.modules">Module data</span></label>
+            <label class="check"><input type="checkbox" data-bk-inc="media" checked><span data-i18n="bk.media">Media files</span></label>
+            <label class="check"><input type="checkbox" data-bk-inc="databases" checked><span data-i18n="bk.databases">Database dumps</span></label>
+          </div>
           <div class="row ipcam-actions" style="flex-wrap:wrap">
             <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
             <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
+            <button class="btn ghost" type="button" data-act="backupSqlImport" data-i18n="bk.sqlImport" title="Load the SQL dump a restored backup carried back into MariaDB/PostgreSQL">Import the SQL dumps</button>
             <button class="btn ghost" type="button" data-act="guide" data-id="backup">How backups work</button>
           </div>
+          <div class="hint" id="bkSqlMsg" data-i18n="bk.sqlHint">A backup also carries a SQL dump of each database module. Restore the files first, then import the dumps here: they go in only where the data folder could not be restored.</div>
           <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
         </div>
       </div>
@@ -2150,7 +2259,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div id="mcpSetup">
         <h2>Server addresses</h2><div id="mcpEndpoints"></div>
         <h2>Token</h2><div id="mcpToken"></div>
-        <h2 data-i18n="mcp.projects.title">Project tokens</h2><div id="mcpProjectTokens"></div>
+        <h2 data-i18n="mcp.tok.title">Tokens</h2><div id="mcpProjectTokens"></div>
         <h2>Connect a client</h2><div id="mcpClients"></div>
       </div>
       <h2 data-i18n="mcp.matrix.title">Tool permissions</h2><div id="mcpTools"></div>
@@ -2165,6 +2274,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div>
       <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0">Audit log</h2><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button></div>
       <div class="card" id="mcpAudit" style="margin-top:10px"></div>
+      <h2 style="margin-top:28px" data-i18n="dev.folder.title">Phone folder for the agent</h2>
+      <div class="card pad ipcam-stack">
+        <div class="hint" data-i18n="dev.folder.hint">OpenCode and the developer tools see this folder as "phone/" inside their workspace, even after OpenCode is reinstalled. Set it to a folder on this phone, like /storage/emulated/0/Projects. The rest of the phone is still reachable at its real path (/storage/emulated/0).</div>
+        <label class="field"><span data-i18n="dev.folder.path">Folder on the phone</span><input id="devFolder" placeholder="/storage/emulated/0/Projects" autocomplete="off" spellcheck="false"></label>
+        <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderPrepare" data-i18n="dev.folder.create">Create the folder</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
+        <div class="hint" id="devFolderStatus"></div>
+      </div>
     </section>
 
     <section data-view="desktop" class="hidden">
@@ -2286,7 +2402,17 @@ const sshPort = () => connectionSettings.sshPort || 8022;
 const apiBase = () => node ? `/api/nodes/${encodeURIComponent(node)}/` : '/api/';
 /** Where the managed phone's own apps are reached from this browser. */
 function hostFor() { return (node && cluster?.members.find(m => m.id === node)?.address) || location.hostname; }
-const appUrl = port => { const h = hostFor(); return `${location.protocol === 'https:' && !node ? 'https' : 'http'}://${h.includes(':') ? `[${h}]` : h}:${port}`; };
+const appUrl = (port, open) => {
+  const scheme = (open && open.scheme) || (location.protocol === 'https:' && !node ? 'https' : 'http');
+  const p = (open && open.port) || port;
+  // "tailnet" means the MagicDNS name, so a TLS certificate issued for it matches (AdGuard 8443).
+  const declared = open && open.host ? String(open.host) : '';
+  let tailnet = '';
+  try { tailnet = tsDns(); } catch { tailnet = ''; }
+  const h = declared.toLowerCase() === 'tailnet' ? (tailnet || hostFor()) : (declared || hostFor());
+  return `${scheme}://${h.includes(':') ? `[${h}]` : h}:${p}`;
+};
+
 /** Human-readable byte count, used by the backup and download progress. */
 function bytesText(n) {
   if (!n || n < 1) return '0 B';
@@ -2312,7 +2438,7 @@ async function api(path, {method = 'GET', body, local = false, at} = {}) {
   const base = local || path === 'login' || path === 'logout' ? '/api/' : at !== undefined ? (at ? `/api/nodes/${encodeURIComponent(at)}/` : '/api/') : apiBase();
   const res = await fetch(base + path, {
     method, body: body === undefined ? undefined : JSON.stringify(body),
-    headers: {'X-Homedroid-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
+    headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
   });
   if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
   const data = await res.json().catch(() => ({}));
@@ -2431,8 +2557,8 @@ addEventListener('scroll', closeMenu, true);
 // tests/dashboard-prefs.test.cjs can run it on its own. Rendering is in "Appearance" below.
 const PREFS_V = 1, PREFS_MAX_BYTES = 256 * 1024;
 const SKINS = [
-  {id: 'homedroid-dark', name: 'Phone Server Dark', dark: true, bg: '#101114', surface: '#18191e', text: '#f0f1f5', accent: '#a6a2ff'},
-  {id: 'homedroid-light', name: 'Phone Server Light', dark: false, bg: '#f6f7f9', surface: '#ffffff', text: '#15171c', accent: '#4f46e5'},
+  {id: 'ps-dark', name: 'Phone Server Dark', dark: true, bg: '#101114', surface: '#18191e', text: '#f0f1f5', accent: '#a6a2ff'},
+  {id: 'ps-light', name: 'Phone Server Light', dark: false, bg: '#f6f7f9', surface: '#ffffff', text: '#15171c', accent: '#4f46e5'},
   {id: 'oled', name: 'OLED Black', dark: true, bg: '#000000', surface: '#0b0b0d', text: '#e8e9ee', accent: '#8cb4ff'},
   {id: 'midnight', name: 'Midnight Blue', dark: true, bg: '#0a0f1f', surface: '#111a33', text: '#e9eeff', accent: '#7fa6ff'},
   {id: 'forest', name: 'Forest', dark: true, bg: '#0d1411', surface: '#141f1a', text: '#e8f2ec', accent: '#6fdc9a'},
@@ -2522,7 +2648,7 @@ function defaultWidgets() {
 function defaultPrefs() {
   return {
     v: PREFS_V, updated: 0,
-    theme: {mode: 'system', skin: 'homedroid-dark', light: 'homedroid-light', dark: 'homedroid-dark', accent: '', radius: 'rounded', density: 'comfortable', shadow: 'soft', bg: 'none'},
+    theme: {mode: 'system', skin: 'ps-dark', light: 'ps-light', dark: 'ps-dark', accent: '', radius: 'rounded', density: 'comfortable', shadow: 'soft', bg: 'none'},
     font: {ui: 'system', head: 'inherit', mono: 'jetbrains', uiCustom: '', headCustom: '', monoCustom: '', scale: 100, lh: 'normal', hw: 650, tnum: true},
     layout: {shell: 'sidebar', width: 'wide', overview: 'cards', sidebar: 'expanded'},
     oled: {shift: false, idleMin: null, dim: false, lowLum: false, swap: false, keepOn: false},
@@ -2603,18 +2729,21 @@ function sanitizePrefs(raw) {
 function migratePrefs(raw, legacyTheme) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Object.keys(raw).length) {
     const p = defaultPrefs();
-    if (legacyTheme === 'dark' || legacyTheme === 'light') { p.theme.mode = 'fixed'; p.theme.skin = legacyTheme === 'dark' ? 'homedroid-dark' : 'homedroid-light'; }
+    if (legacyTheme === 'dark' || legacyTheme === 'light') { p.theme.mode = 'fixed'; p.theme.skin = legacyTheme === 'dark' ? 'ps-dark' : 'ps-light'; }
     return p;
   }
   const p = {...raw};
   if (!Number.isInteger(p.v) || p.v < 1) { // version 0: theme was a plain string
-    if (typeof p.theme === 'string') p.theme = p.theme === 'dark' || p.theme === 'light' ? {mode: 'fixed', skin: p.theme === 'dark' ? 'homedroid-dark' : 'homedroid-light'} : {};
+    if (typeof p.theme === 'string') p.theme = p.theme === 'dark' || p.theme === 'light' ? {mode: 'fixed', skin: p.theme === 'dark' ? 'ps-dark' : 'ps-light'} : {};
   }
   return sanitizePrefs(p);
 }
+/** Saved before 1.0.34 under the old skin ids. */
+const SKIN_ALIASES = {'homedroid-dark': 'ps-dark', 'homedroid-light': 'ps-light'};
+const fixSkin = id => SKIN_ALIASES[id] || id;
 const prefsBytes = p => JSON.stringify(p).length;
 /** Which theme to paint: the fixed choice, or the light/dark pair following the system. */
-const resolveSkin = (p, systemDark) => p.theme.mode === 'fixed' ? p.theme.skin : systemDark ? p.theme.dark : p.theme.light;
+const resolveSkin = (p, systemDark) => fixSkin(p.theme.mode === 'fixed' ? p.theme.skin : systemDark ? p.theme.dark : p.theme.light);
 /** The accent actually used: the choice (swatch or custom hex) nudged until it is AA on the theme's surface. */
 function resolveAccent(p, skin) {
   const choice = p.theme.accent; if (!choice) return null;
@@ -2625,7 +2754,7 @@ function resolveAccent(p, skin) {
 const PRESETS = [
   {id: 'studio', name: 'Studio', desc: 'Split layout on Midnight Blue', patch: {layout: {shell: 'split', width: 'wide', overview: 'bento'}, theme: {mode: 'fixed', skin: 'midnight', shadow: 'soft'}, font: {ui: 'geometric', head: 'inherit'}}},
   {id: 'terminal', name: 'Terminal', desc: 'Icon rail, green on black, monospace', patch: {layout: {shell: 'rail', width: 'full', overview: 'list'}, theme: {mode: 'fixed', skin: 'terminal', radius: 'sharp', density: 'compact', shadow: 'flat'}, font: {ui: 'mono', head: 'inherit', scale: 95}}},
-  {id: 'minimal', name: 'Minimal', desc: 'Focus layout, light and quiet', patch: {layout: {shell: 'focus', width: 'fixed', overview: 'cards'}, theme: {mode: 'system', light: 'homedroid-light', dark: 'homedroid-dark', density: 'spacious', shadow: 'flat'}, font: {ui: 'system', head: 'inherit'}}},
+  {id: 'minimal', name: 'Minimal', desc: 'Focus layout, light and quiet', patch: {layout: {shell: 'focus', width: 'fixed', overview: 'cards'}, theme: {mode: 'system', light: 'ps-light', dark: 'ps-dark', density: 'spacious', shadow: 'flat'}, font: {ui: 'system', head: 'inherit'}}},
   {id: 'kiosk', name: 'Kiosk', desc: 'Wall tablet: OLED Black, big numbers, burn-in care', patch: {layout: {shell: 'kiosk', overview: 'big'}, theme: {mode: 'fixed', skin: 'oled', shadow: 'flat'}, oled: {shift: true, idleMin: 5, dim: true, lowLum: true, swap: false, keepOn: true}, font: {scale: 110, tnum: true}}},
   {id: 'paper', name: 'Paper', desc: 'Warm light theme with serif type', patch: {layout: {shell: 'sidebar', width: 'fixed', overview: 'cards'}, theme: {mode: 'fixed', skin: 'paper', bg: 'grain', shadow: 'soft'}, font: {ui: 'serif', head: 'serif', hw: 700}}},
 ];
@@ -2930,7 +3059,7 @@ function updateBreadcrumbs() {
 function renderRecentPages() {
   const container = $('#recentPages');
   if (!container) return;
-  const recent = JSON.parse(localStorage.getItem('hd.recentPages') || '[]');
+  const recent = JSON.parse(localStorage.getItem('ps.recentPages') || localStorage.getItem('hd.recentPages') || '[]');
   if (!recent.length) { container.innerHTML = ''; return; }
   container.innerHTML = recent.map(t => {
     const link = $(`.nav [data-tab="${t}"]`);
@@ -2986,10 +3115,10 @@ function route() {
   syncMobileBar();
   // Track recent pages (max 5, skip overview)
   if (tab !== 'overview') {
-    const recent = JSON.parse(localStorage.getItem('hd.recentPages') || '[]').filter(t => t !== tab);
+    const recent = JSON.parse(localStorage.getItem('ps.recentPages') || localStorage.getItem('hd.recentPages') || '[]').filter(t => t !== tab);
     recent.unshift(tab);
     if (recent.length > 5) recent.pop();
-    localStorage.setItem('hd.recentPages', JSON.stringify(recent));
+    localStorage.setItem('ps.recentPages', JSON.stringify(recent));
     renderRecentPages();
   }
   if (tab === 'files') { files.root = rest[0] || files.root; files.path = rest.slice(1).join('/'); }
@@ -3110,6 +3239,11 @@ function spark(series, max, cls = ['']) {
 }
 const rate = b => b < 1024 ? b + ' B/s' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB/s' : (b / 1048576).toFixed(1) + ' MB/s';
 // ---- Modules ---------------------------------------------------------------------------
+// A module that signs in with HTTP Basic (OpenCode) is opened through the dashboard's redirect,
+// which adds the connection account to the URL. The browser's first request is already signed in,
+// so no 401 dialog and no reload loop. Other modules keep their plain URL.
+const modOpenUrl = x => x.open?.auth === 'basic' && x.hasConnection
+  ? `${apiBase()}modules/${encodeURIComponent(x.id)}/open` : appUrl(x.port, x.open);
 const MODULE_LOGOS = new Set([
   'adguard', 'homeassistant', 'immich', 'jellyfin', 'mosquitto', 'prowlarr', 'qbittorrent',
   'radarr', 'seerr', 'sonarr', 'stalwart', 'syncthing', 'tailscale', 'vaultwarden',
@@ -3147,6 +3281,22 @@ const CATEGORY_RANK = Object.fromEntries(MOD_CATEGORIES.map((c, i) => [c.id, i])
 // without editing this page. The map below only covers built-in modules and older phone builds.
 const modCategory = x => x.category || MOD_CATEGORY[x.id] || (x.kind === 'core' ? 'system' : 'other');
 const modCategoryTitle = id => (MOD_CATEGORIES.find(c => c.id === id) || MOD_CATEGORIES.at(-1)).title;
+// One order for the list: what runs first, then what is coming up, failing, stopped, and modules
+// that are not installed. Mirrors StateOrderCore on the server.
+const STATE_RANK = {running: 0, starting: 1, backoff: 2, error: 2, stopped: 3};
+const stateRank = x => x.installed === false ? 4 : x.enabled === false ? 3 : (STATE_RANK[x.state] ?? 3);
+const modCompare = (a, b) => {
+  const mode = $('#modSort')?.value || 'state';
+  const byName = modText(a, 'name').localeCompare(modText(b, 'name'), modLang(), {sensitivity: 'base'});
+  if (mode === 'name') return byName;
+  if (mode === 'category') {
+    return (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99) || byName;
+  }
+  return (Number(!!b.installed) - Number(!!a.installed))
+    || stateRank(a) - stateRank(b)
+    || (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
+    || byName;
+};
 
 const VIDEO_GUIDES = {tailscale: 'remote-access', tunnel: 'remote-access', adguard: 'adguard', mail: 'mail', stalwart: 'mail', prowlarr: 'media-automation', radarr: 'media-automation', sonarr: 'media-automation', seerr: 'media-automation', ai: 'ai', repeater: 'wifi-repeater', mcp: 'mcp', desktop: 'desktop'};
 const videoGuideLink = id => VIDEO_GUIDES[id] ? `<a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/${VIDEO_GUIDES[id]}/" target="_blank" rel="noopener">Video guide</a>` : '';
@@ -3170,10 +3320,10 @@ function modUpdateTip(u) {
 }
 function modUpdateBtn(x, busy) {
   const u = x.update, st = u?.status, tip = modUpdateTip(u), title = tip ? ` title="${esc(tip)}"` : '';
-  if (st === 'current') return `<button class="btn sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled>${icon('check')}${esc(tx('modules.upToDate', 'Up to date'))}</button>`;
-  if (st === 'checking') return `<button class="btn sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled><span class="spinner" aria-hidden="true"></span>${esc(tx('modules.checking', 'Checking…'))}</button>`;
+  if (st === 'current') return `<button class="btn ghost sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled>${icon('check')}${esc(tx('modules.upToDate', 'Up to date'))}</button>`;
+  if (st === 'checking') return `<button class="btn ghost sm" data-act="updateMod" data-id="${esc(x.id)}"${title} disabled><span class="spinner" aria-hidden="true"></span>${esc(tx('modules.checking', 'Checking…'))}</button>`;
   if (st === 'error') return `<button class="btn warn sm" data-act="updateMod" data-id="${esc(x.id)}"${title} ${busy ? 'disabled' : ''}>${icon('alert')}${esc(tx('modules.update', 'Update'))}</button>`;
-  const cls = st === 'outdated' ? 'btn primary sm' : 'btn sm';
+  const cls = st === 'outdated' ? 'btn primary sm' : 'btn ghost sm';
   return `<button class="${cls}" data-act="updateMod" data-id="${esc(x.id)}"${title} ${busy ? 'disabled' : ''}>${icon('sync')}${esc(tx('modules.update', 'Update'))}</button>`;
 }
 function renderModAppsActsMarkup(m) {
@@ -3196,9 +3346,9 @@ function moduleAvatar(id) {
   return `<span class="avatar module-avatar" aria-hidden="true">${icon(MODULE_GLYPHS.get(id) || 'modules')}</span>`;
 }
 const moduleConnectionCopy = {
-  en: {mosquitto: 'MQTT broker for Home Assistant, Zigbee2MQTT and other smart home devices.', mosquittoNote: 'Memory use grows with connected devices and queued messages.', connection: 'Connection details', host: 'Host', port: 'Port', user: 'Username', password: 'Default password', rpcSecret: 'RPC secret', adminToken: 'Admin token', failed: 'Connection details are unavailable', hint: 'Shown here once. Close this dialog to clear it.', close: 'Close'},
-  ar: {mosquitto: 'وسيط MQTT لـ Home Assistant وZigbee2MQTT وأجهزة المنزل الذكي الأخرى.', mosquittoNote: 'ينمو استهلاك الذاكرة مع عدد الأجهزة المتصلة والرسائل المنتظرة.', connection: 'بيانات الدخول', host: 'الخادم', port: 'المنفذ', user: 'اسم المستخدم', password: 'كلمة المرور الافتراضية', rpcSecret: 'سر RPC', adminToken: 'رمز المدير', failed: 'بيانات الدخول غير متاحة', hint: 'تُعرض هنا مرة واحدة. أغلق النافذة لمسحها.', close: 'إغلاق'},
-  'pt-BR': {mosquitto: 'Broker MQTT para Home Assistant, Zigbee2MQTT e outros dispositivos de automação residencial.', mosquittoNote: 'O uso de memória aumenta com a quantidade de dispositivos conectados e mensagens na fila.', connection: 'Dados de conexão', host: 'Servidor', port: 'Porta', user: 'Usuário', password: 'Senha padrão', rpcSecret: 'Segredo RPC', adminToken: 'Token de administrador', failed: 'Os dados de conexão não estão disponíveis', hint: 'Mostrado aqui uma vez. Feche a janela para limpar.', close: 'Fechar'},
+  en: {connection: 'Connection details', host: 'Host', port: 'Port', user: 'Username', password: 'Default password', rpcSecret: 'RPC secret', adminToken: 'Admin token', failed: 'Connection details are unavailable', hint: 'Shown here once. Close this dialog to clear it.', close: 'Close'},
+  ar: {connection: 'بيانات الدخول', host: 'الخادم', port: 'المنفذ', user: 'اسم المستخدم', password: 'كلمة المرور الافتراضية', rpcSecret: 'سر RPC', adminToken: 'رمز المدير', failed: 'بيانات الدخول غير متاحة', hint: 'تُعرض هنا مرة واحدة. أغلق النافذة لمسحها.', close: 'إغلاق'},
+  'pt-BR': {connection: 'Dados de conexão', host: 'Servidor', port: 'Porta', user: 'Usuário', password: 'Senha padrão', rpcSecret: 'Segredo RPC', adminToken: 'Token de administrador', failed: 'Os dados de conexão não estão disponíveis', hint: 'Mostrado aqui uma vez. Feche a janela para limpar.', close: 'Fechar'},
 };
 function moduleConnectionLocale() {
   const active = typeof window !== 'undefined' ? window.DashboardI18n?.currentLang?.() : null;
@@ -3214,12 +3364,25 @@ function connText(key, fallback) {
   const value = i18n?.t(key);
   return value && value !== key ? value : fallback;
 }
+// Data-folder labels live in apps.json in English (storage.label); show them in the active language.
+const STORAGE_LABELS = {'Media library': 'storage.media', 'Photo library': 'storage.photos', 'Music library': 'storage.music', 'Mail': 'storage.mail', 'Synced folders': 'storage.synced'};
+function storageLabelText(x) {
+  const key = STORAGE_LABELS[x?.storageLabel];
+  return key ? connText(key, x.storageLabel) : (x?.storageLabel || '');
+}
+// Modules whose install creates no default account: the first account is made in their own page.
+// The value is the i18n key of the sign-in note shown by Connection details.
+const MODULE_SIGNIN = {memos: 'signin.web', immich: 'signin.web', homeassistant: 'signin.web', navidrome: 'signin.web', seerr: 'signin.web', gitea: 'signin.web', forgejo: 'signin.web', radicale: 'signin.web', jellyfin: 'signin.web', prometheus: 'signin.none', gonic: 'signin.gonic'};
 async function showModuleConnection(id) {
   const locale = moduleConnectionLocale(), copy = moduleConnectionCopy[locale], host = hostFor();
-  let connection;
+  let connection = null;
   try { connection = await api(`modules/${encodeURIComponent(id)}/connection`); }
-  catch { toast(connText('conn.failed', copy.failed), true); return; }
-  const details = [[connText('conn.host', copy.host), host], [connText('conn.port', copy.port), connection.port]];
+  catch { connection = null; }
+  // A module that creates its own first account has no password to show; explain how to sign in.
+  if (!connection) { showSignInNote(id, locale); return; }
+  const openMeta = connection.openPort ? {scheme: connection.scheme, port: connection.openPort, host: connection.openHost || null} : null;
+  const details = [[connText('conn.host', copy.host), host], [connText('conn.port', copy.port), connection.openPort || connection.port]];
+  if (openMeta) details.push(['URL', appUrl(connection.port, openMeta)]);
   if (connection.username) details.push([connText('conn.user', copy.user), connection.username]);
   const labelKey = CONNECTION_LABELS[connection.label] || 'conn.password';
   details.push([connText(labelKey, copy[labelKey.split('.')[1]] || copy.password), connection.password]);
@@ -3229,6 +3392,22 @@ async function showModuleConnection(id) {
     <div class="hint">${esc(connText('conn.hint', copy.hint))}</div></div>
     <div class="dlg-foot"><button class="btn primary" value="cancel">${esc(connText('common.close', copy.close))}</button></div></div>`;
   // The plaintext secret is dropped as soon as the dialog closes.
+  dialog.onclose = () => form.replaceChildren();
+  dialog.showModal();
+}
+/** Connection details for a module whose first account is created in its own page. */
+function showSignInNote(id, locale) {
+  const key = MODULE_SIGNIN[id];
+  if (!key) { toast(connText('conn.failed', 'Connection details are unavailable'), true); return; }
+  const mod = [...(modules.core || []), ...(modules.apps || [])].find(m => m.id === id) || {};
+  const dialog = $('#modal'), form = $('#modalForm');
+  const rows = [[connText('conn.host', 'Host'), hostFor()]].concat(mod.port ? [[connText('conn.port', 'Port'), mod.port]] : []);
+  form.innerHTML = `<div lang="${locale}"><div class="dlg-head"><h3 id="modalTitle">${esc(connText('signin.title', 'Sign in'))}</h3></div>
+    <div class="dlg-body stack">
+      <div class="hint">${esc(connText(key, 'This module creates no default account: open its page and create the first account, which becomes the administrator.'))}</div>
+      <dl>${rows.map(([label, value]) => `<dt>${esc(label)}</dt><dd class="mono">${esc(value)}</dd>`).join('')}</dl>
+    </div>
+    <div class="dlg-foot"><button class="btn primary" value="cancel">${esc(connText('common.close', 'Close'))}</button></div></div>`;
   dialog.onclose = () => form.replaceChildren();
   dialog.showModal();
 }
@@ -3325,7 +3504,7 @@ async function showBackup() {
     form.querySelector('[data-bk="download"]').onclick = async () => {
       try {
         await saveDownload('phone-server-backup.psbackup',
-          () => fetch(apiBase() + 'backup/file', {headers: {'X-Homedroid-Request': '1'}}),
+          () => fetch(apiBase() + 'backup/file', {headers: {'X-PhoneServer-Request': '1'}}),
           [{description: 'Phone Server backup', accept: {'application/octet-stream': ['.psbackup', '.bin']}}]);
       } catch (e) { toast(e.message, true); }
     };
@@ -3333,7 +3512,8 @@ async function showBackup() {
   drawProgress(0, 'Preparing the backup…');
   dialog.showModal();
   try {
-    await api('backup/prepare', {method: 'POST'});
+    const include = [...document.querySelectorAll('[data-bk-inc]')].filter(b => b.checked).map(b => b.dataset.bkInc);
+    await api('backup/prepare', {method: 'POST', body: {include}});
     let s;
     do {
       s = await api('backup/status');
@@ -3371,7 +3551,7 @@ function modText(x, field) {
 function modRunBtn(x, busy) {
   if (!x.installed) return '';
   const start = !x.enabled || x.state === 'stopped';
-  return `<button class="btn sm" data-act="toggleMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}
+  return `<button class="btn ghost sm" data-act="toggleMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}
     title="${esc(start ? tx('mod.startHint', 'Start it and keep it on after a restart') : tx('mod.pauseHint', 'Stop it until you start it again'))}">${icon(start ? 'play' : 'pause')}${esc(start ? tx('mod.start', 'Start') : tx('mod.pause', 'Pause'))}</button>`;
 }
 
@@ -3385,52 +3565,57 @@ function modCard(x) {
 
   const busy = modules.job.running;
   const locale = moduleConnectionLocale(), copy = moduleConnectionCopy[locale];
-  const state = !x.installed ? '<span class="badge plain">Not installed</span>' : !x.enabled ? '<span class="badge">off</span>' : badge(x.state, x.restarts);
+  const state = !x.installed ? `<span class="badge plain">${esc(tx('mod.notInstalled', 'Not installed'))}</span>` : !x.enabled ? `<span class="badge">${esc(tx('mod.off', 'off'))}</span>` : badge(x.state, x.restarts);
   const chips = [];
-  if (x.port) chips.push(`<span class="chip">${icon('port')}Port ${x.port}</span>`);
+  if (x.port) chips.push(`<span class="chip">${icon('port')}${esc(tx('mod.port', 'Port'))} ${x.port}</span>`);
   if (x.size) chips.push(`<span class="chip">${icon('download')}${esc(x.size)}</span>`);
-  if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || 'Inside the app')}">${icon('disk')}<span class="ellipsis">${esc(x.storageLabel)}: ${esc(x.storageDir || 'inside the app')}</span></span>`);
+  if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || tx('mod.insideApp', 'Inside the app'))}">${icon('disk')}<span class="ellipsis">${esc(storageLabelText(x))}: ${esc(x.storageDir || tx('mod.insideApp', 'inside the app'))}</span></span>`);
   const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false;
   return `<div class="card mod">
     <div class="mod-head">
       ${moduleAvatar(x.id)}
       <div class="grow"><div class="title ellipsis">${esc(modText(x, 'name'))}</div>${state}</div>
-      ${x.installed ? `<button class="switch" role="switch" aria-checked="${x.enabled}" aria-label="${esc(modText(x, 'name'))} on" title="Turn ${x.enabled ? 'off' : 'on'}" data-act="toggleMod" data-id="${esc(x.id)}"></button>` : ''}
+      ${x.installed ? `<button class="switch" role="switch" aria-checked="${x.enabled}" aria-label="${esc(modText(x, 'name'))} ${esc(x.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off'))}" title="${esc(x.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleMod" data-id="${esc(x.id)}"></button>` : ''}
     </div>
-    <div class="desc"${x.id === 'mosquitto' ? ` lang="${locale}"` : ''}>${esc(x.id === 'mosquitto' ? copy.mosquitto : modText(x, 'description'))}</div>
+    <div class="desc">${esc(modText(x, 'description'))}</div>
     ${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}
-    ${modResources(x.resources, x.id === 'mosquitto' ? {text: copy.mosquittoNote, locale} : null)}
+    ${modResources(x.resources)}
     ${x.notice ? `<div class="notice">${icon('alert')}<span>${esc(x.notice)}</span></div>` : ''}
     ${x.kind === 'app' && x.installed && x.update?.status === 'error' ? `<div class="notice">${icon('alert')}<span>Couldn't check for updates: ${esc(x.update.error || 'check failed')}</span></div>` : ''}
     ${x.id === 'tailscale' && x.enabled ? tailscaleInfo(x.tailscale) : ''}
     <div class="mod-foot">
-      ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}Install</button>` : ''}
+      ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}${esc(tx('mod.install', 'Install'))}</button>` : ''}
       ${modRunBtn(x, busy)}
-      ${x.id === 'camera' && x.enabled ? `<a class="btn sm" href="#camera">${icon('camera')}Open IPCam</a>` : ''}
-      ${x.id === 'ai' && x.enabled ? `<a class="btn sm" href="#ai">${icon('sparkle')}Open AI</a>` : ''}
-      ${x.id === 'wol' && x.enabled ? `<a class="btn sm" href="#wol">${icon('power')}Open</a>` : ''}
-      ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}Logs</button>` : ''}
-      ${openable ? `<a class="btn sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
-      ${x.hasConnection ? `<button class="btn sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
-      ${x.id === 'tailscale' && x.enabled ? `<button class="btn sm" data-act="tsSettings">${icon('settings')}Settings</button>` : ''}
-      ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">Log out</button>` : ''}
-      ${x.id === 'adguard' && x.installed ? `<button class="btn sm" data-act="dnsTls" title="Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate">${icon('shield')}Encrypted DNS</button>` : ''}
+      ${x.id === 'camera' && x.enabled ? `<a class="btn ghost sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>` : ''}
+      ${x.id === 'ai' && x.enabled ? `<a class="btn ghost sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
+      ${x.id === 'wol' && x.enabled ? `<a class="btn ghost sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}${esc(tx('mod.logs', 'Logs'))}</button>` : ''}
+      ${openable ? `<a class="btn primary sm" href="${esc(modOpenUrl(x))}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn ghost sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
+      ${x.id === 'tailscale' && x.enabled ? `<button class="btn ghost sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
+      ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}
+      ${x.id === 'adguard' && x.installed ? `<button class="btn ghost sm" data-act="dnsTls" title="${esc(tx('mod.encryptedDnsHint', 'Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate'))}">${icon('shield')}${esc(tx('mod.encryptedDns', 'Encrypted DNS'))}</button>` : ''}
       ${modGuideBtn(x)}
       ${x.kind === 'app' && x.installed ? `
         ${modUpdateBtn(x, busy)}
-        <button class="btn ghost sm" data-act="modExport" data-id="${esc(x.id)}" title="Save this app's data to a file you choose">${icon('download')}Export data…</button>
-        <button class="btn ghost sm" data-act="modImport" data-id="${esc(x.id)}" title="Restore this app's data from a .psapp file">${icon('upload')}Import data…</button>
-        <button class="btn ghost sm" style="margin-left:auto" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>Clear data</button>
-        <button class="btn ghost sm danger" data-act="removeMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('trash')}Remove</button>` : ''}
+        <button class="btn ghost sm" data-act="modExport" data-id="${esc(x.id)}" title="${esc(tx('mod.exportHint', "Save this app's data to a file you choose"))}">${icon('download')}${esc(tx('mod.export', 'Export data…'))}</button>
+        <button class="btn ghost sm" data-act="modImport" data-id="${esc(x.id)}" title="${esc(tx('mod.importHint', "Restore this app's data from a .psapp file"))}">${icon('upload')}${esc(tx('mod.import', 'Import data…'))}</button>
+        <button class="btn ghost sm" style="margin-left:auto" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${esc(tx('mod.clearData', 'Clear data'))}</button>
+        <button class="btn ghost sm danger" data-act="removeMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('trash')}${esc(tx('mod.remove', 'Remove'))}</button>` : ''}
     </div></div>`;
 }
 // Typical memory and CPU use (assets/resources.json): one quiet line plus what drives it.
-function modResources(r, note = null) {
+// The active locale's i18n overrides ram, the CPU label and the note; anything missing falls back.
+function modResources(r) {
   if (!r) return '';
-  return `<div class="mod-res" aria-label="Typical use: memory ${esc(r.ram)}, CPU ${esc(r.cpu)}">
-    <span>${icon('memory')}Memory <b>${esc(r.ram)}</b></span>
-    <span>${icon('cpu')}CPU <b class="lvl ${esc(r.cpu)}">${esc(r.cpu)}</b></span>
-    ${note ? `<small lang="${note.locale}">${esc(note.text)}</small>` : r.note ? `<small>${esc(r.note)}</small>` : ''}</div>`;
+  const locale = moduleConnectionLocale();
+  const t = (r.i18n && r.i18n[locale]) || {};
+  const ram = t.ram || r.ram, cpu = t.cpu || r.cpu, note = t.note || r.note;
+  const localized = !!(t.ram || t.cpu || t.note);
+  return `<div class="mod-res" aria-label="${esc(tx('mod.typicalUse', 'Typical use'))}: ${esc(ram)}, CPU ${esc(cpu)}">
+    <span>${icon('memory')}${esc(tx('mod.memory', 'Memory'))} <b>${esc(ram)}</b></span>
+    <span>${icon('cpu')}CPU <b class="lvl ${esc(r.cpu)}">${esc(cpu)}</b></span>
+    ${note ? `<small${localized ? ` lang="${locale}"` : ''}>${esc(note)}</small>` : ''}</div>`;
 }
 function drawModuleList() {
   if (!modules) return;
@@ -3445,27 +3630,27 @@ function drawModuleList() {
   for (const [selector, group] of [['#modCore', modules.core], ['#modApps', modules.apps]]) {
     const matches = group.filter(x => (!cat || modCategory(x) === cat)
         && [modText(x, 'name'), x.id].some(value => value.toLowerCase().includes(query)))
-      // Installed apps first: a module the user just installed must be easy to find again,
-      // and the apps "Update all" covers are the installed ones.
-      .sort((a, b) => (Number(!!b.installed) - Number(!!a.installed))
-        || (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
-        || modText(a, 'name').localeCompare(modText(b, 'name'), modLang(), {sensitivity: 'base'}));
+      // Status first (running at the top, never-installed last); the selector can ask for name or
+      // category instead.
+      .sort(modCompare);
     // With no filter, show an Installed group first, then category headings for what is still
     // available, so new catalog entries land under their own group instead of disappearing
     // into one flat list.
     let html;
-    if (!cat && !query && selector === '#modApps' && matches.length > 1) {
+    if (!cat && !query && selector === '#modApps' && matches.length > 1
+      && ($('#modSort')?.value || 'state') === 'state') {
       const installed = matches.filter(x => x.installed);
       const available = matches.filter(x => !x.installed);
       const parts = [];
       if (installed.length) {
-        // One status order everywhere: what needs updating first, then what runs, then what is
-        // stopped. "Update all" and the per-card button therefore act on the same top group.
-        const pending = installed.filter(x => x.update?.status === 'outdated');
-        const running = installed.filter(x => x.update?.status !== 'outdated' && x.enabled && x.state === 'running');
-        const stopped = installed.filter(x => x.update?.status !== 'outdated' && !(x.enabled && x.state === 'running'));
+        // Running modules lead (the user asked for that), then anything needing attention, then
+        // updates and what is stopped. A module appears in exactly one group.
+        const attention = installed.filter(x => x.enabled && (x.state === 'backoff' || x.state === 'error'));
+        const pending = installed.filter(x => !attention.includes(x) && x.update?.status === 'outdated');
+        const running = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && x.enabled && x.state === 'running');
+        const stopped = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && !(x.enabled && x.state === 'running'));
         parts.push(`<div class="mod-cat-head"><b>${esc(tx('modules.installed', 'Installed'))}</b><span class="hint">${installed.length}</span></div>`);
-        for (const [title, list] of [[tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.running', 'Running'), running], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
+        for (const [title, list] of [[tx('mod.group.running', 'Running'), running], [tx('mod.group.attention', 'Needs attention'), attention], [tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
           if (!list.length) continue;
           parts.push(`<div class="mod-cat-head sub"><b>${esc(title)}</b><span class="hint">${list.length}</span></div>`);
           parts.push(list.map(modCard).join(''));
@@ -3945,6 +4130,10 @@ git push -u origin main</pre>`},
       <li>Ads served from the same servers as the content (YouTube, for example) can't be blocked by DNS.</li>
       <li>Some apps and browsers use their own encrypted DNS and skip AdGuard Home. Turn that off in the browser's settings if you want it filtered too.</li>
       <li>Encrypted DNS from AdGuard Home (DNS-over-HTTPS on 8443, DNS-over-TLS on 8854) reuses the Tailscale certificate. Open the AdGuard card and press <b>Encrypted DNS</b>; see its setup guide for the certificate steps and the Funnel limitation.</li></ul>`},
+    {title: 'DHCP: why the phone cannot hand out addresses', html: () => `
+      <p>AdGuard Home can also be a DHCP server, but a DHCP server must answer on UDP port <span class="mono">67</span>, and Android does not let an app use ports below 1024 without root. This phone has no root, so DHCP is left off on purpose — Phone Server never pretends it works.</p>
+      <p>The reliable setup keeps <b>your router as the DHCP server</b> and AdGuard Home as the <b>DNS</b> server: on the router, hand out this phone as the DNS server (see the previous page) and reserve the phone's address so it never moves. Every device on the network still gets ad blocking, without a DHCP server on the phone.</p>
+      <p>Only a rooted phone could listen on 67; Phone Server does not ask for root.</p>`},
   ]},
   vaultwarden: {title: 'Use Bitwarden with Vaultwarden', steps: [
     {title: 'Why Bitwarden requires HTTPS', html: () => `
@@ -4092,7 +4281,7 @@ function drawDepList() {
       <div class="chips">${depChips(x)}</div>
       ${x.error ? `<div class="notice">${icon('alert')}<span>${esc(x.error)}</span></div>` : ''}
       <div class="mod-foot">
-        ${state === 'running' ? `<a class="btn sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
+        ${state === 'running' ? `<a class="btn sm" href="${appUrl(x.port, x.open)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
         <a class="btn sm" href="${hashOf('deploys', x.id)}">${icon('sliders')}Manage</a>
         <button class="btn sm" data-act="redeploy" data-id="${esc(x.id)}" data-name="${esc(x.name)}">${icon('sync')}Redeploy</button>
         <div class="grow"></div>
@@ -4106,7 +4295,7 @@ function depHead(d) {
   const state = depState(d);
   return `${pageHeadBack('All deployments', '#deploys')}<div class="row" style="flex-wrap:wrap;margin:10px 0 6px;gap:12px"><div class="avatar" style="background:#334155">${esc(d.name[0].toUpperCase())}</div>
     <div class="grow"><h2 style="margin:0;font-size:var(--text-xl)">${esc(d.name)}</h2><div style="margin-top:4px">${badge(state, d.restarts)}</div></div>
-    <div class="row" style="flex-wrap:wrap">${state === 'running' ? `<a class="btn" href="${appUrl(d.port)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
+    <div class="row" style="flex-wrap:wrap">${state === 'running' ? `<a class="btn" href="${appUrl(d.port, d.open)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
     <button class="btn" data-act="redeploy" data-id="${esc(d.id)}" data-name="${esc(d.name)}">${icon('sync')}Redeploy</button>
     <button class="btn" data-act="logs" data-svc="deploy-${esc(d.id)}" data-name="${esc(d.name)}">${icon('logs')}Logs</button>
     <button class="btn danger" data-act="depDelete" data-id="${esc(d.id)}" data-name="${esc(d.name)}">${icon('trash')}Delete</button></div></div><div style="height:14px"></div>`;
@@ -4138,7 +4327,7 @@ const depBalanceFields = (b, on) => `<label class="check"><input type="checkbox"
 const stepRow = (s = {name: '', run: ''}) => `<div class="rowedit step" data-row><input data-name placeholder="Name (optional)" value="${esc(s.name)}" aria-label="Step name" autocomplete="off"><input data-run class="mono" placeholder="npm test" value="${esc(s.run)}" aria-label="Command" spellcheck="false" autocomplete="off">
   <button type="button" class="btn ghost sm icon danger" data-act="rowDel" aria-label="Remove step">${icon('x')}</button></div>`;
 const depPipelineEditor = steps => `<div><div class="row"><b class="grow">Pipeline steps</b><button type="button" class="btn sm" data-act="depAddStep">${icon('plus')}Add step</button></div>
-  <div class="hint" style="margin:4px 0 8px">Commands run in order inside the project after each build (tests, lint, migrations). A failing step stops the rest. Leave this empty to use <span class="mono">.homedroid/pipeline.json</span> from the project, if it has one.</div>
+  <div class="hint" style="margin:4px 0 8px">Commands run in order inside the project after each build (tests, lint, migrations). A failing step stops the rest. Leave this empty to use <span class="mono">.ps/pipeline.json</span> from the project, if it has one.</div>
   <div id="depSteps" class="rows">${(steps || []).map(stepRow).join('')}</div></div>`;
 const readSteps = box => stepsClean($$('[data-row]', box).map(r => ({name: $('[data-name]', r).value, run: $('[data-run]', r).value})));
 const readBalance = f => balanceBody({on: f.elements.balOn.checked, port: f.elements.balPort.value, policy: f.elements.balPolicy.value, healthUri: f.elements.balHealth.value, interval: f.elements.balInterval.value});
@@ -4229,7 +4418,7 @@ function depSend(file) {
   const wait = $('#depWait')?.checked !== false, xhr = new XMLHttpRequest();
   dep.up = {name: file.name, size: file.size, done: 0, state: 'uploading', xhr};
   xhr.open('POST', `${apiBase()}deploys/${encodeURIComponent(d.id)}/upload${wait ? '?wait=1' : ''}`);
-  xhr.setRequestHeader('X-Homedroid-Request', '1'); xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.setRequestHeader('X-PhoneServer-Request', '1'); xhr.setRequestHeader('Content-Type', 'application/octet-stream');
   const u = dep.up;
   xhr.upload.onprogress = e => { u.done = e.loaded; drawUp(); };
   xhr.upload.onload = () => { u.done = u.size; u.state = wait ? 'building' : 'queued'; drawUp(); };
@@ -4254,7 +4443,7 @@ async function drawRuns(d, runId) {
   if (runId) { try { detail = await api(`deploys/${encodeURIComponent(d.id)}/runs/${encodeURIComponent(runId)}`); } catch (e) { detail = {error: e.message}; } }
   if ((detail && runBusy(detail)) || busy) POLL.deploys = 2000;
   const steps = d.pipeline || [];
-  const head = `<div class="card pad row" style="flex-wrap:wrap;gap:12px"><div class="grow"><b>Pipeline</b><div class="hint">${steps.length ? steps.map(s => esc(s.name)).join(' → ') : 'No steps in the settings. A <span class="mono">.homedroid/pipeline.json</span> in the project is used if it has one.'}</div></div>
+  const head = `<div class="card pad row" style="flex-wrap:wrap;gap:12px"><div class="grow"><b>Pipeline</b><div class="hint">${steps.length ? steps.map(s => esc(s.name)).join(' → ') : 'No steps in the settings. A <span class="mono">.ps/pipeline.json</span> in the project is used if it has one.'}</div></div>
     <button class="btn primary" data-act="depRun" ${busy ? 'disabled' : ''}>${icon('play')}${busy ? 'Running…' : 'Run pipeline'}</button></div>`;
   if (runId) { setHTML(pane, `${head}<div style="height:12px"></div>${runDetail(d, detail)}`); return; }
   setHTML(pane, `${head}<h2>Recent runs</h2>${runs.length ? `<div class="card">${runs.map(r => `<a class="item runrow" href="${hashOf('deploys', d.id, 'pipelines', r.id)}">
@@ -4425,7 +4614,7 @@ function nextUpload() {
   const send = overwrite => {
     const x = u.xhr = new XMLHttpRequest();
     x.open('PUT', `${u.api}files/${encodeURIComponent(u.root)}?path=${encodeURIComponent(u.path)}${overwrite ? '&overwrite=1' : ''}`);
-    x.setRequestHeader('X-Homedroid-Request', '1');
+    x.setRequestHeader('X-PhoneServer-Request', '1');
     // Redrawing on every progress event is wasted work; 4 times a second is plenty.
     x.upload.onprogress = e => { u.loaded = e.loaded; const now = performance.now(); if (now - last > 250) { last = now; drawTray(); } };
     x.onload = async () => {
@@ -4531,7 +4720,7 @@ $('#backupPick').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   try {
-    const res = await fetch(apiBase() + 'backup/restore', {method: 'POST', body: f, headers: {'X-Homedroid-Request': '1'}});
+    const res = await fetch(apiBase() + 'backup/restore', {method: 'POST', body: f, headers: {'X-PhoneServer-Request': '1'}});
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || 'Restore failed');
     toast('Restoring in the background — watch the job');
@@ -4670,19 +4859,43 @@ function drawNodes() {
 }
 let nodeError = null;
 /** A cluster health banner: quorum, mode, and how many phones can still fail before there is no majority. */
-function clusterHealthBanner(c) {
-  const s = c?.ha || {};
+function clusterHealthBanner(c, s = {}) {
   const known = s.known || c.members.length + 1;
   const needed = s.quorum || Math.floor(known / 2) + 1;
-  const healthy = s.members || 0;
+  const healthy = s.members ?? (c.members.filter(m => m.online).length + 1);
   const spare = Math.max(0, healthy - needed);
   const state = healthy >= needed ? 'ok' : healthy >= 1 ? 'warn' : 'bad';
-  const mode = s.mode || dt('ha.mode.auto', 'Automatic');
+  const mode = s.mode === 'witness' ? dt('ha.mode.witness', 'Witness')
+    : s.mode === 'manual' ? dt('ha.mode.manual', 'Manual (two phones)')
+    : dt('ha.mode.auto', 'Automatic');
   return `<div class="row notice ${state}" style="margin:0 0 14px 0">
     <div class="grow"><div class="ipcam-title">${dt('ha.cluster.title', 'Cluster health')}</div>
       <div class="hint">${esc(dt('ha.cluster.sub', 'Majority ${healthy} of ${needed} phones answering · ${mode} · can lose ${spare} more before there is no majority.')
         .replace('${healthy}', healthy).replace('${needed}', needed).replace('${spare}', spare).replace('${mode}', mode))}</div></div>
     <span class="badge ${state}">${dt('ha.cluster.' + state, state === 'ok' ? 'Healthy' : state === 'warn' ? 'At risk' : 'No majority')}</span></div>`;
+}
+/** Quorum, witness, leader and the fail-after window, as labelled facts. */
+function consensusPanel(c, s) {
+  const known = s?.known || c.members.length + 1;
+  const needed = s?.quorum || Math.floor(known / 2) + 1;
+  const healthy = s?.members ?? (c.members.filter(m => m.online).length + 1);
+  const quorumOk = healthy >= needed;
+  const leaderId = s?.leader;
+  const leaderName = !leaderId ? dt('ha.consensus.noLeader', 'None')
+    : leaderId === s?.selfId ? (c.self?.name || dt('ha.node.this', 'this phone'))
+    : (c.members.find(m => m.id === leaderId)?.name || String(leaderId).slice(0, 8));
+  const witness = s?.witness || 'none';
+  const witnessLabel = witness === 'static' ? dt('ha.witness.static', 'Static (configured phone)')
+    : witness === 'dynamic' ? dt('ha.witness.dynamic', 'Dynamic (any online phone)')
+    : dt('ha.witness.none', 'None');
+  const facts = [
+    [dt('ha.consensus.quorum', 'Quorum'), `${healthy} / ${needed}${quorumOk ? '' : ' ⚠'}`],
+    [dt('ha.consensus.leader', 'Leader'), leaderName],
+    [dt('ha.consensus.witness', 'Witness'), witnessLabel],
+    [dt('ha.consensus.failAfter', 'Fail after'), `${Number(s?.failAfter) || 45} s`],
+  ];
+  return `<div class="card pad" style="margin-bottom:14px"><div class="mini facts">
+    ${facts.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div></div>`;
 }
 
 /** The banner over every page while another phone is managed, with why it isn't answering. */
@@ -4713,25 +4926,32 @@ $$('[data-nodesel]').forEach(sel => sel.onchange = () => setNode(sel.value));
 node = stored('node') || null;
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
-function healthState(m, c) {
+const HEALTH_KEYS = {online: 'ha.health.online', warn: 'ha.health.warn', suspect: 'ha.health.suspect', down: 'ha.health.down'};
+const HEALTH_TEXT = {online: 'Online', warn: 'Slow to answer', suspect: 'Suspect', down: 'Down'};
+/** Heartbeat age in seconds, RTT and health from the HA memberHealth plus the live status. */
+function healthState(m, c, hb) {
   const s = m.status;
-  if (!s || !m.online) return {state: 'down', label: dt('ha.health.down', 'Down'), since: ''};
   const now = Date.now();
-  const last = s.lastSeen || (s.metrics?.lastSeen) || now;
-  const ageMs = now - last;
-  const rtt = s.rttMs != null ? s.rttMs : '';
-  const failAfterMs = (c.ha?.failAfter || 45) * 1000;
+  const online = m.online !== false && (!hb || hb.online !== false);
+  const last = hb?.lastSeen || s?.lastSeen || (s?.metrics?.lastSeen) || now;
+  const ageMs = Math.max(0, now - last);
+  const rtt = hb?.rttMs ?? s?.rttMs ?? null;
+  if (!s || !online) return {state: 'down', label: dt(HEALTH_KEYS.down, HEALTH_TEXT.down), since: '', rtt, ageMs};
+  const failAfterMs = ((c?.ha?.failAfter || c?.failAfter || 45)) * 1000;
   const state = ageMs > failAfterMs ? 'suspect' : (ageMs > failAfterMs / 2 ? 'warn' : 'online');
-  const label = state === 'online' ? dt('ha.health.online', 'Online')
-    : state === 'warn' ? dt('ha.health.warn', 'Slow to answer')
-    : dt('ha.health.suspect', 'Suspect');
-  const since = state === 'online' ? dt('ha.health.rtt', 'answers in ${rtt} ms').replace('${rtt}', rtt)
+  const label = dt(HEALTH_KEYS[state], HEALTH_TEXT[state]);
+  const since = state === 'online' ? dt('ha.health.rtt', 'answers in ${rtt} ms').replace('${rtt}', rtt ?? '')
     : dt('ha.health.since', 'no answer for ${age}s').replace('${age}', Math.round(ageMs / 1000).toString());
-  return {state, label, since, rtt};
+  return {state, label, since, rtt, ageMs};
 }
-function memberCard(m) {
+const heartbeatText = sec => sec == null ? '—' : sec < 1 ? dt('ha.fact.now', 'just now') : sec < 60 ? `${sec} s`
+  : sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.round(sec / 3600)} h`;
+/** Sync state and the recovery point objective (age of the newest copied snapshot). */
+const syncLabel = st => st === 'synced' ? dt('ha.sync.synced', 'In sync') : st === 'stale' ? dt('ha.sync.stale', 'Behind') : dt('ha.sync.never', 'Not synced');
+const rpoText = sec => sec == null || sec < 0 ? '—' : sec < 60 ? `${sec} s` : sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.round(sec / 3600)} h`;
+function memberCard(m, hb) {
   const c = cluster || {};
-  const h = healthState(m, c);
+  const h = healthState(m, c, hb);
   const s = m.status, mt = s?.metrics;
   const stats = s ? `<div class="mini">
       <div><b>${s.battery}%</b><span>${s.charging ? 'Charging' : 'Battery'}</span></div>
@@ -4741,16 +4961,20 @@ function memberCard(m) {
       <div><b>${gb(s.storageFreeMb)} GB</b><span>storage free</span></div>
       <div><b>${ago(s.uptime)}</b><span>up</span></div></div>` : `<div class="notice">${icon('alert')}<span>${esc(m.error || 'Not answering')}</span></div>`;
   const mismatch = s && s.version !== cluster.self.version;
-  const rttDisplay = h.rtt ? `${h.rtt} ms` : '—';
-  const lastSeenDisplay = h.since || '—';
-  return `<div class="card mod member ${h.state === 'down' ? 'opacity-50' : ''}">
+  const ageSec = h.ageMs != null ? Math.round(h.ageMs / 1000) : null;
+  const facts = [
+    [dt('ha.fact.health', 'Health'), h.label],
+    [dt('ha.fact.heartbeat', 'Heartbeat age'), hb ? heartbeatText(ageSec) : dt('ha.fact.self', 'this phone')],
+    [dt('ha.fact.rtt', 'Round-trip time'), h.rtt != null ? `${h.rtt} ms` : '—'],
+    [dt('ha.fact.version', 'Version'), s?.version || '—'],
+  ];
+  return `<div class="card mod member ${h.state === 'down' ? 'opacity-50' : ''}" data-member="${esc(m.id)}" data-state="${h.state}">
     <div class="mod-head"><div class="avatar" style="background:${h.state === 'online' ? '#137035' : h.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
       <div class="grow"><div class="title ellipsis">${esc(m.name)}</div>
         <span class="badge ${h.state}">${h.label}</span></div></div>
       <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}">${icon('trash')}</button></div>
     <div class="hint">${esc(m.model)} · <span class="mono">${esc(m.address || 'address unknown')}</span>${s ? ` · Phone Server ${esc(s.version)}` : ''}</div>
-    <div class="hint mono">${h.since}</div>
-    <div class="hint mono">RTT: ${rttDisplay} · Last seen: ${lastSeenDisplay}</div>
+    <div class="mini facts">${facts.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
     ${stats}
     ${mismatch ? `<div class="notice">${icon('alert')}<span>Runs a different version than this phone (${esc(cluster.self.version)}). Update both to keep everything working.</span></div>` : ''}
     <div class="mod-foot">
@@ -4758,6 +4982,60 @@ function memberCard(m) {
       ${m.online && m.address ? `<a class="btn sm" href="http://${esc(m.address.includes(':') ? `[${m.address}]` : m.address)}:8800" target="_blank" rel="noopener">${icon('external')}Its dashboard</a>` : ''}
     </div></div>`;
 }
+/** The Full/Lite edition card: one switch that moves the whole cluster (Lite hides heavy modules). */
+function editionCard(ed) {
+  const mode = ed?.mode === 'lite' ? 'lite' : 'full';
+  const lite = mode === 'lite';
+  const target = lite ? 'full' : 'lite';
+  return `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+    <div class="grow"><b>${esc(dt('ed.title', 'Edition'))}</b> · <span class="badge ${lite ? '' : 'plain'}">${esc(dt('ed.' + mode, mode))}</span>
+      <div class="hint" style="margin-top:4px">${esc(dt('ed.hint', 'One switch for the whole cluster: Lite hides the heavy modules on every phone, nothing installed is stopped.'))}</div></div>
+    <button class="btn ${lite ? 'primary' : ''} sm" data-act="editionSet" data-mode="${target}">${icon('cluster')}${esc(dt(lite ? 'ed.toFull' : 'ed.toLite', lite ? 'Switch to Full (cluster-wide)' : 'Switch to Lite (cluster-wide)'))}</button></div>`;
+}
+
+// ---- Cluster control center: the allowlisted quick-action catalog -----------------------------
+// The catalog comes from GET /api/cluster/commands; the client only picks an id. Running an
+// action on another phone goes through /api/nodes/<id>/cluster/exec, so every run is audited there.
+let clCmds = null;
+async function loadClCommands() {
+  if (!clCmds) clCmds = await api('cluster/commands', {local: true});
+  return clCmds;
+}
+function clCtlActionObj() {
+  const id = $('#clCtlAction')?.value;
+  return (clCmds?.actions || []).find(a => a.id === id) || null;
+}
+function updateClCtlHint() {
+  const a = clCtlActionObj(), hint = $('#clCtlHint');
+  if (!a || !hint) return;
+  const t = $('#clCtlTarget')?.value || '';
+  const name = t ? (cluster?.members.find(m => m.id === t)?.name || t) : (cluster?.self.name || 'this phone');
+  const bits = [`${a.dryRun} → ${name}`];
+  if (a.risk !== 'low') bits.push(dt('cl.ctl.risk', 'risk: ${r}').replace('${r}', a.risk));
+  if (a.elevated) bits.push(dt('cl.ctl.elevated', 'needs Shizuku/root on the target'));
+  hint.textContent = bits.join(' · ');
+}
+async function renderControlCenter(c) {
+  const box = $('#clControl'); if (!box) return;
+  const tSel = $('#clCtlTarget'), aSel = $('#clCtlAction');
+  if (!tSel || !aSel) return;
+  try {
+    const cat = await loadClCommands();
+    const prevT = tSel.value, prevA = aSel.value;
+    setHTML(tSel, `<option value="">${esc(dt('cl.ctl.self', 'This phone'))}</option>`
+      + (c.members || []).map(m => `<option value="${esc(m.id)}">${esc(nodeLabel(m.id, m.name))}${m.online ? '' : ' (offline)'}</option>`).join(''));
+    const byCat = {};
+    (cat.actions || []).forEach(a => { (byCat[a.category] ||= []).push(a); });
+    setHTML(aSel, (cat.categories || []).map(cn => `<optgroup label="${esc(dt('cl.ctl.cat.' + cn, cn))}">${(byCat[cn] || []).map(a =>
+      `<option value="${esc(a.id)}">${esc(dt('qa.' + a.id, a.id))}${a.elevated ? ' ⚡' : ''}${a.risk !== 'low' ? ' !' : ''}</option>`).join('')}</optgroup>`).join(''));
+    if (prevT && [...tSel.options].some(o => o.value === prevT)) tSel.value = prevT;
+    if (prevA && [...aSel.options].some(o => o.value === prevA)) aSel.value = prevA;
+    updateClCtlHint();
+  } catch (e) {
+    setHTML(box, `<div class="hint">${esc(e.message)}</div>`);
+  }
+}
+
 async function renderCluster() {
   const c = await loadCluster(); if (!c) return;
   const o = c.outgoing, self = c.self;
@@ -4777,37 +5055,108 @@ async function renderCluster() {
   }
   setHTML($('#clRequests'), requests.join(''));
 
-  const now = Date.now();
-  const memberHealth = c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: m.lastSeen || (m === c.self ? now : 0), rttMs: m === c.self ? 0 : (m.online ? 50 : 0)}));
-  const online = memberHealth.filter(m => m.online).length;
-  const known = memberHealth.length;
-  const needed = Math.floor(known / 2) + 1;
-  const healthy = online;
-  const spare = Math.max(0, healthy - needed);
-  const state = healthy >= needed ? 'ok' : healthy >= 1 ? 'warn' : 'bad';
-  const mode = c.ha?.mode || (known >= 3 ? dt('ha.mode.auto', 'Automatic') : dt('ha.mode.manual', 'Manual'));
-  setHTML($('#clusterHealth'), `<div class="row notice ${state}" style="margin:0 0 14px 0">
-    <div class="grow"><div class="ipcam-title">${dt('ha.cluster.title', 'Cluster health')}</div>
-      <div class="hint">${esc(dt('ha.cluster.sub', 'Majority ${healthy} of ${needed} phones answering · ${mode} · can lose ${spare} more before there is no majority.'))
-        .replace('${healthy}', healthy).replace('${needed}', needed).replace('${spare}', spare).replace('${mode}', mode)}</div></div>
-    <span class="badge ${state}">${dt('ha.cluster.' + state, state === 'ok' ? 'Healthy' : state === 'warn' ? 'At risk' : 'No majority')}</span></div>`);
+  // The HA status carries member health (heartbeat age, RTT) and the lease timeline; the cluster
+  // endpoint alone does not, so ask once here instead of blocking the polled /api/cluster.
+  let ha = null;
+  try { ha = await api('ha'); } catch (e) {}
+  const memberHealth = ha?.memberHealth || c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: m.online ? Date.now() : 0, rttMs: m.online ? 50 : 0}));
+  const healthById = new Map(memberHealth.map(h => [h.id, h]));
+  setHTML($('#clusterHealth'), clusterHealthBanner(c, ha || {}));
+  setHTML($('#clConsensus'), consensusPanel(c, ha));
   setHTML($('#clSelf'), `<div class="row" style="flex-wrap:wrap;gap:6px 14px">
       <div class="grow"><div class="ipcam-title">${esc(self.name)}</div>
         <div class="hint">${esc(self.model)} · Phone Server ${esc(self.version)} · ${self.ips.map(ip => `<span class="mono">${esc(ip)}</span>`).join(', ') || 'no network'} · certificate <span class="mono">${esc(self.fingerprint)}…</span></div></div>
-      <button class="btn sm" data-act="renameNode">${icon('edit')}Rename</button></div>`);
-  setHTML($('#clMembers'), c.members.map(memberCard).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
+      <button class="btn ghost sm" data-act="renameNode">${icon('edit')}Rename</button></div>`);
+  let ed = null;
+  try { ed = await api('cluster/edition', {local: true}); } catch (e) {}
+  setHTML($('#clEdition'), editionCard(ed));
+  renderControlCenter(c);
+  setHTML($('#clMembers'), c.members.map(m => memberCard(m, healthById.get(m.id))).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
       <div>No other phones yet. Install Phone Server on another phone on this network and add it here.</div>
       <div style="margin-top:12px"><button class="btn primary" data-act="addPhone">${icon('plus')}Add a phone</button></div></div>`);
+  renderClusterTimeline(ha);
+  renderClusterNetwork(c);
   $('#clLeave').classList.toggle('hidden', !c.members.length);
   await renderPlacement(c);
-  await renderHa();
+  await renderHa(ha);
+}
+
+/** One line describing a lease/failover event in the timeline. */
+function timelineEventText(e) {
+  const kind = e.kind || 'lease';
+  const to = e.to ? String(e.to).slice(0, 8) : (e.name || '');
+  const from = e.from ? String(e.from).slice(0, 8) : '';
+  if (kind === 'promote') return dt('ha.timeline.promote', 'Lease moved to ${to}').replace('${to}', to);
+  if (kind === 'released') return dt('ha.timeline.released', 'Lease released');
+  if (kind === 'failover') return dt('ha.timeline.failover', 'Forced failover${from}').replace('${from}', from ? ` from ${from}` : '');
+  if (kind === 'sync') return dt('ha.timeline.sync', 'Manual sync');
+  if (kind === 'rollback') return dt('ha.timeline.rollback', 'Rolled back to the last snapshot');
+  if (kind === 'term') return dt('ha.timeline.term', 'Term advanced');
+  return dt('ha.timeline.lease', 'Lease changed');
+}
+/** A live, newest-first list of lease, failover, sync and rollback events. */
+function renderClusterTimeline(s) {
+  const box = $('#clTimelineBox'); if (!box) return;
+  const events = (s?.timeline || []).slice(0, 20);
+  box.classList.toggle('hidden', !events.length);
+  if (!events.length) { if (box.innerHTML) box.innerHTML = ''; return; }
+  const time = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  const tone = k => k === 'failover' || k === 'released' ? 'warn' : k === 'rollback' ? 'backoff' : 'running';
+  setHTML(box, `<h2 style="margin-top:0">${esc(dt('ha.timeline.title', 'Lease timeline'))}</h2>
+    <div class="card">${events.map(e => `<div class="item">
+      <span class="dot ${tone(e.kind)}"></span>
+      <span class="hint" style="width:120px;flex:none">${e.at ? esc(time.format(new Date(e.at))) : ''}</span>
+      <span class="mono grow ellipsis">${esc(e.name || e.app || '')}</span>
+      <span class="hint">${esc(timelineEventText(e))}${e.term != null ? ` · ${esc(dt('ha.term', 'term'))} ${esc(e.term)}` : ''}</span>
+    </div>`).join('')}</div>`);
+}
+const clusterNetKinds = [['ping', 'ha.net.ping', 'Ping'], ['traceroute', 'ha.net.traceroute', 'Traceroute'],
+  ['speed', 'ha.net.speed', 'Speed test'], ['tcp', 'ha.net.reach', 'Reachability']];
+let clNetTarget = null, clNetJob = null;
+/** Ping, traceroute, speed test and reachability, run from this phone to a member. */
+function renderClusterNetwork(c) {
+  const box = $('#clNetBox'); if (!box) return;
+  box.classList.toggle('hidden', !c.members.length);
+  if (!c.members.length) { if (box.innerHTML) box.innerHTML = ''; delete box.dataset.built; return; }
+  const target = c.members.some(m => m.id === clNetTarget) ? clNetTarget : (c.members.find(m => m.online)?.id || c.members[0].id);
+  clNetTarget = target;
+  if (!box.dataset.built) {
+    box.dataset.built = '1';
+    box.innerHTML = `<h2>${esc(dt('ha.net.title', 'Cluster network tools'))}</h2>
+      <div class="hint">${esc(dt('ha.net.hint', 'Run a check from this phone to another member. Ping, traceroute and speed test leave the phone; reachability checks the cluster port.'))}</div>
+      <div class="card pad" style="margin-top:8px">
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
+          <label class="field grow" style="margin:0;min-width:10rem"><span>${esc(dt('ha.net.target', 'Target phone'))}</span>
+            <select data-change="clNetTarget" aria-label="${esc(dt('ha.net.target', 'Target phone'))}"></select></label>
+          ${clusterNetKinds.map(([kind, key, fallback]) => `<button class="btn sm" data-act="clNetRun" data-kind="${kind}">${esc(dt(key, fallback))}</button>`).join('')}
+          <button class="btn ghost sm" data-act="clNetCancel" id="clNetCancelBtn" disabled>${esc(dt('ha.net.cancel', 'Cancel'))}</button>
+        </div>
+        <pre class="mono" id="clNetOutput" style="background:var(--bg);padding:12px;max-height:240px;overflow:auto;white-space:pre-wrap" aria-live="polite"></pre>
+        <div class="hint" id="clNetStatus"></div>
+      </div>`;
+  }
+  const sel = $('[data-change="clNetTarget"]');
+  setHTML(sel, c.members.map(m => `<option value="${esc(m.id)}" ${m.id === target ? 'selected' : ''}>${esc(m.name)}${m.online ? '' : ' (offline)'}</option>`).join(''));
+  sel.value = target;
+  api('network').then(d => {
+    const kinds = clusterNetKinds.map(k => k[0]);
+    const j = (d.jobs || []).filter(x => kinds.includes(x.kind)).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0))[0];
+    if (!j) return;
+    clNetJob = j.running ? j.kind : null;
+    const pre = $('#clNetOutput'); if (pre) pre.textContent = j.output || '';
+    const status = $('#clNetStatus');
+    if (status) status.textContent = j.running ? dt('ha.net.running', 'Running…')
+      : j.cancelled ? dt('ha.net.stopped', 'Stopped') : j.error ? `${dt('ha.net.failed', 'Failed')}: ${j.error}` : dt('ha.net.finished', 'Finished');
+    const cancel = $('#clNetCancelBtn'); if (cancel) cancel.disabled = !j.running;
+  }).catch(() => {});
 }
 
 // Pick which apps run highly-available across the cluster (leader + failover).
-async function renderHa() {
+async function renderHa(pre) {
   const box = $('#clHaBox'); if (!box) return;
   let s;
-  try { s = await api('ha'); } catch { box.classList.add('hidden'); return; }
+  if (pre) s = pre;
+  else { try { s = await api('ha'); } catch { box.classList.add('hidden'); return; } }
   box.classList.toggle('hidden', !s.inCluster);
   if (!s.inCluster) return;
   const modeLabel = s.mode === 'manual' ? dt('ha.mode.manual', 'Manual (two phones)')
@@ -4863,12 +5212,14 @@ async function renderHa() {
             <span class="badge ${on ? 'running' : 'backoff'}">${on ? dt('ha.app.enabled', 'HA on') : dt('ha.app.disabled', 'HA off')}</span>
             ${!quorumOk ? `<span class="badge backoff">${dt('ha.app.noQuorum', 'No majority')}</span>` : ''}</div>
           <div class="hint ellipsis">${esc(on ? `${role(h)} · ${detail(h)} · ${dt('ha.app.owner', 'Owner')} ${ownerLabel}` : dt('ha.role.local', 'Runs on this phone only'))}</div>
+          ${on ? `<div class="hint">${esc(dt('ha.app.syncLabel', 'Sync'))} <b>${esc(syncLabel(h?.sync))}</b> · ${esc(dt('ha.app.rpoLabel', 'RPO'))} <span class="mono">${esc(rpoText(h?.rpo))}</span>${h?.snapshotSize ? ` · ${esc(bytesText(h.snapshotSize))}` : ''}</div>` : ''}
         </div>
         <div class="row actions" style="gap:6px">
           <button class="btn sm ${on ? 'danger' : 'primary'}" data-act="toggleHa" data-id="${esc(a.id)}" data-on="${on ? '0' : '1'}">${esc(on ? dt('ha.stop', 'Stop HA') : dt('ha.make', 'Make HA'))}</button>
           ${on ? `<button class="btn sm" data-act="haSync" data-id="${esc(a.id)}">${icon('sync')} ${dt('ha.app.syncNow', 'Sync now')}</button>` : ''}
           ${on && canPromote ? `<button class="btn sm primary" data-act="haFailover" data-id="${esc(a.id)}">${icon('cluster')} ${dt('ha.app.failOver', 'Fail over')}</button>` : ''}
           ${on ? `<button class="btn ghost sm" data-act="haMigrate" data-id="${esc(a.id)}">${icon('external')} ${dt('ha.app.migrate', 'Migrate')}</button>` : ''}
+          ${on && h?.lastSync ? `<button class="btn ghost sm" data-act="haRollback" data-id="${esc(a.id)}">${icon('history')} ${dt('ha.app.rollback', 'Rollback')}</button>` : ''}
         </div>
       </div>
       ${on ? `<div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
@@ -5088,11 +5439,11 @@ async function aiSend(text) {
   let shown = 0;
   try {
     const res = await fetch(apiBase() + 'ai/chat', {method: 'POST', signal: ctrl.signal,
-      headers: {'X-Homedroid-Request': '1', 'Content-Type': 'application/json'}, body: JSON.stringify({model, messages: history})});
+      headers: {'X-PhoneServer-Request': '1', 'Content-Type': 'application/json'}, body: JSON.stringify({model, messages: history})});
     if (res.status === 401) return showLogin();
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
-    reply.where = res.headers.get('X-Homedroid-Where'); reply.note = res.headers.get('X-Homedroid-Note');
-    reply.model = res.headers.get('X-Homedroid-Model') || model;
+    reply.where = res.headers.get('X-PhoneServer-Where'); reply.note = res.headers.get('X-PhoneServer-Note');
+    reply.model = res.headers.get('X-PhoneServer-Model') || model;
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = '';
     for (;;) {
@@ -5290,6 +5641,7 @@ function renderAiCloud(s) {
       <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
       <div class="acts"><button class="btn ghost sm" data-act="aiProviderModels" data-id="${esc(p.id)}">${icon('edit')}${tx('ai.models', 'Models')}</button>
       <button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}${tx('common.refresh', 'Refresh')}</button>
+      <button class="btn ghost sm" data-act="aiHealth" data-id="${esc(p.id)}">${icon('info')}${tx('ai.health', 'Check')}</button>
       <button class="btn ghost sm icon danger" data-act="aiRemoveProvider" data-id="${esc(p.id)}" data-name="${esc(p.name)}" title="Remove" aria-label="Remove">${icon('trash')}</button></div></div>`;
   }).join('') || `<div class="empty">${icon('sparkle')}<div>${tx('ai.noServices', 'No cloud services connected.')}</div></div>`);
   const presetSel = $('#aiPreset');
@@ -5329,11 +5681,11 @@ function aiPreset() {
   const presets = aiState.s?.providerPresets || [];
   const p = presets.find(x => x.id === form.elements.preset.value) || presets[0]; if (!p) return;
   const compat = p.type === 'compatible';
-  form.elements.name.closest('label').classList.toggle('hidden', !compat);
-  form.elements.baseUrl.closest('label').classList.toggle('hidden', !compat);
+  form.querySelectorAll('[data-compat]').forEach(l => l.classList.toggle('hidden', !compat));
   form.querySelectorAll('[data-key]').forEach(l => l.classList.toggle('hidden', !p.needsKey));
   form.elements.name.value = compat ? (p.id === 'custom' ? '' : p.name) : '';
   form.elements.baseUrl.value = p.baseUrl || '';
+  form.elements.model.value = '';
   form.elements.apiKey.value = '';
   $('#aiPresetHint').textContent = tx('ai.preset.' + p.id, p.hint) + (p.needsKey ? '' : ` · ${tx('ai.noKey', 'No API key needed')}`);
   const link = $('#aiKeyLink');
@@ -5348,7 +5700,7 @@ $('#aiAddForm').onsubmit = async e => {
   const p = (aiState.s?.providerPresets || []).find(x => x.id === f.preset.value);
   try {
     const saved = await api('ai/providers', {method: 'POST', body: {
-      type: p?.type || 'compatible', name: f.name.value, baseUrl: p?.type === 'compatible' ? f.baseUrl.value : '', apiKey: f.apiKey.value,
+      type: p?.type || 'compatible', name: f.name.value, baseUrl: p?.type === 'compatible' ? f.baseUrl.value : '', model: p?.type === 'compatible' ? f.model.value.trim() : '', apiKey: f.apiKey.value,
     }});
     e.target.reset(); aiPreset();
     $('#aiAddMsg').textContent = `${tx('ai.connected', 'Connected')} ${saved.name}: ${saved.models.length} ${tx('ai.modelsCount', 'models')}`;
@@ -5426,7 +5778,7 @@ $('#aiRuntimePick').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
   toast('Uploading ' + file.name + '…');
-  const res = await fetch(apiBase() + 'ai/runtime/upload', {method: 'POST', headers: {'X-Homedroid-Request': '1'}, body: file});
+  const res = await fetch(apiBase() + 'ai/runtime/upload', {method: 'POST', headers: {'X-PhoneServer-Request': '1'}, body: file});
   const data = await res.json().catch(() => ({}));
   if (res.ok) toast('llama.cpp installed'); else toast(data.error || res.statusText, true);
   refresh();
@@ -5492,6 +5844,7 @@ function notifyResults(results) {
     return k + ': ' + v;
   }).join(' · ');
 }
+let notifyHistoryOpen = false;
 async function renderNotify() {
   const s = await api('notify');
   const ch = [s.channels.ntfy ? 'ntfy' : '', s.channels.telegram ? 'Telegram' : ''].filter(Boolean);
@@ -5505,10 +5858,21 @@ async function renderNotify() {
   $('#notifyQuiet').checked = !!s.quiet;
   $('#notifyQuietStart').value = s.quietStart;
   $('#notifyQuietEnd').value = s.quietEnd;
-  setHTML($('#notifyEvents'), s.events.filter(e => e.id !== 'test').map(e => `<label class="check"><input type="checkbox" data-notify-event="${esc(e.id)}" ${e.on ? 'checked' : ''}><span>${esc(tx('notify.event.' + e.id, e.id))}</span> <span class="hint">${esc(tx('notify.sev.' + e.severity, e.severity))}</span></label>`).join(''));
+  $('#notifyWebhook').value = s.webhook || '';
+  $('#notifyDigest').value = s.digest || '';
+  const channels = ['ntfy', 'telegram'];
+  setHTML($('#notifyEvents'), s.events.filter(e => e.id !== 'test').map(e => {
+    const on = e.channels || channels;
+    const chips = channels.map(c => `<label class="check hint"><input type="checkbox" data-notify-chan="${c}" data-event="${esc(e.id)}" ${on.includes(c) ? 'checked' : ''}><span>${esc(tx('notify.channel.' + c, c === 'ntfy' ? 'ntfy' : 'Telegram'))}</span></label>`).join('');
+    return `<div class="item" style="min-height:0;padding-block:8px"><div class="grow"><label class="check"><input type="checkbox" data-notify-event="${esc(e.id)}" ${e.on ? 'checked' : ''}><span>${esc(tx('notify.event.' + e.id, e.id))}</span></label><div class="hint">${esc(tx('notify.sev.' + e.severity, e.severity))}</div></div><div class="row" style="gap:12px;flex-wrap:wrap">${chips}</div></div>`;
+  }).join(''));
   const rows = s.history || [];
+  const shown = notifyHistoryOpen ? rows : rows.slice(0, 6);
+  const more = rows.length > 6
+    ? `<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="notifyHistory">${notifyHistoryOpen ? tx('notify.showLess', 'Show less') : `${tx('notify.showAll', 'Show all')} (${rows.length})`}</button></div>`
+    : '';
   setHTML($('#notifyHistory'), rows.length
-    ? `<div class="hint" style="margin-top:8px">${tx('notify.recent', 'Recent notifications')}</div>` + rows.map(h => `<div class="item"><div class="grow"><div class="name">${esc(h.title)}</div><div class="hint">${esc(h.body)}</div><div class="hint">${new Date(h.at).toLocaleString()} · ${esc(notifyResults(h.results))}</div></div>${h.read ? '' : `<span class="badge starting">${tx('notify.new', 'New')}</span>`}</div>`).join('')
+    ? `<div class="hint" style="margin-top:8px">${tx('notify.recent', 'Recent notifications')}</div>` + shown.map(h => `<div class="item"><div class="grow"><div class="name">${esc(h.title)}</div><div class="hint">${esc(h.body)}</div><div class="hint">${new Date(h.at).toLocaleString()} · ${esc(notifyResults(h.results))}</div></div>${h.read ? '' : `<span class="badge starting">${tx('notify.new', 'New')}</span>`}</div>`).join('') + more
     : `<div class="hint">${tx('notify.empty', 'Nothing has been sent yet. Press Send test to check the channel.')}</div>`);
 }
 /** Phone ids to names, for "speak on": "self" is the phone being managed. */
@@ -5621,6 +5985,18 @@ const ACT = {
   liveClose: () => closeLive(),
   previewCapture: b => previewCapture(b.dataset.name, b.dataset.base),
   closePreview: () => $('#preview').close(),
+  capturesSelectAll: () => { const all = (cameraState.files || []).map(f => f.name); if (all.length && cameraSel.size === all.length) cameraSel.clear(); else all.forEach(n => cameraSel.add(n)); renderCamera(); },
+  async capturesDelete() {
+    const names = [...cameraSel];
+    if (!names.length) return;
+    if (!await ask({title: dt('camera.deleteSelected', 'Delete selected'), text: `${names.length} ${dt('camera.deleteMany', 'captures? This cannot be undone.')}`, confirm: dt('camera.delete.confirm', 'Delete'), danger: true})) return;
+    let done = 0;
+    for (const name of names) {
+      try { await api(`camera/files/${encodeURIComponent(name)}`, {method: 'DELETE'}); cameraSel.delete(name); done++; } catch (e) { toast(e.message, true); }
+    }
+    toast(`${dt('camera.delete.done', 'Deleted')} (${done})`);
+    await renderCamera();
+  },
   async deleteCapture(b) {
     const name = b.dataset.name;
     if (!await ask({title: dt('camera.delete.title', 'Delete capture'), text: `${dt('camera.delete.text', 'Delete')} ${esc(name)} ${dt('camera.delete.undo', '? This cannot be undone.')}`, confirm: dt('camera.delete.confirm', 'Delete'), danger: true})) return;
@@ -5682,6 +6058,14 @@ const ACT = {
     } catch (e) { toast(e.message, true); }
   },
   svcCopy: b => copyText(b.dataset.url || ''),
+  async svcEvery() {
+    const minutes = Number($('#svcEvery').value);
+    try {
+      await api('domains/services/every', {method: 'POST', body: {minutes}});
+      toast(dt('svc.everySaved', 'Refresh interval saved'));
+      await renderServiceNames();
+    } catch (e) { toast(e.message, true); }
+  },
   async vaultAdd() {
     const id = prompt(dt('vault.addIdPrompt', 'Enter a unique ID for this credential:'));
     if (!id) return;
@@ -5706,6 +6090,28 @@ const ACT = {
   },
   async batteryOpen(b) {
     try { const r = await api('phone/battery', {method: 'POST', body: {action: 'open', id: b.dataset.id}}); toast(r.message || dt('phone.battery.posted', 'Posted a notification on the phone')); } catch (e) { toast(e.message, true); }
+  },
+  async phoneDevice(b) {
+    const dev = b.dataset.device, ep = PHONE_DEVICE_ENDPOINT[dev];
+    if (!ep) return;
+    const mode = b.dataset.deviceMode;
+    const body = {};
+    if (mode === 'toggle') body.enabled = !isOn(b);
+    else if (mode === 'slider') body.value = Number(b.value);
+    else if (mode === 'select') { if (dev === 'timeout') body.ms = Number(b.value); else body.mode = Number(b.value); }
+    try {
+      const r = await api('phone/device/' + ep, {method: 'POST', body});
+      if (r && r.ok === false) throw new Error(r.message || 'Failed');
+      toast(r?.message || tx('phone.device.saved', 'Setting applied'));
+      if (mode !== 'action') renderDevice();
+    } catch (e) { toast(e.message, true); }
+  },
+  async permRequest(b) {
+    try {
+      const r = await api('phone/permissions/request', {method: 'POST', body: {type: b.dataset.perm}});
+      toast(r.message || tx('phone.perms.requested', 'Request sent to the phone'));
+      renderPermissions();
+    } catch (e) { toast(e.message, true); }
   },
   async haMode(b) {
     try { await api('ha', {method: 'POST', body: {failover: b.value}}); toast(dt('ha.mode.saved', 'Failover mode saved')); renderHa(); } catch (e) { toast(e.message, true); }
@@ -5732,6 +6138,21 @@ const ACT = {
     if (!await ask({title: dt('ha.app.migrateTitle', 'Migrate app?'), text: `${dt('ha.app.migrateText', 'Moves')} ${esc(b.dataset.name || '')} ${dt('ha.app.migrateTo', 'to this phone')}.`, confirm: dt('ha.app.migrateConfirm', 'Migrate'), danger: true})) return;
     try { await api(`modules/${encodeURIComponent(b.dataset.id)}/move`, {method: 'POST', body: {from: b.dataset.from || '', library: true, removeSource: false}}); toast(dt('ha.app.migrateDone', 'Migrated')); renderHa(); renderCluster(); } catch (e) { toast(e.message, true); }
   },
+  async haRollback(b) {
+    if (!await ask({title: dt('ha.app.rollbackTitle', 'Roll back this app?'), text: dt('ha.app.rollbackText', 'Restores the newest copied snapshot on this phone. Anything changed since that snapshot is lost.'), confirm: dt('ha.app.rollbackConfirm', 'Roll back'), danger: true})) return;
+    try { await api('ha', {method: 'POST', body: {id: b.dataset.id, rollback: 1}}); toast(dt('ha.app.rollbackDone', 'Rolled back')); renderHa(); renderCluster(); } catch (e) { toast(e.message, true); }
+  },
+  async clNetRun(b) {
+    const m = (cluster?.members || []).find(x => x.id === clNetTarget);
+    if (!m) return toast(dt('ha.net.noTarget', 'Pick a phone first'), true);
+    const body = {host: m.address};
+    if (b.dataset.kind === 'tcp') body.port = String(m.port || 8801);
+    try { await api('network/run/' + b.dataset.kind, {method: 'POST', body}); clNetJob = b.dataset.kind; toast(dt('ha.net.started', 'Check started')); renderCluster(); }
+    catch (e) { toast(e.message, true); }
+  },
+  async clNetCancel() {
+    try { await api('network/cancel/' + (clNetJob || 'ping'), {method: 'POST'}); clNetJob = null; renderCluster(); } catch (e) { toast(e.message, true); }
+  },
   modulesPage: () => { location.hash = '#modules'; },
   async haSingle(b) {
     const on = b.dataset.on === '1';
@@ -5744,11 +6165,19 @@ const ACT = {
     await showBackup();
   },
   backupRestore: () => $('#backupPick').click(),
+  backupSqlImport: async () => {
+    try {
+      const r = await api('backup/sql-import', {method: 'POST'});
+      const msg = $('#bkSqlMsg');
+      if (msg) msg.textContent = tx('bk.sqlStarted', 'Importing: ') + (r.databases || []).join(', ');
+      toast(tx('bk.sqlStarted', 'Importing: ') + (r.databases || []).join(', '));
+    } catch (e) { toast(e.message, true); }
+  },
   async modExport(b) {
     const id = b.dataset.id;
     try {
       await saveDownload(`${id}-data.psapp`,
-        () => fetch(apiBase() + `modules/${encodeURIComponent(id)}/export`, {headers: {'X-Homedroid-Request': '1'}}),
+        () => fetch(apiBase() + `modules/${encodeURIComponent(id)}/export`, {headers: {'X-PhoneServer-Request': '1'}}),
         [{description: 'App data', accept: {'application/octet-stream': ['.psapp', '.tar', '.bin']}}]);
     } catch (e) { toast(e.message, true); }
   },
@@ -5841,8 +6270,50 @@ const ACT = {
     if (r) run(api(`ssh/keys?fingerprint=${encodeURIComponent(b.dataset.fp)}`, {method: 'DELETE'}), 'Key removed');
   },
   addPhone,
+  async editionSet(b) {
+    const mode = b.dataset.mode;
+    try {
+      const r = await api('cluster/edition', {method: 'POST', body: {mode}, local: true});
+      toast(dt('ed.done', 'Edition switched to ${mode}').replace('${mode}', r.mode || mode) +
+        (r.applied ? ' · ' + dt('ed.applied', 'applied to ${n} other phone(s)').replace('${n}', r.applied) : ''));
+      renderCluster();
+      if (typeof tab !== 'undefined' && tab === 'modules') renderModules();
+    } catch (e) { toast(e.message, true); }
+  },
   pairFound: b => pairWith(b.dataset.address),
   pairCancel: () => run(api('cluster/pair/cancel', {method: 'POST', local: true})),
+  clCtlPreview() {
+    const a = clCtlActionObj(); if (!a) return;
+    const t = $('#clCtlTarget')?.value || '';
+    const name = t ? (cluster?.members.find(m => m.id === t)?.name || t) : (cluster?.self.name || 'this phone');
+    const box = $('#clCtlResult'); if (box) setHTML(box, `<div class="hint mono" style="white-space:pre-wrap">${esc(a.dryRun)} → ${esc(name)}</div>`);
+    updateClCtlHint();
+  },
+  async clCtlRun() {
+    const a = clCtlActionObj(); if (!a) return;
+    const target = ($('#clCtlTarget')?.value || '').trim();
+    const name = target ? (cluster?.members.find(m => m.id === target)?.name || target) : (cluster?.self.name || 'this phone');
+    if (a.risk !== 'low') {
+      const r = await ask({title: dt('cl.ctl.confirmTitle', 'Run “${a}” on ${t}?').replace('${a}', a.id).replace('${t}', name),
+        text: dt('cl.ctl.confirmBody', 'Risk ${r}. It will do exactly: ${d}').replace('${r}', a.risk).replace('${d}', a.dryRun),
+        confirm: dt('cl.ctl.run', 'Run'), danger: a.risk === 'high'});
+      if (!r) return;
+    }
+    const box = $('#clCtlResult'); if (box) setHTML(box, `<div class="hint"><span class="spinner"></span>${esc(dt('cl.ctl.running', 'Running ${a}…').replace('${a}', a.id))}</div>`);
+    try {
+      const r = target
+        ? await api('cluster/exec', {method: 'POST', body: {action: a.id}, at: target})
+        : await api('cluster/exec', {method: 'POST', body: {action: a.id, target: 'self'}, local: true});
+      if (box) setHTML(box, r.ok
+        ? `<div class="notice info wrap"><span>${esc(dt('cl.ctl.done', 'Done: ${a}').replace('${a}', a.id))}</span><pre class="mono" style="white-space:pre-wrap;margin:6px 0 0">${esc(clip(JSON.stringify(r.result, null, 1), 1200))}</pre></div>`
+        : `<div class="notice bad wrap"><span>${esc(dt('cl.ctl.failed', 'Failed: ${e}').replace('${e}', r.error || ''))}</span></div>`);
+      toast(r.ok ? dt('cl.ctl.done', 'Done: ${a}').replace('${a}', a.id) : (r.error || 'Failed'), !r.ok);
+      renderCluster();
+    } catch (e) {
+      if (box) box.textContent = e.message;
+      toast(e.message, true);
+    }
+  },
   pairAnswer: b => run(api(`cluster/requests/${encodeURIComponent(b.dataset.id)}/${b.dataset.answer}`, {method: 'POST', local: true}),
     b.dataset.answer === 'approve' ? 'Phone added to the cluster' : 'Request rejected'),
   manageNode(b) { setNode(b.dataset.id); location.hash = '#overview'; },
@@ -5861,12 +6332,20 @@ const ACT = {
   async rtClearBriefs() { if (await ask({title: 'Delete all briefs?', confirm: 'Delete', danger: true})) run(api('ai/briefs', {method: 'DELETE'}), 'Cleared'); },
   async notifySave() {
     const events = [...document.querySelectorAll('[data-notify-event]')].filter(x => x.checked).map(x => x.dataset.notifyEvent);
+    const routes = {};
+    for (const x of document.querySelectorAll('[data-notify-chan]')) {
+      if (!x.checked) continue;
+      (routes[x.dataset.event] ||= []).push(x.dataset.notifyChan);
+    }
+    const channels = ['ntfy', 'telegram'];
+    for (const [id, list] of Object.entries(routes)) if (list.length >= channels.length) delete routes[id];
     $('#notifyMsg').textContent = tx('notify.saving', 'Saving…');
     try {
       await api('notify/settings', {method: 'POST', body: {
         enabled: $('#notifyEnabled').checked, events, minSeverity: $('#notifyMin').value,
         quiet: $('#notifyQuiet').checked, quietStart: $('#notifyQuietStart').value, quietEnd: $('#notifyQuietEnd').value,
-        cooldownMinutes: +$('#notifyCooldown').value}});
+        cooldownMinutes: +$('#notifyCooldown').value, routes,
+        webhook: $('#notifyWebhook').value, digest: $('#notifyDigest').value}});
       $('#notifyMsg').textContent = tx('notify.saved', 'Saved');
       await renderNotify();
     } catch (e) { $('#notifyMsg').textContent = e.message; }
@@ -5950,6 +6429,12 @@ const ACT = {
       run(api(`ai/files/${encodeURIComponent(b.dataset.file)}`, {method: 'DELETE'}), 'Deleted');
   },
   aiRefresh: b => run(api(`ai/providers/${encodeURIComponent(b.dataset.id)}/refresh`, {method: 'POST'}), 'Model list updated'),
+  async aiHealth(b) {
+    try {
+      const r = await api(`ai/providers/${encodeURIComponent(b.dataset.id)}/health`, {method: 'POST'});
+      toast(`${r.ok ? tx('ai.healthOk', 'Answers') : tx('ai.healthBad', 'No answer')}: ${r.ms} ms · ${r.models} ${tx('ai.healthModels', 'models')}${r.error ? ' · ' + r.error : ''}`, !r.ok);
+    } catch (e) { toast(e.message, true); }
+  },
   async aiRemoveProvider(b) {
     if (await ask({title: `Disconnect ${b.dataset.name}?`, text: 'Its key is deleted from the phone. Routines using its models stop working.', confirm: 'Disconnect', danger: true}))
       run(api(`ai/providers/${encodeURIComponent(b.dataset.id)}`, {method: 'DELETE'}), 'Disconnected');
@@ -5995,10 +6480,17 @@ document.addEventListener('click', e => {
 // ---- Appearance ------------------------------------------------------------------------
 // Applies the saved preferences (theme, layout, fonts, navigation, OLED care) to the page and keeps
 // them on the phone: cached in localStorage for instant paint, saved with PUT /api/ui/prefs.
-const PREFS_KEY = 'hd.prefs';
+const PREFS_KEY = 'ps.prefs';
 const rootEl = document.documentElement;
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
-function cachedPrefs() { let raw = null; try { raw = JSON.parse(stored(PREFS_KEY)); } catch (e) {} return migratePrefs(raw, stored('theme')); }
+function cachedPrefs() {
+  let raw = null;
+  try { raw = JSON.parse(stored(PREFS_KEY) || stored('hd.prefs')); } catch (e) {}
+  const p = migratePrefs(raw, stored('theme'));
+  // Move the old 'hd.prefs' cache to the new key once, so a saved look survives the rename.
+  if (stored(PREFS_KEY) == null) { try { store(PREFS_KEY, JSON.stringify(p)); } catch (e) {} }
+  return p;
+}
 let prefs = cachedPrefs();
 let prefsRemote = null, prefsTimer = 0, prefsWarned = false; // prefsRemote: null = not asked yet, false = older phone (cache only)
 const dashTitle = () => prefs.nav.title || 'Phone Server';
@@ -6016,7 +6508,7 @@ function savePrefsQuiet() {
 }
 function savePrefs() { savePrefsQuiet(); if ($('#customize').open) drawCustomize(); }
 async function prefsRequest(method, body, keepalive = false) {
-  const res = await fetch('/api/ui/prefs', {method, keepalive, headers: {'X-Homedroid-Request': '1', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
+  const res = await fetch('/api/ui/prefs', {method, keepalive, headers: {'X-PhoneServer-Request': '1', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
   if (res.status === 401) { showLogin(); throw new Error('login'); }
   if ([404, 405, 501].includes(res.status)) return {absent: true};
   const data = await res.json().catch(() => ({}));
@@ -6510,14 +7002,16 @@ function paintServices(el, d) {
     owner[svc] = {name: all.length > 1 ? `${x.name} · ${svc.slice(x.id.length + 1)}` : x.name, port: i === all.length - 1 && x.openable !== false ? x.port : 0}));
   deploys.forEach(x => owner['deploy-' + x.id] = {name: x.name, port: x.port});
   owner['ai-llama'] = {name: 'AI · model on this phone', port: 0};
-  setHTML($('#ovServices', el), services.map(v => {
+  setHTML($('#ovServices', el), [...services]
+    .sort((a, b) => (STATE_RANK[a.state] ?? 3) - (STATE_RANK[b.state] ?? 3) || a.name.localeCompare(b.name))
+    .map(v => {
     const o = owner[v.name] || {name: v.name, port: 0};
     return `<div class="item">
       <span class="dot ${esc(v.state)}" title="${esc(v.state)}"></span>
       <div class="grow"><div class="name ellipsis">${esc(o.name)}</div>
         <div class="hint">${esc(v.state)}${v.restarts ? ` · ${v.restarts} restart${v.restarts > 1 ? 's' : ''}` : ''}</div></div>
       <div class="acts">
-        ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(o.port)}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
+        ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(o.port, o.open)}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
         <button class="btn ghost sm icon" data-act="logs" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Logs" aria-label="Logs">${icon('logs')}</button>
         ${v.state === 'stopped'
           ? `<button class="btn ghost sm icon" data-act="startSvc" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Start" aria-label="Start">${icon('play')}</button>`
@@ -6552,7 +7046,7 @@ const PAINT = {
   }},
   deploys: {shell: () => skel(3), async paint(el, w) {
     const d = await ovFor(w); if (!d) return;
-    setHTML(el, d.deploys.length ? `<div class="wlist">${d.deploys.slice(0, 8).map(x => `<div><span class="dot ${esc(x.state)}"></span><span class="grow ellipsis">${esc(x.name)}</span>${x.port && x.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(x.port)}" target="_blank" rel="noopener" aria-label="Open ${esc(x.name)}">${icon('external')}</a>` : ''}</div>`).join('')}</div>` : wEmpty('deploy', 'Nothing deployed yet.', '#deploys', 'Deploy a site'));
+    setHTML(el, d.deploys.length ? `<div class="wlist">${d.deploys.slice(0, 8).map(x => `<div><span class="dot ${esc(x.state)}"></span><span class="grow ellipsis">${esc(x.name)}</span>${x.port && x.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(x.port, x.open)}" target="_blank" rel="noopener" aria-label="Open ${esc(x.name)}">${icon('external')}</a>` : ''}</div>`).join('')}</div>` : wEmpty('deploy', 'Nothing deployed yet.', '#deploys', 'Deploy a site'));
   }},
   cluster: {shell: () => skel(3), async paint(el) {
     const c = cluster || await loadCluster(); if (!c) return;
@@ -6982,7 +7476,7 @@ function domainBody(f) {
   return {...(f.id ? {id: f.id} : {}), host: f.host.trim().toLowerCase(), target: f.target, headers,
     routes: (f.routes || []).filter(r => r.path.trim()).map(r => ({path: r.path.trim(), target: r.target, strip: !!r.strip}))};
 }
-const verifyUrl = (d, scheme = 'http') => `${scheme}://${d.host}/.well-known/homedroid-verify/${d.token}`;
+const verifyUrl = (d, scheme = 'http') => `${scheme}://${d.host}/.well-known/phoneserver-verify/${d.token}`;
 
 // DDNS
 const DDNS_PROVIDERS = {duckdns: {name: 'DuckDNS', mark: 'DuckDNS'}, cloudflare: {name: 'Cloudflare', mark: 'Cloudflare'}};
@@ -7040,7 +7534,7 @@ const runBusy = r => r && (r.status === 'queued' || r.status === 'running');
 
 // MCP
 function mcpSnippets(url, token) {
-  const t = token || 'hdm_…';
+  const t = token || 'ps_…';
   return {
     claude: `claude mcp add --transport http phone-server ${url} \\\n  --header "Authorization: Bearer ${t}"`,
     desktop: JSON.stringify({mcpServers: { 'phone-server': {command: 'npx', args: ['-y', 'mcp-remote', url, '--allow-http', '--header', 'Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}'], env: {PHONE_SERVER_MCP_TOKEN: t}}}}, null, 2),
@@ -7389,6 +7883,7 @@ $('#modNoMatches').textContent = moduleSearchText.empty;
 INP.modSearch = drawModuleList;
 INP.openMoreDrawer = () => { setSidebar(true); };
 $('#modCategory').addEventListener('change', drawModuleList);
+$('#modSort').addEventListener('change', drawModuleList);
 document.addEventListener('change', e => { const t = e.target.closest?.('[data-change]'); if (t) CHG[t.dataset.change]?.(t, e); });
 document.addEventListener('input', e => { const t = e.target.closest?.('[data-input]'); if (t) INP[t.dataset.input]?.(t, e); });
 async function copyText(text, what = 'Copied') {
@@ -7657,6 +8152,8 @@ INP.dbSearch = t => { dbx.q = t.value; drawDbList(); };
 INP.dbSql = t => { dbx.sql = t.value; };
 INP.dbParams = t => { dbx.params = t.value; };
 CHG.haPrimary = t => ACT.haPrimary(t);
+CHG.clNetTarget = t => { clNetTarget = t.value; };
+CHG.clCtlSel = () => updateClCtlHint();
 CHG.dbTable = t => { dbx.table = t.value; dbx.offset = 0; dbx.order = ''; dbx.dir = 'asc'; dbLoadRows(); };
 CHG.dbLimit = t => { dbx.limit = +t.value; dbx.offset = 0; dbLoadRows(); };
 $('#dbxBody').addEventListener('keydown', e => {
@@ -7789,10 +8286,19 @@ async function renderServiceNames() {
     <button class="btn sm primary" data-act="svcPublish" ${s.adguard ? '' : 'disabled'}>${esc(dt('svc.publish', 'Publish to AdGuard'))}</button></div>
   <div class="hint" style="margin:6px 0 10px">${esc(s.adguard ? dt('svc.ready', 'AdGuard Home answers DNS for your devices.')
     : dt('svc.noAdguard', 'Install and enable AdGuard Home to publish these names; the addresses below work without it.'))}</div>
+  <div class="row" style="margin:4px 0 12px;flex-wrap:wrap;align-items:flex-end;gap:12px">
+    <label class="field" style="max-width:240px"><span>${esc(dt('svc.every', 'Refresh names automatically'))}</span>
+      <select id="svcEvery">
+        <option value="0" ${Number(s.every || 0) === 0 ? 'selected' : ''}>${esc(dt('svc.off', 'Off'))}</option>
+        ${[15, 30, 60, 180, 360, 1440].map(m => `<option value="${m}" ${Number(s.every || 0) === m ? 'selected' : ''}>${m < 60 ? `${m} min` : `${m / 60} h`}</option>`).join('')}
+      </select></label>
+    <span class="hint grow">${esc(dt('svc.everyHint', 'Device names and every name above are reconciled on this interval. 0 turns the periodic pass off; starting or reinstalling AdGuard Home still republishes immediately.'))}</span>
+  </div>
   <div class="conn-list">${(s.services || []).map(v => `<div class="conn-row"><div class="grow"><b>${esc(v.name)}</b>
     <div class="hint mono">${esc(v.host)} · ${esc(v.url)}</div></div>
     <button class="btn sm" data-act="svcCopy" data-url="${esc(v.url)}">${esc(dt('svc.copy', 'Copy'))}</button>
     <a class="btn sm" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(dt('svc.open', 'Open'))}</a></div>`).join('')}</div>`;
+  const every = $('#svcEvery'); if (every) every.onchange = () => ACT.svcEvery();
 }
 
 async function renderDomains() {
@@ -8075,7 +8581,21 @@ async function renderMcp() {
   mcpx.s = s; mcpx.audit = audit.entries.slice().reverse(); mcpx.pending = pending.pending || []; mcpx.models = ai.models || [];
   const all = mcpUrls(); if (!all.includes(mcpx.url)) mcpx.url = all[0] || '';
   drawMcpSettings(); drawMcpEndpoints(); drawMcpProjectTokens(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
+  loadDevFolder();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
+}
+/** Fills the "Phone folder for the agent" field with the saved shared folder. */
+async function loadDevFolder() {
+  try {
+    const r = await api('developer/folder');
+    const f = $('#devFolder'); if (f) f.value = r.path || '';
+    const at = $('#devFolderStatus');
+    if (at) at.textContent = !r.access
+      ? tx('dev.folder.needAccess', 'Allow all files access on this phone to create the folder.')
+      : r.exists
+        ? `${tx('dev.folder.ready', 'Ready')}: ${r.resolved} → ${r.guest}`
+        : `${tx('dev.folder.missing', 'The folder does not exist yet')}${r.default ? ': ' + r.default : ''}`;
+  } catch {}
 }
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
 function drawMcpSettings() {
@@ -8109,20 +8629,60 @@ function drawMcpClients() {
   setHTML($('#mcpClients'), `<div class="card pad ipcam-stack">${tabsHtml('mcpClient', MCP_CLIENTS, mcpx.client, 'Client')}
     ${urls.length > 1 ? `<label class="field" style="max-width:520px">Address to use<select data-change="mcpUrl">${urls.map(u => `<option ${u === mcpx.url ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>` : ''}
     <div class="hint">${mcpx.client === 'opencode' ? esc(dt('mcp.opencode.where', MCP_WHERE.opencode)) : MCP_WHERE[mcpx.client]}</div>${codeBlock(snip[mcpx.client], 'Copied')}${status}
-    <div class="hint">${mcpx.tokenShown ? 'Your real token is filled in above.' : 'The token is shown as <span class="mono">hdm_…</span>. Reveal it above to fill it in.'} See <span class="mono">docs/guides/mcp.md</span> for more.</div></div>`);
+    <div class="hint">${mcpx.tokenShown ? 'Your real token is filled in above.' : 'The token is shown as <span class="mono">ps_…</span>. Reveal it above to fill it in.'} See <span class="mono">docs/guides/mcp.md</span> for more.</div></div>`);
 }
 function drawMcpProjectTokens() {
   const list = mcpx.s.projectTokens || [];
+  const scopeBadges = t => (t.scopes || []).map(s => `<span class="badge plain mono" style="margin-right:3px">${esc(s)}</span>`).join('');
+  const expText = t => t.expired ? esc(dt('mcp.tok.expired', 'expired')) : (t.expiresAt ? esc(dateFmt.format(t.expiresAt)) : esc(dt('mcp.tok.never', 'never')));
   setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
-    <div class="hint">${esc(dt('mcp.projects.body', 'A project token opens only the developer tools (files, search, run_command and git) and only inside one project. It cannot restart services, change settings or see other projects. Leave Allow changes off for a read-only token.'))}</div>
-    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.projects.project', 'Project'))}</th><th>${esc(dt('mcp.projects.created', 'Created'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project)}</td><td class="nowrap">${esc(dateFmt.format(t.created || Date.now()))}</td><td class="mono muted">${esc(t.hint)}…</td><td><button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No project tokens yet.'))}</div>`}
-    <div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:8px">
-      <label class="field" style="min-width:150px">${esc(dt('mcp.projects.name', 'Name'))}<input id="mcpProjectLabel" maxlength="32" placeholder="laptop"></label>
-      <label class="field" style="min-width:180px">${esc(dt('mcp.projects.project', 'Project'))}<input id="mcpProjectName" maxlength="64" placeholder="site"></label>
-      <button class="btn primary sm" data-act="mcpAddProjectToken">${icon('plus')}${esc(dt('mcp.projects.create', 'Create token'))}</button>
+    <div class="hint">${esc(dt('mcp.tok.body', 'A token opens only the tools its scopes allow: “read” for lookups, and “write” plus a group (files, shell, git, services, network, device, cluster) for changes. A project limits the developer tools to that one project; empty means the whole server. The secret is shown once at creation; only a hash is kept.'))}</div>
+    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.projects.project', 'Project'))}</th><th>${esc(dt('mcp.tok.scopes', 'Scopes'))}</th><th>${esc(dt('mcp.tok.lastUsed', 'Last used'))}</th><th>${esc(dt('mcp.tok.expires', 'Expires'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project || dt('mcp.tok.anyProject', 'whole server'))}</td><td>${scopeBadges(t)}</td><td class="nowrap">${t.lastUsed ? esc(dateFmt.format(t.lastUsed)) : '—'}</td><td class="nowrap">${expText(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td class="nowrap"><button class="btn ghost sm" data-act="mcpEditToken" data-label="${esc(t.label)}">${esc(dt('mcp.tok.edit', 'Edit'))}</button> <button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No tokens yet.'))}</div>`}
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <button class="btn primary sm" data-act="mcpTokNew">${icon('plus')}${esc(dt('mcp.tok.new', 'New token'))}</button>
+      <span class="hint grow">${esc(dt('mcp.tok.newHint', 'Pick scopes and expiry; copy the secret when it is shown — only a hash is kept.'))}</span>
     </div>
     ${mcpx.newProjectToken ? `<div class="notice info wrap"><span>${esc(dt('mcp.projects.once', 'Copy this now; it is shown once:'))} <code class="mono">${esc(mcpx.newProjectToken)}</code></span><button class="btn ghost sm" data-act="mcpCopyProjectToken">${icon('copy')}${esc(dt('common.copy', 'Copy'))}</button></div>` : ''}
   </div>`);
+}
+/** Create/edit dialog for a scoped token: scopes, project and expiry; the secret is never editable. */
+function mcpTokDialog(t) {
+  const allScopes = mcpx.s.scopes || ['read', 'write', 'files', 'shell', 'git', 'services', 'network', 'device', 'cluster'];
+  const have = t ? (t.scopes || []) : [...allScopes];
+  const dlg = $('#modal'), form = $('#modalForm');
+  form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">${esc(dt(t ? 'mcp.tok.editTitle' : 'mcp.tok.newTitle', t ? 'Edit token' : 'New token'))}</h3></div>
+    <div class="dlg-body stack">
+      <div class="hint">${esc(dt('mcp.tok.hint', 'Scopes decide what the token may do: “read” for lookups; any change also needs “write” plus its group. A project name limits the developer tools to that one project; leave it empty for the whole server.'))}</div>
+      ${t ? '' : `<label class="field"><span>${esc(dt('mcp.projects.name', 'Name'))}</span><input name="tokLabel" maxlength="32" placeholder="laptop" autocomplete="off" spellcheck="false"></label>`}
+      <label class="field"><span>${esc(dt('mcp.tok.project', 'Project (empty = whole server)'))}</span><input name="tokProject" maxlength="64" value="${esc(t ? (t.project || '') : '')}" placeholder="site" autocomplete="off" spellcheck="false"></label>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${allScopes.map(sc => `<label class="check"><input type="checkbox" name="sc" value="${esc(sc)}" ${sc === 'read' || have.includes(sc) ? 'checked' : ''}${sc === 'read' ? ' disabled' : ''}><span class="mono">${esc(sc)}</span></label>`).join('')}</div>
+      <label class="field" style="max-width:250px"><span>${esc(dt('mcp.tok.days', 'Expires after days (0 = never)'))}</span><input name="tokDays" type="number" min="0" max="365" value="${t && t.expiresAt ? Math.max(1, Math.round((t.expiresAt - Date.now()) / 86400000)) : 0}"></label>
+    </div>
+    <div class="dlg-foot"><button class="btn primary" value="ok">${esc(dt('common.save', 'Save'))}</button><button class="btn" value="cancel" formnovalidate>${esc(dt('common.cancel', 'Cancel'))}</button></div>`;
+  dlg.onclose = async () => {
+    if (dlg.returnValue !== 'ok') { form.replaceChildren(); return; }
+    const f = form.elements;
+    const label = t ? t.label : (f.tokLabel?.value || '').trim();
+    const project = (f.tokProject?.value || '').trim();
+    const scopes = [...new Set([...form.querySelectorAll('input[name="sc"]:checked')].map(c => c.value).concat('read'))];
+    const days = Math.max(0, Math.min(365, Math.round(+f.tokDays?.value || 0)));
+    form.replaceChildren();
+    try {
+      if (t) {
+        await api('mcp/tokens/update', {method: 'POST', body: {label, project, scopes, expiresDays: days}});
+        toast(dt('mcp.tok.updated', 'Token updated'));
+      } else {
+        if (!label) return toast('Give the token a name', true);
+        const r = await api('mcp/tokens', {method: 'POST', body: {label, project, scopes, expiresDays: days}});
+        mcpx.newProjectToken = r.token;
+        toast(dt('mcp.projects.made', 'Token made'));
+      }
+      mcpx.s = await api('mcp/settings');
+      drawMcpProjectTokens();
+    } catch (e) { toast(e.message, true); }
+  };
+  dlg.returnValue = '';
+  dlg.showModal();
 }
 function drawMcpTools() {
   const s = mcpx.s, tools = s.tools || [];
@@ -8269,14 +8829,10 @@ Object.assign(ACT, {
     if (!await ask({title: 'Make a new MCP token?', text: 'Every assistant using the current token stops working until you give it the new one.', confirm: 'New token', danger: true})) return;
     try { mcpx.token = (await api('mcp/token', {method: 'POST'})).token; mcpx.tokenShown = true; toast('New token made'); drawMcpEndpoints(); drawMcpClients(); } catch (e) { toast(e.message, true); }
   },
-  async mcpAddProjectToken() {
-    const label = ($('#mcpProjectLabel')?.value || '').trim(), project = ($('#mcpProjectName')?.value || '').trim();
-    if (!label || !project) return toast('Give the token a name and a project', true);
-    try {
-      const r = await api('mcp/tokens', {method: 'POST', body: {label, project}});
-      mcpx.newProjectToken = r.token; mcpx.s = await api('mcp/settings');
-      toast(dt('mcp.projects.made', 'Project token made')); drawMcpProjectTokens();
-    } catch (e) { toast(e.message, true); }
+  mcpTokNew: () => mcpTokDialog(null),
+  mcpEditToken(b) {
+    const t = (mcpx.s.projectTokens || []).find(x => x.label === b.dataset.label);
+    if (t) mcpTokDialog(t);
   },
   async mcpCopyProjectToken() { try { copyText(mcpx.newProjectToken, dt('mcp.projects.copied', 'Token copied')); } catch (e) { toast(e.message, true); } },
   async mcpRevokeProject(b) {
@@ -8287,6 +8843,43 @@ Object.assign(ACT, {
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),
+  notifyHistory: () => { notifyHistoryOpen = !notifyHistoryOpen; renderNotify(); },
+  shellRun: async () => {
+    const cmd = ($('#shellCmd')?.value || '').trim();
+    if (!cmd) return;
+    const out = $('#shellOut'); if (out) out.textContent = '…';
+    try {
+      const r = await api('phone/shell', {method: 'POST', body: {command: cmd}});
+      if (out) out.textContent = r.output || '(no output)';
+    } catch (e) { if (out) out.textContent = e.message; toast(e.message, true); }
+  },
+  devFolderSave: async () => {
+    const path = ($('#devFolder')?.value || '').trim();
+    try {
+      const r = await api('developer/folder', {method: 'POST', body: {path}});
+      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.saved', 'Saved. Restart the server to apply it.');
+      if ($('#devFolder')) $('#devFolder').value = r.path || '';
+      toast(tx('common.saved', 'Saved'));
+      loadDevFolder();
+    } catch (e) { toast(e.message, true); }
+  },
+  devFolderPrepare: async () => {
+    const path = ($('#devFolder')?.value || '').trim();
+    try {
+      const r = await api('developer/folder', {method: 'POST', body: {path}});
+      if ($('#devFolder')) $('#devFolder').value = r.path || '';
+      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.created', 'Created. Restart the server or OpenCode to mount it.');
+      loadDevFolder();
+    } catch (e) { toast(e.message, true); }
+  },
+  devFolderAccess: async () => {
+    try {
+      const r = await api('developer/access', {method: 'POST'});
+      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = r.access
+        ? tx('dev.folder.accessOn', 'File access granted.')
+        : tx('dev.folder.accessHint', 'Allow all files in the screen that opened, then press it again.');
+    } catch (e) { toast(e.message, true); }
+  },
   async mcpApprove(b) {
     b.disabled = true;
     try {
@@ -8604,7 +9197,7 @@ INP.mpLookStop = t => {
   const kept = colors.filter(Boolean); if (kept.length >= 2) mpLookApply('bg', 'colors', kept, false);
 };
 async function mpUpload(kind, blob, name) {
-  const r = await fetch(apiBase() + `macropads/assets?kind=${kind}&name=${encodeURIComponent(String(name).slice(0, 40))}`, {method: 'POST', body: blob, headers: {'X-Homedroid-Request': '1', 'Content-Type': 'application/octet-stream'}});
+  const r = await fetch(apiBase() + `macropads/assets?kind=${kind}&name=${encodeURIComponent(String(name).slice(0, 40))}`, {method: 'POST', body: blob, headers: {'X-PhoneServer-Request': '1', 'Content-Type': 'application/octet-stream'}});
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j;
 }
 /** Scales a picked picture down (long side 1600 px) and re-encodes it as JPEG under 900 KB, so the phone accepts it. */
@@ -8882,7 +9475,7 @@ function repeaterName(raw) {
   if (/^DIRECT-[A-Za-z0-9]{2}-.{1,21}$/.test(given) && given.length <= 32 && /^[\x20-\x7e]*$/.test(given)) return given;
   let tail = given.replace(/^DIRECT-/, '').replace(/[^\x20-\x7e]/g, '').trim().replace(/^[A-Za-z0-9]{2}-(?=.)/, '');
   tail = (tail || 'Phone Server').slice(0, 22).trim() || 'Phone Server';
-  return 'DIRECT-hd-' + tail;
+  return 'DIRECT-ps-' + tail;
 }
 const repeaterPassOk = p => /^[\x20-\x7e]{8,63}$/.test(String(p ?? ''));
 /** Bytes per second between two traffic readings [ms] apart; 0 when the counters went back (a restart). */
@@ -9713,7 +10306,7 @@ function PowerCoreTitle(id) {
 }
 
 /** Phone control → Apps: one list to open, limit, stop or inspect any launchable app. */
-const appCtl = {apps: [], query: '', usedOnly: false, access: false};
+const appCtl = {apps: [], query: '', usedOnly: false, access: false, selected: new Set()};
 async function renderAppControl() {
   const box = $('#appCtlBox');
   if (!box) return;
@@ -9751,41 +10344,108 @@ async function renderAppControl() {
   box.onclick = ev => {
     const usage = ev.target.closest('[data-app-usage]');
     if (usage) return askUsageAccess();
+    if (ev.target.closest('[data-app-selectall]')) {
+      appCtlVisible().forEach(x => appCtl.selected.add(x.package));
+      return drawAppList();
+    }
+    if (ev.target.closest('[data-app-clearsel]')) { appCtl.selected.clear(); return drawAppList(); }
+    const sel = ev.target.closest('[data-app-select]');
+    if (sel) { sel.checked ? appCtl.selected.add(sel.dataset.appSelect) : appCtl.selected.delete(sel.dataset.appSelect); return drawAppList(); }
+    const bulk = ev.target.closest('[data-app-bulk]');
+    if (bulk) return appBulk(bulk.dataset.appBulk);
     const b = ev.target.closest('[data-app-do]');
     if (b) appAction(b);
   };
   drawAppList();
 }
-function drawAppList() {
-  const list = $('#appCtlList');
-  if (!list) return;
+/** The apps currently shown by the search and All/Recently-used chips. */
+function appCtlVisible() {
   const q = appCtl.query.trim().toLowerCase();
-  const rows = appCtl.apps
+  return appCtl.apps
     .filter(x => !appCtl.usedOnly || (x.ms || 0) > 0)
     .filter(x => !q || (x.name || '').toLowerCase().includes(q) || (x.package || '').toLowerCase().includes(q))
     .sort((a, b) => appCtl.usedOnly
       ? (b.ms || 0) - (a.ms || 0) || (a.name || '').localeCompare(b.name || '')
       : (a.name || '').localeCompare(b.name || '') || (a.package || '').localeCompare(b.package || ''));
+}
+function drawAppList() {
+  const list = $('#appCtlList');
+  if (!list) return;
+  const rows = appCtlVisible();
+  const selected = rows.filter(x => appCtl.selected.has(x.package)).length;
   const usageNote = appCtl.usedOnly && !appCtl.access
     ? `<div class="notice wrap">${icon('alert')}<span>${esc(tx('phone.noUsage', 'Android only reveals app use after you grant Usage access.'))}</span><button class="btn sm" data-app-usage="1">${esc(tx('phone.allowUsage', 'Allow usage access'))}</button></div>` : '';
   const empty = `<div class="hint">${esc(appCtl.usedOnly && !appCtl.access
     ? tx('phone.noUsageShort', 'Grant Usage access to see which apps used the screen.')
     : tx('phone.noMatch', 'No app matches this search.'))}</div>`;
-  setHTML(list, `${usageNote}${rows.length ? rows.map(x => `<div class="conn-row">
-      <span class="dot ${x.system ? 'starting' : 'running'}"></span>
-      <div class="grow"><b>${esc(x.name)}</b><div class="hint mono">${esc(x.package)}</div></div>
-      ${x.time ? `<span class="chip">${esc(x.time)}</span>` : ''}
-      <span class="row" style="gap:4px;flex-wrap:wrap">
-        <button class="btn sm" data-app-pkg="${esc(x.package)}" data-app-do="launch">${icon('play')}${esc(tx('phone.open', 'Open'))}</button>
-        ${x.system ? '' : `<button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="rare">${esc(tx('phone.limit', 'Limit'))}</button>
-        <button class="btn ghost sm danger" data-app-pkg="${esc(x.package)}" data-app-do="stop">${esc(tx('phone.stop', 'Stop'))}</button>`}
-        <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="open">${esc(tx('phone.info', 'Info'))}</button>
-      </span>
+  const bulkBar = `<div class="row wrap" style="gap:8px;align-items:center">
+    <span class="hint grow">${selected ? esc(String(selected)) + ' ' + esc(tx('phone.app.selected', 'selected'))
+      : esc(tx('phone.app.selectHint', 'Tick apps to act on several at once.'))}</span>
+    <button class="btn sm" data-app-bulk="stop" ${selected ? '' : 'disabled'}>${esc(tx('phone.bulk.stop', 'Stop selected'))}</button>
+    <button class="btn sm" data-app-bulk="limit" ${selected ? '' : 'disabled'}>${esc(tx('phone.bulk.limit', 'Limit selected'))}</button>
+    <button class="btn sm" data-app-bulk="clear" ${selected ? '' : 'disabled'}>${esc(tx('phone.bulk.clear', 'Clear cache'))}</button>
+    <button class="btn ghost sm danger" data-app-bulk="disable" ${selected ? '' : 'disabled'}>${esc(tx('phone.bulk.disable', 'Disable selected'))}</button>
+    <button class="btn ghost sm" data-app-selectall>${esc(tx('phone.app.selectAll', 'Select all'))}</button>
+    <button class="btn ghost sm" data-app-clearsel ${selected ? '' : 'disabled'}>${esc(tx('phone.app.clearSel', 'Clear'))}</button>
+  </div>`;
+  const appButtons = x => `<button class="btn sm" data-app-pkg="${esc(x.package)}" data-app-do="launch">${icon('play')}${esc(tx('phone.open', 'Open'))}</button>
+    ${x.system ? '' : `<button class="btn ghost sm danger" data-app-pkg="${esc(x.package)}" data-app-do="stop">${esc(tx('phone.stop', 'Stop'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="rare">${esc(tx('phone.limit', 'Limit'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="cache">${esc(tx('phone.app.cache', 'Clear cache'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="${x.enabled === false ? 'enable' : 'disable'}">${esc(x.enabled === false ? tx('phone.app.enable', 'Enable') : tx('phone.app.disable', 'Disable'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="uninstall">${esc(tx('phone.app.uninstall', 'Uninstall'))}</button>`}
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="perm">${esc(tx('phone.app.permissions', 'Permissions'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="notifications">${esc(tx('phone.app.notifications', 'Notifications'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="battery">${esc(tx('phone.app.battery', 'Battery'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="storage">${esc(tx('phone.app.storage', 'Storage'))}</button>
+    <button class="btn ghost sm" data-app-pkg="${esc(x.package)}" data-app-do="open">${esc(tx('phone.info', 'Info'))}</button>`;
+  setHTML(list, `${usageNote}${bulkBar}${rows.length ? rows.map(x => `<div class="card" style="padding:8px">
+      <div class="row" style="align-items:center;gap:8px">
+        <input type="checkbox" data-app-select="${esc(x.package)}" ${appCtl.selected.has(x.package) ? 'checked' : ''} aria-label="${esc(x.name)}">
+        <span class="dot ${x.system ? 'starting' : 'running'}"></span>
+        <div class="grow"><b>${esc(x.name)}</b><div class="hint mono">${esc(x.package)}</div></div>
+        ${x.time ? `<span class="chip">${esc(x.time)}</span>` : ''}
+        ${x.enabled === false ? `<span class="badge">${esc(tx('phone.app.disabledBadge', 'Disabled'))}</span>` : ''}
+      </div>
+      <div class="row wrap" style="gap:4px;margin-top:6px">${appButtons(x)}</div>
     </div>`).join('') : empty}`);
 }
 async function askUsageAccess() {
   try { const r = await api('power/usage', {method: 'POST'}); toast(r.message || tx('phone.checkNotification', 'Check the phone notification')); }
   catch (e) { toast(e.message, true); }
+}
+/** Applies one bulk action to the ticked apps; every failure is reported, never swallowed. */
+async function appBulk(action) {
+  const pkgs = appCtl.apps.filter(x => appCtl.selected.has(x.package)).map(x => x.package);
+  if (!pkgs.length) return toast(tx('phone.bulk.none', 'Select at least one app first'), true);
+  const label = {stop: tx('phone.bulk.stop', 'Stop selected'), limit: tx('phone.bulk.limit', 'Limit selected'),
+    clear: tx('phone.bulk.clear', 'Clear cache'), disable: tx('phone.bulk.disable', 'Disable selected')}[action];
+  if ((action === 'stop' || action === 'disable') && !await ask({
+    title: tx('phone.bulk.askTitle', 'Apply to the selected apps?'),
+    text: `${label} · ${pkgs.length}`, confirm: label, danger: true,
+  })) return;
+  try {
+    const r = await api('phone/apps/bulk', {method: 'POST', body: {action, packages: pkgs}});
+    const failed = r.failed || [];
+    toast(failed.length
+      ? `${tx('phone.bulk.done', 'Applied to')} ${(r.done || []).length} · ${tx('phone.bulk.failedShort', 'failed')} ${failed.length}`
+      : `${tx('phone.bulk.done', 'Applied to')} ${(r.done || []).length}`, failed.length > 0);
+    appCtl.selected.clear();
+    renderAppControl();
+  } catch (e) { toast(e.message, true); }
+}
+/** The requested-permission list for one app, so a decision can be made without leaving the page. */
+async function showAppPermissions(pkg) {
+  try {
+    const perms = await api('phone/apps/permissions?package=' + encodeURIComponent(pkg));
+    const list = (perms || []).map(p => `<div class="conn-row"><div class="grow"><b>${esc(p.permission)}</b><div class="hint">${esc(p.group)}</div></div>
+      <span class="badge ${p.granted ? 'running' : ''}">${esc(p.granted ? tx('phone.app.granted', 'granted') : tx('phone.app.denied', 'not granted'))}</span></div>`).join('');
+    await ask({
+      title: `${tx('phone.app.permTitle', 'Permissions for')} ${pkg}`,
+      html: `<div class="stack">${list || `<div class="hint">${esc(tx('phone.app.permNone', 'This app requests no permissions.'))}</div>`}
+        <div class="hint">${esc(tx('phone.app.permHint', 'Android only lets an app change another app’s permissions through Shizuku or the system settings screen.'))}</div></div>`,
+    });
+  } catch (e) { toast(e.message, true); }
 }
 async function appAction(b) {
   const pkg = b.dataset.appPkg, act = b.dataset.appDo;
@@ -9794,15 +10454,40 @@ async function appAction(b) {
     text: tx('phone.stopAskBody', `${pkg} stops now. Android may restart it later; its data is kept.`),
     confirm: tx('phone.stop', 'Stop'), danger: true,
   })) return;
+  if (act === 'disable' && !await ask({
+    title: tx('phone.disableAsk', 'Disable this app?'),
+    text: tx('phone.disableAskBody', `${pkg} is turned off until you enable it again.`),
+    confirm: tx('phone.app.disable', 'Disable'), danger: true,
+  })) return;
+  if (act === 'uninstall' && !await ask({
+    title: tx('phone.uninstallAsk', 'Uninstall this app?'),
+    text: tx('phone.uninstallAskBody', 'Android shows its own uninstall dialog on the phone.'),
+    confirm: tx('phone.app.uninstall', 'Uninstall'), danger: true,
+  })) return;
+  if (act === 'perm') return showAppPermissions(pkg);
   b.disabled = true;
   try {
-    await api('power/app', {method: 'POST', body: {package: pkg, action: act}});
-    toast(act === 'launch' ? tx('phone.launching', 'Opening on the phone…')
-      : act === 'stop' ? tx('phone.stopped', 'Stop requested')
-      : act === 'rare' ? tx('phone.limited', 'App limited')
-      : tx('phone.infoOpened', 'Opened app info on the phone'));
-    if (act === 'launch') b.disabled = false;
-    else renderAppControl();
+    if (act === 'launch' || act === 'stop' || act === 'rare') {
+      await api('power/app', {method: 'POST', body: {package: pkg, action: act}});
+      toast(act === 'launch' ? tx('phone.launching', 'Opening on the phone…')
+        : act === 'stop' ? tx('phone.stopped', 'Stop requested')
+        : tx('phone.limited', 'App limited'));
+      if (act === 'launch') b.disabled = false; else renderAppControl();
+      return;
+    }
+    const endpoint = {cache: 'clear-cache', disable: 'disable', enable: 'enable', info: 'info',
+      notifications: 'notifications', battery: 'battery', storage: 'storage', uninstall: 'uninstall'}[act];
+    const r = await api('phone/apps/' + endpoint, {method: 'POST', body: {package: pkg}});
+    if (r.ok === false) throw new Error(r.message || 'Failed');
+    toast(act === 'info' ? tx('phone.infoOpened', 'Opened app info on the phone')
+      : act === 'notifications' ? tx('phone.notificationsOpened', 'Opened notification settings on the phone')
+      : act === 'battery' ? tx('phone.batteryOpened', 'Opened battery settings on the phone')
+      : act === 'storage' ? tx('phone.storageOpened', 'Opened storage settings on the phone')
+      : act === 'cache' ? tx('phone.cacheCleared', 'Cache cleared')
+      : act === 'disable' ? tx('phone.disabled', 'App disabled')
+      : act === 'enable' ? tx('phone.enabled', 'App enabled')
+      : tx('phone.uninstalled', 'Uninstall requested'));
+    if (act !== 'info' && act !== 'notifications' && act !== 'battery' && act !== 'storage') renderAppControl();
   } catch (e) { toast(e.message, true); b.disabled = false; }
 }
 
@@ -9890,7 +10575,13 @@ async function renderAdmin() {
     : s.active ? `<span class="badge running">${esc(dt('admin.active', 'Administrator on'))}</span>`
     : `<span class="badge">${esc(dt('admin.off', 'Not activated'))}</span>`;
   const actions = s.active
-    ? `<div class="row" style="flex-wrap:wrap;gap:8px">
+    ? `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:end">
+        <div class="grow"><b>${esc(dt('admin.protect', 'Uninstall protection'))}</b>
+          <div class="hint">${esc(dt('admin.protectHint', 'Keeps the administrator on, so Android cannot uninstall the app without the dashboard password.'))}</div></div>
+        <label class="field" style="min-width:160px">${esc(dt('admin.pw', 'Dashboard password'))}<input type="password" id="adminUnlockPw" autocomplete="current-password"></label>
+        <button class="btn ${s.uninstallLock ? '' : 'primary'}" type="button" data-admin="uninstall">${esc(s.uninstallLock ? dt('admin.protectTurnOff', 'Turn off') : dt('admin.protectTurnOn', 'Turn on'))}</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
         <button class="btn" type="button" data-admin="lock">${icon('shield')}${esc(dt('admin.lock', 'Lock now'))}</button>
         <label class="field" style="min-width:180px">${esc(dt('admin.password', 'New lock-screen password'))}<input type="password" id="adminPassword" maxlength="64" autocomplete="new-password"></label>
         <button class="btn" type="button" data-admin="password">${esc(dt('admin.setPassword', 'Set password'))}</button>
@@ -9945,6 +10636,17 @@ async function adminAction(action, s) {
       confirm: dt('admin.wipeConfirm', 'Erase everything'), danger: true})) return;
     body.confirm = confirmation;
   }
+  if (action === 'uninstall') {
+    const on = !s.uninstallLock;
+    const password = $('#adminUnlockPw')?.value || '';
+    if (!password) return toast(dt('admin.needPw', 'Enter the dashboard password'), true);
+    const ok = await ask({title: on ? dt('admin.protectAskOn', 'Turn uninstall protection on?') : dt('admin.protectAskOff', 'Turn it off and allow uninstall?'),
+      text: on ? dt('admin.protectBodyOn', 'The app will ask for the dashboard password before the administrator can be turned off.')
+        : dt('admin.protectBodyOff', 'The administrator is turned off and the app can be uninstalled.'),
+      confirm: dt('common.continue', 'Continue'), danger: !on});
+    if (!ok) return;
+    body.on = on; body.password = password;
+  }
   try {
     const r = await api('phone/admin', {method: 'POST', body});
     toast(r.message || (action === 'lock' ? dt('admin.locking', 'Locking the phone') : dt('admin.done', 'Done')));
@@ -9952,9 +10654,212 @@ async function adminAction(action, s) {
   } catch (e) { toast(e.message, true); }
 }
 
-/** Phone control: power, installed apps and the optional access in one category. */
+/** The Device pane's controls: each posts to /api/phone/device/<segment>. */
+const PHONE_DEVICE_ENDPOINT = {wifi: 'wifi', mobileData: 'mobile-data', bluetooth: 'bluetooth', hotspot: 'hotspot',
+  airplane: 'airplane', location: 'location', autoBrightness: 'auto-brightness', rotation: 'rotation',
+  brightness: 'brightness', volume: 'volume', timeout: 'screen-timeout', dnd: 'dnd', lock: 'lock', screenshot: 'screenshot'};
+const PHONE_TIMEOUTS = [15000, 30000, 60000, 120000, 300000, 600000, 1800000];
+const PHONE_DND = [[0, 'phone.dnd.off', 'Off'], [1, 'phone.dnd.total', 'Total silence'], [2, 'phone.dnd.alarms', 'Alarms only'], [3, 'phone.dnd.priority', 'Priority only']];
+
+let phoneSubTab = 'overview';
+const PHONE_PANES = ['overview', 'apps', 'permissions', 'device', 'automation', 'advanced'];
+function showPhoneTab(id) {
+  phoneSubTab = PHONE_PANES.includes(id) ? id : 'overview';
+  $$('#phoneTabs [data-phone-tab]').forEach(b => {
+    const on = b.dataset.phoneTab === phoneSubTab;
+    b.setAttribute('aria-selected', String(on));
+    // Roving tabindex: only the selected tab is in the tab order, arrows move between them.
+    b.tabIndex = on ? 0 : -1;
+  });
+  $$('[data-phone-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.phonePane !== phoneSubTab));
+  // Keep the chosen tab visible when the strip scrolls on a narrow screen.
+  const sel = $(`#phoneTabs [data-phone-tab="${phoneSubTab}"]`);
+  sel?.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
+}
+$('#phoneTabs').onclick = e => {
+  const b = e.target.closest('[data-phone-tab]');
+  if (b) { showPhoneTab(b.dataset.phoneTab); renderPhone(); }
+};
+$('#phoneTabs').onkeydown = e => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  e.preventDefault();
+  const i = PHONE_PANES.indexOf(phoneSubTab);
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? PHONE_PANES.length - 1
+    : (i + (e.key === 'ArrowRight' ? 1 : -1) + PHONE_PANES.length) % PHONE_PANES.length;
+  showPhoneTab(PHONE_PANES[next]);
+  renderPhone();
+  $(`#phoneTabs [data-phone-tab="${PHONE_PANES[next]}"]`)?.focus();
+};
+function phoneCap(caps, id) { return (caps?.actions || []).find(a => a.id === id); }
+function phoneCapReason(caps, id) { const c = phoneCap(caps, id); return c?.available ? '' : tx(c?.reason || 'phone.cap.unsupported', ''); }
+/** "2d 4h", "3h 20m" or "12m". */
+function uptimeText(seconds) {
+  const s = Number(seconds) || 0;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+
+/** Overview tab: vitals, the active profile and one-shot quick actions (no duplicated settings). */
+async function renderPhoneOverview() {
+  const box = $('#phoneOverviewBox'); if (!box) return;
+  let s, caps;
+  try { [s, caps] = await Promise.all([api('phone/overview'), api('phone/capabilities')]); }
+  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  const pct = s.battery?.percent;
+  const bat = pct != null ? `${pct}%${s.battery.charging ? ' · ' + tx('phone.charging', 'charging') : ''}` : tx('phone.batteryUnknown', 'battery unknown');
+  const gb = mb => (mb == null ? '—' : (mb / 1024).toFixed(1) + ' GB');
+  const chip = (label, value) => `<span class="chip" title="${esc(label)}">${esc(label)}: ${esc(value)}</span>`;
+  const cpu = s.cpu || {}, mem = s.memory || {}, sto = s.storage || {};
+  const cells = [
+    chip(tx('phone.memory', 'Memory'), `${gb(mem.freeMb)} / ${gb(mem.totalMb)}`),
+    chip(tx('phone.storage', 'Storage'), `${gb(sto.freeMb)} / ${gb(sto.totalMb)}`),
+    chip(tx('phone.cpu', 'CPU'), `${cpu.load != null ? Math.round(cpu.load) + '%' : '—'} · ${cpu.cores || '?'} ${tx('phone.cores', 'cores')}`),
+    chip(tx('phone.uptime', 'Uptime'), uptimeText(s.uptime)),
+  ];
+  const lock = phoneCap(caps, 'lock'), shot = phoneCap(caps, 'screenshot');
+  const quick = `<div class="row wrap" style="gap:8px">
+    <button class="btn sm" data-device="lock" data-device-mode="action" ${lock?.available ? '' : 'disabled'} title="${esc(tx(lock?.reason || 'phone.cap.unsupported', ''))}">${icon('shield')}${esc(tx('phone.lockNow', 'Lock now'))}</button>
+    <button class="btn sm" data-device="screenshot" data-device-mode="action" ${shot?.available ? '' : 'disabled'} title="${esc(tx(shot?.reason || 'phone.cap.unsupported', ''))}">${esc(tx('phone.screenshot', 'Screenshot'))}</button>
+    <button class="btn ghost sm" data-phone-tab="device">${esc(tx('phone.manage', 'Manage device'))}</button>
+  </div>`;
+  setHTML(box, `<div class="stack">
+    <div class="chips">
+      <span class="badge running">${esc(PowerCoreTitle(s.powerProfile))}</span>
+      <span class="chip">${icon('battery')}${esc(bat)}</span>
+      ${s.thermal ? `<span class="chip">${esc(tx('phone.thermal', 'Thermal'))}: ${esc(s.thermal)}</span>` : ''}
+      <span class="chip">${esc(s.model || '')} · Android ${esc(String(s.android || ''))}</span>
+    </div>
+    <div class="chips">${cells.join('')}</div>
+    <div class="hint"><b>${esc(tx('phone.quick', 'Quick actions'))}</b></div>
+    ${quick}
+  </div>`);
+  box.onclick = ev => {
+    const tab = ev.target.closest('[data-phone-tab]');
+    if (tab) { showPhoneTab(tab.dataset.phoneTab); return renderPhone(); }
+    const dev = ev.target.closest('[data-device]');
+    if (dev && !dev.disabled) ACT.phoneDevice(dev);
+  };
+}
+
+/** The capability matrix: what Android allows, and why anything disabled is disabled. */
+async function renderCapabilities() {
+  const box = $('#capBox'); if (!box) return;
+  let c;
+  try { c = await api('phone/capabilities'); } catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  const modeLabel = {plain: tx('phone.cap.works', 'Works now'), shizuku: tx('phone.cap.viaShizuku', 'Using Shizuku'), owner: tx('phone.cap.viaOwner', 'Using Device Owner')};
+  const groups = [['apps', 'phone.cap.group.apps', 'Apps'], ['device', 'phone.cap.group.device', 'Device'], ['admin', 'phone.cap.group.admin', 'Admin']];
+  const rows = groups.map(([g, gk, fallback]) => {
+    const items = (c.actions || []).filter(a => a.group === g);
+    if (!items.length) return '';
+    return `<div class="hint"><b>${esc(tx(gk, fallback))}</b></div>` + items.map(a => `<div class="conn-row">
+      <span class="dot ${a.available ? 'running' : ''}"></span>
+      <div class="grow"><b>${esc(tx('phone.cap.' + a.id, a.id))}</b></div>
+      <span class="badge ${a.available ? 'running' : ''}">${esc(a.available ? (modeLabel[a.mode] || a.mode) : tx(a.reason || 'phone.cap.unsupported', 'Unavailable'))}</span>
+    </div>`).join('');
+  }).join('');
+  setHTML(box, `<div class="stack">${rows}<div class="hint">${esc(tx('phone.cap.sub', 'Every action shows the deepest path Android permits. A grey row explains what is missing.'))}</div></div>`);
+}
+
+/** Permissions checklist: what Phone Server has been granted and one-tap requests. */
+async function renderPermissions() {
+  const box = $('#permsBox'); if (!box) return;
+  let s;
+  try { s = await api('phone/permissions'); } catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  const item = (key, label, ok, request) => `<div class="conn-row">
+    <span class="dot ${ok ? 'running' : ''}"></span>
+    <div class="grow"><b>${esc(label)}</b></div>
+    <span class="badge ${ok ? 'running' : ''}">${esc(ok ? tx('phone.perms.granted', 'Granted') : tx('phone.perms.missing', 'Not granted'))}</span>
+    ${request ? `<button class="btn sm" data-perm="${esc(key)}">${esc(tx('phone.perms.request', 'Open settings'))}</button>` : ''}
+  </div>`;
+  const cm = s.cameraMic || {}, sh = s.shizuku || {}, ad = s.deviceAdmin || {};
+  const rows = [
+    item('usageAccess', tx('phone.perms.usage', 'Usage access'), !!s.usageAccess, true),
+    item('notificationAccess', tx('phone.perms.notification', 'Notification access'), !!s.notificationAccess, true),
+    item('camera', tx('phone.perms.camera', 'Camera'), !!cm.camera, false),
+    item('microphone', tx('phone.perms.mic', 'Microphone'), !!cm.microphone, false),
+    item('overlay', tx('phone.perms.overlay', 'Draw over other apps'), !!s.overlay, true),
+    item('exactAlarm', tx('phone.perms.alarm', 'Exact alarms'), !!s.exactAlarm, true),
+    item('batteryExemption', tx('phone.perms.battery', 'Ignore battery optimisation'), !!s.batteryExemption, true),
+    item('shizuku', 'Shizuku', sh.state === 'ready', false),
+    item('deviceAdmin', tx('phone.perms.admin', 'Device administrator'), !!(ad.active || ad.owner), false),
+  ];
+  setHTML(box, `<div class="stack">${rows.join('')}<div class="hint">${esc(tx('phone.perms.why', 'Android only reveals these after you grant them in the system settings screen.'))}</div></div>`);
+  box.onclick = ev => {
+    const b = ev.target.closest('[data-perm]');
+    if (b) ACT.permRequest(b);
+  };
+}
+
+/** Device settings: grouped switches, sliders and selects, each disabled with its reason. */
+async function renderDevice() {
+  const box = $('#deviceBox'); if (!box) return;
+  let st, caps;
+  try { [st, caps] = await Promise.all([api('phone/device'), api('phone/capabilities')]); }
+  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  const reason = id => phoneCapReason(caps, id);
+  const can = id => !!phoneCap(caps, id)?.available;
+  const sw = (dev, capId, label, on) => `<div class="conn-row">
+    <div class="grow"><b>${esc(label)}</b></div>
+    <button type="button" class="switch" role="switch" aria-checked="${on === true}" aria-label="${esc(label)}" data-device="${dev}" data-device-mode="toggle" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}"></button>
+  </div>`;
+  const slider = (dev, capId, label, value, max) => `<div class="conn-row">
+    <div class="grow"><b>${esc(label)}</b><input type="range" min="0" max="${max}" value="${value == null ? max : value}" data-device="${dev}" data-device-mode="slider" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}"></div>
+    <span class="chip">${value == null ? '—' : esc(String(value))}</span>
+  </div>`;
+  const select = (dev, capId, label, value, options) => `<div class="conn-row">
+    <div class="grow"><b>${esc(label)}</b><select data-device="${dev}" data-device-mode="select" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}">
+      ${options.map(([v, text]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(text)}</option>`).join('')}
+    </select></div>
+  </div>`;
+  const timeoutText = ms => ms < 60000 ? `${ms / 1000} ${tx('phone.device.sec', 's')}` : `${ms / 60000} ${tx('phone.device.min', 'min')}`;
+  const net = `<div class="hint"><b>${esc(tx('phone.device.groupNetwork', 'Network'))}</b></div>
+    ${sw('wifi', 'network', tx('phone.device.wifi', 'Wi-Fi'), st.wifi)}
+    ${sw('mobileData', 'network', tx('phone.device.mobileData', 'Mobile data'), st.mobileData)}
+    ${sw('bluetooth', 'network', tx('phone.device.bluetooth', 'Bluetooth'), st.bluetooth)}
+    ${sw('hotspot', 'hotspot', tx('phone.device.hotspot', 'Hotspot'), null)}
+    ${sw('airplane', 'network', tx('phone.device.airplane', 'Airplane mode'), st.airplane)}
+    ${sw('location', 'network', tx('phone.device.location', 'Location'), st.location)}`;
+  const display = `<div class="hint"><b>${esc(tx('phone.device.groupDisplay', 'Display'))}</b></div>
+    ${slider('brightness', 'display', tx('phone.device.brightness', 'Brightness'), st.brightness, 255)}
+    ${sw('autoBrightness', 'display', tx('phone.device.autoBrightness', 'Auto brightness'), st.autoBrightness)}
+    ${sw('rotation', 'display', tx('phone.device.rotation', 'Auto-rotate'), st.rotation)}
+    ${select('timeout', 'display', tx('phone.device.timeout', 'Screen timeout'), st.timeoutMs, PHONE_TIMEOUTS.map(ms => [ms, timeoutText(ms)]))}`;
+  const sound = `<div class="hint"><b>${esc(tx('phone.device.groupSound', 'Sound & focus'))}</b></div>
+    ${slider('volume', 'volume', tx('phone.device.volume', 'Media volume'), st.volume, 100)}
+    ${select('dnd', 'dnd', tx('phone.device.dnd', 'Do Not Disturb'), st.dnd, PHONE_DND.map(([v, k, f]) => [v, tx(k, f)]))}`;
+  const anyDisabled = ['network', 'hotspot', 'display', 'volume', 'dnd', 'screenshot'].some(id => !can(id));
+  const note = anyDisabled ? `<div class="hint">${esc(tx('phone.device.needsHint', 'Greyed-out controls need Shizuku or a device administrator. See “What Android allows” on Overview for the reason.'))}</div>` : '';
+  setHTML(box, `<div class="stack">${note}${net}${display}${sound}</div>`);
+  box.onclick = ev => {
+    const t = ev.target.closest('[data-device]');
+    if (t && t.dataset.deviceMode === 'toggle' && !t.disabled) ACT.phoneDevice(t);
+  };
+  box.onchange = ev => {
+    const t = ev.target.closest('[data-device]');
+    if (t && !t.disabled) ACT.phoneDevice(t);
+  };
+}
+
+/** Phone control: one surface with Overview, Apps, Permissions, Device and Automation. */
 async function renderPhone() {
-  await Promise.all([renderPower(), renderAppControl(), renderAdmin(), renderShizuku(), renderBattery()]);
+  showPhoneTab(phoneSubTab);
+  if (phoneSubTab === 'apps') await renderAppControl();
+  else if (phoneSubTab === 'permissions') await Promise.all([renderPermissions(), renderShizuku(), renderAdmin()]);
+  else if (phoneSubTab === 'device') await renderDevice();
+  else if (phoneSubTab === 'automation') await Promise.all([renderPower(), renderShizuku(), renderBattery()]);
+  else if (phoneSubTab === 'advanced') await renderShell();
+  else await Promise.all([renderPhoneOverview(), renderCapabilities()]);
+}
+
+/** Phone control → Advanced: run a shell command with root or Shizuku. */
+async function renderShell() {
+  const via = $('#shellVia'); if (!via) return;
+  try {
+    const s = await api('phone/shell');
+    via.textContent = s.via === 'root' ? tx('phone.shell.viaRoot', 'Runs as root (su).')
+      : s.via === 'shizuku' ? tx('phone.shell.viaShizuku', 'Runs through Shizuku.')
+      : tx('phone.shell.viaNone', 'Grant Shizuku or root to run shell commands.');
+  } catch (e) { via.textContent = e.message; }
 }
 
 /** Credential Vault: secure storage for module passwords and API keys. */
@@ -10278,7 +11183,7 @@ $('#modImportPick').onchange = e => {
   if (!file || !modImportTarget) return;
   const x = new XMLHttpRequest();
   x.open('POST', apiBase() + `modules/${encodeURIComponent(modImportTarget)}/import`);
-  x.setRequestHeader('X-Homedroid-Request', '1');
+  x.setRequestHeader('X-PhoneServer-Request', '1');
   x.onload = () => {
     let err = null; try { err = JSON.parse(x.responseText).error; } catch (e) {}
     if (x.status >= 400) toast(err || 'Import failed', true); else toast('Data imported');
@@ -10291,7 +11196,7 @@ $('#apkPick').onchange = e => {
   if (!file) return;
   const x = new XMLHttpRequest();
   x.open('POST', apiBase() + 'update/upload');
-  x.setRequestHeader('X-Homedroid-Request', '1');
+  x.setRequestHeader('X-PhoneServer-Request', '1');
   x.upload.onprogress = ev => setHTML($('#updateBox'), `<div class="hint">Uploading ${esc(file.name)}: ${bytes(ev.loaded)} of ${bytes(ev.total)}</div><div class="meter"><i style="width:${Math.max(2, 100 * ev.loaded / ev.total)}%"></i></div>`);
   x.onload = () => {
     let err = null; try { err = JSON.parse(x.responseText).error; } catch (e) {}
@@ -10303,6 +11208,9 @@ $('#apkPick').onchange = e => {
 };
 
 let cameraState = {}, audioContext = null, audioTimer = null, audioSequence = 0, audioTime = 0;
+const cameraSel = new Set();
+/** Render-path translation that also works where `tx` is not in scope (tests). */
+const cameraText = (key, fallback) => (typeof tx === 'function' ? tx(key, fallback) : fallback);
 let listening = false, audioGeneration = 0;
 function cameraSettingsMarkup(c) {
   const s = {resolution: 480, fps: 5, rotation: 0, mode: 'motion', sensitivity: 10, quietSeconds: 10, clipSeconds: 60, ...c.settings};
@@ -10377,7 +11285,9 @@ async function renderCamera() {
     $('#recordMic').disabled = !state.armed || mic.running;
     $('#stopMic').disabled = !state.armed || !mic.running;
     $('#announceButton').disabled = !state.armed;
-    setHTML($('#cameraFiles'), state.files.map(f => captureRow(f)).join('') || '<div class="hint">No captures yet.</div>');
+    const names = new Set(state.files.map(f => f.name));
+    for (const n of [...cameraSel]) if (!names.has(n)) cameraSel.delete(n);
+    setHTML($('#cameraFiles'), cameraToolbar(state) + (state.files.map(f => captureRow(f)).join('') || `<div class="hint">${cameraText('camera.empty', 'No captures yet.')}</div>`));
     noteNewCapture(state.files);
     renderLive(state);
     renderCameraSettings(state);
@@ -10601,12 +11511,23 @@ function captureTime(name) {
   return t ? new Date(t).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : name;
 }
 /** One capture; [base] is the API of the phone it is on (default: the managed one). */
+function cameraToolbar(state) {
+  const s = state.storage || {};
+  const used = s.usedBytes != null ? `${cameraText('camera.used', 'Used')}: ${bytes(s.usedBytes)}${s.quotaMb ? ` / ${s.quotaMb} MB` : ''}` : '';
+  const free = s.freeBytes != null ? `${cameraText('camera.free', 'Free space')}: ${bytes(s.freeBytes)}` : '';
+  const n = cameraSel.size;
+  return `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+    <span class="hint grow">${used}${used && free ? ' · ' : ''}${free}</span>
+    <button class="btn ghost sm" data-act="capturesSelectAll">${cameraText('camera.selectAll', 'Select all')}</button>
+    <button class="btn danger sm" data-act="capturesDelete" ${n ? '' : 'disabled'}>${icon('trash')}<span class="lbl">${cameraText('camera.deleteSelected', 'Delete selected')}${n ? ` (${n})` : ''}</span></button></div>`;
+}
 function captureRow(f, base) {
   const kind = captureKind(f.name);
+  const pick = base ? '' : `<input type="checkbox" data-sel="${esc(f.name)}" ${cameraSel.has(f.name) ? 'checked' : ''} aria-label="${esc(cameraText('camera.select', 'Select'))}">`;
   const thumb = kind === 'Photo' ? `<img class="thumb" src="${captureUrl(f.name, true, base)}" alt="" loading="lazy">`
     : `<span class="thumb">${icon(kind === 'Video' ? 'video' : 'audio')}</span>`;
   const del = `<button class="btn sm danger" data-act="deleteCapture" data-name="${esc(f.name)}">${icon('trash')}<span class="lbl">Delete</span></button>`;
-  return `<div class="capture">${thumb}
+  return `<div class="capture">${pick}${thumb}
     <div class="grow"><div class="ellipsis" style="font-weight:550">${kind} · ${esc(captureTime(f.name))}${f.phone ? ` · ${esc(f.phone)}` : ''}</div><div class="hint ellipsis">${bytes(f.bytes)} · ${esc(f.name)}</div></div>
     <button class="btn sm" data-act="previewCapture" data-name="${esc(f.name)}"${base ? ` data-base="${esc(base)}"` : ''}>${icon('eye')}<span class="lbl">Preview</span></button>
     ${del}
@@ -10621,6 +11542,17 @@ function previewCapture(name, base) {
   $('#preview').showModal();
 }
 $('#preview').addEventListener('close', () => { $('#previewBody').innerHTML = ''; });
+$('#cameraFiles').onchange = e => {
+  const n = e.target && e.target.dataset ? e.target.dataset.sel : null;
+  if (!n) return;
+  if (e.target.checked) cameraSel.add(n); else cameraSel.delete(n);
+  const btn = $('#cameraFiles').querySelector('button[data-act="capturesDelete"]');
+  if (btn) {
+    const lbl = btn.querySelector('.lbl');
+    if (lbl) lbl.textContent = cameraSel.size ? `${cameraText('camera.deleteSelected', 'Delete selected')} (${cameraSel.size})` : cameraText('camera.deleteSelected', 'Delete selected');
+    btn.disabled = !cameraSel.size;
+  }
+};
 // After a photo or video from this page, offer the new file right away.
 let knownCaptures = null, expectCapture = false;
 function noteNewCapture(files) {
