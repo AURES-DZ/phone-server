@@ -149,9 +149,14 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 Response.json(JSONObject().put("mode", mode))
             }
             r.path.startsWith("/api/") -> {
-                // Pairing and forwarding stay with the phone they happen on.
+                // Pairing and forwarding stay with the phone they happen on. The cluster control
+                // center is the exception: the quick-action catalog and its execution are fixed
+                // allowlists, and every run is written to the audit log on the target phone.
                 val first = r.path.removePrefix("/api/").substringBefore('/')
-                if (first in setOf("nodes", "cluster", "login", "logout")) Response.error(403, "Not available between phones")
+                val rest = r.path.removePrefix("/api/cluster/")
+                val controlCenter = first == "cluster" &&
+                    ((r.method == "GET" && rest == "commands") || (r.method == "POST" && rest == "exec"))
+                if (!controlCenter && first in setOf("nodes", "cluster", "login", "logout")) Response.error(403, "Not available between phones")
                 else route(r, peer)
             }
             else -> Response.error(404, "no such endpoint")

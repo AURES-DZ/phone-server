@@ -80,6 +80,21 @@
     <string name="home_deploys_body">استضف مشاريع من Git</string>
     <string name="home_phones">هواتفك</string>
     <string name="home_phones_body">اقترن وأدِر مجموعة هواتف</string>
+    <!-- شاشة الكلستر الأصلية (ClusterActivity): الأعضاء والإصدار والإجراءات السريعة المسموح بها. -->
+    <string name="cluster_title">الكلستر</string>
+    <string name="cluster_subtitle">الهواتف في الكلستر والإصدار والإجراءات السريعة على هذا الهاتف</string>
+    <string name="cluster_self">هذا الهاتف</string>
+    <string name="cluster_members">الهواتف في الكلستر</string>
+    <string name="cluster_actions">إجراءات سريعة</string>
+    <string name="cluster_loading">جارٍ التحميل…</string>
+    <string name="cluster_empty_members">لا توجد هواتف أخرى بعد. أضف هاتفاً من لوحة التحكم.</string>
+    <string name="cluster_offline">غير متصل</string>
+    <string name="cluster_edition">الإصدار</string>
+    <string name="cluster_run">تشغيل</string>
+    <string name="cluster_confirm_title">تشغيل %1$s؟</string>
+    <string name="cluster_confirm_body">الخطورة %1$s. سينفذ بالضبط: %2$s</string>
+    <string name="cluster_done">تم: %1$s</string>
+    <string name="cluster_failed">فشل: %1$s</string>
     <string name="home_camera">الكاميرا</string>
     <string name="home_camera_body">بثّ مباشر وتسجيلات</string>
     <string name="home_camera_toggle">وصول الكاميرا والميكروفون</string>

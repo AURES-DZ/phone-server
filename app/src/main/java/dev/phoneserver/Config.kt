@@ -368,6 +368,16 @@ class Config(ctx: Context) {
         get() = prefs.getString("ha_failover", "auto").orEmpty().ifEmpty { "auto" }
         set(v) = prefs.edit().putString("ha_failover", if (v in setOf("auto", "manual", "witness")) v else "auto").apply()
 
+    /** Witness mode: promotion may be granted by the witness phone's term (see [haWitnessPhone]). */
+    var haWitness: Boolean
+        get() = prefs.getBoolean("ha_witness", false)
+        set(v) = prefs.edit().putBoolean("ha_witness", v).apply()
+
+    /** The phone whose reported HA terms count as the witness grant; empty for none. */
+    var haWitnessPhone: String?
+        get() = prefs.getString("ha_witness_phone", "")?.ifEmpty { null }
+        set(v) = prefs.edit().putString("ha_witness_phone", v ?: "").apply()
+
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean
         get() = !isDisabled("adguard") && prefs.getBoolean("adguard_enabled", false)
@@ -436,18 +446,14 @@ class Config(ctx: Context) {
         }
         set(v) = secrets.put("mcp_token", v)
 
-    /** Developer tokens limited to one project each (hashes only; the token is shown once). */
+    /**
+     * Scoped MCP tokens (hashes only; the token is shown once). A non-empty [McpCore.ScopedToken.project]
+     * limits the token to one project's developer tools; an empty project means server-wide, limited by scopes.
+     */
     val scopedTokens: List<McpCore.ScopedToken>
         get() = runCatching {
             val arr = JSONArray(prefs.getString("mcp_scoped", "[]"))
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                val label = o.optString("label")
-                val project = o.optString("project")
-                val hash = o.optString("hash")
-                if (label.isEmpty() || project.isEmpty() || !hash.startsWith("sha256:")) null
-                else McpCore.ScopedToken(label, project, hash, o.optLong("created"))
-            }
+            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(McpCore.ScopedToken::fromJson) }
         }.getOrDefault(emptyList())
 
     /** Adds a token unless its label is already used; false when the label exists. */
@@ -465,10 +471,28 @@ class Config(ctx: Context) {
         return true
     }
 
+    /** Edits scopes/project/expiry/lastUsed of one token; false when the label doesn't exist. */
+    fun updateScopedToken(label: String, scopes: List<String>? = null, project: String? = null,
+                          expiresAt: Long? = null, clearExpiry: Boolean = false, lastUsed: Long? = null): Boolean {
+        val list = scopedTokens.toMutableList()
+        val i = list.indexOfFirst { it.label == label }
+        if (i < 0) return false
+        val old = list[i]
+        list[i] = old.copy(
+            scopes = scopes ?: old.scopes,
+            project = project ?: old.project,
+            expiresAt = when { clearExpiry -> null; expiresAt != null -> expiresAt; else -> old.expiresAt },
+            lastUsed = lastUsed ?: old.lastUsed)
+        setScopedTokens(list)
+        return true
+    }
+
     private fun setScopedTokens(list: List<McpCore.ScopedToken>) {
         val arr = JSONArray()
         list.forEach { arr.put(JSONObject().put("label", it.label).put("project", it.project)
-            .put("hash", it.hash).put("created", it.created)) }
+            .put("hash", it.hash).put("created", it.created)
+            .put("scopes", JSONArray(it.scopes)).put("lastUsed", it.lastUsed)
+            .put("expiresAt", it.expiresAt ?: JSONObject.NULL)) }
         prefs.edit().putString("mcp_scoped", arr.toString()).apply()
     }
 

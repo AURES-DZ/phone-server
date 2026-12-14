@@ -162,6 +162,10 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         r.remote == "0:0:0:0:0:0:0:1" || r.remote.startsWith("::ffff:127.")
 
     private fun clusterRoute(r: Request, seg: List<String>): Response {
+        // Between phones only the control center is exposed (Cluster.handle gates the rest too):
+        // the allowlisted catalog and its execution, and every run is written to the audit log here.
+        if (r.peer != null && !((r.method == "GET" && seg == listOf("commands")) || (r.method == "POST" && seg == listOf("exec"))))
+            return Response.error(403, "Not available between phones")
         val body = if (r.method == "POST") r.json() else JSONObject()
         return when {
             r.method == "GET" && seg.isEmpty() -> Response.json(cluster.json())
@@ -169,6 +173,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("mode", cfg.editionMode)
                 .put("buildLite", BuildConfig.LITE)
                 .put("modes", JSONArray(EditionCore.MODES)))
+            r.method == "GET" && seg == listOf("commands") -> Response.json(JSONObject()
+                .put("actions", ClusterCommandsCore.json())
+                .put("categories", JSONArray(ClusterCommandsCore.CATEGORIES)))
             r.method != "POST" -> Response.error(404, "No such cluster endpoint")
             seg == listOf("edition") -> {
                 val mode = EditionCore.normalize(body.optString("mode"))
@@ -196,7 +203,48 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 cluster.state.rename(name)
                 Response.ok()
             }
+            // Run one allowlisted quick action on this phone. Other phones reach it through
+            // /api/nodes/<id>/cluster/exec, so every run is audited with actor and target.
+            seg == listOf("exec") -> clusterExec(r, body)
             else -> Response.error(404, "No such cluster endpoint")
+        }
+    }
+
+    /**
+     * Executes one [ClusterCommandsCore] quick action locally: an internal call to the phone's own
+     * API for endpoint actions, or the single fixed shell command through Shizuku/root for elevated
+     * ones. The client can only pick an id from the catalog, never a command.
+     */
+    private fun clusterExec(r: Request, body: JSONObject): Response {
+        val action = ClusterCommandsCore.find(body.optString("action").trim())
+            ?: return Response.error(400, "Unknown quick action; see GET /api/cluster/commands")
+        val target = body.optString("target").trim().ifEmpty { "self" }
+        val args = JSONObject().put("action", action.id).put("risk", action.risk).put("target", target)
+        return try {
+            val out = if (action.shell != null) {
+                if (!ShizukuBridge.granted())
+                    throw IllegalStateException("Shizuku isn't granted on this phone; grant it under Phone control first")
+                val res = ShizukuBridge.exec(action.shell, action.timeoutMs)
+                    ?: throw IllegalStateException("Shizuku didn't answer")
+                JSONObject().put("exit", res.exit).put("output", res.output.take(4000))
+            } else {
+                val bytes = action.body?.toString()?.toByteArray() ?: ByteArray(0)
+                val req = Request(action.method, action.path, action.query,
+                    mapOf("host" to "localhost", "content-type" to "application/json"),
+                    java.io.ByteArrayInputStream(bytes), bytes.size.toLong(), "127.0.0.1")
+                val res = route(req)
+                val text = res.stream?.let { s -> java.io.ByteArrayOutputStream().also(s).toString("UTF-8") }
+                    ?: String(res.body, Charsets.UTF_8)
+                if (res.status >= 400) throw IllegalStateException(
+                    try { JSONObject(text).optString("error") } catch (_: Exception) { "" }.ifEmpty { "Failed (HTTP ${res.status})" })
+                JSONObject(text)
+            }
+            mcp.auditEvent(r.client, "cluster", "quick:${action.id}", args, null)
+            Response.json(JSONObject().put("ok", true).put("action", action.id).put("target", target).put("result", out))
+        } catch (e: Exception) {
+            mcp.auditEvent(r.client, "cluster", "quick:${action.id}", args, e.message ?: "failed")
+            Response.json(JSONObject().put("ok", false).put("action", action.id).put("target", target)
+                .put("error", (e.message ?: "failed").take(300)))
         }
     }
 
@@ -269,6 +317,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "mail" -> mail.handle(r, seg.drop(1))
             seg.firstOrNull() == "repeater" -> repeater.handle(r, seg.drop(1))
             seg.firstOrNull() == "mcp" -> mcp.api(r, seg.drop(1), peer != null)
+            seg.firstOrNull() == "cluster" -> clusterRoute(r, seg.drop(1))
             seg.firstOrNull() == "network" -> network.handle(r, seg.drop(1))
             seg.firstOrNull() == "ddns" -> ddns.handle(r, seg.drop(1))
             r.method == "GET" && seg == listOf("domains", "services") ->
@@ -664,7 +713,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 if (body.has("endpointSync")) {
                     return Response.json(HaEndpoint.publish(ctx, cfg))
                 }
-                if (body.has("failover")) {
+                // Mode changes arrive as a string ("auto"/"manual"/"witness"); a per-app forced
+                // failover sends the number 1 and must not overwrite the global mode.
+                if (body.has("failover") && body.opt("failover") is String) {
                     cfg.haFailover = body.optString("failover")
                     if (r.peer == null) broadcastHa(JSONObject().put("failover", cfg.haFailover))
                 }
@@ -675,6 +726,17 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 if (body.has("singleActive")) {
                     cfg.haSingleActive = body.getBoolean("singleActive")
                     if (r.peer == null) broadcastHa(JSONObject().put("singleActive", cfg.haSingleActive))
+                }
+                // Witness policy: a chosen phone's reported terms can grant promotion.
+                if (body.has("witness")) {
+                    val on = body.getBoolean("witness")
+                    cfg.haWitness = on
+                    cfg.haFailover = if (on) "witness" else "auto"
+                    if (r.peer == null) broadcastHa(JSONObject().put("witness", on).put("failover", cfg.haFailover))
+                }
+                if (body.has("witnessPhone")) {
+                    cfg.haWitnessPhone = body.optString("witnessPhone").ifEmpty { null }
+                    if (r.peer == null) broadcastHa(JSONObject().put("witnessPhone", cfg.haWitnessPhone ?: ""))
                 }
                 val id = body.optString("id")
                 if (id.isEmpty()) Response.json(Ha(ctx, cfg, apps).status())
@@ -709,6 +771,18 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     val snapshotId = body.optString("pin")
                     val ok = HaReplication.pin(ctx, id, snapshotId, body.optBoolean("pinned", true))
                     Response.json(HaReplication.state(ctx, id).put("ok", ok))
+                } else if (body.has("rollback")) {
+                    // Real rollback: restore this app's newest local snapshot (verified chunks),
+                    // instead of silently turning HA off.
+                    val result = HaReplication.restoreLatest(ctx, id)
+                    mcp.auditEvent(r.client, "dashboard", "ha.rollback", JSONObject().put("id", id),
+                        if (result.ok) null else result.message)
+                    Ha.recordEvent(System.currentTimeMillis(), id, apps.catalog.firstOrNull { it.id == id }?.name,
+                        "rollback", cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id),
+                        if (result.ok) "restored ${result.files} file(s) from ${result.snapshot}" else result.message)
+                    if (r.peer == null) broadcastHa(JSONObject().put("rollback", 1).put("id", id))
+                    Response.json(HaReplication.state(ctx, id).put("ok", result.ok).put("message", result.message)
+                        .put("snapshot", result.snapshot ?: JSONObject.NULL))
                 } else if (body.has("failover")) {
                     // Force a failover: the primary phone is forced to stop, the next healthy one takes over.
                     val c = Cluster.instance ?: return Response.error(503, "No cluster")

@@ -74,6 +74,21 @@
     <string name="home_deploys_body">Hospede projetos do Git</string>
     <string name="home_phones">Seus celulares</string>
     <string name="home_phones_body">Pareie e gerencie um cluster</string>
+    <!-- Tela nativa de cluster (ClusterActivity): membros, edição e ações rápidas permitidas. -->
+    <string name="cluster_title">Cluster</string>
+    <string name="cluster_subtitle">Telefones no cluster, a edição e ações rápidas neste telefone</string>
+    <string name="cluster_self">Este telefone</string>
+    <string name="cluster_members">Telefones no cluster</string>
+    <string name="cluster_actions">Ações rápidas</string>
+    <string name="cluster_loading">Carregando…</string>
+    <string name="cluster_empty_members">Ainda não há outros telefones. Adicione um pelo painel.</string>
+    <string name="cluster_offline">offline</string>
+    <string name="cluster_edition">Edição</string>
+    <string name="cluster_run">Executar</string>
+    <string name="cluster_confirm_title">Executar %1$s?</string>
+    <string name="cluster_confirm_body">Risco %1$s. Vai fazer exatamente: %2$s</string>
+    <string name="cluster_done">Concluído: %1$s</string>
+    <string name="cluster_failed">Falhou: %1$s</string>
     <string name="home_camera">Câmera</string>
     <string name="home_camera_body">Visualização ao vivo e gravações</string>
     <string name="home_camera_toggle">Acesso à câmera e ao microfone</string>

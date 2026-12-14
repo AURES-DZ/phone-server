@@ -93,6 +93,8 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
                 mode = mode,
                 currentOwner = cfg.haOwner(id),
                 primaryReady = primaryReady(id),
+                // The witness phone's newest reported term can grant promotion in witness mode.
+                witnessTerm = if (mode == HaLeaseCore.Mode.WITNESS) cfg.haWitnessPhone?.let { cfg.haPeerTerm(id, it) } ?: 0L else 0L,
             )
         )
     }
@@ -131,9 +133,10 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             .put("leader", HaCore.leader(healthy) ?: JSONObject.NULL)
             .put("isLeader", HaCore.isLeader(healthy, selfId))
             .put("singleActive", cfg.haSingleActive)
-            // Witness state is read-only here: `witness` mode is the external-grant failover policy.
+            // Witness state: which phone's terms grant promotion in witness mode.
             .put("witness", if (cfg.haFailover == "witness") "dynamic" else "none")
-            .put("witnessPhone", JSONObject.NULL)
+            .put("witnessPhone", cfg.haWitnessPhone ?: JSONObject.NULL)
+            .put("witnessEnabled", cfg.haWitness)
             .put("memberHealth", memberHealth)
             .put("timeline", timelineJson())
             .put("endpoint", HaEndpoint.status(ctx, cfg))

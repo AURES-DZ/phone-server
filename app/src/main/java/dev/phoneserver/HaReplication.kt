@@ -271,6 +271,38 @@ object HaReplication {
             .put("errors", JSONArray().apply { applied.errors.forEach { put(it) } })
     }
 
+    data class RestoreResult(val ok: Boolean, val files: Int = 0, val snapshot: String? = null, val message: String = "")
+
+    /**
+     * Restores the newest local snapshot of [appId] into its appdata folder — a real rollback.
+     * Every chunk is decrypted and hash-verified from the snapshot before
+     * [HaReplicationCore.apply] rewrites files, so a tampered snapshot cannot write corrupt data.
+     */
+    fun restoreLatest(ctx: Context, appId: String): RestoreResult {
+        val ref = snapshotsDir(ctx).listFiles().orEmpty()
+            .mapNotNull { HaReplicationCore.snapshotRef(it) }
+            .filter { it.appId == appId }
+            .maxByOrNull { it.created }
+            ?: return RestoreResult(false, 0, null, "No snapshot for $appId on this phone")
+        val cipher = if (Config(ctx).haReplicationEncrypt) KeystoreCipher(ctx) else HaReplicationCore.Plaintext
+        val snap = HaReplicationCore.readSnapshot(ref.file, cipher)
+            ?: return RestoreResult(false, 0, ref.snapshotId, "Snapshot unreadable")
+        if (snap.errors.isNotEmpty()) return RestoreResult(false, 0, ref.snapshotId, snap.errors.first())
+        val tmp = File(ctx.cacheDir, "ha-restore-$appId-${System.currentTimeMillis()}")
+        tmp.mkdirs()
+        val store = HaReplicationCore.ChunkStore(tmp, HaReplicationCore.Plaintext)
+        try {
+            for ((hash, data) in snap.chunks) store.put(data)
+            val applied = HaReplicationCore.apply(appDataDir(ctx, appId), loadManifest(ctx, appId), snap.manifest, store)
+            return if (applied.ok) {
+                saveManifest(ctx, snap.manifest.copy(created = System.currentTimeMillis()))
+                RestoreResult(true, applied.files, ref.snapshotId, "restored ${applied.files} file(s) from ${ref.snapshotId}")
+            } else RestoreResult(false, applied.files, ref.snapshotId, applied.errors.firstOrNull() ?: "apply failed")
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
+
     // ===== retention and pinning ============================================================
 
     fun applyRetention(ctx: Context, appId: String): Int {

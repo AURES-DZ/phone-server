@@ -80,6 +80,21 @@
     <string name="home_deploys_body">Host projects from Git</string>
     <string name="home_phones">Your phones</string>
     <string name="home_phones_body">Pair and manage a cluster</string>
+    <!-- Native cluster screen (ClusterActivity): members, edition and allowlisted quick actions. -->
+    <string name="cluster_title">Cluster</string>
+    <string name="cluster_subtitle">Phones in the cluster, the edition, and quick actions on this phone</string>
+    <string name="cluster_self">This phone</string>
+    <string name="cluster_members">Phones in the cluster</string>
+    <string name="cluster_actions">Quick actions</string>
+    <string name="cluster_loading">Loading…</string>
+    <string name="cluster_empty_members">No other phones yet. Add one from the dashboard.</string>
+    <string name="cluster_offline">offline</string>
+    <string name="cluster_edition">Edition</string>
+    <string name="cluster_run">Run</string>
+    <string name="cluster_confirm_title">Run %1$s?</string>
+    <string name="cluster_confirm_body">Risk %1$s. It will do exactly: %2$s</string>
+    <string name="cluster_done">Done: %1$s</string>
+    <string name="cluster_failed">Failed: %1$s</string>
     <string name="home_camera">Camera</string>
     <string name="home_camera_body">Live view and recordings</string>
     <string name="home_camera_toggle">Camera &amp; microphone access</string>
