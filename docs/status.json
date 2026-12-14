@@ -1,12 +1,12 @@
 {
-  "version": "1.0.45",
+  "version": "1.0.46",
   "branch": "my-main",
-  "generatedAt": "2026-12-13T23:24:41.000Z",
+  "generatedAt": "2026-12-14T05:18:45.000Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 14,
-    "roadmapPartial": 30,
-    "notesNeedingCheck": 48
+    "roadmapOpen": 12,
+    "roadmapPartial": 32,
+    "notesNeedingCheck": 51
   },
   "roadmap": [
     {
@@ -216,13 +216,13 @@
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
-      "state": "open",
-      "text": "Full modular dashboard rebuild: extract the styles and the 721 KB inline script into deferred \u0007pp.css + js/* modules, render a page on first visit, add a design system and perf-budget gates. Plan: docs/DASHBOARD-REBUILD.md."
+      "state": "partial",
+      "text": "Full modular dashboard rebuild: extract the styles and the inline script into deferred app.css + js/* modules, render a page on first visit, add a design system and perf-budget gates. Plan: docs/DASHBOARD-REBUILD.md. **1.0.46:** the single-file dashboard stays"
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
-      "state": "open",
-      "text": "Cluster rebuild for real HA: keepalive, automatic recovery (follower pull loop + owner push, per-app cursor), a safe failover sequence with quorum and rollback, and the moved-DNS publication on owner change. Plan: docs/CLUSTER-REBUILD.md."
+      "state": "partial",
+      "text": "Cluster rebuild for real HA: keepalive, automatic recovery (follower pull loop + owner push, per-app cursor), a safe failover sequence with quorum and rollback, and the moved-DNS publication on owner change. Plan: docs/CLUSTER-REBUILD.md. **1.0.46:** real roll"
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
@@ -231,6 +231,21 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "HA Rollback button turned HA off instead of restoring",
+      "status": "Fixed — needs device check: press Rollback on an HA app with snapshots on the phone and confirm the files come back."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "Witness failover controls were server-side no-ops",
+      "status": "Fixed — needs device check: set witness mode with a witness phone and watch the lease timeline."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "The public site README still linked v1.0.17 downloads",
+      "status": "Open — check after v1.0.46 is published."
+    },
     {
       "release": "1.0.45 — 13 December 2026",
       "title": "AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed",
@@ -472,5 +487,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.45.md"
+  "latestRelease": "v1.0.46.md"
 }

@@ -3,6 +3,24 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.46
+
+- **Cluster control center**: a fixed, allowlisted quick-action catalog (`ClusterCommandsCore`, 15 actions)
+  runnable on any cluster phone — `GET /api/cluster/commands` + `POST /api/cluster/exec` (audited;
+  peers reach it via `/api/nodes/<id>/cluster/exec`). Elevated actions run one fixed Shizuku/root
+  command only (`svc power reboot`), never a free-form command. Dashboard Cluster page gets a
+  Control center card (target, preview, confirm for non-low risk); the app gets a native
+  `ClusterActivity`. EN/AR/PT-BR; mock parity + tests.
+- **MCP scoped tokens v2**: scopes (`read`/`write` + `files`/`shell`/`git`/`services`/`network`/`device`/`cluster`),
+  optional expiry, last-used, `tokens/update` endpoint, empty project = server-wide token; expired
+  tokens never authenticate; refusals name the missing scope; every token event is audited.
+- **HA fixes**: Rollback now restores the newest verified local snapshot (`HaReplication.restoreLatest`)
+  instead of silently turning HA off; witness policy is wired into `HaLeaseCore` (`witnessTerm`);
+  a per-app numeric failover no longer overwrites the global mode.
+- **Storage fix**: `safeDirName` keeps FAT serials uppercase and uses dashes — unblocks the v1.0.45
+  release (tag moved to include it).
+- **Docs**: new central `docs/INVENTORY.md`; ledgers and `status.json` updated.
+
 ## 1.0.45
 
 - **AdGuard named clients fixed (root cause)**: Alpine edge ships AdGuard Home v1.0.0, which rejects

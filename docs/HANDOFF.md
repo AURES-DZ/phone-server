@@ -1,6 +1,8 @@
 # Handoff — Phone Server: features, faults and remaining work
 
-Last updated: 13 December 2026 (release **1.0.45**).
+Last updated: 14 December 2026 (release **1.0.46** in build; v1.0.45 tag moved to include the
+storage-test fix and its Release run is rebuilding). Central section inventory:
+[`INVENTORY.md`](INVENTORY.md).
 
 **Resume from any machine:** read [`AGENT-PROMPT.md`](AGENT-PROMPT.md) first — the full brief
 (permissions to obtain first, repo map, stages, release steps, MCP tools, where the last session
@@ -20,9 +22,9 @@ node tools/handoff.mjs      # prints the current counts + writes docs/status.jso
 
 | | |
 |---|---|
-| Published | `v1.0.29`, `v1.0.30` |
-| Building | `v1.0.31` (ntfy), `v1.0.32` (MariaDB + phone folder). Tagged; CI builds from the tag. |
-| Phone | OnePlus `CPH2585`, Android 14, **1.0.29 installed**, `root=false` (no working `su`), Shizuku installed but stopped, **all-files access granted** |
+| Published | up to `v1.0.44` upstream; `v1.0.45` tag moved to the storage-fix commit, Release run rebuilding |
+| Building | **`v1.0.46`** on `my-main`: cluster control center (allowlisted quick actions), MCP scoped tokens v2, HA rollback/witness fixes, native `ClusterActivity`, `docs/INVENTORY.md` |
+| Phone | reachable via MCP at `http://192.168.1.5:8800/mcp`, runs **1.0.44**; `list_updates` will show 1.0.45/1.0.46 once their releases publish |
 | Verified on the phone | MariaDB **installs** (`installed=true`); Shadowsocks **installs and runs**; one `ai-llama` daemon; AdGuard names registered by hand; all-files access granted |
 | Pending device verification | MariaDB **start** (fixed in 1.0.32), ntfy (1.0.31), PostgreSQL retry, the phone folder for OpenCode, the 1.0.30 AI page and Settings rows |
 

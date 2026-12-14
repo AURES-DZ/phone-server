@@ -154,3 +154,50 @@ test('POST /api/ha rollback is accepted and lands in the timeline', async t => {
     assert.equal(body.timeline[0].kind, 'rollback');
   });
 });
+
+// --- Control center (1.0.46): the allowlisted quick-action catalog drives the UI ------------------
+test('control center: catalog fills the selects, exec targets self or a peer, non-low risk asks first', async () => {
+  const helpers = full.slice(full.indexOf('let clCmds = null;'), full.indexOf('async function renderCluster()'));
+  const acts = full.slice(full.indexOf('  clCtlPreview() {'), full.indexOf('  pairAnswer:'));
+  assert.ok(helpers.includes('function renderControlCenter(') && acts.includes('clCtlRun()'), 'slices must contain the control-center code');
+  const els = {};
+  const mk = id => els[id] ||= {id, value: '', options: [], innerHTML: '', textContent: ''};
+  const requests = [];
+  let asked = null;
+  const catalog = {categories: ['system', 'device'], actions: [
+    {id: 'status', category: 'system', risk: 'low', elevated: false, dryRun: 'GET /api/status'},
+    {id: 'reboot', category: 'device', risk: 'high', elevated: true, dryRun: 'shizuku shell: svc power reboot (timeout 15s)'},
+  ]};
+  const context = vm.createContext({
+    $: sel => mk(sel.slice(2)),
+    esc: s => String(s), dt: (k, f) => f, clip: s => s, icon: () => '',
+    api: async (path, opts = {}) => { requests.push({path, opts}); return path === 'cluster/commands' ? catalog : {ok: true, result: {ran: 'ok'}}; },
+    setHTML: (el, html) => { el.innerHTML = html; el.options = [...String(html).matchAll(/<option value="([^"]*)"/g)].map(m => ({value: m[1]})); },
+    nodeLabel: (id, name) => name,
+    ask: async q => { asked = q; return {checks: [], value: ''}; },
+    toast() {}, renderCluster() {},
+    cluster: {self: {id: 'self', name: 'Pixel'}, members: [{id: 'm1', name: 'Kitchen', online: true}]},
+  });
+  vm.runInContext(helpers + '\nconst ACT = {\n' + acts + '\n};', context);
+  await vm.runInContext('renderControlCenter(cluster)', context);
+  assert.deepEqual(vm.runInContext("$('#clCtlTarget').options.map(o => o.value)", context), ['', 'm1']);
+  assert.deepEqual(vm.runInContext("$('#clCtlAction').options.map(o => o.value)", context), ['status', 'reboot']);
+  // Low risk on this phone: no confirmation, one loopback POST with the catalog id only.
+  vm.runInContext("$('#clCtlAction').value = 'status'; $('#clCtlTarget').value = '';", context);
+  await vm.runInContext('ACT.clCtlRun()', context);
+  assert.equal(asked, null, 'low-risk actions skip the confirmation');
+  assert.equal(requests.at(-1).path, 'cluster/exec');
+  assert.equal(requests.at(-1).opts.local, true);
+  assert.deepEqual(requests.at(-1).opts.body, {action: 'status', target: 'self'});
+  // High risk on a peer: confirmation with danger styling, then the nodes proxy path.
+  vm.runInContext("$('#clCtlAction').value = 'reboot'; $('#clCtlTarget').value = 'm1'; updateClCtlHint();", context);
+  await vm.runInContext('ACT.clCtlRun()', context);
+  assert.equal(asked.danger, true);
+  assert.match(asked.text, /svc power reboot/);
+  assert.equal(requests.at(-1).path, 'cluster/exec');
+  assert.equal(requests.at(-1).opts.at, 'm1');
+  assert.deepEqual(requests.at(-1).opts.body, {action: 'reboot'});
+  // The hint names the dry run, the target and the elevation requirement.
+  assert.match(vm.runInContext("$('#clCtlHint').textContent", context), /svc power reboot/);
+  assert.match(vm.runInContext("$('#clCtlHint').textContent", context), /Kitchen/);
+});

@@ -17,6 +17,38 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.46 — 14 December 2026
+
+### HA Rollback button turned HA off instead of restoring
+- **Report:** the HA **Rollback** button on the dashboard did nothing useful — it silently switched the app's HA off and there was no restore path.
+- **Cause:** `POST /api/ha {id, rollback: 1}` fell through to the `setHa(id, false)` branch in `Dashboard.kt`; no code ever read a snapshot back.
+- **Fix:** a real `rollback` branch calls `HaReplication.restoreLatest(id)`, which restores the newest local snapshot with every chunk decrypted and hash-verified before `HaReplicationCore.apply` rewrites files; it records a `rollback` timeline event and writes an audit line (`ha.rollback`).
+- **Status:** Fixed — needs device check: press Rollback on an HA app with snapshots on the phone and confirm the files come back.
+
+### Witness failover controls were server-side no-ops
+- **Report:** setting failover to «witness» and choosing a witness phone had no effect on lease decisions.
+- **Cause:** `HaLeaseCore.Input.witnessTerm` was never populated — the dashboard sent `{witness, witnessPhone}` but `Dashboard`/`Ha` never mapped them to `Config`, so `decide()` always saw 0.
+- **Fix:** new `Config.haWitness`/`haWitnessPhone`, wired through `POST /api/ha` into `Ha.decide` (`witnessTerm = cfg.haPeerTerm(id, witnessPhone)`), and reported by `GET /api/ha` (`witnessPhone`, `witnessEnabled`). A per-app numeric `failover: 1` no longer overwrites the global mode string.
+- **Status:** Fixed — needs device check: set witness mode with a witness phone and watch the lease timeline.
+
+### Audit log covered only MCP calls; Shizuku exec had no allowlist
+- **Report:** security audit (14 December 2026): dashboard and cluster actions left no audit trail, and anything could ask `ShizukuBridge.exec` for any command.
+- **Cause:** `record()` was private to MCP tool runs; `ShizukuBridge.exec` took an arbitrary command string.
+- **Fix:** `Mcp.auditEvent` is now public and used for `token.create/update/revoke`, `ha.rollback` and every cluster `quick:<id>` run; shell execution is only reachable through the fixed `ClusterCommandsCore` catalog (one allowlisted command per action, timeout, gated on `granted()`).
+- **Status:** Fixed — verified by `tests/dashboard-mock.test.cjs` (audit lines for quick actions and token events); device check: run a quick action from a paired phone.
+
+### StorageCoreTest failed and blocked the 1.0.45 release
+- **Report:** the v1.0.45 Release CI run failed in `:app:testFullDebugUnitTest` — 618 tests, 2 failed (`StorageCoreTest.moduleBindsPutPrimaryAtPhoneMount`, `safeDirNameIsFolderSafe`).
+- **Cause:** `safeDirName` lowercased everything and mapped other characters to `_`, while the test (added with the storage bridge) expects `SD Card 1` → `sd-card-1` and `0032-C5D5` kept uppercase.
+- **Fix:** `safeDirName` keeps FAT volume serials (`XXXX-XXXX` hex) in canonical uppercase and collapses other runs to `-`; both tests pass. The v1.0.45 tag was moved to include the fix (no release had been published from it).
+- **Status:** Fixed — verified in CI (Release run green after the tag move).
+
+### The public site README still linked v1.0.17 downloads
+- **Report:** `site/README` download links pointed at an old release tag.
+- **Cause:** the version-stamping normally happens on the `docs/release-<tag>` branch via `tools/release-docs.mjs`; that branch/PR step had not run for recent tags.
+- **Fix:** pending — the Release workflow's docs step re-stamps the site on each `v*` tag; verify after the 1.0.46 release that `site/README.md` links point at v1.0.46.
+- **Status:** Open — check after v1.0.46 is published.
+
 ## 1.0.45 — 13 December 2026
 
 ### AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed
