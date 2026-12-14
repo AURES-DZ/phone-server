@@ -1,5 +1,7 @@
 # Vaultwarden (Bitwarden password manager)
 
+*Run Vaultwarden, a Bitwarden-compatible password manager server, on Phone Server for Bitwarden apps on your devices.*
+
 Vaultwarden is an open-source, Bitwarden-compatible password manager server written in Rust.
 Phone Server installs Vaultwarden (`vaultwarden` + `vaultwarden-web-vault` from Alpine Linux)
 bound to loopback (`127.0.0.1:8000`), with all encrypted vault entries, attachments, and
@@ -10,42 +12,56 @@ HTTP.
 Official **Bitwarden** apps (Android, iOS, desktop, browser extensions, and CLI) connect to it
 using the **Self-hosted** server option.
 
+## Before you start
+
+- **A Bitwarden app:** Install a Bitwarden app on Android, iOS, desktop, as a browser
+  extension, or the CLI, and connect it using the **Self-hosted** server option (see
+  "Connect Bitwarden apps" below).
+- **An HTTPS route:** Choose one of the HTTPS options below: Cloudflare Tunnel, a private
+  tailnet route with Tailscale Serve, or a loopback test route over SSH or ADB.
+- **A domain (Cloudflare Tunnel option):** Pick a subdomain on your domain, such as
+  `vault.example.com`.
+- **A protected session:** Read the initial admin token over SSH, ADB, an on-device shell,
+  or an HTTPS control panel, and create accounts privately before opening a public route
+  (see "First-run setup and locking down signups" below).
+
 ## Install
 
-1. Open **Modules** in the Phone Server web dashboard (or **Apps** in the Phone Server phone app).
+1. Open **Modules** in the Phone Server control panel (or **Apps** in the Phone Server phone app).
 2. Select **Install** on **Vaultwarden**.
-3. When installation finishes, the card shows **running** on port **8000**. On first install,
-   Phone Server generates a random 24-character admin token, stores its Argon2id hash in
-   `/var/lib/vaultwarden/.env`, and writes the initial plaintext token only to
+3. Wait for installation to finish. The card shows **running** on port **8000**. On first
+   install, Phone Server generates a random 24-character admin token, stores its Argon2id
+   hash in `/var/lib/vaultwarden/.env`, and writes the initial plaintext token only to
    `/var/lib/vaultwarden/.admin-token` (permissions `0600`) without logging it.
 
 ## Choose how to reach Vaultwarden over HTTPS
 
-Bitwarden Web Vault (`2026.10.1`) and all modern Bitwarden clients strictly require
-**`https://`** for API requests and Web Crypto. Plain HTTP — including `http://<phone-ip>:8000`
-and even `http://localhost:8000` — is rejected by the Web Vault with
-*"Insecure URL not allowed. All URLs must use HTTPS."* Because Vaultwarden binds to
-`127.0.0.1:8000`, reach it through one of the HTTPS options below:
+> ⚠️ Warning: Bitwarden Web Vault (`2026.10.1`) and all modern Bitwarden clients strictly require
+> **`https://`** for API requests and Web Crypto. Plain HTTP — including `http://<phone-ip>:8000`
+> and even `http://localhost:8000` — is rejected by the Web Vault with
+> *"Insecure URL not allowed. All URLs must use HTTPS."* Because Vaultwarden binds to
+> `127.0.0.1:8000`, reach it through one of the HTTPS options below:
 
 ### Option 1: Cloudflare Tunnel (recommended for all Bitwarden apps)
 
 Cloudflare Tunnel gives your phone a valid public `https://` address with no router port
 forwarding, even behind CGNAT or on mobile data, and stays active across Phone Server restarts:
 
-1. **Bootstrap or gate signups before opening a public route:** signups are allowed on a fresh
-   install, and disabling signups later does not delete accounts already created. Before
-   exposing your public hostname, either:
-   - Create your accounts privately first (using **Option 2** or an SSH-tunneled **Option 3**
-     session) and uncheck **Allow new signups** in `/admin`, **or**
-   - Attach a **Cloudflare Access** policy restricting `vault.example.com` to yourself until
-     you finish account setup and turn off signups.
-2. Enable **Cloudflare Tunnel** in Phone Server **Modules** (open its **Setup guide** in the
-   dashboard if you haven't created a tunnel yet).
-3. In Cloudflare Zero Trust, open your tunnel's **Public hostnames** (or **Published
+> ⚠️ Warning: **Bootstrap or gate signups before opening a public route:** signups are allowed on a fresh
+> install, and disabling signups later does not delete accounts already created. Before
+> exposing your public hostname, either:
+> - Create your accounts privately first (using **Option 2** or an SSH-tunneled **Option 3**
+>   session) and uncheck **Allow new signups** in `/admin`, **or**
+> - Attach a **Cloudflare Access** policy restricting `vault.example.com` to yourself until
+>   you finish account setup and turn off signups.
+
+1. Enable **Cloudflare Tunnel** in Phone Server **Modules** (open its **Setup guide** in the
+   control panel if you haven't created a tunnel yet).
+2. In Cloudflare Zero Trust, open your tunnel's **Public hostnames** (or **Published
    application routes**) and click **Add**.
-4. Pick a subdomain on your domain, such as `vault.example.com`.
-5. Set **Service Type** to `HTTP` and **URL** to `http://127.0.0.1:8000`.
-6. Save. Your vault is live at `https://vault.example.com`.
+3. Pick a subdomain on your domain, such as `vault.example.com`.
+4. Set **Service Type** to `HTTP` and **URL** to `http://127.0.0.1:8000`.
+5. Save. Your vault is live at `https://vault.example.com`.
 
 If you want extra protection on the admin page after opening the vault, keep `/admin`
 covered by its Argon2id token and optionally keep a Cloudflare Access policy on `/admin*`.
@@ -57,7 +73,7 @@ If you prefer to keep Vaultwarden private on your own tailnet (off the public in
 1. Enable **Tailscale** in Phone Server **Modules** and sign in.
 2. In the [Tailscale DNS settings](https://login.tailscale.com/admin/dns), turn on both
    **MagicDNS** and **HTTPS Certificates**.
-3. Over SSH (or on an HTTPS dashboard), run:
+3. Over SSH (or on an HTTPS control panel), run:
 
    ```sh
    tailscale serve --bg --https=8443 http://127.0.0.1:8000
@@ -66,12 +82,12 @@ If you prefer to keep Vaultwarden private on your own tailnet (off the public in
 4. Your vault is now reachable on your tailnet at
    `https://<device-name>.<your-tailnet>.ts.net:8443` with a valid HTTPS certificate.
 
-Note: When Phone Server's **HTTPS address for this dashboard** Tailscale setting is **Off** or
-**Tailnet**, Phone Server resets Serve routes (`serve reset` / `funnel reset`) whenever the
-server starts, restarts, or installs an app, and only restores the dashboard route in
-**Tailnet** mode — removing port `8443`. After any server restart or app install, repeat
-the command above (`tailscale serve --bg --https=8443 http://127.0.0.1:8000`, not a reset
-command), or use Option 1 for persistent HTTPS across restarts.
+> ⚠️ Warning: When Phone Server's **HTTPS address for this dashboard** Tailscale setting is **Off** or
+> **Tailnet**, Phone Server resets Serve routes (`serve reset` / `funnel reset`) whenever the
+> server starts, restarts, or installs an app, and only restores the control panel route in
+> **Tailnet** mode — removing port `8443`. After any server restart or app install, repeat
+> the command above (`tailscale serve --bg --https=8443 http://127.0.0.1:8000`, not a reset
+> command), or use Option 1 for persistent HTTPS across restarts.
 
 ### Option 3: Loopback HTTPS test with Phone Server's bundled Caddy (disposable test credentials only)
 
@@ -106,7 +122,7 @@ proxy over SSH or ADB so traffic never traverses your LAN unauthenticated:
    Vaultwarden URL and select **Create account**.
 2. Choose a strong master password you will not forget. Neither Vaultwarden nor Phone Server
    can recover your encrypted vault if the master password is lost.
-3. Read your initial **Admin (`/admin`) token** over a protected session — **SSH** (`ssh -p 8022 <phone-ip>` then `alpine`), **ADB / on-device shell**, or an **HTTPS dashboard**. Do **not** run `cat` inside the default `http://` dashboard web terminal, because its `ws://` WebSocket sends terminal output over the LAN in plaintext:
+3. Read your initial **Admin (`/admin`) token** over a protected session — **SSH** (`ssh -p 8022 <phone-ip>` then `alpine`), **ADB / on-device shell**, or an **HTTPS control panel**. Do **not** run `cat` inside the default `http://` control panel web terminal, because its `ws://` WebSocket sends terminal output over the LAN in plaintext:
 
    ```sh
    cat /var/lib/vaultwarden/.admin-token
