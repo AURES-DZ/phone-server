@@ -10,7 +10,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 Incident (vivo V2109, cluster member): the native Settings auth-key field was saved empty (`SettingsActivity.kt:441` assigns `key.value.trim()` unconditionally) -> `Tailscale.apply()` deletes the authkey file and runs `tailscale up --reset` without a key (`Tailscale.kt:69-71`) -> interactive login pending -> embedded node `phone-server-s` offline. The app stayed up on LAN only; the leader could not reach it via cluster :8801, embedded tailnet, or the official Tailscale app node, no DDNS or subnet route existed, and the owner was away from home with no recovery path. The dashboard API already has safe semantics (empty keeps the saved key, explicit `clearAuthKey` forgets it — `Dashboard.kt:1561-1563`); native settings does not. Full incident record to register as IR-005 under MISSION-001.
 
-- [ ] Token-field safety (1.0.47):
+- [ ] Token-field safety (1.0.48):
   - Empty means unchanged on every surface (native settings, dashboard, MCP): align `editTailscale()` and `editTunnel()` with the dashboard semantics; clearing a secret requires a separate explicit action with double confirmation naming the consequence.
   - No `--reset` when no key and BackendState is Running: change hostname/routes/tags via `tailscale set` only; `up --reset` only on explicit re-login or the existing `logout()` path.
   - Dead-man rollback for network-fatal settings (token clear, Tailscale off, hostname/serve change): snapshot prior config, apply, auto-revert after 90s unless a fresh network connection confirms (reuse the BootWatchdog alarm pattern).
@@ -24,6 +24,10 @@ Incident (vivo V2109, cluster member): the native Settings auth-key field was sa
   - Node-key watchdog: periodic local status check; warn before key expiry (<7 days) and on auth rejection; warn when a stale duplicate node exists (phone-server-s / -s-2) with a console delete link.
   - Restore last-known-good Tailscale/network settings: automatic snapshot before every network apply + one-tap restore in the Tailscale card.
   - GuideCore scenario "Locked out remotely" (AR first): decision tree — official node online? dashboard via official IP? DDNS resolves home? subnet approved? — with dashboard self-tests that name the next step.
+
+> Review (14 Dec, after tagging 1.0.47): this section was pushed at 10:09:53Z, one second after the
+> `v1.0.47` tag (10:09:52Z) that builds the release, so the token-safety fix is **not** in 1.0.47.
+> It is registered as IR-005 in the ledger with TASK-001-22 and targets 1.0.48.
 
 ## Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge
 

@@ -1,15 +1,15 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T10:09:06.817Z",
+  "generatedAt": "2026-12-14T10:13:56.023Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
-    "findingsOpen": 7,
-    "incidents": 4,
-    "roadmapOpen": 9,
+    "findingsOpen": 8,
+    "incidents": 5,
+    "roadmapOpen": 12,
     "roadmapPartial": 37,
-    "notesNeedingCheck": 57
+    "notesNeedingCheck": 58
   },
   "missions": [
     {
@@ -36,11 +36,11 @@
   "checkpoint": {
     "Current mission": "MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel",
     "Current phase": "1.0.47 delivery: code + tests written, CI green, device checks pending",
-    "Current task": "TASK-001-19 (module open URL) — fix written, device check after 1.0.47",
+    "Current task": "TASK-001-19 (module open URL) — device check after 1.0.47; TASK-001-22 (IR-005 token safety) — PLANNED for 1.0.48",
     "Current agent": "orchestrator",
     "Current skill": "debugging, code-review, security-audit",
     "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git, node, gitleaks, OSV API",
-    "Next task": "TASK-004-02 (loopback auth review) → TASK-001-10 (device observation)",
+    "Next task": "TASK-001-22 (IR-005 token safety) → TASK-004-02 (loopback auth review) → TASK-001-10",
     "Remaining blockers": "no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind",
     "Completion": "11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column"
   },
@@ -93,6 +93,13 @@
       "severity": "P2 (supply chain)",
       "confidence": "HIGH",
       "state": "CONFIRMED (OSV API + code) — fixed in 1.0.47 (lock bump, Gitleaks job, `my-main` trigger, `sftp` v1.13.13, `native/README.md`); SHA pinning remains"
+    },
+    {
+      "id": "FINDING-008",
+      "title": "Clearing the native Settings auth-key field (or saving it empty) deletes `tailscale_authkey` and runs `tailscale up --reset` with no key, so the embedded node goes to interactive login and the phone drops off the tailnet; with no DDNS or subnet route the owner has no remote path back (vivo V2109 went offline this way)",
+      "severity": "P0 (availability)",
+      "confidence": "CONFIRMED (code + live incident)",
+      "state": "CONFIRMED — fix planned for 1.0.48 (see IR-005)"
     }
   ],
   "incidents": [
@@ -119,9 +126,30 @@
       "title": "\"AdGuard no longer shows device names\" (`127.72.53.126` instead of the name)",
       "confidence": "CONFIRMED (live + code)",
       "status": ""
+    },
+    {
+      "id": "IR-005",
+      "title": "Clearing the Tailscale auth key stranded the vivo phone off the tailnet",
+      "confidence": "HIGH (code path reproduced by inspection; the incident sequence was reported live)",
+      "status": "OPEN — fix planned for 1.0.48"
     }
   ],
   "roadmap": [
+    {
+      "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
+      "state": "open",
+      "text": "Token-field safety (1.0.48):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
+      "state": "open",
+      "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface already flagged in Security fixes):"
+    },
+    {
+      "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
+      "state": "open",
+      "text": "Diagnostics & prevention (1.1+):"
+    },
     {
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
@@ -354,6 +382,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.47 — 14 December 2026",
+      "title": "مسح مفتاح Tailscale من إعدادات التطبيق يقطع الاتصال البعيد (IR-005)",
+      "status": "Open — fix planned for 1.0.48; الـ 1.0.47 بُنيت من وسم سابق لهذا القسم بدقيقة واحدة."
+    },
     {
       "release": "1.0.47 — 14 December 2026",
       "title": "«هل يمكن تنفيذ محتوى roadmap كاملا في النسخة القادمة. نفذ»",

@@ -3,7 +3,7 @@
 The single place that answers "what is happening now". Any session, on any machine, resumes here.
 Every state change lands in the same commit as the work it describes.
 
-**Last checkpoint:** 14 December 2026 · repo `my-main` @ `b3d2bdd` (working tree: AdGuard naming + CI fixes) · phone `1.0.45` · OpenCode module
+**Last checkpoint:** 14 December 2026 · repo `my-main` @ `6dfae17` (1.0.47 tagged; IR-005 roadmap review) · phone `1.0.45` · OpenCode module
 `opencode-ai 1.19.6` on :4096 (running, 0 restarts)
 
 ## Current checkpoint
@@ -14,11 +14,11 @@ a backlog.
 ```
 Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
 Current phase:     1.0.47 delivery: code + tests written, CI green, device checks pending
-Current task:      TASK-001-19 (module open URL) — fix written, device check after 1.0.47
+Current task:      TASK-001-19 (module open URL) — device check after 1.0.47; TASK-001-22 (IR-005 token safety) — PLANNED for 1.0.48
 Current agent:     orchestrator
 Current skill:     debugging, code-review, security-audit
 Current tools:     phone-server MCP (read-only) through a local stdio bridge, git, node, gitleaks, OSV API
-Next task:         TASK-004-02 (loopback auth review) → TASK-001-10 (device observation)
+Next task:         TASK-001-22 (IR-005 token safety) → TASK-004-02 (loopback auth review) → TASK-001-10
 Remaining blockers: no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind
 Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column
 ```
@@ -49,6 +49,7 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-19 | Every module card opens its real admin URL (AdGuard HTTPS 8443) | ACCEPTED (fix + tests) | catalog `open` block (`scheme`/`port`/`host`/`config`); `ModuleOpenCore.effective` resolves `auto` through `AdGuardEndpointCore` (TLS on → https/8443, off → http/3000); `host: "tailnet"` picks MagicDNS for the certificate; dashboard `appUrl`, connection sheet and `AppsActivity` share it; `ModuleOpenCoreTest` 11 cases; run `49254237525` green; `FINDING-004` |
 | TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
+| TASK-001-22 | **Tailscale token-field safety (IR-005)**: blank = unchanged, no `--reset` while Running, dead-man rollback, core tests | PLANNED | FINDING-008; target 1.0.48 |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |
 | TASK-001-31 | Polling/timer/race review (incl. `waitForNewVersion`) | DISCOVERING | `dashboard.html` reload paths reviewed |
 | TASK-001-40 | Android screens vs real capabilities | PENDING | — |
@@ -103,6 +104,7 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | FINDING-005 | AdGuard's device naming stopped silently when TLS moved the admin API to HTTPS 8443: `AdGuardClients` kept calling the hard-coded plain `http://127.0.0.1:3000`, so no persistent client was registered and the log showed `127.x.y.z` (the patch's deliberate loopback derivation of the tailnet `100.x.y.z`) instead of names | P1 (usability) | CONFIRMED (live + code) | CONFIRMED — fix written, device check pending (see IR-004) |
 | FINDING-006 | A project folder (or any file inside it) that is a symlink resolving outside the workspace escapes the project pin: `Projects.dir()` returned it as-is, `search()` followed symlinked dirs, and the scoped MCP README was read with a plain `File` | P1 (security) | HIGH | CONFIRMED (code) — fixed in 1.0.47 (`ProjectsCore.within`, `Projects.read`), tests added; `run_command` bind remains |
 | FINDING-007 | Supply chain: `serde_json` 1.0.154 (below the 1.0.157 fix), no secret scan in CI, CI trigger named a branch that does not exist, and Go manifests diverge from the build-time pins | P2 (supply chain) | HIGH | CONFIRMED (OSV API + code) — fixed in 1.0.47 (lock bump, Gitleaks job, `my-main` trigger, `sftp` v1.13.13, `native/README.md`); SHA pinning remains |
+| FINDING-008 | Clearing the native Settings auth-key field (or saving it empty) deletes `tailscale_authkey` and runs `tailscale up --reset` with no key, so the embedded node goes to interactive login and the phone drops off the tailnet; with no DDNS or subnet route the owner has no remote path back (vivo V2109 went offline this way) | P0 (availability) | CONFIRMED (code + live incident) | CONFIRMED — fix planned for 1.0.48 (see IR-005) |
 
 ## Incidents
 
@@ -247,6 +249,43 @@ Fix (written):    AdGuardEndpointCore reads AdGuardHome.yaml (http.address, tls.
 Deferred test:    install 1.0.47, wait for the 15-minute sync (or restart the server), then confirm
                   /control/clients lists the tailnet devices and the query log shows their names
 Release target:   1.0.47
+```
+
+### IR-005 — Clearing the Tailscale auth key stranded the vivo phone off the tailnet
+
+```
+Component:        Android Settings -> Tailscale sheet (SettingsActivity.editTailscale) + Tailscale.apply()
+Affected version: phone 1.0.46 on the vivo V2109 cluster member (embedded node phone-server-s)
+First observed:   14 Dec 2026, owner away from home; roadmap record pushed 10:09:53Z
+Severity/Impact:  P0 — the phone lost every remote path: cluster :8801, embedded tailnet node and
+                  the official Tailscale app node were all unreachable; no DDNS, no subnet route
+Observed:         the native auth-key field was saved empty; the embedded node left Running for
+                  interactive login and never came back on its own
+Expected:         an empty secret field means "keep the saved key"; only an explicit, confirmed
+                  clear action may forget it, and losing remote access must self-revert
+Evidence:
+  - code: SettingsActivity.kt:441 — `cfg.tailscaleAuthKey = key.value.trim()` runs unconditionally,
+    so a blank field overwrites the saved key with ""
+  - code: Tailscale.kt:69-71 — an empty key deletes `tailscale_authkey` and the args always include
+    `up --reset`; without a key the command starts an interactive login
+  - code: Dashboard.kt:1561-1563 — the dashboard already keeps an empty key and only clears on
+    `clearAuthKey: true`, proving the safe semantics exist on one surface only
+  - live: the embedded node `phone-server-s` disappeared from the tailnet; LAN dashboard stayed up
+Root cause:       CONFIRMED — two surfaces disagree on what an empty secret means, and the native
+                  one applies it with `--reset`. There is no watchdog that restores the last working
+                  network config when the new one cuts the only remote path.
+Confidence:       HIGH (code path reproduced by inspection; the incident sequence was reported live)
+Status:           OPEN — fix planned for 1.0.48
+Reproduction:     save the Settings Tailscale sheet with the auth-key field blank while the node is
+                  Running; the node drops to interactive login
+Fix (planned):    (a) empty = unchanged in native settings and MCP, with an explicit clear action
+                  and double confirmation; (b) use `tailscale set` for hostname/routes/tags while
+                  Running and reserve `up --reset` for explicit re-login/logout; (c) dead-man
+                  rollback: snapshot, apply, auto-revert after 90 s without a confirmed connection
+                  (BootWatchdog alarm pattern); (d) extract the decision into a JVM-tested core
+Deferred test:    blank the field on the phone and confirm the saved key survives; change the
+                  hostname while Running and confirm `tailscale set`, not `--reset`
+Release target:   1.0.48
 ```
 
 ## Coverage matrix (requirement → task → test → evidence)
