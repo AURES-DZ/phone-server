@@ -16,7 +16,7 @@ index 17ba3df..58aca8f 100644
  
 +// localPortMap sends connections that reach this node's Tailscale IPs on one port to
 +// another port on localhost, for hosts where a service can't listen on the port clients
-+// use (Homedroid: DNS on 53, which an Android app can't bind, served on 1053).
++// use (Phone Server: DNS on 53, which an Android app can't bind, served on 1053).
 +// TS_LOCAL_PORT_MAP="53=1053,80=8080".
 +var localPortMap = func() map[uint16]uint16 {
 +	m := map[uint16]uint16{}
@@ -41,13 +41,13 @@ index 17ba3df..58aca8f 100644
 +	return p
 +}
 +
-+// homedroidClientLoopback derives a stable loopback address from a Tailscale
++// phoneserverClientLoopback derives a stable loopback address from a Tailscale
 +// client's address so that a local service (for example AdGuard Home listening
 +// on 127.0.0.1:1053) can tell clients apart instead of seeing 127.0.0.1 for
 +// every device. 127.0.0.0/8 is entirely local, so binding these addresses needs
 +// no privileges. Tailnet IPv4s live in 100.64.0.0/10, so the last three octets
 +// are unique per address.
-+func homedroidClientLoopback(client netip.Addr) net.IP {
++func phoneserverClientLoopback(client netip.Addr) net.IP {
 +	a := client.Unmap()
 +	if a.Is4() {
 +		b := a.As4()
@@ -80,8 +80,8 @@ index 17ba3df..58aca8f 100644
 +		if isLocal {
 +			// Dial loopback services (e.g. AdGuard Home) from a per-client
 +			// loopback address so they can tell clients apart. See
-+			// homedroidClientLoopback.
-+			stdDialer.LocalAddr = &net.TCPAddr{IP: homedroidClientLoopback(clientRemoteIP)}
++			// phoneserverClientLoopback.
++			stdDialer.LocalAddr = &net.TCPAddr{IP: phoneserverClientLoopback(clientRemoteIP)}
 +		}
  		dialFunc = stdDialer.DialContext
  	}
@@ -93,7 +93,7 @@ index 17ba3df..58aca8f 100644
 -		backendRemoteAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(port)}
 -		backendListenAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(srcPort)}
 +		backendRemoteAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(mapLocalPort(port))}
-+		backendListenAddr = &net.UDPAddr{IP: homedroidClientLoopback(clientAddr.Addr()), Port: int(srcPort)}
++		backendListenAddr = &net.UDPAddr{IP: phoneserverClientLoopback(clientAddr.Addr()), Port: int(srcPort)}
  	} else if isLoopback {
  		ip := net.IP(ipv4Loopback.AsSlice())
  		if dstAddr.Addr() == ipv6Loopback {

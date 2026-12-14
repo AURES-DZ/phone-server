@@ -10,7 +10,7 @@ import java.io.IOException
  * The developer workspace that MCP clients read, edit, search and run commands in.
  *
  * Projects live under the app's SSH home (`files/home/projects`), which Alpine already binds at
- * `/mnt/homedroid`, so a toolchain installed in Alpine can build them. A second, optional shared
+ * `/mnt/phoneserver`, so a toolchain installed in Alpine can build them. A second, optional shared
  * folder (for example `/sdcard/Projects`) can be set in Settings so OpenCode and other apps on the
  * phone can see the same files; the managed folder stays the safe default.
  *
@@ -142,8 +142,8 @@ class Projects(private val ctx: Context, private val paths: Paths) {
         if (!alpine.installed) throw IOException("Alpine isn't set up yet; install a module that uses it first")
         val project = dir(id).canonicalFile
         if (!project.isDirectory) throw IOException("no project $id")
-        // Managed projects sit under paths.home, bound at /mnt/homedroid; a shared project keeps its path.
-        val workdir = if (project.path.startsWith(root.canonicalPath + File.separator)) "/mnt/homedroid/projects/$id" else project.path
+        // Managed projects sit under paths.home, bound at /mnt/phoneserver; a shared project keeps its path.
+        val workdir = if (project.path.startsWith(root.canonicalPath + File.separator)) "/mnt/phoneserver/projects/$id" else project.path
         val argv = alpine.command(listOf("/bin/sh", "-c", command), workdir = workdir)
         val pb = ProcessBuilder(argv).redirectErrorStream(true)
         pb.environment().putAll(alpine.processEnv())

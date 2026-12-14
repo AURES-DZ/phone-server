@@ -95,14 +95,14 @@ class DomainsCoreTest {
         assertTrue(c.contains("respond \"gone\" 502"))
         assertTrue(c.contains("handle {\n\t\t\troot * \"/data/files/home/www/blog\"\n\t\t\tfile_server\n\t\t}"))
         // The verification handler comes before everything else.
-        assertTrue(c.indexOf("homedroid-verify") < c.indexOf("header {"))
+        assertTrue(c.indexOf("phoneserver-verify") < c.indexOf("header {"))
         assertEquals(c.count { it == '{' }, c.count { it == '}' })
 
         val fw = DomainsCore.caddyConfig(listOf(site), "\trespond @x 403\n", "/l")
         assertTrue(fw.contains("(ps-firewall) {\n\trespond @x 403\n}"))
         assertTrue(fw.contains("(ps-site) {\n\timport ps-log\n\troute {\n\t\timport ps-firewall\n\t}\n}"))
         val inSite = fw.indexOf("\t\timport ps-firewall", fw.indexOf("http://"))
-        assertTrue(fw.indexOf("homedroid-verify/abc123") < inSite)
+        assertTrue(fw.indexOf("phoneserver-verify/abc123") < inSite)
         assertTrue(inSite < fw.indexOf("header {"))
         assertEquals(fw.count { it == '{' }, fw.count { it == '}' })
     }

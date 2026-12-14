@@ -1,4 +1,4 @@
-package dev.homedroid
+package dev.phoneserver
 
 import android.content.Intent
 import android.app.Activity
@@ -53,21 +53,21 @@ class CameraHardwareTest : Instrumentation() {
             Socket("127.0.0.1", port).use { socket ->
                 socket.soTimeout = 15_000
                 val input = socket.getInputStream().bufferedReader()
-                assertEquals("SSH-2.0-homedroid", input.readLine())
+                assertEquals("SSH-2.0-phoneserver", input.readLine())
                 assertEquals("Idle SSH handshake must be closed by the deadline", -1, input.read())
             }
         } finally { process.destroy(); process.waitFor(5, TimeUnit.SECONDS) }
     }
     private fun testDashboardAuthProtectsEveryCameraRoute() {
         val ctx = targetContext
-        check(ctx.packageName == "dev.homedroid.cameratest")
+        check(ctx.packageName == "dev.phoneserver.cameratest")
         val cfg = Config(ctx)
         cfg.dashboardAuth = "{}"
         cfg.dashboardPassword = "hardware-test-password"
         cfg.cameraEnabled = true
         var dashboard = Dashboard(ctx)
         val handle = Dashboard::class.java.getDeclaredMethod("handle", Request::class.java).apply { isAccessible = true }
-        val headers = mapOf("host" to "phone:8800", "origin" to "http://phone:8800", "x-homedroid-request" to "1")
+        val headers = mapOf("host" to "phone:8800", "origin" to "http://phone:8800", "x-phoneserver-request" to "1")
         fun request(path: String, method: String = "GET", body: JSONObject = JSONObject(), extra: Map<String, String> = emptyMap()): Response {
             val bytes = if (method == "GET") byteArrayOf() else body.toString().toByteArray()
             return handle.invoke(dashboard, Request(method, path, emptyMap(), headers + extra,
@@ -98,7 +98,7 @@ class CameraHardwareTest : Instrumentation() {
     }
     fun testContinuousMonitoringAndPlayableBoundedMotionClips() {
         val ctx = instrumentation.targetContext
-        assertEquals("dev.homedroid.cameratest", ctx.packageName)
+        assertEquals("dev.phoneserver.cameratest", ctx.packageName)
         Config(ctx).cameraEnabled = true
         Config(ctx).autostart = false
         val activity = instrumentation.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

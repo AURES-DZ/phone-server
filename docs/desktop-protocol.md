@@ -25,7 +25,7 @@ POST /desktop/v1/pair
 Wrong codes are rate limited (5 per minute per address). The token is stored by the desktop
 app in its config file (`~/.config/phone-server-desktop/config.json`, or `%APPDATA%\Phone Server\
 desktop.json`), and on the phone only as a SHA-256 hash. A config from the pre-rename
-`homedroid-desktop` location is read once and moved to the new path. Paired computers are listed and
+`phoneserver-desktop` location is read once and moved to the new path. Paired computers are listed and
 can be removed on the phone; a removed computer's requests get 401 and it shows "Pair again".
 
 Every other request carries `Authorization: Bearer <token>`.

@@ -1,5 +1,5 @@
 // Records site/media/dashboard-alpine-packages.webm: installing Alpine packages from the
-// dashboard's terminal, on a real Homedroid phone or emulator (not the mock), so the apk output
+// dashboard's terminal, on a real Phone Server phone or emulator (not the mock), so the apk output
 // is genuine. Needs Chrome on :9227 (see README.md in this folder) and the dashboard reachable:
 //   adb forward tcp:8800 tcp:8800
 //   HD_PASSWORD=<dashboard password> node tools/marketing/capture-apk-video.mjs

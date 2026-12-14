@@ -6,7 +6,7 @@ package dev.phoneserver
  * simply produces no dump.
  */
 object DatabaseDumpCore {
-    const val DIR = "/mnt/homedroid/dbdump"
+    const val DIR = "/mnt/phoneserver/dbdump"
 
     /** A shell line that writes the module's dump (inside the guest), or null for a non-database module. */
     fun dumpScript(id: String): String? = when (id) {

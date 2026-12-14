@@ -20,7 +20,7 @@ const jobs = [
   {name: 'overview-list-desktop', ...D, hash: 'overview', prefs: {layout: {overview: 'list'}}},
   {name: 'overview-big-desktop', ...D, hash: 'overview', prefs: {layout: {overview: 'big'}}},
   {name: 'overview-mobile', ...M, hash: 'overview', prefs: {}},
-  {name: 'overview-mobile-light', ...M, hash: 'overview', prefs: {theme: {mode: 'fixed', skin: 'homedroid-light'}}},
+  {name: 'overview-mobile-light', ...M, hash: 'overview', prefs: {theme: {mode: 'fixed', skin: 'phoneserver-light'}}},
   {name: 'files-mobile-oled', ...M, hash: 'files', prefs: {theme: {mode: 'fixed', skin: 'oled'}}},
   {name: 'customize-layout-desktop', ...D, hash: 'overview', prefs: {}, open: 'layout'},
   {name: 'customize-theme-desktop', ...D, hash: 'overview', prefs: {}, open: 'theme'},
@@ -33,7 +33,7 @@ const jobs = [
   {name: 'settings-desktop', ...D, hash: 'settings', prefs: {}},
   {name: 'modules-desktop-nordic', ...D, hash: 'modules', prefs: {theme: {mode: 'fixed', skin: 'nordic'}}},
 ];
-for (const s of ['homedroid-dark', 'homedroid-light', 'oled', 'midnight', 'forest', 'ember', 'nordic', 'terminal', 'contrast-dark', 'paper', 'solar', 'lavender', 'contrast-light']) {
+for (const s of ['phoneserver-dark', 'phoneserver-light', 'oled', 'midnight', 'forest', 'ember', 'nordic', 'terminal', 'contrast-dark', 'paper', 'solar', 'lavender', 'contrast-light']) {
   jobs.push({name: 'theme-' + s, ...D, height: 720, hash: 'overview', prefs: {theme: {mode: 'fixed', skin: s}}});
 }
 for (const f of ['humanist', 'geometric', 'rounded', 'serif', 'mono']) jobs.push({name: 'font-' + f, ...D, height: 720, hash: 'overview', prefs: {font: {ui: f}}});
@@ -75,7 +75,7 @@ const repeaterPages = [
   {n: 'repeater-unsupported', pre: [['repeater/_mock', {...RP_OK, state: 'unsupported', supported: false}]]},
   {n: 'repeater-error', pre: [['repeater/_mock', {...RP_OK, state: 'error'}]]},
 ];
-for (const pg of [...consolePages, ...mailPages.map(x => ({...x, hash: 'mail'})), ...repeaterPages.map(x => ({...x, hash: 'repeater'}))]) for (const [vp, w, h] of [['desktop', 1440, 900], ['mobile', 390, 844]]) for (const [tn, skin] of [['dark', 'homedroid-dark'], ['light', 'homedroid-light']])
+for (const pg of [...consolePages, ...mailPages.map(x => ({...x, hash: 'mail'})), ...repeaterPages.map(x => ({...x, hash: 'repeater'}))]) for (const [vp, w, h] of [['desktop', 1440, 900], ['mobile', 390, 844]]) for (const [tn, skin] of [['dark', 'phoneserver-dark'], ['light', 'phoneserver-light']])
   jobs.push({name: `console-${pg.n}-${vp}-${tn}`, width: w, height: h, hash: pg.hash, prefs: {theme: {mode: 'fixed', skin}}, steps: pg.steps, wait: pg.wait, pre: pg.pre, full: true});
 (async () => {
   fs.mkdirSync(out, {recursive: true});

@@ -21,7 +21,7 @@ class AppsTest {
         assertFalse(mosquitto.openable)
         assertEquals("apk", mosquitto.update.kind)
         assertEquals(listOf("mosquitto", "mosquitto-clients"), mosquitto.update.packages)
-        assertEquals("homedroid", mosquitto.connection?.username)
+        assertEquals("phoneserver", mosquitto.connection?.username)
 
         val syncthing = byId.getValue("syncthing")
         assertEquals("apk", syncthing.update.kind)
@@ -95,7 +95,7 @@ class AppsTest {
         assertTrue(opencode.install.contains("cp /var/lib/opencode/password"))
         assertTrue(opencode.run.any { "P=/var/lib/opencode-credentials/password" in it })
         assertTrue(opencode.run.any { "OPENCODE_SERVER_PASSWORD=\$(cat \"\$P\")" in it })
-        assertTrue(opencode.run.any { "/mnt/homedroid/projects" in it })
+        assertTrue(opencode.run.any { "/mnt/phoneserver/projects" in it })
 
         val vw = byId.getValue("vaultwarden")
         assertEquals(8000, vw.port)

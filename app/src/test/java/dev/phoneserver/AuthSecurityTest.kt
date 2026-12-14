@@ -67,9 +67,9 @@ class AuthSecurityTest {
     }
 
     @Test fun browserWritesNeedHeaderAndWebsocketsNeedOrigin() {
-        val headers = mapOf("host" to "phone:8800", "origin" to "http://phone:8800", "x-homedroid-request" to "1")
+        val headers = mapOf("host" to "phone:8800", "origin" to "http://phone:8800", "x-phoneserver-request" to "1")
         assertTrue(AuthSecurity.browserAllowed("POST", headers))
-        assertFalse(AuthSecurity.browserAllowed("POST", headers - "x-homedroid-request"))
+        assertFalse(AuthSecurity.browserAllowed("POST", headers - "x-phoneserver-request"))
         assertFalse(AuthSecurity.browserAllowed("GET", headers + ("origin" to "http://phone:8080")))
         assertFalse(AuthSecurity.browserAllowed("GET", headers + ("origin" to "null")))
         assertFalse(AuthSecurity.browserAllowed("GET", headers + ("sec-fetch-site" to "cross-site")))

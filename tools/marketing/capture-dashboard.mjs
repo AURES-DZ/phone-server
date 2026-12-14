@@ -16,7 +16,7 @@ if (!process.argv.includes('--videos-only')) for(const mobile of [false,true]){
  await c.send('Emulation.setDeviceMetricsOverride',{width:mobile?390:1440,height:mobile?844:900,deviceScaleFactor:1,mobile});
  const suffix=mobile?'-mobile':'';
  await look('sidebar','forest');await page('overview');await shot('overview'+suffix);
- await look('topbar','homedroid-light');await shot('overview-light'+suffix);
+ await look('topbar','phoneserver-light');await shot('overview-light'+suffix);
  await look('rail','midnight');await shot('overview-rail'+suffix);
  await look('sidebar','forest');
  for(const p of ['modules','deploys','files','ssh','ai','cluster']){await page(p);if(p==='ssh'){await c.evaluate(`document.querySelector('#termStart').click()`);await sleep(350);}await shot((p==='ssh'?'terminal':p)+suffix);}
@@ -49,7 +49,7 @@ async function record(name,steps){
  await writeFile(`${out}/dashboard-${name}.webm`,Buffer.from(data,'base64'));console.log(name,Buffer.from(data,'base64').length,'bytes');
 }
 await record('tour',[`location.hash='overview'`,`location.hash='modules'`,`location.hash='deploys'`,`location.hash='files'`,`location.hash='ssh'`]);
-await record('layouts',[`location.hash='overview'`,`prefs.layout.shell='rail';prefs.theme.skin='midnight';savePrefs()`,`prefs.layout.shell='topbar';prefs.theme.skin='homedroid-light';savePrefs()`,`openCustomize()`]);
+await record('layouts',[`location.hash='overview'`,`prefs.layout.shell='rail';prefs.theme.skin='midnight';savePrefs()`,`prefs.layout.shell='topbar';prefs.theme.skin='phoneserver-light';savePrefs()`,`openCustomize()`]);
 await encoder.close();
 await writeFile('site/media/capture-notes.json',JSON.stringify({captured:'2026-11-25',source:'Local dashboard mock; demo data, not hardware measurements',sizes:['1440x900','390x844'],missingDashboardPages:missing,videos:'Actual CDP screencast frames encoded by Chrome MediaRecorder at 1280x800, 30 fps'},null,2)+'\n');
 } finally {await c.close();}

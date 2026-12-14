@@ -171,8 +171,8 @@ class Oci(private val arch: String) {
         const val META_FILE = ".phoneserver-image-meta.json"
 
         /** Names used before 1.0.34; read as a fallback so a pulled image stays up to date. */
-        private const val LEGACY_CONFIG_FILE = ".homedroid-image.json"
-        private const val LEGACY_META_FILE = ".homedroid-image-meta.json"
+        private const val LEGACY_CONFIG_FILE = ".phoneserver-image.json"
+        private const val LEGACY_META_FILE = ".phoneserver-image-meta.json"
 
         /** The image config, preferring the current name over the pre-1.0.34 one. */
         fun configFile(dir: File): File =

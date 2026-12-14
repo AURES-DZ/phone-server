@@ -249,7 +249,7 @@ Evidence:
   - live: GET https://127.0.0.1:8443/control/clients → {"clients":null,...} — zero persistent clients
   - live: TCP 3000 closed; the old sync URL http://127.0.0.1:3000 fails for every control call
   - live: the numbers map exactly: 100.72.53.126 → 127.72.53.126, 100.109.146.1 → 127.109.146.1
-  - code: native/patches/tailscale-local-port-map.patch `homedroidClientLoopback` dials the local
+  - code: native/patches/tailscale-local-port-map.patch `phoneserverClientLoopback` dials the local
     listener from 127.<b1>.<b2>.<b3> for a client at 100.<b1>.<b2>.<b3>, because Android cannot
     bind 100.64/10 as a source address; the mapping is deliberate and the name is the label
   - code: AdGuardClients had WEB_PORT = 3000 and built http://127.0.0.1:3000 for list/add/update;

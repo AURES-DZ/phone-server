@@ -78,7 +78,7 @@ overlap or caveat.
 
 | Module | Alpine package (v3.24) | Port | Data path | Driver | Auth / setup | Fit and note | Status |
 |---|---|---:|---|---|---|---|---|
-| ntfy | `ntfy` 2.23.0-r2 (community) | 8080 | `/var/lib/homedroid-ntfy` + `/var/cache/homedroid-ntfy` | apk | enable `auth-file`; `ntfy user add --role=admin` | High — Alpine config already listens on `:8080`; ~70 MB; ROADMAP item | proposed |
+| ntfy | `ntfy` 2.23.0-r2 (community) | 8080 | `/var/lib/homedroid-ntfy` + `/var/cache/phoneserver-ntfy` | apk | enable `auth-file`; `ntfy user add --role=admin` | High — Alpine config already listens on `:8080`; ~70 MB; ROADMAP item | proposed |
 | memos | none — stamp `memos_26.11.3_linux_arm64.tar.gz` | 5230 | `/var/lib/homedroid-memos` | stamp | first account in the web UI | High — small Go/SQLite notes app; arm64 asset verified; new proposal | proposed |
 | radicale | `radicale` 3.7.5-r0 (community) | 5232 | `/var/lib/homedroid-radicale/collections` | apk | htpasswd + `py3-bcrypt` | High — tiny CalDAV/CardDAV; no database | proposed |
 | gonic | `gonic` 0.21.0-r2 (community) | 4747 | `/var/lib/homedroid-gonic` + `/media/Music` | apk | default `admin/admin`; change it | High — Navidrome alternative; ~17 MB; ROADMAP item | proposed |
@@ -106,10 +106,10 @@ Ordered by value and low risk. All are foreground processes; no OpenRC/systemd u
 
 ```sh
 apk add --no-cache ntfy
-mkdir -p /var/lib/homedroid-ntfy /var/cache/homedroid-ntfy
+mkdir -p /var/lib/homedroid-ntfy /var/cache/phoneserver-ntfy
 # /etc/ntfy/server.yml (Alpine package already sets listen-http: ":8080")
 #   base-url:   "http://<phone>:8080"
-#   cache-file: "/var/cache/homedroid-ntfy/cache.db"
+#   cache-file: "/var/cache/phoneserver-ntfy/cache.db"
 #   auth-file:  "/var/lib/homedroid-ntfy/auth.db"
 ntfy serve
 ntfy user add --role=admin alice

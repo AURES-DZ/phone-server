@@ -61,9 +61,9 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const phones = () => [cluster.self, ...cluster.members];
   const phoneById = id => need(phones().find(p => p.id === id), 'No such phone');
-  const session = req => /(?:^|;\s*)homedroid_session=([^;]+)/.exec(req.headers.cookie || '')?.[1];
+  const session = req => /(?:^|;\s*)phoneserver_session=([^;]+)/.exec(req.headers.cookie || '')?.[1];
   const authorized = req => cluster.self.sessions.has(session(req)) || req.headers.authorization === 'Bearer ' + cluster.self.password;
-  const cookie = token => `homedroid_session=${token}; Path=/; HttpOnly; SameSite=Strict${token ? '' : '; Max-Age=0'}`;
+  const cookie = token => `phoneserver_session=${token}; Path=/; HttpOnly; SameSite=Strict${token ? '' : '; Max-Age=0'}`;
   const newSession = res => { const token = F.hex(40); cluster.self.sessions.add(token); send(res, ok, 200, {'Set-Cookie': cookie(token)}); };
   const job = (p, title, done, lines = F.installLines(title)) => {
     const error = F.startJob(p, title, lines, {stepMs: jobStepMs, onDone: done});
@@ -469,7 +469,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');
       if (method === 'GET') return send(res, cluster.uiPrefs || {});
-      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      if ((req.headers['x-homedroid-request'] || req.headers['x-phoneserver-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       if (method === 'PUT') {
         if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Preferences must be a JSON object');
         if (raw.length > 256 * 1024) fail(413, 'Preferences are limited to 256 KB');

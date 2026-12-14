@@ -134,13 +134,13 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
     cameraEnabled: true, wolEnabled: self, solverEnabled: false,
     core: {ssh: true, web: true, tunnel: false, tailscale: self},
     tunnelToken: '',
-    tailscale: {hostname: id === 'self' ? 'homedroid' : name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), hasAuthKey: false, exitNode: false,
+    tailscale: {hostname: id === 'self' ? 'phoneserver' : name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), hasAuthKey: false, exitNode: false,
       routes: '', tags: '', serve: 'tailnet', proxy: false},
     apps: apps.map(a => ({
       def: a,
       installed: self ? ['jellyfin', 'qbittorrent', 'adguard', 'homeassistant'].includes(a.id) : a.id === 'adguard',
       enabled: true,
-      storageDir: a.storage?.label === 'Media library' && self ? '/storage/7A1B-22F0/Homedroid/Media' : null,
+      storageDir: a.storage?.label === 'Media library' && self ? '/storage/7A1B-22F0/Phone Server/Media' : null,
       update: !self ? (a.id === 'adguard' ? {status: 'current', installedVersion: '0.107.56-r0', availableVersion: '0.107.56-r0', error: null, checkedAt: Math.floor(now() / 1000) - 300} : null)
         : a.id === 'jellyfin' ? {status: 'outdated', installedVersion: '10.10.6-r0', availableVersion: '10.10.7-r0', error: null, checkedAt: Math.floor(now() / 1000) - 300}
         : a.id === 'qbittorrent' ? {status: 'current', installedVersion: '5.1.0-r0', availableVersion: '5.1.0-r0', error: null, checkedAt: Math.floor(now() / 1000) - 300}
@@ -221,7 +221,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
     ] : [],
     routineRunning: null,
     routineSettings: {email: {host: 'imap.example.com', port: 993, user: 'me@example.com', hasPassword: true, hours: 12},
-      ntfy: {server: 'https://ntfy.sh', topic: 'homedroid-demo', hasToken: false}, telegram: {chat: '', hasToken: false}},
+      ntfy: {server: 'https://ntfy.sh', topic: 'phoneserver-demo', hasToken: false}, telegram: {chat: '', hasToken: false}},
     briefs: self ? [
       {id: String(now() - 26 * 3600_000), routine: 'm8k2q1', name: 'Morning brief', time: now() - 26 * 3600_000, seconds: 38, model: 'local/qwen2.5-1.5b-instruct-q4_k_m', where: 'local',
         text: '**Weather:** 9 °C and cloudy, light rain after 3 pm. Take a jacket and an umbrella.\n\n**News:**\n- Markets steady ahead of central bank meeting\n- New climate agreement signed by 40 countries\n- Rail strike called off\n\n**Email:** Your landlord asked about the boiler visit; reply today.\n\n**Phone:** All services running, battery 82%, 94 GB free.',

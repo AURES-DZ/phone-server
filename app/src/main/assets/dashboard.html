@@ -11,7 +11,7 @@ try {
   const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('ps.prefs') || localStorage.getItem('hd.prefs')) || {}; } catch (e) {}
   const t = p.theme && typeof p.theme === 'object' ? p.theme : {}, legacy = localStorage.getItem('theme'), dark = matchMedia('(prefers-color-scheme: dark)').matches;
   let skin = t.mode === 'fixed' ? t.skin : dark ? t.dark : t.light;
-  if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'homedroid-' + legacy;
+  if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'phoneserver-' + legacy;
   d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'ps-dark' : 'ps-light';
   if (p.layout && /^[a-z]{3,8}$/.test(p.layout.shell || '')) d.dataset.layout = p.layout.shell;
 } catch (_) {}</script>
@@ -2963,8 +2963,8 @@ setSidebar(false, false);
 // ---- Navigation accordion: one group open at a time --------------------------------
 // Keeps the sidebar short as pages accumulate. The last group is remembered, and the page
 // you are on always opens its own group so the current item stays visible.
-const NAV_OPEN_KEY = 'hd.nav.open';
-let navOpenGroup = stored(NAV_OPEN_KEY) || '', navReady = false;
+const NAV_OPEN_KEY = 'ps.nav.open';
+let navOpenGroup = stored(NAV_OPEN_KEY) || stored('hd.nav.open') || '', navReady = false;
 function navAccordion() { return ['sidebar', 'split'].includes(prefs.layout.shell); }
 function navGroupHead(ng) { return ng && !ng.classList.contains('solo') && ng.dataset.group !== 'links' ? $('.nav-group', ng) : null; }
 function syncNavGroups() {
@@ -3990,7 +3990,7 @@ const GUIDES = {
       <p>${tx('guide.opencode.step2.text', 'Press Open on the OpenCode card, or browse to port 4096 on the phone address. The username is opencode; the password was generated on the phone. Press Connection details on the card to read it.')}</p>
       <p class="hint">${tx('guide.opencode.step2.hint', 'Treat this password like an SSH key: anyone with it can edit your projects and run commands on the phone.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step3.title', 'Pick a project') : 'Pick a project'; }, html: () => `
-      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/homedroid/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
+      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/phoneserver/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step4.title', 'Connect a model') : 'Connect a model'; }, html: () => `
       <p>${tx('guide.opencode.step4.text', 'In OpenCode settings add a provider key (OpenAI, Anthropic, OpenRouter and others), or use the local llama.cpp server with base URL http://127.0.0.1:8090/v1 and no key. Pick a model that supports tool calls, or the agent cannot edit files or run commands.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step5.title', 'Keep it private and updated') : 'Keep it private and updated'; }, html: () => `
