@@ -30,19 +30,12 @@ can inspect and change a repository and run its tests.
 
 ### Open the web UI
 
-1. Press **Open** on the OpenCode card, or browse to:
+1. Press **Open** on the OpenCode card. That link signs you in automatically; browsing to
+   `http://<phone-ip>:4096` directly stops at a login prompt every time.
 
-   ```
-   http://<phone-ip>:4096
-   ```
-
-2. Read the password with **Connection details** on the OpenCode card, or from SSH:
-
-   ```sh
-   cat /var/lib/opencode/password
-   ```
-
-3. Sign in with the username `opencode` and that password.
+2. Only if the one-tap link is unavailable, read the password with **Connection details** on
+   the OpenCode card, then sign in at `http://<phone-ip>:4096` with username `opencode` and
+   that password.
 
 The password is generated on first install and is never written to the module log.
 

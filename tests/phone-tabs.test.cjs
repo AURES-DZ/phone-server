@@ -31,7 +31,12 @@ test('the selected tab is actually styled', () => {
 test('tabs use a roving tabindex and the phone strip scrolls', () => {
   assert.match(html, /b\.tabIndex = on \? 0 : -1/, 'only the selected tab should be in the tab order');
   assert.match(html, /#phoneTabs \{ flex-wrap: nowrap; overflow-x: auto;/, 'the phone layout keeps one row');
-  assert.match(html, /scrollIntoView/, 'the chosen tab is scrolled into view');
+  // The strip scrolls itself; window scrollIntoView here used to yank a scrolled-down
+  // page back to the strip on every 5s poll.
+  assert.match(html, /strip\.scrollTo\(/, 'the chosen tab is scrolled into view inside the strip');
+  const show = html.slice(html.indexOf('function showPhoneTab'), html.indexOf("$('#phoneTabs').onclick"));
+  assert.doesNotMatch(show, /scrollIntoView/, 'showPhoneTab must never scroll the window');
+  assert.match(html, /showPhoneTab\(phoneSubTab, false\)/, 'poll renders do not scroll the strip');
 });
 
 test('the selected tab is not toggled with a class that has no style', () => {

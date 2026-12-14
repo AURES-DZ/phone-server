@@ -659,7 +659,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             private set
 
         private val FORWARD = listOf("content-type", "range", "upgrade", "connection", "sec-websocket-key", "sec-websocket-version")
-        private val RETURN = listOf("content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
+        private val RETURN = listOf("location", "content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
             "x-frame", "retry-after", "upgrade", "connection", "sec-websocket-accept",
             "x-homedroid-model", "x-homedroid-where", "x-homedroid-note",
             "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note")

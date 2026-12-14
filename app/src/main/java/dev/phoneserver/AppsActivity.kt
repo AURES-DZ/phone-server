@@ -230,18 +230,23 @@ class AppsActivity : MobileActivity() {
                 ?.takeIf { it.isFile }?.readText()
             val spec = ModuleOpenCore.effective(app.open, yaml)
             val tailnet = runCatching { Tailscale(Paths(this), cfg).status().optString("dnsName") }.getOrNull()
-            var url = ModuleOpenCore.url(spec, app.port, "127.0.0.1", tailnet)
-            // HTTP Basic modules (OpenCode) get the catalog account in the URL, so the first
-            // request is signed in and the page does not stop at a 401 dialog (IR-001).
+            val url = ModuleOpenCore.url(spec, app.port, "127.0.0.1", tailnet)
             if (spec?.auth.equals("basic", ignoreCase = true)) {
-                app.connection?.let { connection ->
-                    connection.password(alpine.root)?.let { password ->
-                        url = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
-                    }
+                // Basic modules open INSIDE the app WebView: external-browser intents may
+                // strip URL userinfo and loop the login prompt (IR-001 follow-up). The
+                // WebView answers Basic challenges from the catalog account by port.
+                val connection = app.connection
+                val password = connection?.password(alpine.root)
+                if (connection == null || password == null) {
+                    design.snackbar("${app.name} sign-in is not ready yet. Start ${app.name} once, then open it again.")
+                } else {
+                    val authed = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
+                    DashboardActivity.openModule(this, authed)
                 }
+            } else {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                    .onFailure { design.snackbar("Install a browser to open ${app.name}") }
             }
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                .onFailure { design.snackbar("Install a browser to open ${app.name}") }
         }
         val turnOn = design.button("Turn on", ButtonKind.Filled, compact = true) { setDisabled(app, false) }
         val update = design.button("Update", ButtonKind.Tonal, compact = true) { confirmUpdate(app) }

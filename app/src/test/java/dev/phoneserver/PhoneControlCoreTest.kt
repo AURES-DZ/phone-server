@@ -33,6 +33,20 @@ class PhoneControlCoreTest {
         assertEquals(PhoneControlCore.ROOT, root.getString("mode"))
     }
 
+    @Test fun networkTogglesAreHonestPanelsWithoutPrivilege() {
+        // Wi-Fi/Bluetooth/etc. without Shizuku or root only open a settings panel.
+        val off = row(PhoneControlCore.matrix(false, false, false), "network")
+        assertTrue(off.getBoolean("available"))
+        assertEquals(PhoneControlCore.PANEL, off.getString("mode"))
+        assertTrue(off.isNull("reason"))
+        val shizuku = row(PhoneControlCore.matrix(true, false, false), "network")
+        assertEquals(PhoneControlCore.SHIZUKU, shizuku.getString("mode"))
+        val root = row(PhoneControlCore.matrix(false, false, false, rootReady = true), "network")
+        assertEquals(PhoneControlCore.ROOT, root.getString("mode"))
+        val hotspot = row(PhoneControlCore.matrix(false, false, false), "hotspot")
+        assertEquals(PhoneControlCore.PANEL, hotspot.getString("mode"))
+    }
+
     @Test fun lockNeedsTheAdministratorNotShizuku() {
         val off = row(PhoneControlCore.matrix(true, false, false), "lock")
         assertFalse("Shizuku cannot lock the screen", off.getBoolean("available"))
@@ -57,7 +71,7 @@ class PhoneControlCoreTest {
     @Test fun everyMatrixRowHasAGroupAndAKnownMode() {
         val rows = PhoneControlCore.matrix(true, true, true)
         assertTrue(rows.length() >= 12)
-        val known = setOf(PhoneControlCore.PLAIN, PhoneControlCore.SHIZUKU, PhoneControlCore.OWNER, PhoneControlCore.ROOT, PhoneControlCore.NONE)
+        val known = setOf(PhoneControlCore.PLAIN, PhoneControlCore.PANEL, PhoneControlCore.SHIZUKU, PhoneControlCore.OWNER, PhoneControlCore.ROOT, PhoneControlCore.NONE)
         for (i in 0 until rows.length()) {
             val r = rows.getJSONObject(i)
             assertTrue(r.getString("group") in setOf("apps", "device", "admin", "advanced"))

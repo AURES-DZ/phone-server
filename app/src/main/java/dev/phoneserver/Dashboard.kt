@@ -124,6 +124,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val svg = ctx.assets.open("favicon.svg").use { it.readBytes() }
             return Response(200, svg, "image/svg+xml", mapOf("Cache-Control" to "max-age=86400"))
         }
+        // The dashboard head loads this deferred; it must exist in production too (a 404
+        // round-trip used to block first paint before parsing continued).
+        if (r.method == "GET" && r.path == "/dashboard-i18n.js") return i18nScriptResponse(r)
         if (r.method == "GET" && r.path.startsWith("/vendor/")) return vendor(r)
         if (r.method == "GET" && r.path.startsWith("/guides/")) return pngAsset("guides", r.path.removePrefix("/guides/"))
         if (r.method == "GET" && r.path.startsWith("/module-icons/")) {
@@ -294,6 +297,15 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
     private val sharePage by lazy { ctx.assets.open("shares.html").use { it.readBytes() } }
     private val shareScript by lazy { ctx.assets.open("shares.js").use { it.readBytes() } }
+    private val i18nScript by lazy { ctx.assets.open("dashboard-i18n.js").use { it.readBytes() } }
+
+    /** i18n catalogue bundle, revalidated by ETag like the page itself (changes with the app). */
+    private fun i18nScriptResponse(r: Request): Response {
+        val etag = "\"${ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime}\""
+        val headers = mapOf("ETag" to etag, "Cache-Control" to "no-cache")
+        if (r.headers["if-none-match"] == etag) return Response(304, ByteArray(0), "text/javascript; charset=utf-8", headers)
+        return Response(200, i18nScript, "text/javascript; charset=utf-8", headers)
+    }
     private val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
@@ -494,8 +506,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     !PhoneControlCore.validBulkAction(action) ->
                         Response.error(400, "action must be stop, limit, clear or disable")
                     packages.isEmpty() -> Response.error(400, "Select at least one valid package")
-                    PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() ->
-                        Response.error(409, "This bulk action needs Shizuku. Grant it in Permissions, or change the apps one at a time.")
+                    PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() && !Root.available ->
+                        Response.error(409, "This bulk action needs Shizuku or root. Grant one in Permissions, or change the apps one at a time.")
                     else -> Response.json(phoneControl.bulk(action, packages))
                 }
             }
@@ -832,16 +844,24 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     // --- auth ---------------------------------------------------------------------------
 
     private fun login(r: Request): Response = synchronized(auth) {
-        val password = r.json().optString("password")
+        val body = r.json()
+        val password = body.optString("password")
         val result = auth.password(r.client) { passwordMatches(password) }
-        if (result.accepted) newSession(r) else authError(result)
+        if (!result.accepted) return@synchronized authError(result)
+        // "Keep me signed in": persistent cookie for the chosen duration (Settings default,
+        // clamped 1h–30d); without it the cookie dies with the browser session while the
+        // server-side expiry still follows the same chosen/default duration.
+        val remember = body.optBoolean("remember", false)
+        val hours = body.optInt("durationHours", cfg.sessionTimeoutHours).coerceIn(1, 720)
+        newSession(r, ttlMs = hours * 3600_000L, persistent = remember)
     }
 
-    private fun newSession(r: Request): Response {
-        val token = auth.newSession()
+    private fun newSession(r: Request, ttlMs: Long = cfg.sessionTimeoutHours * 3600_000L, persistent: Boolean = true): Response {
+        val token = auth.newSession(ttlMs)
+        val maxAge = if (persistent) "; Max-Age=${ttlMs.coerceIn(1L, AuthSecurity.MAX_SESSION_MS) / 1000}" else ""
         return Response.json(
             JSONObject().put("ok", true),
-            headers = mapOf("Set-Cookie" to "$COOKIE=$token; Max-Age=${AuthSecurity.SESSION_MS / 1000}; Path=/; HttpOnly; SameSite=Strict" +
+            headers = mapOf("Set-Cookie" to "$COOKIE=$token$maxAge; Path=/; HttpOnly; SameSite=Strict" +
                 if (AuthSecurity.secureCookie(r.headers)) "; Secure" else ""),
         )
     }
@@ -966,8 +986,27 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return o.put("state", worst.state.name.lowercase()).put("restarts", ds.sumOf { it!!.restarts })
     }
 
-    /** Every module the user can add or remove: built-ins and catalog apps. */
+    // /api/modules is polled every few seconds by overview, modules, dock strip and HA
+    // renders; building it scans the catalog, version files and daemon logs. A 3s cache
+    // (like Metrics) collapses those overlapping polls without hiding state changes.
+    @Volatile private var modulesCache: JSONObject? = null
+    @Volatile private var modulesCacheAt = 0L
+    private val modulesLock = Any()
+
     private fun modules(): JSONObject {
+        val now = System.currentTimeMillis()
+        modulesCache?.let { if (now - modulesCacheAt < 3_000) return it }
+        synchronized(modulesLock) {
+            val again = System.currentTimeMillis()
+            modulesCache?.let { if (again - modulesCacheAt < 3_000) return it }
+            val built = buildModules()
+            modulesCache = built; modulesCacheAt = again
+            return built
+        }
+    }
+
+    /** Every module the user can add or remove: built-ins and catalog apps. */
+    private fun buildModules(): JSONObject {
         val core = jsonArray(CORE.map { m ->
             serviceJson(
                 JSONObject()
@@ -1648,7 +1687,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return null
     }
 
-    private fun settings() = JSONObject().put("autostart", cfg.autostart).put("cameraEnabled", cfg.cameraEnabled).put("wolEnabled", cfg.wolEnabled)
+    private fun settings() = JSONObject().put("autostart", cfg.autostart).put("sessionTimeoutHours", cfg.sessionTimeoutHours).put("cameraEnabled", cfg.cameraEnabled).put("wolEnabled", cfg.wolEnabled)
         .put("dashboardPort", cfg.dashboardPort).put("sshPort", cfg.sshPort).put("webPort", cfg.webPort)
         .put("appsDns", cfg.appsDns)
         // Status of the built-in connection services, for the Settings overview. No secrets.
@@ -1676,6 +1715,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (body.has("autostart")) {
             cfg.autostart = body.getBoolean("autostart")
             if (cfg.autostart) BootWatchdog.schedule(ctx) else BootWatchdog.cancel(ctx)
+        }
+        if (body.has("sessionTimeoutHours")) {
+            val hours = body.optInt("sessionTimeoutHours", -1)
+            if (hours !in 1..720) return Response.error(400, "Session duration must be between 1 hour and 30 days")
+            cfg.sessionTimeoutHours = hours
         }
         if (body.has("appsDns")) {
             val dns = DnsConfig.parseCustom(body.optString("appsDns"))
@@ -1745,7 +1789,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         .put("backup", JSONObject()
             .put("autoBackup", false))
             .put("security", JSONObject()
-                .put("sessionTimeoutHours", 24))
+                .put("sessionTimeoutHours", cfg.sessionTimeoutHours))
             .put("notification", JSONObject())
             .put("omniroute", JSONObject()
                 .put("baseUrl", "")
@@ -1882,7 +1926,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
         if (values.has("sessionTimeoutHours")) {
-            // placeholder
+            cfg.sessionTimeoutHours = values.optInt("sessionTimeoutHours", cfg.sessionTimeoutHours)
         }
         Response.ok()
     }
@@ -2088,8 +2132,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val live = phoneInstance ?: return null
             return synchronized(live.auth) {
                 if (phoneInstance !== live) null else {
-                    val token = live.auth.newSession()
-                    "$COOKIE=$token; Max-Age=${AuthSecurity.SESSION_MS / 1000}; Path=/; HttpOnly; SameSite=Strict"
+                    val ttlMs = live.cfg.sessionTimeoutHours * 3600_000L
+                    val token = live.auth.newSession(ttlMs)
+                    "$COOKIE=$token; Max-Age=${ttlMs.coerceIn(1L, AuthSecurity.MAX_SESSION_MS) / 1000}; Path=/; HttpOnly; SameSite=Strict"
                 }
             }
         }

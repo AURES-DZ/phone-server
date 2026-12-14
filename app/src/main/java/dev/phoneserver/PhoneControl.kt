@@ -346,44 +346,67 @@ class PhoneControl(private val ctx: Context) {
 
     // --- Device Settings -------------------------------------------------------
 
-    /** Toggle Wi-Fi (Shizuku when present, else open the panel). */
+    /**
+     * Runs [command] through the strongest shell tier available (root first, else Shizuku),
+     * or returns null when neither exists — callers then fall back to their plain/panel path.
+     * This is what makes the device toggles truly direct on rooted phones, not just Shizuku.
+     */
+    private fun privilegedRun(command: String): Pair<Boolean, String>? {
+        if (Root.available) return runCatching { Root.run(command) }.getOrNull()
+            ?.let { true to it } ?: (false to "su refused the command")
+        if (ShizukuBridge.ready()) {
+            val r = ShizukuBridge.exec(command) ?: return false to "Shizuku didn't answer"
+            return if (r.ok) true to r.output else false to r.output.ifBlank { "command failed (${r.exit})" }
+        }
+        return null
+    }
+
+    private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
+    /** Toggle Wi-Fi (root/Shizuku direct, else open the panel). */
     fun setWifi(enabled: Boolean): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.svcWifi(ctx, enabled)
+        privilegedRun("svc wifi ${if (enabled) "enable" else "disable"}")
+            ?.let { return if (it.first) true to if (enabled) "Wi-Fi enabled" else "Wi-Fi disabled" else it }
         openPanel("android.settings.WIFI_SETTINGS")
         return true to "Opened the Wi-Fi settings"
     }
 
-    /** Toggle mobile data (Shizuku when present, else open the panel). */
+    /** Toggle mobile data (root/Shizuku direct, else open the panel). */
     fun setMobileData(enabled: Boolean): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.svcData(ctx, enabled)
+        privilegedRun("svc data ${if (enabled) "enable" else "disable"}")
+            ?.let { return if (it.first) true to if (enabled) "Mobile data enabled" else "Mobile data disabled" else it }
         openPanel("android.settings.DATA_USAGE_SETTINGS")
         return true to "Opened the mobile data settings"
     }
 
-    /** Toggle Bluetooth (Shizuku when present, else open the panel). */
+    /** Toggle Bluetooth (root/Shizuku direct, else open the panel). */
     fun setBluetooth(enabled: Boolean): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.svcBluetooth(ctx, enabled)
+        privilegedRun("svc bluetooth ${if (enabled) "enable" else "disable"}")
+            ?.let { return if (it.first) true to if (enabled) "Bluetooth enabled" else "Bluetooth disabled" else it }
         openPanel("android.settings.BLUETOOTH_SETTINGS")
         return true to "Opened the Bluetooth settings"
     }
 
-    /** Toggle hotspot (Shizuku when present, else open the panel). */
+    /** Toggle hotspot (root/Shizuku direct, else open the panel). */
     fun setHotspot(enabled: Boolean): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.svcHotspot(ctx, enabled)
+        privilegedRun("svc tethering ${if (enabled) "enable" else "disable"}")
+            ?.let { return if (it.first) true to if (enabled) "Hotspot enabled" else "Hotspot disabled" else it }
         openPanel("android.settings.TETHER_SETTINGS")
         return true to "Opened the hotspot settings"
     }
 
-    /** Toggle airplane mode (Shizuku when present, else open the panel). */
+    /** Toggle airplane mode (root/Shizuku direct, else open the panel). */
     fun setAirplaneMode(enabled: Boolean): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.settingsGlobal(ctx, "airplane_mode_on", if (enabled) "1" else "0")
+        privilegedRun("settings put global airplane_mode_on ${if (enabled) 1 else 0}")
+            ?.let { return if (it.first) true to if (enabled) "Airplane mode on" else "Airplane mode off" else it }
         openPanel("android.settings.AIRPLANE_MODE_SETTINGS")
         return true to "Opened the airplane mode settings"
     }
 
-    /** Toggle location (Shizuku when present, else open the panel). */
+    /** Toggle location (root/Shizuku direct, else open the panel). */
     fun setLocation(enabled: Boolean): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.settingsSecure(ctx, "location_mode", if (enabled) "3" else "0")
+        privilegedRun("settings put secure location_mode ${if (enabled) 3 else 0}")
+            ?.let { return if (it.first) true to if (enabled) "Location on" else "Location off" else it }
         openPanel("android.settings.LOCATION_SOURCE_SETTINGS")
         return true to "Opened the location settings"
     }
@@ -404,9 +427,10 @@ class PhoneControl(private val ctx: Context) {
     fun setScreenTimeout(ms: Long): Pair<Boolean, String> =
         withSystemWrite("screen_off_timeout", ms.toString(), "Screen timeout set")
 
-    /** Shizuku when present, else Settings.System.putInt (needs "Modify system settings"). */
+    /** Root/Shizuku when present, else Settings.System.putInt (needs "Modify system settings"). */
     private fun withSystemWrite(key: String, value: String, ok: String): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.settingsSystem(ctx, key, value)
+        privilegedRun("settings put system ${quote(key)} ${quote(value)}")
+            ?.let { return if (it.first) true to ok else it }
         if (!Settings.System.canWrite(ctx)) {
             requestWriteSettings()
             return false to "Grant 'Modify system settings' in the screen that opened, then try again"
@@ -426,9 +450,10 @@ class PhoneControl(private val ctx: Context) {
         }.getOrElse { false to (it.message ?: "Android refused the change") }
     }
 
-    /** Set Do Not Disturb: Shizuku, else the notification policy access the app can be granted. */
+    /** Set Do Not Disturb: root/Shizuku, else the notification policy access the app can be granted. */
     fun setDnd(mode: Int): Pair<Boolean, String> {
-        if (ShizukuBridge.ready()) return ShizukuBridge.settingsGlobal(ctx, "zen_mode", mode.toString())
+        privilegedRun("settings put global zen_mode $mode")
+            ?.let { return if (it.first) true to "Do Not Disturb set" else it }
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (!nm.isNotificationPolicyAccessGranted) {
             requestNotificationPolicy()
@@ -487,8 +512,11 @@ class PhoneControl(private val ctx: Context) {
         return if (r.ok) true to r.output else false to r.output.ifBlank { "command failed (${r.exit})" }
     }
 
-    /** Take screenshot (needs Shizuku or MediaProjection) */
+    /** Take screenshot (root/Shizuku shell, else the Shizuku bridge path). */
     fun takeScreenshot(): Pair<Boolean, String> {
+        val file = "/sdcard/Screenshot_${System.currentTimeMillis()}.png"
+        privilegedRun("screencap -p ${quote(file)}")
+            ?.let { return if (it.first) true to "Screenshot saved to $file" else it }
         return ShizukuBridge.screenshot(ctx)
     }
 
@@ -552,12 +580,12 @@ class PhoneControl(private val ctx: Context) {
         val failed = JSONArray()
         for (pkg in packages) {
             val result = when (action) {
-                "stop" -> ShizukuBridge.amForceStop(ctx, pkg)
-                "clear" -> ShizukuBridge.pmClearCache(ctx, pkg)
-                "disable" -> ShizukuBridge.pmSetEnabled(ctx, pkg, false)
-                "limit" -> ShizukuBridge.amStandby(ctx, pkg, "restricted")
+                "stop" -> privilegedRun("am force-stop ${quote(pkg)}")
+                "clear" -> privilegedRun("pm clear ${quote(pkg)}")
+                "disable" -> privilegedRun("pm disable-user ${quote(pkg)}")
+                "limit" -> privilegedRun("am set-standby-bucket ${quote(pkg)} restricted")
                 else -> Pair(false, "Unknown action")
-            }
+            } ?: Pair(false, "Needs Shizuku or root")
             if (result.first) done.put(pkg)
             else failed.put(JSONObject().put("package", pkg).put("message", result.second))
         }

@@ -782,7 +782,7 @@
     "data": ["/var/lib/opencode"],
     "run": ["/bin/sh", "-lc", "P=/var/lib/opencode-credentials/password; if [ ! -s \"$P\" ]; then umask 077; mkdir -p /var/lib/opencode-credentials; if [ -s /var/lib/opencode/password ]; then cp /var/lib/opencode/password \"$P\"; else od -An -N16 -tx1 /dev/urandom | tr -d ' \\n' > \"$P\"; fi; fi; cd /mnt/phoneserver/projects 2>/dev/null || cd /var/lib/opencode; HOME=/var/lib/opencode XDG_DATA_HOME=/var/lib/opencode/.local/share XDG_CONFIG_HOME=/var/lib/opencode/.config XDG_CACHE_HOME=/var/lib/opencode/.cache OPENCODE_SERVER_PASSWORD=$(cat \"$P\") exec /opt/opencode/bin/opencode serve --hostname 0.0.0.0 --port 4096"],
     "env": {},
-    "connection": { "username": "opencode", "passwordFile": "/var/lib/opencode-credentials/password" },
+    "connection": { "username": "opencode", "passwordFile": "/var/lib/opencode-credentials/password", "legacyPasswordFile": "/var/lib/opencode/password" },
     "update": { "kind": "npm", "package": "opencode-ai", "file": "/opt/opencode/version" }
   }
 ,

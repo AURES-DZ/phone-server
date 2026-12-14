@@ -42,16 +42,17 @@ class AuthSecurity(
         if (token == null || !Regex("[0-9a-f]{64}").matches(token)) return false
         val key = hash(token)
         val expires = sessions.optLong(key)
-        if (expires > clock() && expires <= clock() + SESSION_MS) return true
+        if (expires > clock() && expires <= clock() + MAX_SESSION_MS) return true
         if (sessions.has(key)) { sessions.remove(key); persist(state.toString()) }
         return false
     }
 
-    @Synchronized fun newSession(): String {
+    /** New session living [ttlMs] (clamped to [MAX_SESSION_MS]); default is the legacy 24h. */
+    @Synchronized fun newSession(ttlMs: Long = SESSION_MS): String {
         prune(clock())
         while (sessions.length() >= 20) sessions.remove(sessions.keys().asSequence().minBy { sessions.getLong(it) })
         val token = ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-        sessions.put(hash(token), clock() + SESSION_MS)
+        sessions.put(hash(token), clock() + ttlMs.coerceIn(1L, MAX_SESSION_MS))
         persist(state.toString())
         return token
     }
@@ -70,6 +71,8 @@ class AuthSecurity(
         const val ACCOUNT_LIMIT = 50
         const val COOLDOWN = 15 * 60_000L
         const val SESSION_MS = 24 * 3600_000L
+        /** Absolute session-lifetime cap (30 days): remembered logins may run this long, never further. */
+        const val MAX_SESSION_MS = 30 * 24 * 3600_000L
         private fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
         fun bearer(headers: Map<String, String>): String? {
