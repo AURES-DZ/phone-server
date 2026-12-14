@@ -141,6 +141,41 @@ duplicates become pointers to one canonical thread.
   parent checkbox with sub-bullets; every new section states its release target up
   front; the monthly review gate (Next major release section) runs this checklist.
 
+## Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders
+
+Today every module already gets direct read/write binds to the phone's storage volumes
+(`StorageCore.moduleBinds` -> Alpine `-b` pairs; primary volume always at PHONE_MOUNT), and
+the OpenCode workspace is the home `projects/` folder bound at `/mnt/phoneserver/projects`
+(legacy `/mnt/homedroid/projects` kept for one release), visible in the dashboard file
+browser under Home. What is missing is exposure and least privilege:
+
+- [ ] Expose module data folders in the dashboard file browser:
+  - Each installed module lists its data folder(s) (e.g. `/var/lib/mariadb`,
+    `/var/lib/postgresql/data` after the phoneserver rename migration) with
+    Copy/Export (archive download) and Import/restore actions.
+  - Safety by construction: raw folder copy is offered only while the module is stopped;
+    while running, export goes through the module's own consistent dump (mysqldump /
+    pg_dump / sqlite `.backup`) — a raw copy of live database files can corrupt them, and
+    the UI must say so instead of offering a footgun.
+  - OpenCode projects get a named Files shortcut ("OpenCode projects" -> home/projects)
+    so folders created by the agent can be browsed, renamed/moved and linked elsewhere
+    from the panel without SSH.
+- [ ] Per-module storage grants (least privilege instead of binds-for-all):
+  - Module specs declare storage needs: `none` / `own-data` / `projects` / `phone-ro` /
+    `phone-rw` (with explicit subpaths), shown on the module card.
+  - `moduleBinds` then binds only granted volumes/paths (the all-files-access Android
+    permission stays the outer gate); grant changes apply on next start and are audited.
+  - Default for existing catalog modules: `own-data` + `projects` where they already use
+    them; anything writing to shared storage today keeps working via its declared grant.
+- [ ] Database folders first-class (with the scheduled-backup engine above):
+  - MariaDB/Postgres/SQLite data folders listed on the module card with Export (dump),
+    Copy folder (stopped only), Restore, and automatic inclusion in scheduled backups;
+    connection presets keep pointing at the same folder after a restore.
+- [ ] Tests: bind generation per grant (pure StorageCore logic), Files roots include
+  exported module data, copy-while-running refused with a dump offered instead;
+  device checks: OpenCode creates a folder in projects -> visible in Files -> move it ->
+  relink as projects root; MariaDB export dump restored onto a spare profile.
+
 ## Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups
 
 The pieces exist (stable `ha-<app>.<cluster>.home.arpa` lease with 30s TTL in
