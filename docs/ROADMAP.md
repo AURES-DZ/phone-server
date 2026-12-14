@@ -141,6 +141,54 @@ duplicates become pointers to one canonical thread.
   parent checkbox with sub-bullets; every new section states its release target up
   front; the monthly review gate (Next major release section) runs this checklist.
 
+## Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough
+
+Permissions are requested ad-hoc today (notifications at launch, camera/audio/repeater in
+features, storage and battery screens in settings), and a fresh install — or a reinstall
+after the 1.0.13 package change / a backup restore — silently loses them all, so modules
+fail mysteriously later. Add one guided tour that brings the phone to full capability in
+dependency order, maximising auto-grants through whatever privilege tier is already held.
+
+- [ ] Tour engine (pure core + Android shell):
+  - `PermissionsTourCore`: ordered steps with detection inputs (granted / missing /
+    unsupported / skipped) -> next action; JVM tests for ordering, skip rules and
+    version-delta selection.
+  - Each step shows why it matters (one plain sentence, EN/AR/PT), opens the exact
+    Android or OEM settings screen (existing intent/OEM-screen helpers), and re-detects
+    on return (`onResume`) — a step is never marked done because a button was tapped.
+  - Progress persists per step (done/skipped + tourVersion), resumable after reboot or
+    process death, and re-runnable anytime from Settings.
+- [ ] Step order — unlockers first, then let the highest tier grant the rest:
+  1. Notifications + battery-optimization exemption + OEM autostart/background screens
+     (existing vivo flow in Phone control).
+  2. All-files access (MANAGE_EXTERNAL_STORAGE) — unlocks Files roots and module binds.
+  3. Shizuku: installed? running? granted to Phone Server? (guided start via wireless
+     debugging; existing shizuku tools already report state).
+  4. Local ADB pairing (see local-ADB item): enable Wireless debugging guidance, pairing
+     code entry, one trust approval, verify with a shell test command.
+  5. Auto-grant sweep: once Shizuku/ADB is live, grant the remainder silently
+     (`pm grant` WRITE_SECURE_SETTINGS to self, appops fixes, deviceidle whitelist) —
+     no further settings screens for those items.
+  6. Accessibility service (optional; for the adaptive-update tier): declare the service,
+     deep-link its settings with Android 13+ restricted-settings guidance, verify enabled
+     by reading back Secure settings.
+  7. Device Owner (optional, advanced): current-owner detection + provisioning guidance
+     with an explicit factory-reset warning; never presented as a casual step.
+  8. Embedded Tailscale login + DDNS prompt (links into the readiness rows), then the
+     verification sweep below.
+- [ ] Triggers: first install; major updates that introduce new permissions (tourVersion
+  bumps — delta tour shows only new or revoked items); after backup restore (permissions
+  do not survive reinstall); manual reopen from Settings and from readiness red rows.
+- [ ] Verification sweep at tour end: capability self-tests (write a test file in
+  projects/, shell echo via the highest tier, dashboard reachable by tailnet name,
+  cluster hello) producing the readiness report; failures name the exact missing step.
+- [ ] Safety & honesty rules: skipped stays visibly skipped (never green); restricted
+  permissions are guided, never faked; every auto-grant is audited (per-account once
+  accounts land); the tour never requests a permission the current build does not use.
+- [ ] Tests & drills: tour-core unit tests (ordering, delta, skip, resume); intent
+  fallback tests per OEM screen; device drills on OnePlus + vivo from factory-reset
+  state and from restored backup, recorded in the ledger.
+
 ## Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins
 
 Today an update is downloaded and then waits for a human tap in the stock installer.
