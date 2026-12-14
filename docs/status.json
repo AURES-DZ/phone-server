@@ -1,15 +1,15 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T10:38:13.786Z",
+  "generatedAt": "2026-12-14T10:47:01.027Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 5,
-    "roadmapOpen": 17,
+    "roadmapOpen": 19,
     "roadmapPartial": 37,
-    "notesNeedingCheck": 59
+    "notesNeedingCheck": 60
   },
   "missions": [
     {
@@ -135,6 +135,16 @@
     }
   ],
   "roadmap": [
+    {
+      "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
+      "state": "open",
+      "text": "Unified ingress — Caddy first, nginx optional:"
+    },
+    {
+      "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
+      "state": "open",
+      "text": "Cluster keep-alive to the fastest live endpoint:"
+    },
     {
       "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
       "state": "open",
@@ -407,6 +417,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.47 — 14 December 2026",
+      "title": "طلب مدخل موحّد (Caddy ثم nginx اختيارياً) وkeep-alive لأسرع عقدة",
+      "status": "Open — planned for 1.1; لا ادعاء تنفيذ."
+    },
     {
       "release": "1.0.47 — 14 December 2026",
       "title": "طلب إعادة بناء MCP: حسابات وصلاحيات، تدقيق حي، قوالب جدار ناري، ADB محلي",
