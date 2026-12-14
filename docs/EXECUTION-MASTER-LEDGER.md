@@ -43,6 +43,7 @@ Completion:        0 of 42 tasks accepted (charters written, evidence collected)
 | TASK-001-13 | OpenCode version/compat vs `apps.json` run line | PENDING | module 1.19.6, run line uses `OPENCODE_SERVER_PASSWORD` |
 | TASK-001-14 | Dashboard-reported state vs real process state | PENDING | — |
 | TASK-001-15 | MCP client connectivity: automatic LAN → Tailscale fallback without an engine restart | ACCEPTED | stdio bridge `~/.config/opencode/mcp/phone-server-bridge.mjs`, token in 0600 file; tested: LAN init + 45 tools, LAN killed → Tailscale answered `get_status`, LAN restored → back on LAN; registered in `opencode.json` for the next natural start |
+| TASK-001-16 | AdGuard Home "does not work" — root cause of the dead Open link | ACCEPTED (diagnosis) | live: process health, listeners, admin 302 on `https://…:8443`, DoT cert valid, 567 queries / 55 blocked; code: `apps.json` port 3000 vs `tls.enabled` → 8443, `appUrl` builds `http://host:3000`, native app `http://127.0.0.1:3000`; fix planned (`IR-003`) |
 | TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |
@@ -95,6 +96,7 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | FINDING-001 | A module's web UI cannot be opened authenticated: the dashboard links `http://host:<port>` with no credentials, and the in-app WebView has no `onReceivedHttpAuthRequest`, so a Basic-auth module (OpenCode) prompts and the tab is dismissed | P1 (usability/availability) | HIGH | CONFIRMED (code) — fix planned |
 | FINDING-002 | `GET /api/config` answers `200` with the SPA HTML instead of JSON; any client treating it as config silently mis-parses | P3 (contract) | HIGH | CONFIRMED (live) — needs a decision: implement or 404 |
 | FINDING-003 | Module `update`/`clear data` deletes `/var/lib/opencode`, rotating the OpenCode password and all sessions; the UI does not warn that logins will break | P0 (data loss) | CONFIRMED (job log) | CONFIRMED — fix planned (see IR-002) |
+| FINDING-004 | A module whose admin UI moved to TLS (AdGuard Home, `tls.enabled` → HTTPS 8443) still advertises its old plain port (`"port": 3000`), so the card's Open link is `http://host:3000` and fails; no module can declare its real scheme/port | P1 (usability/availability) | HIGH | CONFIRMED (live + code) — fix planned (see IR-003) |
 
 ## Incidents
 
@@ -154,6 +156,50 @@ Confidence:       STRONGLY SUPPORTED (no destructive restart was observed in two
 Fix (planned):    keep /var/lib/opencode across update; make clear-data a separate, confirmed action
                   that names what is lost (password, sessions, providers); never clear on update
 Status:           CONFIRMED mechanism, fix not written
+```
+
+### IR-003 — "AdGuard Home does not work" (the page never opens)
+
+```
+Component:        AdGuard Home module (apps.json) + dashboard Open link + native AppsActivity
+Affected version: phone 1.0.45, AdGuard Home v0.107.77
+First observed:   maintainer report 14 Dec 2026; reproduced on the device the same day
+Severity/Impact:  P1 — the AdGuard UI cannot be opened from the product; DNS keeps working, so the
+                  failure looks worse than it is ("AdGuard is down")
+Observed:         tapping Open on the AdGuard card shows nothing / connection refused
+Expected:         the AdGuard admin page opens once, on its real address
+Evidence:
+  - process: adguardhome pid 8152 running, 14 threads, filters/1.txt and 2.txt open
+  - service log: https server started; DNS udp+tcp 1053, TLS 8854; admin url
+    https://phone-server-p.tail3d28bc.ts.net:8443
+  - live: https://127.0.0.1:8443/ → 302 /login.html; https://127.0.0.1:8443/login.html → 200;
+    https://phone-server-p.tail3d28bc.ts.net:8443/ → 302 (valid Let's Encrypt cert, verify 0)
+  - live: TCP 3000 closed; http://127.0.0.1:3000/ → 000; http://10.113.28.166:3000/ → 000
+  - live API: 567 queries, 55 blocked, avg processing 0.29 ms, upstream Cloudflare 298 answers —
+    filtering works
+  - code: app/src/main/assets/apps.json:448 writes tls.enabled: false / address 0.0.0.0:3000, but the
+    TLS setup path turns tls on (port_https 8443), and the catalog keeps "port": 3000
+  - code: dashboard.html:2405 appUrl() builds http://host:port; AppsActivity.kt:226 opens
+    http://127.0.0.1:<port>; neither can express https or a second port
+  - network: the phone moved to 10.113.28.166 (tailnet 100.109.146.1); 192.168.1.5 no longer answers
+Rejected hypotheses:
+  - AdGuard crashed/stopped: process alive, supervisor restarts=0, DNS answering
+  - blocklists failed: both filters enabled and up to date, 204 147 + 6 540 rules
+  - TLS broken: valid cert chain for the tailnet name, DoT handshake returns 0
+  - DNS not used: query log and stats show live traffic
+Root cause:       the catalog's open URL is a plain http port that stopped matching the service when
+                  TLS moved the admin UI to 8443; the product has no way to declare scheme/port per
+                  module, and the phone's LAN address also changed, so old links are doubly stale
+Contributing:     certificate is valid for the tailnet name only; app WebView has no auth handling
+                  (FINDING-001), so even the right URL still meets a login prompt
+Confidence:       CONFIRMED (live + code)
+Reproduction:     open http://<phone>:3000 (refused); open https://<tailnet-name>:8443 (works)
+Fix (planned):    (a) module metadata for the real open URL (scheme, port, optional host) with
+                  AdGuard = https 8443; (b) appUrl()/AppsActivity use it and fall back to today's
+                  rule; (c) Connection details show the TLS host name and the working URL;
+                  (d) dashboard + JVM tests
+Workaround:       open https://phone-server-p.tail3d28bc.ts.net:8443 (verified 302 → login)
+Release target:   1.0.47
 ```
 
 ## Coverage matrix (requirement → task → test → evidence)

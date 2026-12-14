@@ -1,15 +1,15 @@
 {
   "version": "1.0.46",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T07:54:39.734Z",
+  "generatedAt": "2026-12-14T08:11:20.763Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
-    "findingsOpen": 3,
-    "incidents": 2,
-    "roadmapOpen": 14,
+    "findingsOpen": 4,
+    "incidents": 3,
+    "roadmapOpen": 15,
     "roadmapPartial": 34,
-    "notesNeedingCheck": 54
+    "notesNeedingCheck": 55
   },
   "missions": [
     {
@@ -65,6 +65,13 @@
       "severity": "P0 (data loss)",
       "confidence": "CONFIRMED (job log)",
       "state": "CONFIRMED — fix planned (see IR-002)"
+    },
+    {
+      "id": "FINDING-004",
+      "title": "A module whose admin UI moved to TLS (AdGuard Home, `tls.enabled` → HTTPS 8443) still advertises its old plain port (`\"port\": 3000`), so the card's Open link is `http://host:3000` and fails; no module can declare its real scheme/port",
+      "severity": "P1 (usability/availability)",
+      "confidence": "HIGH",
+      "state": "CONFIRMED (live + code) — fix planned (see IR-003)"
     }
   ],
   "incidents": [
@@ -79,6 +86,12 @@
       "title": "\"OpenCode loses all its data when the module is restarted\"",
       "confidence": "STRONGLY SUPPORTED (no destructive restart was observed in two in-situ tests)",
       "status": "CONFIRMED mechanism, fix not written"
+    },
+    {
+      "id": "IR-003",
+      "title": "\"AdGuard Home does not work\" (the page never opens)",
+      "confidence": "CONFIRMED (live + code)",
+      "status": ""
     }
   ],
   "roadmap": [
@@ -293,6 +306,11 @@
       "text": "Choose what a backup includes and make restore failure-safe (requested 11 December 2026: «أريد أن تعاين وتحقق وتحسن النسخ الاحتياطي والاستعادة في حالة حدوث خلل، مع إمكانية الاختيار ماذا يضمّن… تطبيقات وبيانات خاصة بالمودلات»). 1.0.26 records the selection in t"
     },
     {
+      "section": "Modules & monitoring",
+      "state": "open",
+      "text": "Every module card opens its real admin URL (reported 14 December 2026: «لماذا Adguard home لا يعمل»). The catalog carries one plain `port`, but AdGuard Home's admin moved to HTTPS 8443 when TLS was enabled, so `appUrl()`/`AppsActivity` build `http://host:3000`"
+    },
+    {
       "section": "High availability",
       "state": "partial",
       "text": "Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus an opt-in **single-active** mode that stops each follower's copy and starts it again when the node becomes leader, single-acti"
@@ -324,6 +342,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "AdGuard Home «لا يعمل»: الصفحة لا تفتح",
+      "status": "Open — immediate workaround: open `https://phone-server-p.tail3d28bc.ts.net:8443` (works, verified 302 → login)."
+    },
     {
       "release": "1.0.46 — 14 December 2026",
       "title": "The OpenCode page opens and closes several times",

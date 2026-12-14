@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.46 — 14 December 2026
 
+### AdGuard Home «لا يعمل»: الصفحة لا تفتح
+- **Report:** «تحقق من الجهاز لماذا Adguard home لا يعمل» — the AdGuard Home card/page does not open.
+- **Cause:** AdGuard is healthy and resolving (567 queries, 55 blocked, two filters with 204 147 + 6 540 rules, DoT serving the valid `phone-server-p.tail3d28bc.ts.net` certificate), but its admin UI moved to **HTTPS 8443** when TLS was enabled, while `apps.json` still advertises `"port": 3000`. `appUrl(port)` and the native app build `http://<host>:3000`, and 3000 is not bound at all now, so the link is dead. Two further traps: the certificate is only valid for the tailnet name (opening `https://<lan-ip>:8443` warns), and the phone's LAN address changed to `10.113.28.166` (the old `192.168.1.5` is unreachable), so any saved LAN link is stale. Tracked as `IR-003` / `FINDING-004`.
+- **Fix:** planned — let a module declare its real open URL (scheme + port, e.g. `https` + `8443` for AdGuard) and use it in `appUrl` and `AppsActivity` instead of `http://host:<catalog port>`; show the TLS host name in **Connection details**; keep 3000 out of the catalog when TLS is on. No app code changed yet.
+- **Status:** Open — immediate workaround: open `https://phone-server-p.tail3d28bc.ts.net:8443` (works, verified 302 → login).
+
 ### The OpenCode page opens and closes several times
 - **Report:** «صفحة opencode في phone server تفتح وتغلق عديد المرات» — opening OpenCode from Phone Server shows the page and it goes away, repeatedly.
 - **Cause:** the module page is Basic-auth protected and nothing carries the credential to the surface that opens it: `dashboard.html` links `http://<host>:<port>` with `target="_blank"` (`appUrl`), and the Android WebView has no `onReceivedHttpAuthRequest`, so the page cannot answer the 401 prompt; on top of that the stored login is stale whenever a module update cleared `/var/lib/opencode`. Proven in code and from the live API (`401` + `WWW-Authenticate: Basic`); the exact on-screen sequence is not machine-observed because this environment has no screen capture. Tracked as `IR-001`.

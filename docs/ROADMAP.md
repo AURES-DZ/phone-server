@@ -157,6 +157,7 @@ itself; the feature they touch keeps its item further up this file.
 - [x] One organised phone-application control surface: one Phone control page lists every launchable app with Open/Limit/Stop/Info, search and All/Recently-used chips, keeps power profiles beside it and removes the duplicate guide/usage buttons; launching uses Shizuku `monkey` with an honest Android-10+ fallback (1.0.15; the usage list and `/api/phone/apps` were verified on the OnePlus, launching still needs a check).
 
 ## Modules & monitoring
+- [ ] Every module card opens its real admin URL (reported 14 December 2026: «لماذا Adguard home لا يعمل»). The catalog carries one plain `port`, but AdGuard Home's admin moved to HTTPS 8443 when TLS was enabled, so `appUrl()`/`AppsActivity` build `http://host:3000` and the page is refused — while DNS keeps working (567 queries, 55 blocked) and the tailnet URL answers 302. Add per-module open metadata (scheme, port, optional host), point AdGuard at `https:/8443`, show the TLS name in **Connection details**, fall back to today's rule for every other module, and cover it with dashboard + JVM tests (`IR-003`, `FINDING-004`, 1.0.47).
 - [x] Gitea, Navidrome, MinIO.
 - [x] Prometheus and Grafana.
 - [x] vnStat, Ntfy and Gonic with install/run/data/update rules and tests (1.0.8).
