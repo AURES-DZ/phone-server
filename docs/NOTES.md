@@ -46,8 +46,8 @@ the reports behind them and for anything that is not a feature.
 ### The public site README still linked v1.0.17 downloads
 - **Report:** `site/README` download links pointed at an old release tag.
 - **Cause:** the version-stamping normally happens on the `docs/release-<tag>` branch via `tools/release-docs.mjs`; that branch/PR step had not run for recent tags.
-- **Fix:** pending — the Release workflow's docs step re-stamps the site on each `v*` tag; verify after the 1.0.46 release that `site/README.md` links point at v1.0.46.
-- **Status:** Open — check after v1.0.46 is published.
+- **Fix:** the Release workflow's docs step re-stamps the site on each `v*` tag into a `docs/release-<tag>` branch; the `docs/release-v1.0.45` branch was merged as PR #25 on 14 December 2026, so `README.md`/`site/` now point at v1.0.45 (and will be re-stamped to v1.0.46 by its release-docs run).
+- **Status:** Fixed — verified: PR #25 merged; check again after v1.0.46 publishes that the links moved to v1.0.46.
 
 ## 1.0.45 — 13 December 2026
 
