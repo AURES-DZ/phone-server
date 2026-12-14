@@ -1,15 +1,15 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T10:13:56.023Z",
+  "generatedAt": "2026-12-14T10:38:13.786Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 5,
-    "roadmapOpen": 12,
+    "roadmapOpen": 17,
     "roadmapPartial": 37,
-    "notesNeedingCheck": 58
+    "notesNeedingCheck": 59
   },
   "missions": [
     {
@@ -35,7 +35,7 @@
   ],
   "checkpoint": {
     "Current mission": "MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel",
-    "Current phase": "1.0.47 delivery: code + tests written, CI green, device checks pending",
+    "Current phase": "1.0.47 published (GitHub release `v1.0.47`, run `49261970981`, 14 assets); device checks pending",
     "Current task": "TASK-001-19 (module open URL) — device check after 1.0.47; TASK-001-22 (IR-005 token safety) — PLANNED for 1.0.48",
     "Current agent": "orchestrator",
     "Current skill": "debugging, code-review, security-audit",
@@ -135,6 +135,31 @@
     }
   ],
   "roadmap": [
+    {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "Accounts & permissions model (1.1):"
+    },
+    {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "MCP interface rebuild — supports everything:"
+    },
+    {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "Firewall presets (under the MISSION-003 exposure policy — public DENY by default):"
+    },
+    {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "Built-in local ADB — direct grant once, then automatic:"
+    },
+    {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "Tests & gates: scope-matrix tests (listing == runtime), account-migration test"
+    },
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
       "state": "open",
@@ -384,13 +409,18 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.47 — 14 December 2026",
+      "title": "طلب إعادة بناء MCP: حسابات وصلاحيات، تدقيق حي، قوالب جدار ناري، ADB محلي",
+      "status": "Open — planned for 1.1; لا ادعاء تنفيذ."
+    },
+    {
+      "release": "1.0.47 — 14 December 2026",
       "title": "مسح مفتاح Tailscale من إعدادات التطبيق يقطع الاتصال البعيد (IR-005)",
       "status": "Open — fix planned for 1.0.48; الـ 1.0.47 بُنيت من وسم سابق لهذا القسم بدقيقة واحدة."
     },
     {
       "release": "1.0.47 — 14 December 2026",
       "title": "«هل يمكن تنفيذ محتوى roadmap كاملا في النسخة القادمة. نفذ»",
-      "status": "Fixed — needs device check للبندين المرئيين (رابط AdGuard داخل التطبيق، وأسماء AdGuard في الإحصاءات)؛ والباقي موثّق في الـ roadmap والـ ledger بلا ادعاء إنجاز."
+      "status": "Fixed — needs device check للبندين المرئيين (رابط AdGuard داخل التطبيق، وأسماء AdGuard في الإحصاءات)؛ والباقي موثّق في الـ roadmap والـ ledger بلا ادعاء إنجاز. نُشر الإصدار `v1.0.47` في 14 ديسمبر 10:35Z مع 14 أصلاً (كل A"
     },
     {
       "release": "1.0.47 — 14 December 2026",

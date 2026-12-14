@@ -3,7 +3,7 @@
 The single place that answers "what is happening now". Any session, on any machine, resumes here.
 Every state change lands in the same commit as the work it describes.
 
-**Last checkpoint:** 14 December 2026 · repo `my-main` @ `6dfae17` (1.0.47 tagged; IR-005 roadmap review) · phone `1.0.45` · OpenCode module
+**Last checkpoint:** 14 December 2026 · repo `my-main` @ `6e3d93f` (1.0.47 published; two roadmap updates reviewed) · phone `1.0.45` · OpenCode module
 `opencode-ai 1.19.6` on :4096 (running, 0 restarts)
 
 ## Current checkpoint
@@ -13,7 +13,7 @@ a backlog.
 
 ```
 Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
-Current phase:     1.0.47 delivery: code + tests written, CI green, device checks pending
+Current phase:     1.0.47 published (GitHub release `v1.0.47`, run `49261970981`, 14 assets); device checks pending
 Current task:      TASK-001-19 (module open URL) — device check after 1.0.47; TASK-001-22 (IR-005 token safety) — PLANNED for 1.0.48
 Current agent:     orchestrator
 Current skill:     debugging, code-review, security-audit
