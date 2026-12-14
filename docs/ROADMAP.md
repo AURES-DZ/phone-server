@@ -141,6 +141,42 @@ duplicates become pointers to one canonical thread.
   parent checkbox with sub-bullets; every new section states its release target up
   front; the monthly review gate (Next major release section) runs this checklist.
 
+## Requested 14 December 2026 — Silent install & silent update as first-class transports
+
+Silent self-update already exists on one tier: `Updater` hands the staged APK to
+`ShizukuBridge.installApk` (streams to /data/local/tmp, `pm install -r -d`) when Shizuku
+is granted; otherwise the stock installer prompt is used. Make silent delivery the
+default wherever the phone's privileges allow it — and say plainly where Android forbids it.
+
+- [ ] Tier completion for app updates (extends Adaptive self-update):
+  - Device Owner: silent PackageInstaller session commit.
+  - Local ADB (paired): same `pm install -r` (and `-d` for rollback) over the loopback
+    adbd connection from the local-ADB item; reconnects automatically after reboot when
+    wireless debugging stays enabled.
+  - Shizuku: keep the current silent path; surface the active tier and result on the
+    update card and in the audit log.
+  - Accessibility automation stays the documented opt-in last resort (Adaptive section).
+  - Stock fallback: `REQUEST_INSTALL_PACKAGES` prompt, with UI text stating silent is
+    unavailable until a tier above is granted (permissions-tour steps unlock it).
+- [ ] Generalized staged-APK install (dashboard + MCP):
+  - One `install_apk` capability reusing the Shizuku/ADB backends above: staged files only
+    (updates directory or user-picked via Files), signature policy enforced (Phone Server
+    updates must match the maintainer signer; arbitrary APKs additionally need the `shell`
+    scope and an explicit confirmation), version/downgrade rules per tier, disk-space
+    guard, post-install version readback, previous APK retained in staging for rollback.
+- [ ] Silent-by-default everywhere else:
+  - Module installs/updates and runtime downloads already run unattended (Alpine scripts);
+    formalize as a catalog contract: install/update scripts must never prompt, failures
+    surface in Jobs/audit with snapshot rollback.
+  - Cluster rolling silent updates (followers first, leader last, HA apps paused around
+    their member's restart) apply to `install_apk` exactly as to self-update.
+- [ ] First-provisioning path (in the permissions tour): Device Owner enrollment
+  (QR or `dpm set-device-owner`, with the factory-reset warning) OR local ADB pairing —
+  either one-time step unlocks silent installs for every future release.
+- [ ] Tests & drills: transport-selection tests including wrong-signer, wrong-path and
+  downgrade-without-permit refusals; device drills per tier (silent update over the
+  previous version, rollback after a failed self-check, refusal on a wrong-signer APK).
+
 ## Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough
 
 Permissions are requested ad-hoc today (notifications at launch, camera/audio/repeater in
