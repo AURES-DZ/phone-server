@@ -31,6 +31,12 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** إعادة توليد `docs/status.json` عبر `tools/handoff.mjs` وتحديث عدّادات الـ roadmap في نفس التغيير (open ‏68→66)؛ ربط `AuditCore` بسجل MCP (حقول قديمة محفوظة + سلسلة hash وحجب أسرار)، و`LivenessCore` بترتيب مرشحي عناوين الكلاستر مع عينات RTT، و`PermissionsTourCore` بحقل `tour` حقيقي في `/api/phone/permissions`؛ إصلاح `PhoneControl(ctx)` المباشر؛ إزالة الـ typealias المتداخل؛ `ORDER.drop(2)` في الاختبار؛ وEWMA ‏+∞ للـ miss الأول مع اختبار `missFirstPeerDoesNotBeatSampledPeer`. تحقق: Node محلياً 292 ناجح/1 متخطى، وCI ‏run 49382726949 على `5375113b` ناجح بكل المهام (checks وفيه 703 اختبار JVM + lint، secrets، apk).
 - **Status:** Fixed — verified: البناء الأخضر على `5375113b`؛ إشعارات GitHub القديمة الأحدث من هذا التاريخ تخص هذه السلسلة وقد أُغلقت بالدفعات التالية لها.
 
+### «هناك اشعار بخلل ما أثناء البناء تحقق» — Release ‏1.0.48 فشل: «signing secrets are missing»
+- **Report:** «هناك اشعار بخلل ما أثناء البناء تحقق» — إشعار فشل Release run ‏49385567462 على الوسم `v1.0.48`.
+- **Cause:** خطوة `Build signed APKs` توقفت عند `test -n "$PHONE_SERVER_KEYSTORE_B64"` برسالة «signing secrets are missing». مسح الـ branding في `29c799c` غيّر fallback الأسرار في `release.yml` من `secrets.HOMEDROID_KEYSTORE_*` إلى `secrets.PHONESERVER_KEYSTORE_*`، بينما الأسرار الفعلية على GitHub ما زالت بالأسماء الأصلية `HOMEDROID_KEYSTORE_B64` و`HOMEDROID_KEYSTORE_PASSWORD` و`HOMEDROID_KEY_ALIAS` و`HOMEDROID_KEY_PASSWORD` (أُنشئت 2026-12-05؛ تحقق عبر API بقائمة الأسماء). قيم أسرار Actions لا تُقرأ عبر API فلا يمكن نقلها لأسماء جديدة دون إعادة إدخالها من الـ maintainer. في وسم 1.0.47 كان الـ fallback القديم موجوداً ولذلك نُشر ذلك الإصدار.
+- **Fix:** أُرجع `|| secrets.HOMEDROID_*` كـ fallback أخير في الأسطر الأربعة في `release.yml` (الأسماء الجديدة تبقى أولاً)، وسُجلت الأسماء كمُعرّف محمي في `docs/BRANDING.md` (بند 13). ثم يُعاد تشغيل Release على نفس الوسم `v1.0.48` عبر `workflow_dispatch` (ملف الـ workflow من `my-main` المُصلَح، والكود من الوسم).
+- **Status:** Fixed — needs CI check: بانتظار نجاح إعادة تشغيل Release ونشر الإصدار بأصوله.
+
 ## 1.0.47 — 14 December 2026
 
 ### «هناك خلل تحقق في GitHub» — فشل مهمة `verify` في PRs Dependabot (IR-007)
