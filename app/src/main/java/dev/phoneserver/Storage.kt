@@ -84,6 +84,45 @@ object Storage {
         }
     }
 
+    /** The primary (internal shared) volume root, if one is mounted. */
+    fun primaryRoot(ctx: Context): File? = volumes(ctx).let { list ->
+        (list.firstOrNull { !it.removable } ?: list.firstOrNull())?.root
+    }
+
+    /**
+     * Creates the folder the agent sees as `phone/` and returns it. When the user has not chosen one,
+     * the visible `<primary>/Projects` folder is created and saved, so the setting is never empty and
+     * OpenCode always opens on a real folder on the phone.
+     */
+    fun ensureAgentFolder(ctx: Context, cfg: Config): File? {
+        if (!hasAccess(ctx)) return null
+        val primary = primaryRoot(ctx)?.path
+        val path = AgentFolderCore.projectsPath(cfg.sharedProjectsDir, primary) ?: return null
+        val dir = File(path)
+        runCatching { dir.mkdirs() }
+        if (dir.isDirectory && AgentFolderCore.choice(cfg.sharedProjectsDir) == null) cfg.sharedProjectsDir = dir.path
+        return dir.takeIf { it.isDirectory }
+    }
+
+    /** The folder the agent would use right now, without creating anything. */
+    fun agentFolder(ctx: Context, cfg: Config): File? {
+        val primary = primaryRoot(ctx)?.path
+        return AgentFolderCore.bind(cfg.sharedProjectsDir, primary)?.let(::File)?.takeIf { it.isDirectory }
+    }
+
+    /**
+     * Creates [path] (blank means the default folder) so the agent can bind it. Returns null when
+     * "All files access" is missing, because nothing outside the app can be created then.
+     */
+    fun ensureAgentFolderFor(ctx: Context, cfg: Config, path: String?): File? {
+        if (!hasAccess(ctx)) return null
+        val primary = primaryRoot(ctx)?.path
+        val target = AgentFolderCore.projectsPath(AgentFolderCore.saved(path), primary) ?: return null
+        val dir = File(target)
+        runCatching { dir.mkdirs() }
+        return dir.takeIf { it.isDirectory }
+    }
+
     /** The folder [app] would use on [volume]. */
     fun folderOn(volume: Volume, app: AppDef) =
         if (volume.appDirOnly) File(volume.appDir, app.storageFolder)

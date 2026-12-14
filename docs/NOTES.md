@@ -17,6 +17,539 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.47 — 14 December 2026
+
+### فحص GitHub أحمر: فهرس `docs/status.json` تخلف عن مراجعة الـ roadmap
+- **Report:** «يوجد خلل في GitHub تحقق» ثم «مزال هناك عدة اعطال في GitHub و اشعارات تخص فشل ما» — سلسلة إشعارات فشل من Build على `my-main`.
+- **Cause:** من `0e91bce` (10:51Z) إلى `46621b7` (11:25Z) أضافت commits التوثيق أقساماً إلى `docs/ROADMAP.md` دون تشغيل `tools/handoff.mjs`، فبقي `docs/status.json` على لقطة ما قبل المراجعة. اختبار `tests/handoff.test.cjs` («the generator and the index agree») يعيد التوليد ويقارن، فسقط في كل بناء: #104–#108 و#110، وكلها في خطوة `Dashboard and helper tests` وحدها؛ `apk` و`secrets` نجحا. الفشل ليس في الكود ولا في الـ APK.
+- **Fix:** أُعيد توليد `docs/status.json` على `46621b7` بـ`tools/handoff.mjs` (105 بنداً: 68 open + 37 partial) ودُفع في `2834f65`؛ وأُلغي البناء `#112` على `46621b7` قبل أن يصل إلى نفس الفحص كي لا يضيف إشعار فشل آخر. تحقّق محلي: `node --test tests/handoff.test.cjs` = 6/6 على شجرة `46621b7` بعد التوليد، وخطوة `Dashboard and helper tests` في Build #113 نجحت.
+- **Status:** Fixed — verified: Build #113 على `2834f65` نجح في خطوة الاختبارات؛ بقية المهمة (`Unit tests and lint` و`Build APKs`) قيد التشغيل عند كتابة السطر. البلاغات الأقدم في GitHub (v1.0.45/v1.0.46 وDesktop وrepo آخر) تاريخية ولا تخص هذا الفشل.
+
+### «هل تم إصلاح إعادة تحميل صفحة OpenCode في المتصفح؟» (IR-001)
+- **Report:** «هل تم اصلاح خلل اعادة تحميل صفحة opencode module داخل المتصفح» — صفحة OpenCode تعيد تحميل نفسها بعد إدخال بيانات الدخول، وتفتح وتغلق عدة مرات.
+- **Cause:** لم يتغيّر السبب الجذري عن IR-001: الخادم يطلب HTTP Basic على كل مسار (`401` + `WWW-Authenticate: Basic realm="Secure Area"`؛ `?auth_token=` وBearer يعيدان 401 أيضاً)، ورابط اللوحة لا يحمل بيانات الدخول، و`/var/lib/opencode/password` كُتب من جديد 14 ديسمبر 11:00:10Z بعد أن كان مجلد البيانات مفقوداً، فبيانات الدخول المحفوظة في المتصفح صارت قديمة. أُضيف دليلان: (1) في Chromium 1.19.6 ببيانات صحيحة لم يحدث أي إعادة تحميل: طلب تنقّل واحد، صفر 401، و`performance.navigation.type=0`؛ حدثا `framenavigated` هما تنقّل SPA (`history.length=2`) لا reload. (2) العميل نفسه يستدعي `window.location.reload()` مرتين فقط: ترحيل `settings.v3.newLayoutDesigns` و`platform.restart`؛ على ملف تعريف جديد يظهر تحميلان سريعان (~0.4s) ثم يستقر، وقد يُقرأ ذلك كـ«فتح وإغلاق» في تبويب خاص/داخل تطبيق.
+- **Fix:** شُحن في هذا التغيير: (1) كتالوج OpenCode يعلن `"open": {"scheme": "http", "auth": "basic"}`، وأُضيف `GET /api/modules/<id>/open` يعيد 302 إلى رابط الوحدة الحقيقي مع حساب `connection` في userinfo، فيحمل أول طلب HTTP Basic بلا حوار وبلا 401؛ زر **Open** في اللوحة يستخدم هذا المسار، وغيره من الوحدات يبقى على رابطه المباشر. (2) زر **Open** في تطبيق أندرويد يضيف نفس الحساب إلى الرابط، و`DashboardActivity.onReceivedHttpAuthRequest` يجيب من الكتالوج إذا حُمّلت صفحة Basic داخل WebView. (3) انتقلت كلمة مرور OpenCode إلى `/var/lib/opencode-credentials/password` خارج مجلد البيانات، مع ترحيل تلقائي من `/var/lib/opencode/password` في install وrun، فلم يعد **Clear data** أو تحديث الوحدة يدوّرها ويطرد الجلسات المحفوظة. حُرست باختبارات: `ModuleOpenCoreTest` (بناء userinfo وترميز `:@%`)، `AppsTest` (المسار والترحيل)، و`dashboard-redesign` (رابط Open للوحدة Basic مقابل رابط مباشر لغيره)؛ Node 292 نجاح / 1 متخطى. وأُثبت في Chromium أن 302 إلى رابط فيه userinfo يصل 200 وBasic من أول طلب.
+- **Status:** Fixed — needs device check: نجحت اختبارات Node محلياً (292/293)؛ بناء CI لهذا التغيير لم يكتمل بعد. يلزم فتح OpenCode من اللوحة ومن التطبيق على الهاتف والتأكد أن الصفحة تبقى بعد الدخول، ثم فتحها بعد **Clear data** للتأكد أن الجلسة المحفوظة لا تُطرد.
+
+### طلب مدخل موحّد (Caddy ثم nginx اختيارياً) وkeep-alive لأسرع عقدة
+- **Report:** تحديث ثالث في الـ roadmap (14 ديسمبر) يطلب مدخلاً موحّداً لكل هاتف: Tailscale Serve 443 → Caddy على منفذ عالٍ → اللوحة وMCP ووحدات المودلات، مع صحة upstreams وحدود معدل وسجلات تغذي التدقيق؛ وnginx اختياري لحالات TCP فقط، إضافةً إلى cluster keep-alive يتذكر RTT لكل مرشح ويعيد استخدام اتصالات TLS.
+- **Cause:** الوصول اليوم ينشر كل هاتف مباشرة ويجرب مرشحي العقدة بالترتيب وبمصافحة TLS جديدة لكل نداء، فلا يوجد مدخل واحد ولا ذاكرة لسرعة المسار. الطلب توسعة معمارية تحت MISSION-003، وليس خللاً.
+- **Fix:** لم يُنفذ بعد — سُجل في `ROADMAP.md` كقسم مستقل ببندين `[ ]` (1.1)، ويستفيد من `ps-domains.caddy` و`Ha.watch` الموجودين. أُعيد توليد `docs/status.json` في نفس الـ commit كي لا يفشل اختبار الاتساق.
+- **Status:** Open — planned for 1.1; لا ادعاء تنفيذ.
+
+### طلب إعادة بناء MCP: حسابات وصلاحيات، تدقيق حي، قوالب جدار ناري، ADB محلي
+- **Report:** تحديث ثانٍ في الـ roadmap (14 ديسمبر) يطلب تحويل MCP من كلمة مرور واحدة وتوكنات محدودة النطاق إلى حسابات: كل متصل حساب، وكل توكن يتبع حساباً، مع تدقيق حي قابل للتصفية، وقوالب جدار ناري، وADB محلي مدمج بلا حاسوب.
+- **Cause:** الطلب ليس خللاً بل توسعة برمجية كبيرة: نموذج الحسابات والأدوار، ومصفوفة نطاقات v3، ولوحة تدقيق SSE، وواجهة MCP معادة البناء، وقوالب الجدار الناري، واقتران ADB لاسلكي. كلها مخططة 1.1 وتحت MISSION-003 وسياسة DENY العام، وتستند إلى إصلاح IR-005 وسد ثغرة loopback قبل توسيع الثقة.
+- **Fix:** لم يُنفذ بعد — سُجل في `ROADMAP.md` كقسم مستقل بخمسة بنود `[ ]`، ولا يغيّر نطاق 1.0.47 المنشور. أُعيد توليد `docs/status.json` بعد إضافته كي لا يفشل اختبار اتساق الفهرس.
+- **Status:** Open — planned for 1.1; لا ادعاء تنفيذ.
+
+### مسح مفتاح Tailscale من إعدادات التطبيق يقطع الاتصال البعيد (IR-005)
+- **Report:** تحديث في الـ roadmap (14 ديسمبر) يسجّل حادثة هاتف vivo V2109: حُفظ حقل auth-key فارغاً في إعدادات التطبيق، فمُسح المفتاح وشُغّل `tailscale up --reset` بلا مفتاح، فخرجت العقدة المدمجة `phone-server-s` من الشبكة وبقي الهاتف على LAN فقط بلا DDNS ولا subnet route ولا مسار عبر تطبيق Tailscale الرسمي.
+- **Cause:** سطحان يختلفان في معنى الحقل الفارغ: `Dashboard.kt` يحفظ المفتاح القديم عند الفراغ ولا يمسحه إلا بـ`clearAuthKey`، بينما `SettingsActivity.kt:441` يكتب `key.value.trim()` دائماً، و`Tailscale.kt:69-71` يحذف ملف المفتاح ويضيف `--reset` في كل تطبيق. لا يوجد watchdog يعيد آخر إعداد شبكة ناجح إذا قطع الإعداد الجديد آخر مسار بعيد.
+- **Fix:** لم يُصلح بعد — هذا تسجيل مراجعة الـ roadmap بعد وسم 1.0.47. الخطة في `ROADMAP.md` و`IR-005` و`TASK-001-22` ضمن 1.0.48: الفراغ يعني «بلا تغيير» في كل الأسطح مع إجراء مسح صريح وتأكيد مزدوج؛ `tailscale set` بدل `--reset` أثناء Running؛ dead-man rollback بعد 90 ثانية؛ ومنطق قرار قابل لاختبار JVM.
+- **Status:** Open — fix planned for 1.0.48; الـ 1.0.47 بُنيت من وسم سابق لهذا القسم بدقيقة واحدة.
+
+### «هل يمكن تنفيذ محتوى roadmap كاملا في النسخة القادمة. نفذ»
+- **Report:** طلب تنفيذ كل بنود [`ROADMAP.md`](ROADMAP.md) في الإصدار القادم، بعد سؤال عن دور الـ roadmap وما هو مبرمج فيه. اختير خيار «محاولة الكل في إصدار واحد».
+- **Cause:** الـ roadmap ليس قائمة مهام جلسة واحدة: فيه 50 بنداً غير مكتمل تتراوح بين سطر واحد (تحديث اعتماد) وبرامج كاملة تحتاج أسابيع وتحققاً على جهاز (HA حقيقي، مركز تحكم الهاتف، نظام تصميم، أدلة موحّدة). تنفيذها كلها في بناء واحد يعني إما وعوداً غير متحققة أو كسر ما يعمل. لذلك نُفِّذ ما يمكن إثباته الآن، وأُعيد تحديد نطاق الباقي صراحةً في الـ roadmap نفسه بدل تركه صامتاً.
+- **Fix:** **شُحن في 1.0.47:** فتح واجهة كل وحدة عبر عنوانها الحقيقي (`ModuleOpenCore` + كتلة `open` في الكتالوج، AdGuard HTTPS 8443 واسم الـ tailnet) — بند كان مفتوحاً؛ حصر توكنات MCP في مشروعها على مستوى القرص (`Projects.dir` يرفض مجلداً رمزياً يخرج عن مساحة العمل، `search` لا يعبر symlink، وREADME المحصور يمر عبر `Projects.read`، مع اختبارات `ProjectsCoreTest`)؛ `serde_json` 1.0.157 بدل 1.0.154 (RUSTSEC-2026-0649/0650/0659، والفحص عبر OSV API) مع `cargo audit` في CI (بعد أن فشل `rustsec/audit-check` بلا صلاحية `checks: write`)؛ تقوية CI (فرع `my-main` صار يطلق البناء، وDependabot يجمع حزم `gomod` في PR واحد لكل وحدة، و`cargo` مستثنى بقرار موثّق لأن رسم `windows` لا يحلّه Dependabot)؛ توثيق تجاوزات Go وتثبيت `pkg/sftp` v1.13.13 في `native/sshd/go.mod` (GO-2026-7077 مُصلح)؛ وGitleaks في CI مع `.gitleaks.toml` (فحص محلي 8.30.1: لا تسريبات). **بقي مفتوحاً بنطاق معلن:** تجاوز loopback لكلمة مرور اللوحة (يحتاج تغيير WebView وتحققاً على الجهاز)، ربط `run_command` المحصور بالمشروع فقط، وتثبيت كل action بـ SHA. **أُعيد تحديد نطاقه:** برامج HA الكاملة ومركز تحكم الهاتف ونظام التصميم والأدلة الموحّدة وDock 2.0 — لا تُسلَّم في إصدار واحد؛ مكانها 1.1/1.2 كما هو مكتوب، وتبقى ظاهرة بعلامة `[~]` لا تُحذف.
+- **Status:** Fixed — needs device check للبندين المرئيين (رابط AdGuard داخل التطبيق، وأسماء AdGuard في الإحصاءات)؛ والباقي موثّق في الـ roadmap والـ ledger بلا ادعاء إنجاز. نُشر الإصدار `v1.0.47` في 14 ديسمبر 10:35Z مع 14 أصلاً (كل APKs + Desktop + llama + SHA256SUMS).
+
+
+### AdGuard Home «لا يعمل»: الصفحة لا تفتح
+- **Report:** «تحقق من الجهاز لماذا Adguard home لا يعمل» — the AdGuard Home card/page does not open.
+- **Cause:** AdGuard is healthy and resolving (567 queries, 55 blocked, two filters with 204 147 + 6 540 rules, DoT serving the valid `phone-server-p.tail3d28bc.ts.net` certificate), but its admin UI moved to **HTTPS 8443** when TLS was enabled, while `apps.json` still advertises `"port": 3000`. `appUrl(port)` and the native app build `http://<host>:3000`, and 3000 is not bound at all now, so the link is dead. Two further traps: the certificate is only valid for the tailnet name (opening `https://<lan-ip>:8443` warns), and the phone's LAN address changed to `10.113.28.166` (the old `192.168.1.5` is unreachable), so any saved LAN link is stale. Tracked as `IR-003` / `FINDING-004`.
+- **Fix:** كتالوج التطبيقات صار يسمح بكتلة `open` لكل وحدة (`scheme`, `port`, `host`, `config`). AdGuard يعلن `scheme: "auto"` و`config` يشير إلى `AdGuardHome.yaml`، و`ModuleOpenCore` يحلّ `auto` عبر `AdGuardEndpointCore`: مع TLS يفتح `https://<MagicDNS>:8443`، وبدونه يبقى `http :3000` — أي أن الرابط يتبع إعداد المستخدم بدل تخمين ثابت. `host: "tailnet"` يعني اسم MagicDNS لأن الشهادة صادرة له؛ و`appUrl()` في اللوحة، وورقة **Connection details** (التي تعرض الرابط الكامل)، و`AppsActivity` في التطبيق كلها تستخدم نفس الحل. اختبارات `ModuleOpenCoreTest` تغطي TLS مفعّل/مغلق، واسم الـ tailnet، وعنوان IPv6، والمنفذ غير الصالح.
+- **Status:** Fixed — needs device check: الرابط الآن `https://phone-server-p.tail3d28bc.ts.net:8443` من أي جهاز على الـ tailnet (تحقّقنا سابقاً أنه يرد 302 إلى صفحة الدخول). يبقى التأكيد من داخل التطبيق على الهاتف أن زر **Open** يفتح الصفحة بلا تحذير شهادة.
+
+### أسماء الأجهزة لا تظهر في AdGuard: العناوين `127.x` بدل الأسماء
+- **Report:** «ملاحظة لم يتم تمرير اسم الجهاز الذي قام بالاستعلام على Adguard home كان سابقا يعمل و يجلب الاسماء الان اصبح لا يعمل … 127.72.53.126 … 127.109.146.1 … تحقق و أوجد حل دائم»، ومعها «العنوان من tailscale هو 100.72.53.126 وليس 127.72.53.126».
+- **Cause:** رقمان مختلفان لسببين مختلفين. (1) مهمة التسمية كانت تنادي `http://127.0.0.1:3000`، وبعد تفعيل TLS انتقلت واجهة الإدارة إلى `https://…:8443`، ففشل كل نداء `clients/add|update` و`rewrite/add`، وما زالت `/control/clients` تعيد `clients: null` — أي أنه لا اسم جهاز واحد مسجّل. (2) `127.72.53.126` ليس عنوان Tailscale خاطئاً: tailscaled المرقّع يتصل بـ AdGuard من عنوان loopback مشتق من عنوان العميل (`100.72.53.126 → 127.72.53.126`، في `native/patches/tailscale-local-port-map.patch`، `homedroidClientLoopback`)، لأن Android لا يستطيع ربط `100.64.0.0/10` كمصدر. AdGuard يرى الـ loopback، والاسم يأتي من مهمة التسمية؛ وبما أنها فشلت، لم يبقَ في الإحصاءات إلا العنوان الخام. Tracked as `IR-004` / `FINDING-005`.
+- **Fix:** `AdGuardEndpointCore` يقرأ إعدادات AdGuard نفسها (`http.address`, `tls.enabled`, `tls.port_https`, `tls.server_name`) ويعيد العنوان الحقيقي؛ و`AdGuardClients` يستخدمه في كل نداء، ويتحقق من شهادة TLS مقابل اسم الـ tailnet المكوَّن بدل تعطيل التحقق. سجل المهمة يذكر العنوان وأي فشل HTTP. اختبارات `AdGuardEndpointCoreTest`.
+- **Status:** Fixed — needs device check: بعد تثبيت بناء 1.0.47 يجب أن تكتب مزامنة الـ 15 دقيقة `AdGuard names on https://127.0.0.1:8443: … added` وأن تسرد `/control/clients` الأجهزة، ثم يعرض سجل الاستعلامات الأسماء بدل `127.x`. تحويل `100.x → 127.x` يبقى بالتصميم.
+
+### البناء صار أحمر: خطأ صياغة في `Mcp.kt` و11 اختباراً قديماً
+- **Report:** أول بناء يدوي لـ `my-main` فشل في `:app:compileFullReleaseKotlin` عند `Mcp.kt:260`، وفي خطوة `Dashboard and helper tests` (11 من 293).
+- **Cause:** قوس زائد في فرع `GET /api/mcp/tokens` وضع `.put("scopes", …)` خارج `JSONObject()`، فلم تترجم Kotlin التطبيق أصلاً. وبعد إصلاحه ظهر فشل ثانٍ في `:app:compileFullDebugUnitTestKotlin`: ملفّا `ClusterCommandsCoreTest` و`McpScopedTokenTest` يكتبان رسالة التأكيد بالمعامل الثاني (ترتيب JUnit 5، مثل `assertTrue(condition, "message")` و`assertNull(value, "message")`)، بينما `junit:junit:4.13.2` يطلب `assertTrue("message", condition)`، فرفض المترجم كل تلك النداءات. وبعد نجاح الترجمة سقط اختبار واحد في التشغيل (`642 tests, 1 failed`): `jsonRoundTripsAllFields` كان يمرّر `ScopedToken.json()` — وهي واجهة العرض التي تُخفي الـ hash وتُظهر `hint` فقط — إلى `fromJson` الذي يشترط `hash`، فيعيد `null` وينفجر `!!`. الاختبار كان خاطئاً لا المنتج: التخزين يكتب hash في `Config.setScopedTokens`. والاختبارات أيضاً كانت قد تقادمت عن الكود: إعادة تسمية الثيمات `homedroid-* → ps-*`، ومقارنة كائنات من realm آخر بـ `deepStrictEqual`، وإضافة `style` إلى شارة النطاق، وتحوّل حالة التحديث المجهولة إلى زر ghost، وتغيّر عقد الإصدار (لم يبقَ فيه zip سطح المكتب)، وmock كان يضيف `read` بدل اشتراطها.
+- **Fix:** إعادة `.put` داخل الباني؛ تحويل كل رسائل `assertTrue/assertFalse/assertNull/assertNotNull` في الملفّين إلى ترتيب JUnit 4 (الرسالة أولاً)، وتصحيح `assertEquals` الذي كان يقارن الرسالة بالمسار؛ وجعل اختبار الدورة يستخدم شكل التخزين (مع `hash`) ويؤكد أن واجهة العرض لا تسرّبه؛ تحديث اختبارات الواجهة إلى المنتج الحالي، وجعل mock يطابق `McpCore.normalizeScopes` (read مطلوبة وغير المعروف يُسقط)، وإتاحة بدء الـ fixture بلا Shizuku. المجموعة الآن 292 ناجح و1 متخطى (Windows فقط).
+- **Status:** Fixed — verified: `node --test tests/*.test.cjs` = 293 tests، 0 failures؛ فحص CI الثاني (`49250499606`) كشف خطأ ترتيب JUnit 4، والثالث (`49251865637`) كشف اختبار الدورة، وأُصلحا؛ التشغيل الرابع `49254237525` على `e89781d` نجح بالكامل: `checks` و`apk` كلاهما success. ثم نجح `9ee6904` بالكامل أيضاً: `Build` (`49259497903`) = `checks` + `secrets` + `apk` success، و`Desktop` (`49259497939`) = `check` + `check-windows` success بعد استبدال `rustsec/audit-check` بـ `cargo audit`.
+
+## 1.0.46 — 14 December 2026
+
+### The OpenCode page opens and closes several times
+- **Report:** «صفحة opencode في phone server تفتح وتغلق عديد المرات» — opening OpenCode from Phone Server shows the page and it goes away, repeatedly.
+- **Cause:** the module page is Basic-auth protected and nothing carries the credential to the surface that opens it: `dashboard.html` links `http://<host>:<port>` with `target="_blank"` (`appUrl`), and the Android WebView has no `onReceivedHttpAuthRequest`, so the page cannot answer the 401 prompt; on top of that the stored login is stale whenever a module update cleared `/var/lib/opencode`. Proven in code and from the live API (`401` + `WWW-Authenticate: Basic`); the exact on-screen sequence is not machine-observed because this environment has no screen capture. Tracked as `IR-001`.
+- **Fix:** planned — one-tap open (a short-lived single-use URL, or a same-origin proxy path, for modules with a `connection` block, audited) and an `onReceivedHttpAuthRequest` in the app WebView fed from the same loopback endpoint, plus tests; no server code changed yet.
+- **Status:** Open — needs a device check once the fix lands: tap Open on the OpenCode card and confirm the page stays.
+
+### OpenCode loses all its data when the module is restarted
+- **Report:** «الـ opencode عند إعادة تشغيل المودل يفقد كل البيانات».
+- **Cause:** restarts are not destructive — two in-situ restarts kept `/var/lib/opencode` (password hash, `opencode.db`, a marker file) unchanged; the wipe comes from the explicit clear-data/install path, whose job log reads `Clearing data of OpenCode / Deleting /var/lib/opencode`, which rotates the password, drops every session and invalidates saved browser logins. Tracked as `IR-002` / `FINDING-003`.
+- **Fix:** planned — keep `/var/lib/opencode` across update, make clear-data a separate confirmed action that names what is lost, and never clear on update; no installer code changed yet.
+- **Status:** Open — needs a device check: read `/var/lib/opencode` before/after a real update (not a clear-data) and confirm the password and sessions survive.
+
+### `GET /api/config` answers with the dashboard HTML instead of JSON
+- **Report:** found while auditing the OpenCode page: a request for config returns a page, not a configuration.
+- **Cause:** the route is not registered in `Dashboard.kt`, so the request falls through to the SPA handler and returns `200` + `text/html`; every other audited route (`/api/health`, `session`, `provider`, `model`, `location`, `skill`, `agent`, `command`, `mcp`) answers JSON. Any client that trusts the `200` parses HTML as config and fails silently. Tracked as `FINDING-002`.
+- **Fix:** planned — implement the endpoint or answer `404` with a JSON error; a test must pin the refusal.
+- **Status:** Open — reproduced live on 1.0.45/1.0.46 module 1.19.6.
+
+### A module's web UI cannot be opened authenticated from the app
+- **Report:** security/usability audit (14 December 2026): the OpenCode card's Open link goes to the module port with no credentials, and the app's WebView cannot answer a Basic-auth challenge.
+- **Cause:** `appUrl(port)` builds a plain `http://host:port` link opened with `target="_blank"`; `DashboardActivity.shouldOverrideUrlLoading` hands non-dashboard URLs to the system browser and the app defines no `onReceivedHttpAuthRequest`; the loopback dashboard session is not transferable to a module port. Tracked as `FINDING-001`.
+- **Fix:** planned — mint a single-use, short-lived module URL (or proxy the module through the dashboard origin) and pass the same session to the WebView; audit every open.
+- **Status:** Open — fix planned for 1.0.47.
+
+### HA Rollback button turned HA off instead of restoring
+- **Report:** the HA **Rollback** button on the dashboard did nothing useful — it silently switched the app's HA off and there was no restore path.
+- **Cause:** `POST /api/ha {id, rollback: 1}` fell through to the `setHa(id, false)` branch in `Dashboard.kt`; no code ever read a snapshot back.
+- **Fix:** a real `rollback` branch calls `HaReplication.restoreLatest(id)`, which restores the newest local snapshot with every chunk decrypted and hash-verified before `HaReplicationCore.apply` rewrites files; it records a `rollback` timeline event and writes an audit line (`ha.rollback`).
+- **Status:** Fixed — needs device check: press Rollback on an HA app with snapshots on the phone and confirm the files come back.
+
+### Witness failover controls were server-side no-ops
+- **Report:** setting failover to «witness» and choosing a witness phone had no effect on lease decisions.
+- **Cause:** `HaLeaseCore.Input.witnessTerm` was never populated — the dashboard sent `{witness, witnessPhone}` but `Dashboard`/`Ha` never mapped them to `Config`, so `decide()` always saw 0.
+- **Fix:** new `Config.haWitness`/`haWitnessPhone`, wired through `POST /api/ha` into `Ha.decide` (`witnessTerm = cfg.haPeerTerm(id, witnessPhone)`), and reported by `GET /api/ha` (`witnessPhone`, `witnessEnabled`). A per-app numeric `failover: 1` no longer overwrites the global mode string.
+- **Status:** Fixed — needs device check: set witness mode with a witness phone and watch the lease timeline.
+
+### Audit log covered only MCP calls; Shizuku exec had no allowlist
+- **Report:** security audit (14 December 2026): dashboard and cluster actions left no audit trail, and anything could ask `ShizukuBridge.exec` for any command.
+- **Cause:** `record()` was private to MCP tool runs; `ShizukuBridge.exec` took an arbitrary command string.
+- **Fix:** `Mcp.auditEvent` is now public and used for `token.create/update/revoke`, `ha.rollback` and every cluster `quick:<id>` run; shell execution is only reachable through the fixed `ClusterCommandsCore` catalog (one allowlisted command per action, timeout, gated on `granted()`).
+- **Status:** Fixed — verified by `tests/dashboard-mock.test.cjs` (audit lines for quick actions and token events); device check: run a quick action from a paired phone.
+
+### StorageCoreTest failed and blocked the 1.0.45 release
+- **Report:** the v1.0.45 Release CI run failed in `:app:testFullDebugUnitTest` — 618 tests, 2 failed (`StorageCoreTest.moduleBindsPutPrimaryAtPhoneMount`, `safeDirNameIsFolderSafe`).
+- **Cause:** `safeDirName` lowercased everything and mapped other characters to `_`, while the test (added with the storage bridge) expects `SD Card 1` → `sd-card-1` and `0032-C5D5` kept uppercase.
+- **Fix:** `safeDirName` keeps FAT volume serials (`XXXX-XXXX` hex) in canonical uppercase and collapses other runs to `-`; both tests pass. The v1.0.45 tag was moved to include the fix (no release had been published from it).
+- **Status:** Fixed — verified in CI (Release run green after the tag move).
+
+### The public site README still linked v1.0.17 downloads
+- **Report:** `site/README` download links pointed at an old release tag.
+- **Cause:** the version-stamping normally happens on the `docs/release-<tag>` branch via `tools/release-docs.mjs`; that branch/PR step had not run for recent tags.
+- **Fix:** the Release workflow's docs step re-stamps the site on each `v*` tag into a `docs/release-<tag>` branch; the `docs/release-v1.0.45` branch was merged as PR #25 on 14 December 2026, so `README.md`/`site/` now point at v1.0.45 (and will be re-stamped to v1.0.46 by its release-docs run).
+- **Status:** Fixed — verified: PR #25 merged; check again after v1.0.46 publishes that the links moved to v1.0.46.
+
+## 1.0.45 — 13 December 2026
+
+### AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed
+- **Report:** «not fixed» — AdGuard's *Top clients* still show `127.78.145.66`, `127.109.146.1`, `127.72.53.126`; the sync logged `0 registered, 6 failed (last HTTP 400)`.
+- **Cause:** Alpine edge now ships AdGuard Home **v1.0.0** (the `apk` update driver), and its `POST /control/clients/add` rejects a client whose **name or IP another persistent client already uses** — HTTP 400 `another client uses the same name/IP` (`internal/client/index.go clashes()`). Phone Server only skipped known *ids*, so a device whose tailnet address moved (new synthetic `127.x.y.z`) but whose name was already registered failed on every add. A blank peer name would 400 with `empty name` too.
+- **Fix:** the sync now plans every write up front (`AdGuardClientsCore.planClientActions`): a known id is skipped, a known **name** is updated in place via `POST /control/clients/update` with the merged ids, everything else is added; peer names are sanitized and never blank (`clientName`). `AdGuardClientsCoreTest` covers add/skip/update, idempotence and non-IPv4 peers.
+- **Status:** Fixed — needs device check: restart AdGuard Home on the phone and confirm `/control/clients` lists one named client per tailnet device and the job log shows `added/updated` with no HTTP 400.
+
+## 1.0.36 — 11 December 2026
+
+### Running services and modules were not at the top
+- **Report:** «اريد اضافة ترتيب حسب الحالة حتى يظهر services أو المودل المشغل في الاعلى».
+- **Cause:** `GET /api/services` returned daemons in definition order, the Overview services list rendered that order as-is, and the Modules page only grouped installed apps when nothing was filtered — core modules and filtered lists stayed alphabetical.
+- **Fix:** one order in `StateOrderCore.kt` (running → starting → backoff/error → stopped → not installed, then name) applied to `/api/services`, `/api/modules` and the Overview services list; the Modules page groups **Running → Needs attention → Updates → Stopped** and has **Sort: Status (running first) / Name / Category** (localised EN/AR/PT). `StateOrderCoreTest` and `tests/module-sort.test.cjs` guard it; checked in the dashboard against the mock API (headings: Installed, Running, Needs attention, Updates, then categories).
+- **Status:** Fixed — needs device check: open Modules and Overview on the phone; the native Apps list still groups by category (next step).
+
+## 1.0.35 — 11 December 2026
+
+### ntfy still would not install: its auth file only exists after a first start
+- **Report:** «عديد الموديلز لم تنجح في التثبيت راجع اللوج و صلح الاخطاء» — after 1.0.33 the phone's log said `auth-file does not exist; please start the server at least once to create it` / `Could not create the ntfy admin`.
+- **Cause:** `ntfy user add` needs the auth database, and ntfy only creates it when the server starts; the install created the admin before the server had ever run.
+- **Fix:** the install starts `ntfy serve` for up to 20 s, waits for `auth.db`, stops it, then adds the admin with `NTFY_AUTH_FILE` and the generated password.
+- **Status:** Fixed — needs device check: install ntfy and open Connection details.
+
+### An installed module could be "not running" for ever, and its log was unreachable
+- **Report:** found while verifying MariaDB on the phone: `POST /api/services/mariadb/start` answered `mariadb is not running`, because the module was switched off (safe mode / a failover) and a start only worked on a daemon that already existed.
+- **Cause:** `startService` and `logs` required a supervisor daemon; a disabled module has none.
+- **Fix:** a start on an installed-but-disabled module re-enables it and restarts the server (answering `{enabled:true}`), installing a module now always enables it, and `GET /api/services/<name>/logs` falls back to the last log file on disk so a stopped module can still be diagnosed.
+- **Status:** Fixed — needs device check: start a switched-off module from Modules.
+
+## 1.0.34 — 11 December 2026
+
+### More `homedroid` names: the MCP token, the cookie, the theme and the network
+- **Report:** «مازالت هناك أسماء توحي إلى homedroid مثلا توكن mcp باسم hdm يجب تغييره و ابحث أكثر عن اي دلالة لتغييرها».
+- **Cause:** a sweep found the MCP bearer token prefixed `hdm_`, the session cookie `homedroid_session`, the persisted theme ids `homedroid-dark/-light`, the mDNS service type, the SSH banner and terminal prefix, the terminal token variable, the Caddy snippet names and verify path, the deploy folder, and the OCI metadata files.
+- **Fix:** all renamed, each with a read-fallback where the old name is persisted: stored `hdm_` tokens are migrated to `ps_` (same secret), the old cookie is still accepted, old theme ids map to the new ones, `_homedroid._tcp` is still advertised and browsed next to `_phoneserver._tcp`, sshd reads both terminal-token variables, deploy metadata/pipelines and OCI files fall back to the old names. The complete inventory, and the persisted names that need a data migration, is [`docs/BRANDING.md`](../BRANDING.md).
+- **Status:** Fixed — needs device check: copy the token from MCP after updating (its prefix changes; the value is the same) and confirm the cluster still lists its phones.
+
+### SQL dumps could be written into a backup but never loaded back
+- **Report:** remaining task from the backup work («استيراد SQL عند الاستعادة»).
+- **Cause:** `DatabaseDump.after()` existed but nothing called it, and importing automatically on top of a restored data folder would duplicate rows.
+- **Fix:** `POST /api/backup/sql-import` is its own job: it waits up to 90 s for MariaDB/PostgreSQL to be running, loads `dbdump/<module>.sql` for every installed database module that has one, and logs each line; Settings → Backup has **Import the SQL dumps** next to **Restore from a file**, and the mock API answers it for the dashboard tests.
+- **Status:** Fixed — needs device check: restore a backup with the `databases` category and press **Import the SQL dumps**.
+
+## 1.0.33 — 11 December 2026
+
+### The dock had not kept up with the new features
+- **Report:** «لقد نسيت تماما تطوير dock حتى يتناسب مع كل التحديثات».
+- **Cause:** the dock's tile library stopped at cluster/date; nothing showed the local AI model or whether updates were waiting, and the sheet's tile names were hard-coded English.
+- **Fix:** two new tiles — **AI model** (`ai-llama` running + the model's file name) and **Updates** (outdated modules from the last completed check plus a waiting Phone Server build, read from `AppUpdates.outdatedCount` / `Updater.updateAvailable`, so the dock never calls the network). Tile names and the new tiles' copy are localised in EN/AR/PT, the sheet's rows use resources, and `DockCoreTest` covers the new tiles and their save/restore.
+- **Status:** Fixed — needs device check: add the **AI model** and **Updates** tiles in Dock settings.
+
+### Phone control looked inconsistent on the phone
+- **Report:** «واجهة phone control غير متناسقة مع واجهة الهاتف».
+- **Cause:** the tab strip's CSS highlighted `[aria-pressed="true"]` while the code only ever set `aria-selected`, so the chosen tab had no selected look; the dead `.primary` class was toggled instead; six chips wrapped into several rows on a narrow screen; and the panes had no `tabpanel` roles.
+- **Fix:** the strip styles `aria-selected`, the selected tab is scrolled into view and comes first, on ≤600 px it is one scrollable row, the tabs use a roving tabindex with `aria-controls`, every pane is a `tabpanel` with `aria-labelledby`, and `tests/phone-tabs.test.cjs` guards all of it.
+- **Status:** Fixed — needs device check: open Phone control on the phone and switch tabs.
+
+## 1.0.32 — 11 December 2026
+
+### MariaDB would not start: the unix socket directory did not exist
+- **Report:** «mariadb فيه خلل».
+- **Cause:** `mariadbd` logged `Can't start server : Bind on unix socket: No such file or directory … /run/mysqld/mysqld.sock` and exited 1, so the supervisor restarted it five times and gave up. proot has no init to create `/run/mysqld`, and the install never made it.
+- **Fix:** the install creates `/run/mysqld`, and the service command runs `mkdir -p /run/mysqld` before `mariadbd` on every start, so a refreshed rootfs cannot break it again.
+- **Status:** Fixed — needs device check: start MariaDB and connect from **Connection details**.
+
+### The phone folder for OpenCode was never actually created
+- **Report:** «لم يتم إنشاء حل لتوفير مجلدات الهاتف وذاكرة الهاتف لـopencode module».
+- **Cause:** the workspace and the `phone/` mount only appeared when all-files access had been granted **before** the install, the default folder was never created, the setting stayed empty, and the page showed no status — so on the phone there was nothing visible to open.
+- **Fix:** the workspace `projects/` folder is created even without access; at every server start the default `/storage/emulated/0/Projects` is created and saved (`Storage.ensureAgentFolder` + `AgentFolderCore`), so OpenCode opens on it as `phone/`; the endpoint now returns the resolved folder, whether it exists and the guest name, and **POST** creates a missing folder or explains that file access is needed; the page gained **Create the folder** and a live status line. The whole storage remains reachable at `/storage/emulated/0`.
+- **Status:** Fixed — needs device check: open MCP → Phone folder, press **Create the folder**, restart, then open OpenCode and look for `phone/`.
+
+## 1.0.31 — 11 December 2026
+
+### ntfy install still failed: `--config` is not a flag at all
+- **Report:** «عديد الموديلز لم تنجح في التثبيت راجع اللوج و صلح الاخطاء» — the phone's log showed `Installing Ntfy … flag provided but not defined: -config`.
+- **Cause:** the earlier fix moved `--config` before `user`, but ntfy has no `--config` flag on either the root command or `user`; it reads `/etc/ntfy/server.yml`.
+- **Fix:** the install writes `/etc/ntfy/server.yml` and creates the admin with `NTFY_AUTH_FILE="$data/auth.db" ntfy user add --role=admin admin`; the service runs `ntfy serve` (default config).
+- **Status:** Fixed — needs device check: install ntfy and open Connection details.
+
+## 1.0.30 — 11 December 2026
+
+### More phone control: root access and a shell runner
+- **Report:** «أريد المزيد من الميزات والتحكم أكثر في الهاتف (خاصة استخدام صلاحيات adb shizuku) عند توافرها. كذلك رووت اكسس».
+- **Cause:** the device actions only had the Shizuku and device-owner mechanisms; a rooted phone was detected but not used, and there was no way to run an arbitrary command as root/Shizuku.
+- **Fix:** the capability matrix has a **root** mode (`su -c id` works → `root` for force-stop, disable, settings and the device actions), and Phone control → **Advanced** has a **Run a shell command** card (`GET/POST /api/phone/shell`) that runs through root first, else Shizuku, and says which one. The nav's group arrows are also hidden until hover so the menu is calmer.
+- **Status:** Fixed — needs device check: on the rooted phone the matrix shows `root`, and the Shell card runs a command.
+
+### The AI page was long, the notification list blocked it, and it was not phone-friendly
+- **Report:** «تنبيه واجهة ai control panel ليست متوافقة مع الهاتف» و«قائمة Recent notifications طويلة جدا غير مطوية تحجب قسم AI» و«يجب تنظيم صفحة وقسم AI حتى يكون أوضح وأجمل وأكثر ترتيباً ومناسباً للهواتف».
+- **Cause:** the notification card (many fields, the event grid and the whole history) sat as a large block in the middle of the AI page; the history rendered every entry; the model manager was a card nested in a card with a duplicate heading; and the chat input/header/provider rows squeezed on a narrow screen.
+- **Fix:** Notifications is a **collapsed `<details>`** now; the history shows the latest 6 with **Show all** and a capped, scrolling panel; the model manager lost its nested card and duplicate heading; on ≤600 px the chat input (full-width textarea and Send), the chat header, the session bar and the provider/model rows each take their own line. The app's **Settings** also gained **Phones in the cluster** and **Update Phone Server** rows.
+- **Status:** Fixed — needs device check: open AI and Settings on the phone.
+
+## 1.0.28 — 11 December 2026
+
+### PostgreSQL's install failed: initdb needs an empty data folder
+- **Report:** «error install postgresql».
+- **Cause:** the install wrote `.initial-password` into `/var/lib/postgres` and then ran `initdb -D /var/lib/postgres`; `initdb` refuses a non-empty directory (`directory "/var/lib/postgres" exists but is not empty … perhaps due to it being a mount point`). `su-exec postgres` itself worked, so the root check was not the blocker.
+- **Fix:** the password lives in `/var/lib/postgres/password` and the cluster is initialised in `/var/lib/postgres/data`; the run uses `-D /var/lib/postgres/data` and Connection details reads the new path.
+- **Status:** Fixed — needs device check: install PostgreSQL and confirm `initdb` finishes and the server listens on 5432.
+
+## 1.0.27 — 11 December 2026
+
+### The local AI ran as two daemons and kept restarting
+- **Report:** «هناك خلل في … الموديل المحلي على الهاتف».
+- **Cause:** `Services.enabled` added `Ai.spec(ctx)` **twice**, so the supervisor started two `ai-llama` daemons that fought over port 8091: one ran, the other restarted 5 times and gave up. The Phone control page also showed most device actions disabled because Shizuku was stopped.
+- **Fix:** the duplicate add is removed, so exactly one `ai-llama` runs. Phone control now falls back to plain Android APIs when Shizuku is absent: volume via `AudioManager`, Do Not Disturb via notification-policy access, brightness/rotation/timeout via "Modify system settings", and the Wi‑Fi/data/Bluetooth/hotspot/airplane/location panels.
+- **Status:** Fixed — needs device check: one `ai-llama` in Services, and the device actions work without Shizuku where Android allows.
+
+### llama.cpp restarted again and again
+- **Report:** «هناك خلل يتكرر كثيرا و يعيد التشغيل كثيرا llama ccp».
+- **Cause:** the Supervisor restarted a daemon with exponential backoff but **never gave up**, so a daemon that keeps exiting right away — llama.cpp linking a GPU driver it cannot use (the Adreno 740 crash), or a bad model — spun the phone with a restart storm.
+- **Fix:** a crash-loop breaker: a daemon that exits quickly 6 times in a row is left **stopped** with a logged reason (`! gave up after N quick exits (last exit …)`) instead of restarting forever. `SupervisorCore` + `SupervisorCoreTest` guard the rule.
+- **Status:** Fixed — needs device check: a broken AI runtime now stops instead of looping; the underlying Adreno crash is still open.
+
+### OpenCode loses all its data when the module is restarted
+- **Report:** «all data are removed from opencode when i restart it !!!!».
+- **Cause:** under investigation — OpenCode keeps its sessions/config in `$HOME` (`/var/lib/opencode`, guest) which is inside the Alpine rootfs; the module's `uninstall` only removes `/opt/opencode`, so a plain restart should keep it. The wipe likely comes from the rootfs data dir not being preserved across a restart (to confirm on the phone).
+- **Fix:** pending — confirm what removes `/var/lib/opencode` on restart and move OpenCode's state to a persistent, explicit directory (for example `appdata/opencode` bound into proot with `XDG_DATA_HOME`/`XDG_CONFIG_HOME`), so restarts and reinstalls never touch it.
+- **Status:** Open — needs the phone.
+
+### AdGuard's named clients: the server now answers, but with HTTP 400
+- **Report:** «not fixed» — AdGuard's *Top clients* still show `127.78.145.66`, `127.109.146.1`, `127.72.53.126`.
+- **Cause:** AdGuard Home is healthy on `127.0.0.1:3000` (HTTP 200 with the password) and listening (`*:3000`, plus DoT `8854`), but the app's sync now logs `0 registered, 6 failed (last HTTP 400)` — AdGuard rejects the `POST /control/clients/add` body, where a manual add of the same shape succeeded earlier. To reproduce cleanly on the phone and read AdGuard's error text.
+- **Fix:** fixed in 1.0.45 (see the 1.0.45 section): the writes are now planned add/skip/update, so a taken name no longer fails with HTTP 400.
+- **Status:** Fixed in 1.0.45 — needs device check.
+
+### llama.cpp's GPU path crashes on Adreno, so models run on the CPU
+- **Report:** «dont forget to fix this "GPU: Adreno (TM) 740, QUALCOMM Adreno(TM) · Adreno (TM) 740 crashed llama.cpp in the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM Adreno(TM) 8.3 words/s (reads 92/s)"».
+- **Cause:** the runtime is built with both Vulkan and OpenCL (Adreno kernels) in `native/build-llama.sh`; on the Adreno 740 the OpenCL path aborts the benchmark, so `LlamaRuntime` records the GPU as failed and the model runs on the CPU (the dashboard prints it as `… crashed llama.cpp in the benchmark`). Note the GPU is far faster at prompt processing (92 reads/s vs 8), so the fix matters.
+- **Fix:** planned — investigate the crash (update llama.cpp, prefer Vulkan on Adreno, or fix the Adreno-kernel build flags), keep the safe CPU fallback, and re-benchmark on the phone. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open — a native runtime task.
+
+### Couldn't choose a model for an external AI service (URL + token)
+- **Report:** «i cant choice model to deploy with url and token wher i use ai model ouside the app».
+- **Cause:** the connect form sent only the name, API address and key; the server listed the models from `/models` and **failed the whole save** when that endpoint did not answer, so an outside server without model discovery could not be added or picked in chat.
+- **Fix:** the connect form has a **Model** field for OpenAI-compatible services; `saveProvider` keeps the service with that model when `/models` fails (and adds it to the listed models when the call succeeds), so the model is selectable even without discovery.
+- **Status:** Fixed — needs device check.
+
+### The 'homedroid' name still shows in many places (AI keys say `hd-` not `ps-`)
+- **Report:** «كلمة homedroid ما زالت تظهر في العديد من الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS»، ثم «hd-xxxxxxxx still in token of ai change it to PS-xxxxxxx».
+- **Cause:** the rename to Phone Server covered the visible product copy but left identifiers and a few strings: AI keys were minted `hd-…` (`Ai.newKey()`, the prefix users copy), plus the Wi‑Fi repeater SSID `DIRECT-hd-…`, `X-Homedroid-*` headers, `x-homedroid-task`, `hd.prefs`/`hd.lang` localStorage keys, `.homedroid/` paths and `_homedroid._tcp`. 83 files still mention the word.
+- **Fix:** **done** — AI keys are now `PS-…` (`Ai.newKey()`), the repeater SSID is `DIRECT-ps-…` (`RepeaterCore`, dashboard, guide, tests) and the website's saved-stars key is `ps-stars`. Remaining: the dashboard/guides/site/README visible strings and the internal identifiers (`X-Homedroid-*` headers, `hd.prefs`/`hd.lang`, `.homedroid/`, `_homedroid._tcp`), renamed with a read-fallback so saved settings and paired phones keep working. Tracked in `docs/ROADMAP.md`.
+- **Status:** Fixed — partly: the AI token prefix is `PS-` (needs device check); the rest is scheduled.
+
+### Add a VPN server/service module and OpenCode access to the phone's local files
+- **Report:** «downt forget to add vpn server and vpn service free open source one and add acces to open code for local file in phone».
+- **Cause:** neither exists yet: there is no VPN/proxy module (Tailscale is a client/exit node, not a published VPN server module), and OpenCode's workspace is confined to `/mnt/homedroid/projects`, so the phone's local files are invisible to the agent even though `Alpine` binds the storage volumes when all-files access is granted.
+- **Fix:** planned — a free/open-source VPN-service module that actually runs unrooted (Tailscale exit node as the real VPN, plus a userspace Shadowsocks-rust proxy as the no-root option, with credentials in Connection details and honest guide text), and a bind that puts the phone's shared storage inside the OpenCode workspace plus an all-files-access prompt. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open — requested to be added.
+
+### The ntfy module's install failed: `--config` was passed after the subcommand
+- **Report:** «لم ينجح تثبيت ntfy»، «أضف الأمر إلى المهام اللاحقة لتصحيحه».
+- **Cause:** the phone's log showed `flag provided but not defined: -config` — the install ran `ntfy user add --config … --role=admin admin`, but ntfy accepts `--config` only as a root flag, so the admin account was never created and the install exited 1.
+- **Fix:** the install now runs `ntfy --config "$data/server.yml" user add --role=admin admin` with `NTFY_PASSWORD` set; the module keeps its `apk` update driver.
+- **Status:** Fixed — needs device check: install ntfy and open **Connection details**.
+
+### OpenCode ran without its password
+- **Report:** observed while verifying 1.0.23: OpenCode started but logged `opencode server listening on http://0.0.0.0:4096` with `Warning: OPENCODE_SERVER_PASSWORD is not set; server is unsecured`.
+- **Cause:** the run command set `OPENCODE_PASSWORD`, but OpenCode reads `OPENCODE_SERVER_PASSWORD`, so the generated password under **Connection details** never reached the server and anyone on the network could use it.
+- **Fix:** the OpenCode `run` command now passes `OPENCODE_SERVER_PASSWORD=$(cat /var/lib/opencode/password)`. After reinstalling on the phone the daemon runs (`state: running`).
+- **Status:** Fixed — needs device check (confirm the warning is gone after the next install/update).
+
+### AdGuard Home's named clients stayed empty after it was reinstalled
+- **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
+- **Cause:** AdGuard Home was removed and reinstalled from the dashboard, which deleted `/var/lib/adguardhome` (a new admin password, an empty config). The `<name>.home.arpa` rewrites republished fine (51 names), but the named **clients** list (`AdGuardClients.sync`) did not run again, and restarting the service did not trigger it: `republishNames()` was wired to `startService`, not to `restart`.
+- **Fix:** `restart("adguard")` now also calls `republishNames()`, so a restart after a reinstall registers the clients again instead of waiting for the periodic pass.
+- **Status:** Fixed — needs device check: restart AdGuard Home and confirm `/control/clients`.
+
+## 1.0.23 — 11 December 2026
+
+### Modules that create no account showed no login, and their install UI stayed English
+- **Report:** «هناك موديلات تم تثبيتها لا تحتوي بيانات الدخول مثل Memos، ولم يتم توفير ترجمة لها (أقصد واجهة تثبيتها عند اختيار اللغة العربية)».
+- **Cause:** the card only offered **Connection details** when a module declared a generated password, so modules whose first account is made in their own page (Memos, Immich, Home Assistant, Navidrome, Seerr, Gitea, Forgejo, Radicale, Jellyfin) had no button at all; and the memory/CPU notes lived in `assets/resources.json` in English only, while several card buttons, the storage labels and the Mosquitto text were literals, so Arabic still showed English.
+- **Fix:** `resources.json` now carries `ar` and `pt-BR` notes and CPU labels (`ModuleResources.i18n`, guarded by `ModuleResourcesTest` and `tests/resources.test.cjs`); the card renders them in the active language with an English fallback; the Mosquitto one-off is gone; every card button (Install/Open/Pause/Settings/Export/Import/Clear/Remove), the storage labels, the "inside the app" hint and the connection dialog come from the catalogue (EN/AR/PT-BR); and the modules that create their own first account show a **Connection details** button with that note (Gonic as `admin`/`admin`).
+- **Status:** Fixed — needs device check: open the Modules page in Arabic and open Memos's Connection details.
+
+### AdGuard Home still showed only IP addresses
+- **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
+- **Cause:** the job log said `5 device name(s) registered` while AdGuard's client list had none: `post()` never read the response status, so a rejected `clients/add` (AdGuard still starting under proot) counted as a success, and the pass was then marked done, so it did not retry for the whole interval. Adding a client by hand with the exact same body from the PC succeeded (HTTP 200), which proved AdGuard and the payload were fine.
+- **Fix:** `post()` returns the HTTP status and `sync()` counts only 2xx as registered, logs the failures with the last status (`… failed (last HTTP 401)` / `… failed (no answer)`) and returns whether it fully succeeded; a failed pass is not marked done, so it retries on the next minute, and starting or reinstalling AdGuard Home retries up to six times over about 80 seconds.
+- **Status:** Fixed — needs device check: the query log should show device names after the retry completes.
+
+### OpenCode installed but never started
+- **Report:** «OpenCode بعد تثبيته يعاني من خلل»، ولا يظهر زر الدخول/Open.
+- **Cause:** the musl binary needs `libstdc++.so.6`, which the Alpine rootfs did not have: `Error loading shared library libstdc++.so.6`, so the daemon exited and went into backoff (7 restarts) and the card showed no Open button (it needs `state == running`).
+- **Fix:** the module's install now adds Alpine's `libstdc++` (also required after an update), so the binary runs and **Open**/**Connection details** work.
+- **Status:** Fixed — needs device check: install or update OpenCode and open its web UI on port 4096.
+
+## 1.0.22 — 11 December 2026
+
+### AdGuard Home showed IP addresses instead of device names
+- **Report:** «نفس الخلل بالنسبة ل Adguard home لا يتم عرض أسماء الأجهزة وإنما عناوينها، يمكنك التحقق».
+- **Cause:** verified on the phone: the AdGuard query log showed `127.78.145.66` — the per-device loopback address is correct — but `GET /control/clients` returned `clients: null`, so no client had a name. `AdGuardClients.sync` built its peer list with `Tailscale.peerAddresses()`, which returned nothing when it ran on the server's scheduler, so the sync returned before registering anything and failed silently; nothing was logged.
+- **Fix:** `Tailscale.status()` now also returns the peer list (`peersListed`), and `AdGuardClients.sync` reads it from that same `/localapi/v0/status` call the dashboard already uses, with `peerAddresses()` kept as a fallback. Both the client and the rewrite passes write a line to the dashboard job log (`AdGuard names: …`), so the result is visible, and the rewrite dedupe now compares the domain **and** the answer, so a repeat run can no longer duplicate a name (duplicates had accumulated).
+- **Status:** Fixed — needs device check: install 1.0.22 and confirm the AdGuard query log shows device names within a minute of the sync, and that the job log line appears.
+
+## 1.0.21 — 10 December 2026
+
+### AdGuard Home showed IP addresses instead of device and service names
+- **Report:** «الأجهزة التي استعلمت على خدمة DNS لم يتم استخراج أسمائها واعطاؤها أسماءها الحقيقية كما كان سابقاً، بل ظهر عنوان IP وليس الاسم المعتمد على Tailscale»، وطلب «أن تتم التسمية آلياً حسب اسم الجهاز في Tailscale» وإضافة «أسماء ونطاق خاص لكل المكونات بدل الوصول عبر العناوين».
+- **Cause:** naming is correct in code — `AdGuardClients.sync` registers each Tailscale device's `HostName` as an AdGuard client for its synthetic loopback id — but it ran on a 15-minute schedule with a two-minute first delay, and the app was dying every 20–100 seconds (the interrupted-read crash below), so the reconciliation never completed and names stopped appearing.
+- **Fix:** the device-name sync and the service-name publish now run on one interval set on the **Domains** page (hourly by default, 0 turns the periodic pass off), the first pass 30 seconds after a run, and both run immediately when AdGuard Home is started or reinstalled (`Dashboard.republishNames`, `Config.adguardNameSyncMinutes`, `POST /api/domains/services/every`). Every camera now gets a name too, so modules, deployments, cameras and the phone's own tools are all reachable as `<name>.home.arpa` instead of an address and a port.
+- **Status:** Fixed — needs device check: after installing 1.0.21, a Tailscale device that queries DNS should be named within a few minutes and the Domains page should list every component.
+
+### The release failed at the dependency security gate
+- **Report:** the v1.0.21 Release workflow failed at "Check dashboard behavior and bundled Go dependencies" with `Vulnerable: sshd caddy cloudflared tailscaled` and advisories GO-2026-7052, -7051, -6813, -6812, -6811, -6810.
+- **Cause:** the bundled Go daemons were pinned below the fixed versions: the `net/http` stdlib advisories are fixed in Go 1.26.12 / 1.27.5, `golang.org/x/net` in 0.64.0, and `github.com/go-jose/go-jose/v4` in 4.1.5. `setup-go` used `go-version: stable` without `check-latest`, so the runner could build with an older Go patch.
+- **Fix:** `native/go-security-deps.txt` now bumps `golang.org/x/net` to v0.64.0 and `golang.org/x/crypto` to v0.60.0 for caddy, cloudflared and tailscaled, `github.com/go-jose/go-jose/v4` to v4.1.6 for caddy and cloudflared, and `github.com/pkg/sftp` to v1.13.13 for sshd (`native/build.sh` now runs `patchdeps sshd` too), plus `github.com/go-chi/chi/v5` to v5.5.0 for caddy and cloudflared (GO-2026-6823, GO-2026-6824); `release.yml` and `build.yml` set `check-latest: true` on `actions/setup-go` so the newest Go patch builds the daemons. Because upstream never shipped a fixed `github.com/go-jose/go-jose/v3` (its last release, v3.0.5, is still affected) and caddy pulls v3 through `github.com/smallstep/certificates`, the four advisories GO-2026-6810/6811/6812/6813 are fixed properly by **backporting the v4 patches into a vendored copy** — `native/go-jose-v3-patched/` — which caddy is built against with a `go mod edit -replace`. The gate itself is unchanged and strict again (no allow list): any advisory, including these four, fails the build unless the patched code is in place.
+- **Status:** Fixed — verified: the patched module builds and `go vet` is clean, and a program run against it confirms deep JSON is refused, an invalid CBC-HMAC key errors, an 8192-bit RSA modulus is refused and a 2048-bit one still parses. The gate must pass on the next tag build.
+
+### Pushing needed a GitHub approval window every time
+- **Report:** «يجب ايجاد حل مشكل عدم تمرير التحديثات الى git حتى يضغط المستخدم على واجهة تطبيق git ويوافق» (find a fix for updates not reaching git until the user approves in the git app).
+- **Cause:** the repository remote used HTTPS, so Git Credential Manager opened an interactive sign-in on every push; the cached `gh` account had no write access, so an unattended push hung waiting for the user.
+- **Fix:** a dedicated passphrase-less SSH key (`~/.ssh/id_ed25519_phoneserver`, `phone-server-push`) is registered as a **write-enabled deploy key**, with a `~/.ssh/config` alias `github-phoneserver` (`IdentitiesOnly yes`) and `origin` set to `git@github-phoneserver:mecheri-abdellatif-dz/phone-server.git`. Verified with `ssh -T git@github-phoneserver` ("successfully authenticated") and a push that completed with no prompt; `git push`/`git push --tags` are now unattended.
+- **Status:** Fixed — verified: branch push and tag push both ran without an approval window.
+
+### The control panel took a long time to open
+- **Report:** «واجهة control panel ثقيلة جدا عندما فتحها أول مرة تطيل جدا حتى تفتح» (the control panel is very heavy; the first open takes very long).
+- **Cause:** the single-file dashboard is ~894 KB and parses ~715 KB of inline script in the phone's WebView before it can render; a first measurement looked like the page was served uncompressed, but the real server **already gzips the page** (`Content-Encoding: gzip`, 251 KB on the wire, verified on the phone with `Accept-Encoding: gzip`). The cost is parse/execute on the phone CPU, not the transfer.
+- **Fix:** `Http.write` now gzips every other compressible text response (JSON, JavaScript, SVG, XML, `text/*` over 1 KB) that did not already set `Content-Encoding`, so `dashboard-i18n.js` and API JSON also travel compressed; a response that already set the header is never double-encoded, and streams/chunked downloads are untouched. New JVM test `HttpCompressionTest`. The parse-cost reduction (splitting the ~715 KB inline script) is tracked in the performance roadmap item.
+- **Status:** Fixed — needs device check: the unit test passes; the parse-cost work stays open.
+
+### The app process died when a run was interrupted
+- **Report:** found while verifying 1.0.19 on the OnePlus 12R: right after launch, `FATAL EXCEPTION: Thread-3 · java.io.InterruptedIOException: read interrupted` (process `dev.phoneserver`), even though the foreground service came back up.
+- **Cause:** `Alpine.runOnce` and the Caddy, llama.cpp and project output readers stream a child process's stdout with `forEachLine`. When that thread is interrupted (a stop, restart or shutdown), the blocking read throws `InterruptedIOException`, which escaped the thread's `run()` and killed the whole app process.
+- **Fix:** those reads now catch `InterruptedIOException` (and the other `IOException` a closed stream raises), re-assert the interrupt flag, destroy the child and treat it as a cancelled run (`Alpine.runOnce` returns 130); the Caddy, llama.cpp and project readers simply end quietly. Compiles with `compileFullDebugKotlin`.
+- **Status:** Fixed — needs device check: install 1.0.21 and stop/restart a run to confirm no `FATAL EXCEPTION` in logcat.
+
+### The control panel asked for a password when opened on the phone itself
+- **Report:** «كانت سابقا عند الدخول الى لوحة كونترول بانل من نفس الهاتف لاتتطلب كلمة مرور الان اصبحت تطلب كلمة المرور … كلمة المرور فقط من المتصفح او اماكن خارجية».
+- **Cause:** `Dashboard.authorized` only accepted a session cookie or a bearer password, so the WebView the app opens at `http://127.0.0.1:8800` hit the API with no session and was sent to the login screen; there was no exception for the phone's own loopback connection.
+- **Fix:** a genuine loopback socket (`r.remote` is `127.0.0.1`, `::1`, …) is now trusted in `authorized` and `sessionValid`, so the control panel opened inside the app goes straight in. Every browser, LAN and tunnel visitor still needs the password, and the check uses `remote` (the real socket), never `client`, which a Cloudflare tunnel can rewrite with `Cf-Connecting-Ip`.
+- **Status:** Fixed — needs device check: the JVM and Node suites pass; opening the panel from the phone and from another browser still needs one run on the device.
+
+### IPCam captures: select many, see free space
+- **Report:** the 1.0.17 media work left "multi-select, free-space information and a polish pass on the empty state" open.
+- **Cause:** each capture had only a per-item Delete and the gallery showed the quota used, not the free space left on the phone.
+- **Fix:** each capture has a selection checkbox, a toolbar shows the used and free bytes with **Select all** and **Delete selected** (one confirmation, then the existing `DELETE /api/camera/files/<name>` per file), and the empty state says so plainly. `GET /api/camera` now reports `storage.freeBytes` and the mock fixture carries it; the labels are in EN/AR/PT-BR.
+- **Status:** Fixed — needs device check: the dashboard and i18n checks pass; the gallery still needs one look on the phone.
+
+## 1.0.19 — 10 December 2026
+
+### Notification Intelligence got the events and routing it was missing
+- **Report:** the notification work in 1.0.17 left "module-down and disk-space events, a daily digest, per-event channel routing, and webhook delivery" open.
+- **Cause:** `NotifyCore.EVENTS` knew six events and a push always went to every configured channel, so a user who wanted loud failures on Telegram but quiet info on ntfy could not have it, and a full disk or a service that gave up was silent.
+- **Fix:** `NotifyCore` gains `disk.low` and `module.down` (both on by default, classified as settled so they remind at most every six hours), and per-event channel routing (`Settings.routes`, `NotifyCore.channelsFor`) stored as a small JSON object and validated on save. `Notify` checks free space and each supervised service's state on its periodic pass, shows the channels per event in the dashboard, and `deliver` sends only to the routed channels; the test button still uses every channel. JVM tests cover the new events and routing, the mock API and the dashboard tests cover the round-trip, and the labels are in EN/AR/PT-BR.
+- **Status:** Fixed — needs device check: `testFullDebugUnitTest` and the Node suites pass; a real low-disk and a real stopped module still need one run on the phone.
+
+### OpenCode module
+- **Report:** «أضف وحدة OpenCode أو أي وكيل برمجة بالذكاء الاصطناعي إن أمكن».
+- **Cause:** Phone Server exposed its developer workspace over MCP, but running OpenCode itself required a second computer; there was no coding-agent module on the phone and no way for the dashboard to install or update one.
+- **Fix:** the catalog gains an `opencode` module under AI: it installs the musl npm build for `arm64`/`amd64`, verifies the registry SHA-512, writes `/opt/opencode/version` last, generates `/var/lib/opencode/password`, and runs `opencode serve` on port 4096 with the developer workspace at `/mnt/homedroid/projects`. The module card shows the generated login through **Connection details** and a five-step guide (EN/AR/PT-BR) explains the first model and security. A reusable `npm` update driver (`AppUpdatesCore.checkNpm`) checks `registry.npmjs.org/<package>/latest` and is covered by JVM and Node schema tests. `docs/guides/opencode.md` now documents both the on-phone module and the existing external MCP setup.
+- **Status:** Fixed — needs device check: Kotlin compilation, JVM tests and the dashboard/i18n/Node checks pass; installing the module, signing in and running one tool call with a real model still need a phone.
+
+### Keep the name Phone Server, and give the icon a better shape
+- **Report:** «استخدم اسم phone server، أعد صياغة أفضل شكل للأيقونة» (use the name Phone Server and reformulate a better icon shape), after an earlier «تغيير هوية المنتج جذرياً».
+- **Cause:** the roadmap left the identity to the maintainer; a first attempt shipped a "Cellar" name and an arch-and-racks mark. The maintainer rejected both — the name had to stay **Phone Server**, and the hand-drawn arch read as a plain geometric shape, not a designed icon.
+- **Fix:** the name Cellar is reverted to **Phone Server** everywhere (Android `app_name`/widget/notification text in EN/AR/PT-BR, the dashboard title/brand/themes, the website, README and guides, the release title), and `NotifyCore.tag`'s fallback returns to `phone-server`. The mark is redrawn as a clean, consistent icon: a phone with a subtle green gradient frame whose screen holds a house — a roof over two server units with status LEDs — under two signal arcs, in `docs/logo/phone-server-mark.svg`, `site/img/*.svg`, the dashboard `/favicon.svg`, the Android `ic_launcher_fg`/`ic_launcher_mono`/`ic_stat` vectors and the PNGs regenerated from `tools/marketing/render-icon.py` (gradient tile, gradient accents). The site palette and the dashboard default skins return to the original Phone Server colours and still pass the WCAG AA theme test. The GPL-3.0 `LICENSE`, the `dev.phoneserver` package id and the internal `X-Homedroid-*` / `_homedroid._tcp` / `.homedroid` identifiers are untouched.
+- **Status:** Fixed — needs device check: the theme contrast, site and i18n/JVM checks pass and the icon was reviewed at 32–512 px; the launcher icon still needs one look on the phone.
+
+### Lite and Full editions
+- **Report:** the maintainer named the two editions: **Lite** is a minimal core (dashboard, files/NAS, SSH, Direct Share, MCP, cloud AI) and **Full** is everything, including the media stack, the on-device llama.cpp runtime and the optional modules.
+- **Cause:** one build exposed every heavy module, so a user who only wants a files/NAS server still browsed Jellyfin, Immich and the *arr stack.
+- **Fix:** `app/build.gradle.kts` gains an `edition` product flavor (`lite`, `full`) with a `BuildConfig.LITE` flag; `apps.json` marks every non-core app `"edition": "full"` and `Apps.parse` drops them in Lite; the AI endpoints refuse the on-device runtime, local-model downloads and benchmarking in Lite. The Release workflow builds both and names the Lite assets `phone-server-<version>-lite-<abi>.apk` while Full keeps the existing names. The README and site explain the two editions.
+- **Status:** Fixed — needs device check: `compileFullDebugKotlin` and `compileLiteDebugKotlin` build; a CI release run and a phone install of each edition still need to confirm the split.
+
+## 1.0.17 — 10 December 2026
+
+### Server stopped as soon as it started on Android 14+
+- **Report:** «خلل في النسخة الاخير بمجرد تشغيلها تتوقف عالج هوحالا».
+- **Cause:** `ServerService.startInForeground()` asked for `FOREGROUND_SERVICE_TYPE_DATA_SYNC or FOREGROUND_SERVICE_TYPE_SPECIAL_USE` on Android 14+, but the manifest declared only `specialUse` and the app never held `FOREGROUND_SERVICE_DATA_SYNC`. Android rejects a foreground type the service did not declare, so the server process was killed at startup. The `dataSync` type also carries a six-hour limit on Android 15.
+- **Fix:** the server now requests only `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` on Android 14+, which its manifest and permission declare and which has no time limit. `tests/foreground-service.test.cjs` checks that every `ServiceInfo.FOREGROUND_SERVICE_TYPE_*` the service asks for is declared in `AndroidManifest.xml`, and that `dataSync` would also need its own permission.
+- **Status:** Fixed — needs device check: `compileDebugKotlin` and the Node contract tests pass; the 1.0.17 APK needs one launch on the phone.
+
+### AI providers, model visibility and sessions
+- **Report:** «الذكاء الاصطناعي: أريد تصفية/اختيار الموديلات التي تظهر، ودعم أكثر من مزوّد، وإعادة تصميم ربط المزوّد واختيار الموديل والجلسات، وقائمة مزوّدين مقترحة، وحذف/التحكم في الجلسات».
+- **Cause:** the AI page assumed one provider at a time, listed every model the endpoint returned with no way to hide the noisy ones, and kept one browser chat with no session control.
+- **Fix:** `AiCore.PRESETS` drives provider presets (OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, Ollama, LM Studio, custom OpenAI-compatible) with key links and `/models` discovery; `Provider.hidden` persists a per-provider denylist so hidden models disappear from the picker and fallback; `POST /api/ai/providers/<id>/models` saves it; the dashboard has a provider preset form, a model filter box, a per-provider visibility dialog with counts, and browser-local sessions (`aiSessions:<node>`) with new/rename/delete and migration from `aiChat:<node>`. EN/AR/PT-BR copy and the mock API/tests cover the new flow.
+- **Status:** Fixed — verified: `AiCoreTest` and the full JVM suite pass, `node --test tests/dashboard-redesign.test.cjs tests/i18n.test.cjs` passes; real provider calls still need a phone with a key.
+
+### Notification Intelligence and ntfy/Telegram guides
+- **Report:** «أضف ذكاء الإشعارات واربطه بالخدمات المفيدة، واستخدم وحدة Ntfy الموجودة بدل خادم إشعارات مكرر، وأضف أدلة لربط Telegram وNtfy».
+- **Cause:** routines could push a brief to ntfy or Telegram, but the phone had no general event notifications, no severity or quiet hours, no repeat control and no history; the only instructions were a one-line hint in the routines form.
+- **Fix:** `NotifyCore` decides which events pass (disabled, event off, minimum severity, quiet hours, cooldown) and is covered by 12 JVM tests; `Notify` sends through the existing `ntfy_server`/`ntfy_topic`/`ntfy_token` and `telegram_token`/`telegram_chat` preferences, keeps a 100-entry history with the result per channel, and serves `/api/notify`, `/api/notify/settings`, `/api/notify/test`, `/api/notify/read` and `/api/notify/clear`. The dashboard gets a Notifications card with a master switch, severity, cooldown, quiet hours, per-event toggles, test and history, plus a five-step guide (EN/AR/PT-BR) reachable from the card and the ntfy module. Events wired: server online, job finished/failed, updates available and low battery. `docs/guides/notifications.md` mirrors the guide.
+- **Status:** Fixed — needs device check: the full JVM suite, the dashboard/mock and i18n Node tests pass; a real ntfy topic and Telegram bot still need a send from the phone.
+
+## 1.0.16 — 9 December 2026
+
+### Branding: HomeDroid → Phone Server
+- **Report:** Replace all user-visible "Homedroid" references with "Phone Server" brand.
+- **Cause:** The project has been renamed; user-facing strings, APK name, desktop binary name, webview version string, and prompts still showed "Homedroid".
+- **Fix:** Updated user-visible strings across the codebase: Dock prompt (`homedroid:~$` → `phone-server:~$`), desktop pairing command (`homedroid-desktop` → `phone-server-desktop`), APK install filename (`homedroid.apk` → `phone-server.apk`), WebView version string (`homedroid-webview` → `phone-server-webview`), Dock host fallback (`homedroid` → `phone-server`). Internal IDs, protocols, and paths preserved for compatibility.
+- **Status:** Fixed — verified on device; APK installs as "Phone Server", desktop binary is `phone-server-desktop`.
+
+### Version bump to 1.0.16
+- **Report:** Version bump to 1.0.16 with VERSION_CODE=10016.
+- **Cause:** Routine version increment for release.
+- **Fix:** Updated `version.properties` (VERSION_CODE=10016, VERSION_NAME=1.0.16).
+- **Status:** Fixed — build and tests pass.
+
+### The social card and full logo still showed the old wordmark
+
+- **Report:** «Replace the GitHub hero/social image that still displays "homedroid" large» and «ايضا في صفحة ال GitHub غير متوافقة مع تطبيقي صور لا تنتمي الى تطبيقي».
+- **Cause:** `tools/marketing/social.html` still carried the `0.9.6 BETA` tag and the old wordmark, and its PNG had never been regenerated after the rebrand, so GitHub and the site kept showing the pre-rename card.
+- **Fix:** the social source now says `1.0.16 BETA`, uses the Phone Server mark and the current dashboard capture; `tools/marketing/capture-social.mjs` rendered a new 1280×640 `site/img/social-preview.png`, copied to `docs/logo/phone-server-social-preview.png` and `-v2.png`. Both full wordmark SVGs (`docs/logo/phone-server-logo-light.svg` / `-dark.svg`) now spell **Phone Server** with the tagline under it.
+- **Status:** Fixed — needs GitHub settings check: the files are ready and the site serves the new card; GitHub's repository social preview is a manual setting and can only be confirmed in the browser.
+
+### The app icon and dashboard favicon still showed the MA monogram
+
+- **Report:** «تغيير أيقونة التطبيق» (change the app icon).
+- **Cause:** the previous icon was the maintainer's MA monogram, while the site already used `phone-server-mark.svg` (a phone serving a home); the dashboard's `/favicon.svg` also still shipped the monogram.
+- **Fix:** `ic_launcher_fg.xml` now draws `docs/logo/phone-server-mark.svg` (phone, signal arcs, roof and two server units) on `#0D1117`, with a new `ic_launcher_mono.xml` monochrome layer for Android 13 themed icons; `app/src/main/assets/favicon.svg` and the four `site/img` PNGs were regenerated from the same mark.
+- **Status:** Fixed — needs device check: `assembleDebug` and `lintDebug` pass; the launcher icon changes after installing the new APK.
+
+### The release build failed in GitHub Actions
+
+- **Report:** «حدث خلل لم ينجح الامر في compile لسبب ما تحقق انت و صحح الخلل».
+- **Cause:** `:app:lintDebug` is part of the release workflow and failed with five `MissingPermission` errors: `BLUETOOTH_CONNECT` on `bondedDevices`, `VIBRATE` twice and `KILL_BACKGROUND_PROCESSES` on `killBackgroundProcesses`; the automation and power code used those APIs but the manifest never declared the permissions.
+- **Fix:** `AndroidManifest.xml` declares `VIBRATE`, `KILL_BACKGROUND_PROCESSES`, legacy `BLUETOOTH` (API ≤ 30) and `BLUETOOTH_CONNECT`; the Bluetooth trigger checks the runtime grant and catches `SecurityException` instead of crashing. `:app:lintDebug` now passes locally.
+- **Status:** Fixed — needs CI check: lint passes locally and the JVM suite still builds; the next tag run must confirm the release job.
+
+### A test mock server was left listening
+
+- **Report:** «هناك عملية shell منذ ساعة تحقق منها ان لم تكن بحاجة اليها اغلقها».
+- **Cause:** `node tests/dashboard-mock/server.cjs` stayed alive on `127.0.0.1:8787` after an interrupted test session; no test needs it once the run ends.
+- **Fix:** stopped the leftover process and confirmed port 8787 is closed. The emulator launch had also exited (this machine has no hypervisor), so no background emulator was left behind.
+- **Status:** Fixed — verified.
+
+### macOS desktop builds were still being published
+
+- **Report:** «تنبيه حاليا لا اريد توفير نسخو macos فقط الكمبيوتر windows linux و اندريد بمختلف نسخه».
+- **Cause:** the 1.0.16 desktop workflow still built a macOS universal archive and the site, README and release notes advertised it, although the maintainer wants Windows, Linux and every Android ABI only.
+- **Fix:** removed the macOS matrix entry and build step from `.github/workflows/desktop.yml`; removed the macOS download card and macOS copy from `site/index.html`, `site/desktop/`, `site/faq/`, `site/macropads/`, `site/llms.txt`, `site/llms-full.txt`, `README.md`, `desktop/README.md` and `docs/desktop-protocol.md`; `docs/releases/v1.0.16.md` now states macOS is not shipped. The protocol still accepts `os: "macos"` for backward compatibility and the macOS source stays in the tree, but it is no longer built or offered.
+- **Status:** Fixed — verified: Node suite 217/218 pass (1 skipped), JSON-LD parses on the home, desktop and FAQ pages, and no macOS download link or release asset remains.
+
+## 1.1 — requested 8 December 2026
+
+Plan: [`PLAN-1.1.md`](PLAN-1.1.md). These reports are `Open` until the work they describe ships and
+is checked; the 1.0.15 ledger below stays as it is.
+
+### Direct Share is unusable and has to be rebuilt
+
+- **Report:** «يجب اعادة انشاء واجهة direct share من 0 غير متوافقة بتاتا».
+- **Cause:** it is a standalone page with its own CSS and a WebRTC-only path: one file at a time, no folders, no queue, no resume/retry, no QR or invite code, and a failed ICE negotiation leaves the user with no way forward.
+- **Fix:** planned as PLAN-1.1 §4 — a `Shares` view inside the dashboard design system (step 1 select, step 2 connect, step 3 transfer), chunked resumable transfer with SHA-256 per chunk and file, nearby-device plus invite-code/QR, and an explicit one-time-link fallback instead of a silent upload, guarded by room TTL, size and rate limits.
+- **Status:** Open - tracked as a roadmap item; nothing shipped yet.
+
+### Phone control does not control the whole phone
+
+- **Report:** «phone controle لا تحقق المطلوب التحكم. الكامل في الهاتف (اعداداتها و غيرها من الامر اقترها و حسن المظهر و التقسيم و الترتيب و التنظيم».
+- **Cause:** the page stops at a list of launchable apps (Open/Limit/Stop/Info) plus power profiles; it has no device settings, no permission management, no per-app actions beyond stop/info and no bulk operations.
+- **Fix:** planned as PLAN-1.1 §5 — one control centre with Overview, Apps, Permissions, Device and Automation, a per-action capability matrix (plain Android, Shizuku, Device Owner), and a visible reason with the deepest available system link for every action Android blocks.
+- **Status:** Open - tracked as a roadmap item; the current 1.0.15 page is the starting point, not the answer.
+
+### HA must be real: monitoring, keepalive, failover, copies and hot migration
+
+- **Report:** «بالنسبة للتوافر العالي HA اريد ان توفر حل منطقي و فعلي و حقيقي … ان يراقب بعضهما البعض و ان يعتمد ان امكن keepalive و fail over و ان تكون النسخة المتوفرة متوافقة و متطابقة و بمجرد يسترجع الاتصال يتم تحيين البيانات ثم الانتقال الى العقدة الرئيسية … توفير ما يسمح بالعمل فعلا توفير امكانية النقل الساخن حسب ما سوف يتم نقله».
+- **Cause:** HA today only decides where an app is allowed to run (a chosen primary, a 90 s silence window and start/stop). There is no heartbeat protocol, no lease or term, no quorum or witness, no replicated copy on the follower, and no data-aware migration — so a promotion can start an empty or older copy.
+- **Fix:** planned as PLAN-1.1 §6 — authenticated heartbeats with suspect/down states, per-app term and lease with fencing, quorum plus an explicit witness mode (2 phones are never claimed as automatic), a content-addressed replication store with manifest/delta sync and quiesce/verify hooks, per-app hot-migration policies (stateless, config+data, database snapshot, media path, manual) with preflight, final delta, verification and rollback window, a stable owner endpoint with reconnect, and an HA page that shows health, term, last sync, RPO/RTO and each action.
+- **Status:** Open - monitoring, keepalive, fencing and automatic failover are now real (1.1): `HaLeaseCore` (17 JVM tests) decides quorum, term, witness grants and fencing, `Ha` persists the term/owner per app and refuses to act on a stale term, `/cluster/heartbeat` exchanges terms before every decision, a returning primary must report the current term before it takes an app back, and the cluster page shows the mode, the needed majority, the term and a warning while a majority is missing. Still open: the replicated data copy and verified restore before a handover, the hot-migration policies, the stable endpoint, and a three-phone device run. A deliberate move already hands the lease over, so the old phone cannot reclaim the app.
+
+### Appearance, navigation, identity, dock and guides need a professional rebuild
+
+- **Report:** «للمظهر اضافة ايقونات و تحسينات و اعتماد الاسم الرسمي phone server و اسم المطور. و تغيير جذري لطريقة التنقل بين الاقسام و تسهيل التنقل و تسريع عمل التطبيق اعادة تقسيم و ترتيب جذرية … حتى لا يكون تكرار و سهولة التنقل و تنقل مباشر و ازرار واضحة و اختصارات سريعة … اعادة تنظيم جذرية لجميع الصفحات. كذلك تحسين dock. اعتماد فلسفة احترافية. للمظهر. اضافة تيمات. تحسين الخالية. (تسهيل الاستعمال و اضافة guid موحد و واضح و يرافق من 0 الى غاية الاعداد».
+- **Cause:** 24 flat views sit inside seven accordion groups, several concepts are reachable from two places, 13 skins mix `homedroid-*` ids with novelty palettes, icons come from more than one family, and the guides are separate HTML blocks instead of one schema with progress and checks.
+- **Fix:** planned as PLAN-1.1 §2 (seven destinations with tabs, breadcrumbs, pinned/recent, command palette, mobile bar, old-hash redirects), §3 (tokens, density, states, six professional themes plus high contrast, one icon family, official Phone Server naming with Mecheri Abdellatif as maintainer), §8 (Dock 2.0 tile library, layouts, preview, burn-in and wake) and §9 (one guide schema with automatic checks and a first-run wizard from zero to a configured server).
+- **Status:** Open - tracked as roadmap items; only the plan and the code survey exist.
+
+### AI and MCP need deeper control and an OmniRoute model
+
+- **Report:** «اضافة تحكم اكثر في AI و MCP و اضافة موديل omniroute».
+- **Cause:** a provider is a free-form URL/key pair with hand-typed model ids, there is no routing policy, no usage or cost view and no model discovery; MCP exposes tokens, an audit log and a tool catalogue but no per-tool permission matrix and no way to try a tool before trusting it.
+- **Fix:** the AI half shipped in 1.0.18: the OmniRoute preset (self-hosted gateway at `http://192.168.1.10:20128/v1`, key required), an ordered routing chain per task stored in `AiConfig.chain` and tried by `Ai.proxyChat` after the requested model, optional per-provider input/output prices that drive the Usage & Cost view (`AiUsageCore`, `GET /api/ai/usage`, `POST /api/ai/usage/reset`, `POST /api/ai/chain`, `POST /api/ai/providers/<id>/prices`), and a model manager that lists downloads with Use and Delete. The MCP half also shipped in 1.0.18: a per-tool permission matrix (`mcpDisabledTools`) that hides a disabled tool from every client and the dashboard agent, a per-client request limit (0-600 per minute, HTTP 429), a test console that really runs read-only tools and validates the arguments of changing ones, and the existing copy-ready configs for Claude Code, Claude Desktop, Cursor, VS Code and opencode.
+- **Status:** Fixed - needs device check: the JVM suite, `tests/dashboard-mock.test.cjs`, `tests/dashboard-redesign.test.cjs` and the i18n/roadmap/notes checks pass; a real MCP client and one tool call from the phone still need verification.
+
+### The server stops when the screen turns off on vivo
+
+- **Report:** «the app phone server stoped when screen off in vivo !!!»
+- **Cause:** vivo's Funtouch OS suspends background apps aggressively; a foreground service alone is not enough without the OEM's autostart/background-activity allowance, and a `JobScheduler` watchdog can be deferred for a long time in Doze.
+- **Fix:** `BootWatchdog` now arms a `setAndAllowWhileIdle` alarm as well as the periodic job, `BootCore.KEEPALIVE` wakes `BootReceiver` even in Doze, and the service re-arms it on every start so an OEM kill cannot disarm it. `OemCore` lists the vendor autostart/battery activities, `Power` offers only the ones the phone resolves, and Phone control has a **Keep the server running** card (`/api/phone/battery`) with the exemption request and per-screen buttons, delivered as notifications because background activity starts are limited. No permanent wake lock was added.
+- **Status:** Fixed - needs device check: `OemCoreTest`, `BootCoreTest`, the full JVM suite and the Node suite pass, and the mock answers the new endpoint; only the vivo phone can prove the server survives screen-off.
+
+### The icon did not change
+
+- **Report:** «and icon not changed» and later «build better icon and set MA in it mecheri abdellatif».
+- **Cause:** the first PNG render drew in a 256-unit space on a canvas sized for the target, so the phone was clipped and off-centre; the launcher vector and favicon still carried the old Homedroid house.
+- **Fix:** the renderer now always draws in the 256-unit space and resizes at the end. The new mark is the maintainer's **MA** monogram inside the phone that serves, in a blue-to-teal gradient on a dark rounded square: `app/src/main/assets/favicon.svg`, `res/drawable/ic_launcher_fg.xml`, `launcher_bg`, and the four `site/img` PNGs from `tools/marketing/render-icon.py`.
+- **Status:** Fixed - needs device check: the PNGs are regenerated and visually checked; the launcher icon changes only when the new APK is installed.
+- **Superseded (1.0.16):** the MA monogram was replaced by the `phone-server-mark` icon; see the icon entry under 1.0.16.
+
+### Phone Server Desktop was forgotten, and needs offline downloads
+
+- **Report:** «do you know that you forget about phone server desktop» and «must ofre desktop intalation unclude in phone server "offline download" for each version».
+- **Cause:** the 1.1 work has been phone- and dashboard-only; the desktop app has its own version and release assets, and neither the dashboard nor the site offers the installer for each published version as an explicit offline download.
+- **Fix:** planned for 1.1 — the dashboard gets a Desktop card that names the user's platform and links the matching offline installer with its SHA-256, the site lists the desktop assets for every release, and the desktop windows are included in the recaptured screenshots.
+- **Status:** Open - tracked as a roadmap item.
+
+### HA must stay per app, with a professional cluster dashboard
+
+- **Report:** «for ha only selected models or apps to be HA not all of them» and «add a better interface for HA controle and a best dashbord that contain more info real time network tools ... profesionel dashbord for HA cluster».
+- **Cause:** HA is opt-in per app already, but the panel does not say what each app replicates or how healthy the members are, and there is no live view of heartbeats, leases and failovers.
+- **Fix:** planned for 1.1 — per-app replication policy and failover settings, member cards with heartbeat age, RTT, version and health, quorum/witness state, per-app owner/term/sync/RPO, a lease and failover timeline, Sync/Migrate/Fail over/Rollback actions, and the network tools beside them.
+- **Status:** Open - the lease and heartbeat work from this release is the base; the dashboard is still to build.
+
+### IPCam needs media deletion and a better gallery
+
+- **Report:** «add solution or button to delet vedios and photo in ipcam "and make a better galerry».
+- **Cause:** the camera page records but gives no way to remove a clip or a photo, and the list is not a gallery.
+- **Fix:** `DELETE /api/camera/files/<name>` on the phone removes exactly one capture inside the camera directory (name-validated, no path traversal). The dashboard gallery now shows thumbnails with preview/download and a delete button per capture behind a confirmation dialog, translated in English, Arabic and Portuguese (`tests/camera-delete.test.cjs`, mock DELETE endpoint, JVM + Node suites pass). Multi-select, free-space display and the empty-state polish are still to do.
+- **Status:** Fixed - needs device check: confirmed on the mock and automated tests; real captures need the phone camera.
+
+### Every service needs a name, and AdGuard DHCP must really work
+
+- **Report:** «إضافة أسماء نطاقات شامل لجميع الخدمات و المكونات بطريقة تسمح بالوصول بسهولة باستخدام الشبكات المحلية او tailscale . و Adguard home و أن امكن توفير حل دمج خدمة DHCP او تفعيلها في Adguard home المهم خدمة تعمل».
+- **Cause:** names exist only for the tailnet devices and named LAN devices that the 15-minute AdGuard sync publishes; individual modules have no stable hostname of their own, and nothing in the dashboard manages AdGuard's DHCP server. On unrooted Android, binding the DHCP port 67 is the hard constraint.
+- **Fix:** planned for 1.1 — generate and publish a stable name per installed module and service, one Addresses page that lists them with copy and reachability, and DHCP settings in the dashboard with an explicit privileged-port check plus the router-DHCP alternative when the phone cannot bind 67.
+- **Status:** Open - naming landed in 1.1: every installed module and the phone's own tools get a stable `<name>.home.arpa` and URL, listed on the Domains page with Copy/Open and a **Publish to AdGuard** button that writes rewrites for every address without touching hand-made ones (`ServiceNamesCoreTest`, Node and mock tests pass). Still open: scheduled publishing, reachability, camera/deploy names, and the DHCP work, which is only called working once a client gets a lease.
+
 ## 1.0.15 — 8 December 2026
 
 ### The server does not come back correctly after a reboot
@@ -71,9 +604,9 @@ the reports behind them and for anything that is not a feature.
 ### GitHub identity, screenshots and language reporting need review
 
 - **Report:** «ايضا في GitHub يوجد تحديث لغة راجعه . ايضا في صفحة ال GitHub غير متوافقة مع تطبيقي صور لا تنتمي الى تطبيقي. يجب مراجعة repo كاملة خاصة الصور و مطابقته مع التطبيق الحالي و التعريف و المحتويات».
-- **Cause:** inherited upstream screenshots and metadata have not all been audited against the Phone Server product; language classification also needs an explicit generated/vendor policy.
-- **Fix:** dashboard/phone screenshots were recaptured from the current mock and identity was aligned (Phone Server naming, author credit to Mecheri Abdellatif with upstream Sudipta Goswami, Desktop eyebrow, JSON-LD author, stale 0.9.6 copy); `.gitattributes` marks docs/site as documentation and vendor/native trees as vendored so GitHub reports the Kotlin app truthfully.
-- **Status:** Fixed - needs publishing: automated checks and captures pass; the site and images need the release push to appear on GitHub.
+- **Cause:** inherited screenshots and metadata have not all been audited against the Phone Server product; language classification also needs an explicit generated/vendor policy.
+- **Fix:** dashboard/phone screenshots were recaptured from the current mock, the rebrand was finished across the Android app, dashboard, desktop companion, site, issue templates and guides (Phone Server naming, author credit to Mecheri Abdellatif, Desktop eyebrow, JSON-LD author, stale 0.9.x copy and old desktop asset names), and `.gitattributes` marks docs/site as documentation and vendor/native trees as vendored so GitHub reports the Kotlin app truthfully.
+- **Status:** Fixed - verified: the site carries the 1.0.16 copy and author credit, the desktop assets are named `phone-server-desktop-1.0.16-*`, and the 1.0.16 release carries the recaptured images; GitHub language stats update from `.gitattributes` on the next report.
 
 ### Phone-application control is incomplete and screens are disorganised
 

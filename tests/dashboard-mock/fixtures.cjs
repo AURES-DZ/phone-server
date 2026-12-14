@@ -11,7 +11,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 
 const ASSETS = path.resolve(__dirname, '../../app/src/main/assets');
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 const now = () => Date.now();
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -47,6 +47,20 @@ const AI_CATALOG = [
   ['gemma3-4b', 'Gemma 3 4B', 'gemma-3-4b-it-Q4_K_M.gguf', 2489757856, 'Best quality here; needs 8 GB of RAM'],
 ].map(([id, name, file, bytes, note]) => ({id, name, file, bytes, note, ramMb: Math.round(bytes / 1048576 * 1.25 + 300)}));
 const aiAlias = file => file.replace(/\.gguf$/, '').toLowerCase();
+const PROVIDER_PRESETS = [
+  {id: 'openai', name: 'OpenAI', type: 'openai', baseUrl: '', hint: 'GPT and reasoning models', keyUrl: 'https://platform.openai.com/api-keys', needsKey: true},
+  {id: 'gemini', name: 'Google Gemini', type: 'gemini', baseUrl: '', hint: 'Gemini models; a free API key is available', keyUrl: 'https://aistudio.google.com/apikey', needsKey: true},
+  {id: 'openrouter', name: 'OpenRouter', type: 'compatible', baseUrl: 'https://openrouter.ai/api/v1', hint: 'One key for hundreds of models from many companies', keyUrl: 'https://openrouter.ai/keys', needsKey: true},
+  {id: 'groq', name: 'Groq', type: 'compatible', baseUrl: 'https://api.groq.com/openai/v1', hint: 'Very fast open models', keyUrl: 'https://console.groq.com/keys', needsKey: true},
+  {id: 'deepseek', name: 'DeepSeek', type: 'compatible', baseUrl: 'https://api.deepseek.com/v1', hint: 'Strong coding and reasoning models', keyUrl: 'https://platform.deepseek.com/api_keys', needsKey: true},
+  {id: 'mistral', name: 'Mistral AI', type: 'compatible', baseUrl: 'https://api.mistral.ai/v1', hint: 'European models with a free tier', keyUrl: 'https://console.mistral.ai/api-keys', needsKey: true},
+  {id: 'xai', name: 'xAI Grok', type: 'compatible', baseUrl: 'https://api.x.ai/v1', hint: 'Grok models', keyUrl: 'https://console.x.ai/', needsKey: true},
+  {id: 'together', name: 'Together AI', type: 'compatible', baseUrl: 'https://api.together.xyz/v1', hint: 'Open models hosted for you', keyUrl: 'https://api.together.ai/settings/api-keys', needsKey: true},
+  {id: 'fireworks', name: 'Fireworks AI', type: 'compatible', baseUrl: 'https://api.fireworks.ai/inference/v1', hint: 'Fast open models', keyUrl: 'https://fireworks.ai/account/api-keys', needsKey: true},
+  {id: 'ollama', name: 'Ollama on your network', type: 'compatible', baseUrl: 'http://192.168.1.10:11434/v1', hint: 'A PC, NAS or another phone running Ollama; no key', keyUrl: '', needsKey: false},
+  {id: 'lmstudio', name: 'LM Studio on your network', type: 'compatible', baseUrl: 'http://192.168.1.10:1234/v1', hint: "A computer running LM Studio's local server; no key", keyUrl: '', needsKey: false},
+  {id: 'custom', name: 'Other OpenAI-compatible service', type: 'compatible', baseUrl: '', hint: 'vLLM, LocalAI, llama.cpp, a gateway or any other OpenAI API', keyUrl: '', needsKey: false},
+];
 
 // ---- Files: an in-memory tree per location ------------------------------------------------
 const DAY = 86400000;
@@ -102,11 +116,11 @@ const treeSize = n => n.dir ? n.children.reduce((s, c) => s + treeSize(c), 0) : 
 /**
  * variant 'self' is the phone serving the dashboard; 'member' a phone in its cluster.
  */
-function createPhone({id, name, model, ips, variant = 'self', online = true, android = '15', ramTotalMb = 11_811}) {
+function createPhone({id, name, model, ips, variant = 'self', online = true, android = '15', ramTotalMb = 11_811, edition = 'full'}) {
   const apps = catalog();
   const self = variant === 'self';
   const p = {
-    id, name, model, ips, variant, online, android, ramTotalMb,
+    id, name, model, ips, variant, online, android, ramTotalMb, edition,
     fingerprint: crypto.createHash('sha256').update(id).digest('hex'),
     bootAt: now() - (self ? 3 * DAY + 4.2 * 3600_000 : 11 * 3600_000),
     password: 'demo',
@@ -169,26 +183,32 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       },
     },
     update: {state: 'idle', error: null, done: 0, total: 0, checkedAt: Math.floor(now() / 1000) - 1200,
-      latest: {version: '1.0.15', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.15-arm64-v8a.apk', size: 58_912_331,
+      latest: {version: '1.0.16', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.16-arm64-v8a.apk', size: 58_912_331,
         notes: 'Reliable restart after a reboot\nPer-app HA with automatic failover\nPhone app control, open or stop any app\nClearer firewall with presets and simulation'},
       releases: [
-        {version: '1.0.15', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.15-arm64-v8a.apk', size: 58_912_331, prerelease: false, notes: 'Reboot recovery, per-app HA, phone app control'},
+        {version: '1.0.16', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.16-arm64-v8a.apk', size: 58_912_331, prerelease: false, notes: 'Reboot recovery, per-app HA, phone app control'},
         {version: '1.0.14', published: '2026-12-07T09:00:00Z', apk: 'phone-server-1.0.14-arm64-v8a.apk', size: 58_800_000, prerelease: false, notes: 'Previous release'},
         {version: '1.0.13', published: '2026-12-01T09:00:00Z', apk: 'phone-server-1.0.13-arm64-v8a.apk', size: 58_700_000, prerelease: false, notes: 'Older release'},
       ]},
     version: VERSION,
     ai: {
-      enabled: self, key: 'hd-' + hex(40), localSupported: true, runtimeInstalled: self, runtimeOutdated: false, runtimeBytes: 17_301_504,
+      enabled: self, key: 'PS-' + hex(40), localSupported: true, runtimeInstalled: self, runtimeOutdated: false, runtimeBytes: 17_301_504,
       device: 'auto', devices: self ? [{id: 'Vulkan0', name: 'Adreno (TM) 740'}] : [],
       benchmark: self ? {model: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', bytes: 1117320736, at: now() - 6 * DAY,
         cpu: {pp: 61.4, tg: 11.8}, gpu: {pp: 142.9, tg: 17.3, device: 'Vulkan0', name: 'Adreno (TM) 740'}} : null,
       localModel: self ? 'qwen2.5-1.5b-instruct-q4_k_m.gguf' : null,
       files: self ? [{file: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', bytes: 1117320736}] : [],
       contextSize: 4096, threads: 0, fallback: self ? 'openai/gpt-4o-mini' : '',
+      chain: self ? JSON.stringify({default: ['openai/gpt-4o-mini'], chat: ['local/qwen2.5-1.5b-instruct-q4_k_m']}) : '{}',
+      usage: self ? {totalRequests: 128, totalTokens: 342000, inputTokens: 260000, outputTokens: 82000, totalCost: 0.42, avgLatencyMs: 940, errors: 3,
+        byProvider: {'OpenAI · gpt-4o-mini': {provider: 'OpenAI', model: 'gpt-4o-mini', requests: 96, inputTokens: 200000, outputTokens: 60000, cost: 0.39, avgLatencyMs: 820, errors: 1},
+          'On this phone · qwen2.5-1.5b-instruct-q4_k_m': {provider: 'On this phone', model: 'qwen2.5-1.5b-instruct-q4_k_m', requests: 32, inputTokens: 60000, outputTokens: 22000, cost: 0.03, avgLatencyMs: 2100, errors: 2}}}
+        : {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}},
       modelsDir: '/data/user/0/dev.phoneserver/files/ai/models',
       download: null, benchmarking: false,
-      providers: self ? [{id: 'openai', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hasKey: true, models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini']},
-        {id: 'ollama-desktop', type: 'compatible', name: 'Ollama desktop', baseUrl: 'http://192.168.1.23:11434/v1', hasKey: false, models: ['llama3.1:8b', 'qwen2.5-coder:14b']}] : [],
+      providers: self ? [{id: 'openai', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hasKey: true, hidden: ['o4-mini'], models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini'], priceIn: 0.15, priceOut: 0.6},
+        {id: 'ollama-desktop', type: 'compatible', name: 'Ollama desktop', baseUrl: 'http://192.168.1.23:11434/v1', hasKey: false, hidden: [], models: ['llama3.1:8b', 'qwen2.5-coder:14b'], priceIn: 0, priceOut: 0}] : [],
+      providerPresets: self ? PROVIDER_PRESETS : [],
     },
     routines: self ? [
       {id: 'm8k2q1', name: 'Morning brief', enabled: true, schedule: {type: 'weekdays', time: '07:00', hours: 3},
@@ -208,6 +228,15 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
         delivery: {speak: 'sent', ntfy: 'sent'}},
       {id: String(now() - 3 * DAY), routine: 'm8k2q2', name: 'Inbox skim', time: now() - 3 * DAY, seconds: 4, error: 'IMAP login failed: authentication failed'},
     ] : [],
+    notifications: {
+      enabled: self, minSeverity: 'info', quiet: false, quietStart: '22:00', quietEnd: '07:00', cooldownMinutes: 30,
+      events: {'server.started': true, 'job.done': false, 'job.failed': true, 'updates.available': true, 'battery.low': true, 'disk.low': true, 'module.down': true},
+      routes: {}, webhook: '', digest: '',
+      history: self ? [
+        {id: 'n1', title: 'Phone Server: updates are waiting', body: '2 installed apps can be updated from the dashboard.', severity: 'warning', at: now() - 2 * 3600_000, results: {ntfy: 'sent'}, read: false},
+        {id: 'n2', title: 'Phone Server is online', body: 'The dashboard and its modules are running.', severity: 'info', at: now() - 26 * 3600_000, results: {ntfy: 'sent', telegram: 'sent'}, read: true},
+      ] : [],
+    },
     wol: self ? [
       {id: 'a1b2c3d4e5f6', name: 'Gaming PC', mac: '3c:7c:3f:12:34:56', host: '192.168.1.40', broadcast: ''},
       {id: 'b2c3d4e5f6a1', name: 'NAS', mac: '00:11:32:aa:bb:cc', host: '192.168.1.10', broadcast: '192.168.1.255'},
@@ -284,7 +313,7 @@ function status(p) {
     model: p.model, android: p.android, battery: p.battery, batteryTemp: round1(p.metrics.batteryTemp), charging: p.charging,
     hot: metrics.thermal === 'hot', ramFreeMb: Math.round(p.ramTotalMb * rand(0.36, 0.4)), ramTotalMb: p.ramTotalMb,
     storageFreeMb: p.storageFreeMb, storageTotalMb: p.storageTotalMb, ips: p.ips, uptime: Math.floor((now() - p.bootAt) / 1000),
-    running: true, version: p.version, metrics, node: {id: p.id, name: p.name},
+    running: true, version: p.version, edition: p.edition || 'full', metrics, node: {id: p.id, name: p.name},
   };
 }
 
@@ -398,7 +427,10 @@ function aiModels(p) {
     const a = aiAlias(p.ai.localModel);
     out.push({id: 'local/' + a, name: a, local: true, label: 'On this phone'});
   }
-  for (const pr of p.ai.providers) for (const m of pr.models) out.push({id: `${pr.id}/${m}`, name: m, local: false, label: pr.name});
+  for (const pr of p.ai.providers) for (const m of pr.models) {
+    if ((pr.hidden || []).includes(m)) continue;
+    out.push({id: `${pr.id}/${m}`, name: m, local: false, label: pr.name});
+  }
   return out;
 }
 function aiJson(p) {
@@ -424,12 +456,28 @@ function aiJson(p) {
     contextSize: a.contextSize, threads: a.threads, effectiveThreads: a.threads || 4, fallback: a.fallback,
     modelsDir: a.modelsDir, modelsFree: free,
     modelsDirs: [{path: null, label: 'Inside the app'}, {path: '/storage/7A1B-22F0/Android/data/dev.phoneserver/files/models', label: 'SD card'}],
-    files: a.files, catalog: cat, download: a.download, providers: a.providers, models: aiModels(p),
+    files: a.files, catalog: cat, download: a.download, providers: a.providers,
+    providerPresets: a.providerPresets || [], models: aiModels(p),
+    chain: a.chain || '{}', tasks: ['default', 'chat', 'brief', 'coding'],
   };
 }
 
 function routinesJson(p) {
   return {routines: p.routines.map(r => ({...r, nextRun: nextRun(r.schedule), running: p.routineRunning === r.id})), settings: p.routineSettings};
+}
+function notifyJson(p) {
+  const n = p.notifications, at = m => m || ['ntfy', 'telegram'];
+  const sev = {'server.started': 'info', 'job.done': 'info', 'job.failed': 'critical', 'updates.available': 'warning', 'battery.low': 'warning', 'disk.low': 'warning', 'module.down': 'warning'};
+  return {
+    enabled: n.enabled, minSeverity: n.minSeverity, quiet: n.quiet, quietStart: n.quietStart, quietEnd: n.quietEnd,
+    cooldownMinutes: n.cooldownMinutes,
+    webhook: n.webhook || '',
+    digest: n.digest || '',
+    events: Object.entries(n.events).map(([id, on]) => ({id, severity: sev[id] || 'info', on, channels: at(n.routes?.[id])})),
+    channels: {ntfy: !!p.routineSettings?.ntfy?.topic, telegram: !!p.routineSettings?.telegram?.hasToken && !!p.routineSettings?.telegram?.chat},
+    unread: n.history.filter(h => !h.read).length,
+    history: n.history,
+  };
 }
 function nextRun(s) {
   if (s.type === 'interval') return now() + (s.hours || 3) * 3600_000 - (now() % ((s.hours || 3) * 3600_000));
@@ -468,7 +516,7 @@ function cameraJson(p) {
 function cameraState(p) {
   const c = p.camera;
   return {...cameraJson(p), cameras: c.cameras.map(x => ({...x, settings: c.settings[x.id]})),
-    storage: {quotaMb: c.quotaMb, usedBytes: c.files.reduce((s, x) => s + x.bytes, 0)},
+    storage: {quotaMb: c.quotaMb, usedBytes: c.files.reduce((s, x) => s + x.bytes, 0), freeBytes: 218 * 1024 * 1024 * 1024},
     files: [...c.files].sort((a, b) => b.name.localeCompare(a.name)).slice(0, 100)};
 }
 
@@ -567,11 +615,37 @@ function macroLooks() {
   };
 }
 
+/**
+ * The cluster quick-action catalog, mirroring ClusterCommandsCore.kt so the dashboard's control
+ * center can be exercised against the mock exactly like against a real phone.
+ */
+function clusterCommands() {
+  const A = (id, category, risk, extra = {}) => ({id, category, risk, elevated: !!extra.shell, dryRun: extra.shell ? `shizuku shell: ${extra.shell} (timeout ${extra.timeoutMs / 1000}s)` : `${extra.method || 'GET'} ${extra.path || ''}`.trim(), method: extra.method || 'GET', path: extra.path || '', shell: extra.shell || null, timeoutMs: extra.timeoutMs || 20000});
+  const actions = [
+    A('restart-server', 'system', 'medium', {method: 'POST', path: '/api/server/restart'}),
+    A('check-app-updates', 'system', 'low', {path: '/api/update'}),
+    A('check-module-updates', 'services', 'low', {method: 'POST', path: '/api/modules/check-updates'}),
+    A('update-all-modules', 'services', 'medium', {method: 'POST', path: '/api/modules/update-all'}),
+    A('backup-now', 'services', 'medium', {method: 'POST', path: '/api/backup/prepare'}),
+    A('adguard-dns', 'network', 'low', {path: '/api/adguard/tls'}),
+    A('status', 'diagnostics', 'low', {path: '/api/status'}),
+    A('services', 'diagnostics', 'low', {path: '/api/services'}),
+    A('job', 'diagnostics', 'low', {path: '/api/job'}),
+    A('audit-log', 'security', 'low', {path: '/api/mcp/audit'}),
+    A('shizuku-status', 'device', 'low', {path: '/api/shizuku'}),
+    A('power-saver', 'device', 'medium', {method: 'POST', path: '/api/power/apply'}),
+    A('reboot', 'device', 'high', {shell: 'svc power reboot', timeoutMs: 15000}),
+    A('ha-status', 'cluster', 'low', {path: '/api/ha'}),
+    A('discover', 'cluster', 'low', {method: 'POST', path: '/api/cluster/discover'}),
+  ];
+  return {actions, categories: ['system', 'services', 'network', 'diagnostics', 'security', 'device', 'cluster']};
+}
+
 module.exports = {
-  MACRO_ASSET_IDS, macroAssets, macroLooks,
+  MACRO_ASSET_IDS, macroAssets, macroLooks, clusterCommands,
   ASSETS, VERSION, CORE, AI_CATALOG, now, rand, pick, hex, clamp,
   createPhone, createCluster, startJob, installLines, bump, walk, treeSize,
   status, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,
-  aiJson, aiModels, aiAlias, routinesJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson,
+  aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson,
   frame, pcm, wav, crc32, serviceNames,
 };

@@ -26,8 +26,8 @@ public hostname for the dashboard port (8800), or Tailscale (for example the
 
 ## GitHub Actions: redeploy from Git
 
-Save the token as the `HOMEDROID_TOKEN` secret and the phone's address (such as
-`https://deploy.example.com`) as `HOMEDROID_URL`.
+Save the token as the `PHONE_SERVER_TOKEN` secret and the phone's address (such as
+`https://deploy.example.com`) as `PHONE_SERVER_URL`.
 
 ```yaml
 name: Deploy
@@ -41,8 +41,8 @@ jobs:
       - name: Deploy to the phone
         run: |
           curl --fail-with-body -sS -X POST \
-            -H "Authorization: Bearer ${{ secrets.HOMEDROID_TOKEN }}" \
-            "${{ secrets.HOMEDROID_URL }}/hooks/deploy/my-app?wait=1"
+            -H "Authorization: Bearer ${{ secrets.PHONE_SERVER_TOKEN }}" \
+            "${{ secrets.PHONE_SERVER_URL }}/hooks/deploy/my-app?wait=1"
 ```
 
 ## GitHub Actions: build in CI, upload the result
@@ -68,10 +68,10 @@ jobs:
       - name: Upload to the phone
         run: |
           curl --fail-with-body -sS -X POST \
-            -H "Authorization: Bearer ${{ secrets.HOMEDROID_TOKEN }}" \
+            -H "Authorization: Bearer ${{ secrets.PHONE_SERVER_TOKEN }}" \
             -H "Content-Type: application/octet-stream" \
             --data-binary @site.tar.gz \
-            "${{ secrets.HOMEDROID_URL }}/hooks/deploy/my-app/artifact?wait=1"
+            "${{ secrets.PHONE_SERVER_URL }}/hooks/deploy/my-app/artifact?wait=1"
 ```
 
 Send the archive with a length (`--data-binary @file`); chunked uploads aren't accepted. An
@@ -88,7 +88,7 @@ The same request works anywhere `curl` does:
 deploy:
   stage: deploy
   script:
-    - 'curl --fail-with-body -sS -X POST -H "Authorization: Bearer $HOMEDROID_TOKEN" "$HOMEDROID_URL/hooks/deploy/my-app?wait=1"'
+    - 'curl --fail-with-body -sS -X POST -H "Authorization: Bearer $PHONE_SERVER_TOKEN" "$PHONE_SERVER_URL/hooks/deploy/my-app?wait=1"'
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
 ```
@@ -101,7 +101,7 @@ jobs:
     docker:
       - image: cimg/base:current
     steps:
-      - run: curl --fail-with-body -sS -X POST -H "Authorization: Bearer $HOMEDROID_TOKEN" "$HOMEDROID_URL/hooks/deploy/my-app?wait=1"
+      - run: curl --fail-with-body -sS -X POST -H "Authorization: Bearer $PHONE_SERVER_TOKEN" "$PHONE_SERVER_URL/hooks/deploy/my-app?wait=1"
 workflows:
   deploy:
     jobs:

@@ -209,5 +209,42 @@ class AppUpdatesCoreTest {
         File(alpine, "opt/homeassistant/pyvenv.cfg").delete()
         assertEquals("2026.10.4" to "3.12", AppUpdatesCore.readPypiInstalled(alpine, "/opt/homeassistant", "homeassistant"))
     }
+
+    @Test fun npmChecksLatestVersionAndReadsItsStamp() {
+        val json = """{"name":"opencode-ai","version":"1.19.6","dist":{"tarball":"https://registry.npmjs.org/opencode-ai/-/opencode-ai-1.19.6.tgz"}}"""
+        assertEquals("1.19.6", AppUpdatesCore.latestNpmVersion(json))
+        assertNull(AppUpdatesCore.latestNpmVersion("not json"))
+        assertNull(AppUpdatesCore.latestNpmVersion("""{"version":""}"""))
+
+        val current = AppUpdatesCore.checkNpm("1.19.6\n", json, 42)
+        assertEquals(AppUpdatesCore.STATUS_CURRENT, current.status)
+        assertEquals("1.19.6", current.installedVersion)
+        assertEquals("1.19.6", current.availableVersion)
+        assertEquals(42, current.checkedAt)
+
+        val outdated = AppUpdatesCore.checkNpm("1.19.5", json, 42)
+        assertEquals(AppUpdatesCore.STATUS_OUTDATED, outdated.status)
+        assertEquals("1.19.6", outdated.availableVersion)
+
+        val missing = AppUpdatesCore.checkNpm(null, json, 42)
+        assertEquals(AppUpdatesCore.STATUS_UNKNOWN, missing.status)
+        assertEquals("1.19.6", missing.availableVersion)
+
+        val brokenRegistry = AppUpdatesCore.checkNpm("1.19.6", "<html>", 42)
+        assertEquals(AppUpdatesCore.STATUS_UNKNOWN, brokenRegistry.status)
+        assertEquals("1.19.6", brokenRegistry.installedVersion)
+
+        assertEquals("opencode-ai", AppUpdatesCore.npmRegistryPath("opencode-ai"))
+        assertEquals("@scope%2Fname", AppUpdatesCore.npmRegistryPath("@scope/name"))
+
+        val alpine = tmp.newFolder("npm-alpine")
+        assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/opencode/version"))
+        assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/../etc/passwd"))
+        File(alpine, "opt/opencode").mkdirs()
+        File(alpine, "opt/opencode/version").writeText("1.19.6\n")
+        assertEquals("1.19.6", AppUpdatesCore.readNpmInstalled(alpine, "/opt/opencode/version"))
+        File(alpine, "opt/opencode/version").writeText("\n")
+        assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/opencode/version"))
+    }
 }
 

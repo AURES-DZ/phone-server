@@ -111,6 +111,18 @@ test('every literal translated key used by the dashboard exists in English', () 
   const missing = [...used].filter(key => !key.endsWith('.') && !known.has(key));
   assert.deepEqual(missing, [], 'these keys would render as their own name');
 });
+test('the notification centre reuses the routine channels and lists every event', () => {
+  assert.match(html, /id="notifyCard"/);
+  assert.match(html, /api\('notify'\)/);
+  assert.match(html, /api\('notify\/settings'/);
+  assert.match(html, /id="notifyEvents"/);
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['notify.event.server.started', 'notify.event.job.failed', 'notify.event.updates.available', 'notify.event.battery.low', 'guide.notify.step5.text']) {
+    assert.ok(i18n.includes(`'${key}':`), `${key} is missing from the catalogue`);
+  }
+  assert.match(script, /async function renderNotify\(\)/);
+  assert.match(script, /async notifySave\(\)/);
+});
 test('the update card offers the full update settings form', () => {
   assert.match(script, /id="updatePrefsForm"/);
   assert.match(script, /api\('update\/prefs'/);
@@ -178,12 +190,14 @@ test('the Mosquitto card localizes connection details and reads them on demand',
   const ctx = vm.createContext({
     esc: s => String(s ?? '').replaceAll('<', '&lt;'), icon: () => '', badge: () => '', GUIDES: {},
     hostFor: () => 'remote-phone.local', toast: message => errors.push(message), navigator: {language: 'pt-BR'},
+    window: {DashboardI18n: {currentLang: () => 'pt-BR', t: () => null}},
     api: async path => { requests.push(path); return {port: 18830, username: 'homedroid', password: '<secret>'}; },
     $: selector => selector === '#modal' ? dialog : form,
   });
   vm.runInContext(script.slice(start, end), ctx);
   const card = vm.runInContext(`modules = {job: {running: false}}; modCard({id: 'mosquitto', name: 'Eclipse Mosquitto',
-    kind: 'app', installed: true, enabled: true, port: 18830, openable: false, hasConnection: true})`, ctx);
+    kind: 'app', installed: true, enabled: true, port: 18830, openable: false, hasConnection: true,
+    i18n: {'pt-BR': {description: 'Broker MQTT para Home Assistant, Zigbee2MQTT e outros dispositivos de automação residencial.'}}})`, ctx);
   assert.match(card, /Broker MQTT.*automação residencial/);
   assert.match(card, /Dados de conexão/);
   assert.doesNotMatch(card, />Open</);
@@ -208,7 +222,7 @@ test('module cards render all five update states and header Update all controls'
     esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
     icon: name => `<i-${name}/>`,
     badge: st => `<badge>${st}</badge>`,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     GUIDES: {},
     tailscaleInfo: () => '',
     setHTML() {},
@@ -243,7 +257,7 @@ test('module cards render all five update states and header Update all controls'
   assert.match(errCard, /Couldn't check for updates: &lt;timeout&gt;/);
 
   const unkBtn = modUpdateBtn(app('immich', 'Immich', {status: 'unknown'}), false);
-  assert.match(unkBtn, /class="btn sm"/);
+  assert.match(unkBtn, /class="btn ghost sm"/);
   assert.doesNotMatch(unkBtn, / disabled/);
 
   const actsOut = renderModAppsActsMarkup({
@@ -298,7 +312,7 @@ test('renderModules triggers ?check=1 once per selected phone and retries after 
     esc: String,
     icon: n => `<i-${n}/>`,
     badge: String,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     dt: (k, f) => f,
     GUIDES: {},
     tailscaleInfo: () => '',
@@ -480,7 +494,7 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
     esc: s => String(s ?? ''),
     icon: name => `<i-${name}/>`,
     badge: st => `<badge>${st}</badge>`,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     GUIDES: guideCtx.GUIDES,
     tailscaleInfo: () => '',
     setHTML() {},
@@ -492,12 +506,16 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   vm.runInContext(modSlice + '\nthis.exports = {modCard, setModules: m => { modules = m; }};', modCtx);
   const vwApp = {id: 'vaultwarden', name: 'Vaultwarden', description: 'desc', port: 8000, openable: false, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
   const jfApp = {id: 'jellyfin', name: 'Jellyfin', description: 'desc', port: 8096, openable: true, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
-  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp]});
+  const ocApp = {id: 'opencode', name: 'OpenCode', description: 'desc', port: 4096, openable: true, hasConnection: true, open: {scheme: 'http', auth: 'basic'}, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
+  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp, ocApp]});
   const card = modCtx.exports.modCard(vwApp);
   assert.match(card, /data-act="guide" data-id="vaultwarden"/);
   assert.match(card, />Guide</);
   assert.doesNotMatch(card, />.*Open</);
   assert.match(modCtx.exports.modCard(jfApp), />.*Open</);
+  // Basic-auth modules open through the redirect that adds the account (IR-001); others stay direct.
+  assert.match(modCtx.exports.modCard(ocApp), /href="\/api\/modules\/opencode\/open"/);
+  assert.match(modCtx.exports.modCard(jfApp), /href="http:\/\/host:8096"/);
 });
 
 test('module descriptions follow the selected dashboard language', () => {
@@ -505,7 +523,7 @@ test('module descriptions follow the selected dashboard language', () => {
   const make = lang => {
     const ctx = vm.createContext({
       esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: st => `<badge>${st}</badge>`,
-      appUrl: p => `http://host:${p}`, GUIDES: {}, tailscaleInfo: () => '', setHTML() {}, renderJob() {},
+      appUrl: p => `http://host:${p}`, apiBase: () => '/api/', GUIDES: {}, tailscaleInfo: () => '', setHTML() {}, renderJob() {},
       $: () => ({}), api: async () => ({}), node: null,
       window: {DashboardI18n: {currentLang: () => lang}},
     });
@@ -532,7 +550,7 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   const els = {};
   const el = id => els[id] ||= {value: '', textContent: '', html: '', classList: {hidden: false, toggle(token, force) { this.hidden = force === undefined ? !this.hidden : force; }}};
   const ctx = vm.createContext({
-    esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p,
+    esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p, apiBase: () => '/api/',
     dt: (k, f) => f,
     GUIDES: {}, tailscaleInfo: () => '', renderJob() {},
     setHTML: (node, html) => { node.html = html; },
@@ -683,4 +701,115 @@ test('the dock strip shows update, download, backup, cluster and HA state with a
   assert.match(html, /1 update check failed/);
   html = await run({});
   assert.match(html, /Dashboard offline/);
+});
+test('AI chat sessions migrate the old single conversation', () => {
+  const start = script.indexOf('function aiReadSessions()');
+  const fn = script.slice(start, script.indexOf('\nfunction aiLoad()', start));
+  const data = {'aiChat:': JSON.stringify([
+    {role: 'user', content: 'Explain the cluster setup in detail'},
+    {role: 'assistant', content: 'A cluster pairs two phones.'},
+  ])};
+  const ctx = vm.createContext({
+    stored: k => data[k] ?? null, tx: (k, fallback) => fallback,
+    aiSessionsKey: () => 'aiSessions:', aiKey: () => 'aiChat:',
+    aiNewId: () => 's1', aiTitle: s => String(s).trim().slice(0, 60),
+  });
+  vm.runInContext(`${fn}\nthis.read = aiReadSessions;`, ctx);
+  const list = ctx.read();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, 's1');
+  assert.match(list[0].title, /^Explain the cluster setup/);
+  assert.equal(list[0].msgs.length, 2);
+});
+test('AI model picker filters the visible models and keeps a valid pick', () => {
+  const start = script.indexOf('function aiModelOptions()');
+  const fn = script.slice(start, script.indexOf('\nfunction aiWhere()', start));
+  const select = {innerHTML: '', value: ''}, filter = {value: ''};
+  const ctx = vm.createContext({
+    aiState: {s: {models: [
+      {id: 'local/qwen', name: 'Qwen 1.5B', local: true, label: 'On this phone'},
+      {id: 'openai/gpt-4o', name: 'gpt-4o', local: false, label: 'OpenAI'},
+      {id: 'openai/o4-mini', name: 'o4-mini', local: false, label: 'OpenAI'},
+    ]}},
+    aiCurrent: () => null, stored: () => '', tx: (k, fallback) => fallback,
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    $: sel => sel === '#aiModel' ? select : filter,
+    setHTML: (el, html) => { const changed = el.innerHTML !== html; el.innerHTML = html; return changed; },
+    aiWhere: () => {},
+  });
+  vm.runInContext(`${fn}\nthis.pick = aiModelOptions;`, ctx);
+  ctx.pick();
+  assert.match(select.innerHTML, /gpt-4o/);
+  assert.match(select.innerHTML, /o4-mini/);
+  filter.value = 'gpt';
+  ctx.pick();
+  assert.match(select.innerHTML, /gpt-4o/);
+  assert.doesNotMatch(select.innerHTML, /o4-mini/);
+  assert.equal(select.value, 'openai/gpt-4o');
+  filter.value = 'nothing-here';
+  ctx.pick();
+  assert.match(select.innerHTML, /No model matches this filter/);
+});
+test('AI model manager lists downloads with a Use action for the model that is not running', () => {
+  const start = script.indexOf('function renderAiModels(');
+  const fn = script.slice(start, script.indexOf('\nconst AI_TASK_FALLBACK', start));
+  const nodes = {'#aiStorageInfo': {textContent: ''}, '#aiModelList': {innerHTML: ''}};
+  const ctx = vm.createContext({
+    aiState: {}, $: sel => nodes[sel],
+    setHTML: (el, html) => { el.innerHTML = html; }, bytes: n => `${n} B`, tx: (k, fallback) => fallback,
+    esc: s => String(s ?? ''), icon: () => '<svg></svg>',
+  });
+  vm.runInContext(`${fn}\nthis.render = renderAiModels;`, ctx);
+  ctx.render({files: [{file: 'a.gguf', bytes: 10}, {file: 'b.gguf', bytes: 20}], localModel: 'a.gguf', modelsFree: 100});
+  assert.match(nodes['#aiStorageInfo'].textContent, /2 models/);
+  assert.match(nodes['#aiStorageInfo'].textContent, /100 B free/);
+  assert.match(nodes['#aiModelList'].innerHTML, /b\.gguf/);
+  assert.match(nodes['#aiModelList'].innerHTML, /data-act="aiUse" data-file="b.gguf"/);
+  assert.doesNotMatch(nodes['#aiModelList'].innerHTML, /data-act="aiUse" data-file="a.gguf"/);
+  assert.match(nodes['#aiModelList'].innerHTML, /in use/);
+});
+test('AI routing chain editor renders the saved order and moves entries', () => {
+  const start = script.indexOf('const AI_TASK_FALLBACK');
+  const fn = script.slice(start, script.indexOf('\nfunction renderAiCloud', start));
+  const nodes = {'#aiChainTask': {value: 'chat', options: {length: 0}, onchange: null}, '#aiChainList': {innerHTML: ''}, '#aiChainAdd': {innerHTML: ''}};
+  const ctx = vm.createContext({
+    aiState: {chain: null, chainDirty: false, chainS: null},
+    $: sel => nodes[sel], setHTML: (el, html) => { el.innerHTML = html; },
+    esc: s => String(s ?? ''), tx: (k, fallback) => fallback, icon: () => '<svg></svg>',
+  });
+  vm.runInContext(`${fn}\nthis.render = renderAiChain; this.move = aiChainMove;`, ctx);
+  ctx.render({chain: '{"chat":["p/a","p/b"]}', tasks: ['default', 'chat'],
+    models: [{id: 'p/a', name: 'A', label: 'P'}, {id: 'p/b', name: 'B', label: 'P'}, {id: 'p/c', name: 'C', label: 'P'}]});
+  assert.equal(ctx.aiState.chain.chat.length, 2);
+  assert.match(nodes['#aiChainList'].innerHTML, /p\/a/);
+  assert.match(nodes['#aiChainList'].innerHTML, /p\/b/);
+  assert.match(nodes['#aiChainAdd'].innerHTML, /p\/c/);
+  assert.doesNotMatch(nodes['#aiChainAdd'].innerHTML, /p\/a/);
+  ctx.move(0, 1);
+  assert.equal(JSON.stringify(Array.from(ctx.aiState.chain.chat)), '["p/b","p/a"]');
+  assert.equal(ctx.aiState.chainDirty, true);
+});
+test('MCP tool matrix lists tools and the test console picks an enabled tool', () => {
+  const start = script.indexOf('function drawMcpTools()');
+  const fn = script.slice(start, script.indexOf('\nfunction drawMcpAudit', start));
+  const nodes = {'#mcpTools': {innerHTML: ''}, '#mcpTest': {innerHTML: ''}, '#mcpTestTool': {onchange: null}, '#mcpTestArgs': {value: '', oninput: null}, '#mcpTestOut': {innerHTML: ''}};
+  const ctx = vm.createContext({
+    mcpx: {s: {rateLimit: 0, tools: [
+      {name: 'get_status', title: 'Phone status', write: false, enabled: true, schema: {type: 'object', properties: {}}},
+      {name: 'restart_service', title: 'Restart service', write: true, enabled: false, schema: {type: 'object', properties: {name: {type: 'string'}}}},
+    ]}, testTool: '', testArgs: '{}', testOut: ''},
+    $: sel => nodes[sel], setHTML: (el, html) => { el.innerHTML = html; },
+    esc: s => String(s ?? ''), dt: (k, fallback) => fallback,
+    switchBtn: (act, on, label, extra = '') => `<button data-act="${act}" ${extra} aria-checked="${!!on}"></button>`,
+  });
+  vm.runInContext(`${fn}\nthis.draw = drawMcpTools;`, ctx);
+  ctx.draw();
+  assert.match(nodes['#mcpTools'].innerHTML, /get_status/);
+  assert.match(nodes['#mcpTools'].innerHTML, /data-name="restart_service"/);
+  assert.match(nodes['#mcpTools'].innerHTML, /aria-checked="false"/);
+  assert.match(nodes['#mcpTools'].innerHTML, /mcpRateLimit/);
+  assert.equal(ctx.mcpx.testTool, 'get_status');
+  assert.match(nodes['#mcpTest'].innerHTML, /get_status/);
+  assert.match(nodes['#mcpTest'].innerHTML, /Arguments this tool accepts/);
+  assert.equal(nodes['#mcpTestArgs'].value, '{}');
 });

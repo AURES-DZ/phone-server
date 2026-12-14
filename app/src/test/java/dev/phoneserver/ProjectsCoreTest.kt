@@ -25,6 +25,29 @@ class ProjectsCoreTest {
         }
     }
 
+    @Test fun aProjectMustStayUnderItsWorkspaceBase() {
+        val base = "/data/user/0/dev.phoneserver/files/home/projects"
+        // The project's own folder and anything below it are inside.
+        assertTrue(ProjectsCore.within(base, base))
+        assertTrue(ProjectsCore.within(base, "$base/app/README.md"))
+        assertTrue(ProjectsCore.within(base, "$base/app.v2/src/Main.kt"))
+    }
+
+    @Test fun aSymlinkedProjectThatResolvesOutsideIsRejected() {
+        val base = "/data/user/0/dev.phoneserver/files/home/projects"
+        // A symlink at projects/diag -> /data would canonicalize here.
+        assertFalse(ProjectsCore.within(base, "/data"))
+        assertFalse(ProjectsCore.within(base, "/data/local/tmp/secret"))
+        // A sibling whose name only shares the prefix is not inside either.
+        assertFalse(ProjectsCore.within(base, base + "-evil/x"))
+        assertFalse(ProjectsCore.within(base, "/sdcard/Projects/app"))
+    }
+
+    @Test fun aTrailingSeparatorDoesNotConfuseTheCheck() {
+        assertTrue(ProjectsCore.within("/a/b/", "/a/b/c"))
+        assertFalse(ProjectsCore.within("/a/b/", "/a/bc"))
+    }
+
     @Test fun shellArgumentsAreQuoted() {
         assertEquals("'plain'", ProjectsCore.shellQuote("plain"))
         assertEquals("'a b'", ProjectsCore.shellQuote("a b"))

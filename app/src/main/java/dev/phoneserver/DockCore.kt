@@ -189,7 +189,8 @@ object DockCore {
         SERVER("server", "Server"), BATTERY("battery", "Battery"), CPU("cpu", "CPU"), RAM("ram", "Memory"),
         STORAGE("storage", "Storage"), NETWORK("network", "Network"), UPTIME("uptime", "Uptime"),
         ADDRESS("address", "Dashboard"), TAILSCALE("tailscale", "Tailscale"), ALARM("alarm", "Next alarm"),
-        CLUSTER("cluster", "Cluster"), DATE("date", "Date");
+        CLUSTER("cluster", "Cluster"), DATE("date", "Date"),
+        AI("ai", "AI model"), UPDATES("updates", "Updates");
 
         companion object { fun of(id: String) = entries.firstOrNull { it.id == id } }
     }
@@ -259,6 +260,15 @@ object DockCore {
         val alarmDetail: String? = null,
         val dateValue: String = "",
         val dateDetail: String = "",
+        /** The local model's server is up (the `ai-llama` daemon). */
+        val aiRunning: Boolean = false,
+        /** File name of the model the phone runs, when one is chosen. */
+        val aiModel: String? = null,
+        /** Modules the last completed update check found outdated; -1 until that check ran. */
+        val updatesWaiting: Int = -1,
+        /** A newer Phone Server build is waiting from the last check. */
+        val serverUpdate: Boolean = false,
+        val updatesChecking: Boolean = false,
     )
 
     fun tile(t: Tile, s: Snapshot): TileText = when (t) {
@@ -325,6 +335,20 @@ object DockCore {
         Tile.ALARM -> if (s.alarmLabel == null) TileText("NEXT ALARM", "None", "No alarm set", Tone.NEUTRAL)
             else TileText("NEXT ALARM", s.alarmLabel, s.alarmDetail.orEmpty(), Tone.NEUTRAL)
         Tile.DATE -> TileText("TODAY", s.dateValue, s.dateDetail, Tone.NEUTRAL)
+        Tile.AI -> when {
+            s.aiRunning -> TileText("AI", s.aiModel ?: "Running", "Answering on this phone", Tone.OK)
+            else -> TileText("AI", "Off", "The model is not running", Tone.NEUTRAL)
+        }
+        Tile.UPDATES -> {
+            val waiting = (if (s.updatesWaiting < 0) 0 else s.updatesWaiting) + (if (s.serverUpdate) 1 else 0)
+            when {
+                s.updatesChecking -> TileText("UPDATES", "—", "Checking…", Tone.NEUTRAL)
+                waiting <= 0 && s.updatesWaiting < 0 -> TileText("UPDATES", "—", "Not checked yet", Tone.NEUTRAL)
+                waiting <= 0 -> TileText("UPDATES", "Up to date", "Everything is current", Tone.OK)
+                else -> TileText("UPDATES", waiting.toString(),
+                    if (waiting == 1) "update waiting" else "updates waiting", Tone.WARN)
+            }
+        }
     }
 
     /** "512 MB", "3.4 GB", "1.2 TB". */

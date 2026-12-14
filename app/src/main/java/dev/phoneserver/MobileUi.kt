@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -80,7 +80,7 @@ object AppLocale {
 }
 
 /**
- * Homedroid's native design system: Material 3 (Expressive) components built from framework
+ * Phone Server's native design system: Material 3 (Expressive) components built from framework
  * views only. Tokens live in UiTokens.kt, icons in Icons.kt, custom-drawn widgets in UiWidgets.kt.
  */
 class MobileUi(val activity: Activity) {

@@ -83,7 +83,7 @@ class AuthSecurity(
             val origin = headers["origin"]
             if (origin != null && !sameAuthority(origin, headers["host"])) return false
             if (websocket) return origin != null || bearer(headers) != null
-            return method in setOf("GET", "HEAD") || headers["x-homedroid-request"] == "1" || bearer(headers) != null
+            return method in setOf("GET", "HEAD") || headers["x-phoneserver-request"] == "1" || headers["x-homedroid-request"] == "1" || bearer(headers) != null
         }
 
         private fun sameAuthority(origin: String, host: String?): Boolean = try {

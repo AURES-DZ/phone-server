@@ -35,7 +35,7 @@ use windows::{
 };
 
 /// {6F3A82F0-5436-4C16-A591-888B064632A1}
-pub const CLSID_HOMEDROID_VCAM: GUID = GUID::from_u128(0x6F3A82F0_5436_4C16_A591_888B064632A1);
+pub const CLSID_PHONE_SERVER_VCAM: GUID = GUID::from_u128(0x6F3A82F0_5436_4C16_A591_888B064632A1);
 const CLSID_KEY: &str = "SOFTWARE\\Classes\\CLSID\\{6F3A82F0-5436-4C16-A591-888B064632A1}";
 const FPS: u64 = 30;
 const FRAME_DURATION: i64 = 10_000_000 / FPS as i64;
@@ -746,7 +746,7 @@ pub unsafe extern "system" fn DllGetClassObject(
     if clsid.is_null() || riid.is_null() || out.is_null() {
         return E_POINTER;
     }
-    if *clsid != CLSID_HOMEDROID_VCAM {
+    if *clsid != CLSID_PHONE_SERVER_VCAM {
         return E_NOINTERFACE;
     }
     let factory: IClassFactory = Factory.into();

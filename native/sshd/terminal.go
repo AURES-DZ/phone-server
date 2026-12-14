@@ -84,7 +84,7 @@ func terminal(c net.Conn, token string) {
 	size := &pty.Winsize{Cols: max(hello.Cols, 20), Rows: max(hello.Rows, 5)}
 	tty, err := pty.StartWithSize(cmd, size)
 	if err != nil {
-		io.WriteString(c, "homedroid: "+err.Error()+"\r\n")
+		io.WriteString(c, "phone-server: "+err.Error()+"\r\n")
 		return
 	}
 	defer tty.Close()

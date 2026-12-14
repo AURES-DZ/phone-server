@@ -223,7 +223,24 @@ class AppsActivity : MobileActivity() {
             design.snackbar("Installing ${app.name}. You can leave this screen.")
         }
         val open = design.button("Open", ButtonKind.Filled, compact = true) {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:${app.port}"))) }
+            // A module may move its UI (AdGuard: HTTPS 8443 once TLS is on). The catalog's `open`
+            // block is resolved from the module's own config; "tailnet" means the MagicDNS name,
+            // because that is the name its certificate carries.
+            val yaml = app.open?.config?.let { rel -> File(alpine.root, rel.trimStart('/')) }
+                ?.takeIf { it.isFile }?.readText()
+            val spec = ModuleOpenCore.effective(app.open, yaml)
+            val tailnet = runCatching { Tailscale(Paths(this), cfg).status().optString("dnsName") }.getOrNull()
+            var url = ModuleOpenCore.url(spec, app.port, "127.0.0.1", tailnet)
+            // HTTP Basic modules (OpenCode) get the catalog account in the URL, so the first
+            // request is signed in and the page does not stop at a 401 dialog (IR-001).
+            if (spec?.auth.equals("basic", ignoreCase = true)) {
+                app.connection?.let { connection ->
+                    connection.password(alpine.root)?.let { password ->
+                        url = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
+                    }
+                }
+            }
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 .onFailure { design.snackbar("Install a browser to open ${app.name}") }
         }
         val turnOn = design.button("Turn on", ButtonKind.Filled, compact = true) { setDisabled(app, false) }

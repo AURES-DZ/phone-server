@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -6,47 +6,131 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Base64
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.HttpsURLConnection
 
 /**
  * Registers every Tailscale device as a named client in AdGuard Home, so its query log and
  * statistics show device names instead of the derived loopback address.
  *
- * Homedroid's patched tailscaled dials AdGuard from a per-device loopback address
+ * Phone Server's patched tailscaled dials AdGuard from a per-device loopback address
  * (100.a.b.c -> 127.a.b.c), so AdGuard can already tell devices apart; this adds the names.
  * Runs on the server's scheduler; every step is best-effort and never throws.
  */
 object AdGuardClients {
-    private const val WEB_PORT = 3000
 
-    fun sync(paths: Paths, cfg: Config, lanNames: Map<String, String> = emptyMap()) {
+    /** The admin API address, read from AdGuard's own config (TLS moves it to https :8443). */
+    private fun endpoint(paths: Paths): AdGuardEndpointCore.Endpoint {
+        val yaml = File(paths.root, "alpine/var/lib/adguardhome/AdGuardHome.yaml")
+            .takeIf { it.isFile }?.readText()
+        return AdGuardEndpointCore.resolve(yaml)
+    }
+
+    /** True when every client name was accepted; false when AdGuard was not ready, so a retry is due. */
+    fun sync(paths: Paths, cfg: Config, lanNames: Map<String, String> = emptyMap()): Boolean {
         val password = File(paths.root, "alpine/var/lib/adguardhome/.initial-password")
             .takeIf { it.isFile }?.readText()?.trim().orEmpty()
-        if (password.isEmpty()) return
-        val peers = if (cfg.tailscaleEnabled) runCatching { Tailscale(paths, cfg).peerAddresses() }.getOrDefault(emptyList())
-            else emptyList()
-        if (peers.isEmpty() && lanNames.isEmpty()) return
+        if (password.isEmpty()) return true
+        // /localapi/v0/status is the call the dashboard itself uses, so read the peer list from it
+        // first and fall back to peerAddresses(): a change in one path can no longer silence naming.
+        val tailscale = Tailscale(paths, cfg)
+        val peers = if (!cfg.tailscaleEnabled) emptyList() else runCatching {
+            val fromStatus = tailscale.status().optJSONArray("peersListed")?.let { a ->
+                (0 until a.length()).mapNotNull { i ->
+                    a.optJSONObject(i)?.let { o -> o.optString("name") to o.optString("ip") }
+                }
+            }.orEmpty()
+            if (fromStatus.isNotEmpty()) fromStatus else tailscale.peerAddresses()
+        }.getOrDefault(emptyList())
+        if (peers.isEmpty() && lanNames.isEmpty()) {
+            Jobs.line("AdGuard names: no tailnet devices or saved LAN names to register yet")
+            return true
+        }
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
-        val known = existingIds(auth)
-        val knownDomains = existingRewrites(auth)
-        for ((name, ip) in peers) {
-            val synthetic = AdGuardClientsCore.synthetic(ip) ?: continue
-            if (synthetic !in known) {
-                val body = JSONObject().put("name", name).put("ids", listOf(synthetic)).toString()
-                runCatching { post("/control/clients/add", auth, body) }
+        val ep = endpoint(paths)
+        val existing = existingClients(ep, auth)
+        val knownDomains = existingRewrites(ep, auth)
+        var added = 0
+        var updated = 0
+        var failed = 0
+        var lastCode = 0
+        var lastWhy = ""
+        // AdGuard Home ≥ v1.0.0 answers /control/clients/add with HTTP 400 when another
+        // persistent client already uses the same name or IP, so the writes are planned up
+        // front: known ids are skipped, known names are updated in place, the rest is added.
+        for (action in AdGuardClientsCore.planClientActions(existing, peers)) {
+            when (action) {
+                is AdGuardClientsCore.ClientAction.Skip -> {}
+                is AdGuardClientsCore.ClientAction.Add -> {
+                    val body = JSONObject().put("name", action.name).put("ids", JSONArray().put(action.id)).toString()
+                    val (code, why) = runCatching { post(ep, "/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+                    if (code in 200..299) added++ else { failed++; lastCode = code; lastWhy = why }
+                }
+                is AdGuardClientsCore.ClientAction.Update -> {
+                    val data = JSONObject().put("name", action.name).put("ids", JSONArray(action.ids))
+                    val body = JSONObject().put("name", action.name).put("data", data).toString()
+                    val (code, why) = runCatching { post(ep, "/control/clients/update", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+                    if (code in 200..299) updated++ else { failed++; lastCode = code; lastWhy = why }
+                }
             }
         }
         // Tailnet and LAN devices both get <name>.home.arpa when that name is still free.
+        var rewrites = 0
         for ((name, ip) in peers + lanNames.toList()) {
             val domain = AdGuardClientsCore.domain(name) ?: continue
             if (domain in knownDomains) continue
             val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-            runCatching { post("/control/rewrite/add", auth, body) }
+            val (code, why) = runCatching { post(ep, "/control/rewrite/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+            if (code in 200..299) rewrites++ else { failed++; lastCode = code; lastWhy = why }
         }
+        // Say plainly what happened: a failure here used to look like success and silently stop naming.
+        Jobs.line("AdGuard names on ${ep.baseUrl}: $added added, $updated updated, $rewrites rewrite(s) registered" +
+            (if (failed > 0) ", $failed failed (last HTTP " + (if (lastCode <= 0) "no answer" else lastCode.toString()) +
+                (if (lastWhy.isNotBlank()) ": ${lastWhy.take(140)}" else "") + ")" else "") +
+            ", ${peers.size} tailnet device(s), ${lanNames.size} LAN name(s)")
+        return failed == 0
     }
 
+    /**
+     * Publishes service hostnames as DNS rewrites. Each name points at every address this phone
+     * has, so `jellyfin.home.arpa` works on the LAN and over Tailscale alike. Existing rewrites are
+     * left alone: a name the user set up by hand is never overwritten.
+     */
+    fun publish(paths: Paths, services: Map<String, List<String>>): Int {
+        if (services.isEmpty()) return 0
+        val password = File(paths.root, "alpine/var/lib/adguardhome/.initial-password")
+            .takeIf { it.isFile }?.readText()?.trim().orEmpty()
+        if (password.isEmpty()) return 0
+        val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
+        val ep = endpoint(paths)
+        val have = existingRewritePairs(ep, auth)
+        var added = 0
+        for ((domain, answers) in services) {
+            for (ip in answers.map { it.trim() }.filter { it.isNotEmpty() }.distinct()) {
+                if ("$domain\u0000$ip" in have) continue
+                val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
+                val (code, _) = runCatching { post(ep, "/control/rewrite/add", auth, body) }.getOrElse { -1 to "" }
+                if (code in 200..299) added++
+            }
+        }
+        if (added > 0) Jobs.line("AdGuard names published: $added rewrite(s)")
+        return added
+    }
+
+    /** Every (domain, answer) rewrite already in AdGuard, so a repeat run does not duplicate one. */
+    private fun existingRewritePairs(ep: AdGuardEndpointCore.Endpoint, auth: String): Set<String> = runCatching {
+        val text = get(ep, "/control/rewrite/list", auth) ?: return emptySet()
+        val arr = JSONArray(text)
+        (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val domain = o.optString("domain").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            "$domain\u0000${o.optString("answer")}"
+        }.toSet()
+    }.getOrDefault(emptySet())
+
     /** Domains already in AdGuard's DNS rewrites, with their answers, so we don't re-add or hijack one. */
-    private fun existingRewrites(auth: String): Map<String, String> = runCatching {
-        val text = get("/control/rewrite/list", auth) ?: return emptyMap()
+    private fun existingRewrites(ep: AdGuardEndpointCore.Endpoint, auth: String): Map<String, String> = runCatching {
+        val text = get(ep, "/control/rewrite/list", auth) ?: return emptyMap()
         val arr = JSONArray(text)
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -54,27 +138,36 @@ object AdGuardClients {
         }.toMap()
     }.getOrDefault(emptyMap())
 
-    /** All client ids already configured in AdGuard, so we don't re-add them each run. */
-    private fun existingIds(auth: String): Set<String> = runCatching {
-        val text = get("/control/clients", auth) ?: return emptySet()
-        val clients = JSONObject(text).optJSONArray("clients") ?: return emptySet()
-        val out = HashSet<String>()
-        for (i in 0 until clients.length()) {
-            val ids = clients.getJSONObject(i).optJSONArray("ids") ?: continue
-            for (j in 0 until ids.length()) out += ids.optString(j)
+    /** Every persistent client in AdGuard as (name, ids), so the add/update plan cannot clash. */
+    private fun existingClients(ep: AdGuardEndpointCore.Endpoint, auth: String): List<Pair<String, List<String>>> = runCatching {
+        val text = get(ep, "/control/clients", auth) ?: return emptyList()
+        val clients = JSONObject(text).optJSONArray("clients") ?: return emptyList()
+        (0 until clients.length()).mapNotNull { i ->
+            val c = clients.optJSONObject(i) ?: return@mapNotNull null
+            val idsArr = c.optJSONArray("ids") ?: JSONArray()
+            val ids = (0 until idsArr.length()).map(idsArr::optString)
+            c.optString("name") to ids
         }
-        out
-    }.getOrDefault(emptySet())
+    }.getOrDefault(emptyList())
 
-    private fun open(path: String, auth: String): HttpURLConnection =
-        (URL("http://127.0.0.1:$WEB_PORT$path").openConnection() as HttpURLConnection).apply {
+    private fun open(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String): HttpURLConnection =
+        (URL("${ep.baseUrl}$path").openConnection() as HttpURLConnection).apply {
             setRequestProperty("Authorization", auth)
             connectTimeout = 4000
             readTimeout = 4000
+            // With TLS on, AdGuard's certificate is issued for the phone's tailnet name (for
+            // example phone-server-p.tail3d28bc.ts.net), not for 127.0.0.1. Verify it against that
+            // configured name instead of disabling verification, so a wrong certificate still fails.
+            val serverName = ep.serverName
+            if (this is HttpsURLConnection && serverName != null) {
+                hostnameVerifier = HostnameVerifier { _, session ->
+                    HttpsURLConnection.getDefaultHostnameVerifier().verify(serverName, session)
+                }
+            }
         }
 
-    private fun get(path: String, auth: String): String? {
-        val c = open(path, auth)
+    private fun get(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String): String? {
+        val c = open(ep, path, auth)
         return try {
             if (c.responseCode == 200) c.inputStream.readBytes().toString(Charsets.UTF_8) else null
         } finally {
@@ -82,14 +175,19 @@ object AdGuardClients {
         }
     }
 
-    private fun post(path: String, auth: String, body: String) {
-        val c = open(path, auth)
-        try {
+    /** Returns the HTTP status and, on an error, AdGuard's message, so a refused write is never silent. */
+    private fun post(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String, body: String): Pair<Int, String> {
+        val c = open(ep, path, auth)
+        return try {
             c.requestMethod = "POST"
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
             c.outputStream.use { it.write(body.toByteArray()) }
-            c.responseCode // drain
+            val code = c.responseCode
+            val text = runCatching {
+                (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull().orEmpty()
+            code to text
         } finally {
             c.disconnect()
         }

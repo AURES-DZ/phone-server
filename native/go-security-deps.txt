@@ -1,11 +1,11 @@
 # Security fixes applied to the pinned upstream releases before compiling.
-caddy golang.org/x/crypto@v0.59.0
-caddy golang.org/x/net@v0.63.0
+caddy golang.org/x/crypto@v0.60.0
+caddy golang.org/x/net@v0.64.0
 caddy golang.org/x/text@v0.44.0
 caddy google.golang.org/grpc@v1.83.2
 caddy github.com/google/cel-go@v0.30.0
 caddy github.com/klauspost/compress@v1.20.5
-caddy github.com/go-chi/chi/v5@v5.3.1
+caddy github.com/go-chi/chi/v5@v5.5.0
 caddy go.opentelemetry.io/otel@v1.47.0
 caddy go.opentelemetry.io/otel/sdk@v1.47.0
 caddy go.opentelemetry.io/otel/sdk/log@v1.47.0
@@ -15,9 +15,15 @@ caddy go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.47.0
 caddy go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0
 caddy go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0
 caddy go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0
-cloudflared golang.org/x/crypto@v0.59.0
+caddy github.com/go-jose/go-jose/v4@v4.1.6
+cloudflared github.com/go-jose/go-jose/v4@v4.1.6
+sshd github.com/pkg/sftp@v1.13.13
+cloudflared github.com/go-chi/chi/v5@v5.5.0
+cloudflared golang.org/x/net@v0.64.0
+tailscaled golang.org/x/net@v0.64.0
+cloudflared golang.org/x/crypto@v0.60.0
 cloudflared github.com/klauspost/compress@v1.20.5
-tailscaled golang.org/x/crypto@v0.59.0
+tailscaled golang.org/x/crypto@v0.60.0
 cloudflared go.opentelemetry.io/otel@v1.47.0
 cloudflared go.opentelemetry.io/otel/sdk@v1.47.0
 cloudflared go.opentelemetry.io/otel/trace@v1.47.0

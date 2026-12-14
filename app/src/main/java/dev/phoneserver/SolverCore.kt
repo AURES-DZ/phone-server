@@ -14,7 +14,7 @@ import java.net.URI
  */
 object SolverCore {
     const val PORT = 8191
-    const val VERSION = "homedroid-webview"
+    const val VERSION = "phone-server-webview"
 
     const val DEFAULT_TIMEOUT_MS = 60_000L
     const val MIN_TIMEOUT_MS = 5_000L

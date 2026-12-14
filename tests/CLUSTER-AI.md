@@ -3,7 +3,7 @@
 Run the host checks from the repository root:
 
 ```sh
-./gradlew testDebugUnitTest
+./gradlew testFullDebugUnitTest
 node tests/cluster-dashboard.test.cjs
 node tests/ipcam-dashboard.test.cjs
 ```

@@ -14,6 +14,9 @@ object Jobs {
      */
     @Volatile var onActiveChanged: ((Boolean) -> Unit)? = null
 
+    /** Called once a job ends with its title and error; Notification Intelligence pushes it. */
+    @Volatile var onFinished: ((String, String?) -> Unit)? = null
+
     fun begin(title: String) {
         val was = running
         this.title = title
@@ -30,10 +33,14 @@ object Jobs {
 
     fun finish(error: String?) {
         val was = running
+        val doneTitle = title ?: "Job"
         this.error = error
         running = false
         log.add(if (error == null) "── done" else "── failed: $error")
-        if (was) notifyActive(false)
+        if (was) {
+            notifyActive(false)
+            runCatching { onFinished?.invoke(doneTitle, error) }
+        }
     }
 
     fun line(s: String) = log.add(SensitiveDataCore.redactLog(s))

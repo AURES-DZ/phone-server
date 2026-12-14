@@ -1,6 +1,6 @@
 # Phone Server Desktop protocol (v1)
 
-Phone Server Desktop is a small companion program for Windows, Linux and macOS. It turns the
+Phone Server Desktop is a small companion program for Windows and Linux. It turns the
 phone's camera into a webcam on the computer and carries out MacroPads buttons (hotkeys,
 media keys, typing, launching apps) on the computer.
 
@@ -17,14 +17,15 @@ HTTP like the dashboard; use Tailscale for remote use).
 
 ```
 POST /desktop/v1/pair
-{"code": "123456", "name": "Sudipta's laptop", "os": "windows|linux|macos", "version": "0.9.5"}
+{"code": "123456", "name": "Sam's laptop", "os": "windows|linux|macos", "version": "0.9.5"}
 → 200 {"token": "<64 hex chars>", "computerId": "c-3f2a9b", "phone": "Pixel 6", "phoneId": "<cluster id or install id>"}
 → 403 {"error": "That code is wrong or expired"}
 ```
 
 Wrong codes are rate limited (5 per minute per address). The token is stored by the desktop
-app in its config file (`~/.config/homedroid-desktop/config.json`, or `%APPDATA%\Phone Server\
-desktop.json`), and on the phone only as a SHA-256 hash. Paired computers are listed and
+app in its config file (`~/.config/phone-server-desktop/config.json`, or `%APPDATA%\Phone Server\
+desktop.json`), and on the phone only as a SHA-256 hash. A config from the pre-rename
+`homedroid-desktop` location is read once and moved to the new path. Paired computers are listed and
 can be removed on the phone; a removed computer's requests get 401 and it shows "Pair again".
 
 Every other request carries `Authorization: Bearer <token>`.

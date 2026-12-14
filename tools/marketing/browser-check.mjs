@@ -37,7 +37,7 @@ assert.equal(await c.evaluate(`!!document.querySelector('#download a[href$="arm6
 await c.send('Emulation.setScriptExecutionDisabled',{value:false});
 for(const [platform,ua,expected] of [['Win32','Windows NT','windows'],['MacIntel','Macintosh','macos'],['Linux x86_64','Linux','linux'],['Linux armv8l','Android','']]){
  const {identifier}=await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`Object.defineProperty(navigator,'userAgentData',{value:undefined});Object.defineProperty(navigator,'platform',{value:${JSON.stringify(platform)}});Object.defineProperty(navigator,'userAgent',{value:${JSON.stringify(ua)}})`});
- await visit('/desktop/');const selected=await c.evaluate(`[...document.querySelectorAll('.download.detected')].map(a=>a.dataset.os)`);assert.ok(selected.every(x=>x===expected));assert.equal(selected.length,expected==='linux'?2:expected?1:0);await c.send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+ await visit('/desktop/');const selected=await c.evaluate(`[...document.querySelectorAll('.download.detected')].map(a=>a.dataset.os)`);assert.ok(selected.every(x=>x===expected));assert.equal(selected.length,expected==='linux'?2:expected==='windows'?1:0);if(expected==='macos')assert.match(await c.evaluate(`document.getElementById('os-note').textContent`),/Linux and Windows/);await c.send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
 }
 await visit('/');await c.send('Page.bringToFront');
 const videoInfo=[];

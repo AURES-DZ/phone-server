@@ -172,9 +172,11 @@ class Http(
             ClusterTls.clientFingerprint(it)
         }
         val input = BufferedInputStream(client.getInputStream())
+        var acceptEncoding = ""
         val response = try {
             val request = read(input, client.inetAddress.hostAddress.orEmpty(), peer)
                 ?: return@use
+            acceptEncoding = request.headers["accept-encoding"].orEmpty()
             client.soTimeout = 30_000
             try {
                 handler(request)
@@ -202,7 +204,7 @@ class Http(
                 }
                 try { response.upgrade.invoke(input, out) } finally { lease?.cancel(false) }
             } else {
-                write(client, response)
+                write(client, response, acceptEncoding)
             }
         } catch (_: Exception) {
             // The client went away mid-download.
@@ -256,14 +258,36 @@ class Http(
         }
     }
 
-    private fun write(client: Socket, r: Response) {
+    /** Content types worth compressing: HTML, text, JSON, JavaScript, SVG and XML. */
+    private fun compressible(contentType: String): Boolean {
+        val t = contentType.lowercase()
+        return t.startsWith("text/") || t.contains("json") || t.contains("javascript") ||
+            t.contains("svg") || t.contains("xml")
+    }
+
+    private fun gzipBytes(data: ByteArray): ByteArray {
+        val out = java.io.ByteArrayOutputStream(data.size / 4 + 64)
+        java.util.zip.GZIPOutputStream(out, 1 shl 14).use { it.write(data) }
+        return out.toByteArray()
+    }
+
+    private fun write(client: Socket, r: Response, acceptEncoding: String) {
         val out = client.getOutputStream()
+        val alreadyEncoded = r.headers.keys.any { it.equals("Content-Encoding", ignoreCase = true) }
+        // Text (the ~900 KB dashboard page, its scripts and JSON) compresses about six times, so a
+        // phone on Wi-Fi downloads ~150 KB instead of ~1 MB. Streams and chunked desktop links are
+        // left untouched, and a response that already set Content-Encoding is never double-encoded.
+        val gzip = r.stream == null && !r.chunked && !alreadyEncoded && r.body.size >= 1024 &&
+            acceptEncoding.contains("gzip", ignoreCase = true) && compressible(r.contentType)
+        val payload = if (gzip) gzipBytes(r.body) else r.body
         val head = StringBuilder()
             .append("HTTP/1.1 ").append(r.status).append(' ').append(reason(r.status)).append("\r\n")
             .append("Content-Type: ").append(r.contentType).append("\r\n")
-        val length = if (r.stream != null) r.length else r.body.size.toLong()
+        val length = if (r.stream != null) r.length else payload.size.toLong()
         if (r.chunked) head.append("Transfer-Encoding: chunked\r\n")
         if (length != null && !r.chunked) head.append("Content-Length: ").append(length).append("\r\n")
+        if (gzip) head.append("Content-Encoding: gzip\r\n")
+        if (gzip || compressible(r.contentType)) head.append("Vary: Accept-Encoding\r\n")
         head.append("Connection: close\r\n")
             .append("X-Content-Type-Options: nosniff\r\n")
         if ("Cache-Control" !in r.headers) head.append("Cache-Control: no-store\r\n")
@@ -273,7 +297,7 @@ class Http(
         // Preserve buffering for ordinary downloads and existing dashboard streams.
         if (r.streamAuthorized == null && !r.chunked) {
             buffered.write(head.toString().toByteArray())
-            if (r.stream != null) r.stream.invoke(buffered) else buffered.write(r.body)
+            if (r.stream != null) r.stream.invoke(buffered) else buffered.write(payload)
             buffered.flush()
             return
         }

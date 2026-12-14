@@ -14,16 +14,21 @@ object BackupCore {
     const val FORMAT = 2 // Bumped for the comprehensive backup; 1 is still read
     private const val MIN_FORMAT = 1
 
+    /** What a backup can include. [ALL] keeps the previous whole-server behaviour. */
+    val CATEGORIES = listOf("settings", "modules", "media", "databases")
+    val ALL = CATEGORIES.toSet()
+
     /** One module in the backup: its id, and whether it was running (not turned off). */
     class Entry(val id: String, val enabled: Boolean)
 
-    fun manifest(installed: List<Entry>, created: Long): ByteArray {
+    fun manifest(installed: List<Entry>, created: Long, include: Set<String> = ALL): ByteArray {
         val apps = JSONArray()
         for (e in installed) apps.put(JSONObject().put("id", e.id).put("enabled", e.enabled))
         return JSONObject()
             .put("format", FORMAT)
             .put("created", created)
             .put("apps", apps)
+            .put("include", JSONArray(include.filter { it in ALL }.sorted()))
             .put("version", "1.0.13")
             .toString()
             .toByteArray(Charsets.UTF_8)
@@ -44,6 +49,14 @@ object BackupCore {
             val id = e.optString("id")
             if (id.isEmpty()) null else Entry(id, e.optBoolean("enabled", true))
         }
+    }
+
+    /** What a backup includes; a manifest without the field (an older app) means everything. */
+    fun selection(bytes: ByteArray?): Set<String> {
+        val o = try { JSONObject(String(bytes ?: ByteArray(0), Charsets.UTF_8)) } catch (_: Exception) { return ALL }
+        val arr = o.optJSONArray("include") ?: return ALL
+        val picked = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { c -> c in ALL } }.toSet()
+        return if (picked.isEmpty()) ALL else picked
     }
 }
 

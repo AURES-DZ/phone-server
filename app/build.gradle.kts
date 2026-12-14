@@ -15,9 +15,9 @@ dependencies {
 
 /**
  * Release signing key: from keystore.properties (see keystore.properties.example; never
- * committed) or, in CI, from HOMEDROID_KEYSTORE* environment variables. Without either,
- * release builds use the debug key, which is fine for local testing but can't update an
- * install signed with the real key.
+ * committed) or, in CI, from PHONE_SERVER_KEYSTORE* environment variables (the older
+ * HOMEDROID_* names still work). Without either, release builds use the debug key, which
+ * is fine for local testing but can't update an install signed with the real key.
  */
 val releaseKey: Map<String, String>? = run {
     val file = rootProject.file("keystore.properties")
@@ -27,12 +27,13 @@ val releaseKey: Map<String, String>? = run {
         }
         p.stringPropertyNames().associateWith { p.getProperty(it) }
     } else {
-        System.getenv("HOMEDROID_KEYSTORE")?.let { path ->
+        val env = System.getenv()
+        (env["PHONE_SERVER_KEYSTORE"] ?: env["HOMEDROID_KEYSTORE"])?.let { path ->
             mapOf(
                 "storeFile" to path,
-                "storePassword" to System.getenv("HOMEDROID_KEYSTORE_PASSWORD").orEmpty(),
-                "keyAlias" to System.getenv("HOMEDROID_KEY_ALIAS").orEmpty(),
-                "keyPassword" to System.getenv("HOMEDROID_KEY_PASSWORD").orEmpty(),
+                "storePassword" to (env["PHONE_SERVER_KEYSTORE_PASSWORD"] ?: env["HOMEDROID_KEYSTORE_PASSWORD"]).orEmpty(),
+                "keyAlias" to (env["PHONE_SERVER_KEY_ALIAS"] ?: env["HOMEDROID_KEY_ALIAS"]).orEmpty(),
+                "keyPassword" to (env["PHONE_SERVER_KEY_PASSWORD"] ?: env["HOMEDROID_KEY_PASSWORD"]).orEmpty(),
             )
         }
     }
@@ -79,6 +80,20 @@ android {
 
     buildFeatures {
         buildConfig = true
+    }
+
+    // Editions: the same app in a minimal core (Lite) and the full set (Full). They share the
+    // package name and version, so switching edition replaces the app and keeps its data.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("lite") {
+            dimension = "edition"
+            buildConfigField("boolean", "LITE", "true")
+        }
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "LITE", "false")
+        }
     }
 
     buildTypes {

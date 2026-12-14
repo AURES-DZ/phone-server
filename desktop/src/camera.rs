@@ -170,7 +170,7 @@ impl Sink {
                 }
             }
         }
-        Err(invalid("No writable v4l2loopback device. Install v4l2loopback-dkms (Debian/Ubuntu) or v4l2loopback-dkms + matching kernel headers (Arch), then: sudo modprobe v4l2loopback exclusive_caps=1 card_label=\"Homedroid Camera\""))
+        Err(invalid("No writable v4l2loopback device. Install v4l2loopback-dkms (Debian/Ubuntu) or v4l2loopback-dkms + matching kernel headers (Arch), then: sudo modprobe v4l2loopback exclusive_caps=1 card_label=\"Phone Server Camera\""))
     }
     pub fn write(&mut self, rgb: &[u8], w: usize, h: usize) -> io::Result<()> {
         use std::{io::Write, os::fd::AsRawFd};

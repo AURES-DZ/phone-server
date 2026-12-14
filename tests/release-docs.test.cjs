@@ -123,7 +123,7 @@ test('the README and the website link to exactly the files a complete release mu
   for (const file of ['README.md', 'site/index.html']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     // Desktop companions are versioned and pinned separately from the phone release.
-    const linked = [...text.matchAll(/releases\/download\/v[^/]+\/([^)"'\s<]+)/g)].map(m => m[1]).filter(n => !/\.mp4$/.test(n) && !/^homedroid-desktop-/.test(n));
+    const linked = [...text.matchAll(/releases\/download\/v[^/]+\/([^)"'\s<]+)/g)].map(m => m[1]).filter(n => !/\.mp4$/.test(n) && !/^(homedroid|phone-server)-desktop-/.test(n));
     for (const n of linked) assert.ok(names.includes(n), `${file} links ${n}, which release-docs doesn't wait for`);
     for (const n of names) assert.ok(linked.includes(n), `${file} doesn't link ${n}`);
   }
@@ -237,10 +237,10 @@ test('the docs bump refuses, with exit code 3 and no changes, until GitHub has e
   assert.match(noRelease.read('README.md'), /Download 0\.9\.6\.5 beta/);
 
   const partial = await complete('v0.9.6.6-beta');
-  partial.assets = partial.assets.filter(a => !a.name.endsWith('.zip'));
+  partial.assets = partial.assets.filter(a => !a.name.endsWith('.apk'));
   const f2 = cli(t, partial);
   const r2 = f2.run(['v0.9.6.6-beta']);
-  assert.equal(r2.code, 3); assert.match(r2.out, /homedroid-desktop-v0\.9\.6\.6-beta-windows-x86_64\.zip/);
+  assert.equal(r2.code, 3); assert.match(r2.out, /phone-server-0\.9\.6\.6-beta-arm64-v8a\.apk/);
   assert.match(f2.read('README.md'), /Download 0\.9\.6\.5 beta/);
   assert.match(f2.read('tools/marketing/check-site.mjs'), /softwareVersion!=='0\.9\.6\.5-beta'/);
   assert.match(fs.readFileSync(path.join(f2.root, 'gh.log'), 'utf8'), /api repos\/x\/y\/releases\/tags\/v0\.9\.6\.6-beta/);

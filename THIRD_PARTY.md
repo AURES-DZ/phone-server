@@ -7,6 +7,7 @@ are the patch files in `native/patches/`.
 | Component | Version | License | Source |
 |-----------|---------|---------|--------|
 | Caddy | v2.11.4 | Apache-2.0 | https://github.com/caddyserver/caddy |
+| go-jose v3 (patched copy) | v3.0.5 + v4 security backports | Apache-2.0 | https://github.com/go-jose/go-jose — vendored in `native/go-jose-v3-patched/`, see its `README.security-backport.md` |
 | cloudflared | 2026.9.3 | Apache-2.0 | https://github.com/cloudflare/cloudflared |
 | Tailscale (tailscaled and CLI) | v1.102.5 | BSD-3-Clause | https://github.com/tailscale/tailscale |
 | PRoot (Termux fork) | 5.1.107.95 | GPL-2.0-or-later | https://github.com/termux/proot |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tiny fake Homedroid phone for exercising homedroid-desktop end to end.
+"""Tiny fake Phone Server phone for exercising phone-server-desktop end to end.
 
     python3 tests/mock_phone.py [port]      (default 18800, pairing code 123456)
 

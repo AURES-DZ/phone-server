@@ -123,11 +123,17 @@ class McpCoreTest {
 
     @Test fun tokensCompareExactly() {
         val t = McpCore.newToken()
-        assertTrue(Regex("hdm_[0-9a-f]{64}").matches(t))
+        assertTrue(Regex("ps_[0-9a-f]{64}").matches(t))
         assertTrue(McpCore.tokenMatches(t, t))
         assertFalse(McpCore.tokenMatches(t.dropLast(1), t))
         assertFalse(McpCore.tokenMatches(null, t))
         assertFalse(McpCore.tokenMatches("", ""))
+    }
+
+    @Test fun theOldTokenPrefixIsMigrated() {
+        assertEquals("ps_" + "a".repeat(64), McpCore.migrateToken("hdm_" + "a".repeat(64)))
+        assertEquals("ps_abc", McpCore.migrateToken("ps_abc"))
+        assertNull(McpCore.migrateToken(null))
     }
 
     @Test fun projectTokensAreHashedAndMatchOnlyThemselves() {
@@ -135,7 +141,7 @@ class McpCoreTest {
         val other = McpCore.newToken()
         val issued = McpCore.ScopedToken.issue("laptop", "site", mine, 42L)
         assertTrue(issued.hash.startsWith("sha256:"))
-        assertFalse(issued.hash.contains(mine.removePrefix("hdm_")))
+        assertFalse(issued.hash.contains(mine.removePrefix("ps_")))
         assertEquals(issued, McpCore.scopedMatch(mine, listOf(issued)))
         assertNull(McpCore.scopedMatch(other, listOf(issued)))
         assertNull(McpCore.scopedMatch(null, listOf(issued)))
@@ -147,11 +153,30 @@ class McpCoreTest {
         val all = McpCore.tools(true)
         val scoped = McpCore.tools(true, "site")
         assertEquals(McpCore.PROJECT_TOOLS, scoped.map { it.name }.toSet())
-        assertTrue(scoped.all { !it.schema.optJSONObject("properties").has("project") })
+        assertTrue(scoped.all { it.schema.optJSONObject("properties")?.has("project") != true })
         assertTrue(scoped.all { it.schema.optJSONArray("required")?.let { r ->
             (0 until r.length()).none { r.optString(it) == "project" } } != false })
         assertTrue(scoped.all { it.description.contains("\"site\"") })
         assertEquals(all.size, McpCore.tools(true).size)
+    }
+
+    @Test fun disabledToolsAreHiddenFromEveryToolList() {
+        val off = setOf("get_status", "restart_service")
+        val names = McpCore.tools(true, disabled = off).map { it.name }
+        assertFalse(names.contains("get_status"))
+        assertFalse(names.contains("restart_service"))
+        assertTrue(names.contains("list_services"))
+        assertTrue(McpCore.tools(false, disabled = off).none { it.write })
+        assertEquals(McpCore.PROJECT_TOOLS, McpCore.tools(true, "site", off).map { it.name }.toSet())
+    }
+
+    @Test fun theRateLimitWindowCountsOnlyTheLastMinute() {
+        val now = 1_000_000L
+        assertFalse(McpCore.overLimit(emptyList(), now, 2))
+        assertFalse(McpCore.overLimit(listOf(now - 1_000), now, 2))
+        assertTrue(McpCore.overLimit(listOf(now - 1_000, now - 2_000), now, 2))
+        assertFalse(McpCore.overLimit(listOf(now - 61_000, now - 62_000), now, 2))
+        assertFalse(McpCore.overLimit(listOf(now, now, now), now, 0))
     }
 
     @Test fun summaryIsShort() {

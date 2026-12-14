@@ -270,5 +270,103 @@ object ShizukuBridge {
             // The provider is declared in the manifest; nothing else is needed on one process.
         }
     }
+
+    // --- Phone Control Bridge Methods ------------------------------------------
+
+    /** Force-stop an app */
+    fun amForceStop(ctx: Context, packageName: String): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("am force-stop ${quote(packageName)}")
+        return if (result?.ok == true) Pair(true, "Stopped") else Pair(false, result?.output ?: "am force-stop failed")
+    }
+
+    /** Put an app in a standby bucket (active, working_set, frequent, rare, restricted). */
+    fun amStandby(ctx: Context, packageName: String, bucket: String): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        if (!PhoneControlCore.validStandbyBucket(bucket)) return Pair(false, "Unknown standby bucket")
+        val result = exec("am set-standby-bucket ${quote(packageName)} $bucket")
+        return if (result?.ok == true) Pair(true, "Limited") else Pair(false, result?.output ?: "am set-standby-bucket failed")
+    }
+
+    /** Clear app cache */
+    fun pmClearCache(ctx: Context, packageName: String): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("pm clear ${quote(packageName)}")
+        return if (result?.ok == true) Pair(true, "Cache cleared") else Pair(false, result?.output ?: "pm clear failed")
+    }
+
+    /** Enable/disable an app */
+    fun pmSetEnabled(ctx: Context, packageName: String, enable: Boolean): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val cmd = if (enable) "pm enable ${quote(packageName)}" else "pm disable-user ${quote(packageName)}"
+        val result = exec(cmd)
+        return if (result?.ok == true) Pair(true, if (enable) "Enabled" else "Disabled") else Pair(false, result?.output ?: "pm set-enabled failed")
+    }
+
+    /** Toggle Wi-Fi */
+    fun svcWifi(ctx: Context, enabled: Boolean): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("svc wifi ${if (enabled) "enable" else "disable"}")
+        return if (result?.ok == true) Pair(true, if (enabled) "Wi-Fi enabled" else "Wi-Fi disabled") else Pair(false, result?.output ?: "svc wifi failed")
+    }
+
+    /** Toggle mobile data */
+    fun svcData(ctx: Context, enabled: Boolean): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("svc data ${if (enabled) "enable" else "disable"}")
+        return if (result?.ok == true) Pair(true, if (enabled) "Mobile data enabled" else "Mobile data disabled") else Pair(false, result?.output ?: "svc data failed")
+    }
+
+    /** Toggle Bluetooth */
+    fun svcBluetooth(ctx: Context, enabled: Boolean): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("svc bluetooth ${if (enabled) "enable" else "disable"}")
+        return if (result?.ok == true) Pair(true, if (enabled) "Bluetooth enabled" else "Bluetooth disabled") else Pair(false, result?.output ?: "svc bluetooth failed")
+    }
+
+    /** Toggle hotspot */
+    fun svcHotspot(ctx: Context, enabled: Boolean): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        // Hotspot requires tethering service
+        val result = exec("svc tethering ${if (enabled) "enable" else "disable"}")
+        return if (result?.ok == true) Pair(true, if (enabled) "Hotspot enabled" else "Hotspot disabled") else Pair(false, result?.output ?: "svc tethering failed")
+    }
+
+    /** Set global setting */
+    fun settingsGlobal(ctx: Context, key: String, value: String): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("settings put global ${quote(key)} ${quote(value)}")
+        return if (result?.ok == true) Pair(true, "Set") else Pair(false, result?.output ?: "settings put global failed")
+    }
+
+    /** Set secure setting */
+    fun settingsSecure(ctx: Context, key: String, value: String): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("settings put secure ${quote(key)} ${quote(value)}")
+        return if (result?.ok == true) Pair(true, "Set") else Pair(false, result?.output ?: "settings put secure failed")
+    }
+
+    /** Set system setting */
+    fun settingsSystem(ctx: Context, key: String, value: String): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val result = exec("settings put system ${quote(key)} ${quote(value)}")
+        return if (result?.ok == true) Pair(true, "Set") else Pair(false, result?.output ?: "settings put system failed")
+    }
+
+    /** Set media volume */
+    fun mediaVolume(ctx: Context, stream: Int, level: Int): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        // media volume: stream 3 = music, 0-100 scale
+        val result = exec("media volume --stream $stream --set $level")
+        return if (result?.ok == true) Pair(true, "Volume set") else Pair(false, result?.output ?: "media volume failed")
+    }
+
+    /** Take screenshot */
+    fun screenshot(ctx: Context): Pair<Boolean, String> {
+        if (!granted()) return Pair(false, "Shizuku not granted")
+        val file = "/sdcard/Screenshot_${System.currentTimeMillis()}.png"
+        val result = exec("screencap -p ${quote(file)}")
+        return if (result?.ok == true) Pair(true, "Screenshot saved to $file") else Pair(false, result?.output ?: "screencap failed")
+    }
 }
 

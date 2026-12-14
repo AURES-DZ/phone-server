@@ -201,6 +201,9 @@ class Tailscale(private val p: Paths, private val c: Config) {
             .put("peersOnline", online)
             .put("version", s.optString("Version"))
             .put("certDomains", s.optJSONArray("CertDomains") ?: org.json.JSONArray())
+            .put("peersListed", org.json.JSONArray().apply {
+                for ((name, ip) in listedPeers(s)) put(JSONObject().put("name", name).put("ip", ip))
+            })
         if (dns.isNotEmpty() && c.tailscaleServe != "off" && s.optString("BackendState") == "Running") o.put("serveUrl", "https://$dns")
         if (dns.isNotEmpty() && c.tailscaleServe == "tailnet" && c.tailscaleDoh) o.put("dohUrl", "https://$dns${DohCore.PATH}")
         s.optJSONArray("Health")?.let { o.put("health", it) }
@@ -213,6 +216,11 @@ class Tailscale(private val p: Paths, private val c: Config) {
      */
     fun peerAddresses(): List<Pair<String, String>> {
         val s = get("/localapi/v0/status")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return emptyList()
+        return listedPeers(s)
+    }
+
+    /** The (name, 100.x.y.z) pairs in a raw status body; IPv4 only, names from the device's host name. */
+    private fun listedPeers(s: JSONObject): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
         fun add(o: JSONObject?) {
             if (o == null) return
