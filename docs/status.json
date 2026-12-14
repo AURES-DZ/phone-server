@@ -1,12 +1,12 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T12:57:43.235Z",
+  "generatedAt": "2026-12-14T13:34:07.601Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
-    "incidents": 6,
+    "incidents": 7,
     "roadmapOpen": 68,
     "roadmapPartial": 37,
     "notesNeedingCheck": 61
@@ -138,6 +138,12 @@
       "title": "Build red after the 14 December roadmap revision (stale resume index)",
       "confidence": "CONFIRMED (live runs + code + local regeneration)",
       "status": "FIXED — 2834f65 regenerates docs/status.json at 46621b7; local handoff tests 6/6;"
+    },
+    {
+      "id": "IR-007",
+      "title": "Verify Phase 2 red on Dependabot PRs (APK glob misses the flavor directories)",
+      "confidence": "CONFIRMED (job log + build config + release.yml comment)",
+      "status": "FIXED — needs CI check: this commit makes verify-phase2 search the whole"
     }
   ],
   "roadmap": [
@@ -755,7 +761,7 @@
     },
     {
       "release": "1.0.34 — 11 December 2026",
-      "title": "More `phoneserver` names: the MCP token, the cookie, the theme and the network",
+      "title": "More `homedroid` names: the MCP token, the cookie, the theme and the network",
       "status": "Fixed — needs device check: copy the token from MCP after updating (its prefix changes; the value is the same) and confirm the cluster still lists its phones."
     },
     {
