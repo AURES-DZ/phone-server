@@ -293,6 +293,16 @@ const need = (v, m = 'Not found') => v || fail(404, m);
 // ---- MCP -------------------------------------------------------------------------------------
 const MCP_TOOLS = [['get_status', 'Phone status', 0], ['list_services', 'List services', 0], ['get_service_logs', 'Service logs', 0], ['restart_service', 'Restart service', 1], ['list_modules', 'List modules', 0],
   ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0]];
+/** Mirrors McpCore.SCOPES. */
+const MCP_SCOPES = ['read', 'write', 'files', 'shell', 'git', 'services', 'network', 'device', 'cluster'];
+/** Mirrors McpCore.normalizeScopes: unknown scopes dropped, "read" always required. */
+function normalizeScopes(arr) {
+  if (!Array.isArray(arr)) return null;
+  const out = [...new Set(arr.filter(s => typeof s === 'string' && MCP_SCOPES.includes(s)).concat('read'))];
+  return out.sort();
+}
+/** Mirrors ScopedToken.json(): the expired flag is computed at read time. */
+function tokJson(t) { return {...t, expired: t.expiresAt != null && Date.now() > t.expiresAt}; }
 function mcpState() {
   const t = Date.now();
   return {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
@@ -306,7 +316,7 @@ function mcpRoute(x, p, s, method, b, res, send) {
     enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'],
     urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
     sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'],
-    tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', projectTokens: m.projectTokens,
+    tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', projectTokens: m.projectTokens.map(tokJson), scopes: MCP_SCOPES,
     disabled: m.disabled, rateLimit: m.rateLimit,
     tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write, enabled: !m.disabled.includes(name), schema: {type: 'object', properties: {}}})),
   });
@@ -332,19 +342,46 @@ function mcpRoute(x, p, s, method, b, res, send) {
   }
   if (a === 'token') { if (method === 'POST') m.token = 'ps_' + hex(40); return send(res, {token: m.token}); }
   if (a === 'tokens') {
+    if (method === 'GET') return send(res, {tokens: m.projectTokens.map(tokJson), scopes: MCP_SCOPES});
     if (method === 'POST') {
       if (!/^[A-Za-z0-9._-]{1,32}$/.test(String(b.label || ''))) fail(400, 'Give the token a short name (letters, digits, . _ -)');
-      if (!/^[A-Za-z0-9._-]{1,64}$/.test(String(b.project || ''))) fail(400, 'Pick a project from the developer workspace');
+      const project = String(b.project || '').trim(); // empty = server-wide token
+      if (project && !/^[A-Za-z0-9._-]{1,64}$/.test(project)) fail(400, 'Pick a project from the developer workspace');
+      const scopes = normalizeScopes(b.scopes);
+      if (!scopes) fail(400, 'Scopes must include "read" and only known scopes: ' + MCP_SCOPES.join(', '));
       if (m.projectTokens.some(t => t.label === b.label)) fail(409, 'A token with that name already exists');
+      if (m.projectTokens.length >= 20) fail(400, 'Revoke an old token first (20 at most)');
+      const days = Math.max(0, Math.min(365, b.expiresDays | 0));
+      const expiresAt = days > 0 ? Date.now() + days * 86400000 : null;
       const token = 'ps_' + hex(40);
-      m.projectTokens.push({label: b.label, project: b.project, hint: hex(12), created: Date.now()});
-      return send(res, {token, label: b.label, project: b.project});
+      m.projectTokens.push({label: b.label, project, hint: hex(12), created: Date.now(), scopes, lastUsed: 0, expiresAt});
+      m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.create', args: JSON.stringify({label: b.label, project, scopes}), ok: true});
+      return send(res, {token, label: b.label, project, scopes, expiresAt});
     }
-    return send(res, {tokens: m.projectTokens});
+  }
+  if (a === 'tokens/update' && method === 'POST') {
+    const t = m.projectTokens.find(x => x.label === String(b.label || '')) || fail(404, 'No such token');
+    if (b.scopes !== undefined) {
+      const scopes = normalizeScopes(b.scopes);
+      if (!scopes) fail(400, 'Scopes must include "read" and only known scopes: ' + MCP_SCOPES.join(', '));
+      t.scopes = scopes;
+    }
+    if (b.project !== undefined) {
+      const project = String(b.project || '').trim();
+      if (project && !/^[A-Za-z0-9._-]{1,64}$/.test(project)) fail(400, 'Pick an existing project from the developer workspace');
+      t.project = project;
+    }
+    if (b.expiresDays !== undefined) {
+      const days = Math.max(0, Math.min(365, b.expiresDays | 0));
+      t.expiresAt = days > 0 ? Date.now() + days * 86400000 : null; // 0 clears the expiry
+    }
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.update', args: JSON.stringify({label: t.label}), ok: true});
+    return send(res, tokJson(t));
   }
   if (a === 'tokens/revoke' && method === 'POST') {
     if (!m.projectTokens.some(t => t.label === b.label)) fail(404, 'No such token');
     m.projectTokens = m.projectTokens.filter(t => t.label !== b.label);
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.revoke', args: JSON.stringify({label: b.label}), ok: true});
     return send(res, {ok: true});
   }
   if (a === 'audit') return send(res, {entries: m.audit.slice(-(+x.auditLimit || 100))});

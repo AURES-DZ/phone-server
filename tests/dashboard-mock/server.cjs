@@ -480,6 +480,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (s[0] === 'cluster') {
       if (method === 'GET' && s.length === 1) return send(res, clusterJson());
       if (method === 'GET' && action === 'cluster/edition') return send(res, {mode: p.edition || 'full'});
+      if (method === 'GET' && action === 'cluster/commands') return send(res, F.clusterCommands());
       if (method === 'POST') {
         if (action === 'cluster/edition') {
           if (!['full', 'lite'].includes(b.mode)) fail(400, 'Unknown edition: use full or lite');
@@ -499,6 +500,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
         else if (action === 'cluster/leave') cluster.members = [];
         else if (s[1] === 'members' && s[3] === 'remove') { phoneById(s[2]); cluster.members = cluster.members.filter(m => m.id !== s[2]); }
         else if (s[1] === 'requests' && ['approve', 'reject'].includes(s[3])) { const r = need(cluster.pending.find(x => x.id === s[2])); if (s[3] === 'approve') cluster.members.push(F.createPhone({id: r.id, name: r.name, model: r.model, ips: [r.address], variant: 'member'})); cluster.pending = cluster.pending.filter(x => x !== r); }
+        else if (action === 'cluster/exec') {
+          // Mirror the real gate: the client only picks an id from the catalog, and elevated
+          // actions need Shizuku granted on the target. Every run lands in the audit log.
+          const act = F.clusterCommands().actions.find(a => a.id === String(b.action || ''));
+          if (!act) fail(400, 'Unknown quick action; see GET /api/cluster/commands');
+          const target = String(b.target || 'self');
+          if (act.elevated && extras.shizuku !== 'ready')
+            return send(res, {ok: false, action: act.id, target, error: "Shizuku isn't granted on this phone; grant it under Phone control first"});
+          extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'cluster', tool: 'quick:' + act.id, args: JSON.stringify({action: act.id, target}), ok: true});
+          return send(res, {ok: true, action: act.id, target, result: {ran: act.dryRun, mock: true}});
+        }
         else return unknown(req, res);
         return send(res, ok);
       }

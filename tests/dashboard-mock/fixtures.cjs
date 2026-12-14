@@ -615,8 +615,34 @@ function macroLooks() {
   };
 }
 
+/**
+ * The cluster quick-action catalog, mirroring ClusterCommandsCore.kt so the dashboard's control
+ * center can be exercised against the mock exactly like against a real phone.
+ */
+function clusterCommands() {
+  const A = (id, category, risk, extra = {}) => ({id, category, risk, elevated: !!extra.shell, dryRun: extra.shell ? `shizuku shell: ${extra.shell} (timeout ${extra.timeoutMs / 1000}s)` : `${extra.method || 'GET'} ${extra.path || ''}`.trim(), method: extra.method || 'GET', path: extra.path || '', shell: extra.shell || null, timeoutMs: extra.timeoutMs || 20000});
+  const actions = [
+    A('restart-server', 'system', 'medium', {method: 'POST', path: '/api/server/restart'}),
+    A('check-app-updates', 'system', 'low', {path: '/api/update'}),
+    A('check-module-updates', 'services', 'low', {method: 'POST', path: '/api/modules/check-updates'}),
+    A('update-all-modules', 'services', 'medium', {method: 'POST', path: '/api/modules/update-all'}),
+    A('backup-now', 'services', 'medium', {method: 'POST', path: '/api/backup/prepare'}),
+    A('adguard-dns', 'network', 'low', {path: '/api/adguard/tls'}),
+    A('status', 'diagnostics', 'low', {path: '/api/status'}),
+    A('services', 'diagnostics', 'low', {path: '/api/services'}),
+    A('job', 'diagnostics', 'low', {path: '/api/job'}),
+    A('audit-log', 'security', 'low', {path: '/api/mcp/audit'}),
+    A('shizuku-status', 'device', 'low', {path: '/api/shizuku'}),
+    A('power-saver', 'device', 'medium', {method: 'POST', path: '/api/power/apply'}),
+    A('reboot', 'device', 'high', {shell: 'svc power reboot', timeoutMs: 15000}),
+    A('ha-status', 'cluster', 'low', {path: '/api/ha'}),
+    A('discover', 'cluster', 'low', {method: 'POST', path: '/api/cluster/discover'}),
+  ];
+  return {actions, categories: ['system', 'services', 'network', 'diagnostics', 'security', 'device', 'cluster']};
+}
+
 module.exports = {
-  MACRO_ASSET_IDS, macroAssets, macroLooks,
+  MACRO_ASSET_IDS, macroAssets, macroLooks, clusterCommands,
   ASSETS, VERSION, CORE, AI_CATALOG, now, rand, pick, hex, clamp,
   createPhone, createCluster, startJob, installLines, bump, walk, treeSize,
   status, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,

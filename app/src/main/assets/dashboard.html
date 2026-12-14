@@ -1568,6 +1568,17 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <h2 style="margin-top:0">This phone</h2>
       <div class="card pad" id="clSelf"><div class="skeleton" style="width:40%"></div></div>
       <div class="card pad" id="clEdition"><div class="skeleton" style="width:30%"></div></div>
+      <h2 data-i18n="cl.ctl.title">Control center</h2>
+      <div class="card pad stack" id="clControl">
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
+          <label class="field grow" style="min-width:180px"><span data-i18n="cl.ctl.target">Target phone</span><select id="clCtlTarget" data-change="clCtlSel"></select></label>
+          <label class="field grow" style="min-width:240px"><span data-i18n="cl.ctl.action">Quick action</span><select id="clCtlAction" data-change="clCtlSel"></select></label>
+          <button class="btn sm" type="button" data-act="clCtlPreview" data-i18n="cl.ctl.preview">Preview</button>
+          <button class="btn primary sm" type="button" data-act="clCtlRun" data-i18n="cl.ctl.run">Run</button>
+        </div>
+        <div class="hint" id="clCtlHint"></div>
+        <div id="clCtlResult"></div>
+      </div>
       <h2>Phones in the cluster</h2>
       <div class="grid" id="clMembers"></div>
       <div id="clNetBox" class="hidden"></div>
@@ -2248,7 +2259,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div id="mcpSetup">
         <h2>Server addresses</h2><div id="mcpEndpoints"></div>
         <h2>Token</h2><div id="mcpToken"></div>
-        <h2 data-i18n="mcp.projects.title">Project tokens</h2><div id="mcpProjectTokens"></div>
+        <h2 data-i18n="mcp.tok.title">Tokens</h2><div id="mcpProjectTokens"></div>
         <h2>Connect a client</h2><div id="mcpClients"></div>
       </div>
       <h2 data-i18n="mcp.matrix.title">Tool permissions</h2><div id="mcpTools"></div>
@@ -4965,6 +4976,49 @@ function editionCard(ed) {
     <button class="btn ${lite ? 'primary' : ''} sm" data-act="editionSet" data-mode="${target}">${icon('cluster')}${esc(dt(lite ? 'ed.toFull' : 'ed.toLite', lite ? 'Switch to Full (cluster-wide)' : 'Switch to Lite (cluster-wide)'))}</button></div>`;
 }
 
+// ---- Cluster control center: the allowlisted quick-action catalog -----------------------------
+// The catalog comes from GET /api/cluster/commands; the client only picks an id. Running an
+// action on another phone goes through /api/nodes/<id>/cluster/exec, so every run is audited there.
+let clCmds = null;
+async function loadClCommands() {
+  if (!clCmds) clCmds = await api('cluster/commands', {local: true});
+  return clCmds;
+}
+function clCtlActionObj() {
+  const id = $('#clCtlAction')?.value;
+  return (clCmds?.actions || []).find(a => a.id === id) || null;
+}
+function updateClCtlHint() {
+  const a = clCtlActionObj(), hint = $('#clCtlHint');
+  if (!a || !hint) return;
+  const t = $('#clCtlTarget')?.value || '';
+  const name = t ? (cluster?.members.find(m => m.id === t)?.name || t) : (cluster?.self.name || 'this phone');
+  const bits = [`${a.dryRun} → ${name}`];
+  if (a.risk !== 'low') bits.push(dt('cl.ctl.risk', 'risk: ${r}').replace('${r}', a.risk));
+  if (a.elevated) bits.push(dt('cl.ctl.elevated', 'needs Shizuku/root on the target'));
+  hint.textContent = bits.join(' · ');
+}
+async function renderControlCenter(c) {
+  const box = $('#clControl'); if (!box) return;
+  const tSel = $('#clCtlTarget'), aSel = $('#clCtlAction');
+  if (!tSel || !aSel) return;
+  try {
+    const cat = await loadClCommands();
+    const prevT = tSel.value, prevA = aSel.value;
+    setHTML(tSel, `<option value="">${esc(dt('cl.ctl.self', 'This phone'))}</option>`
+      + (c.members || []).map(m => `<option value="${esc(m.id)}">${esc(nodeLabel(m.id, m.name))}${m.online ? '' : ' (offline)'}</option>`).join(''));
+    const byCat = {};
+    (cat.actions || []).forEach(a => { (byCat[a.category] ||= []).push(a); });
+    setHTML(aSel, (cat.categories || []).map(cn => `<optgroup label="${esc(dt('cl.ctl.cat.' + cn, cn))}">${(byCat[cn] || []).map(a =>
+      `<option value="${esc(a.id)}">${esc(dt('qa.' + a.id, a.id))}${a.elevated ? ' ⚡' : ''}${a.risk !== 'low' ? ' !' : ''}</option>`).join('')}</optgroup>`).join(''));
+    if (prevT && [...tSel.options].some(o => o.value === prevT)) tSel.value = prevT;
+    if (prevA && [...aSel.options].some(o => o.value === prevA)) aSel.value = prevA;
+    updateClCtlHint();
+  } catch (e) {
+    setHTML(box, `<div class="hint">${esc(e.message)}</div>`);
+  }
+}
+
 async function renderCluster() {
   const c = await loadCluster(); if (!c) return;
   const o = c.outgoing, self = c.self;
@@ -4999,6 +5053,7 @@ async function renderCluster() {
   let ed = null;
   try { ed = await api('cluster/edition', {local: true}); } catch (e) {}
   setHTML($('#clEdition'), editionCard(ed));
+  renderControlCenter(c);
   setHTML($('#clMembers'), c.members.map(m => memberCard(m, healthById.get(m.id))).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
       <div>No other phones yet. Install Phone Server on another phone on this network and add it here.</div>
       <div style="margin-top:12px"><button class="btn primary" data-act="addPhone">${icon('plus')}Add a phone</button></div></div>`);
@@ -6210,6 +6265,38 @@ const ACT = {
   },
   pairFound: b => pairWith(b.dataset.address),
   pairCancel: () => run(api('cluster/pair/cancel', {method: 'POST', local: true})),
+  clCtlPreview() {
+    const a = clCtlActionObj(); if (!a) return;
+    const t = $('#clCtlTarget')?.value || '';
+    const name = t ? (cluster?.members.find(m => m.id === t)?.name || t) : (cluster?.self.name || 'this phone');
+    const box = $('#clCtlResult'); if (box) setHTML(box, `<div class="hint mono" style="white-space:pre-wrap">${esc(a.dryRun)} → ${esc(name)}</div>`);
+    updateClCtlHint();
+  },
+  async clCtlRun() {
+    const a = clCtlActionObj(); if (!a) return;
+    const target = ($('#clCtlTarget')?.value || '').trim();
+    const name = target ? (cluster?.members.find(m => m.id === target)?.name || target) : (cluster?.self.name || 'this phone');
+    if (a.risk !== 'low') {
+      const r = await ask({title: dt('cl.ctl.confirmTitle', 'Run “${a}” on ${t}?').replace('${a}', a.id).replace('${t}', name),
+        text: dt('cl.ctl.confirmBody', 'Risk ${r}. It will do exactly: ${d}').replace('${r}', a.risk).replace('${d}', a.dryRun),
+        confirm: dt('cl.ctl.run', 'Run'), danger: a.risk === 'high'});
+      if (!r) return;
+    }
+    const box = $('#clCtlResult'); if (box) setHTML(box, `<div class="hint"><span class="spinner"></span>${esc(dt('cl.ctl.running', 'Running ${a}…').replace('${a}', a.id))}</div>`);
+    try {
+      const r = target
+        ? await api('cluster/exec', {method: 'POST', body: {action: a.id}, at: target})
+        : await api('cluster/exec', {method: 'POST', body: {action: a.id, target: 'self'}, local: true});
+      if (box) setHTML(box, r.ok
+        ? `<div class="notice info wrap"><span>${esc(dt('cl.ctl.done', 'Done: ${a}').replace('${a}', a.id))}</span><pre class="mono" style="white-space:pre-wrap;margin:6px 0 0">${esc(clip(JSON.stringify(r.result, null, 1), 1200))}</pre></div>`
+        : `<div class="notice bad wrap"><span>${esc(dt('cl.ctl.failed', 'Failed: ${e}').replace('${e}', r.error || ''))}</span></div>`);
+      toast(r.ok ? dt('cl.ctl.done', 'Done: ${a}').replace('${a}', a.id) : (r.error || 'Failed'), !r.ok);
+      renderCluster();
+    } catch (e) {
+      if (box) box.textContent = e.message;
+      toast(e.message, true);
+    }
+  },
   pairAnswer: b => run(api(`cluster/requests/${encodeURIComponent(b.dataset.id)}/${b.dataset.answer}`, {method: 'POST', local: true}),
     b.dataset.answer === 'approve' ? 'Phone added to the cluster' : 'Request rejected'),
   manageNode(b) { setNode(b.dataset.id); location.hash = '#overview'; },
@@ -8049,6 +8136,7 @@ INP.dbSql = t => { dbx.sql = t.value; };
 INP.dbParams = t => { dbx.params = t.value; };
 CHG.haPrimary = t => ACT.haPrimary(t);
 CHG.clNetTarget = t => { clNetTarget = t.value; };
+CHG.clCtlSel = () => updateClCtlHint();
 CHG.dbTable = t => { dbx.table = t.value; dbx.offset = 0; dbx.order = ''; dbx.dir = 'asc'; dbLoadRows(); };
 CHG.dbLimit = t => { dbx.limit = +t.value; dbx.offset = 0; dbLoadRows(); };
 $('#dbxBody').addEventListener('keydown', e => {
@@ -8528,16 +8616,56 @@ function drawMcpClients() {
 }
 function drawMcpProjectTokens() {
   const list = mcpx.s.projectTokens || [];
+  const scopeBadges = t => (t.scopes || []).map(s => `<span class="badge plain mono" style="margin-right:3px">${esc(s)}</span>`).join('');
+  const expText = t => t.expired ? esc(dt('mcp.tok.expired', 'expired')) : (t.expiresAt ? esc(dateFmt.format(t.expiresAt)) : esc(dt('mcp.tok.never', 'never')));
   setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
-    <div class="hint">${esc(dt('mcp.projects.body', 'A project token opens only the developer tools (files, search, run_command and git) and only inside one project. It cannot restart services, change settings or see other projects. Leave Allow changes off for a read-only token.'))}</div>
-    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.projects.project', 'Project'))}</th><th>${esc(dt('mcp.projects.created', 'Created'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project)}</td><td class="nowrap">${esc(dateFmt.format(t.created || Date.now()))}</td><td class="mono muted">${esc(t.hint)}…</td><td><button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No project tokens yet.'))}</div>`}
-    <div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:8px">
-      <label class="field" style="min-width:150px">${esc(dt('mcp.projects.name', 'Name'))}<input id="mcpProjectLabel" maxlength="32" placeholder="laptop"></label>
-      <label class="field" style="min-width:180px">${esc(dt('mcp.projects.project', 'Project'))}<input id="mcpProjectName" maxlength="64" placeholder="site"></label>
-      <button class="btn primary sm" data-act="mcpAddProjectToken">${icon('plus')}${esc(dt('mcp.projects.create', 'Create token'))}</button>
+    <div class="hint">${esc(dt('mcp.tok.body', 'A token opens only the tools its scopes allow: “read” for lookups, and “write” plus a group (files, shell, git, services, network, device, cluster) for changes. A project limits the developer tools to that one project; empty means the whole server. The secret is shown once at creation; only a hash is kept.'))}</div>
+    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.projects.project', 'Project'))}</th><th>${esc(dt('mcp.tok.scopes', 'Scopes'))}</th><th>${esc(dt('mcp.tok.lastUsed', 'Last used'))}</th><th>${esc(dt('mcp.tok.expires', 'Expires'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project || dt('mcp.tok.anyProject', 'whole server'))}</td><td>${scopeBadges(t)}</td><td class="nowrap">${t.lastUsed ? esc(dateFmt.format(t.lastUsed)) : '—'}</td><td class="nowrap">${expText(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td class="nowrap"><button class="btn ghost sm" data-act="mcpEditToken" data-label="${esc(t.label)}">${esc(dt('mcp.tok.edit', 'Edit'))}</button> <button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No tokens yet.'))}</div>`}
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <button class="btn primary sm" data-act="mcpTokNew">${icon('plus')}${esc(dt('mcp.tok.new', 'New token'))}</button>
+      <span class="hint grow">${esc(dt('mcp.tok.newHint', 'Pick scopes and expiry; copy the secret when it is shown — only a hash is kept.'))}</span>
     </div>
     ${mcpx.newProjectToken ? `<div class="notice info wrap"><span>${esc(dt('mcp.projects.once', 'Copy this now; it is shown once:'))} <code class="mono">${esc(mcpx.newProjectToken)}</code></span><button class="btn ghost sm" data-act="mcpCopyProjectToken">${icon('copy')}${esc(dt('common.copy', 'Copy'))}</button></div>` : ''}
   </div>`);
+}
+/** Create/edit dialog for a scoped token: scopes, project and expiry; the secret is never editable. */
+function mcpTokDialog(t) {
+  const allScopes = mcpx.s.scopes || ['read', 'write', 'files', 'shell', 'git', 'services', 'network', 'device', 'cluster'];
+  const have = t ? (t.scopes || []) : [...allScopes];
+  const dlg = $('#modal'), form = $('#modalForm');
+  form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">${esc(dt(t ? 'mcp.tok.editTitle' : 'mcp.tok.newTitle', t ? 'Edit token' : 'New token'))}</h3></div>
+    <div class="dlg-body stack">
+      <div class="hint">${esc(dt('mcp.tok.hint', 'Scopes decide what the token may do: “read” for lookups; any change also needs “write” plus its group. A project name limits the developer tools to that one project; leave it empty for the whole server.'))}</div>
+      ${t ? '' : `<label class="field"><span>${esc(dt('mcp.projects.name', 'Name'))}</span><input name="tokLabel" maxlength="32" placeholder="laptop" autocomplete="off" spellcheck="false"></label>`}
+      <label class="field"><span>${esc(dt('mcp.tok.project', 'Project (empty = whole server)'))}</span><input name="tokProject" maxlength="64" value="${esc(t ? (t.project || '') : '')}" placeholder="site" autocomplete="off" spellcheck="false"></label>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${allScopes.map(sc => `<label class="check"><input type="checkbox" name="sc" value="${esc(sc)}" ${sc === 'read' || have.includes(sc) ? 'checked' : ''}${sc === 'read' ? ' disabled' : ''}><span class="mono">${esc(sc)}</span></label>`).join('')}</div>
+      <label class="field" style="max-width:250px"><span>${esc(dt('mcp.tok.days', 'Expires after days (0 = never)'))}</span><input name="tokDays" type="number" min="0" max="365" value="${t && t.expiresAt ? Math.max(1, Math.round((t.expiresAt - Date.now()) / 86400000)) : 0}"></label>
+    </div>
+    <div class="dlg-foot"><button class="btn primary" value="ok">${esc(dt('common.save', 'Save'))}</button><button class="btn" value="cancel" formnovalidate>${esc(dt('common.cancel', 'Cancel'))}</button></div>`;
+  dlg.onclose = async () => {
+    if (dlg.returnValue !== 'ok') { form.replaceChildren(); return; }
+    const f = form.elements;
+    const label = t ? t.label : (f.tokLabel?.value || '').trim();
+    const project = (f.tokProject?.value || '').trim();
+    const scopes = [...new Set([...form.querySelectorAll('input[name="sc"]:checked')].map(c => c.value).concat('read'))];
+    const days = Math.max(0, Math.min(365, Math.round(+f.tokDays?.value || 0)));
+    form.replaceChildren();
+    try {
+      if (t) {
+        await api('mcp/tokens/update', {method: 'POST', body: {label, project, scopes, expiresDays: days}});
+        toast(dt('mcp.tok.updated', 'Token updated'));
+      } else {
+        if (!label) return toast('Give the token a name', true);
+        const r = await api('mcp/tokens', {method: 'POST', body: {label, project, scopes, expiresDays: days}});
+        mcpx.newProjectToken = r.token;
+        toast(dt('mcp.projects.made', 'Token made'));
+      }
+      mcpx.s = await api('mcp/settings');
+      drawMcpProjectTokens();
+    } catch (e) { toast(e.message, true); }
+  };
+  dlg.returnValue = '';
+  dlg.showModal();
 }
 function drawMcpTools() {
   const s = mcpx.s, tools = s.tools || [];
@@ -8684,14 +8812,10 @@ Object.assign(ACT, {
     if (!await ask({title: 'Make a new MCP token?', text: 'Every assistant using the current token stops working until you give it the new one.', confirm: 'New token', danger: true})) return;
     try { mcpx.token = (await api('mcp/token', {method: 'POST'})).token; mcpx.tokenShown = true; toast('New token made'); drawMcpEndpoints(); drawMcpClients(); } catch (e) { toast(e.message, true); }
   },
-  async mcpAddProjectToken() {
-    const label = ($('#mcpProjectLabel')?.value || '').trim(), project = ($('#mcpProjectName')?.value || '').trim();
-    if (!label || !project) return toast('Give the token a name and a project', true);
-    try {
-      const r = await api('mcp/tokens', {method: 'POST', body: {label, project}});
-      mcpx.newProjectToken = r.token; mcpx.s = await api('mcp/settings');
-      toast(dt('mcp.projects.made', 'Project token made')); drawMcpProjectTokens();
-    } catch (e) { toast(e.message, true); }
+  mcpTokNew: () => mcpTokDialog(null),
+  mcpEditToken(b) {
+    const t = (mcpx.s.projectTokens || []).find(x => x.label === b.dataset.label);
+    if (t) mcpTokDialog(t);
   },
   async mcpCopyProjectToken() { try { copyText(mcpx.newProjectToken, dt('mcp.projects.copied', 'Token copied')); } catch (e) { toast(e.message, true); } },
   async mcpRevokeProject(b) {
