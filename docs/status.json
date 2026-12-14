@@ -1,7 +1,7 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T12:16:40.733Z",
+  "generatedAt": "2026-12-14T12:57:43.235Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -755,7 +755,7 @@
     },
     {
       "release": "1.0.34 — 11 December 2026",
-      "title": "More `homedroid` names: the MCP token, the cookie, the theme and the network",
+      "title": "More `phoneserver` names: the MCP token, the cookie, the theme and the network",
       "status": "Fixed — needs device check: copy the token from MCP after updating (its prefix changes; the value is the same) and confirm the cluster still lists its phones."
     },
     {

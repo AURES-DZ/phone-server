@@ -54,6 +54,7 @@ const PROVIDER_PRESETS = [
   {id: 'groq', name: 'Groq', type: 'compatible', baseUrl: 'https://api.groq.com/openai/v1', hint: 'Very fast open models', keyUrl: 'https://console.groq.com/keys', needsKey: true},
   {id: 'deepseek', name: 'DeepSeek', type: 'compatible', baseUrl: 'https://api.deepseek.com/v1', hint: 'Strong coding and reasoning models', keyUrl: 'https://platform.deepseek.com/api_keys', needsKey: true},
   {id: 'mistral', name: 'Mistral AI', type: 'compatible', baseUrl: 'https://api.mistral.ai/v1', hint: 'European models with a free tier', keyUrl: 'https://console.mistral.ai/api-keys', needsKey: true},
+  {id: 'nvidia', name: 'NVIDIA NIM', type: 'compatible', baseUrl: 'https://integrate.api.nvidia.com/v1', hint: 'NVIDIA-hosted open models (NIM) with a free API tier; e.g. mistral-large-4', keyUrl: 'https://build.nvidia.com/settings/api-keys', needsKey: true},
   {id: 'xai', name: 'xAI Grok', type: 'compatible', baseUrl: 'https://api.x.ai/v1', hint: 'Grok models', keyUrl: 'https://console.x.ai/', needsKey: true},
   {id: 'together', name: 'Together AI', type: 'compatible', baseUrl: 'https://api.together.xyz/v1', hint: 'Open models hosted for you', keyUrl: 'https://api.together.ai/settings/api-keys', needsKey: true},
   {id: 'fireworks', name: 'Fireworks AI', type: 'compatible', baseUrl: 'https://api.fireworks.ai/inference/v1', hint: 'Fast open models', keyUrl: 'https://fireworks.ai/account/api-keys', needsKey: true},
