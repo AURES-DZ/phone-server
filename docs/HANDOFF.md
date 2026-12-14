@@ -6,9 +6,13 @@ storage-test fix and its Release run is rebuilding). Central section inventory:
 
 **Resume from any machine:** read [`AGENT-PROMPT.md`](AGENT-PROMPT.md) first — the full brief
 (permissions to obtain first, repo map, stages, release steps, MCP tools, where the last session
-stopped) — then clone the repo and run `node tools/handoff.mjs` to regenerate
+stopped) — then the programme charters in [`MISSIONS.md`](MISSIONS.md) and the live resume point in
+[`EXECUTION-MASTER-LEDGER.md`](EXECUTION-MASTER-LEDGER.md) (current mission, phase, task, agent,
+findings, incidents, blockers, deferred device tests). Then clone the repo and run
+`node tools/handoff.mjs` to regenerate
 [`status.json`](status.json), a machine-readable index of what is open, what is partial, which
-reported faults still need a device check, and the newest release notes. The full detail lives in
+reported faults still need a device check, the mission states, the checkpoint, the findings and
+incidents, and the newest release notes. The full detail lives in
 [`ROADMAP.md`](ROADMAP.md) (features), [`NOTES.md`](NOTES.md) (reported faults, newest first) and
 [`releases/`](releases/).
 

@@ -50,21 +50,84 @@ function latestRelease() {
   return files.at(-1) ?? null;
 }
 
+/** The mission table from docs/MISSIONS.md: id, scope and state. */
+function missions() {
+  const out = [];
+  for (const line of lines('docs/MISSIONS.md')) {
+    const m = /^\| \*\*(MISSION-\d{3})\*\* \| .*? \| (.+?) \| ([A-Z ]+?) \|$/.exec(line.trim());
+    if (m) out.push({ id: m[1], scope: m[2].trim(), state: m[3].trim() });
+  }
+  return out;
+}
+
+/** The "Current checkpoint" fenced block from the execution ledger. */
+function checkpoint() {
+  const text = read('docs/EXECUTION-MASTER-LEDGER.md');
+  const m = /## Current checkpoint[\s\S]*?```\n([\s\S]*?)```/.exec(text);
+  if (!m) return null;
+  const out = {};
+  for (const line of m[1].split('\n')) {
+    const kv = /^([A-Za-z][A-Za-z ]+):\s+(.+)$/.exec(line.trim());
+    if (kv) out[kv[1].trim()] = kv[2].trim();
+  }
+  return out;
+}
+
+/** Open security findings from the ledger table. */
+function findings() {
+  const out = [];
+  for (const line of lines('docs/EXECUTION-MASTER-LEDGER.md')) {
+    const m = /^\| (FINDING-\d{3}) \| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$/.exec(line.trim());
+    if (m) out.push({ id: m[1], title: m[2].trim(), severity: m[3].trim(), confidence: m[4].trim(), state: m[5].trim() });
+  }
+  return out;
+}
+
+/** Incident records from the ledger, with their confidence line. */
+function incidents() {
+  const out = [];
+  let current = null;
+  for (const line of lines('docs/EXECUTION-MASTER-LEDGER.md')) {
+    const h = /^### (IR-\d{3}) — (.+)$/.exec(line);
+    if (h) {
+      current = { id: h[1], title: h[2].trim(), confidence: '', status: '' };
+      out.push(current);
+      continue;
+    }
+    if (!current) continue;
+    const c = /^Confidence:\s+(.+)$/.exec(line.trim());
+    if (c) current.confidence = c[1].trim();
+    const s = /^Status:\s+(.+)$/.exec(line.trim());
+    if (s) current.status = s[1].trim();
+  }
+  return out;
+}
+
 const status = {
   version,
   branch: 'my-main',
   generatedAt: new Date().toISOString(),
-  resume: 'Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.',
+  resume: 'Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and ' +
+    'docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. ' +
+    'Re-run `node tools/handoff.mjs` after changing the ledgers.',
   counts: {},
+  missions: missions(),
+  checkpoint: checkpoint(),
+  findings: findings(),
+  incidents: incidents(),
   roadmap: roadmapItems(),
   notesNeedingCheck: openNotes(),
   latestRelease: latestRelease(),
 };
 status.counts = {
+  missionsActive: status.missions.filter(m => /ACTIVE/.test(m.state)).length,
+  findingsOpen: status.findings.filter(f => /CONFIRMED|OPEN|FIXING|PLANNED/i.test(f.state)).length,
+  incidents: status.incidents.length,
   roadmapOpen: status.roadmap.filter(i => i.state === 'open').length,
   roadmapPartial: status.roadmap.filter(i => i.state === 'partial').length,
   notesNeedingCheck: status.notesNeedingCheck.length,
 };
 fs.writeFileSync('docs/status.json', JSON.stringify(status, null, 2) + '\n');
-console.log(`docs/status.json: ${status.counts.roadmapOpen} open + ${status.counts.roadmapPartial} partial roadmap items, ` +
+console.log(`docs/status.json: ${status.counts.missionsActive} active missions, ${status.counts.incidents} incidents, ` +
+  `${status.counts.roadmapOpen} open + ${status.counts.roadmapPartial} partial roadmap items, ` +
   `${status.counts.notesNeedingCheck} notes to check, latest release ${status.latestRelease}, version ${version}`);

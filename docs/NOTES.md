@@ -19,6 +19,30 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.46 — 14 December 2026
 
+### The OpenCode page opens and closes several times
+- **Report:** «صفحة opencode في phone server تفتح وتغلق عديد المرات» — opening OpenCode from Phone Server shows the page and it goes away, repeatedly.
+- **Cause:** the module page is Basic-auth protected and nothing carries the credential to the surface that opens it: `dashboard.html` links `http://<host>:<port>` with `target="_blank"` (`appUrl`), and the Android WebView has no `onReceivedHttpAuthRequest`, so the page cannot answer the 401 prompt; on top of that the stored login is stale whenever a module update cleared `/var/lib/opencode`. Proven in code and from the live API (`401` + `WWW-Authenticate: Basic`); the exact on-screen sequence is not machine-observed because this environment has no screen capture. Tracked as `IR-001`.
+- **Fix:** planned — one-tap open (a short-lived single-use URL, or a same-origin proxy path, for modules with a `connection` block, audited) and an `onReceivedHttpAuthRequest` in the app WebView fed from the same loopback endpoint, plus tests; no server code changed yet.
+- **Status:** Open — needs a device check once the fix lands: tap Open on the OpenCode card and confirm the page stays.
+
+### OpenCode loses all its data when the module is restarted
+- **Report:** «الـ opencode عند إعادة تشغيل المودل يفقد كل البيانات».
+- **Cause:** restarts are not destructive — two in-situ restarts kept `/var/lib/opencode` (password hash, `opencode.db`, a marker file) unchanged; the wipe comes from the explicit clear-data/install path, whose job log reads `Clearing data of OpenCode / Deleting /var/lib/opencode`, which rotates the password, drops every session and invalidates saved browser logins. Tracked as `IR-002` / `FINDING-003`.
+- **Fix:** planned — keep `/var/lib/opencode` across update, make clear-data a separate confirmed action that names what is lost, and never clear on update; no installer code changed yet.
+- **Status:** Open — needs a device check: read `/var/lib/opencode` before/after a real update (not a clear-data) and confirm the password and sessions survive.
+
+### `GET /api/config` answers with the dashboard HTML instead of JSON
+- **Report:** found while auditing the OpenCode page: a request for config returns a page, not a configuration.
+- **Cause:** the route is not registered in `Dashboard.kt`, so the request falls through to the SPA handler and returns `200` + `text/html`; every other audited route (`/api/health`, `session`, `provider`, `model`, `location`, `skill`, `agent`, `command`, `mcp`) answers JSON. Any client that trusts the `200` parses HTML as config and fails silently. Tracked as `FINDING-002`.
+- **Fix:** planned — implement the endpoint or answer `404` with a JSON error; a test must pin the refusal.
+- **Status:** Open — reproduced live on 1.0.45/1.0.46 module 1.19.6.
+
+### A module's web UI cannot be opened authenticated from the app
+- **Report:** security/usability audit (14 December 2026): the OpenCode card's Open link goes to the module port with no credentials, and the app's WebView cannot answer a Basic-auth challenge.
+- **Cause:** `appUrl(port)` builds a plain `http://host:port` link opened with `target="_blank"`; `DashboardActivity.shouldOverrideUrlLoading` hands non-dashboard URLs to the system browser and the app defines no `onReceivedHttpAuthRequest`; the loopback dashboard session is not transferable to a module port. Tracked as `FINDING-001`.
+- **Fix:** planned — mint a single-use, short-lived module URL (or proxy the module through the dashboard origin) and pass the same session to the WebView; audit every open.
+- **Status:** Open — fix planned for 1.0.47.
+
 ### HA Rollback button turned HA off instead of restoring
 - **Report:** the HA **Rollback** button on the dashboard did nothing useful — it silently switched the app's HA off and there was no restore path.
 - **Cause:** `POST /api/ha {id, rollback: 1}` fell through to the `setHa(id, false)` branch in `Dashboard.kt`; no code ever read a snapshot back.

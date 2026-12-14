@@ -50,6 +50,26 @@ test('the latest release notes it names exist', () => {
   assert.equal(s.latestRelease, newest, 'regenerate with `node tools/handoff.mjs`');
 });
 
+test('the resume index carries the missions and the current checkpoint', () => {
+  const s = status();
+  assert.ok(Array.isArray(s.missions) && s.missions.length === 4, 'four mission charters must be indexed');
+  for (const m of s.missions) {
+    assert.match(m.id, /^MISSION-00\d$/);
+    assert.match(m.state, /^(ACTIVE|PLANNED|PAUSED|DONE)$/);
+    assert.ok(m.scope.length > 10);
+  }
+  assert.ok(s.checkpoint && typeof s.checkpoint === 'object', 'the ledger checkpoint must be indexed');
+  assert.ok(s.checkpoint['Current mission'] && s.checkpoint['Current task'], 'the checkpoint needs a mission and a task');
+  const ledger = read('docs/EXECUTION-MASTER-LEDGER.md');
+  for (const f of s.findings) assert.ok(ledger.includes(f.id));
+  for (const i of s.incidents) {
+    assert.ok(ledger.includes(i.id));
+    assert.ok(i.confidence, `${i.id} has no confidence line`);
+  }
+  assert.equal(s.counts.incidents, s.incidents.length);
+  assert.equal(s.counts.missionsActive, s.missions.filter(m => m.state === 'ACTIVE').length);
+});
+
 test('the generator and the index agree', () => {
   // A hand-edited index would drift; the generator is the only writer.
   const before = read('docs/status.json');
@@ -58,5 +78,9 @@ test('the generator and the index agree', () => {
   const a = JSON.parse(before), b = JSON.parse(after);
   assert.deepEqual(a.roadmap, b.roadmap);
   assert.deepEqual(a.notesNeedingCheck, b.notesNeedingCheck);
+  assert.deepEqual(a.missions, b.missions);
+  assert.deepEqual(a.checkpoint, b.checkpoint);
+  assert.deepEqual(a.findings, b.findings);
+  assert.deepEqual(a.incidents, b.incidents);
   assert.equal(a.version, b.version);
 });

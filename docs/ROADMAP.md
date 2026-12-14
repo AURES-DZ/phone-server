@@ -86,6 +86,23 @@ no earlier request is silently dropped.
 - [~] Automate the matrix in CI so one tag builds every edition and publishes it: pushing a `v*` tag starts the Release and Desktop workflows, which build every APK (both editions) and the llama runtimes; the Release workflow now fails loudly when the Full arm64-v8a APK or any Lite APK is missing, and `release-docs.yml` refuses to move the docs until the release has its files. Still to do: extend the documented release contract (`release-docs` expected assets) to the Lite files.
 - [ ] Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or keep it visibly open — never drop one.
 
+## Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)
+
+The maintainer asked that long-running work live **in the repository, not in one chat session**, so
+development can resume from any machine or agent without losing a requirement. The four missions,
+their charters, the ledger and the resume procedure are in [`MISSIONS.md`](MISSIONS.md); the live
+state is [`EXECUTION-MASTER-LEDGER.md`](EXECUTION-MASTER-LEDGER.md). These items track the programme
+itself; the feature they touch keeps its item further up this file.
+
+- [x] Mission charters in the repository (`docs/MISSIONS.md`, `docs/missions/MISSION-001…004`) with objective, absolute protection, scope, workstreams, evidence format, stop conditions and acceptance (14 December 2026).
+- [x] Execution master ledger (`docs/EXECUTION-MASTER-LEDGER.md`): current mission/phase/task/agent, per-task states, findings, incidents, coverage matrix, deferred device tests, blockers, runtime status and the final-report shape; it is the resume point after any session ends.
+- [x] Stable ID scheme and task contract (`MISSION-00x`, `REQ-0xx`, `TASK-00x-yy`, `IR-0xx`, `FINDING-0xx`, `TEST-0xx`, `SKILL-0xx`, `TOOL-00x`) with the 11-stage pipeline discover → skill → tool → assign → plan → implement → verify → review → regression → accept → checkpoint (`MISSION-002`).
+- [x] Protection rules that outrank every task: never stop/restart/disable/reinstall a running service (OpenCode first), never fault-inject or fuzz the live phone or cluster, GET-only auditing, never destroy uncommitted work, never claim what was not verified (14 December 2026).
+- [~] `MISSION-001` runtime integrity: service/process inventory done; every reported fault needs an incident record with root cause, evidence, confidence, regression test and release target (`IR-001`, `IR-002` opened). Remaining: supervisor/crash-loop review, Android lifecycle, Alpine/proot paths, API/job/dashboard/Android/cluster workstreams, independent review.
+- [~] `MISSION-004` security hardening: threat model and audit opened; `FINDING-001` (module page cannot be opened authenticated), `FINDING-002` (`/api/config` returns the SPA HTML), `FINDING-003` (module update/clear-data deletes `/var/lib/opencode`) recorded. Remaining: auth/session, MCP scope confinement, command/path safety, crypto/backup, secrets, Android surface, dashboard/web, cluster trust, native, dependencies/SBOM, CI, isolated tests, release gate.
+- [ ] `MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry, exposure policy (public DENY by default), TLS/DNS management, dashboard and Android views, isolated tests. No live port, tunnel or certificate change until approved.
+- [ ] Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test (`TASK-002-04`), and reference the release security gate from `RELEASES.md` (`TASK-002-05`).
+
 ## Identity & releases
 - [x] Sign with the maintainer key `CN=Mecheri Abdellatif` (from 0.9.9.x).
 - [x] Merge upstream and keep module updates coming from their source.

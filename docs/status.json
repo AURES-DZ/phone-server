@@ -1,13 +1,86 @@
 {
   "version": "1.0.46",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T05:18:45.000Z",
-  "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
+  "generatedAt": "2026-12-14T07:54:39.734Z",
+  "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 12,
-    "roadmapPartial": 32,
-    "notesNeedingCheck": 51
+    "missionsActive": 3,
+    "findingsOpen": 3,
+    "incidents": 2,
+    "roadmapOpen": 14,
+    "roadmapPartial": 34,
+    "notesNeedingCheck": 54
   },
+  "missions": [
+    {
+      "id": "MISSION-001",
+      "scope": "Full-product runtime audit: find every fault, prove its root cause, fix it in source, ship it",
+      "state": "ACTIVE"
+    },
+    {
+      "id": "MISSION-002",
+      "scope": "Skill/tool/agent discovery, task contracts, anti-hallucination and completion discipline",
+      "state": "ACTIVE"
+    },
+    {
+      "id": "MISSION-003",
+      "scope": "Domains, HTTPS, one reverse proxy, private/public access policy, TLS and DNS management",
+      "state": "PLANNED"
+    },
+    {
+      "id": "MISSION-004",
+      "scope": "Security audit and code hardening across Android, Kotlin, Rust, JS, MCP, cluster, supply chain",
+      "state": "ACTIVE"
+    }
+  ],
+  "checkpoint": {
+    "Current mission": "MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel",
+    "Current phase": "discovery / evidence collection (read-only)",
+    "Current task": "TASK-001-10 (OpenCode incident) — blocked on device-side observation",
+    "Current agent": "orchestrator",
+    "Current skill": "debugging, code-review",
+    "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git, node, playwright, repo grep",
+    "Next task": "TASK-001-11 (restart/data-loss evidence) → TASK-004-02 (auth review)",
+    "Remaining blockers": "see \"Blockers\" below",
+    "Completion": "0 of 42 tasks accepted (charters written, evidence collected)"
+  },
+  "findings": [
+    {
+      "id": "FINDING-001",
+      "title": "A module's web UI cannot be opened authenticated: the dashboard links `http://host:<port>` with no credentials, and the in-app WebView has no `onReceivedHttpAuthRequest`, so a Basic-auth module (OpenCode) prompts and the tab is dismissed",
+      "severity": "P1 (usability/availability)",
+      "confidence": "HIGH",
+      "state": "CONFIRMED (code) — fix planned"
+    },
+    {
+      "id": "FINDING-002",
+      "title": "`GET /api/config` answers `200` with the SPA HTML instead of JSON; any client treating it as config silently mis-parses",
+      "severity": "P3 (contract)",
+      "confidence": "HIGH",
+      "state": "CONFIRMED (live) — needs a decision: implement or 404"
+    },
+    {
+      "id": "FINDING-003",
+      "title": "Module `update`/`clear data` deletes `/var/lib/opencode`, rotating the OpenCode password and all sessions; the UI does not warn that logins will break",
+      "severity": "P0 (data loss)",
+      "confidence": "CONFIRMED (job log)",
+      "state": "CONFIRMED — fix planned (see IR-002)"
+    }
+  ],
+  "incidents": [
+    {
+      "id": "IR-001",
+      "title": "The OpenCode page \"opens and closes several times\"",
+      "confidence": "PROBABLE (mechanism proven in code and live API; the phone-side visual sequence is not machine-observed)",
+      "status": "OPEN — page verified stable for 30 s when authenticated; the opening path still needs a device check"
+    },
+    {
+      "id": "IR-002",
+      "title": "\"OpenCode loses all its data when the module is restarted\"",
+      "confidence": "STRONGLY SUPPORTED (no destructive restart was observed in two in-situ tests)",
+      "status": "CONFIRMED mechanism, fix not written"
+    }
+  ],
   "roadmap": [
     {
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
@@ -165,6 +238,26 @@
       "text": "Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or keep it visibly open — never drop one."
     },
     {
+      "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
+      "state": "partial",
+      "text": "`MISSION-001` runtime integrity: service/process inventory done; every reported fault needs an incident record with root cause, evidence, confidence, regression test and release target (`IR-001`, `IR-002` opened). Remaining: supervisor/crash-loop review, Andro"
+    },
+    {
+      "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
+      "state": "partial",
+      "text": "`MISSION-004` security hardening: threat model and audit opened; `FINDING-001` (module page cannot be opened authenticated), `FINDING-002` (`/api/config` returns the SPA HTML), `FINDING-003` (module update/clear-data deletes `/var/lib/opencode`) recorded. Rema"
+    },
+    {
+      "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
+      "state": "open",
+      "text": "`MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry, exposure policy (public DENY by default), TLS/DNS management, dashboard and Android views, isolated tests. No live port, tunnel "
+    },
+    {
+      "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
+      "state": "open",
+      "text": "Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test (`TASK-002-04`), and reference the release security gate from `RELEASES.md` (`TASK-002-05`)."
+    },
+    {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
       "text": "A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a generated root password, `mariadbd --user=root` on `127.0.0.1:3306`, a data folder under `/var/lib/mariadb`, an `apk` update d"
@@ -233,6 +326,26 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.46 — 14 December 2026",
+      "title": "The OpenCode page opens and closes several times",
+      "status": "Open — needs a device check once the fix lands: tap Open on the OpenCode card and confirm the page stays."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "OpenCode loses all its data when the module is restarted",
+      "status": "Open — needs a device check: read `/var/lib/opencode` before/after a real update (not a clear-data) and confirm the password and sessions survive."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "`GET /api/config` answers with the dashboard HTML instead of JSON",
+      "status": "Open — reproduced live on 1.0.45/1.0.46 module 1.19.6."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
+      "title": "A module's web UI cannot be opened authenticated from the app",
+      "status": "Open — fix planned for 1.0.47."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
       "title": "HA Rollback button turned HA off instead of restoring",
       "status": "Fixed — needs device check: press Rollback on an HA app with snapshots on the phone and confirm the files come back."
     },
@@ -242,17 +355,12 @@
       "status": "Fixed — needs device check: set witness mode with a witness phone and watch the lease timeline."
     },
     {
-      "release": "1.0.46 — 14 December 2026",
-      "title": "The public site README still linked v1.0.17 downloads",
-      "status": "Open — check after v1.0.46 is published."
-    },
-    {
-      "release": "1.0.45 — 13 December 2026",
+      "release": "1.0.36 — 11 December 2026",
       "title": "AdGuard Home named clients: HTTP 400 on clients/add — root-caused and fixed",
       "status": "Fixed — needs device check: restart AdGuard Home on the phone and confirm `/control/clients` lists one named client per tailnet device and the job log shows `added/updated` with no HTTP 400."
     },
     {
-      "release": "1.0.36 — 11 December 2026",
+      "release": "1.0.35 — 11 December 2026",
       "title": "Running services and modules were not at the top",
       "status": "Fixed — needs device check: open Modules and Overview on the phone; the native Apps list still groups by category (next step)."
     },
@@ -262,7 +370,7 @@
       "status": "Fixed — needs device check: install ntfy and open Connection details."
     },
     {
-      "release": "1.0.35 — 11 December 2026",
+      "release": "1.0.34 — 11 December 2026",
       "title": "An installed module could be \"not running\" for ever, and its log was unreachable",
       "status": "Fixed — needs device check: start a switched-off module from Modules."
     },
@@ -272,7 +380,7 @@
       "status": "Fixed — needs device check: copy the token from MCP after updating (its prefix changes; the value is the same) and confirm the cluster still lists its phones."
     },
     {
-      "release": "1.0.34 — 11 December 2026",
+      "release": "1.0.33 — 11 December 2026",
       "title": "SQL dumps could be written into a backup but never loaded back",
       "status": "Fixed — needs device check: restore a backup with the `databases` category and press **Import the SQL dumps**."
     },
@@ -282,7 +390,7 @@
       "status": "Fixed — needs device check: add the **AI model** and **Updates** tiles in Dock settings."
     },
     {
-      "release": "1.0.33 — 11 December 2026",
+      "release": "1.0.32 — 11 December 2026",
       "title": "Phone control looked inconsistent on the phone",
       "status": "Fixed — needs device check: open Phone control on the phone and switch tabs."
     },
@@ -292,12 +400,12 @@
       "status": "Fixed — needs device check: start MariaDB and connect from **Connection details**."
     },
     {
-      "release": "1.0.32 — 11 December 2026",
+      "release": "1.0.31 — 11 December 2026",
       "title": "The phone folder for OpenCode was never actually created",
       "status": "Fixed — needs device check: open MCP → Phone folder, press **Create the folder**, restart, then open OpenCode and look for `phone/`."
     },
     {
-      "release": "1.0.31 — 11 December 2026",
+      "release": "1.0.30 — 11 December 2026",
       "title": "ntfy install still failed: `--config` is not a flag at all",
       "status": "Fixed — needs device check: install ntfy and open Connection details."
     },
@@ -307,12 +415,12 @@
       "status": "Fixed — needs device check: on the rooted phone the matrix shows `root`, and the Shell card runs a command."
     },
     {
-      "release": "1.0.30 — 11 December 2026",
+      "release": "1.0.28 — 11 December 2026",
       "title": "The AI page was long, the notification list blocked it, and it was not phone-friendly",
       "status": "Fixed — needs device check: open AI and Settings on the phone."
     },
     {
-      "release": "1.0.28 — 11 December 2026",
+      "release": "1.0.27 — 11 December 2026",
       "title": "PostgreSQL's install failed: initdb needs an empty data folder",
       "status": "Fixed — needs device check: install PostgreSQL and confirm `initdb` finishes and the server listens on 5432."
     },
@@ -357,7 +465,7 @@
       "status": "Fixed — needs device check (confirm the warning is gone after the next install/update)."
     },
     {
-      "release": "1.0.27 — 11 December 2026",
+      "release": "1.0.23 — 11 December 2026",
       "title": "AdGuard Home's named clients stayed empty after it was reinstalled",
       "status": "Fixed — needs device check: restart AdGuard Home and confirm `/control/clients`."
     },
@@ -372,12 +480,12 @@
       "status": "Fixed — needs device check: the query log should show device names after the retry completes."
     },
     {
-      "release": "1.0.23 — 11 December 2026",
+      "release": "1.0.22 — 11 December 2026",
       "title": "OpenCode installed but never started",
       "status": "Fixed — needs device check: install or update OpenCode and open its web UI on port 4096."
     },
     {
-      "release": "1.0.22 — 11 December 2026",
+      "release": "1.0.21 — 10 December 2026",
       "title": "AdGuard Home showed IP addresses instead of device names",
       "status": "Fixed — needs device check: install 1.0.22 and confirm the AdGuard query log shows device names within a minute of the sync, and that the job log line appears."
     },
@@ -402,7 +510,7 @@
       "status": "Fixed — needs device check: the JVM and Node suites pass; opening the panel from the phone and from another browser still needs one run on the device."
     },
     {
-      "release": "1.0.21 — 10 December 2026",
+      "release": "1.0.19 — 10 December 2026",
       "title": "IPCam captures: select many, see free space",
       "status": "Fixed — needs device check: the dashboard and i18n checks pass; the gallery still needs one look on the phone."
     },
@@ -422,7 +530,7 @@
       "status": "Fixed — needs device check: the theme contrast, site and i18n/JVM checks pass and the icon was reviewed at 32–512 px; the launcher icon still needs one look on the phone."
     },
     {
-      "release": "1.0.19 — 10 December 2026",
+      "release": "1.0.17 — 10 December 2026",
       "title": "Lite and Full editions",
       "status": "Fixed — needs device check: `compileFullDebugKotlin` and `compileLiteDebugKotlin` build; a CI release run and a phone install of each edition still need to confirm the split."
     },
@@ -432,7 +540,7 @@
       "status": "Fixed — needs device check: `compileDebugKotlin` and the Node contract tests pass; the 1.0.17 APK needs one launch on the phone."
     },
     {
-      "release": "1.0.17 — 10 December 2026",
+      "release": "1.0.16 — 9 December 2026",
       "title": "Notification Intelligence and ntfy/Telegram guides",
       "status": "Fixed — needs device check: the full JVM suite, the dashboard/mock and i18n Node tests pass; a real ntfy topic and Telegram bot still need a send from the phone."
     },
@@ -472,7 +580,7 @@
       "status": "Open - the lease and heartbeat work from this release is the base; the dashboard is still to build."
     },
     {
-      "release": "1.1 — requested 8 December 2026",
+      "release": "1.0.15 — 8 December 2026",
       "title": "Every service needs a name, and AdGuard DHCP must really work",
       "status": "Open - naming landed in 1.1: every installed module and the phone's own tools get a stable `<name>.home.arpa` and URL, listed on the Domains page with Copy/Open and a **Publish to AdGuard** button that writes rewrites fo"
     },
