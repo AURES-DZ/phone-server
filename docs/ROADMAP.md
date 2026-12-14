@@ -6,6 +6,25 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)
+
+Incident (vivo V2109, cluster member): the native Settings auth-key field was saved empty (`SettingsActivity.kt:441` assigns `key.value.trim()` unconditionally) -> `Tailscale.apply()` deletes the authkey file and runs `tailscale up --reset` without a key (`Tailscale.kt:69-71`) -> interactive login pending -> embedded node `phone-server-s` offline. The app stayed up on LAN only; the leader could not reach it via cluster :8801, embedded tailnet, or the official Tailscale app node, no DDNS or subnet route existed, and the owner was away from home with no recovery path. The dashboard API already has safe semantics (empty keeps the saved key, explicit `clearAuthKey` forgets it — `Dashboard.kt:1561-1563`); native settings does not. Full incident record to register as IR-005 under MISSION-001.
+
+- [ ] Token-field safety (1.0.47):
+  - Empty means unchanged on every surface (native settings, dashboard, MCP): align `editTailscale()` and `editTunnel()` with the dashboard semantics; clearing a secret requires a separate explicit action with double confirmation naming the consequence.
+  - No `--reset` when no key and BackendState is Running: change hostname/routes/tags via `tailscale set` only; `up --reset` only on explicit re-login or the existing `logout()` path.
+  - Dead-man rollback for network-fatal settings (token clear, Tailscale off, hostname/serve change): snapshot prior config, apply, auto-revert after 90s unless a fresh network connection confirms (reuse the BootWatchdog alarm pattern).
+  - Regression tests: blank native field preserves the saved key; apply-without-key while Running never invokes `--reset` (extract the decision into testable core logic).
+- [ ] Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface already flagged in Security fixes):
+  - Reachable via the official Tailscale app node: the dashboard is wildcard-bound (`Http.kt:139`) yet does not answer on the official app tunnel IP (verified live). Explicitly accept/listen on the official tun interface addresses (redetected on change) for dashboard :8800 and cluster :8801, with normal password/session auth (never loopback trust by source interface). Then a live official node always leaves a path to the dashboard even when the embedded node is logged out.
+  - One-tap home subnet advertisement: prefill the existing `tailscaleRoutes` from the current Wi-Fi subnet, apply `--advertise-routes`, deep-link the admin-console approval, and show advertised/approved/in-use state in the Tailscale card.
+  - Remote-access readiness on Settings -> Services & connections (1.0.8): rows for embedded node state + key expiry, official node, DDNS last update + resolution check, subnet route state, official-IP bind, vivo battery/autostart — red rows carry the fix action. First-run wizard warns when no off-LAN path exists and offers DuckDNS setup in one tap (`Ddns.kt` exists).
+  - MCP `cluster_status` tool: full `membersJson` (candidate addresses, last connection errors, lastSeen age) and trigger probe/recover like the dashboard page; `ha_status` is a probe-less snapshot (`Ha.kt:104`) that hid this diagnosis for hours.
+- [ ] Diagnostics & prevention (1.1+):
+  - Node-key watchdog: periodic local status check; warn before key expiry (<7 days) and on auth rejection; warn when a stale duplicate node exists (phone-server-s / -s-2) with a console delete link.
+  - Restore last-known-good Tailscale/network settings: automatic snapshot before every network apply + one-tap restore in the Tailscale card.
+  - GuideCore scenario "Locked out remotely" (AR first): decision tree — official node online? dashboard via official IP? DDNS resolves home? subnet approved? — with dashboard self-tests that name the next step.
+
 ## Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge
 
 - [x] Comprehensive AdGuard Home analysis and fix (1.0.45): Alpine edge moved to AdGuard Home v1.0.0, whose `clients/add` answers HTTP 400 when another persistent client uses the same name/IP; `AdGuardClients.sync` now plans add/skip/update per peer (`AdGuardClientsCore.planClientActions` + JVM tests) and names are sanitized, never blank. Accept: the job log registers names with no HTTP 400 and `/control/clients` has one entry per device — needs a device check.
