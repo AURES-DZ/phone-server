@@ -12,3 +12,17 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+  # The desktop app (serde_json was pinned below its fixed release) and the two Go modules the
+  # native build compiles; `native/go-security-deps.txt` still overrides versions at build time.
+  - package-ecosystem: "cargo"
+    directory: "/desktop"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "gomod"
+    directory: "/native/sshd"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "gomod"
+    directory: "/native/go-jose-v3-patched"
+    schedule:
+      interval: "weekly"

@@ -149,6 +149,10 @@ a **project token** instead: MCP → **Project tokens** → name it (`laptop`) a
 - It only exposes the developer tools: `list_project_files`, `read_project_file`,
   `write_project_file`, `apply_patch`, `search_project`, `run_command` and `git`. Every call is
   pinned to that project, so the assistant cannot read or write another one.
+- The pin is enforced on disk, not just by name: a project folder that is a symlink resolving
+  outside the workspace is rejected, and `search_project` never follows a symlinked folder or
+  reads a file whose real path is outside the project. The same guard covers the README the token
+  can read as an MCP resource.
 - It cannot restart services, change settings, install modules or see the audit log.
 - Like the master token it only gets write access when **Allow changes** is on; otherwise it is
   read-only.

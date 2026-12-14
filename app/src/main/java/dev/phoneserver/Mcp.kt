@@ -122,15 +122,18 @@ class Mcp(
         getPrompt = { name, args -> if (scoped == null) mcpGetPrompt(name, args) else null },
     )
 
-    /** A scoped client sees its project's README and file list, not the rest of the phone. */
+    /**
+     * A scoped client sees its project's README and file list, not the rest of the phone.
+     * Reading goes through [Projects.read], so the canonical guard applies here too: a scoped
+     * token cannot follow a symlinked README out of its project.
+     */
     private fun scopedResources(token: McpCore.ScopedToken): JSONArray {
         val out = JSONArray()
-        runCatching {
-            val dir = projects.dir(token.project)
-            if (!dir.isDirectory) return@runCatching
-            val readme = listOf("README.md", "readme.md").map { File(dir, it) }.firstOrNull { it.isFile }
-            if (readme != null) out.put(resource("phoneserver://projects/${token.project}/README.md", "text/markdown",
-                readme.readText().take(64_000)))
+        for (name in listOf("README.md", "readme.md")) {
+            val doc = runCatching { projects.read(token.project, name, 0, 64_000) }.getOrNull() ?: continue
+            out.put(resource("phoneserver://projects/${token.project}/$name", "text/markdown",
+                doc.optString("content")))
+            break
         }
         return out
     }

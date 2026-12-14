@@ -35,6 +35,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop
+      # OSV/RUSTSEC: fail the build on a known advisory in Cargo.lock (serde_json was pinned at
+      # 1.0.154, below the 1.0.157 fix for RUSTSEC-2026-0649/0650).
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: desktop
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test

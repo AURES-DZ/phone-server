@@ -66,6 +66,8 @@ class AppDef(
     val update: UpdateSpec = UpdateSpec(if (images.isNotEmpty()) "oci" else "manual"),
     /** Whether the app can be opened directly via http://<host>:<port>. */
     val openable: Boolean = true,
+    /** How its web UI is reached when plain http/<port> is wrong (AdGuard's HTTPS 8443). */
+    val open: ModuleOpenCore.Open? = null,
     /** Connection credentials for services without their own web UI. */
     val connection: ModuleConnection? = null,
     /** Catalog category used to group and filter modules ("media", "files", "dev", ...). */
@@ -179,6 +181,14 @@ class Apps(ctx: Context, private val paths: Paths) {
                     arches = o.optJSONArray("arches")?.strings().orEmpty(),
                     update = updateSpec(o.optJSONObject("update"), images),
                     openable = o.optBoolean("openable", true),
+                    open = o.optJSONObject("open")?.let { spec ->
+                        ModuleOpenCore.Open(
+                            scheme = spec.optString("scheme", "http"),
+                            port = spec.optInt("port", 0).takeIf { it in 1..65535 },
+                            host = spec.optString("host").takeIf { it.isNotBlank() },
+                            config = spec.optString("config").takeIf { it.isNotBlank() },
+                        )
+                    },
                     connection = o.optJSONObject("connection")?.let { connection ->
                         ModuleConnection(connection.optString("username"), connection.getString("passwordFile"),
                             connection.optString("label", "Default password"), connection.optString("usernameFile").ifEmpty { null })

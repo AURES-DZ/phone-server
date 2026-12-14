@@ -22,11 +22,23 @@ class Projects(private val ctx: Context, private val paths: Paths) {
     /** The optional shared folder, when the user set one that exists. */
     fun shared(): File? = Config(ctx).sharedProjectsDir?.let(::File)?.takeIf { it.isDirectory }
 
-    /** The on-disk folder for [id], preferring an existing project in the shared folder. */
+    /**
+     * The on-disk folder for [id], preferring an existing project in the shared folder.
+     *
+     * A project folder is only accepted when it really lives under the base it was found in: a
+     * symlink at `projects/<id>` pointing at `/data` would otherwise expose that whole tree to a
+     * scoped MCP token (FINDING, security audit 12 December 2026).
+     */
     fun dir(id: String): File {
         if (!ProjectsCore.safeProject(id)) throw IOException("bad project name: $id")
-        val shared = shared()?.let { File(it, id) }
-        if (shared != null && shared.isDirectory) return shared
+        for (base in listOfNotNull(shared(), root)) {
+            val candidate = File(base, id)
+            if (!candidate.isDirectory) continue
+            val basePath = base.canonicalPath
+            if (!ProjectsCore.within(basePath, candidate.canonicalPath))
+                throw IOException("project $id escapes its workspace")
+            return candidate
+        }
         return File(root, id)
     }
 
@@ -103,9 +115,12 @@ class Projects(private val ctx: Context, private val paths: Paths) {
         if (!base.isDirectory) throw IOException("no project $id")
         val out = JSONArray()
         val skip = setOf(".git", "node_modules", "build", ".gradle", "target", "dist")
+        val basePath = base.path
         base.walkTopDown()
-            .onEnter { it.name !in skip }
-            .filter { it.isFile && it.length() <= 512_000 }
+            // A symlinked folder is not descended, and a file that resolves outside the project
+            // (symlink or hard-link target) is never read: the walk must stay inside [base].
+            .onEnter { it.name !in skip && ProjectsCore.within(basePath, runCatching { it.canonicalPath }.getOrDefault("/")) }
+            .filter { it.isFile && it.length() <= 512_000 && ProjectsCore.within(basePath, runCatching { it.canonicalPath }.getOrDefault("/")) }
             .forEach { f ->
                 if (out.length() >= maxResults) return@forEach
                 val rel = base.toPath().relativize(f.toPath()).toString().replace('\\', '/')

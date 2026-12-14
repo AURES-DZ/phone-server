@@ -943,6 +943,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("category", a.category)
                 .put("port", a.port)
                 .put("openable", a.openable)
+                .put("open", openSpec(a)?.let { spec ->
+                    JSONObject().put("scheme", spec.scheme)
+                        .put("port", spec.port ?: JSONObject.NULL)
+                        .put("host", spec.host ?: JSONObject.NULL)
+                } ?: JSONObject.NULL)
                 .put("hasConnection", installed && a.connection != null)
                 .put("size", a.size)
                 .put("kind", "app")
@@ -1125,12 +1130,29 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return Response.json(JSONObject().put("ok", true).put("ids", jsonArray(ids)))
     }
 
+    /**
+     * The catalog `open` spec with `auto` resolved from the module's own config file (AdGuard's
+     * `tls.enabled` moves its admin UI to HTTPS 8443). The file is read here, the decision stays
+     * in the pure [ModuleOpenCore]/[AdGuardEndpointCore].
+     */
+    private fun openSpec(app: AppDef): ModuleOpenCore.Open? {
+        val yaml = app.open?.config?.let { rel ->
+            java.io.File(alpine.root, rel.trimStart('/'))
+        }?.takeIf { it.isFile }?.readText()
+        return ModuleOpenCore.effective(app.open, yaml)
+    }
+
     private fun moduleConnection(id: String): Response {
         val app = apps.catalog.firstOrNull { it.id == id && it.connection != null && apps.isInstalled(it) }
             ?: return Response.error(404, "No module connection details")
         val connection = checkNotNull(app.connection)
         val password = connection.password(alpine.root) ?: return Response.error(404, "Default credentials are unavailable")
-        return Response.json(JSONObject().put("port", app.port).put("username", connection.resolveUsername(alpine.root))
+        val open = openSpec(app)
+        return Response.json(JSONObject().put("port", app.port)
+            .put("scheme", open?.scheme ?: "http")
+            .put("openPort", open?.port ?: app.port)
+            .put("openHost", open?.host ?: JSONObject.NULL)
+            .put("username", connection.resolveUsername(alpine.root))
             .put("password", password).put("label", connection.label),
             headers = mapOf("Cache-Control" to "no-store"))
     }

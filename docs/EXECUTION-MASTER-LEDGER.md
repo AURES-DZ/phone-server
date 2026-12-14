@@ -13,14 +13,14 @@ a backlog.
 
 ```
 Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
-Current phase:     discovery / evidence collection (read-only)
-Current task:      TASK-001-17 (AdGuard device names) — fix written, device check after 1.0.47
+Current phase:     1.0.47 delivery: code + tests written, CI green, device checks pending
+Current task:      TASK-001-19 (module open URL) — fix written, device check after 1.0.47
 Current agent:     orchestrator
-Current skill:     debugging, code-review
-Current tools:     phone-server MCP (read-only) through a local stdio bridge, git, node, playwright, repo grep
-Next task:         TASK-001-10 (device observation) → TASK-004-02 (auth review)
-Remaining blockers: see "Blockers" below
-Completion:        7 of 44 tasks accepted (001-01/15/16/17/18, 002-01/02); the rest open
+Current skill:     debugging, code-review, security-audit
+Current tools:     phone-server MCP (read-only) through a local stdio bridge, git, node, gitleaks, OSV API
+Next task:         TASK-004-02 (loopback auth review) → TASK-001-10 (device observation)
+Remaining blockers: no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind
+Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column
 ```
 
 ## State vocabulary
@@ -43,9 +43,10 @@ Completion:        7 of 44 tasks accepted (001-01/15/16/17/18, 002-01/02); the r
 | TASK-001-13 | OpenCode version/compat vs `apps.json` run line | PENDING | module 1.19.6, run line uses `OPENCODE_SERVER_PASSWORD` |
 | TASK-001-14 | Dashboard-reported state vs real process state | PENDING | — |
 | TASK-001-15 | MCP client connectivity: automatic LAN → Tailscale fallback without an engine restart | ACCEPTED | stdio bridge `~/.config/opencode/mcp/phone-server-bridge.mjs`, token in 0600 file; tested: LAN init + 45 tools, LAN killed → Tailscale answered `get_status`, LAN restored → back on LAN; registered in `opencode.json` for the next natural start |
-| TASK-001-16 | AdGuard Home "does not work" — root cause of the dead Open link | ACCEPTED (diagnosis) | live: process health, listeners, admin 302 on `https://…:8443`, DoT cert valid, 567 queries / 55 blocked; code: `apps.json` port 3000 vs `tls.enabled` → 8443, `appUrl` builds `http://host:3000`, native app `http://127.0.0.1:3000`; fix planned (`IR-003`) |
+| TASK-001-16 | AdGuard Home "does not work" — dead Open link | ACCEPTED (fix + tests) | live: admin 302 on `https://…:8443`, DoT cert valid; code: catalog `port` 3000 vs `tls.enabled` → 8443; fixed by TASK-001-19 (`ModuleOpenCore` + catalog `open` block); `IR-003` / `FINDING-004` |
 | TASK-001-17 | AdGuard stops naming devices (`127.x` instead of names); permanent TLS-aware fix | ACCEPTED (fix + tests) | live: `/control/clients` → `clients: null` while statistics list `127.72.53.126` / `127.109.146.1`; code: `AdGuardClients` posted to `http://127.0.0.1:3000`, TLS moved the API to `:8443`; `AdGuardEndpointCore` reads `AdGuardHome.yaml`, verifies the tailnet certificate, 7 JVM tests; `100.x → 127.x` is the patched tailscaled loopback mapping (by design) — `IR-004` / `FINDING-005` |
-| TASK-001-18 | `my-main` build was red: `Mcp.kt` syntax error + 11 stale tests + JUnit 4 argument order | ACCEPTED | error was an extra `)` in the tokens branch; skins renamed `ps-*`, cross-realm assertions, mock scope drift, release asset contract; `ClusterCommandsCoreTest`/`McpScopedTokenTest` used JUnit 5 message position and failed `compileFullDebugUnitTestKotlin`, converted to JUnit 4 order; `jsonRoundTripsAllFields` fed the API view (no hash) to `fromJson` and NPE'd, now round-trips the stored shape and asserts the view hides the hash; Node suite 292 pass / 1 skipped; run `49251865637` found the round-trip test, fourth run tracked |
+| TASK-001-18 | `my-main` build was red: `Mcp.kt` syntax error + 11 stale tests + JUnit 4 argument order | ACCEPTED | error was an extra `)` in the tokens branch; skins renamed `ps-*`, cross-realm assertions, mock scope drift, release asset contract; `ClusterCommandsCoreTest`/`McpScopedTokenTest` used JUnit 5 message position and failed `compileFullDebugUnitTestKotlin`, converted to JUnit 4 order; `jsonRoundTripsAllFields` fed the API view (no hash) to `fromJson` and NPE'd, now round-trips the stored shape and asserts the view hides the hash; Node suite 292 pass / 1 skipped; run `49251865637` found the round-trip test; run `49254237525` on `e89781d` is green (`checks` + `apk` success) |
+| TASK-001-19 | Every module card opens its real admin URL (AdGuard HTTPS 8443) | ACCEPTED (fix + tests) | catalog `open` block (`scheme`/`port`/`host`/`config`); `ModuleOpenCore.effective` resolves `auto` through `AdGuardEndpointCore` (TLS on → https/8443, off → http/3000); `host: "tailnet"` picks MagicDNS for the certificate; dashboard `appUrl`, connection sheet and `AppsActivity` share it; `ModuleOpenCoreTest` 11 cases; run `49254237525` green; `FINDING-004` |
 | TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |
@@ -77,16 +78,16 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 |---|---|---|
 | TASK-004-01 | Inventory + threat model | DISCOVERING |
 | TASK-004-02 | Auth/session/authorization review (dashboard, app, API, MCP) | PENDING |
-| TASK-004-03 | MCP scopes + project confinement (`Projects.kt` symlink path) | PENDING |
+| TASK-004-03 | MCP scopes + project confinement (`Projects.kt` symlink path) | ACCEPTED (partial) | `dir()` rejects a project whose real path leaves its workspace, `search()` never descends/reads through a symlink, scoped README goes through `Projects.read`; `ProjectsCoreTest` covers escapes; remaining: scoped `run_command` proot bind |
 | TASK-004-04 | Command/file/path safety (`run_command`, archive extract, file browser) | PENDING |
 | TASK-004-05 | Crypto + backup protection | PENDING |
-| TASK-004-06 | Secrets & privacy sweep (Gitleaks, redacted evidence) | PENDING |
+| TASK-004-06 | Secrets & privacy sweep (Gitleaks, redacted evidence) | ACCEPTED | Gitleaks 8.30.1 local scan: no leaks; CI `secrets` job + `.gitleaks.toml` (tests/mocks/vendor allowlisted) |
 | TASK-004-07 | Android surface (manifest, WebView, Keystore, FileProvider) | PENDING |
 | TASK-004-08 | Dashboard/web (XSS, CSP, cookies, origin) | PENDING |
 | TASK-004-09 | Cluster trust (mTLS, pairing, replay, target scope) | PENDING |
-| TASK-004-10 | Native/Rust review | PENDING |
+| TASK-004-10 | Native/Rust review | ACCEPTED (partial) | `serde_json` 1.0.157 in `desktop/Cargo.lock` fixes RUSTSEC-2026-0649/0650/0659 (OSV API), `rustsec/audit-check` added; `pkg/sftp` v1.13.13 fixes GO-2026-7077; `native/README.md` documents the override |
 | TASK-004-11 | Dependencies + SBOM (serde_json ≥1.0.157 is already a roadmap item) | PENDING |
-| TASK-004-12 | CI/release hardening (branch trigger, SHA pins, workflow perms) | PENDING |
+| TASK-004-12 | CI/release hardening (branch trigger, SHA pins, workflow perms) | ACCEPTED (partial) | `my-main` added to `push` branches, Dependabot covers cargo + both gomod manifests; remaining: action SHA pinning and explicit `permissions:` per workflow |
 | TASK-004-13 | Isolated dynamic tests | DEFERRED (isolated env required) |
 | TASK-004-14 | Regression tests per fix | PENDING |
 | TASK-004-15 | Release security gate | PENDING |
@@ -100,6 +101,8 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | FINDING-003 | Module `update`/`clear data` deletes `/var/lib/opencode`, rotating the OpenCode password and all sessions; the UI does not warn that logins will break | P0 (data loss) | CONFIRMED (job log) | CONFIRMED — fix planned (see IR-002) |
 | FINDING-004 | A module whose admin UI moved to TLS (AdGuard Home, `tls.enabled` → HTTPS 8443) still advertises its old plain port (`"port": 3000`), so the card's Open link is `http://host:3000` and fails; no module can declare its real scheme/port | P1 (usability/availability) | HIGH | CONFIRMED (live + code) — fix planned (see IR-003) |
 | FINDING-005 | AdGuard's device naming stopped silently when TLS moved the admin API to HTTPS 8443: `AdGuardClients` kept calling the hard-coded plain `http://127.0.0.1:3000`, so no persistent client was registered and the log showed `127.x.y.z` (the patch's deliberate loopback derivation of the tailnet `100.x.y.z`) instead of names | P1 (usability) | CONFIRMED (live + code) | CONFIRMED — fix written, device check pending (see IR-004) |
+| FINDING-006 | A project folder (or any file inside it) that is a symlink resolving outside the workspace escapes the project pin: `Projects.dir()` returned it as-is, `search()` followed symlinked dirs, and the scoped MCP README was read with a plain `File` | P1 (security) | HIGH | CONFIRMED (code) — fixed in 1.0.47 (`ProjectsCore.within`, `Projects.read`), tests added; `run_command` bind remains |
+| FINDING-007 | Supply chain: `serde_json` 1.0.154 (below the 1.0.157 fix), no secret scan in CI, CI trigger named a branch that does not exist, and Go manifests diverge from the build-time pins | P2 (supply chain) | HIGH | CONFIRMED (OSV API + code) — fixed in 1.0.47 (lock bump, Gitleaks job, `my-main` trigger, `sftp` v1.13.13, `native/README.md`); SHA pinning remains |
 
 ## Incidents
 

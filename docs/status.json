@@ -1,15 +1,15 @@
 {
   "version": "1.0.46",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T09:14:07.356Z",
+  "generatedAt": "2026-12-14T09:44:20.783Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
-    "findingsOpen": 5,
+    "findingsOpen": 7,
     "incidents": 4,
-    "roadmapOpen": 15,
-    "roadmapPartial": 35,
-    "notesNeedingCheck": 56
+    "roadmapOpen": 9,
+    "roadmapPartial": 37,
+    "notesNeedingCheck": 57
   },
   "missions": [
     {
@@ -35,14 +35,14 @@
   ],
   "checkpoint": {
     "Current mission": "MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel",
-    "Current phase": "discovery / evidence collection (read-only)",
-    "Current task": "TASK-001-17 (AdGuard device names) — fix written, device check after 1.0.47",
+    "Current phase": "1.0.47 delivery: code + tests written, CI green, device checks pending",
+    "Current task": "TASK-001-19 (module open URL) — fix written, device check after 1.0.47",
     "Current agent": "orchestrator",
-    "Current skill": "debugging, code-review",
-    "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git, node, playwright, repo grep",
-    "Next task": "TASK-001-10 (device observation) → TASK-004-02 (auth review)",
-    "Remaining blockers": "see \"Blockers\" below",
-    "Completion": "7 of 44 tasks accepted (001-01/15/16/17/18, 002-01/02); the rest open"
+    "Current skill": "debugging, code-review, security-audit",
+    "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git, node, gitleaks, OSV API",
+    "Next task": "TASK-004-02 (loopback auth review) → TASK-001-10 (device observation)",
+    "Remaining blockers": "no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind",
+    "Completion": "11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column"
   },
   "findings": [
     {
@@ -79,6 +79,20 @@
       "severity": "P1 (usability)",
       "confidence": "CONFIRMED (live + code)",
       "state": "CONFIRMED — fix written, device check pending (see IR-004)"
+    },
+    {
+      "id": "FINDING-006",
+      "title": "A project folder (or any file inside it) that is a symlink resolving outside the workspace escapes the project pin: `Projects.dir()` returned it as-is, `search()` followed symlinked dirs, and the scoped MCP README was read with a plain `File`",
+      "severity": "P1 (security)",
+      "confidence": "HIGH",
+      "state": "CONFIRMED (code) — fixed in 1.0.47 (`ProjectsCore.within`, `Projects.read`), tests added; `run_command` bind remains"
+    },
+    {
+      "id": "FINDING-007",
+      "title": "Supply chain: `serde_json` 1.0.154 (below the 1.0.157 fix), no secret scan in CI, CI trigger named a branch that does not exist, and Go manifests diverge from the build-time pins",
+      "severity": "P2 (supply chain)",
+      "confidence": "HIGH",
+      "state": "CONFIRMED (OSV API + code) — fixed in 1.0.47 (lock bump, Gitleaks job, `my-main` trigger, `sftp` v1.13.13, `native/README.md`); SHA pinning remains"
     }
   ],
   "incidents": [
@@ -120,28 +134,13 @@
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
+      "state": "partial",
       "text": "**Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project folder's canonical path (a symlinked project escapes), `Projects.kt:100-122` (`search()`) follows symlinked directories via `walkTo"
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "**Update `serde_json` to ≥1.0.157 in the desktop app.** `desktop/Cargo.lock:138-140` pins 1.0.154, flagged by OSV as RUSTSEC-2026-0649/0650 (fixed 1.0.157) and RUSTSEC-2026-0659 (fixed 1.0.156). Run `cargo update -p serde_json` and add a `cargo audit` step to "
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
+      "state": "partial",
       "text": "**CI hardening.** `build.yml` triggers on `main`, which does not exist (only `my-main`), so pushes to the default branch run no build; pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `go"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "**Clean up the stale Go manifests or document the override.** OSV flags `native/go-jose-v3-patched/go.mod|go.sum` and `native/sshd/go.mod`, but `native/go-security-deps.txt` + `build.sh patchdeps` already pin fixed versions at build time; confirm `pkg/sftp v1."
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "**Run Gitleaks in CI.** The 12 December scan found no real secrets (only test fixtures and false positives); keep it that way with a CI job."
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
@@ -324,11 +323,6 @@
       "text": "Choose what a backup includes and make restore failure-safe (requested 11 December 2026: «أريد أن تعاين وتحقق وتحسن النسخ الاحتياطي والاستعادة في حالة حدوث خلل، مع إمكانية الاختيار ماذا يضمّن… تطبيقات وبيانات خاصة بالمودلات»). 1.0.26 records the selection in t"
     },
     {
-      "section": "Modules & monitoring",
-      "state": "open",
-      "text": "Every module card opens its real admin URL (reported 14 December 2026: «لماذا Adguard home لا يعمل»). The catalog carries one plain `port`, but AdGuard Home's admin moved to HTTPS 8443 when TLS was enabled, so `appUrl()`/`AppsActivity` build `http://host:3000`"
-    },
-    {
       "section": "High availability",
       "state": "partial",
       "text": "Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus an opt-in **single-active** mode that stops each follower's copy and starts it again when the node becomes leader, single-acti"
@@ -362,8 +356,13 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.46 — 14 December 2026",
+      "title": "«هل يمكن تنفيذ محتوى roadmap كاملا في النسخة القادمة. نفذ»",
+      "status": "Fixed — needs device check للبندين المرئيين (رابط AdGuard داخل التطبيق، وأسماء AdGuard في الإحصاءات)؛ والباقي موثّق في الـ roadmap والـ ledger بلا ادعاء إنجاز."
+    },
+    {
+      "release": "1.0.46 — 14 December 2026",
       "title": "AdGuard Home «لا يعمل»: الصفحة لا تفتح",
-      "status": "Open — immediate workaround: open `https://phone-server-p.tail3d28bc.ts.net:8443` (works, verified 302 → login)."
+      "status": "Fixed — needs device check: الرابط الآن `https://phone-server-p.tail3d28bc.ts.net:8443` من أي جهاز على الـ tailnet (تحقّقنا سابقاً أنه يرد 302 إلى صفحة الدخول). يبقى التأكيد من داخل التطبيق على الهاتف أن زر **Open** يفتح"
     },
     {
       "release": "1.0.46 — 14 December 2026",

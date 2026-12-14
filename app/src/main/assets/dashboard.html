@@ -2402,7 +2402,16 @@ const sshPort = () => connectionSettings.sshPort || 8022;
 const apiBase = () => node ? `/api/nodes/${encodeURIComponent(node)}/` : '/api/';
 /** Where the managed phone's own apps are reached from this browser. */
 function hostFor() { return (node && cluster?.members.find(m => m.id === node)?.address) || location.hostname; }
-const appUrl = port => { const h = hostFor(); return `${location.protocol === 'https:' && !node ? 'https' : 'http'}://${h.includes(':') ? `[${h}]` : h}:${port}`; };
+const appUrl = (port, open) => {
+  const scheme = (open && open.scheme) || (location.protocol === 'https:' && !node ? 'https' : 'http');
+  const p = (open && open.port) || port;
+  // "tailnet" means the MagicDNS name, so a TLS certificate issued for it matches (AdGuard 8443).
+  const declared = open && open.host ? String(open.host) : '';
+  let tailnet = '';
+  try { tailnet = tsDns(); } catch { tailnet = ''; }
+  const h = declared.toLowerCase() === 'tailnet' ? (tailnet || hostFor()) : (declared || hostFor());
+  return `${scheme}://${h.includes(':') ? `[${h}]` : h}:${p}`;
+};
 /** Human-readable byte count, used by the backup and download progress. */
 function bytesText(n) {
   if (!n || n < 1) return '0 B';
@@ -3365,7 +3374,9 @@ async function showModuleConnection(id) {
   catch { connection = null; }
   // A module that creates its own first account has no password to show; explain how to sign in.
   if (!connection) { showSignInNote(id, locale); return; }
-  const details = [[connText('conn.host', copy.host), host], [connText('conn.port', copy.port), connection.port]];
+  const openMeta = connection.openPort ? {scheme: connection.scheme, port: connection.openPort, host: connection.openHost || null} : null;
+  const details = [[connText('conn.host', copy.host), host], [connText('conn.port', copy.port), connection.openPort || connection.port]];
+  if (openMeta) details.push(['URL', appUrl(connection.port, openMeta)]);
   if (connection.username) details.push([connText('conn.user', copy.user), connection.username]);
   const labelKey = CONNECTION_LABELS[connection.label] || 'conn.password';
   details.push([connText(labelKey, copy[labelKey.split('.')[1]] || copy.password), connection.password]);
@@ -3573,7 +3584,7 @@ function modCard(x) {
       ${x.id === 'ai' && x.enabled ? `<a class="btn ghost sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
       ${x.id === 'wol' && x.enabled ? `<a class="btn ghost sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
       ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}${esc(tx('mod.logs', 'Logs'))}</button>` : ''}
-      ${openable ? `<a class="btn primary sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${openable ? `<a class="btn primary sm" href="${appUrl(x.port, x.open)}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
       ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn ghost sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
       ${x.id === 'tailscale' && x.enabled ? `<button class="btn ghost sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
       ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}
@@ -4264,7 +4275,7 @@ function drawDepList() {
       <div class="chips">${depChips(x)}</div>
       ${x.error ? `<div class="notice">${icon('alert')}<span>${esc(x.error)}</span></div>` : ''}
       <div class="mod-foot">
-        ${state === 'running' ? `<a class="btn sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
+        ${state === 'running' ? `<a class="btn sm" href="${appUrl(x.port, x.open)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
         <a class="btn sm" href="${hashOf('deploys', x.id)}">${icon('sliders')}Manage</a>
         <button class="btn sm" data-act="redeploy" data-id="${esc(x.id)}" data-name="${esc(x.name)}">${icon('sync')}Redeploy</button>
         <div class="grow"></div>
@@ -4278,7 +4289,7 @@ function depHead(d) {
   const state = depState(d);
   return `${pageHeadBack('All deployments', '#deploys')}<div class="row" style="flex-wrap:wrap;margin:10px 0 6px;gap:12px"><div class="avatar" style="background:#334155">${esc(d.name[0].toUpperCase())}</div>
     <div class="grow"><h2 style="margin:0;font-size:var(--text-xl)">${esc(d.name)}</h2><div style="margin-top:4px">${badge(state, d.restarts)}</div></div>
-    <div class="row" style="flex-wrap:wrap">${state === 'running' ? `<a class="btn" href="${appUrl(d.port)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
+    <div class="row" style="flex-wrap:wrap">${state === 'running' ? `<a class="btn" href="${appUrl(d.port, d.open)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
     <button class="btn" data-act="redeploy" data-id="${esc(d.id)}" data-name="${esc(d.name)}">${icon('sync')}Redeploy</button>
     <button class="btn" data-act="logs" data-svc="deploy-${esc(d.id)}" data-name="${esc(d.name)}">${icon('logs')}Logs</button>
     <button class="btn danger" data-act="depDelete" data-id="${esc(d.id)}" data-name="${esc(d.name)}">${icon('trash')}Delete</button></div></div><div style="height:14px"></div>`;
@@ -6994,7 +7005,7 @@ function paintServices(el, d) {
       <div class="grow"><div class="name ellipsis">${esc(o.name)}</div>
         <div class="hint">${esc(v.state)}${v.restarts ? ` · ${v.restarts} restart${v.restarts > 1 ? 's' : ''}` : ''}</div></div>
       <div class="acts">
-        ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(o.port)}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
+        ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(o.port, o.open)}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
         <button class="btn ghost sm icon" data-act="logs" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Logs" aria-label="Logs">${icon('logs')}</button>
         ${v.state === 'stopped'
           ? `<button class="btn ghost sm icon" data-act="startSvc" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Start" aria-label="Start">${icon('play')}</button>`
@@ -7029,7 +7040,7 @@ const PAINT = {
   }},
   deploys: {shell: () => skel(3), async paint(el, w) {
     const d = await ovFor(w); if (!d) return;
-    setHTML(el, d.deploys.length ? `<div class="wlist">${d.deploys.slice(0, 8).map(x => `<div><span class="dot ${esc(x.state)}"></span><span class="grow ellipsis">${esc(x.name)}</span>${x.port && x.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(x.port)}" target="_blank" rel="noopener" aria-label="Open ${esc(x.name)}">${icon('external')}</a>` : ''}</div>`).join('')}</div>` : wEmpty('deploy', 'Nothing deployed yet.', '#deploys', 'Deploy a site'));
+    setHTML(el, d.deploys.length ? `<div class="wlist">${d.deploys.slice(0, 8).map(x => `<div><span class="dot ${esc(x.state)}"></span><span class="grow ellipsis">${esc(x.name)}</span>${x.port && x.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(x.port, x.open)}" target="_blank" rel="noopener" aria-label="Open ${esc(x.name)}">${icon('external')}</a>` : ''}</div>`).join('')}</div>` : wEmpty('deploy', 'Nothing deployed yet.', '#deploys', 'Deploy a site'));
   }},
   cluster: {shell: () => skel(3), async paint(el) {
     const c = cluster || await loadCluster(); if (!c) return;
