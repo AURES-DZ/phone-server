@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.48 — 14 December 2026
+
+### «غير متوفر 1.0.48 ربما هناك خلل» — إصدار السلامة 1.0.48 لم يكن موجوداً بعد
+- **Report:** «غير متوفر 1.0.48 ربما هناك خلل» — في صفحة الإصدارات لا يوجد 1.0.48، مع سؤال سابق: «اذا لحد الساعة لم يتم تصحيح مستعجل لخلل opencode الصفحة التي تعيد تحميل نفسها؟» (مسجل كاملاً تحت 1.0.47 كـ IR-001).
+- **Cause:** لم يكن خللاً في التنزيل: `version.properties` بقي على 1.0.47، و1.0.48 كان هدفاً في خريطة الـ roadmap فقط (Safety: IR-005 + إصلاحات الأمان). الكود الشاحن (`fb1cf0f`: أمان حقل التوكن وعدّم تجاوز loopback لكلمة مرور اللوحة) والـ cores الثلاثة كانوا على `my-main` غير مُصدَرين، وبناء `my-main` كان أحمر أصلاً (انظر البند التالي) فلا tag ممكن.
+- **Fix:** رفع النسخة إلى 1.0.48 (`VERSION_CODE=10048`)، ملاحظات `docs/releases/v1.0.48.md`، هذا القسم، وإعادة توليد `docs/status.json`؛ ثم وسم `v1.0.48` على رأس أخضر ليشغّل Release workflow. الإصدار يضم أيضاً إصلاح IR-001 (صفحة OpenCode) بعد أن كان خارج وسم 1.0.47.
+- **Status:** Fixed — needs device check: الفحوصات المتبقية على جهاز موثقة في ملاحظات الإصدار (فتح OpenCode من اللوحة والتطبيق وبعد Clear data؛ حفظ توكن Tailscale فارغاً أثناء Running؛ وهاتف vivo V2109 غير reachable من شبكة الاختبار).
+
+### «هناك تنبيهات في GitHub. خلل حدث» — سلسلة فشل CI: فهرس status.json أولاً ثم ترجمة/اختبارات Kotlin
+- **Report:** «هناك تنبيهات في GitHub. خلل حدث» ثم «هناك اشعار بخلل ما أثناء البناء تحقق» — إشعارات فشل متكررة من Build على `my-main`.
+- **Cause:** ثلاث طبقات تقديمية: (1) `adaa1993` قلب بندين في `ROADMAP.md` إلى `[x]` دون إعادة توليد `docs/status.json`، فسقط اختبار `the generator and the index agree` («Dashboard and helper tests») بينما نجح apk/secrets. (2) بعد الإصلاح ظهر خطأ ترجمة واحد: `Dashboard.permissionsTour()` استعمل `phoneControl` وهو متغير محلي داخل معالج الطلبات (سطر 306) فكان `Unresolved reference`. (3) ثم فشل ترجمة اختبارات الوحدة: `LivenessCoreTest` استعمل `typealias` متداخلاً داخل class (خاصية تجريبية)، وبعد إصلاحه فشل اختبار واحد من 703: `nextPendingReturnsFirstPending` نسي تعليم `OEM_AUTOSTART` فقاعدة الوصولية في `PermissionsTourCore.mark` رفضت كل الخطوات اللاحقة. وأثناء الربط وُجد خلل كامن رابع: peer يُرى أول مرة عبر miss كان يأخذ EWMA ‏0.0 فيفوز زوراً بـ«الأسرع».
+- **Fix:** إعادة توليد `docs/status.json` عبر `tools/handoff.mjs` وتحديث عدّادات الـ roadmap في نفس التغيير (open ‏68→66)؛ ربط `AuditCore` بسجل MCP (حقول قديمة محفوظة + سلسلة hash وحجب أسرار)، و`LivenessCore` بترتيب مرشحي عناوين الكلاستر مع عينات RTT، و`PermissionsTourCore` بحقل `tour` حقيقي في `/api/phone/permissions`؛ إصلاح `PhoneControl(ctx)` المباشر؛ إزالة الـ typealias المتداخل؛ `ORDER.drop(2)` في الاختبار؛ وEWMA ‏+∞ للـ miss الأول مع اختبار `missFirstPeerDoesNotBeatSampledPeer`. تحقق: Node محلياً 292 ناجح/1 متخطى، وCI ‏run 49382726949 على `5375113b` ناجح بكل المهام (checks وفيه 703 اختبار JVM + lint، secrets، apk).
+- **Status:** Fixed — verified: البناء الأخضر على `5375113b`؛ إشعارات GitHub القديمة الأحدث من هذا التاريخ تخص هذه السلسلة وقد أُغلقت بالدفعات التالية لها.
+
 ## 1.0.47 — 14 December 2026
 
 ### «هناك خلل تحقق في GitHub» — فشل مهمة `verify` في PRs Dependabot (IR-007)

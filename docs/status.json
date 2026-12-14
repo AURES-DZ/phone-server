@@ -1,7 +1,7 @@
 {
-  "version": "1.0.47",
+  "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T19:54:29.443Z",
+  "generatedAt": "2026-12-14T20:24:55.714Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 66,
     "roadmapPartial": 37,
-    "notesNeedingCheck": 61
+    "notesNeedingCheck": 62
   },
   "missions": [
     {
@@ -665,6 +665,11 @@
   ],
   "notesNeedingCheck": [
     {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "«غير متوفر 1.0.48 ربما هناك خلل» — إصدار السلامة 1.0.48 لم يكن موجوداً بعد",
+      "status": "Fixed — needs device check: الفحوصات المتبقية على جهاز موثقة في ملاحظات الإصدار (فتح OpenCode من اللوحة والتطبيق وبعد Clear data؛ حفظ توكن Tailscale فارغاً أثناء Running؛ وهاتف vivo V2109 غير reachable من شبكة الاختبار)."
+    },
+    {
       "release": "1.0.47 — 14 December 2026",
       "title": "«هل تم إصلاح إعادة تحميل صفحة OpenCode في المتصفح؟» (IR-001)",
       "status": "Fixed — needs device check: نجحت اختبارات Node محلياً (292/293) وبناء CI #115 على `9b4124b` بكل مهامه (`checks` و`secrets` و`apk`). يلزم فتح OpenCode من اللوحة ومن التطبيق على الهاتف والتأكد أن الصفحة تبقى بعد الدخول، ثم"
@@ -970,5 +975,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.47.md"
+  "latestRelease": "v1.0.48.md"
 }
