@@ -24,7 +24,7 @@ class MacroAssets private constructor(ctx: Context) {
 
     /** Stores validated bytes and returns the new asset id. Fonts must also load as a typeface. */
     @Synchronized fun put(kind: String, bytes: ByteArray, name: String = ""): String {
-        require(bytes.isNotEmpty() && bytes.size <= MacroAssetsCore.MAX_BYTES) { "Files must be 1 byteâ€“1 MB" }
+        require(bytes.isNotEmpty() && bytes.size <= MacroAssetsCore.MAX_BYTES) { "Files must be 1 byte–1 MB" }
         val ext = MacroAssetsCore.extension(kind, bytes) ?: throw IllegalArgumentException(
             if (kind == "font") "Use a .ttf or .otf font file" else if (kind == "image") "Use a JPEG, PNG or WebP image" else "kind must be image or font")
         if (files().size >= MacroAssetsCore.MAX_FILES) throw IllegalArgumentException("Too many images and fonts; remove unused ones first")

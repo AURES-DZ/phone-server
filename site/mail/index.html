@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Phone Server 0.9.8.1 beta: an old Android phone running a home server and web dashboard">
+<meta property="og:image:alt" content="Phone Server 1.0.45: an old Android phone running a home server and web dashboard">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Run a mail server on an old Android phone | Phone Server">
 <meta name="twitter:description" content="Run your own mail server on an old Android phone with Phone Server and Stalwart: guided setup, DNS records to copy, health checks and mail app settings. Includes the port 25 caveat.">
@@ -87,7 +87,7 @@
 <nav class="breadcrumb" aria-label="Breadcrumb">
 <a href="/">Phone Server</a>
 <span>/</span>Run a mail server on an old Android phone</nav>
-<span class="eyebrow">HOMEDROID / 0.9.8.1 BETA</span>
+<span class="eyebrow">PHONE SERVER / 1.0.45</span>
 <h1>Run a mail server on an old Android phone.</h1>
 <p class="lead">Phone Server can run Stalwart, a mail server with SMTP, IMAP and JMAP, on an old Android phone without root. A guided setup in the dashboard lists the DNS records to copy, checks the result and shows the settings for your mail apps. Most home internet providers block port 25, so you may need a relay to send mail.</p>
 <img src="/media/dashboard-mail.webp" alt="Phone Server Mail page for a Stalwart mail server with DNS records to copy" width="1440" height="900" loading="eager" decoding="async">
@@ -114,7 +114,7 @@
 <h2>Ports and mail app settings</h2>
 <p>Android apps cannot open ports below 1024, so Stalwart listens on 2525 (SMTP), 2587 (submission, STARTTLS), 4650 (submission, TLS) and 9930 (IMAP over TLS). The web admin and JMAP are on 8825 over plain HTTP: keep that on your own network or Tailscale. The Mail page shows the exact settings for Thunderbird, Apple Mail, Outlook and phone mail apps, for use at home and from outside.</p>
 <h2>Back up, and know the limits</h2>
-<p>Stalwart needs more memory than most apps here, so phones with 2 GB of RAM or less may struggle. Everything lives in one folder inside Alpine and nothing copies it elsewhere for you, so back it up regularly. Phone Server cannot fetch a Let’s Encrypt certificate by itself; you can paste one you obtained elsewhere. The <a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/main/docs/guides/mail.md">full mail server guide</a> covers relays, VPS forwarding and troubleshooting. Requirements and ports are in the <a href="/faq/">FAQ</a>.</p>
+<p>Stalwart needs more memory than most apps here, so phones with 2 GB of RAM or less may struggle. Everything lives in one folder inside Alpine and nothing copies it elsewhere for you, so back it up regularly. Phone Server cannot fetch a Let’s Encrypt certificate by itself; you can paste one you obtained elsewhere. The <a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/mail.md">full mail server guide</a> covers relays, VPS forwarding and troubleshooting. Requirements and ports are in the <a href="/faq/">FAQ</a>.</p>
 <aside class="article-cta">
 <h2>Start with the phone you have.</h2>
 <a class="button primary" href="/#download">Download Phone Server</a>
@@ -126,21 +126,21 @@
 <div class="footer-top">
 <a class="brand" href="/">
 <img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
-<p>Built by <a href="https://github.com/sudiptacmd">Sudipta Goswami</a>.<br>For the phone that still has work to do.</p>
+<p>Built and maintained by <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>For the phone that still has work to do.</p>
 </div>
 <nav aria-label="Footer">
 <a href="/guides/">Guides</a>
 <a href="https://github.com/mecheri-abdellatif-dz/phone-server">Source on GitHub</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v0.9.8.1-beta">0.9.8.1 release notes</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/main/LICENSE">GPL-3.0 license</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/main/THIRD_PARTY.md">Third-party credits</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">1.0.45 release notes</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">GPL-3.0 license</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">Third-party credits</a>
 <a href="/dock/">Dock mode</a>
 <a href="/mail/">Mail server</a>
 <a href="/macropads/">MacroPads</a>
 <a href="/compare/">Phone vs Raspberry Pi</a>
 <a href="/llms.txt">llms.txt</a>
 </nav>
-<p class="fine">Last updated <time datetime="2026-12-04">4 December 2026</time> · 0.9.8.1-beta · Phone captures from an emulator; dashboard captures use demo data.</p>
+<p class="fine">Last updated <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · Phone captures from an emulator; dashboard captures use demo data.</p>
 </footer>
 </body>
 </html>

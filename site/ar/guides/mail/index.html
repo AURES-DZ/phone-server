@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف تشغّل خادم بريد على هاتف Android قديم | Phone Server</title>
+<meta name="description" content="شغّل خادم بريد على هاتف Android قديم مع Phone Server وStalwart. ثبّت، وانسخ سجلات DNS، وتحقق من التسليم وأضف صناديق بريد مع شرح حدود المنفذ 25.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="كيف تشغّل خادم بريد على هاتف Android قديم | Phone Server">
+<meta property="og:description" content="شغّل خادم بريد على هاتف Android قديم مع Phone Server وStalwart. ثبّت، وانسخ سجلات DNS، وتحقق من التسليم وأضف صناديق بريد مع شرح حدود المنفذ 25.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كيف تشغّل خادم بريد على هاتف Android قديم | Phone Server">
+<meta name="twitter:description" content="شغّل خادم بريد على هاتف Android قديم مع Phone Server وStalwart. ثبّت، وانسخ سجلات DNS، وتحقق من التسليم وأضف صناديق بريد مع شرح حدود المنفذ 25.">
+<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="icon" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer>
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "inLanguage": "ar",
+  "name": "كيف تشغّل خادم بريد على هاتف Android قديم",
+  "description": "شغّل خادم بريد على هاتف Android قديم مع Phone Server وStalwart. ثبّت التطبيق، وأجب عن أسئلة إعداد البريد، وانسخ سجلات DNS وأضف صندوق بريد. تحقق من قيود المنفذ 25 عند مزوّد الإنترنت قبل اختيار طريقة وصول البريد إليك.",
+  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/",
+  "video": {
+    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#video"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "ثبّت Stalwart",
+      "text": "افتح الوحدات ← خادم البريد (Stalwart) ← تثبيت. التنزيل نحو 70 MB ويحتاج التثبيت نحو 230 MB من مساحة القرص قبل بريدك. يجب أن ينتهي الإعداد قبل تشغيله.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#step-1"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أجب عن أسئلة إعداد البريد",
+      "text": "افتح البريد. أدخل النطاق واسم المضيف وطريقة وصول البريد إلى الهاتف. استخدم عنوانك العام أو عنوان VPS حسب الحالة. للمرحّل، أدخل خادمه ومنفذه وبيانات اعتماده وقيمة SPF include. احفظ وامنح بضع دقائق لأول تشغيل.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#step-2"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "رتّب التسليم الوارد",
+      "text": "لإعدادات الإرسال المباشر أو عبر المرحّل التي تستقبل في المنزل، مرّر المنفذ العام 25 إلى 2525 على الهاتف. إذا استخدمت VPS، رتّب رابط تمريره الخاص بدلًا من ذلك. مرحّل الإرسال وحده لا يحل مشكلة حجب المنفذ 25 الوارد.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#step-3"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "انسخ سجلات DNS",
+      "text": "استخدم أزرار النسخ في صفحة البريد لإضافة قيم A أو CNAME وMX وSPF وDKIM وDMARC الدقيقة لدى مزوّد DNS. انتظر انتشار السجلات؛ قد يبقى DKIM معلّقًا حتى يبدأ Stalwart.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#step-4"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "تحقق من الإعداد",
+      "text": "اختر تحقق. راجع فحوص DNS والمنافذ والشهادة والتسليم. يجري الفحص من الهاتف، لذا أرسل أيضًا رسالة من مزوّد خارجي لاختبار التسليم الوارد.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#step-5"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أضف صندوق بريد واربط تطبيق بريد",
+      "text": "أضف حسابًا على البريد واحفظ كلمة مروره. استخدم إعدادات العميل التي تعرضها الصفحة. في المنزل، يستخدم IMAP المنفذ 9930 مع TLS؛ ويستخدم إرسال SMTP المنفذ 4650 مع TLS أو 2587 مع STARTTLS. اختبر إرسال رد.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#step-6"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#video",
+  "name": "شغّل خادم بريدك الخاص",
+  "description": "شغّل خادم بريد على هاتف Android قديم مع Phone Server وStalwart. ثبّت التطبيق، وأجب عن أسئلة إعداد البريد، وانسخ سجلات DNS وأضف صندوق بريد. تحقق من قيود المنفذ 25 عند مزوّد الإنترنت قبل اختيار طريقة وصول البريد إليك.",
+  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-mail.webp",
+  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-mail.webm",
+  "uploadDate": "2026-12-10T00:00:00+06:00",
+  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mail/#video"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية">
+<img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span>
+</a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="/ar/#recursos">المزايا</a>
+<a href="/ar/faq/">الأسئلة الشائعة</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/guides/mail/" lang="en">English</a><a href="/ar/guides/mail/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span>
+</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article guide-article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span><a href="/ar/guides/">الأدلة</a><span>/</span>شغّل خادم بريدك الخاص</nav>
+<span class="eyebrow">دليل بالفيديو / لوحة التحكم</span>
+<h1>كيف تشغّل خادم بريد على هاتف Android قديم</h1>
+<p class="lead">شغّل خادم بريد على هاتف Android قديم مع Phone Server وStalwart. ثبّت التطبيق، وأجب عن أسئلة إعداد البريد، وانسخ سجلات DNS وأضف صندوق بريد. تحقق من قيود المنفذ 25 عند مزوّد الإنترنت قبل اختيار طريقة وصول البريد إليك.</p>
+<figure class="guide-video guide-video-dashboard" id="video">
+<video controls playsinline preload="none" poster="/media/guide-mail.webp" width="1280" height="800" aria-label="شغّل خادم بريدك الخاص">
+<source src="/media/guide-mail.webm" type="video/webm">
+<p><a href="/media/guide-mail.webm">نزّل فيديو الإعداد</a>، أو اتبع الخطوات المكتوبة أدناه.</p>
+</video>
+<figcaption>إعداد اللوحة · تسجيل شاشة صامت · بيانات تجريبية. تشرح الخطوات أدناه الإجراءات.</figcaption>
+</figure>
+<h2>قبل أن تبدأ</h2>
+<ul><li>نطاق يمكنك تعديل DNS له، وخادم Phone Server يعمل، وتخزين للبريد. قد تواجه الهواتف بذاكرة 2 GB أو أقل صعوبة.</li><li>مسار للبريد الوارد: IP عام مع منفذ 25 وارد متاح، أو VPS يمرّر البريد إلى الهاتف. للإرسال، قد تحتاج بيانات اعتماد مرحّل SMTP.</li></ul>
+<h2>كيف تشغّل خادم بريد على هاتف Android قديم: خطوة بخطوة</h2>
+<ol class="guide-steps">
+<li id="step-1"><h3>ثبّت Stalwart</h3><p>افتح الوحدات ← خادم البريد (Stalwart) ← تثبيت. التنزيل نحو 70 MB ويحتاج التثبيت نحو 230 MB من مساحة القرص قبل بريدك. يجب أن ينتهي الإعداد قبل تشغيله.</p></li>
+<li id="step-2"><h3>أجب عن أسئلة إعداد البريد</h3><p>افتح البريد. أدخل النطاق واسم المضيف وطريقة وصول البريد إلى الهاتف. استخدم عنوانك العام أو عنوان VPS حسب الحالة. للمرحّل، أدخل خادمه ومنفذه وبيانات اعتماده وقيمة SPF include. احفظ وامنح بضع دقائق لأول تشغيل.</p></li>
+<li id="step-3"><h3>رتّب التسليم الوارد</h3><p>لإعدادات الإرسال المباشر أو عبر المرحّل التي تستقبل في المنزل، مرّر المنفذ العام 25 إلى 2525 على الهاتف. إذا استخدمت VPS، رتّب رابط تمريره الخاص بدلًا من ذلك. مرحّل الإرسال وحده لا يحل مشكلة حجب المنفذ 25 الوارد.</p></li>
+<li id="step-4"><h3>انسخ سجلات DNS</h3><p>استخدم أزرار النسخ في صفحة البريد لإضافة قيم A أو CNAME وMX وSPF وDKIM وDMARC الدقيقة لدى مزوّد DNS. انتظر انتشار السجلات؛ قد يبقى DKIM معلّقًا حتى يبدأ Stalwart.</p></li>
+<li id="step-5"><h3>تحقق من الإعداد</h3><p>اختر تحقق. راجع فحوص DNS والمنافذ والشهادة والتسليم. يجري الفحص من الهاتف، لذا أرسل أيضًا رسالة من مزوّد خارجي لاختبار التسليم الوارد.</p></li>
+<li id="step-6"><h3>أضف صندوق بريد واربط تطبيق بريد</h3><p>أضف حسابًا على البريد واحفظ كلمة مروره. استخدم إعدادات العميل التي تعرضها الصفحة. في المنزل، يستخدم IMAP المنفذ 9930 مع TLS؛ ويستخدم إرسال SMTP المنفذ 4650 مع TLS أو 2587 مع STARTTLS. اختبر إرسال رد.</p></li>
+</ol>
+<h2>الذاكرة والمعالج المعتادان</h2>
+<p>هذه تقديرات Phone Server من بيانات موارد الوحدات. الذاكرة هي ذاكرة العملية المقيمة؛ ويصف المعالج الاستخدام أثناء الانشغال. يعتمد الاستخدام الفعلي على الهاتف وحجم العمل.</p>
+<div class="table-scroll"><table class="needs"><caption>الموارد المعتادة أثناء التشغيل، لا أحجام التنزيل أو القرص</caption><thead><tr><th scope="col">الوحدة</th><th scope="col">الذاكرة</th><th scope="col">المعالج</th><th scope="col">ما يؤثّر فيه</th></tr></thead><tbody><tr><th scope="row">Stalwart</th><td>80–200 MB</td><td><span class="cpu low">منخفض</span></td><td>تضيف فحوص البريد المزعج قليلًا لكل رسالة.</td></tr></tbody></table></div>
+<h2>معلومات مفيدة واستكشاف الأخطاء</h2>
+<ul><li>أبقِ إدارة الويب على المنفذ 8825 خاصة، على شبكتك المحلية أو Tailscale. لا يحل نفق ويب من Cloudflare محل مسار SMTP الوارد.</li><li>يبدأ Stalwart بشهادة موقّعة ذاتيًا. يمكنك لصق شهادة ومفتاح خاص حصلت عليهما من مكان آخر في البريد؛ ولا يحصل Phone Server على شهادة موثوقة بنفسه.</li><li>انسخ احتياطيًا /var/lib/stalwart داخل Alpine والوحدة متوقفة. لا يُستقبل البريد إلا والهاتف متصل. تحقق من SPF وDKIM وDMARC وDNS العكسي إذا رُفض البريد الصادر.</li></ul>
+<p><a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/mail.md">اقرأ الدليل المكتوب على GitHub</a> لمزيد من التفاصيل.</p>
+
+<aside class="article-cta"><h2>أدلة ذات صلة</h2><ul><li><a href="/ar/guides/domains/">استخدم نطاقك الخاص</a></li>
+<li><a href="/ar/guides/remote-access/">صل إلى خادمك من أي مكان</a></li>
+<li><a href="/ar/guides/files/">استخدم الهاتف كـ NAS</a></li></ul><a href="/ar/guides/">كل أدلة الفيديو</a></aside>
+</article>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="brand" href="/ar/">
+<img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
+<p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>للهاتف الذي ما زال لديه عمل يؤدّيه.</p>
+</div>
+<nav aria-label="تذييل الصفحة">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">رخصة GPL-3.0</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
+<a href="/dock/">وضع Dock</a>
+<a href="/mail/">خادم البريد</a>
+<a href="/macropads/">MacroPads</a>
+<a href="/compare/">Phone مقابل Raspberry Pi</a>
+<a href="/llms.txt">llms.txt</a>
+</nav>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+</footer>
+</body>
+</html>

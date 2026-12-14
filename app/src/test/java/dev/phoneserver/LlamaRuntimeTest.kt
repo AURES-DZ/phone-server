@@ -19,12 +19,13 @@ class LlamaRuntimeTest {
 
     @Test fun libraryPathIsSetByEnvRightBeforeTheLinker() {
         val dir = File("/data/user/0/dev.phoneserver/files/ai/runtime")
+        val base = dir.path
         assertEquals(
             listOf(
                 "/system/bin/env",
-                "LD_LIBRARY_PATH=/data/user/0/dev.phoneserver/files/ai/runtime:/vendor/lib64:/system/lib64",
+                "LD_LIBRARY_PATH=$base:/vendor/lib64:/system/lib64",
                 "/system/bin/linker64",
-                "/data/user/0/dev.phoneserver/files/ai/runtime/llama-server",
+                File(dir, "llama-server").path,
                 "--port", "8091",
             ),
             LlamaRuntime.argv("arm64-v8a", dir, "llama-server", listOf("--port", "8091")),

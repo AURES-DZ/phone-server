@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -37,7 +37,7 @@ class DeployCoreTest {
     @Test fun shellDetectionFollowsTheSameRules() {
         val script = Runtimes.detectScript()
         val lines = script.lines()
-        assertTrue(lines.first().startsWith("if [ -f deno.json ] || [ -f deno.jsonc ]; then rt=deno"))
+        assertTrue(lines.first().startsWith("if [ -f build.gradle ] || [ -f build.gradle.kts ] || [ -f settings.gradle ] || [ -f settings.gradle.kts ] || [ -f pom.xml ] || [ -f mvnw ] || [ -f mvnw.cmd ] || [ -f gradlew ] || [ -f gradlew.bat ]; then rt=java"))
         assertEquals("else rt=static; fi", lines.last())
         assertEquals(Runtimes.RULES.size + 1, lines.size)
         Runtimes.RULES.forEach { (rt, files) -> files.forEach { assertTrue(script.contains("[ -f $it ]")) }; assertTrue(script.contains("rt=$rt")) }
@@ -49,7 +49,7 @@ class DeployCoreTest {
             assertTrue(r.id, install.contains("${r.id})"))
             assertTrue(r.id, Runtimes.defaultStart(r.id).isNotEmpty())
         }
-        assertEquals(listOf("auto", "node", "python", "go", "php", "bun", "deno", "static"), Runtimes.CHOICES)
+        assertEquals(listOf("auto", "node", "python", "go", "php", "bun", "deno", "java", "static"), Runtimes.CHOICES)
         assertTrue(install.contains("apk add --no-cache go"))
         assertTrue(install.contains("apk add --no-cache deno"))
         // Bun's binary is checked against the release's checksums before it's installed.
@@ -158,12 +158,12 @@ class DeployCoreTest {
             Balancer.Site("web", Balance(9000, "first", "/health", 15), listOf("127.0.0.1:3000", "192.168.1.20:3000")),
             Balancer.Site("none", Balance(9001, "round_robin", "/", 10), emptyList()),
         ))
-        assertTrue(text.startsWith("# Managed by Homedroid"))
+        assertTrue(text.startsWith("# Managed by Phone Server"))
         assertTrue(text.contains(":9000 {\n\treverse_proxy 127.0.0.1:3000 192.168.1.20:3000 {\n\t\tlb_policy first\n"))
         assertTrue(text.contains("\t\thealth_uri /health\n\t\thealth_interval 15s\n"))
         assertFalse(text.contains(":9001"))
         assertEquals(text.count { it == '{' }, text.count { it == '}' })
-        assertEquals("# Managed by Homedroid: load-balanced deployments. Changes here are overwritten.\n", Balancer.snippet(emptyList()))
+        assertEquals("# Managed by Phone Server: load-balanced deployments. Changes here are overwritten.\n", Balancer.snippet(emptyList()))
     }
 
     @Test fun importIsAddedOnceAtTheEnd() {

@@ -29,7 +29,7 @@ class DockColors {
         surface = o.surface; track = o.track; warn = o.warn; bad = o.bad
     }
 
-    /** this = fromÂ·(1âˆ’t) + toÂ·t. */
+    /** this = from·(1−t) + to·t. */
     fun mix(from: DockColors, to: DockColors, t: Float) {
         fun m(a: Int, b: Int) = DockCore.blend(b, a, t)
         bg = m(from.bg, to.bg); ink = m(from.ink, to.ink); muted = m(from.muted, to.muted)
@@ -85,7 +85,7 @@ class ClockState {
     var serverLine = ""
     /** Seconds and/or AM-PM for faces that show them together, e.g. "07 PM". */
     var secondsLine = ""
-    var prompt = "homedroid:~$ date"
+    var prompt = "phone-server:~$ date"
 }
 
 /** Hosts one clock face; redraws only when told the time or data changed. */
@@ -367,7 +367,7 @@ object DockFaces {
             time.textSize = 100f
             time.textSize = fit(time.measureText(s.hhmm), ri * 1.45f, ri * 0.62f)
             meta.textSize = (ri * 0.09f).coerceAtLeast(sp(11f)); meta.letterSpacing = 0.1f
-            while (meta.textSize > sp(9f) && meta.measureText("BATTERY 100% Â· CPU 100%") > ri * 1.6f) meta.textSize *= 0.92f
+            while (meta.textSize > sp(9f) && meta.measureText("BATTERY 100% · CPU 100%") > ri * 1.6f) meta.textSize *= 0.92f
         }
 
         override fun draw(canvas: Canvas) {

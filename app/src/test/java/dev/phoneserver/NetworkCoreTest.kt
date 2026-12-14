@@ -58,6 +58,23 @@ class NetworkCoreTest {
         assertEquals(512, NetworkCore.ssdp("HTTP/1.1 200 OK\nSERVER: " + "x".repeat(1000))["server"]!!.length)
     }
 
+    @Test fun everyAlpineToolKnowsItsPackageAndBinary() {
+        assertEquals("curl", NetworkCore.packageFor("speed"))
+        assertEquals("curl", NetworkCore.packageFor("http"))
+        assertEquals("curl", NetworkCore.binaryFor("speed"))
+        assertEquals("dig", NetworkCore.binaryFor("dns"))
+        assertEquals("bind-tools", NetworkCore.packageFor("dns"))
+        assertEquals("iputils-ping", NetworkCore.packageFor("ping"))
+        assertEquals("iperf3", NetworkCore.packageFor("iperf"))
+        for (kind in NetworkCore.tools - setOf("tcp")) {
+            val pkg = NetworkCore.packageFor(kind)
+            assertNotNull("$kind needs an Alpine package for the self-heal check", pkg)
+            assertTrue("$kind needs a binary name", NetworkCore.binaryFor(kind).isNotBlank())
+        }
+        assertNull(NetworkCore.packageFor("tcp"))
+        assertEquals("", NetworkCore.binaryFor("tcp"))
+    }
+
     @Test fun toolOutputIsParsedWithoutInventingReachability() {
         val scan = NetworkCore.nmap("Nmap scan report for 192.168.1.2\nPORT STATE SERVICE\n22/tcp open ssh\n80/tcp closed http\nNmap scan report for 192.168.1.3\n443/tcp filtered https\n")
         assertEquals(listOf(22), scan[0].second)

@@ -18,8 +18,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;30.0.16248370" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
-          sudo apt-get install -y ninja-build glslc > /dev/null
-          glslc --version
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+          # glslc is not in every runner image; the NDK ships a fallback shader compiler.
+          command -v glslc >/dev/null || sudo apt-get install -y --no-install-recommends glslc || true
+          glslc --version || echo "using the NDK shader compiler"
 
       - name: Cache sources
         uses: actions/cache@v4

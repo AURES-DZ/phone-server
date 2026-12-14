@@ -144,6 +144,53 @@ object AppArchive {
     }
 
     /**
+     * Reads only the entry names' roots (the first path segment) from [input], skipping the
+     * payload. Used to check that a backup really contains the sections it claims, without
+     * unpacking it.
+     */
+    fun listRoots(input: InputStream): Set<String> {
+        val data = DataInputStream(input.buffered(1 shl 16))
+        val magic = ByteArray(MAGIC.size).also(data::readFully)
+        if (!magic.contentEquals(MAGIC)) throw IOException("not an app archive")
+        val out = linkedSetOf<String>()
+        while (true) {
+            val type = data.readUnsignedByte().toChar()
+            if (type == 'E') break
+            if (type == 'M') {
+                val n = data.readInt()
+                if (n < 0 || n > 1 shl 20) throw IOException("bad manifest")
+                skipFully(data, n.toLong())
+                continue
+            }
+            val name = data.readUTF()
+            out += name.substringBefore('/')
+            when (type) {
+                'D' -> skipFully(data, 12)
+                'F' -> {
+                    data.readInt()
+                    data.readLong()
+                    val size = data.readLong()
+                    if (size < 0) throw IOException("bad size")
+                    skipFully(data, size)
+                }
+                'L' -> skipFully(data, data.readUnsignedShort().toLong())
+                else -> throw IOException("bad archive entry")
+            }
+        }
+        return out
+    }
+
+    private fun skipFully(data: DataInputStream, n: Long) {
+        var left = n
+        val buf = ByteArray(1 shl 16)
+        while (left > 0) {
+            val k = data.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+            if (k < 0) throw IOException("archive cut off")
+            left -= k
+        }
+    }
+
+    /**
      * Reads only the whole-server manifest from [input], without writing anything; null if the
      * archive has none. Used to know which modules to install before restoring their data.
      */

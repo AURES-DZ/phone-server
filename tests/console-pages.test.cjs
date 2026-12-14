@@ -35,7 +35,7 @@ test('domains: targets, labels and the request body', () => {
   assert.match(H.targetLabel({type: 'deploy', id: 'gone'}), /missing/);
   const body = H.domainBody({host: ' Blog.Example.com ', target: {type: 'port', port: 1}, headers: [{k: 'X-A', v: '1'}, {k: '-Server', v: 'ignored'}, {k: ' ', v: 'x'}], routes: [{path: '/api', target: {type: 'port', port: 2}, strip: 1}, {path: '', target: null}]});
   assert.equal(body.host, 'blog.example.com'); assert.deepEqual(JSON.parse(JSON.stringify(body.headers)), {'X-A': '1', '-Server': ''}); assert.equal(body.routes.length, 1); assert.equal(body.routes[0].strip, true);
-  assert.equal(H.verifyUrl({host: 'a.b', token: 't'}), 'http://a.b/.well-known/homedroid-verify/t');
+  assert.equal(H.verifyUrl({host: 'a.b', token: 't'}), 'http://a.b/.well-known/phoneserver-verify/t');
 });
 test('ddns bodies keep a blank token and name entries', () => {
   assert.equal(H.ddnsBody({provider: 'duckdns', domain: ' me ', token: ''}).token, ''); assert.equal(H.ddnsBody({provider: 'cloudflare', zone: 'a.com', record: 'h.a.com', proxied: 1}).proxied, true);
@@ -47,15 +47,16 @@ test('deployments: env, steps, balancing, hooks and workflow', () => {
   assert.equal(H.balanceBody({on: false}), null); assert.deepEqual(JSON.parse(JSON.stringify(H.balanceBody({on: true, port: '9000', policy: '', healthUri: '', interval: ''}))), {port: 9000, policy: 'round_robin', healthUri: '/', interval: 10});
   assert.equal(H.hookOrigin({protocol: 'http:', port: '8800', origin: 'http://me:8800'}, null), 'http://me:8800'); assert.equal(H.hookOrigin({protocol: 'http:', port: '8800'}, '10.0.0.2'), 'http://10.0.0.2:8800');
   const y = H.ghActionsYaml({source: 'git', branch: 'main', hooks: {deploy: '/hooks/deploy/x', artifact: '/hooks/deploy/x/artifact'}}, 'https://h.example');
-  assert.match(y, /https:\/\/h\.example\/hooks\/deploy\/x\?wait=1/); assert.match(y, /secrets\.HOMEDROID_DEPLOY_TOKEN/); assert.match(y, /branches: \[main\]/);
+  assert.match(y, /https:\/\/h\.example\/hooks\/deploy\/x\?wait=1/); assert.match(y, /secrets\.PHONE_SERVER_DEPLOY_TOKEN/); assert.match(y, /branches: \[main\]/);
   assert.match(H.ghActionsYaml({source: 'upload', branch: 'main', hooks: {deploy: '/d', artifact: '/a'}}, 'https://h'), /--data-binary @site\.zip/);
   assert.equal(H.fmtMs(0.2), '<1 ms'); assert.equal(H.fmtMs(1500), '1.50 s'); assert.equal(H.statusClass(404), '4xx');
 });
 test('mcp snippets and agent history', () => {
-  const s = H.mcpSnippets('http://h:8800/mcp', 'hdm_x');
-  assert.match(s.claude, /claude mcp add --transport http homedroid http:\/\/h:8800\/mcp/); assert.match(s.claude, /Bearer hdm_x/);
-  assert.equal(JSON.parse(s.cursor).mcpServers.homedroid.headers.Authorization, 'Bearer hdm_x'); assert.equal(JSON.parse(s.vscode).servers.homedroid.type, 'http'); assert.ok(JSON.parse(s.desktop).mcpServers.homedroid.args.includes('--allow-http'));
-  assert.match(H.mcpSnippets('u').claude, /hdm_…/);
+  const s = H.mcpSnippets('http://h:8800/mcp', 'ps_x');
+  assert.match(s.claude, /claude mcp add --transport http phone-server http:\/\/h:8800\/mcp/); assert.match(s.claude, /Bearer ps_x/);
+  assert.equal(JSON.parse(s.cursor).mcpServers['phone-server'].headers.Authorization, 'Bearer ps_x'); assert.equal(JSON.parse(s.vscode).servers['phone-server'].type, 'http'); assert.ok(JSON.parse(s.desktop).mcpServers['phone-server'].args.includes('--allow-http'));
+  const oc = JSON.parse(s.opencode); assert.equal(oc.mcp.phoneserver.type, 'remote'); assert.equal(oc.mcp.phoneserver.headers.Authorization, 'Bearer ps_x'); assert.equal(oc.mcp.phoneserver.url, 'http://h:8800/mcp');
+  assert.match(H.mcpSnippets('u').claude, /ps_…/);
   assert.deepEqual(JSON.parse(JSON.stringify(H.agentHistory([{role: 'user', content: 'a'}, {role: 'assistant', error: 'x'}, {role: 'assistant', content: 'b', toolCalls: []}]))), [{role: 'user', content: 'a'}, {role: 'assistant', content: 'b'}]);
 });
 test('databases: cells, parameters and relation layout', () => {
@@ -71,7 +72,7 @@ test('macropads: key capture, validation, moving and resizing', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(H.mpCombo({ctrlKey: true, shiftKey: true, code: 'KeyM', key: 'M'}))), ['ctrl', 'shift', 'm']);
   assert.deepEqual(JSON.parse(JSON.stringify(H.mpCombo({metaKey: true, key: 'Meta', code: 'MetaLeft'}))), ['meta']); assert.deepEqual(JSON.parse(JSON.stringify(H.mpCombo({key: 'F5', code: 'F5'}))), ['f5']);
   assert.equal(H.mpEventKey({key: 'ArrowUp'}), 'up'); assert.equal(H.mpEventKey({key: ' '}), 'space'); assert.equal(H.mpEventKey({key: 'Dead'}), '');
-  assert.equal(H.pairCommand('phone:8800', '123456'), 'homedroid-desktop pair phone:8800 123456'); assert.equal(H.fmtCode('123456'), '123 456');
+  assert.equal(H.pairCommand('phone:8800', '123456'), 'phone-server-desktop pair phone:8800 123456'); assert.equal(H.fmtCode('123456'), '123 456');
   const deck = JSON.parse(JSON.stringify(require('./dashboard-mock/extras.cjs').starterDeck()));
   assert.deepEqual(JSON.parse(JSON.stringify(H.macroProblems(deck))), []);
   const bad = JSON.parse(JSON.stringify(deck)); bad.profiles[0].pages[0].buttons[0].action = {kind: 'hotkey', keys: ['ctrl', 'ctrl']}; bad.profiles[0].pages[0].buttons[1].col = bad.profiles[0].pages[0].buttons[0].col; bad.profiles[0].pages[0].buttons[1].row = 0;
@@ -177,7 +178,7 @@ test('macropads look: validation mirrors the phone, themes are valid, cascade re
   const themes = clone(run('MP_THEMES')); assert.ok(themes.length >= 5);
   for (const t of themes) assert.deepEqual(clone(H.mpLookProblems(t.look, t.id)), [], t.id);
   // The dashboard and the phone ship the same themes.
-  const kotlin = fs.readFileSync('app/src/main/java/dev/homedroid/MacroLookCore.kt', 'utf8');
+  const kotlin = fs.readFileSync('app/src/main/java/dev/phoneserver/MacroLookCore.kt', 'utf8');
   assert.deepEqual([...kotlin.matchAll(/theme\("(\w+)", "(\w+)"/g)].map(m => m[1]), themes.map(t => t.id));
   const bad = (look, re) => assert.ok(clone(H.mpLookProblems(look, 'x')).some(m => re.test(m)), JSON.stringify(look));
   bad({bg: {type: 'video'}}, /use color/); bad({bg: {type: 'gradient'}}, /gradient needs/); bad({bg: {type: 'image'}}, /choose an image/); bad({bg: {angle: 50}}, /steps of 45/);

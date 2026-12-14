@@ -8,7 +8,7 @@ import kotlin.math.roundToLong
  *
  * Phones name their zones freely, and some zones that look like a chip sensor are not temperatures at
  * all: a Qualcomm zone named exactly "soc" reports the battery's state of charge in percent, which read as
- * degrees showed a full battery as 99 Â°C on a cold phone. So a zone is judged by its name and by its value.
+ * degrees showed a full battery as 99 °C on a cold phone. So a zone is judged by its name and by its value.
  */
 object ThermalCore {
     /** Parts of a zone's name that mean it measures the chip. */
@@ -42,7 +42,7 @@ object ThermalCore {
 
     /**
      * A zone's temp file as degrees Celsius. Most kernels give thousandths of a degree, some whole degrees;
-     * anything outside 5 to 130 Â°C is a broken reading. Null when it can't be used.
+     * anything outside 5 to 130 °C is a broken reading. Null when it can't be used.
      */
     fun celsius(raw: String): Double? = raw.trim().toDoubleOrNull()?.let(::celsius)
 

@@ -47,7 +47,9 @@ class DesktopLink private constructor(private val ctx: Context) {
                     c.optString("version"), c.getString("tokenHash"), c.optLong("lastSeen"))
             }
         }
-        timer.scheduleWithFixedDelay({ acknowledgements.expire() }, 250, 250, TimeUnit.MILLISECONDS)
+        // Acks have a 10-second deadline; a one-second expiry sweep is enough and avoids four
+        // wake-ups per second for a desktop that may be idle.
+        timer.scheduleWithFixedDelay({ acknowledgements.expire() }, 1, 1, TimeUnit.SECONDS)
     }
     @Synchronized fun issueCode(): JSONObject = pairing.issue()
     @Synchronized private fun save() {

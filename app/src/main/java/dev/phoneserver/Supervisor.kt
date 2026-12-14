@@ -91,6 +91,7 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
 
         private fun loop() {
             var backoff = MIN_BACKOFF_MS
+            var fastCrashes = 0
             while (!stopping) {
                 val t0 = SystemClock.elapsedRealtime()
                 val rc = try {
@@ -99,13 +100,23 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                     log.add("! ${e.message}")
                     -1
                 }
+                val ranMs = SystemClock.elapsedRealtime() - t0
                 if (stopping) break
                 if (restartRequested) {
                     restartRequested = false
                     backoff = MIN_BACKOFF_MS
+                    fastCrashes = 0
                     continue
                 }
-                if (SystemClock.elapsedRealtime() - t0 > STABLE_MS) backoff = MIN_BACKOFF_MS
+                fastCrashes = SupervisorCore.nextStreak(fastCrashes, ranMs)
+                if (SupervisorCore.gaveUp(fastCrashes)) {
+                    // A crash loop (a driver llama.cpp cannot use, a bad model) must not spin the
+                    // phone forever: leave it stopped and say why, so the cause can be fixed.
+                    state = State.STOPPED
+                    log.add("! gave up after ${fastCrashes} quick exits (last exit $rc); fix the cause and start it again")
+                    return
+                }
+                if (ranMs > STABLE_MS) backoff = MIN_BACKOFF_MS
                 restarts++
                 state = State.BACKOFF
                 log.add("! exited with $rc, restarting in ${backoff / 1000}s")

@@ -66,6 +66,7 @@ class CameraService : Service() {
     @Volatile private var speechReady = false
     private lateinit var microphone: Microphone
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wakeHeld = false
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var previewReader: ImageReader? = null
@@ -110,8 +111,11 @@ class CameraService : Service() {
         microphone = Microphone(directory(this), store)
         thread.start()
         handler = Handler(thread.looper)
-        if (!Config(this).cameraEnabled || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        // The camera itself only needs CAMERA. Microphone access is checked when the microphone is
+        // actually used, so a phone that allows the camera but not the microphone still gets photos,
+        // video (without sound) and announcements instead of a service that silently stops.
+        if (!Config(this).cameraEnabled || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            Jobs.line("IPCam is not armed: ${if (!Config(this).cameraEnabled) "the module is off" else "the Camera permission is missing"}")
             stopSelf()
             return
         }
@@ -125,11 +129,12 @@ class CameraService : Service() {
             if (Build.VERSION.SDK_INT >= 30) startForeground(2, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(2, notification)
             wakeLock = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "homedroid:camera")
-                .apply { setReferenceCounted(false); acquire() }
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "phone-server:camera")
+                .apply { setReferenceCounted(false) }
             instance = this
             speech = TextToSpeech(this) { speechReady = it == TextToSpeech.SUCCESS }
             monitorWanted = preferences.monitorId?.takeIf { it in manager.cameraIdList }
+            syncWakeLock()
             handler.post { runCatching { resumeLive() }.onFailure { fail(it.message ?: "Monitoring could not start") } }
         } catch (e: Exception) {
             Jobs.line("Camera could not start: ${e.message}")
@@ -197,12 +202,15 @@ class CameraService : Service() {
                     }
                     "announce" -> {
                         val text = body.getString("text").trim()
-                        require(text.isNotEmpty() && text.length <= 500) { "Enter an announcement of 1â€“500 characters" }
+                        require(text.isNotEmpty() && text.length <= 500) { "Enter an announcement of 1–500 characters" }
                         check(speechReady) { "Text-to-speech is unavailable or still starting; check the phone speech settings" }
                         speech?.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
                         check(speech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ipcam-announce") == TextToSpeech.SUCCESS) { "Announcement failed" }
                     }
                     "microphone/start" -> {
+                        check(checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                            "Microphone permission is not granted. Allow it for Phone Server in Android Settings → Apps, then try again."
+                        }
                         microphone.start(body.optBoolean("record"))
                         notifyState("IPCam microphone active")
                     }
@@ -283,6 +291,7 @@ class CameraService : Service() {
         error = null
         selected = id
         busy = true
+        syncWakeLock()
         flash = useFlash
         val token = generation
         output = File(directory(this), "${System.currentTimeMillis()}-${UUID.randomUUID()}.${if (video) "mp4" else "jpg"}.partial")
@@ -465,12 +474,15 @@ class CameraService : Service() {
 
     private fun finishRecording() {
         if (!recording) return
+        // Clear the flag first: if stopping the recorder throws, the wake lock must still be
+        // released once the capture is over.
+        recording = false
         try {
             session?.stopRepeating()
             recorder?.stop()
-            recording = false
             publish()
         } catch (e: Exception) { error = "Recording could not be saved: ${e.message}" }
+        syncWakeLock()
     }
 
     private fun fail(message: String) {
@@ -503,6 +515,20 @@ class CameraService : Service() {
         if (!closing && (liveWanted != null || monitorWanted != null)) handler.post {
             runCatching { resumeLive() }.onFailure { fail(it.message ?: "Camera could not resume") }
         }
+        // The camera can stay armed for remote controls without holding the CPU awake.
+        syncWakeLock()
+    }
+
+    /**
+     * Keeps the partial wake lock only while the camera is actually in use: live view, monitoring,
+     * a capture/recording or a pending viewer. An armed-but-idle camera must not keep the CPU up.
+     */
+    private fun syncWakeLock() {
+        val lock = wakeLock ?: return
+        val needed = liveActive || busy || recording || liveWanted != null || monitorWanted != null
+        if (needed == wakeHeld) return
+        runCatching { if (needed) lock.acquire() else lock.release() }
+            .onSuccess { wakeHeld = needed }
     }
 
     private fun resumeLive() {
@@ -567,6 +593,7 @@ class CameraService : Service() {
         lastMotionCheck = 0L
         val token = generation
         liveActive = true
+        syncWakeLock()
         selected = id
         val reader = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 2).apply {
             setOnImageAvailableListener(::onPreviewFrame, handler)
@@ -682,7 +709,8 @@ class CameraService : Service() {
             microphone.stop()
             finishRecording()
             cleanup()
-            wakeLock?.release()
+            if (wakeHeld) wakeLock?.release()
+            wakeHeld = false
             thread.quitSafely()
         }
         super.onDestroy()

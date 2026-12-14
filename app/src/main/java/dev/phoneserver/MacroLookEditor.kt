@@ -56,7 +56,7 @@ internal class MacroLookEditor(
 
     private fun slider(title: String, group: String, key: String, min: Int, max: Int, default: Int, unit: String) {
         val value = num(group, key, default)
-        val label = ui.text("$title Â· $value$unit", TypeStyle.LabelLarge, ui.p.onSurfaceVariant)
+        val label = ui.text("$title · $value$unit", TypeStyle.LabelLarge, ui.p.onSurfaceVariant)
         body.addView(label, ui.lp(top = 14, start = 4))
         body.addView(SeekBar(ui.activity).apply {
             this.max = max - min; progress = value - min
@@ -65,7 +65,7 @@ internal class MacroLookEditor(
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, p: Int, fromUser: Boolean) {
                     if (!fromUser) return
-                    label.text = "$title Â· ${p + min}$unit"; set(group, key, p + min)
+                    label.text = "$title · ${p + min}$unit"; set(group, key, p + min)
                 }
                 override fun onStartTrackingTouch(bar: SeekBar) {}
                 override fun onStopTrackingTouch(bar: SeekBar) {}
@@ -88,7 +88,7 @@ internal class MacroLookEditor(
         val row = ui.row()
         listOf("#000000", "#101418", "#1B2230", "#285A78", "#67509B", "#A53E54", "#23765A", "#F1E7D0", "#FFFFFF").forEach { c ->
             row.addView(TextView(ui.activity).apply {
-                text = "â—"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(Color.parseColor(c)); contentDescription = "$title $c"; isFocusable = true
+                text = "●"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(Color.parseColor(c)); contentDescription = "$title $c"; isFocusable = true
                 background = ui.ripple(ui.shape(ui.p.surfaceHigh, 12), ui.shape(Color.WHITE, 12))
                 setOnClickListener { field.edit.setText(c) }
             }, ui.lp(0, ui.dp(44), 1f, start = 1, end = 1))
@@ -98,7 +98,7 @@ internal class MacroLookEditor(
 
     private fun choiceButton(title: String, options: List<Pair<String, String>>, group: String, key: String, default: String, rebuild: Boolean = false, then: ((String) -> Unit)? = null) {
         val current = (get(group, key) as? String) ?: default
-        body.addView(ui.button("$title Â· ${options.firstOrNull { it.first == current }?.second ?: current}", ButtonKind.Tonal, Icon.ChevronDown) {
+        body.addView(ui.button("$title · ${options.firstOrNull { it.first == current }?.second ?: current}", ButtonKind.Tonal, Icon.ChevronDown) {
             ui.choose(title, options.map { it.second to null }, options.indexOfFirst { it.first == current }) { i ->
                 val v = options[i].first
                 if (then != null) then(v) else set(group, key, v, rebuild = true)
@@ -143,7 +143,7 @@ internal class MacroLookEditor(
                 fun write(list: List<String?>) { val v = list.filterNotNull(); if (v.size >= 2) set("bg", "colors", JSONArray(v)) }
                 val edit = stops.toMutableList<String?>().also { while (it.size < 3) it.add(null) }
                 for (i in 0 until 3) colorField(if (i < 2) "Color ${i + 1}" else "Color 3 (optional)", "bg", "colors", edit[i]) { v -> edit[i] = v; write(edit) }
-                choiceButton("Angle", (0 until 8).map { (it * 45).toString() to "${it * 45}Â°" }, "bg", "angle", "135", then = { set("bg", "angle", it.toInt()); build() })
+                choiceButton("Angle", (0 until 8).map { (it * 45).toString() to "${it * 45}°" }, "bg", "angle", "135", then = { set("bg", "angle", it.toInt()); build() })
             }
             "image" -> {
                 val image = get("bg", "image") as? String

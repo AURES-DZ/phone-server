@@ -56,6 +56,9 @@ object NetworkCore {
         return offsets.map { offset -> (3 downTo 0).joinToString(".") { ((base + offset) shr (it * 8) and 255).toString() } }
     }
 
+    /** Alias for [subnet] used by LAN discovery. */
+    fun expandCidr(s: String): List<String> = subnet(s)
+
     fun target(s: String): String {
         if ('/' in s) subnet(s) else host(s)
         return s
@@ -74,6 +77,34 @@ object NetworkCore {
 
     val curlFormat = "\nDNS=%{time_namelookup}\nConnect=%{time_connect}\nTLS=%{time_appconnect}\nFirstByte=%{time_starttransfer}\nTotal=%{time_total}\nStatus=%{response_code}\nDownload=%{speed_download}\nUpload=%{speed_upload}\n"
     private val curl = listOf("curl", "--silent", "--show-error", "--connect-timeout", "10", "--max-time", "50", "--proto", "=http,https", "--output", "/dev/null", "--write-out", curlFormat)
+
+    /**
+     * The Alpine package that provides a tool's binary. Checked before every run, so a stripped
+     * proot root (or an install interrupted after `enabled` was saved) heals instead of failing
+     * with "env: can't execute 'curl': No such file or directory".
+     */
+    fun packageFor(kind: String): String? = when (kind) {
+        "ping" -> "iputils-ping"
+        "traceroute" -> "traceroute"
+        "dns" -> "bind-tools"
+        "scan" -> "nmap"
+        "http", "speed" -> "curl"
+        "whois" -> "whois"
+        "iperf" -> "iperf3"
+        else -> null
+    }
+
+    /** The binary checked with `command -v` before a job runs; empty for Android-side tools. */
+    fun binaryFor(kind: String): String = when (kind) {
+        "ping" -> "ping"
+        "traceroute" -> "traceroute"
+        "dns" -> "dig"
+        "scan" -> "nmap"
+        "http", "speed" -> "curl"
+        "whois" -> "whois"
+        "iperf" -> "iperf3"
+        else -> ""
+    }
 
     fun command(kind: String, b: JSONObject): List<String> {
         require(kind in tools) { "Unknown network tool" }

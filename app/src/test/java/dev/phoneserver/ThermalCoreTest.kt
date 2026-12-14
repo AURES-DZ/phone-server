@@ -7,7 +7,7 @@ class ThermalCoreTest {
     private fun hottest(vararg zones: Pair<String, String>) = ThermalCore.hottest(zones.toList())
 
     @Test fun aChargeGaugeNamedSocIsNotATemperature() {
-        // The case that showed 99 Â°C on a cold phone: a Qualcomm "soc" zone holds the battery percentage.
+        // The case that showed 99 °C on a cold phone: a Qualcomm "soc" zone holds the battery percentage.
         assertEquals(34.0, hottest("soc" to "99", "battery" to "21700", "cpu-0-0-usr" to "34000", "cpu-1-1-usr" to "33500")!!, 0.0)
         assertNull("nothing else to read", hottest("soc" to "99", "battery" to "21700"))
     }

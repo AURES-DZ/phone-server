@@ -27,15 +27,32 @@ class NetworkDiscovery(private val ctx: Context) {
     private val nsd = ctx.getSystemService(NsdManager::class.java)
     private val devices = linkedMapOf<String, Found>()
     private var current: Scan? = null
+    @Volatile private var gatewayIp = ""
+    @Volatile private var gatewayName = ""
     private val reverse = ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS, ArrayBlockingQueue(16),
         { r -> Thread(r, "network-reverse").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy())
     private data class Found(val ip: String, var name: String = "", val sources: MutableSet<String> = linkedSetOf(),
         val ports: MutableSet<Int> = sortedSetOf(), var at: Long = 0)
 
     @Synchronized fun json() = JSONObject().put("running", current?.active == true)
+        .put("gateway", JSONObject().put("ip", gatewayIp).put("name", gatewayName))
         .put("devices", jsonArray(devices.values.map { d -> JSONObject().put("ip", d.ip).put("name", d.name)
             .put("sources", jsonArray(d.sources)).put("ports", jsonArray(d.ports)).put("lastSeen", d.at)
             .put("found", d.at >= (current?.started ?: 0)) }))
+
+    /** Names learned by earlier scans (ip -> name), so AdGuard can keep serving them. */
+    fun savedNames(): Map<String, String> = runCatching {
+        val o = JSONObject(prefs().getString("discovered_names", "{}"))
+        o.keys().asSequence().associateWith { o.optString(it) }.filterValues { it.isNotBlank() }
+    }.getOrDefault(emptyMap())
+
+    private fun prefs() = ctx.getSharedPreferences("network", Context.MODE_PRIVATE)
+
+    @Synchronized private fun saveNames() {
+        val o = JSONObject()
+        devices.values.filter { it.name.isNotBlank() }.forEach { o.put(it.ip, it.name) }
+        if (o.length() > 0) prefs().edit().putString("discovered_names", o.toString()).apply()
+    }
 
     @Synchronized fun scan() {
         check(current?.active != true) { "Discovery is already running" }
@@ -47,11 +64,17 @@ class NetworkDiscovery(private val ctx: Context) {
         require(address != null) { "No local IPv4 network is available" }
         // On a wider LAN, survey only the phone's /24; never follow routes to another subnet.
         val hosts = NetworkCore.subnet("${address!!.address.hostAddress}/${address.prefixLength.coerceAtLeast(24)}")
+        val gateway = lp?.routes?.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress
         val scan = Scan(network)
+        if (!gateway.isNullOrBlank() && ':' !in gateway) {
+            gatewayIp = gateway
+            gatewayName = devices[gateway]?.name.orEmpty()
+        }
         current = scan
         main.post { scan.browse() }
         Thread({
             try {
+                if (!gateway.isNullOrBlank() && ':' !in gateway) found(scan, gateway, "", "gateway")
                 scan.ready.await(2, TimeUnit.SECONDS)
                 scan.ssdp()
                 val futures = hosts.map { ip -> scan.pool.submit {
@@ -93,8 +116,15 @@ class NetworkDiscovery(private val ctx: Context) {
         d.at = System.currentTimeMillis()
         if (fresh) runCatching { reverse.execute {
             val nameFromDns = runCatching { InetAddress.getByName(ip).canonicalHostName }.getOrDefault(ip)
-            synchronized(this) { if (d.name.isEmpty() && nameFromDns != ip) d.name = nameFromDns.take(128) }
+            synchronized(this) {
+                if (d.name.isEmpty() && nameFromDns != ip) {
+                    d.name = nameFromDns.take(128)
+                    if (ip == gatewayIp) gatewayName = d.name
+                    saveNames()
+                }
+            }
         } }
+        else if (ip == gatewayIp && name.isNotBlank()) gatewayName = d.name
     }
 
     private inner class Scan(private val network: Network?) {
@@ -174,6 +204,7 @@ class NetworkDiscovery(private val ctx: Context) {
             udp?.close()
             sockets.forEach { runCatching { it.close() } }
             pool.shutdownNow()
+            saveNames()
             main.post {
                 listeners.forEach { runCatching { nsd.stopServiceDiscovery(it) } }
                 listeners.clear(); queue.clear()
@@ -184,7 +215,7 @@ class NetworkDiscovery(private val ctx: Context) {
 
     companion object {
         private val TYPES = listOf("_http._tcp", "_ipp._tcp", "_googlecast._tcp", "_airplay._tcp", "_smb._tcp", "_ssh._tcp",
-            "_workstation._tcp", "_hap._tcp", "_spotify-connect._tcp", "_homedroid._tcp")
+            "_workstation._tcp", "_hap._tcp", "_spotify-connect._tcp", "_phoneserver._tcp", "_homedroid._tcp")
     }
 }
 

@@ -72,7 +72,7 @@ object RoutineText {
     }
 
     private val ENTITIES = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'", "nbsp" to " ", "#39" to "'",
-        "mdash" to "â€”", "ndash" to "â€“", "hellip" to "…", "rsquo" to "â€™", "lsquo" to "â€˜", "rdquo" to "â€", "ldquo" to "â€œ")
+        "mdash" to "—", "ndash" to "–", "hellip" to "…", "rsquo" to "’", "lsquo" to "‘", "rdquo" to "”", "ldquo" to "“")
 
     /** The readable text of an HTML page or fragment: main content if marked, no scripts or menus. */
     fun html(s: String): String {
@@ -111,9 +111,9 @@ object RoutineText {
         fun first(k: String) = day.optJSONArray(k)?.opt(0)
         val code = now.optInt("weather_code", -1)
         return buildString {
-            append("Weather in $place now: ${WEATHER[code] ?: "unknown conditions"}, ${now.optDouble("temperature_2m")} Â°C, wind ${now.optDouble("wind_speed_10m")} km/h. ")
+            append("Weather in $place now: ${WEATHER[code] ?: "unknown conditions"}, ${now.optDouble("temperature_2m")} °C, wind ${now.optDouble("wind_speed_10m")} km/h. ")
             append("Today: ${WEATHER[(first("weather_code") as? Number)?.toInt() ?: -1] ?: "mixed"}, ")
-            append("${first("temperature_2m_min")} to ${first("temperature_2m_max")} Â°C, ")
+            append("${first("temperature_2m_min")} to ${first("temperature_2m_max")} °C, ")
             append("chance of rain ${first("precipitation_probability_max")}%.")
         }
     }

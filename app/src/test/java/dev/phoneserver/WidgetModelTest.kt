@@ -5,8 +5,8 @@ import org.junit.Test
 
 class WidgetModelTest {
     @Test fun phonesShowBatteryAndTemperatureOrOffline() {
-        assertEquals(WidgetModel.Row("S24+", "81% Â· 32 Â°C", WidgetModel.OK), WidgetModel.phone("S24+", true, 81, 31.8, false))
-        assertEquals("12%âš¡ Â· 30 Â°C", WidgetModel.phone("A", true, 12, 30.0, true).detail)
+        assertEquals(WidgetModel.Row("S24+", "81% · 32 °C", WidgetModel.OK), WidgetModel.phone("S24+", true, 81, 31.8, false))
+        assertEquals("12%⚡ · 30 °C", WidgetModel.phone("A", true, 12, 30.0, true).detail)
         assertEquals(WidgetModel.WARN, WidgetModel.phone("A", true, 12, 30.0, false).color) // low and not charging
         assertEquals(WidgetModel.WARN, WidgetModel.phone("A", true, 80, 46.0, true).color)  // hot
         assertEquals(WidgetModel.Row("Moto", "offline", WidgetModel.BAD), WidgetModel.phone("Moto", false, -1, null, false))
@@ -17,7 +17,7 @@ class WidgetModelTest {
             Triple("AI model", "starting", 0), Triple("SSH & SFTP", "running", 2)))
         assertEquals(listOf("Jellyfin", "AI model", "SSH & SFTP", "Web hosting"), rows.map { it.name })
         assertEquals("crashing", rows[0].detail)
-        assertEquals("running Â· 2 restarts", rows[2].detail)
+        assertEquals("running · 2 restarts", rows[2].detail)
     }
 
     @Test fun processNamesBecomeModuleNames() {
@@ -29,7 +29,7 @@ class WidgetModelTest {
         assertEquals("SSH & SFTP", WidgetModel.label("sshd", emptyList(), emptyList()))
         assertEquals("AI model", WidgetModel.label("ai-llama", emptyList(), emptyList()))
         assertEquals("Jellyfin", WidgetModel.label("jellyfin", listOf(single, app), emptyList()))
-        assertEquals("Immich Â· server", WidgetModel.label("immich-server", listOf(single, app), emptyList()))
+        assertEquals("Immich · server", WidgetModel.label("immich-server", listOf(single, app), emptyList()))
         assertEquals("My blog", WidgetModel.label("deploy-blog", emptyList(), listOf(deploy)))
         assertEquals("mystery", WidgetModel.label("mystery", emptyList(), emptyList()))
     }
@@ -55,13 +55,13 @@ class WidgetModelTest {
 
     @Test fun metricFormatting() {
         assertEquals("84%", WidgetModel.percent(84))
-        assertEquals("â€”", WidgetModel.percent(-1))
+        assertEquals("—", WidgetModel.percent(-1))
         assertEquals("13%", WidgetModel.percent(12.6))
-        assertEquals("â€”", WidgetModel.percent(null as Double?))
-        assertEquals("â€”", WidgetModel.percent(Double.NaN))
-        assertEquals("31Â°", WidgetModel.degrees(31.4))
-        assertEquals("â€”", WidgetModel.degrees(0.0))
-        assertEquals("â€”", WidgetModel.degrees(null))
+        assertEquals("—", WidgetModel.percent(null as Double?))
+        assertEquals("—", WidgetModel.percent(Double.NaN))
+        assertEquals("31°", WidgetModel.degrees(31.4))
+        assertEquals("—", WidgetModel.degrees(0.0))
+        assertEquals("—", WidgetModel.degrees(null))
         assertEquals(75, WidgetModel.ramUsed(2048, 8192))
         assertEquals(-1, WidgetModel.ramUsed(0, 0))
         assertEquals("Charging", WidgetModel.batteryLabel(50, true))
@@ -71,8 +71,8 @@ class WidgetModelTest {
 
     @Test fun clockLine() {
         val online = WidgetModel.Status("Online", WidgetModel.OK)
-        assertEquals("Online Â· 84% charging", WidgetModel.clockLine(online, 84, true))
-        assertEquals("Online Â· 84%", WidgetModel.clockLine(online, 84, false))
+        assertEquals("Online · 84% charging", WidgetModel.clockLine(online, 84, true))
+        assertEquals("Online · 84%", WidgetModel.clockLine(online, 84, false))
         assertEquals("Online", WidgetModel.clockLine(online, -1, true))
     }
 

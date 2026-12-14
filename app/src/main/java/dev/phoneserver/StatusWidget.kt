@@ -28,14 +28,14 @@ object WidgetModel {
 
     /** A phone: online with battery and temperature, or offline. */
     fun phone(name: String, online: Boolean, battery: Int, tempC: Double?, charging: Boolean): Row = if (!online) Row(name, "offline", BAD)
-        else Row(name, "$battery%${if (charging) "âš¡" else ""}${tempC?.let { " Â· %.0f Â°C".format(it) }.orEmpty()}",
+        else Row(name, "$battery%${if (charging) "⚡" else ""}${tempC?.let { " · %.0f °C".format(it) }.orEmpty()}",
             if ((tempC ?: 0.0) >= 45 || battery in 0..15 && !charging) WARN else OK)
 
     /** A service: crashing ones first, then starting, then running, each group by name. */
     fun services(daemons: List<Triple<String, String, Int>>): List<Row> = daemons
         .map { (label, state, restarts) ->
             val color = when (state) { "running" -> if (restarts > 0) WARN else OK; "starting" -> WARN; "backoff" -> BAD; else -> OFF }
-            Row(label, when (state) { "backoff" -> "crashing"; "running" -> if (restarts > 0) "running Â· $restarts restarts" else "running"; else -> state }, color)
+            Row(label, when (state) { "backoff" -> "crashing"; "running" -> if (restarts > 0) "running · $restarts restarts" else "running"; else -> state }, color)
         }
         .sortedWith(compareBy({ listOf(BAD, WARN, OK, OFF).indexOf(it.color) }, { it.name.lowercase() }))
 
@@ -45,7 +45,7 @@ object WidgetModel {
         if (name.startsWith("deploy-")) deploys.firstOrNull { it.service == name }?.let { return it.name }
         for (a in apps) {
             if (a.services.isEmpty() && name == a.id) return a.name
-            a.services.firstOrNull { "${a.id}-${it.name}" == name }?.let { return "${a.name} Â· ${it.name}" }
+            a.services.firstOrNull { "${a.id}-${it.name}" == name }?.let { return "${a.name} · ${it.name}" }
         }
         return name
     }
@@ -84,10 +84,10 @@ object WidgetModel {
             else "$up of ${services.size} services running"
     }
 
-    /** Big-number formatting: "84%", "31Â°", "â€”" when unknown. */
-    fun percent(v: Int): String = if (v < 0) "â€”" else "$v%"
-    fun percent(v: Double?): String = if (v == null || v.isNaN() || v < 0) "â€”" else "${v.roundToInt()}%"
-    fun degrees(c: Double?): String = if (c == null || c.isNaN() || c <= 0) "â€”" else "${c.roundToInt()}Â°"
+    /** Big-number formatting: "84%", "31°", "—" when unknown. */
+    fun percent(v: Int): String = if (v < 0) "—" else "$v%"
+    fun percent(v: Double?): String = if (v == null || v.isNaN() || v < 0) "—" else "${v.roundToInt()}%"
+    fun degrees(c: Double?): String = if (c == null || c.isNaN() || c <= 0) "—" else "${c.roundToInt()}°"
     fun ramUsed(freeMb: Long, totalMb: Long): Int = if (totalMb <= 0) -1 else ((totalMb - freeMb).coerceAtLeast(0) * 100 / totalMb).toInt()
 
     /** The caption under the battery figure. */
@@ -97,9 +97,9 @@ object WidgetModel {
         else -> "Battery"
     }
 
-    /** The clock widget's status line: "Online Â· 84% charging". */
+    /** The clock widget's status line: "Online · 84% charging". */
     fun clockLine(status: Status, battery: Int, charging: Boolean): String =
-        status.label + if (battery < 0) "" else " Â· $battery%" + if (charging) " charging" else ""
+        status.label + if (battery < 0) "" else " · $battery%" + if (charging) " charging" else ""
 
     /**
      * The layouts, smallest first, with the least size (dp) each needs. Android 12+ gets them all
@@ -114,7 +114,7 @@ object WidgetModel {
     /** Service rows that fit a large widget [heightDp] tall. */
     fun largeRows(heightDp: Int): Int = maxOf(1, (heightDp - 215) / 26)
 
-    /** The Dock clock widget: a one-line strip below 180Ã—110 dp, the stacked clock above. */
+    /** The Dock clock widget: a one-line strip below 180×110 dp, the stacked clock above. */
     fun clockFull(widthDp: Int, heightDp: Int): Boolean = widthDp >= 180 && heightDp >= 110
 
     private val CORE = mapOf("sshd" to "SSH & SFTP", "caddy" to "Web hosting", "cloudflared" to "Cloudflare Tunnel",
@@ -123,7 +123,7 @@ object WidgetModel {
 
 /**
  * The home-screen widget: this phone's status pill, key metrics, services (and other cluster
- * phones), and an action. Three layouts: 2Ã—1, 4Ã—2 and 4Ã—3+; Android 12+ picks between them
+ * phones), and an action. Three layouts: 2×1, 4×2 and 4×3+; Android 12+ picks between them
  * as the widget is resized. The server refreshes it every minute (see [ServerService]).
  */
 class StatusWidget : AppWidgetProvider() {
@@ -188,7 +188,7 @@ class StatusWidget : AppWidgetProvider() {
                     val rows = WidgetModel.largeRows(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 300))
                     RemoteViews(WidgetModel.Size.entries.associate { SizeF(it.minWidth.toFloat(), it.minHeight.toFloat()) to layout(ctx, d, it, rows) })
                 } else {
-                    // Before Android 12: portrait uses min width Ã— max height, landscape max width Ã— min height.
+                    // Before Android 12: portrait uses min width × max height, landscape max width × min height.
                     val (land, port) = orientations(options)
                     RemoteViews(layout(ctx, d, WidgetModel.size(land.first, land.second), WidgetModel.largeRows(land.second)),
                         layout(ctx, d, WidgetModel.size(port.first, port.second), WidgetModel.largeRows(port.second)))
@@ -239,7 +239,7 @@ class StatusWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.m_battery_label, WidgetModel.batteryLabel(d.dev.batteryPercent, d.dev.charging))
             val cpuTemp = d.metrics?.optDouble("cpuTemp")?.takeIf { !it.isNaN() }
             v.setTextViewText(R.id.m_temp, WidgetModel.degrees(cpuTemp ?: d.dev.batteryTempC.toDouble()))
-            v.setTextViewText(R.id.m_cpu, if (d.running) WidgetModel.percent(d.metrics?.optDouble("cpu")) else "â€”")
+            v.setTextViewText(R.id.m_cpu, if (d.running) WidgetModel.percent(d.metrics?.optDouble("cpu")) else "—")
             if (ram) v.setTextViewText(R.id.m_ram, WidgetModel.percent(WidgetModel.ramUsed(d.dev.ramFreeMb, d.dev.ramTotalMb)))
         }
 
@@ -247,7 +247,7 @@ class StatusWidget : AppWidgetProvider() {
             pill(this, d.status)
             setTextViewText(R.id.widget_name, d.name)
             setTextViewText(R.id.m_battery, WidgetModel.percent(d.dev.batteryPercent))
-            setTextViewText(R.id.m_battery_label, if (d.dev.charging) "âš¡ ${WidgetModel.degrees(d.dev.batteryTempC.toDouble())}" else WidgetModel.degrees(d.dev.batteryTempC.toDouble()))
+            setTextViewText(R.id.m_battery_label, if (d.dev.charging) "⚡ ${WidgetModel.degrees(d.dev.batteryTempC.toDouble())}" else WidgetModel.degrees(d.dev.batteryTempC.toDouble()))
             setOnClickPendingIntent(android.R.id.background, appIntent(ctx))
         }
 

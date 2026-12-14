@@ -1,4 +1,4 @@
-# New features, explained (1.0.8 – 1.0.11)
+# New features, explained (1.0.8 - 1.0.14)
 
 This guide covers the features added after 1.0.7: what each one does, when it helps, what it needs,
 and how to check that it is working. It is written for the person using the phone, not for the
@@ -234,6 +234,58 @@ The same explanations are available inside the dashboard, in the existing step-b
 work**, **Modules → Categories**, **Cluster → How failover works**, **MCP → Setup guide**,
 **Settings → Appearance → Dock strip**, and **AdGuard → Encrypted DNS → Setup guide**. Each opens
 a short English guide with what the feature does, what it needs, and how to check it.
+
+## Device administrator (1.0.14)
+
+The phone can optionally become a device administrator. That lets Phone Server lock the screen,
+erase all data or reset the lock-screen password when you ask from **Phone control → Device
+administrator** or from MCP (`device_admin`).
+
+- **Activate:** press the card's button or open the phone app's **Settings → Device
+  administrator**. Android shows its own confirmation screen; nothing is granted before you
+  approve it there.
+- **Erase** needs the word `ERASE` typed first and a second confirmation dialog.
+- **Password** must be 4–64 characters and takes effect immediately.
+- **Device owner** is stronger and only works on a factory-reset phone with no accounts:
+  `adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver`. The card shows the
+  command and whether the app already is the owner.
+
+Without the administrator everything else keeps working. The dangerous parts are gated in
+`PhoneAdminCore` and unit-tested, but the activation and the three actions need a phone to
+verify.
+
+## Project tokens and the opencode card (1.0.14)
+
+The MCP page can now issue **project tokens** beside the master token. A project token is bound to
+one project, only exposes the developer tools (`list_project_files`, `read_project_file`,
+`write_project_file`, `apply_patch`, `search_project`, `run_command`, `git`) and cannot touch
+services, settings or other projects. Tokens are stored as SHA-256 hashes, shown once when
+created, and can be revoked individually.
+
+The client tabs also include **opencode**, with the exact `opencode.json` snippet and a connection
+line read from the audit log (`Connected. Last call from opencode: …`). See
+[`docs/guides/opencode.md`](opencode.md) and [`docs/guides/mcp.md`](mcp.md).
+
+**How to check it:** create a token for one project, connect a client, then ask it to read a file
+from another project. The call must be refused, and the audit log must show only that project's
+tools.
+
+## LAN names, gateway discovery and single-active HA (1.0.14)
+
+- **LAN naming:** device discovery now includes the default gateway, resolves hostnames and keeps
+  the names you give devices in the `network` prefs. Named LAN devices join the tailnet devices as
+  `<name>.home.arpa` rewrites in AdGuard Home, refreshed by the 15-minute sync. Existing rewrites
+  with a different answer are left alone.
+- **Single-active HA:** **Cluster → High availability → Only one active copy** stops each
+  follower's copy of the HA apps, so only the leader serves them. Phone Server remembers what it
+  stopped and starts those apps again when the phone becomes leader, when the option is turned
+  off, or when the cluster goes away. A failover then includes a short outage.
+
+## Forgejo (1.0.14)
+
+Forgejo is available as an optional module beside Gitea: port 13001, its own `app.ini` and data
+folder under `/var/lib/homedroid-forgejo`, and the same `apk` update driver. Both are one code
+lineage; install one of the two.
 
 ## Where to ask for help
 

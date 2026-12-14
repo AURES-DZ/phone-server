@@ -22,12 +22,12 @@ class SecretEnvelopeTest {
 
     @Test fun roundTripAndFormat() {
         val s = JceSealer()
-        val sealed = SecretEnvelope.seal(s, "tunnel-tÃ¶kÃ©n")
+        val sealed = SecretEnvelope.seal(s, "tunnel-tökén")
         assertTrue(sealed.startsWith("hd1:"))
         val raw = Base64.getDecoder().decode(sealed.removePrefix("hd1:"))
-        assertEquals(12 + "tunnel-tÃ¶kÃ©n".toByteArray().size + 16, raw.size)
-        assertEquals("tunnel-tÃ¶kÃ©n", SecretEnvelope.open(s, sealed))
-        assertNotEquals(sealed, SecretEnvelope.seal(s, "tunnel-tÃ¶kÃ©n"))
+        assertEquals(12 + "tunnel-tökén".toByteArray().size + 16, raw.size)
+        assertEquals("tunnel-tökén", SecretEnvelope.open(s, sealed))
+        assertNotEquals(sealed, SecretEnvelope.seal(s, "tunnel-tökén"))
     }
 
     @Test fun rejectsTamperingOtherKeysAndPlaintext() {

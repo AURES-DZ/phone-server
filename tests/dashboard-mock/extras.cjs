@@ -73,7 +73,7 @@ function dbFiles() {
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'home/homeassistant/.config/home-assistant_v2.db', name: 'home-assistant_v2.db', size: 184 * 1048576, walSize: 4 * 1048576, modified: now - 40000, wal: true, app: 'Home Assistant', inUse: true, key: 'ha'},
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'var/lib/jellyfin/data/library.db', name: 'library.db', size: 96 * 1048576, walSize: 0, modified: now - 3600000, wal: false, app: 'Jellyfin', inUse: true, key: 'jf'},
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'srv/my-blog/data/app.sqlite', name: 'app.sqlite', size: 2.4 * 1048576, walSize: 32768, modified: now - 86400000, wal: true, app: 'my-blog', inUse: false, key: 'blog'},
-    {root: 'homedroid', rootLabel: 'Homedroid documents', path: 'docs.sqlite', name: 'docs.sqlite', size: 28672, walSize: 0, modified: now - 7200000, wal: false, app: null, inUse: false, key: 'docs'},
+    {root: 'homedroid', rootLabel: 'Phone Server documents', path: 'docs.sqlite', name: 'docs.sqlite', size: 28672, walSize: 0, modified: now - 7200000, wal: false, app: null, inUse: false, key: 'docs'},
   ];
 }
 const sqlOf = t => `CREATE TABLE ${t.name} (${t.cols.map(c => `${c.name} ${c.type}${c.pk ? ' PRIMARY KEY' : ''}${c.notnull ? ' NOT NULL' : ''}`).join(', ')}${t.fks.map(([f, to]) => `, FOREIGN KEY (${f}) REFERENCES ${to}`).join('')})`;
@@ -177,7 +177,7 @@ function targetOk(t) {
   if (!t) return 'Choose where the domain points';
   if (t.type === 'deploy' || t.type === 'app') return /^[a-z0-9][a-z0-9-]{0,63}$/.test(t.id || '') ? null : `Choose a ${t.type === 'app' ? 'app' : 'deployment'}`;
   if (t.type === 'static') return !t.path || t.path.split('/').every(p => /^[A-Za-z0-9._~@+-]+$/.test(p) && p !== '.' && p !== '..') ? null : 'The folder must be inside ~/www, like "blog"';
-  if (t.type === 'port') return Number.isInteger(t.port) && t.port >= 1 && t.port <= 65535 && ![8080, 8800, 8801].includes(t.port) ? null : "Enter the local port the service listens on (not 8080, 8800 or 8801, Homedroid's own)";
+  if (t.type === 'port') return Number.isInteger(t.port) && t.port >= 1 && t.port <= 65535 && ![8080, 8800, 8801].includes(t.port) ? null : "Enter the local port the service listens on (not 8080, 8800 or 8801, Phone Server's own)";
   return `Unknown target type "${String(t.type).slice(0, 20)}"`;
 }
 function domainsState() {
@@ -256,7 +256,7 @@ function firewallRoute(x, s, method, b, res, send) {
 }
 
 function domainsRoute(x, s, method, b, url, res, send, F2) {
-  if (method === 'GET' && !s.length) return send(res, {domains: x.domains, error: x.domainsError, config: '/data/data/dev.homedroid/files/etc/Caddyfile.d/homedroid-domains.caddy'});
+  if (method === 'GET' && !s.length) return send(res, {domains: x.domains, error: x.domainsError, config: '/data/data/dev.homedroid/files/etc/Caddyfile.d/ps-domains.caddy'});
   if (method === 'GET' && s[0] === 'logs') {
     x.logs.push(...Array.from({length: 2}, (_, i) => ({...x.logs[(Date.now() + i) % x.logs.length], time: Date.now() - i * 900})));
     const host = url.searchParams.get('host'), status = (url.searchParams.get('status') || '').replace(/xx$/, ''), limit = Math.min(1000, +url.searchParams.get('limit') || 100);
@@ -271,7 +271,7 @@ function domainsRoute(x, s, method, b, url, res, send, F2) {
     const seen = new Set();
     (b.routes || []).forEach((r, i) => { if (!/^\/[A-Za-z0-9._~@+\/-]*$/.test(r.path) || r.path === '/') fail(400, `Route ${i + 1}: the path must look like /api`); if (seen.has(r.path)) fail(400, `The path ${r.path} is listed twice`); seen.add(r.path); const e = targetOk(r.target); if (e) fail(400, `Route ${r.path}: ${e}`); });
     if (x.domains.some(d => d.host === host && d.id !== old?.id)) fail(409, `${host} is already set up`);
-    if (host.startsWith('rejected.')) fail(409, 'Caddy rejected the config: adapting config using caddyfile: parsing caddyfile tokens for \'reverse_proxy\': simulated error at Caddyfile.d/homedroid-domains.caddy:12');
+    if (host.startsWith('rejected.')) fail(409, 'Caddy rejected the config: adapting config using caddyfile: parsing caddyfile tokens for \'reverse_proxy\': simulated error at Caddyfile.d/ps-domains.caddy:12');
     const same = old && old.host === host;
     const d = {id: old?.id || hex(12), host, target: b.target, headers: b.headers || {}, routes: (b.routes || []).map(r => ({path: r.path, target: r.target, strip: !!r.strip})), token: old?.token || hex(32),
       verified: !!(same && old.verified), verifiedAt: same ? old.verifiedAt : 0, verifyError: same ? old.verifyError : null};
@@ -293,22 +293,98 @@ const need = (v, m = 'Not found') => v || fail(404, m);
 // ---- MCP -------------------------------------------------------------------------------------
 const MCP_TOOLS = [['get_status', 'Phone status', 0], ['list_services', 'List services', 0], ['get_service_logs', 'Service logs', 0], ['restart_service', 'Restart service', 1], ['list_modules', 'List modules', 0],
   ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0]];
+/** Mirrors McpCore.SCOPES. */
+const MCP_SCOPES = ['read', 'write', 'files', 'shell', 'git', 'services', 'network', 'device', 'cluster'];
+/** Mirrors McpCore.normalizeScopes: unknown scopes dropped, "read" always required. */
+function normalizeScopes(arr) {
+  if (!Array.isArray(arr)) return null;
+  const out = [...new Set(arr.filter(s => typeof s === 'string' && MCP_SCOPES.includes(s)))];
+  if (!out.includes('read')) return null;
+  return out.sort();
+}
+/** Mirrors ScopedToken.json(): the expired flag is computed at read time. */
+function tokJson(t) { return {...t, expired: t.expiresAt != null && Date.now() > t.expiresAt}; }
 function mcpState() {
   const t = Date.now();
-  return {enabled: true, allowWrite: false, token: 'hdm_' + hex(40), pending: [], audit: [
+  return {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
     {time: t - 3600000, client: '192.168.1.40', via: 'mcp', tool: 'get_status', args: '{}', ok: true}, {time: t - 3000000, client: '192.168.1.40', via: 'mcp', tool: 'list_services', args: '{}', ok: true},
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
     {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}]};
 }
 function mcpRoute(x, p, s, method, b, res, send) {
   const m = x.mcp, a = s.join('/');
-  const settings = () => ({enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'], urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
-    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'], tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write}))});
+  const settings = () => ({
+    enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'],
+    urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
+    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'],
+    tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', projectTokens: m.projectTokens.map(tokJson), scopes: MCP_SCOPES,
+    disabled: m.disabled, rateLimit: m.rateLimit,
+    tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write, enabled: !m.disabled.includes(name), schema: {type: 'object', properties: {}}})),
+  });
   if (a === 'settings') {
-    if (method === 'POST') { for (const k of ['enabled', 'allowWrite']) if (k in b) { if (typeof b[k] !== 'boolean') fail(400, `${k} must be true or false`); m[k] = b[k]; } }
+    if (method === 'POST') {
+      for (const k of ['enabled', 'allowWrite']) if (k in b) { if (typeof b[k] !== 'boolean') fail(400, `${k} must be true or false`); m[k] = b[k]; }
+      if ('disabled' in b) {
+        if (!Array.isArray(b.disabled)) fail(400, 'disabled must be a list of tool names');
+        const known = MCP_TOOLS.map(t => t[0]);
+        m.disabled = b.disabled.filter(v => typeof v === 'string' && known.includes(v));
+      }
+      if ('rateLimit' in b) { if (!Number.isInteger(b.rateLimit) || b.rateLimit < 0 || b.rateLimit > 600) fail(400, 'Requests per minute must be between 0 and 600'); m.rateLimit = b.rateLimit; }
+    }
     return send(res, settings());
   }
-  if (a === 'token') { if (method === 'POST') m.token = 'hdm_' + hex(40); return send(res, {token: m.token}); }
+  if (a === 'test' && method === 'POST') {
+    const tool = MCP_TOOLS.find(t => t[0] === b.name) || fail(404, 'No such tool');
+    if (m.disabled.includes(tool[0])) fail(403, 'That tool is switched off in the permission matrix');
+    if (!b.args || typeof b.args !== 'object' || Array.isArray(b.args)) fail(400, 'Arguments must be a JSON object');
+    if (tool[2]) return send(res, {ok: true, dryRun: true, result: 'The arguments are valid. Tools that change the phone are not run from the test console; approve them in the agent or call them from a client.'});
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'test', tool: tool[0], args: JSON.stringify(b.args), ok: true});
+    return send(res, {ok: true, result: tool[0] === 'get_status' ? JSON.stringify({battery: 82, storageFreeMb: 123456}) : 'ok'});
+  }
+  if (a === 'token') { if (method === 'POST') m.token = 'ps_' + hex(40); return send(res, {token: m.token}); }
+  if (a === 'tokens') {
+    if (method === 'GET') return send(res, {tokens: m.projectTokens.map(tokJson), scopes: MCP_SCOPES});
+    if (method === 'POST') {
+      if (!/^[A-Za-z0-9._-]{1,32}$/.test(String(b.label || ''))) fail(400, 'Give the token a short name (letters, digits, . _ -)');
+      const project = String(b.project || '').trim(); // empty = server-wide token
+      if (project && !/^[A-Za-z0-9._-]{1,64}$/.test(project)) fail(400, 'Pick a project from the developer workspace');
+      const scopes = normalizeScopes(b.scopes);
+      if (!scopes) fail(400, 'Scopes must include "read" and only known scopes: ' + MCP_SCOPES.join(', '));
+      if (m.projectTokens.some(t => t.label === b.label)) fail(409, 'A token with that name already exists');
+      if (m.projectTokens.length >= 20) fail(400, 'Revoke an old token first (20 at most)');
+      const days = Math.max(0, Math.min(365, b.expiresDays | 0));
+      const expiresAt = days > 0 ? Date.now() + days * 86400000 : null;
+      const token = 'ps_' + hex(40);
+      m.projectTokens.push({label: b.label, project, hint: hex(12), created: Date.now(), scopes, lastUsed: 0, expiresAt});
+      m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.create', args: JSON.stringify({label: b.label, project, scopes}), ok: true});
+      return send(res, {token, label: b.label, project, scopes, expiresAt});
+    }
+  }
+  if (a === 'tokens/update' && method === 'POST') {
+    const t = m.projectTokens.find(x => x.label === String(b.label || '')) || fail(404, 'No such token');
+    if (b.scopes !== undefined) {
+      const scopes = normalizeScopes(b.scopes);
+      if (!scopes) fail(400, 'Scopes must include "read" and only known scopes: ' + MCP_SCOPES.join(', '));
+      t.scopes = scopes;
+    }
+    if (b.project !== undefined) {
+      const project = String(b.project || '').trim();
+      if (project && !/^[A-Za-z0-9._-]{1,64}$/.test(project)) fail(400, 'Pick an existing project from the developer workspace');
+      t.project = project;
+    }
+    if (b.expiresDays !== undefined) {
+      const days = Math.max(0, Math.min(365, b.expiresDays | 0));
+      t.expiresAt = days > 0 ? Date.now() + days * 86400000 : null; // 0 clears the expiry
+    }
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.update', args: JSON.stringify({label: t.label}), ok: true});
+    return send(res, tokJson(t));
+  }
+  if (a === 'tokens/revoke' && method === 'POST') {
+    if (!m.projectTokens.some(t => t.label === b.label)) fail(404, 'No such token');
+    m.projectTokens = m.projectTokens.filter(t => t.label !== b.label);
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.revoke', args: JSON.stringify({label: b.label}), ok: true});
+    return send(res, {ok: true});
+  }
   if (a === 'audit') return send(res, {entries: m.audit.slice(-(+x.auditLimit || 100))});
   if (a === 'agent/pending') return send(res, {pending: m.pending});
   if (a === 'agent' && method === 'POST') {
@@ -387,7 +463,7 @@ function deployExtras(x, p, s, method, b, raw, url, res, send, later, stepMs) {
     later(apply); return send(res, {ok: true, queued: true});
   }
   if (act === 'pipeline' && method === 'POST') {
-    if (!d.pipeline?.length) fail(409, 'No pipeline: add .homedroid/pipeline.json to the project or set steps');
+    if (!d.pipeline?.length) fail(409, 'No pipeline: add .ps/pipeline.json to the project or set steps');
     const run = {id: `${String(Date.now()).padStart(13, '0')}-${hex(4)}`, trigger: 'manual', status: 'queued', started: Date.now(), ms: 0, steps: d.pipeline.map(st => ({name: st.name, status: 'pending', ms: 0, log: ''}))};
     runs.unshift(run);
     run.steps.forEach((st, i) => {
@@ -466,13 +542,13 @@ function macroRoute(x, H, route, method, b, res, send, raw, url, ctx = {}) {
     if (['page', 'profile', 'back'].includes(k.action.kind)) return send(res, {ok: true, navigation: k.action});
     if (k.action.kind === 'http') { if (/REPLACE_ME/.test(k.action.url)) fail(409, 'HTTP 404'); return send(res, {ok: true}); }
     const target = k.computer || k.action.computer, list = target ? dk.computers.filter(c => c.id === target) : dk.computers.filter(c => c.online);
-    if (!list.length || list.some(c => !c.online)) fail(409, 'Computer is offline; open Homedroid Desktop');
-    if (k.action.kind === 'command') fail(409, 'Commands are turned off in Homedroid Desktop (Allow commands)');
+    if (!list.length || list.some(c => !c.online)) fail(409, 'Computer is offline; open Phone Server Desktop');
+    if (k.action.kind === 'command') fail(409, 'Commands are turned off in Phone Server Desktop (Allow commands)');
     return send(res, {ok: true});
   }
   if (route === 'desktop/pair' && method === 'POST') {
     const code = dk.code = {code: String(Math.floor(Math.random() * 1e6)).padStart(6, '0'), expires: Date.now() + 300000};
-    // Demo behaviour: someone types the code into Homedroid Desktop a few seconds later and the computer appears (once per code).
+    // Demo behaviour: someone types the code into Phone Server Desktop a few seconds later and the computer appears (once per code).
     if (ctx.later) ctx.later(() => {
       if (dk.code !== code || dk.computers.some(c => c.id === 'c-demo-pair')) return;
       dk.computers.push({id: 'c-demo-pair', name: 'MacBook Air', os: 'macos', online: true, lastSeen: Date.now()}); dk.code = null;
@@ -577,7 +653,7 @@ function mailDns(x, p) {
 function mailCheck(x, p) {
   const s = x.mail.setup || fail(409, 'Answer the setup questions first'), up = mailPhase(x, p) === 'ready', c = [];
   const add = (id, group, title, status, detail, fix = '') => c.push({id, group, title, status, detail, fix});
-  if (up) add('server', 'server', 'Mail server is running', 'ok', 'Stalwart answers on port 8825.'); else add('server', 'server', 'Mail server is running', 'fail', 'Stalwart isn\'t answering yet (starting). The first start takes a minute or two.', 'Make sure the server is started in the Homedroid app and the Mail server module is on. Look at its log for errors.');
+  if (up) add('server', 'server', 'Mail server is running', 'ok', 'Stalwart answers on port 8825.'); else add('server', 'server', 'Mail server is running', 'fail', 'Stalwart isn\'t answering yet (starting). The first start takes a minute or two.', 'Make sure the server is started in the Phone Server app and the Mail server module is on. Look at its log for errors.');
   for (const [port, name, pub] of [[2525, 'SMTP', 25], [2587, 'Submission', 587], [4650, 'Submission over TLS', 465], [9930, 'IMAP over TLS', 993]]) add('port-' + port, 'ports', `${name} on port ${port} (public ${pub})`, up ? 'ok' : 'fail', up ? 'Listening on the phone.' : 'Nothing is listening.', up ? '' : 'Wait for the server to finish starting, or check its log.');
   if (x.mail.certInstalled) add('tls', 'tls', 'Certificate on the IMAP port', 'ok', `Issued for ${s.hostname}, valid until 2027-02-14.`);
   else add('tls', 'tls', 'Certificate on the IMAP port', 'warn', 'Self-signed. Mail apps will ask you to trust it, and other mail servers can\'t verify it (most accept that).', `Install a certificate for ${s.hostname} with the Mail page's certificate form.`);
@@ -676,7 +752,7 @@ const RP_INSTRUCTIONS = (addr, ssid, pass) => {
     os('Command line and apps with their own setting', `export http_proxy=http://${addr}:8282 https_proxy=http://${addr}:8282`, `curl --socks5-hostname ${addr}:8284 https://example.com`, 'Firefox: Settings > Network Settings > Manual proxy, or SOCKS Host ' + addr + ' port 8284 with SOCKS v5 and "Proxy DNS when using SOCKS v5" on.')];
 };
 function repeaterState() {
-  return {enabled: false, state: 'off', message: '', name: 'DIRECT-hd-Phone Server', passphrase: 'k3Fm-9tQw-Zx7R', band: 'auto', allowLan: false, permission: true, supported: true, stationKept: true,
+  return {enabled: false, state: 'off', message: '', name: 'DIRECT-ps-Phone Server', passphrase: 'k3Fm-9tQw-Zx7R', band: 'auto', allowLan: false, permission: true, supported: true, stationKept: true,
     clients: [], traffic: {bytesUp: 0, bytesDown: 0, connections: 0, totalConnections: 0}, timer: null};
 }
 const escapeWifi = s => s.replace(/([\;,:"])/g, '\\$1');
@@ -697,7 +773,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
   const r = x.repeater, H = x.pageHelpers, later = ctx.later;
   if (rest[0] === '_mock' && method === 'POST') {
     const {state, clients, ...more} = b; Object.assign(r, more);
-    if (state) { r.state = state; r.enabled = !['off', 'unsupported'].includes(state); r.message = {needs_permission: 'Allow "Nearby devices" in the Homedroid app (Settings, Wi-Fi repeater) so the phone can create the network.', unsupported: 'This phone doesn\'t support Wi-Fi Direct, which the repeater needs.',
+    if (state) { r.state = state; r.enabled = !['off', 'unsupported'].includes(state); r.message = {needs_permission: 'Allow "Nearby devices" in the Phone Server app (Settings, Wi-Fi repeater) so the phone can create the network.', unsupported: 'This phone doesn\'t support Wi-Fi Direct, which the repeater needs.',
       error: 'Android couldn\'t create the network. Make sure Wi-Fi is on.', waiting: 'Android closed the Wi-Fi network (Wi-Fi was turned off, or another app took Wi-Fi Direct).', starting: 'Creating the Wi-Fi network…'}[state] || ''; if (state === 'unsupported') r.supported = false; if (state === 'needs_permission') r.permission = false; }
     if (clients !== undefined) r.clients = clients; else if (state === 'running') r.clients = [{name: 'Sudipta\'s Pixel 7', mac: '9a:3f:21:c4:7b:08'}, {name: 'MacBook Air', mac: '4e:11:b9:60:d2:5c'}];
     if (state === 'off' || state === 'running') r.traffic = {bytesUp: 0, bytesDown: 0, connections: 0, totalConnections: 0};
@@ -717,7 +793,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
     if (b.enabled) {
       r.enabled = true;
       if (!r.supported) { r.state = 'unsupported'; fail(409, 'This phone doesn\'t support Wi-Fi Direct, which the repeater needs.'); }
-      if (!r.permission) { r.state = 'needs_permission'; fail(409, 'Allow "Nearby devices" in the Homedroid app (Settings, Wi-Fi repeater) so the phone can create the network.'); }
+      if (!r.permission) { r.state = 'needs_permission'; fail(409, 'Allow "Nearby devices" in the Phone Server app (Settings, Wi-Fi repeater) so the phone can create the network.'); }
       r.state = 'starting'; r.message = 'Creating the Wi-Fi network…';
       r.timer = later(() => { r.state = 'running'; r.message = ''; r.traffic = {bytesUp: 0, bytesDown: 0, connections: 0, totalConnections: 0}; r.clients = [{name: 'Sudipta\'s Pixel 7', mac: '9a:3f:21:c4:7b:08'}, {name: 'MacBook Air', mac: '4e:11:b9:60:d2:5c'}]; }, 1500);
     } else { r.enabled = false; r.state = 'off'; r.message = ''; r.clients = []; }
@@ -725,15 +801,35 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
   return send(res, repeaterJson(x));
 }
 
-function createExtras() {
-  return {docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
-    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', backup: {running: false, done: false, percent: 0, total: 0}};
+function createExtras(cluster) {
+  return {cluster, docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
+    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, haStopped: new Set(), haFailover: 'auto', backup: {running: false, done: false, percent: 0, total: 0}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
 function route(x, p, s, method, b, raw, url, res, send, ctx) {
   const area = s[0], rest = s.slice(1);
   if (area === 'db') return dbRoute(x, rest, method, b, url, res, send);
   if (area === 'docs') return docsRoute(x, rest, method, b, url, res, send);
+  if (area === 'domains' && rest[0] === 'services') {
+    const services = [
+      {id: 'dashboard', name: 'Phone Server dashboard', host: 'dashboard.home.arpa', url: 'http://dashboard.home.arpa:8800', port: 8800},
+      {id: 'jellyfin', name: 'Jellyfin', host: 'jellyfin.home.arpa', url: 'http://jellyfin.home.arpa:8096', port: 8096},
+      {id: 'adguard', name: 'AdGuard Home', host: 'adguard.home.arpa', url: 'http://adguard.home.arpa:3000', port: 3000},
+    ];
+    const names = extra => ({zone: 'home.arpa', adguard: true, every: x.serviceEvery ?? 60,
+      addresses: ['100.64.0.1', '192.168.1.20'], services, ...extra});
+    if (rest[1] === 'every') {
+      if (method !== 'POST') return send(res, names());
+      if (!Number.isInteger(b.minutes) || b.minutes < 0 || b.minutes > 1440) fail(400, 'Choose 0 (off) or 1–1440 minutes');
+      x.serviceEvery = b.minutes;
+      return send(res, names());
+    }
+    if (method === 'GET') return send(res, names());
+    if (method === 'POST') {
+      x.svcPublished = (x.svcPublished || 0) + services.length;
+      return send(res, names({added: services.length}));
+    }
+  }
   if (area === 'domains') return domainsRoute(x, rest, method, b, url, res, send);
   if (area === 'ddns') {
     if (method === 'GET' && !rest.length) return send(res, {entries: x.ddns.map(pub)});
@@ -750,16 +846,18 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   if (area === 'power') {
     if (method === 'GET' && !rest.length) return send(res, {
       profile: x.power, profiles: [
-        {id: 'extreme', title: 'Ultimate', summary: 'Everything stays awake.'},
-        {id: 'balanced', title: 'Balanced (recommended)', summary: 'The server always answers.'},
+        {id: 'extreme', title: 'Ultimate', summary: 'Everything stays awake, even on battery.'},
+        {id: 'balanced', title: 'Balanced (recommended)', summary: 'Sleeps on battery when idle; answers as soon as it wakes.'},
         {id: 'saver', title: 'Battery saver', summary: 'Dims sooner and turns on battery saver.'},
         {id: 'max', title: 'Maximum saver', summary: 'For a phone on a small battery.'}],
       battery: {percent: 73, charging: true}, batterySaver: x.power === 'saver' || x.power === 'max',
+      server: {running: true, held: true, wakeLock: true, wifiLock: true, wifiMode: 'full', charging: true,
+        jobRunning: false, backupRunning: false, ultimateProfile: false, interactive: false, reason: 'charging'},
       usageAccess: true, needsShizuku: [], shizuku: {state: x.shizuku},
     });
     if (method === 'GET' && rest[0] === 'apps') return send(res, {access: true, apps: [
       {name: 'Chrome', package: 'com.android.chrome', time: '1 h 12 min', system: false},
-      {name: 'Phone Server', package: 'dev.homedroid', time: '18 min', system: false},
+      {name: 'Phone Server', package: 'dev.phoneserver', time: '18 min', system: false},
       {name: 'System UI', package: 'com.android.systemui', time: '42 min', system: true}]});
     if (method === 'POST' && rest[0] === 'apply') {
       if (!['extreme', 'balanced', 'saver', 'max'].includes(b.profile)) fail(400, 'Choose a real power profile');
@@ -788,14 +886,193 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       return send(res, {started: true});
     }
     if (method === 'POST' && rest[0] === 'save') return send(res, {saved: 'Download/PhoneServer/phone-server-backup.psbackup'});
+    if (method === 'POST' && rest[0] === 'sql-import') {
+      if (!x.installed?.has?.('mariadb')) fail(409, 'This backup carried no SQL dump for an installed database module');
+      return send(res, {ok: true, databases: ['mariadb']});
+    }
     if (method === 'GET' && rest[0] === 'file') return send(res, {length: x.backup.total || 0});
     return false;
   }
   if (area === 'ha') {
-    const state = x.ha ||= {on: true};
-    if (method === 'GET') return send(res, {inCluster: true, members: 2, selfId: 'mock-phone', leader: 'mock-phone', isLeader: true,
-      apps: state.on ? [{id: 'syncthing', name: 'Syncthing', installed: true, enabled: true}] : []});
-    if (method === 'POST') { state.on = b.on !== false; return send(res, {ok: true, id: b.id, on: state.on}); }
+    const c = x.cluster;
+    // Online means self is up and a peer has not been marked offline by a test or a request.
+    const online = [c.self, ...c.members].filter(p => p.online !== false);
+    const leader = online.map(p => p.id).sort()[0] || null;
+    const inCluster = online.length > 1;
+    // HA is a cluster-wide preference: the union survives a leader going offline.
+    const ids = [...new Set([c.self, ...c.members].flatMap(p => [...((p.config && p.config.haApps) || [])]))];
+    const known = 1 + c.members.length;
+    const needed = Math.floor(known / 2) + 1;
+    const mode = x.haFailover === 'manual' || x.haFailover === 'witness'
+      ? x.haFailover : (known >= 3 ? 'auto' : 'manual');
+    const now = Date.now();
+    const apps = ids.map(id => {
+      const phone = [c.self, ...c.members].find(p => p.apps.some(a => a.def.id === id && a.installed));
+      // Vary the sync state so both "in sync" and "behind" cards are exercised.
+      const sync = id.length % 3 === 1 ? 'stale' : 'synced';
+      const rpo = sync === 'stale' ? 7200 : 120;
+      return {id, name: phone?.apps.find(a => a.def.id === id)?.def.name || id, installed: !!phone, enabled: true,
+        primary: null, owner: leader, ownerOnline: !!leader, role: leader === c.self.id ? 'primary' : 'follower',
+        term: 1, quorum: true, healthy: online.length, needed, reason: '',
+        sync, lastSync: now - rpo * 1000, rpo, snapshotSize: 73400320};
+    });
+    const memberHealth = [c.self, ...c.members].map(p => ({
+      id: p.id, name: p.name, online: p.online !== false,
+      lastSeen: p.lastSeen || (p === c.self ? now : 0), rttMs: p === c.self ? 0 : (p.online ? 50 : 0)
+    }));
+    const nameOf = id => apps.find(a => a.id === id)?.name || id;
+    const timeline = x.haTimeline || (x.haTimeline = [
+      {at: now - 120000, app: ids[0] || 'jellyfin', name: nameOf(ids[0] || 'jellyfin'), kind: 'promote', from: c.members[0]?.id || null, to: c.self.id, term: 2, reason: 'primary is down'},
+      {at: now - 300000, app: ids[0] || 'jellyfin', name: nameOf(ids[0] || 'jellyfin'), kind: 'failover', from: c.members[0]?.id || null, to: c.self.id, term: 2, reason: 'forced failover'},
+      {at: now - 600000, app: ids[0] || 'jellyfin', name: nameOf(ids[0] || 'jellyfin'), kind: 'sync', from: c.self.id, to: c.self.id, term: 1, reason: 'manual sync'}]);
+    const payload = () => ({inCluster, members: online.length, known, quorum: needed, mode,
+      failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
+      singleActive: !!x.haSingleActive, witness: x.haFailover === 'witness' ? 'dynamic' : 'none', witnessPhone: null,
+      apps, memberHealth, timeline});
+    if (method === 'GET') return send(res, payload());
+    if (method === 'POST') {
+      const id = String(b.id || '').trim();
+      // App-specific actions (have an id): sync, failover, rollback, primary, on/off
+      if (id) {
+        if ('sync' in b) {
+          timeline.unshift({at: Date.now(), app: id, name: nameOf(id), kind: 'sync', from: c.self.id, to: c.self.id, term: 1, reason: 'manual sync'});
+          return send(res, payload());
+        }
+        if ('failover' in b) {
+          // Simulate a failover: the primary stops, another phone takes over
+          const primary = c.self.config.haPrimary?.[id] || leader;
+          if (primary === c.self.id) {
+            x.haStopped = (x.haStopped || new Set());
+            x.haStopped.add(id);
+          }
+          timeline.unshift({at: Date.now(), app: id, name: nameOf(id), kind: 'failover', from: primary, to: null, term: 2, reason: 'forced failover'});
+          return send(res, payload());
+        }
+        if ('rollback' in b) {
+          timeline.unshift({at: Date.now(), app: id, name: nameOf(id), kind: 'rollback', from: c.self.id, to: c.self.id, term: 1, reason: 'rolled back'});
+          return send(res, payload());
+        }
+        if ('primary' in b) {
+          c.self.config.haPrimary = c.self.config.haPrimary || {};
+          c.self.config.haPrimary[id] = b.primary || null;
+          return send(res, {ok: true, id, primary: c.self.config.haPrimary[id]});
+        }
+        const set = c.self.config.haApps;
+        if (b.on === false || b.on === 'false') set.delete(id); else set.add(id);
+        return send(res, {ok: true, id, on: set.has(id)});
+      }
+      // Global settings (no id): failover mode, failAfter, singleActive
+      if ('failover' in b) {
+        x.haFailover = String(b.failover || 'auto');
+        return send(res, {ok: true, mode: x.haFailover});
+      }
+      if ('failAfter' in b) {
+        x.haFailAfter = Math.max(15, Math.min(300, Number(b.failAfter) || 45));
+        return send(res, {ok: true, failAfter: x.haFailAfter});
+      }
+      if ('singleActive' in b) {
+        x.haSingleActive = b.singleActive === true || b.singleActive === 'true';
+        return send(res, {ok: true, singleActive: x.haSingleActive});
+      }
+      return send(res, {ok: false, error: 'No action specified'});
+    }
+    return false;
+  }
+  if (area === 'phone') {
+    const ready = x.shizuku === 'ready';
+    if (rest[0] === 'battery') {
+      if (method === 'GET') return send(res, {exempt: false, manufacturer: 'vivo', model: 'V2230', autostart: true,
+        screens: [{id: 'vivo-startup', label: 'vivo: background start-up'},
+          {id: 'battery-list', label: 'Android battery optimisation'}, {id: 'app-details', label: 'App info'}]});
+      if (method === 'POST') {
+        if (b.action === 'exempt') return send(res, {message: 'Posted a notification on the phone: allow Phone Server to ignore battery optimisation.'});
+        if (b.action === 'open') return send(res, {message: `Posted a notification on the phone: open ${b.id}`});
+        fail(400, 'Unknown action');
+      }
+    }
+    if (rest[0] === 'overview' && method === 'GET') return send(res, {
+      battery: {percent: 73, charging: true}, thermal: 'normal', cpuTemp: 38.5,
+      cpu: {load: 12, cores: 8, rxBps: 42000, txBps: 9000},
+      memory: {freeMb: 2100, totalMb: 7900}, storage: {freeMb: 93800, totalMb: 231000},
+      uptime: 338400, charging: true, powerProfile: x.power, model: 'Pixel 7', android: '15'});
+    if (rest[0] === 'capabilities' && method === 'GET') {
+      const owner = false, admin = true;
+      const actions = [
+        ['open', 'apps', true, false, false, false], ['stop', 'apps', false, false, true, false],
+        ['disable', 'apps', false, false, true, false], ['clear', 'apps', true, false, true, false],
+        ['permission', 'apps', true, false, false, false], ['uninstall', 'apps', true, false, false, false],
+        ['network', 'device', false, false, true, false], ['hotspot', 'device', false, false, true, false],
+        ['display', 'device', false, false, true, false], ['volume', 'device', false, false, true, false],
+        ['dnd', 'device', false, false, true, false], ['screenshot', 'device', false, false, true, false],
+        ['lock', 'admin', false, true, false, false], ['wipe', 'admin', false, true, false, false],
+      ].map(([id, group, plain, adm, sh, ow]) => {
+        const available = plain || (adm && admin) || (sh && ready) || (ow && owner);
+        const mode = plain ? 'plain' : (adm && admin) ? 'plain' : (sh && ready) ? 'shizuku' : (ow && owner) ? 'owner' : 'none';
+        return {id, group, available, mode, reason: available ? null
+          : adm ? 'phone.cap.needAdmin' : sh ? 'phone.cap.needShizuku' : ow ? 'phone.cap.needOwner' : 'phone.cap.unsupported'};
+      });
+      return send(res, {shizuku: ready, owner, admin, android: 35, actions});
+    }
+    if (rest[0] === 'device' && method === 'GET') return send(res, {
+      brightness: 128, autoBrightness: false, rotation: true, timeoutMs: 30000, volume: 60, dnd: 0,
+      wifi: true, mobileData: false, bluetooth: true, airplane: false, location: true});
+    if (rest[0] === 'device' && method === 'POST') {
+      const known = ['wifi', 'mobile-data', 'bluetooth', 'hotspot', 'airplane', 'location', 'brightness',
+        'auto-brightness', 'rotation', 'volume', 'dnd', 'screen-timeout', 'lock', 'screenshot'];
+      if (!known.includes(rest[1])) fail(404, 'No such device setting');
+      if (rest[1] !== 'lock' && rest[1] !== 'screenshot') {
+        if (rest[1] === 'brightness' && (!Number.isInteger(b.value) || b.value < 0 || b.value > 255)) fail(400, 'Brightness is 0–255');
+        if (rest[1] === 'volume' && (!Number.isInteger(b.value) || b.value < 0 || b.value > 100)) fail(400, 'Volume is 0–100');
+        if (rest[1] === 'dnd' && ![0, 1, 2, 3].includes(b.mode)) fail(400, 'Do Not Disturb is 0–3');
+        if (!ready) fail(409, 'Shizuku not granted');
+      }
+      return send(res, {ok: true, message: `Applied ${rest[1]}`});
+    }
+    if (rest[0] === 'permissions') {
+      if (method === 'GET') return send(res, {usageAccess: true, notificationAccess: false,
+        shizuku: {state: x.shizuku}, deviceAdmin: {active: true, owner: false},
+        cameraMic: {camera: true, microphone: false}, overlay: false, exactAlarm: true, batteryExemption: false});
+      if (method === 'POST' && rest[1] === 'request') return send(res, {message: `Opened ${b.type} settings on the phone`});
+    }
+    if (rest[0] === 'apps' && rest[1] === 'permissions' && method === 'GET') return send(res, [
+      {permission: 'android.permission.CAMERA', granted: true, group: 'camera'},
+      {permission: 'android.permission.ACCESS_FINE_LOCATION', granted: false, group: 'location'}]);
+    if (rest[0] === 'apps' && rest[1] === 'bulk' && method === 'POST') {
+      if (!['stop', 'limit', 'clear', 'disable'].includes(b.action)) fail(400, 'Unknown bulk action');
+      const packages = [...new Set((b.packages || []).filter(pkg => /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(pkg)))];
+      if (!packages.length) fail(400, 'Select at least one valid package');
+      if (!ready) fail(409, 'This bulk action needs Shizuku.');
+      return send(res, {ok: true, action: b.action, done: packages, failed: []});
+    }
+    if (rest[0] === 'apps' && method === 'POST') {
+      const map = {open: 'open', stop: 'stop', 'clear-cache': 'clear', enable: 'enable', disable: 'disable',
+        info: 'info', notifications: 'notifications', battery: 'battery', storage: 'storage', uninstall: 'uninstall', limit: 'limit'};
+      if (!(rest[1] in map)) fail(404, 'No such app action');
+      if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(b.package || '')) fail(400, 'That is not an Android package name');
+      if (['stop', 'clear', 'disable', 'limit'].includes(map[rest[1]]) && !ready) fail(409, 'Shizuku not granted');
+      return send(res, {ok: true, message: `Applied ${map[rest[1]]}`});
+    }
+    if (rest[0] === 'apps' && method === 'GET') return send(res, {access: true, count: 4, apps: [
+      {name: 'Chrome', package: 'com.android.chrome', ms: 4320000, time: '1 h 12 min', system: false, enabled: true},
+      {name: 'Phone Server', package: 'dev.phoneserver', ms: 1080000, time: '18 min', system: false, enabled: true},
+      {name: 'Photos', package: 'com.google.android.apps.photos', ms: 0, time: null, system: false, enabled: false},
+      {name: 'Settings', package: 'com.android.settings', ms: 0, time: null, system: true, enabled: true}]});
+    if (rest[0] === 'admin') {
+      if (method === 'GET') return send(res, {active: true, owner: false, canLock: true, canWipe: true, canResetPassword: true,
+        wipeConfirmation: 'ERASE', ownerNote: 'Device owner needs a factory-reset phone: adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver'});
+      if (method === 'POST') {
+        if (b.action === 'lock') return send(res, {message: 'Locking the phone', active: true});
+        if (b.action === 'wipe') {
+          if (String(b.confirm || '').trim() !== 'ERASE') fail(400, 'Type ERASE to erase this phone');
+          return send(res, {message: 'Erasing the phone'});
+        }
+        if (b.action === 'password') {
+          if (String(b.password || '').length < 4) fail(400, 'The password must be 4 to 64 characters');
+          return send(res, {message: 'Password changed'});
+        }
+        fail(400, 'action must be lock, wipe or password');
+      }
+    }
     return false;
   }
   if (area === 'macropads' || area === 'desktop') return macroRoute(x, x.helpers, s.join('/'), method, b, res, send, raw, url, ctx);

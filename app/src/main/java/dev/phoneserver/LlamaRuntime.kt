@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
@@ -94,7 +94,7 @@ class LlamaRuntime(context: Context) {
             tgz.inputStream().use { s -> val buf = ByteArray(1 shl 16); while (true) { val n = s.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
             md.digest().joinToString("") { "%02x".format(it) }
         }
-        if (got != want) return "That runtime doesn't belong to this version of Homedroid (checksum mismatch)"
+        if (got != want) return "That runtime doesn't belong to this version of Phone Server (checksum mismatch)"
         val next = File(dir.parentFile, "runtime.new")
         next.deleteRecursively()
         GZIPInputStream(tgz.inputStream().buffered(), 1 shl 16).use { Tar(next).extract(it) }
@@ -121,7 +121,7 @@ class LlamaRuntime(context: Context) {
         val p = ProcessBuilder(command(program, args)).directory(dir).redirectErrorStream(true).start()
         p.outputStream.close()
         val out = StringBuilder()
-        val reader = Thread { p.inputStream.bufferedReader().forEachLine { synchronized(out) { if (out.length < 200_000) out.append(it).append('\n') } } }
+        val reader = Thread { try { p.inputStream.bufferedReader().forEachLine { synchronized(out) { if (out.length < 200_000) out.append(it).append('\n') } } } catch (_: java.io.InterruptedIOException) { Thread.currentThread().interrupt() } catch (_: java.io.IOException) {} }
             .apply { isDaemon = true; start() }
         if (!p.waitFor(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); throw IOException("$program took too long") }
         reader.join(2000)
@@ -234,7 +234,7 @@ class LlamaRuntime(context: Context) {
          * libraries first, then the vendor's (OpenCL lives there on Qualcomm phones).
          *
          * LD_LIBRARY_PATH is set by env(1) right before the linker, never on the process
-         * Homedroid starts: the Supervisor starts every daemon through /system/bin/setsid, and a
+         * Phone Server starts: the Supervisor starts every daemon through /system/bin/setsid, and a
          * system program that inherits it loads the runtime's libc++ instead of the system's.
          * On Android 17 the system's liblog needs a newer libc++, so setsid failed with
          * "cannot locate symbol _ZNSt3__113__hash_memoryEPKvm" (#27).

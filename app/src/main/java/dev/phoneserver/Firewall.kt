@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
@@ -110,6 +110,67 @@ object FirewallCore {
 
     fun loopback(ip: ByteArray) = LOOPBACK.any { it.contains(ip) }
 
+    /** The network ranges a home router or Tailscale hands out, used by the guided baselines. */
+    private val HOME = listOf("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+    private val TAILNET = "100.64.0.0/10"
+
+    class Preset(val id: String, val name: String, val note: String, val rules: List<Rule>)
+
+    /**
+     * Safe starting points. They only add Allow rules (deny always wins and is left to the user),
+     * and each is written for scope `all` so the dashboard and the web sites agree.
+     */
+    fun presets(you: ByteArray?): List<Preset> {
+        fun allow(cidr: String, note: String) = parseCidr(cidr)?.let { Rule("allow", it, "all", note) }
+        val home = HOME.mapNotNull { allow(it, "Home network") }
+        val tailnet = allow(TAILNET, "Tailscale")?.let(::listOf).orEmpty()
+        return listOf(
+            Preset("home", "Home network only",
+                "Only this Wi-Fi/LAN can reach the phone; phones on mobile data use Tailscale.", home),
+            Preset("tailnet", "Tailscale only",
+                "Only devices signed in to your tailnet get in. Useful when the phone is on an untrusted Wi-Fi.", tailnet),
+            Preset("home-tailnet", "Home network + Tailscale",
+                "Both at once, so LAN devices and your tailnet work even if one address changes.", home + tailnet),
+            Preset("me", "Only my current address",
+                "Locks everything to the address you are using now. If your ISP changes it, use the dashboard on the phone to change the rule.",
+                you?.let { listOf(Rule("allow", Cidr(it, it.size * 8), "all", "My address")) }.orEmpty()),
+        )
+    }
+
+    /** What one address gets, with a plain reason that matches [allows]. */
+    fun simulate(rules: List<Rule>, scope: String, ip: ByteArray?): JSONObject {
+        val scoped = rules.filter { it.applies(scope) }
+        val limited = scoped.any { it.action == "allow" }
+        if (ip == null) return JSONObject().put("allowed", !limited).put("reason", "unknown address")
+        if (loopback(ip)) return JSONObject().put("allowed", true).put("reason", "this phone is always allowed")
+        val deny = scoped.firstOrNull { it.action == "deny" && it.cidr.contains(ip) }
+        if (deny != null) return JSONObject().put("allowed", false)
+            .put("reason", "denied by ${deny.cidr}${deny.note.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""}")
+        val allow = scoped.firstOrNull { it.action == "allow" && it.cidr.contains(ip) }
+        if (allow != null) return JSONObject().put("allowed", true)
+            .put("reason", "allowed by ${allow.cidr}${allow.note.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""}")
+        return if (limited) JSONObject().put("allowed", false).put("reason", "not in any allowed range")
+        else JSONObject().put("allowed", true).put("reason", "no allow rules, so nothing else blocks it")
+    }
+
+    /** Plain coverage facts for the page; the limits are as important as the guarantees. */
+    fun scopes(dashboardPort: Int): JSONArray = JSONArray()
+        .put(JSONObject().put("scope", "dashboard").put("name", "Dashboard, API and MCP")
+            .put("port", dashboardPort).put("enforced", true)
+            .put("covers", "Every request to the dashboard, its API and the MCP endpoint, including forwarded cluster requests.")
+            .put("limits", "Only this app's own HTTP server. A block is refused before login."))
+        .put(JSONObject().put("scope", "web").put("name", "Web sites served by Caddy")
+            .put("port", 8080).put("enforced", true)
+            .put("covers", "Domains and sites published through the managed Caddy instance.")
+            .put("limits", "Needs Caddy to be the running web server; it does not apply to a manual server."))
+        .put(JSONObject().put("scope", "modules").put("name", "Module ports (Jellyfin, Grafana, …)")
+            .put("port", JSONObject.NULL).put("enforced", false)
+            .put("covers", "Nothing here: their ports listen on the phone directly.")
+            .put("limits", "Android without root cannot filter another process's sockets. Keep modules on the LAN, use Tailscale, or publish them through Caddy so the web rules apply."))
+        .put(JSONObject().put("scope", "ssh").put("name", "SSH and SFTP").put("port", JSONObject.NULL).put("enforced", false)
+            .put("covers", "Nothing here: the SSH daemon accepts connections directly.")
+            .put("limits", "Use key-only SSH and keep the port on the LAN or tailnet; an unrooted app cannot filter it."))
+
     class Rule(val action: String, val cidr: Cidr, val scope: String, val note: String) {
         fun applies(s: String) = scope == "all" || scope == s
         fun toJson(): JSONObject = JSONObject().put("action", action).put("cidr", cidr.toString()).put("scope", scope).put("note", note)
@@ -169,13 +230,13 @@ object FirewallCore {
         if (deny.isEmpty() && allow.isEmpty()) return null
         return buildString {
             if (deny.isNotEmpty()) {
-                append("\t@homedroid_denied {\n\t\tclient_ip ").append(deny.joinToString(" ")).append("\n")
+                append("\t@ps_denied {\n\t\tclient_ip ").append(deny.joinToString(" ")).append("\n")
                 append("\t\tnot client_ip 127.0.0.0/8 ::1\n\t}\n")
-                append("\trespond @homedroid_denied \"Forbidden\" 403\n")
+                append("\trespond @ps_denied \"Forbidden\" 403\n")
             }
             if (allow.isNotEmpty()) {
-                append("\t@homedroid_unlisted not client_ip ").append((allow + listOf("127.0.0.0/8", "::1")).joinToString(" ")).append("\n")
-                append("\trespond @homedroid_unlisted \"Forbidden\" 403\n")
+                append("\t@ps_unlisted not client_ip ").append((allow + listOf("127.0.0.0/8", "::1")).joinToString(" ")).append("\n")
+                append("\trespond @ps_unlisted \"Forbidden\" 403\n")
             }
         }
     }
@@ -183,9 +244,9 @@ object FirewallCore {
 
 /**
  * IP allow and deny rules (firewall.json). "dashboard" rules are enforced by the dashboard's
- * own HTTP server; "web" rules go into the Homedroid-managed Caddy config via [onWebChange].
+ * own HTTP server; "web" rules go into the Phone Server-managed Caddy config via [onWebChange].
  */
-class Firewall(ctx: Context, private val onWebChange: () -> String?) {
+class Firewall(private val ctx: Context, private val onWebChange: () -> String?) {
     private val file = File(ctx.filesDir, "firewall.json")
     @Volatile var rules: List<FirewallCore.Rule> = load()
         private set
@@ -196,14 +257,33 @@ class Firewall(ctx: Context, private val onWebChange: () -> String?) {
 
     fun allows(r: Request) = FirewallCore.allows(rules, "dashboard", FirewallCore.clientIp(r.remote, r.headers))
 
-    fun json(r: Request): JSONObject = JSONObject()
-        .put("rules", JSONArray(rules.map { it.toJson() }))
-        .put("you", FirewallCore.clientIp(r.remote, r.headers)?.let(FirewallCore::format) ?: JSONObject.NULL)
+    fun json(r: Request): JSONObject {
+        val you = FirewallCore.clientIp(r.remote, r.headers)
+        return JSONObject()
+            .put("rules", JSONArray(rules.map { it.toJson() }))
+            .put("you", you?.let(FirewallCore::format) ?: JSONObject.NULL)
+            .put("scopes", FirewallCore.scopes(Config(ctx).dashboardPort))
+            .put("presets", JSONArray(FirewallCore.presets(you).map { p ->
+                JSONObject().put("id", p.id).put("name", p.name).put("note", p.note)
+                    .put("rules", JSONArray(p.rules.map { it.toJson() }))
+            }))
+    }
 
-    fun handle(r: Request, seg: List<String>): Response = when {
-        r.method == "GET" && (seg.isEmpty() || seg == listOf("rules")) -> Response.json(json(r))
-        r.method == "POST" && (seg.isEmpty() || seg == listOf("rules")) -> save(r)
-        else -> Response.error(404, "No such firewall endpoint")
+    fun handle(r: Request, seg: List<String>): Response {
+        return when {
+            r.method == "GET" && (seg.isEmpty() || seg == listOf("rules")) -> Response.json(json(r))
+            r.method == "POST" && seg == listOf("simulate") -> {
+                val body = r.json()
+                val ip = FirewallCore.parseIp(body.optString("ip"))
+                    ?: return Response.error(400, "Enter an IP address")
+                val scope = body.optString("scope", "dashboard").ifEmpty { "dashboard" }
+                if (scope !in FirewallCore.SCOPES) return Response.error(400, "Unknown scope")
+                Response.json(FirewallCore.simulate(rules, scope, ip)
+                    .put("ip", ip.let(FirewallCore::format)).put("scope", scope))
+            }
+            r.method == "POST" && (seg.isEmpty() || seg == listOf("rules")) -> save(r)
+            else -> Response.error(404, "No such firewall endpoint")
+        }
     }
 
     @Synchronized private fun save(r: Request): Response {

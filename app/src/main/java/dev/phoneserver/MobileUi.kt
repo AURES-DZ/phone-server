@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -70,7 +70,7 @@ object AppLocale {
         val tag = LocaleCore.tag(pref) ?: return base
         val locale = Locale.forLanguageTag(tag)
         // Keep Locale.getDefault() in step: plain String.format calls follow it, and without this
-        // Arabic would still print Ù¡Ù¢Ù£ there even though resources use Latin digits.
+        // Arabic would still print ١٢٣ there even though resources use Latin digits.
         Locale.setDefault(locale)
         val config = Configuration()
         config.setLocale(locale)
@@ -80,7 +80,7 @@ object AppLocale {
 }
 
 /**
- * Homedroid's native design system: Material 3 (Expressive) components built from framework
+ * Phone Server's native design system: Material 3 (Expressive) components built from framework
  * views only. Tokens live in UiTokens.kt, icons in Icons.kt, custom-drawn widgets in UiWidgets.kt.
  */
 class MobileUi(val activity: Activity) {
@@ -761,7 +761,7 @@ class MobileUi(val activity: Activity) {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, lp(0, -2, 1f).apply { marginStart = dp(Space.XS) })
         v.addView(top)
-        val value = text("â€”", TypeStyle.HeadlineSmall).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        val value = text("—", TypeStyle.HeadlineSmall).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         val caption = text("", TypeStyle.BodySmall, p.onSurfaceVariant).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         v.addView(value, lp(top = Space.XS)); v.addView(caption)
         return GaugeTile(v, gauge, badge, value, caption, label)

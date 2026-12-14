@@ -17,7 +17,7 @@ class MacroPadsCoreTest {
         listOf(
             """{"kind":"hotkey","keys":["ctrl","shift","m"]}""",
             """{"kind":"key","key":"f24","repeat":100}""",
-            """{"kind":"text","text":"Hello à¦¬à¦¾à¦‚à¦²à¦¾"}""",
+            """{"kind":"text","text":"Hello বাংলা"}""",
             """{"kind":"media","key":"play_pause"}""",
             """{"kind":"open","target":"https://example.com"}""",
             """{"kind":"launch","path":"/usr/bin/editor","args":["a b", ""]}""",
@@ -56,7 +56,7 @@ class MacroPadsCoreTest {
         invalid { action("""{"kind":"key","key":"a","computer":""}""") }
     }
     @Test fun keysAcceptPrintableUnicodeButRejectControlAndBrokenSurrogates() {
-        listOf("a", "9", "@", "Ã©", "ðŸ˜€", "f1", "f24", "printscreen").forEach { assertTrue(it, MacroPadsCore.key(it)) }
+        listOf("a", "9", "@", "é", "😀", "f1", "f24", "printscreen").forEach { assertTrue(it, MacroPadsCore.key(it)) }
         listOf("", "aa", "f25", "\n", "\uD800", "\u0000").forEach { assertFalse(it, MacroPadsCore.key(it)) }
     }
     @Test fun urlsAndLengthsAreBounded() {

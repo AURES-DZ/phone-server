@@ -103,20 +103,17 @@ test('--app sets versionName and versionCode and leaves every download link alon
   assert.deepEqual(release(f.root, '0.9.6.6-beta', {app: true}).changed, [], 'running again changes nothing');
 });
 
-test('a release is complete only with the four APKs, SHA256SUMS and the four desktop archives', async () => {
+test('a release is complete only with the arm64 APK and SHA256SUMS', async () => {
   const {expectedAssets, missingAssets} = await load();
   assert.deepEqual(expectedAssets('v0.9.6.6-beta'), [
-    'homedroid-0.9.6.6-beta-arm64-v8a.apk', 'homedroid-0.9.6.6-beta-armeabi-v7a.apk',
-    'homedroid-0.9.6.6-beta-x86_64.apk', 'homedroid-0.9.6.6-beta-universal.apk', 'SHA256SUMS',
-    'homedroid-desktop-v0.9.6.6-beta-linux-x86_64.tar.gz', 'homedroid-desktop-v0.9.6.6-beta-linux-aarch64.tar.gz',
-    'homedroid-desktop-v0.9.6.6-beta-macos-universal.tar.gz', 'homedroid-desktop-v0.9.6.6-beta-windows-x86_64.zip',
+    'phone-server-0.9.6.6-beta-arm64-v8a.apk', 'SHA256SUMS',
   ]);
   const r = await complete('v0.9.6.6-beta');
   assert.deepEqual(missingAssets(r), []);
-  r.assets = r.assets.filter(a => !/windows|armeabi/.test(a.name));
-  assert.deepEqual(missingAssets(r), ['homedroid-0.9.6.6-beta-armeabi-v7a.apk', 'homedroid-desktop-v0.9.6.6-beta-windows-x86_64.zip']);
-  assert.equal(missingAssets({tag_name: 'v0.9.6.6-beta'}).length, 9, 'no assets at all');
-  assert.equal(missingAssets({tag_name: 'v0.9.6.6-beta', assets: (await complete('v0.9.6.5-beta')).assets}).length, 8, "another version's files don't count (SHA256SUMS has the same name in every release)");
+  r.assets = r.assets.filter(a => !a.name.endsWith('.apk'));
+  assert.deepEqual(missingAssets(r), ['phone-server-0.9.6.6-beta-arm64-v8a.apk']);
+  assert.equal(missingAssets({tag_name: 'v0.9.6.6-beta'}).length, 2, 'no assets at all');
+  assert.equal(missingAssets({tag_name: 'v0.9.6.6-beta', assets: (await complete('v0.9.6.5-beta')).assets}).length, 1, "another version's files don't count (SHA256SUMS has the same name in every release)");
 });
 
 test('the README and the website link to exactly the files a complete release must have', async () => {
@@ -125,7 +122,8 @@ test('the README and the website link to exactly the files a complete release mu
   const names = expectedAssets(documented(root).name);
   for (const file of ['README.md', 'site/index.html']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    const linked = [...text.matchAll(/releases\/download\/v[^/]+\/([^)"'\s<]+)/g)].map(m => m[1]).filter(n => !/\.mp4$/.test(n));
+    // Desktop companions are versioned and pinned separately from the phone release.
+    const linked = [...text.matchAll(/releases\/download\/v[^/]+\/([^)"'\s<]+)/g)].map(m => m[1]).filter(n => !/\.mp4$/.test(n) && !/^(homedroid|phone-server)-desktop-/.test(n));
     for (const n of linked) assert.ok(names.includes(n), `${file} links ${n}, which release-docs doesn't wait for`);
     for (const n of names) assert.ok(linked.includes(n), `${file} doesn't link ${n}`);
   }
@@ -146,7 +144,7 @@ test('the Portuguese routes offer the APKs tracked by release automation', async
     .map(asset => `v${name}/${asset}`).sort();
   assert.deepEqual(apkLinks(homepage), expectedLinks(version.name));
   const rewritten = rewrite('site/pt-br/index.html', homepage, version.number, '1.2.3', '2026-12-02');
-  assert.deepEqual(apkLinks(rewritten), expectedLinks('1.2.3-beta'));
+  assert.deepEqual(apkLinks(rewritten), expectedLinks('1.2.3'));
 });
 
 test('the newest complete release is picked by version, skipping drafts, odd tags and unfinished uploads', async () => {
@@ -232,16 +230,17 @@ test('the CLI --app bumps only the app version, with no GitHub lookup', t => {
 });
 
 test('the docs bump refuses, with exit code 3 and no changes, until GitHub has every file', async t => {
+  if (process.platform === 'win32') return t.skip('the stand-in gh CLI is a POSIX shell script; Windows resolves the real gh.exe instead');
   const noRelease = cli(t, null);
   const r1 = noRelease.run(['0.9.6.6-beta']);
   assert.equal(r1.code, 3); assert.match(r1.out, /v0\.9\.6\.6-beta isn't complete yet/);
   assert.match(noRelease.read('README.md'), /Download 0\.9\.6\.5 beta/);
 
   const partial = await complete('v0.9.6.6-beta');
-  partial.assets = partial.assets.filter(a => !a.name.endsWith('.zip'));
+  partial.assets = partial.assets.filter(a => !a.name.endsWith('.apk'));
   const f2 = cli(t, partial);
   const r2 = f2.run(['v0.9.6.6-beta']);
-  assert.equal(r2.code, 3); assert.match(r2.out, /homedroid-desktop-v0\.9\.6\.6-beta-windows-x86_64\.zip/);
+  assert.equal(r2.code, 3); assert.match(r2.out, /phone-server-0\.9\.6\.6-beta-arm64-v8a\.apk/);
   assert.match(f2.read('README.md'), /Download 0\.9\.6\.5 beta/);
   assert.match(f2.read('tools/marketing/check-site.mjs'), /softwareVersion!=='0\.9\.6\.5-beta'/);
   assert.match(fs.readFileSync(path.join(f2.root, 'gh.log'), 'utf8'), /api repos\/x\/y\/releases\/tags\/v0\.9\.6\.6-beta/);

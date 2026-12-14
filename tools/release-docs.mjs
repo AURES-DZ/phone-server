@@ -61,11 +61,9 @@ export function newer(a, b) {
 /** The files of a release that the README and the website link to (names as in GitHub's assets[].name). */
 export function expectedAssets(raw) {
   const v = parseVersion(raw);
-  return [
-    ...['arm64-v8a', 'armeabi-v7a', 'x86_64', 'universal'].map(abi => `homedroid-${v.name}-${abi}.apk`),
-    'SHA256SUMS',
-    ...['linux-x86_64.tar.gz', 'linux-aarch64.tar.gz', 'macos-universal.tar.gz', 'windows-x86_64.zip'].map(p => `homedroid-desktop-v${v.name}-${p}`),
-  ];
+  // One APK is built (arm64-v8a); the desktop companion is versioned and pinned separately, and
+  // llama runtimes are optional downloads, so neither is part of the documented release contract.
+  return [`phone-server-${v.name}-arm64-v8a.apk`, 'SHA256SUMS'];
 }
 
 /** The expected files that release [r] (GitHub's release JSON) doesn't have yet. */
@@ -149,7 +147,7 @@ export function release(root, to, {date, app = false, any = false} = {}) {
   const write = (file, next) => {
     if (next === fs.readFileSync(file, 'utf8')) return;
     fs.writeFileSync(file, next);
-    changed.push(path.relative(root, file));
+    changed.push(path.relative(root, file).replaceAll(path.sep, '/'));
   };
   if (!app && from.number !== v.number) {
     for (const file of targets(root)) write(file, rewrite(file, fs.readFileSync(file, 'utf8'), from.number, v.number, date));

@@ -1,4 +1,4 @@
-//! Single-writer shared-memory frame slot between `homedroid-desktop.exe` (writer) and the
+//! Single-writer shared-memory frame slot between `phone-server-desktop.exe` (writer) and the
 //! virtual-camera media source DLL (reader). Frames are always 1280x720 BGRA; the writer
 //! scales and letterboxes. A sequence counter (odd while writing) lets the reader copy
 //! without locks and drop torn frames.
@@ -35,8 +35,8 @@ pub const WIDTH: usize = 1280;
 pub const HEIGHT: usize = 720;
 pub const FRAME_BYTES: usize = WIDTH * HEIGHT * 4;
 const HEADER: usize = 64;
-const BASE_NAME: &str = "HomedroidVirtualCamera";
-const NAME: PCWSTR = w!("Local\\HomedroidVirtualCamera");
+const BASE_NAME: &str = "PhoneServerVirtualCamera";
+const NAME: PCWSTR = w!("Local\\PhoneServerVirtualCamera");
 /// SYSTEM and the owner (the companion's user) get full access; LocalService, which runs the
 /// Frame Server that hosts the media source, may only read frames.
 const SDDL: PCWSTR = w!("D:P(A;;GA;;;SY)(A;;GA;;;OW)(A;;GR;;;LS)");

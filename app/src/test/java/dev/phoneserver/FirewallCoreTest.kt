@@ -101,11 +101,64 @@ class FirewallCoreTest {
         val c = FirewallCore.caddyRules(rules(Triple("deny", "203.0.113.0/24", "web"), Triple("deny", "2001:db8::/32", "all"), Triple("allow", "198.51.100.0/24", "web")))!!
         assertTrue(c.contains("client_ip 203.0.113.0/24 2001:db8::/32\n"))
         assertTrue(c.contains("not client_ip 127.0.0.0/8 ::1"))
-        assertTrue(c.contains("respond @homedroid_denied \"Forbidden\" 403"))
-        assertTrue(c.contains("@homedroid_unlisted not client_ip 198.51.100.0/24 127.0.0.0/8 ::1\n"))
-        assertTrue(c.contains("respond @homedroid_unlisted \"Forbidden\" 403"))
+        assertTrue(c.contains("respond @ps_denied \"Forbidden\" 403"))
+        assertTrue(c.contains("@ps_unlisted not client_ip 198.51.100.0/24 127.0.0.0/8 ::1\n"))
+        assertTrue(c.contains("respond @ps_unlisted \"Forbidden\" 403"))
         val denyOnly = FirewallCore.caddyRules(rules(Triple("deny", "203.0.113.7", "web")))!!
         assertFalse(denyOnly.contains("unlisted"))
+    }
+
+    @Test fun presetsCoverHomeAndTailnetAndNeverLockYouOut() {
+        val you = ip("203.0.113.9")
+        val byId = FirewallCore.presets(you).associateBy { it.id }
+        assertEquals(setOf("home", "tailnet", "home-tailnet", "me"), byId.keys)
+        // Every preset is an allow list: the web and dashboard agree, and a home address gets in.
+        for (p in byId.values) {
+            assertTrue(p.id, p.rules.isNotEmpty())
+            assertTrue(p.id, p.rules.all { it.action == "allow" && it.scope == "all" })
+        }
+        val home = byId.getValue("home").rules
+        assertTrue(FirewallCore.allows(home, "dashboard", ip("192.168.1.20")))
+        assertFalse(FirewallCore.allows(home, "dashboard", ip("8.8.8.8")))
+        val tailnet = byId.getValue("tailnet").rules
+        assertTrue(FirewallCore.allows(tailnet, "dashboard", ip("100.101.102.103")))
+        assertFalse(FirewallCore.allows(tailnet, "dashboard", ip("192.168.1.20")))
+        val me = byId.getValue("me").rules
+        assertTrue(FirewallCore.allows(me, "dashboard", you))
+        assertFalse(FirewallCore.allows(me, "dashboard", ip("203.0.113.10")))
+        // With no known address the "me" preset is empty rather than an accidental wide allow.
+        assertTrue(FirewallCore.presets(null).first { it.id == "me" }.rules.isEmpty())
+    }
+
+    @Test fun simulateExplainsTheSameVerdictAsAllows() {
+        val r = rules(Triple("deny", "192.168.1.66", "all"), Triple("allow", "192.168.1.0/24", "dashboard"))
+        val denied = FirewallCore.simulate(r, "dashboard", ip("192.168.1.66"))
+        assertFalse(denied.getBoolean("allowed"))
+        assertTrue(denied.getString("reason").contains("denied by 192.168.1.66"))
+
+        val allowed = FirewallCore.simulate(r, "dashboard", ip("192.168.1.5"))
+        assertTrue(allowed.getBoolean("allowed"))
+        assertTrue(allowed.getString("reason").contains("allowed by 192.168.1.0/24"))
+
+        val outside = FirewallCore.simulate(r, "dashboard", ip("10.0.0.5"))
+        assertFalse(outside.getBoolean("allowed"))
+        assertTrue(outside.getString("reason").contains("not in any allowed range"))
+
+        assertTrue(FirewallCore.simulate(r, "dashboard", ip("127.0.0.1")).getBoolean("allowed"))
+        // The web has no allow rule, so only the deny applies.
+        assertTrue(FirewallCore.simulate(r, "web", ip("10.0.0.5")).getBoolean("allowed"))
+        assertTrue(FirewallCore.simulate(r, "web", null).getBoolean("allowed"))
+    }
+
+    @Test fun scopeCoverageIsHonestAboutUnfilteredPorts() {
+        val scopes = FirewallCore.scopes(8800)
+        val byScope = (0 until scopes.length()).map { scopes.getJSONObject(it) }.associateBy { it.getString("scope") }
+        assertTrue(byScope.getValue("dashboard").getBoolean("enforced"))
+        assertEquals(8800, byScope.getValue("dashboard").getInt("port"))
+        assertTrue(byScope.getValue("web").getBoolean("enforced"))
+        assertFalse("an unrooted app cannot filter module ports", byScope.getValue("modules").getBoolean("enforced"))
+        assertFalse(byScope.getValue("ssh").getBoolean("enforced"))
+        assertTrue(byScope.getValue("modules").getString("limits").contains("root"))
     }
 }
 

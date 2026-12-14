@@ -51,18 +51,18 @@ class RoutinesCoreTest {
 
     @Test fun pagesBecomeReadableText() {
         val html = """<html><head><title>My &amp; Page</title><style>p{}</style><script>alert(1)</script></head>
-            <body><nav>Menu</nav><article><h1>Big news</h1><p>First&nbsp;line.</p><p>Caf&#233; &#x2764;</p></article><footer>Â©</footer></body></html>"""
+            <body><nav>Menu</nav><article><h1>Big news</h1><p>First&nbsp;line.</p><p>Caf&#233; &#x2764;</p></article><footer>©</footer></body></html>"""
         assertEquals("My & Page", RoutineText.title(html))
-        assertEquals("Big news\nFirst line.\nCafÃ© â¤", RoutineText.html(html))
+        assertEquals("Big news\nFirst line.\nCafé ❤", RoutineText.html(html))
     }
 
     @Test fun mailHeadersAndBodiesDecode() {
-        assertEquals("GrÃ¼ÃŸe from Ana", RoutineText.header("=?UTF-8?B?R3LDvMOfZQ==?= =?utf-8?Q?_from_Ana?="))
+        assertEquals("Grüße from Ana", RoutineText.header("=?UTF-8?B?R3LDvMOfZQ==?= =?utf-8?Q?_from_Ana?="))
         assertEquals("Plain", RoutineText.header("Plain"))
         val h = RoutineText.headers("From: Ana <a@x>\r\nSubject: Long\r\n subject\r\nContent-Type: multipart/alternative;\r\n boundary=\"b1\"\r\n")
         assertEquals("Long subject", h["subject"])
         val body = "--b1\r\nContent-Type: text/html\r\n\r\n<p>html</p>\r\n--b1\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nCaf=C3=A9 at 9=\r\n am\r\n> quoted reply\r\n--b1--\r\n"
-        assertEquals("CafÃ© at 9 am", RoutineText.body(body.toByteArray(), h["content-type"]!!, ""))
+        assertEquals("Café at 9 am", RoutineText.body(body.toByteArray(), h["content-type"]!!, ""))
         val b64 = java.util.Base64.getMimeEncoder().encodeToString("Hello there".toByteArray())
         assertEquals("Hello there", RoutineText.body(b64.toByteArray(), "text/plain", "base64"))
         // A body cut off mid-way by the 8 KB fetch still decodes what arrived.

@@ -43,6 +43,7 @@ object Power {
             .put("shizuku", shizuku)
             .put("needsShizuku", JSONArray(PowerCore.privilegedParts(p)))
             .put("battery", battery(ctx))
+            .put("server", ServerPower.status(ctx))
     }
 
     private fun battery(ctx: Context): JSONObject {
@@ -56,6 +57,13 @@ object Power {
             .put("charging", charging)
     }
 
+    /** Checks if the device is currently charging. */
+    fun charging(ctx: Context): Boolean {
+        val intent = ctx.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return intent?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ==
+            android.os.BatteryManager.BATTERY_STATUS_CHARGING
+    }
+
     /**
      * Saves [id] and applies it. Core changes are immediate; privileged ones need Shizuku.
      * Returns the new status plus the list of parts that could not be applied.
@@ -66,6 +74,7 @@ object Power {
         val failed = JSONArray()
         cfg.powerProfile = p.id
         cfg.standbyMinutes = p.standbyMinutes
+        ServerPower.refreshProfile(ctx)
         val sh = ShizukuBridge.status(ctx)
         val ready = sh.optBoolean("granted")
 
@@ -117,12 +126,101 @@ object Power {
         return "Posted a notification on the phone: tap it, then allow Phone Server under Usage access."
     }
 
+    /** Whether Android has been told not to optimise this app away with the screen off. */
+    fun batteryExempt(ctx: Context): Boolean = try {
+        ctx.getSystemService(android.os.PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * The vendor and system screens this phone really offers for keeping a background app alive.
+     * Only activities that resolve are listed, so a vivo user never sees a dead Xiaomi button.
+     */
+    fun oemScreens(ctx: Context): JSONArray {
+        val out = JSONArray()
+        val pm = ctx.packageManager
+        for (s in OemCore.ordered(android.os.Build.MANUFACTURER)) {
+            val resolves = runCatching {
+                pm.resolveActivity(Intent().setClassName(s.pkg, s.cls), 0) != null
+            }.getOrDefault(false)
+            if (resolves) out.put(JSONObject().put("id", s.id).put("label", s.label))
+        }
+        out.put(JSONObject().put("id", OemCore.BATTERY_LIST).put("label", "Android battery optimisation"))
+        out.put(JSONObject().put("id", OemCore.APP_DETAILS).put("label", "App info"))
+        return out
+    }
+
+    /** Asks Android to stop optimising this app away; a notification carries the dialog. */
+    fun askBatteryExemption(ctx: Context): String = notifySettings(ctx, 11,
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")),
+        "Keep Phone Server running",
+        "Tap, then allow Phone Server to ignore battery optimisation so the server stays up with the screen off.",
+        "Posted a notification on the phone: tap it, then allow Phone Server to ignore battery optimisation.")
+
+    /** Opens one of [oemScreens]; the phone shows a notification because background starts are limited. */
+    fun openOemScreen(ctx: Context, id: String): String {
+        val screen = OemCore.SCREENS.firstOrNull { it.id == id }
+        val intent = when (id) {
+            OemCore.BATTERY_LIST -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            OemCore.APP_DETAILS -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+            else -> screen?.let { Intent().setClassName(it.pkg, it.cls) }
+        } ?: return "That screen is not available on this phone"
+        val title = screen?.label ?: "Phone Server battery settings"
+        return notifySettings(ctx, 12, intent, title,
+            "Tap to open $title, then let Phone Server run in the background.",
+            "Posted a notification on the phone: tap it to open $title.")
+    }
+
+    /** Posts a notification that opens a settings screen; Android 10+ blocks starting it directly. */
+    private fun notifySettings(ctx: Context, id: Int, intent: Intent, title: String, text: String, reply: String): String {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Power and app use", NotificationManager.IMPORTANCE_DEFAULT))
+        val pi = PendingIntent.getActivity(ctx, id, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(id, Notification.Builder(ctx, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_recent_history)
+            .setContentTitle(title).setContentText(text).setContentIntent(pi).setAutoCancel(true).build())
+        return reply
+    }
+
     /**
      * The apps used in the last 24 hours, with screen time. Empty until usage access is allowed;
      * [status] tells the UI which message to show.
      */
     fun apps(ctx: Context, hours: Int = 24): JSONObject {
         if (!usageAccess(ctx)) return JSONObject().put("access", false).put("apps", JSONArray())
+        val end = System.currentTimeMillis()
+        val start = end - hours.coerceIn(1, 72) * 3_600_000L
+        val times = usageTimes(ctx, hours)
+        val pm = ctx.packageManager
+        val rows = ArrayList<JSONObject>()
+        for ((pkg, value) in times.entries.sortedByDescending { it.value.first }) {
+            val ms = value.first
+            val last = value.second
+            if (ms < 60_000) continue
+            val launchable = runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull() != null
+            if (!launchable && pkg != ctx.packageName) continue
+            val label = runCatching {
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+            rows.add(
+                JSONObject()
+                    .put("package", pkg)
+                    .put("name", label)
+                    .put("ms", ms)
+                    .put("time", PowerCore.duration(ms))
+                    .put("last", last / 1000)
+                    .put("system", pkg == ctx.packageName || (pm.getApplicationInfo(pkg, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+            )
+            if (rows.size >= 40) break
+        }
+        return JSONObject().put("access", true).put("apps", JSONArray(rows)).put("hours", hours).put("since", start / 1000)
+    }
+
+    private fun usageTimes(ctx: Context, hours: Int): Map<String, Pair<Long, Long>> {
+        if (!usageAccess(ctx)) return emptyMap()
         val end = System.currentTimeMillis()
         val start = end - hours.coerceIn(1, 72) * 3_600_000L
         val usm = ctx.getSystemService(UsageStatsManager::class.java)
@@ -134,27 +232,44 @@ object Power {
             byPkg[s.packageName] = (byPkg[s.packageName] ?: 0L) + s.totalTimeInForeground
             last[s.packageName] = maxOf(last[s.packageName] ?: 0L, s.lastTimeUsed)
         }
+        return byPkg.mapValues { (pkg, ms) -> ms to (last[pkg] ?: 0L) }
+    }
+
+    /**
+     * Every app with a launcher icon, so Phone control can open, limit or stop an app that has
+     * not used the battery yet. Screen time comes from Usage access when it is allowed.
+     */
+    fun installedApps(ctx: Context): JSONObject {
         val pm = ctx.packageManager
-        val rows = ArrayList<JSONObject>()
-        byPkg.entries.sortedByDescending { it.value }.forEach { (pkg, ms) ->
-            if (ms < 60_000) return@forEach
-            val launchable = runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull() != null
-            if (!launchable && pkg != ctx.packageName) return@forEach
-            val label = runCatching {
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            }.getOrDefault(pkg)
-            rows.add(
-                JSONObject()
-                    .put("package", pkg)
-                    .put("name", label)
-                    .put("ms", ms)
-                    .put("time", PowerCore.duration(ms))
-                    .put("last", (last[pkg] ?: 0L) / 1000)
-                    .put("system", pkg == ctx.packageName || (pm.getApplicationInfo(pkg, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
-            )
-            if (rows.size >= 40) return@forEach
+        val access = usageAccess(ctx)
+        val times = usageTimes(ctx, 24)
+        val rows = LinkedHashMap<String, JSONObject>()
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        runCatching { pm.queryIntentActivities(intent, 0) }.getOrDefault(emptyList()).forEach { ri ->
+            val pkg = ri.activityInfo.packageName
+            if (rows.containsKey(pkg)) return@forEach
+            val ms = times[pkg]?.first ?: 0L
+            rows[pkg] = JSONObject()
+                .put("package", pkg)
+                .put("name", runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg))
+                .put("system", (ri.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+                .put("enabled", appEnabled(pm, pkg))
+                .put("ms", ms)
+                .put("time", if (ms > 0) PowerCore.duration(ms) else JSONObject.NULL)
         }
-        return JSONObject().put("access", true).put("apps", JSONArray(rows)).put("hours", hours).put("since", start / 1000)
+        return JSONObject()
+            .put("access", access)
+            .put("apps", PowerCore.filterApps(JSONArray(rows.values.toList()), ""))
+            .put("count", rows.size)
+    }
+
+    /** False when the user disabled the app, so the dashboard can offer Enable instead of Disable. */
+    private fun appEnabled(pm: android.content.pm.PackageManager, pkg: String): Boolean {
+        val state = runCatching { pm.getApplicationEnabledSetting(pkg) }
+            .getOrDefault(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+        return state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
     }
 
     /**
@@ -165,6 +280,21 @@ object Power {
         if (!PowerCore.validPackage(pkg)) return "Not a valid package name"
         if (pkg == ctx.packageName && action == "stop") return "Phone Server can't stop itself"
         return when (action) {
+            "launch" -> {
+                val viaShell = ShizukuBridge.run(PowerCore.launchCommand(pkg))
+                if (viaShell == null) null
+                else {
+                    // Without Shizuku, our own background start may be refused on Android 10+.
+                    val intent = runCatching { ctx.packageManager.getLaunchIntentForPackage(pkg) }.getOrNull()
+                    if (intent == null) "This app has no launcher screen"
+                    else try {
+                        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        null
+                    } catch (e: Exception) {
+                        "Android blocked opening it in the background. Grant Shizuku for reliable launching."
+                    }
+                }
+            }
             "stop" -> {
                 val sh = ShizukuBridge.run("am force-stop '$pkg'")
                 if (sh == null) null

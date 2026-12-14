@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,8 +23,10 @@ import javax.crypto.spec.SecretKeySpec
 object Runtimes {
     class Runtime(val id: String, val install: String, val build: String, val start: String)
 
-    /** Checked in order: the first runtime with one of its files in the project wins. */
+    /** Checked in order: the first runtime with one of its files in the project wins.
+     * Java/Gradle/Maven checked first because many projects have package.json for frontend assets. */
     val RULES = listOf(
+        "java" to listOf("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pom.xml", "mvnw", "mvnw.cmd", "gradlew", "gradlew.bat"),
         "deno" to listOf("deno.json", "deno.jsonc"),
         "bun" to listOf("bun.lockb", "bun.lock"),
         // Before node: PHP frameworks ship a package.json for their assets.
@@ -74,8 +76,8 @@ object Runtimes {
         Runtime(
             "go",
             "command -v go >/dev/null || apk add --no-cache go git\ngo mod download",
-            "mkdir -p .homedroid && go build -o .homedroid/server .",
-            "exec ./.homedroid/server",
+            "mkdir -p .ps && go build -o .ps/server .",
+            "exec ./.ps/server",
         ),
         Runtime(
             "php",
@@ -101,6 +103,23 @@ object Runtimes {
             "if grep -qs '\"start\"[[:space:]]*:' deno.json deno.jsonc; then exec deno task start; fi; " +
                 "for f in main.ts main.js server.ts mod.ts; do [ -f \$f ] && exec deno run -A \$f; done; " +
                 "echo 'Set a start command for this Deno app' >&2; exit 1",
+        ),
+        Runtime(
+            "java",
+            "command -v java >/dev/null || apk add --no-cache openjdk21\n" +
+            "if [ -f gradlew ]; then chmod +x gradlew; fi\n" +
+            "if [ -f mvnw ]; then chmod +x mvnw; fi\n" +
+            "if [ -f build.gradle ] || [ -f build.gradle.kts ]; then\n" +
+            "  ./gradlew build -x test 2>/dev/null || gradle build -x test\n" +
+            "elif [ -f pom.xml ]; then\n" +
+            "  ./mvnw package -DskipTests 2>/dev/null || mvn package -DskipTests\n" +
+            "fi\n" +
+            "echo 'built'",
+            "",
+            "for f in build/libs/*.jar build/libs/*-all.jar target/*.jar; do\n" +
+            "  [ -f \"${'$'}f\" ] && exec java -jar \"${'$'}f\"\n" +
+            "done\n" +
+            "echo 'No jar found. Set start command or run: java -jar your-app.jar' >&2; exit 1",
         ),
         Runtime("static", "", "", ""),
     )
@@ -168,7 +187,7 @@ object Pipelines {
     const val MAX_STEPS = 30
 
     /**
-     * Steps from a deployment's settings or .homedroid/pipeline.json: a list of {name, run},
+     * Steps from a deployment's settings or .ps/pipeline.json: a list of {name, run},
      * or an object with such a list in "steps". Throws IllegalArgumentException when invalid.
      */
     fun parse(value: Any?): List<PipelineStep> {
@@ -221,7 +240,8 @@ class PipelineRuns(private val dir: File, private val keep: Int = 20, private va
         val f = file(run.getString("id")) ?: return
         val tmp = File(f.path + ".tmp")
         tmp.writeText(run.toString())
-        tmp.renameTo(f)
+        // renameTo refuses to replace an existing file on Windows; the phones need the mv semantics either way.
+        Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
     }
 
     @Synchronized
@@ -270,7 +290,7 @@ class Balance(val port: Int, val policy: String, val healthUri: String, val inte
             // It's written into the Caddyfile: nothing that could end a token or a block.
             require(uri.length <= 200 && Regex("/[A-Za-z0-9._~/?&=%+-]*").matches(uri)) { "the health check path must start with / and have no spaces" }
             val interval = o.optInt("interval", 10)
-            require(interval in 2..3600) { "the health check interval must be 2â€“3600 seconds" }
+            require(interval in 2..3600) { "the health check interval must be 2–3600 seconds" }
             return Balance(port, policy, uri, interval)
         }
     }
@@ -279,7 +299,7 @@ class Balance(val port: Int, val policy: String, val healthUri: String, val inte
 /** The Caddy configuration for load-balanced deployments. */
 object Balancer {
     const val IMPORT = "import Caddyfile.d/*.caddy"
-    const val SNIPPET = "homedroid-balancer.caddy"
+    const val SNIPPET = "ps-balancer.caddy"
 
     class Site(val id: String, val balance: Balance, val upstreams: List<String>)
 
@@ -294,7 +314,7 @@ object Balancer {
         (listOf("127.0.0.1:$localPort") + peers.mapNotNull { (h, p) -> upstream(h, p) }).distinct()
 
     fun snippet(sites: List<Site>): String = buildString {
-        append("# Managed by Homedroid: load-balanced deployments. Changes here are overwritten.\n")
+        append("# Managed by Phone Server: load-balanced deployments. Changes here are overwritten.\n")
         for (s in sites.sortedBy { it.id }) {
             if (s.upstreams.isEmpty()) continue
             val b = s.balance
@@ -310,7 +330,7 @@ object Balancer {
         }
     }
 
-    /** [caddyfile] with the import of Homedroid's snippets added at the end, or null if it's already there. */
+    /** [caddyfile] with the import of Phone Server's snippets added at the end, or null if it's already there. */
     fun withImport(caddyfile: String): String? =
         if (caddyfile.contains(IMPORT)) null else caddyfile.trimEnd() + "\n\n" + IMPORT + "\n"
 }

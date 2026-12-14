@@ -33,7 +33,7 @@ object DockCore {
 
     /**
      * Whether [minuteOfDay] (0..1439) falls in the dim window [start, end). The window may cross
-     * midnight (22:00 â†’ 07:00); start == end means no window.
+     * midnight (22:00 → 07:00); start == end means no window.
      */
     fun inWindow(minuteOfDay: Int, start: Int, end: Int): Boolean = when {
         start == end -> false
@@ -62,9 +62,9 @@ object DockCore {
     const val SHIFT_PERIOD = 2 * (SHIFT_STEPS * SHIFT_STEPS - 1)
 
     /**
-     * The content offset for minute [step]. It walks a 5Ã—5 grid in a serpentine and then back
+     * The content offset for minute [step]. It walks a 5×5 grid in a serpentine and then back
      * again, so consecutive minutes move by one grid cell only (never a visible jump) and every
-     * pixel spends time at every position. Offsets are within Â±[amplitude].
+     * pixel spends time at every position. Offsets are within ±[amplitude].
      */
     fun burnInOffset(step: Long, amplitude: Int): Pair<Int, Int> {
         val cells = SHIFT_STEPS * SHIFT_STEPS
@@ -189,7 +189,8 @@ object DockCore {
         SERVER("server", "Server"), BATTERY("battery", "Battery"), CPU("cpu", "CPU"), RAM("ram", "Memory"),
         STORAGE("storage", "Storage"), NETWORK("network", "Network"), UPTIME("uptime", "Uptime"),
         ADDRESS("address", "Dashboard"), TAILSCALE("tailscale", "Tailscale"), ALARM("alarm", "Next alarm"),
-        DATE("date", "Date");
+        CLUSTER("cluster", "Cluster"), DATE("date", "Date"),
+        AI("ai", "AI model"), UPDATES("updates", "Updates");
 
         companion object { fun of(id: String) = entries.firstOrNull { it.id == id } }
     }
@@ -250,10 +251,24 @@ object DockCore {
         val tailscaleEnabled: Boolean = false,
         val tailscaleState: String? = null,
         val tailscalePeersOnline: Int = 0,
+        val clusterActive: Boolean = false,
+        val clusterPeers: Int = 0,
+        /** Phones answering right now, including this one. */
+        val clusterOnline: Int = 0,
+        val clusterLeader: String? = null,
         val alarmLabel: String? = null,
         val alarmDetail: String? = null,
         val dateValue: String = "",
         val dateDetail: String = "",
+        /** The local model's server is up (the `ai-llama` daemon). */
+        val aiRunning: Boolean = false,
+        /** File name of the model the phone runs, when one is chosen. */
+        val aiModel: String? = null,
+        /** Modules the last completed update check found outdated; -1 until that check ran. */
+        val updatesWaiting: Int = -1,
+        /** A newer Phone Server build is waiting from the last check. */
+        val serverUpdate: Boolean = false,
+        val updatesChecking: Boolean = false,
     )
 
     fun tile(t: Tile, s: Snapshot): TileText = when (t) {
@@ -264,8 +279,8 @@ object DockCore {
             s.serverActive -> TileText("SERVER", "Starting", "Bringing services up", Tone.WARN)
             else -> TileText("SERVER", "Stopped", "Open the app to start", Tone.NEUTRAL)
         }
-        Tile.BATTERY -> if (s.battery < 0) TileText("BATTERY", "â€”", "Unavailable", Tone.NEUTRAL) else {
-            val temp = if (s.batteryTempC.isNaN() || s.batteryTempC <= 0f) "" else " Â· ${s.batteryTempC.roundToInt()} Â°C"
+        Tile.BATTERY -> if (s.battery < 0) TileText("BATTERY", "—", "Unavailable", Tone.NEUTRAL) else {
+            val temp = if (s.batteryTempC.isNaN() || s.batteryTempC <= 0f) "" else " · ${s.batteryTempC.roundToInt()} °C"
             val state = when { s.charging && s.battery >= 100 -> "Full"; s.charging -> "Charging"; else -> "On battery" }
             val tone = when {
                 !s.batteryTempC.isNaN() && s.batteryTempC >= 45f -> Tone.BAD
@@ -274,24 +289,24 @@ object DockCore {
             }
             TileText("BATTERY", "${s.battery}%", state + temp, tone, s.battery / 100f)
         }
-        Tile.CPU -> if (s.cpuPercent < 0) TileText("CPU", "â€”", "Measuring…", Tone.NEUTRAL) else {
-            val temp = s.cpuTempC?.let { " Â· ${it.roundToInt()} Â°C" }.orEmpty()
+        Tile.CPU -> if (s.cpuPercent < 0) TileText("CPU", "—", "Measuring…", Tone.NEUTRAL) else {
+            val temp = s.cpuTempC?.let { " · ${it.roundToInt()} °C" }.orEmpty()
             TileText("CPU", "${s.cpuPercent.roundToInt()}%", "${s.cores} cores$temp",
                 if (s.cpuPercent >= 85 || (s.cpuTempC ?: 0.0) >= 70) Tone.WARN else Tone.OK, (s.cpuPercent / 100).toFloat())
         }
-        Tile.RAM -> if (s.ramTotalMb <= 0) TileText("MEMORY", "â€”", "Unavailable", Tone.NEUTRAL) else {
+        Tile.RAM -> if (s.ramTotalMb <= 0) TileText("MEMORY", "—", "Unavailable", Tone.NEUTRAL) else {
             val used = (s.ramTotalMb - s.ramFreeMb).coerceAtLeast(0)
             val pct = used * 100 / s.ramTotalMb
             TileText("MEMORY", "$pct%", "${size(used)} of ${size(s.ramTotalMb)}", if (pct >= 90) Tone.WARN else Tone.OK, pct / 100f)
         }
-        Tile.STORAGE -> if (s.storageTotalMb <= 0) TileText("STORAGE", "â€”", "Unavailable", Tone.NEUTRAL) else {
+        Tile.STORAGE -> if (s.storageTotalMb <= 0) TileText("STORAGE", "—", "Unavailable", Tone.NEUTRAL) else {
             val used = 1f - s.storageFreeMb.toFloat() / s.storageTotalMb
             TileText("STORAGE", size(s.storageFreeMb), "free of ${size(s.storageTotalMb)}",
                 if (s.storageFreeMb < 2048) Tone.WARN else Tone.OK, used)
         }
-        Tile.NETWORK -> if (s.rxBps < 0) TileText("NETWORK", "â€”", "Measuring…", Tone.NEUTRAL)
-            else TileText("NETWORK", "â†“ ${rate(s.rxBps)}", "â†‘ ${rate(s.txBps)}", Tone.NEUTRAL)
-        Tile.UPTIME -> if (s.uptimeS < 0) TileText("UPTIME", "â€”", "", Tone.NEUTRAL) else TileText("UPTIME", uptime(s.uptimeS), "since last boot", Tone.NEUTRAL)
+        Tile.NETWORK -> if (s.rxBps < 0) TileText("NETWORK", "—", "Measuring…", Tone.NEUTRAL)
+            else TileText("NETWORK", "↓ ${rate(s.rxBps)}", "↑ ${rate(s.txBps)}", Tone.NEUTRAL)
+        Tile.UPTIME -> if (s.uptimeS < 0) TileText("UPTIME", "—", "", Tone.NEUTRAL) else TileText("UPTIME", uptime(s.uptimeS), "since last boot", Tone.NEUTRAL)
         Tile.ADDRESS -> if (s.ip == null) TileText("DASHBOARD", "Offline", "No network connection", Tone.WARN)
             else TileText("DASHBOARD", s.ip, "port ${s.port}", if (s.serverRunning) Tone.OK else Tone.NEUTRAL)
         Tile.TAILSCALE -> when {
@@ -299,12 +314,41 @@ object DockCore {
             s.tailscaleState == "Running" -> TileText("TAILSCALE", "Connected",
                 "${s.tailscalePeersOnline} peer${if (s.tailscalePeersOnline == 1) "" else "s"} online", Tone.OK)
             s.tailscaleState == "NeedsLogin" || s.tailscaleState == "NeedsMachineAuth" -> TileText("TAILSCALE", "Sign in", "Approve this phone", Tone.WARN)
-            s.tailscaleState == null -> TileText("TAILSCALE", "â€”", "Checking…", Tone.NEUTRAL)
+            s.tailscaleState == null -> TileText("TAILSCALE", "—", "Checking…", Tone.NEUTRAL)
             else -> TileText("TAILSCALE", s.tailscaleState.ifEmpty { "Stopped" }, if (s.serverRunning) "Starting" else "Server stopped", Tone.NEUTRAL)
+        }
+        Tile.CLUSTER -> when {
+            !s.clusterActive -> TileText("CLUSTER", "Off", if (s.serverRunning) "No phones paired" else "Server stopped", Tone.NEUTRAL)
+            s.clusterPeers == 0 -> TileText("CLUSTER", "This phone", "No other phones paired", Tone.NEUTRAL)
+            else -> {
+                val total = s.clusterPeers + 1
+                val online = s.clusterOnline.coerceIn(0, total)
+                val tone = when {
+                    online == total -> Tone.OK
+                    online > 1 -> Tone.WARN
+                    else -> Tone.BAD
+                }
+                TileText("CLUSTER", "$online/$total", s.clusterLeader?.let { "Lead: $it" } ?: "No phone online",
+                    tone, online.toFloat() / total)
+            }
         }
         Tile.ALARM -> if (s.alarmLabel == null) TileText("NEXT ALARM", "None", "No alarm set", Tone.NEUTRAL)
             else TileText("NEXT ALARM", s.alarmLabel, s.alarmDetail.orEmpty(), Tone.NEUTRAL)
         Tile.DATE -> TileText("TODAY", s.dateValue, s.dateDetail, Tone.NEUTRAL)
+        Tile.AI -> when {
+            s.aiRunning -> TileText("AI", s.aiModel ?: "Running", "Answering on this phone", Tone.OK)
+            else -> TileText("AI", "Off", "The model is not running", Tone.NEUTRAL)
+        }
+        Tile.UPDATES -> {
+            val waiting = (if (s.updatesWaiting < 0) 0 else s.updatesWaiting) + (if (s.serverUpdate) 1 else 0)
+            when {
+                s.updatesChecking -> TileText("UPDATES", "—", "Checking…", Tone.NEUTRAL)
+                waiting <= 0 && s.updatesWaiting < 0 -> TileText("UPDATES", "—", "Not checked yet", Tone.NEUTRAL)
+                waiting <= 0 -> TileText("UPDATES", "Up to date", "Everything is current", Tone.OK)
+                else -> TileText("UPDATES", waiting.toString(),
+                    if (waiting == 1) "update waiting" else "updates waiting", Tone.WARN)
+            }
+        }
     }
 
     /** "512 MB", "3.4 GB", "1.2 TB". */
@@ -330,9 +374,9 @@ object DockCore {
     }
 
     /** Server line for faces that summarise it (Mono, Ring). */
-    fun serverLine(s: Snapshot): String = tile(Tile.SERVER, s).let { "${it.value.lowercase()} Â· ${it.detail.lowercase()}" }
+    fun serverLine(s: Snapshot): String = tile(Tile.SERVER, s).let { "${it.value.lowercase()} · ${it.detail.lowercase()}" }
 
-    /** Tile grid shape: columns Ã— rows for [n] tiles in a [landscape] or portrait area. */
+    /** Tile grid shape: columns × rows for [n] tiles in a [landscape] or portrait area. */
     fun grid(n: Int, landscape: Boolean): Pair<Int, Int> {
         if (n <= 0) return 0 to 0
         val cols = if (landscape) (if (n <= 3) 1 else 2) else (if (n <= 2) n else if (n <= 4) 2 else 3)

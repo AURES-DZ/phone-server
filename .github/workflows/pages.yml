@@ -2,7 +2,7 @@ name: Website
 
 on:
   push:
-    branches: [main]
+    branches: [main, my-main]
     paths: ["site/**", "tools/marketing/**", ".github/workflows/pages.yml"]
   # The Release and Desktop workflows start this after uploading their files, so the site moves
   # to a release once it is complete. A release created with GITHUB_TOKEN doesn't trigger

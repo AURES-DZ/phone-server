@@ -181,7 +181,7 @@ class AppsActivity : MobileActivity() {
         }, design.lp(design.dp(40), design.dp(40), end = Space.SM))
         val words = design.column()
         words.addView(design.text(app.name, TypeStyle.TitleMedium).apply { isAccessibilityHeading = true })
-        words.addView(design.text("Port ${app.port} Â· ${app.size}", TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = 2))
+        words.addView(design.text("Port ${app.port} · ${app.size}", TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = 2))
         head.addView(words, design.lp(0, -2, 1f))
         val pill = design.pill()
         head.addView(pill.view, design.lp(-2, -2, start = Space.SM))
@@ -223,7 +223,24 @@ class AppsActivity : MobileActivity() {
             design.snackbar("Installing ${app.name}. You can leave this screen.")
         }
         val open = design.button("Open", ButtonKind.Filled, compact = true) {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:${app.port}"))) }
+            // A module may move its UI (AdGuard: HTTPS 8443 once TLS is on). The catalog's `open`
+            // block is resolved from the module's own config; "tailnet" means the MagicDNS name,
+            // because that is the name its certificate carries.
+            val yaml = app.open?.config?.let { rel -> File(alpine.root, rel.trimStart('/')) }
+                ?.takeIf { it.isFile }?.readText()
+            val spec = ModuleOpenCore.effective(app.open, yaml)
+            val tailnet = runCatching { Tailscale(Paths(this), cfg).status().optString("dnsName") }.getOrNull()
+            var url = ModuleOpenCore.url(spec, app.port, "127.0.0.1", tailnet)
+            // HTTP Basic modules (OpenCode) get the catalog account in the URL, so the first
+            // request is signed in and the page does not stop at a 401 dialog (IR-001).
+            if (spec?.auth.equals("basic", ignoreCase = true)) {
+                app.connection?.let { connection ->
+                    connection.password(alpine.root)?.let { password ->
+                        url = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
+                    }
+                }
+            }
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 .onFailure { design.snackbar("Install a browser to open ${app.name}") }
         }
         val turnOn = design.button("Turn on", ButtonKind.Filled, compact = true) { setDisabled(app, false) }
@@ -308,8 +325,8 @@ class AppsActivity : MobileActivity() {
             c.installed = installed
         }
         applyFilter()
-        val checkingSuffix = if (AppUpdates.checking) " Â· Checking for updates…" else ""
-        subtitle?.setTextIfChanged("$installedCount installed Â· ${cards.size} in the library$checkingSuffix")
+        val checkingSuffix = if (AppUpdates.checking) " · Checking for updates…" else ""
+        subtitle?.setTextIfChanged("$installedCount installed · ${cards.size} in the library$checkingSuffix")
 
         if (!busy && eligible.isNotEmpty()) {
             updateAllBanner.set(
@@ -385,7 +402,7 @@ class AppsActivity : MobileActivity() {
         if (c.update.isEnabled != enabled) c.update.isEnabled = enabled
         val tip = when (status) {
             AppUpdatesCore.STATUS_OUTDATED -> listOfNotNull(upd?.installedVersion, upd?.availableVersion)
-                .joinToString(" â†’ ").ifEmpty { "Update available" }
+                .joinToString(" → ").ifEmpty { "Update available" }
             AppUpdatesCore.STATUS_CURRENT -> upd?.installedVersion?.let { "Up to date ($it)" } ?: "Up to date"
             AppUpdatesCore.STATUS_CHECKING -> "Checking for updates"
             AppUpdatesCore.STATUS_ERROR -> "Couldn't check for updates: ${upd?.error ?: "check failed"}. Tap to update anyway."
@@ -430,10 +447,10 @@ class AppsActivity : MobileActivity() {
 
     /** Less frequent and destructive actions for an installed app. */
     private fun manageSheet(app: AppDef) {
-        val s = design.sheet(app.name, "Port ${app.port} Â· ${app.size}")
+        val s = design.sheet(app.name, "Port ${app.port} · ${app.size}")
         app.connection?.let { connection ->
             connection.password(alpine.root)?.let { password ->
-                s.body.addView(design.text(getString(R.string.apps_connection_details, app.port, connection.username, password), TypeStyle.BodyMedium).apply {
+                s.body.addView(design.text(getString(R.string.apps_connection_details, app.port, connection.resolveUsername(alpine.root), password), TypeStyle.BodyMedium).apply {
                     setTextIsSelectable(true)
                 }, design.lp(bottom = Space.MD))
             }
@@ -454,7 +471,7 @@ class AppsActivity : MobileActivity() {
         val (updTitle, updSub, updEnabled) = when (upd?.status) {
             AppUpdatesCore.STATUS_OUTDATED -> Triple(
                 "Update",
-                listOfNotNull(upd.installedVersion, upd.availableVersion).joinToString(" â†’ ")
+                listOfNotNull(upd.installedVersion, upd.availableVersion).joinToString(" → ")
                     .ifEmpty { "Newer version available; data is kept" },
                 !busy,
             )
@@ -502,8 +519,8 @@ class AppsActivity : MobileActivity() {
     private fun chooseStorage(app: AppDef) {
         val volumes = Storage.volumes(this)
         val current = cfg.storageDir(app)
-        val options = listOf<Pair<String, String?>>("Inside the app" to "Default Â· no permission needed") +
-            volumes.map { it.label to "${formatSize(it.free)} free" + if (it.appDirOnly) " Â· deleted if Phone Server is uninstalled" else "" }
+        val options = listOf<Pair<String, String?>>("Inside the app" to "Default · no permission needed") +
+            volumes.map { it.label to "${formatSize(it.free)} free" + if (it.appDirOnly) " · deleted if Phone Server is uninstalled" else "" }
         val selected = if (current == null) 0 else volumes.indexOfFirst { Storage.folderOn(it, app).path == current }.let { if (it < 0) -1 else it + 1 }
         design.choose("${app.storageLabel} location", options, selected, "Where ${app.name} keeps its ${app.storageLabel?.lowercase()}. Existing files are not moved.") { i ->
             if (i == 0) { setStorage(app, null); return@choose }

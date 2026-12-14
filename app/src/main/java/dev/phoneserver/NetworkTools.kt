@@ -84,9 +84,10 @@ class NetworkTools(private val ctx: Context, private val paths: Paths) {
                     val kind = seg[1]
                     val body = r.json()
                     val argv = NetworkCore.command(kind, body)
-                    start(kind, if (kind == "scan") 180 else 60) { job ->
+                    start(kind, if (kind == "scan") 180 else if (kind == "speed") 120 else 60) { job ->
                         if (kind == "tcp") tcp(job, body) else {
                             alpine.refresh()
+                            ensureTool(job, kind)
                             val rc = job.run(argv)
                             if (kind in setOf("ping", "traceroute") && NetworkCore.pingDenied(job.text())) {
                                 job.add("This phone doesn't allow ping from apps; use the TCP check instead.")
@@ -149,6 +150,16 @@ class NetworkTools(private val ctx: Context, private val paths: Paths) {
             .put("jobs", jsonArray(jobs.values.sortedBy { it.kind }.map { it.json() }))
     }
 
+    /** `curl`, `nmap`, ... normally arrive with the module; reinstall one if the proot root lost it. */
+    private fun ensureTool(job: Job, kind: String) {
+        val pkg = NetworkCore.packageFor(kind) ?: return
+        val binary = NetworkCore.binaryFor(kind)
+        if (alpine.run("command -v $binary", { }) == 0) return
+        job.add("$binary is missing from Alpine; installing $pkg…")
+        check(alpine.run("apk add --no-cache $pkg", job::add) == 0) { "Could not install $pkg" }
+        alpine.refresh()
+    }
+
     @Synchronized
     private fun start(kind: String, seconds: Int, block: (Job) -> Unit): Response {
         if (!enabled || closed) return Response.error(409, "Network tools are off")
@@ -172,6 +183,8 @@ class NetworkTools(private val ctx: Context, private val paths: Paths) {
         serverUntil = System.currentTimeMillis() + 15_000
         if (jobs["server"]?.running == true) return Response.ok()
         return start("server", 3600) { job ->
+            alpine.refresh()
+            ensureTool(job, "iperf")
             val lease = timer.scheduleAtFixedRate({
                 if (System.currentTimeMillis() >= serverUntil) job.cancel("Server stopped: page lease expired")
             }, 1, 1, TimeUnit.SECONDS)

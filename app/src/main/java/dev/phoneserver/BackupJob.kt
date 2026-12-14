@@ -8,6 +8,9 @@ import java.io.File
  * A whole-server backup built in the background, so the dashboard can show a real percentage
  * instead of an opaque download. The finished file is cached; [BackupTransfer] copies it to a
  * location the user chooses.
+ *
+ * Now includes COMPLETE backup: all app data, Tailscale, SSH, AdGuard, passwords,
+ * SSL certs, Caddy, network config, scripts, cron, Alpine packages, etc.
  */
 object BackupJob {
     @Volatile var running = false; private set
@@ -16,7 +19,7 @@ object BackupJob {
     @Volatile var total = 0L; private set
     @Volatile var sent = 0L; private set
     @Volatile var started = 0L; private set
-    @Volatile private var finishedAt = 0L
+    @Volatile var finishedAt = 0L
 
     fun file(ctx: Context): File = File(ctx.cacheDir, "phone-server-backup.psbackup")
 
@@ -27,12 +30,14 @@ object BackupJob {
     }
 
     @Synchronized
-    fun start(ctx: Context, apps: Apps, cfg: Config, alpine: Alpine, paths: Paths): String? {
+    fun start(ctx: Context, apps: Apps, cfg: Config, alpine: Alpine, paths: Paths, include: Set<String> = BackupCore.ALL): String? {
         if (running) return "A backup is already running"
         val f = file(ctx)
         f.delete()
-        val roots = Backup.roots(apps, cfg, alpine, paths)
-        val manifest = Backup.manifest(apps, cfg)
+        // Dump the databases first when they are wanted, so the SQL lands inside the archive.
+        if ("databases" in include) DatabaseDump.before(alpine, apps)
+        val roots = Backup.roots(apps, cfg, alpine, paths, include)
+        val manifest = Backup.manifest(apps, cfg, include)
         total = Backup.size(roots)
         sent = 0
         done = false
@@ -40,6 +45,7 @@ object BackupJob {
         started = System.currentTimeMillis()
         finishedAt = 0
         running = true
+        ServerPower.setBackupActive(true)
         Thread({
             try {
                 f.outputStream().buffered(1 shl 16).use { out ->
@@ -52,6 +58,7 @@ object BackupJob {
             } finally {
                 running = false
                 finishedAt = System.currentTimeMillis()
+                ServerPower.setBackupActive(false)
             }
         }, "backup").apply { isDaemon = true; start() }
         return null

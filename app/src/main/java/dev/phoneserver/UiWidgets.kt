@@ -25,7 +25,7 @@ object Motion {
 }
 
 /**
- * A Material 3 switch: 52Ã—32 dp track, thumb that grows when on. Purely visual; the row that
+ * A Material 3 switch: 52×32 dp track, thumb that grows when on. Purely visual; the row that
  * holds it is the accessible, clickable element.
  */
 @android.annotation.SuppressLint("ViewConstructor")
@@ -97,7 +97,7 @@ class RingGauge(ctx: Context, private var trackColor: Int, private var arcColor:
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-    /** [fraction] 0â€“1. Changes under half a percent are ignored to keep the screen idle. */
+    /** [fraction] 0–1. Changes under half a percent are ignored to keep the screen idle. */
     fun setValue(fraction: Float) {
         val v = fraction.coerceIn(0f, 1f)
         if (target >= 0 && kotlin.math.abs(v - target) < 0.005f) return

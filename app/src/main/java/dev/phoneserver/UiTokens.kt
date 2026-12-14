@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import android.graphics.Color
@@ -9,7 +9,7 @@ import android.os.Build
  * Design tokens for the phone screens: colour roles, type scale, shapes and spacing.
  *
  * Colour roles follow Material 3. On Android 12+ they come from the wallpaper-based system
- * palette (unless the user turned that off); otherwise from a curated Homedroid teal scheme.
+ * palette (unless the user turned that off); otherwise from a curated Phone Server teal scheme.
  * Success and warning have no system palette, so they always use the curated values.
  */
 data class Palette(
@@ -48,7 +48,7 @@ data class Palette(
     val inverseOnSurface: Int,
     val inversePrimary: Int,
 ) {
-    /** [color] at [alpha] (0â€“1), for state layers and scrims. */
+    /** [color] at [alpha] (0–1), for state layers and scrims. */
     fun alpha(color: Int, alpha: Float) = (color and 0x00FFFFFF) or ((alpha.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
     companion object {
@@ -148,7 +148,7 @@ data class Palette(
                 android.R.color.system_neutral2_400, android.R.color.system_neutral2_500, android.R.color.system_neutral2_600,
                 android.R.color.system_neutral2_700, android.R.color.system_neutral2_800, android.R.color.system_neutral2_900,
                 android.R.color.system_neutral2_1000).map(::r)
-            // Index of a step: 0â†’0, 10â†’1, 50â†’2, 100â†’3 … 900â†’11, 1000â†’12.
+            // Index of a step: 0→0, 10→1, 50→2, 100→3 … 900→11, 1000→12.
             fun List<Int>.s(step: Int) = this[if (step == 0) 0 else if (step == 10) 1 else if (step == 50) 2 else step / 100 + 2]
             return if (dark) Palette(
                 dark = true,

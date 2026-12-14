@@ -15,13 +15,13 @@ object MacroPadsCore {
         value.codePointCount(0, value.length) == 1 && !Character.isISOControl(value.codePointAt(0)) && value.codePointAt(0) !in 0xD800..0xDFFF
     private fun string(o: JSONObject, k: String, max: Int, empty: Boolean = false): String {
         val v = o.opt(k)
-        require(v is String && v.length <= max && (empty || v.isNotBlank())) { "$k must be ${if (empty) "0" else "1"}â€“$max characters" }
+        require(v is String && v.length <= max && (empty || v.isNotBlank())) { "$k must be ${if (empty) "0" else "1"}–$max characters" }
         return v
     }
     private fun integer(o: JSONObject, k: String, range: IntRange, default: Int? = null): Int {
         if (!o.has(k) && default != null) return default
         val n = o.opt(k)
-        require(n is Number && n.toDouble().isFinite() && n.toDouble() == n.toInt().toDouble() && n.toInt() in range) { "$k must be ${range.first}â€“${range.last}" }
+        require(n is Number && n.toDouble().isFinite() && n.toDouble() == n.toInt().toDouble() && n.toInt() in range) { "$k must be ${range.first}–${range.last}" }
         return n.toInt()
     }
     private fun optionalString(o: JSONObject, k: String, max: Int) { if (o.has(k) && !o.isNull(k)) string(o, k, max, true) }
@@ -40,7 +40,7 @@ object MacroPadsCore {
         when (string(a, "kind", 16)) {
             "hotkey" -> {
                 val keys = a.getJSONArray("keys")
-                require(keys.length() in 1..8) { "Use 1â€“8 keys" }
+                require(keys.length() in 1..8) { "Use 1–8 keys" }
                 val unique = HashSet<String>()
                 for (i in 0 until keys.length()) require(keys.get(i) is String && key(keys.getString(i)) && unique.add(keys.getString(i))) { "Invalid or repeated hotkey" }
             }
@@ -61,7 +61,7 @@ object MacroPadsCore {
             }
             "sequence" -> {
                 val steps = a.getJSONArray("steps")
-                require(steps.length() in 1..32) { "Use 1â€“32 sequence steps" }
+                require(steps.length() in 1..32) { "Use 1–32 sequence steps" }
                 var count = 0
                 fun countSteps(obj: JSONObject) { count++; require(count <= 64) { "Sequence is too large" }; if (obj.optString("kind") == "sequence") { val s = obj.getJSONArray("steps"); for (i in 0 until s.length()) countSteps(s.getJSONObject(i)) } }
                 // Validate depth before counting so malicious deeply nested input cannot recurse unboundedly.
@@ -95,7 +95,7 @@ object MacroPadsCore {
         MacroLookCore.migrate(model)
         optionalLook(model, exists)
         val profiles = model.getJSONArray("profiles")
-        require(profiles.length() in 1..16) { "Use 1â€“16 profiles" }
+        require(profiles.length() in 1..16) { "Use 1–16 profiles" }
         val ids = HashSet<String>(); val profileIds = HashSet<String>()
         val links = mutableListOf<Triple<JSONObject, Set<String>, String>>()
         for (pi in 0 until profiles.length()) {
@@ -103,7 +103,7 @@ object MacroPadsCore {
             require(ids.add(pid)) { "IDs must be unique" }; profileIds.add(pid)
             string(p, "name", 80); optionalLook(p, exists)
             val rows = integer(p, "rows", 2..6); val cols = integer(p, "cols", 2..8)
-            val pages = p.getJSONArray("pages"); require(pages.length() in 1..16) { "Use 1â€“16 pages" }
+            val pages = p.getJSONArray("pages"); require(pages.length() in 1..16) { "Use 1–16 pages" }
             val pageIds = HashSet<String>()
             for (pg in 0 until pages.length()) {
                 val page = pages.getJSONObject(pg); val pageId = id(page, "id")

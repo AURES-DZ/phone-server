@@ -48,7 +48,7 @@ class DeployOps(private val ctx: Context, private val paths: Paths) {
     fun stageUpload(d: Deploy): String {
         val artifact = deploys.artifact(d.id)
         if (!artifact.isFile) throw IOException("Upload the project first")
-        val meta = File(alpine.root, "srv/.homedroid").apply { mkdirs() }
+        val meta = File(alpine.root, "srv/.ps").apply { mkdirs() }
         val staged = File(meta, "${d.id}.upload")
         alpine.removeGuestHost(staged)
         alpine.removeGuestHost(File(meta, "${d.id}.upload.hoist"))
@@ -97,7 +97,7 @@ class DeployOps(private val ctx: Context, private val paths: Paths) {
         for ((i, step) in steps.withIndex()) {
             val o = list.optJSONObject(i) ?: JSONObject().also { list.put(i, it) }
             if (error != null) { o.put("status", "skipped"); continue }
-            Jobs.line("â–¶ ${step.name}")
+            Jobs.line("▶ ${step.name}")
             o.put("status", "running")
             runs.save(record)
             val log = StringBuilder()
@@ -292,7 +292,7 @@ class DeployApi(private val ctx: Context, private val paths: Paths) {
                 val steps = try { deploys.pipeline(d, alpine) } catch (e: IllegalArgumentException) {
                     return Response.error(400, e.message ?: "invalid pipeline")
                 }
-                if (steps.isEmpty()) return Response.error(409, "No pipeline: add .homedroid/pipeline.json to the project or set steps")
+                if (steps.isEmpty()) return Response.error(409, "No pipeline: add .ps/pipeline.json to the project or set steps")
                 val run = deploys.runs(id).create("manual", steps)
                 ServerService.submitJob { ops.manualPipeline(id, run) } ?: return Response.error(503, "The server isn't running")
                 Response.json(JSONObject().put("ok", true).put("run", run.getString("id")))

@@ -13,6 +13,6 @@ else
   export ANDROID_AVD_HOME="$_hd_root/.tools/avd"
   export GRADLE_USER_HOME="$_hd_root/.tools/gradle"
   export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$_hd_root/.tools/go/bin:$PATH"
-  echo "Homedroid tools ready: $(java -version 2>&1 | head -1), Android SDK at $ANDROID_HOME"
+  echo "Phone Server tools ready: $(java -version 2>&1 | head -1), Android SDK at $ANDROID_HOME"
 fi
 unset _hd_root _hd_java

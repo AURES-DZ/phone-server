@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -174,7 +174,7 @@ class Routines(context: Context, private val ai: Ai) {
         require(url.startsWith("https://") || url.startsWith("http://")) { "only web addresses" }
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000; readTimeout = 20_000; instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Homedroid/0.9 (+https://github.com/sudiptacmd/homedroid)")
+            setRequestProperty("User-Agent", "PhoneServer/1.0 (+https://github.com/mecheri-abdellatif-dz/phone-server)")
         }
         try {
             if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
@@ -191,7 +191,7 @@ class Routines(context: Context, private val ai: Ai) {
         val d = Device(ctx)
         val daemons = ServerService.supervisor?.daemons.orEmpty()
         return buildString {
-            append("${d.model}, battery ${d.batteryPercent}%${if (d.charging) " (charging)" else ""}, ${d.batteryTempC} Â°C. ")
+            append("${d.model}, battery ${d.batteryPercent}%${if (d.charging) " (charging)" else ""}, ${d.batteryTempC} °C. ")
             append("Free storage ${d.storageFreeMb / 1024} GB of ${d.storageTotalMb / 1024} GB, free memory ${d.ramFreeMb} MB. ")
             append("Up ${d.uptimeS / 3600} hours. ")
             val bad = daemons.filter { it.state != Supervisor.State.RUNNING || it.restarts > 0 }
@@ -207,7 +207,7 @@ class Routines(context: Context, private val ai: Ai) {
         val host = prefs.getString("email_host", "").orEmpty()
         val user = prefs.getString("email_user", "").orEmpty()
         val pass = prefs.getString("email_password", "").orEmpty()
-        if (host.isEmpty() || user.isEmpty()) throw IOException("set up email in AI â†’ Routines first")
+        if (host.isEmpty() || user.isEmpty()) throw IOException("set up email in AI → Routines first")
         val since = ZonedDateTime.now().minusHours(prefs.getInt("email_hours", 12).toLong())
         return imap(host, prefs.getInt("email_port", 993), user, pass) { cmd ->
             cmd("EXAMINE INBOX")
@@ -261,7 +261,7 @@ class Routines(context: Context, private val ai: Ai) {
     /** Sends [text] where the routine asks; returns what happened per channel. */
     private fun deliver(r: JSONObject, text: String): JSONObject {
         val out = JSONObject()
-        val title = r.optString("name", "Homedroid brief")
+        val title = r.optString("name", "Phone Server brief")
         fun attempt(name: String, block: () -> Unit) {
             out.put(name, try { block(); "sent" } catch (e: Exception) { "failed: ${e.message ?: e.javaClass.simpleName}" })
         }
@@ -278,7 +278,7 @@ class Routines(context: Context, private val ai: Ai) {
             val topic = prefs.getString("ntfy_topic", "").orEmpty().ifEmpty { throw IOException("set up ntfy first") }
             post("$server/${URLEncoder.encode(topic, "UTF-8")}", text.take(4000).toByteArray(), "text/plain",
                 buildMap {
-                    put("Title", title.filter { it.code in 32..126 }.ifEmpty { "Homedroid" })
+                    put("Title", title.filter { it.code in 32..126 }.ifEmpty { "Phone Server" })
                     prefs.getString("ntfy_token", "")?.takeIf { it.isNotEmpty() }?.let { put("Authorization", "Bearer $it") }
                 })
         }
@@ -450,7 +450,7 @@ object Speaker {
         if (t == null || !ready) { tts?.shutdown(); tts = null; return "Text-to-speech isn't available on this phone; check its speech settings" }
         t.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         val plain = text.replace(Regex("```.*?```", RegexOption.DOT_MATCHES_ALL), " ").replace(Regex("[*#`_>]+"), "")
-            .replace(Regex("(?m)^\\s*[-â€¢]\\s*"), "").trim()
+            .replace(Regex("(?m)^\\s*[-•]\\s*"), "").trim()
         val max = (TextToSpeech.getMaxSpeechInputLength() - 100).coerceAtLeast(500)
         val chunks = mutableListOf<String>()
         var cur = StringBuilder()

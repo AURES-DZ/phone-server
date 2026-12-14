@@ -36,6 +36,7 @@ const shareCopy = {
     tooLarge: 'This browser can receive files up to {limit} each. Try a browser that can save directly to disk.',
     saveError: 'Could not open the destination file. Choose another location and try again.',
     progress: '{bytes} of {total} · {rate}/s',
+    language: 'Language',
   },
   'pt-BR': {
     title: 'Compartilhamento direto',
@@ -72,6 +73,44 @@ const shareCopy = {
     tooLarge: 'Este navegador recebe arquivos de até {limit} cada. Experimente um navegador que possa salvar diretamente no disco.',
     saveError: 'Não foi possível abrir o arquivo de destino. Escolha outro local e tente novamente.',
     progress: '{bytes} de {total} · {rate}/s',
+    language: 'Idioma',
+  },
+  ar: {
+    title: 'المشاركة المباشرة',
+    lead: 'افتح هذه الصفحة على الجهازين، ثم اختر الجهاز الذي تريد الإرسال إليه.',
+    devices: 'الأجهزة المتاحة', thisDevice: 'هذا الجهاز: {name}',
+    looking: 'جارٍ البحث عن الأجهزة…', none: 'افتح المشاركة المباشرة على جهاز آخر في هذه الشبكة.',
+    busyPeer: '{name} مشغول', choosePeer: 'الاتصال بـ {name}', peerLeft: 'هذا الجهاز مشغول أو غادر. حاول مجددًا.',
+    computer: 'حاسوب {code}', phone: 'هاتف {code}', tablet: 'جهاز لوحي {code}', browser: 'متصفح {code}',
+    lanHttp: 'تُشفَّر الملفات أثناء النقل. على صفحة HTTP هذه لا يمكن التحقق من هوية الأجهزة. استخدمها على شبكة تثق بها.',
+    lanOnly: 'يتطلب اكتشاف الأجهزة وجود الجهازين على الشبكة المحلية نفسها. من هذا العنوان يمكنك إرسال رابط دعوة لمرة واحدة.',
+    create: 'إنشاء دعوة', join: 'الانضمام إلى النقل', disconnect: 'قطع الاتصال', dashboard: 'فتح لوحة التحكم',
+    inviteLabel: 'رابط دعوة لمرة واحدة', copy: 'نسخ الرابط', copied: 'تم نسخ الدعوة.',
+    inviteHint: 'لا ترى الجهاز الآخر؟ أنشئ رابط دعوة لمرة واحدة وافتحه هناك.',
+    copyManually: 'حدّد رابط الدعوة وانسخه.',
+    https: 'افتح هذه الصفحة على عنوان HTTPS موثوق. استخدم وكيل HTTPS العكسي لديك أو فعّل عنوان HTTPS الخاص بلوحة التحكم عبر Tailscale.',
+    unsupported: 'هذا المتصفح لا يدعم نقل الملفات مباشرة. جرّب متصفحًا حديثًا.',
+    signIn: 'سجّل الدخول إلى لوحة التحكم على هذا العنوان، ثم عُد لإنشاء دعوة.',
+    inviteReady: 'أرسل هذا الرابط إلى الجهاز الآخر بشكل خاص. تنتهي صلاحيته بعد خمس دقائق.',
+    inviteReceived: 'انضم إلى هذه الدعوة للاتصال بالمتصفح الآخر.',
+    expired: 'انتهت صلاحية هذه الدعوة أو استُخدمت. اطلب رابطًا جديدًا.',
+    busy: 'عدد الدعوات المفتوحة كبير. انتظر انتهاء دعوة ثم حاول مجددًا.',
+    connecting: 'جارٍ البحث عن مسار مباشر بين الجهازين…',
+    connected: 'الاتصال المباشر المشفّر نشط.', connectedTo: 'متصل بـ {name}.',
+    noPath: 'تعذّر إنشاء اتصال مباشر. تحقق من أن الجهازين على الشبكة نفسها ويمكنهما الوصول أحدهما إلى الآخر.',
+    closed: 'تم إغلاق الاتصال.',
+    offline: 'تعذّر الوصول إلى Phone Server لإتمام الاقتران. جرّب دعوة جديدة.',
+    protocol: 'انقطع النقل. أعد الاتصال للمحاولة مجددًا.',
+    sendTitle: 'إرسال الملفات', receiveTitle: 'ملف وارد', choose: 'اختيار الملفات', send: 'إرسال',
+    noFiles: 'لم تُختر ملفات بعد.', filesChosen: 'الملفات الجاهزة للإرسال: {count}',
+    accept: 'قبول', decline: 'رفض', download: 'تنزيل {name}',
+    awaiting: 'في انتظار قبول الجهاز الآخر…', finishing: 'في انتظار انتهاء الجهاز الآخر من الحفظ…',
+    sent: 'استلمه الجهاز الآخر.', declined: 'رفض الجهاز الآخر هذا الملف.',
+    saved: 'حُفظ الملف.', ready: 'وصل الملف وجاهز للتنزيل.', downloadFirst: 'نزّل الملف السابق قبل قبول هذا الملف.',
+    tooLarge: 'يمكن لهذا المتصفح استقبال ملفات بحجم {limit} لكل ملف. جرّب متصفحًا يستطيع الحفظ مباشرة على القرص.',
+    saveError: 'تعذّر فتح ملف الوجهة. اختر موقعًا آخر وحاول مجددًا.',
+    progress: '{bytes} من {total} · {rate}/ث',
+    language: 'اللغة',
   },
 };
 
@@ -299,7 +338,7 @@ async function signalRequest(action, body = {}, {keepalive = false, signal} = {}
   try {
     response = await fetch('/api/direct-share/' + action, {
       method: 'POST', credentials: action === 'create' ? 'same-origin' : 'omit', cache: 'no-store', keepalive, signal,
-      headers: {'Content-Type': 'application/json', 'X-Homedroid-Request': '1'}, body: JSON.stringify(body),
+      headers: {'Content-Type': 'application/json', 'X-PhoneServer-Request': '1'}, body: JSON.stringify(body),
     });
   } catch (e) { throw new Error('offline'); }
   if (!response.ok) throw new Error(({401: 'signIn', 403: 'lanOnly', 404: 'expired', 409: 'expired', 429: 'busy'})[response.status] || 'offline');
@@ -307,17 +346,22 @@ async function signalRequest(action, body = {}, {keepalive = false, signal} = {}
 }
 
 function directShare() {
-  const locale = /^pt(?:-|$)/i.test(navigator.language) ? 'pt-BR' : 'en';
+  const saved = (() => { try { return localStorage.getItem('hd.lang'); } catch { return null; } })();
+  let locale = shareCopy[saved] ? saved : /^ar(?:-|$)/i.test(navigator.language) ? 'ar' :
+    /^pt(?:-|$)/i.test(navigator.language) ? 'pt-BR' : 'en';
   const copy = (key, values = {}) => shareCopy[locale][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
-  const number = new Intl.NumberFormat(locale, {maximumFractionDigits: 1});
+  let number = new Intl.NumberFormat(locale === 'ar' ? 'en' : locale, {maximumFractionDigits: 1});
   const byId = id => document.getElementById(id);
   const show = (id, visible) => { byId(id).hidden = !visible; };
   const text = (id, value) => { byId(id).textContent = value; };
+  let lastStatus = '', lastStatusError = false, lastNote = '', lastNoteError = false;
   const status = (key, error = false) => {
+    lastStatus = key; lastStatusError = error;
     text('status', key ? copy(key) : '');
     byId('status').classList.toggle('error', error);
   };
   const announce = (key, error = false) => {
+    lastNote = key; lastNoteError = error;
     text('note', key ? copy(key) : '');
     byId('note').classList.toggle('sr-only', !error);
     byId('note').classList.toggle('error', error);
@@ -327,9 +371,24 @@ function directShare() {
     while (bytes >= 1024 && unit < 4) { bytes /= 1024; unit++; }
     return `${number.format(bytes)} ${['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit]}`;
   };
-  document.documentElement.lang = locale;
-  document.title = `${copy('title')} · Phone Server`;
-  document.querySelectorAll('[data-copy]').forEach(node => { node.textContent = copy(node.dataset.copy); });
+  const applyCopy = () => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    number = new Intl.NumberFormat(locale === 'ar' ? 'en' : locale, {maximumFractionDigits: 1});
+    document.title = `${copy('title')} · Phone Server`;
+    document.querySelectorAll('[data-copy]').forEach(node => { node.textContent = copy(node.dataset.copy); });
+    byId('shareLang').value = locale;
+  };
+  applyCopy();
+  byId('shareLang').onchange = event => {
+    const next = event.target.value;
+    if (!shareCopy[next]) return;
+    locale = next;
+    try { localStorage.setItem('hd.lang', next); } catch {}
+    applyCopy();
+    if (lastStatus) status(lastStatus, lastStatusError);
+    if (lastNote) announce(lastNote, lastNoteError);
+  };
 
   if (!window.RTCPeerConnection) { status('unsupported', true); return; }
   let invited = invitationPattern.exec(location.hash);

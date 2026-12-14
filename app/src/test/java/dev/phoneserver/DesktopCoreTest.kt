@@ -44,7 +44,7 @@ class DesktopCoreTest {
         assertFalse(DesktopCore.matches(token, ""))
     }
     @Test fun ndjsonEscapesNewlinesAndPreservesUnicode() {
-        val value = JSONObject().put("type", "action").put("text", "Hello\nà¦¬à¦¾à¦‚à¦²à¦¾\r\n")
+        val value = JSONObject().put("type", "action").put("text", "Hello\nবাংলা\r\n")
         val wire = DesktopCore.ndjson(value).toString(Charsets.UTF_8)
         assertTrue(wire.endsWith("\n"))
         assertEquals(1, wire.count { it == '\n' })

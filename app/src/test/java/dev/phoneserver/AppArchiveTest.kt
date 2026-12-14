@@ -87,6 +87,17 @@ class AppArchiveTest {
         assertArrayEquals(src.readBytes(), dst.readBytes())
     }
 
+    @Test fun listRootsReadsEverySectionWithoutUnpacking() {
+        val a = tree("lr-a")
+        val b = File(tmp.newFolder("lr-b"), "one.json").apply { writeText("{}") }
+        val out = ByteArrayOutputStream()
+        val manifest = """{"format":2,"apps":[]}""".toByteArray()
+        AppArchive.write(listOf(AppArchive.Root("apps~data0", a), AppArchive.Root("prefs", b)), out, manifest)
+        val roots = AppArchive.listRoots(ByteArrayInputStream(out.toByteArray()))
+        assertEquals(setOf("apps~data0", "prefs"), roots)
+        assertThrows(IOException::class.java) { AppArchive.listRoots(ByteArrayInputStream("nope".toByteArray())) }
+    }
+
     private fun hostile(vararg entries: Pair<Char, String>): ByteArray = ByteArrayOutputStream().also { b ->
         DataOutputStream(b).apply {
             write("HDMOVE1\n".toByteArray())

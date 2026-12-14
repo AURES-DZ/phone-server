@@ -72,6 +72,8 @@ class StorageCoreTest {
     }
 
     @Test fun mergeDedupesThroughSymlinkPaths() {
+        org.junit.Assume.assumeFalse("Windows does not canonicalise symlinks in File.canonicalFile",
+            System.getProperty("os.name").lowercase().startsWith("windows"))
         val real = tmp.newFolder("CCCC-0003")
         val link = File(tmp.root, "link")
         java.nio.file.Files.createSymbolicLink(link.toPath(), real.toPath())
@@ -85,7 +87,9 @@ class StorageCoreTest {
         val exfat = tmp.newFolder("media_rw", "AAAA-0001")
         tmp.newFolder("media_rw", "unmounted")
         val outside = tmp.newFolder("outside")
-        java.nio.file.Files.createSymbolicLink(File(raw, "BBBB-0002").toPath(), outside.toPath())
+        if (!System.getProperty("os.name").lowercase().startsWith("windows")) {
+            java.nio.file.Files.createSymbolicLink(File(raw, "BBBB-0002").toPath(), outside.toPath())
+        }
 
         assertEquals(listOf(ntfs.canonicalFile, exfat.canonicalFile), StorageCore.scanMediaRw(raw))
         assertTrue(StorageCore.scanMediaRw(File(raw, "absent")).isEmpty())
@@ -119,6 +123,8 @@ class StorageCoreTest {
     }
 
     @Test fun rawMountScanProbesKnownVolumesWhenItCannotListTheParent() {
+        org.junit.Assume.assumeFalse("Windows cannot make a folder unreadable for its owner",
+            System.getProperty("os.name").lowercase().startsWith("windows"))
         val raw = tmp.newFolder("media_rw")
         val known = tmp.newFolder("media_rw", "0032-C5D5")
         val fromMountInfo = tmp.newFolder("media_rw", "0123456789ABCDEF")
@@ -130,6 +136,33 @@ class StorageCoreTest {
         } finally {
             raw.setReadable(true, true)
         }
+    }
+
+    @Test fun moduleBindsPutPrimaryAtPhoneMount() {
+        val binds = StorageCore.moduleBinds(listOf(
+            StorageCore.Vol("/storage/emulated/0", removable = false, name = "emulated"),
+            StorageCore.Vol("/storage/0032-C5D5", removable = true, name = "0032-C5D5"),
+        ))
+        assertEquals(
+            listOf("/storage/emulated/0" to StorageCore.PHONE_MOUNT,
+                "/storage/0032-C5D5" to "${StorageCore.PHONES_MOUNT}/0032-C5D5"),
+            binds,
+        )
+    }
+
+    @Test fun moduleBindsFallsBackToFirstVolumeWhenAllRemovable() {
+        val binds = StorageCore.moduleBinds(listOf(
+            StorageCore.Vol("/storage/AAAA-BBBB", removable = true, name = "AAAA-BBBB"),
+        ))
+        assertEquals(listOf("/storage/AAAA-BBBB" to StorageCore.PHONE_MOUNT), binds)
+        assertEquals(emptyList<Pair<String, String>>(), StorageCore.moduleBinds(emptyList()))
+    }
+
+    @Test fun safeDirNameIsFolderSafe() {
+        assertEquals("sd-card-1", StorageCore.safeDirName("SD Card 1"))
+        assertEquals("0032-C5D5", StorageCore.safeDirName("0032-C5D5"))
+        assertEquals("volume", StorageCore.safeDirName("///"))
+        assertEquals("volume", StorageCore.safeDirName(""))
     }
 }
 

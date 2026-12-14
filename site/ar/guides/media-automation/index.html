@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف تشغّل Radarr وSonarr وJellyseerr على Android | Phone Server</title>
+<meta name="description" content="أعدّ Radarr وSonarr وProwlarr وJellyseerr على هاتف Android. تابع طلبًا عبر qBittorrent إلى Jellyfin، مع احتياجات الذاكرة وملاحظات التخزين.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="كيف تشغّل Radarr وSonarr وJellyseerr على Android | Phone Server">
+<meta property="og:description" content="أعدّ Radarr وSonarr وProwlarr وJellyseerr على هاتف Android. تابع طلبًا عبر qBittorrent إلى Jellyfin، مع احتياجات الذاكرة وملاحظات التخزين.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كيف تشغّل Radarr وSonarr وJellyseerr على Android | Phone Server">
+<meta name="twitter:description" content="أعدّ Radarr وSonarr وProwlarr وJellyseerr على هاتف Android. تابع طلبًا عبر qBittorrent إلى Jellyfin، مع احتياجات الذاكرة وملاحظات التخزين.">
+<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="icon" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer>
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "inLanguage": "ar",
+  "name": "كيف تشغّل Radarr وSonarr وJellyseerr على Android",
+  "description": "شغّل Radarr وSonarr وJellyseerr (المعروف الآن بـ Seerr) على هاتف Android قديم مع Phone Server. يربطها Phone Server بـ Prowlarr وqBittorrent وJellyfin حتى يتحول الطلب إلى ملف في مكتبتك.",
+  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/",
+  "video": {
+    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#video"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "ثبّت تطبيقات الوسائط",
+      "text": "في الوحدات، ثبّت Jellyfin وqBittorrent وProwlarr وRadarr وSonarr وJellyseerr. يمكنك تثبيتها بأي ترتيب. انتظر تشغيلها.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#step-1"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أنشئ تسجيلات دخول التطبيقات",
+      "text": "استخدم فتح على البطاقات. أكمل إعداد Jellyfin، واضبط أسماء المستخدمين وكلمات المرور في Prowlarr وRadarr وSonarr عند طلبها أول مرة.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#step-2"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أضف فهارسك",
+      "text": "في Prowlarr، افتح Indexers ← Add Indexer. أضف مصدرًا يمكنك استخدامه واحفظه. يربط Phone Server Prowlarr بـ Radarr وSonarr؛ وستظهر فهارسه تحت Settings ← Indexers في هذين التطبيقين.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#step-3"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أكمل معالج Seerr",
+      "text": "افتح Jellyseerr، واختر Jellyfin وسجّل الدخول بحساب Jellyfin. استخدم 127.0.0.1 لعنوان الخادم و8096 لمنفذه. اختر المكتبات للمزامنة وأكمل المعالج. يمكنك تخطي خطوة Radarr وSonarr؛ يضيفهما Phone Server بعد ذلك.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#step-4"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اطلب عنوانًا وتابعه",
+      "text": "ابحث في Seerr واختر طلب. تابع قائمة الانتظار في Radarr أو Sonarr، ثم qBittorrent. تذهب عمليات الاستيراد المكتملة إلى /media/Movies أو /media/Shows وتظهر في Jellyfin.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#step-5"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#video",
+  "name": "أتمت الأفلام والمسلسلات مع Radarr وSonarr وJellyseerr",
+  "description": "شغّل Radarr وSonarr وJellyseerr (المعروف الآن بـ Seerr) على هاتف Android قديم مع Phone Server. يربطها Phone Server بـ Prowlarr وqBittorrent وJellyfin حتى يتحول الطلب إلى ملف في مكتبتك.",
+  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-media-automation.webp",
+  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-media-automation.webm",
+  "uploadDate": "2026-12-10T00:00:00+06:00",
+  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/media-automation/#video"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية">
+<img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span>
+</a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="/ar/#recursos">المزايا</a>
+<a href="/ar/faq/">الأسئلة الشائعة</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/guides/media-automation/" lang="en">English</a><a href="/ar/guides/media-automation/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span>
+</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article guide-article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span><a href="/ar/guides/">الأدلة</a><span>/</span>أتمت الأفلام والمسلسلات مع Radarr وSonarr وJellyseerr</nav>
+<span class="eyebrow">دليل بالفيديو / لوحة التحكم</span>
+<h1>كيف تشغّل Radarr وSonarr وJellyseerr على Android</h1>
+<p class="lead">شغّل Radarr وSonarr وJellyseerr (المعروف الآن بـ Seerr) على هاتف Android قديم مع Phone Server. يربطها Phone Server بـ Prowlarr وqBittorrent وJellyfin حتى يتحول الطلب إلى ملف في مكتبتك.</p>
+<figure class="guide-video guide-video-dashboard" id="video">
+<video controls playsinline preload="none" poster="/media/guide-media-automation.webp" width="1280" height="800" aria-label="أتمت الأفلام والمسلسلات مع Radarr وSonarr وJellyseerr">
+<source src="/media/guide-media-automation.webm" type="video/webm">
+<p><a href="/media/guide-media-automation.webm">نزّل فيديو الإعداد</a>، أو اتبع الخطوات المكتوبة أدناه.</p>
+</video>
+<figcaption>إعداد اللوحة · تسجيل شاشة صامت · بيانات تجريبية. تشرح الخطوات أدناه الإجراءات.</figcaption>
+</figure>
+<h2>قبل أن تبدأ</h2>
+<ul><li>خادم Phone Server يعمل، ومساحة للوسائط، ويُفضّل 4 GB من الذاكرة على الأقل للمجموعة الكاملة.</li><li>هاتف 64 بت لـ Sonarr وSeerr. استخدم مصادر ووسائط تملك حق تنزيلها.</li></ul>
+<h2>كيف تشغّل Radarr وSonarr وJellyseerr على Android: خطوة بخطوة</h2>
+<ol class="guide-steps">
+<li id="step-1"><h3>ثبّت تطبيقات الوسائط</h3><p>في الوحدات، ثبّت Jellyfin وqBittorrent وProwlarr وRadarr وSonarr وJellyseerr. يمكنك تثبيتها بأي ترتيب. انتظر تشغيلها.</p></li>
+<li id="step-2"><h3>أنشئ تسجيلات دخول التطبيقات</h3><p>استخدم فتح على البطاقات. أكمل إعداد Jellyfin، واضبط أسماء المستخدمين وكلمات المرور في Prowlarr وRadarr وSonarr عند طلبها أول مرة.</p></li>
+<li id="step-3"><h3>أضف فهارسك</h3><p>في Prowlarr، افتح Indexers ← Add Indexer. أضف مصدرًا يمكنك استخدامه واحفظه. يربط Phone Server Prowlarr بـ Radarr وSonarr؛ وستظهر فهارسه تحت Settings ← Indexers في هذين التطبيقين.</p></li>
+<li id="step-4"><h3>أكمل معالج Seerr</h3><p>افتح Jellyseerr، واختر Jellyfin وسجّل الدخول بحساب Jellyfin. استخدم 127.0.0.1 لعنوان الخادم و8096 لمنفذه. اختر المكتبات للمزامنة وأكمل المعالج. يمكنك تخطي خطوة Radarr وSonarr؛ يضيفهما Phone Server بعد ذلك.</p></li>
+<li id="step-5"><h3>اطلب عنوانًا وتابعه</h3><p>ابحث في Seerr واختر طلب. تابع قائمة الانتظار في Radarr أو Sonarr، ثم qBittorrent. تذهب عمليات الاستيراد المكتملة إلى /media/Movies أو /media/Shows وتظهر في Jellyfin.</p></li>
+</ol>
+<h2>الذاكرة والمعالج المعتادان</h2>
+<p>هذه تقديرات Phone Server من بيانات موارد الوحدات. الذاكرة هي ذاكرة العملية المقيمة؛ ويصف المعالج الاستخدام أثناء الانشغال. يعتمد الاستخدام الفعلي على الهاتف وحجم العمل.</p>
+<div class="table-scroll"><table class="needs"><caption>الموارد المعتادة أثناء التشغيل، لا أحجام التنزيل أو القرص</caption><thead><tr><th scope="col">الوحدة</th><th scope="col">الذاكرة</th><th scope="col">المعالج</th><th scope="col">ما يؤثّر فيه</th></tr></thead><tbody><tr><th scope="row">Jellyfin</th><td>200–450 MB</td><td><span class="cpu high">مرتفع</span></td><td>خفيف عندما تعرض أجهزتك الملفات كما هي. تحويل الفيديو يفكّ ترميزه برمجيًا وقد يستخدم كل الأنوية.</td></tr><tr><th scope="row">qBittorrent</th><td>40–150 MB</td><td><span class="cpu medium">متوسط</span></td><td>ينمو مع عدد التورنتات النشطة. التحقق من تنزيل مكتمل يُشغل المعالج لحظة.</td></tr><tr><th scope="row">Prowlarr</th><td>150–200 MB</td><td><span class="cpu low">منخفض</span></td><td>منشغل لبضع ثوانٍ أثناء كل بحث.</td></tr><tr><th scope="row">Radarr</th><td>180–300 MB</td><td><span class="cpu low">منخفض</span></td><td>أكثر انشغالًا أثناء استيراد التنزيلات أو إعادة فحص مكتبة كبيرة.</td></tr><tr><th scope="row">Sonarr</th><td>200–300 MB</td><td><span class="cpu low">منخفض</span></td><td>أكثر انشغالًا أثناء استيراد التنزيلات أو إعادة فحص مكتبة كبيرة.</td></tr><tr><th scope="row">Jellyseerr / Seerr</th><td>190–300 MB</td><td><span class="cpu low">منخفض</span></td><td>خامل غالبًا؛ يبحث عن الأفلام والمسلسلات عند التصفح.</td></tr></tbody></table></div>
+<h2>معلومات مفيدة واستكشاف الأخطاء</h2>
+<ul><li>تُنشأ الاتصالات مرة واحدة. يحافظ Phone Server على التعديلات اللاحقة ولا يعيد إنشاء اتصالات تحذفها عمدًا.</li><li>على المحركات التي لا تدعم الروابط الصلبة، ينسخ الاستيراد الوسائط وقد يستخدم ضعف المساحة ما دام التورنت موجودًا. اضبط حدود البذر وراجع Remove Completed في إعدادات عميل التنزيل.</li><li>Sonarr 5 إصدار اختباري في هذه النسخة. حدّث هذه التطبيقات عبر Phone Server. استخدم Tailscale للإدارة عن بُعد لـ Prowlarr وRadarr وSonarr.</li></ul>
+<p><a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/media-automation.md">اقرأ الدليل المكتوب على GitHub</a> لمزيد من التفاصيل.</p>
+
+<aside class="article-cta"><h2>أدلة ذات صلة</h2><ul><li><a href="/ar/guides/apps/">ثبّت التطبيقات واختر مكان بياناتها</a></li>
+<li><a href="/ar/guides/files/">استخدم الهاتف كـ NAS</a></li>
+<li><a href="/ar/guides/remote-access/">صل إلى خادمك من أي مكان</a></li></ul><a href="/ar/guides/">كل أدلة الفيديو</a></aside>
+</article>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="brand" href="/ar/">
+<img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
+<p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>للهاتف الذي ما زال لديه عمل يؤدّيه.</p>
+</div>
+<nav aria-label="تذييل الصفحة">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">رخصة GPL-3.0</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
+<a href="/dock/">وضع Dock</a>
+<a href="/mail/">خادم البريد</a>
+<a href="/macropads/">MacroPads</a>
+<a href="/compare/">Phone مقابل Raspberry Pi</a>
+<a href="/llms.txt">llms.txt</a>
+</nav>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+</footer>
+</body>
+</html>

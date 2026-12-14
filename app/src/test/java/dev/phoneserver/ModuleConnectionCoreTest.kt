@@ -24,6 +24,20 @@ class ModuleConnectionCoreTest {
         }
     }
 
+    @Test fun readsAGeneratedUsernameAndKeepsItsLabel() {
+        val root = tmp.newFolder("alpine")
+        val dir = root.resolve("var/lib/stalwart").apply { mkdirs() }
+        dir.resolve("admin-user").writeText("owner@example.org\n")
+        dir.resolve("admin-password").writeText("s3cret-value\n")
+        val connection = ModuleConnection("", "/var/lib/stalwart/admin-password",
+            "Admin token", "/var/lib/stalwart/admin-user")
+        assertEquals("owner@example.org", connection.resolveUsername(root))
+        assertEquals("s3cret-value", connection.password(root))
+        assertEquals("Admin token", connection.label)
+        assertEquals("", ModuleConnection("", "/missing", "RPC secret").resolveUsername(root))
+        assertEquals("Default password", ModuleConnection("admin", "/missing").label)
+    }
+
     @Test fun pathEscapesAndNonFilesAreRejected() {
         val root = tmp.newFolder("alpine")
         val outside = tmp.newFile("outside").apply { writeText("secret") }
@@ -32,8 +46,10 @@ class ModuleConnectionCoreTest {
         path.mkdir()
         assertNull(ModuleConnection("homedroid", "/password").password(root))
         path.delete()
-        Files.createSymbolicLink(path.toPath(), outside.toPath())
-        assertNull(ModuleConnection("homedroid", "/password").password(root))
+        if (!System.getProperty("os.name").lowercase().startsWith("windows")) {
+            Files.createSymbolicLink(path.toPath(), outside.toPath())
+            assertNull(ModuleConnection("homedroid", "/password").password(root))
+        }
     }
 }
 

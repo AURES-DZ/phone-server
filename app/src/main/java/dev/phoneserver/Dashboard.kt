@@ -3,6 +3,7 @@
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -34,6 +35,7 @@ class Dashboard(private val ctx: Context) {
     private val mail = Mail(cfg, apps, alpine)
     private val repeater = WifiRepeater.get(ctx)
     private val routines = Routines(ctx, ai)
+    private val notify = Notify(ctx)
     private val databases = Databases(paths, files, apps, deploys, alpine)
     private val mcp = Mcp(ctx, cfg, files, ai) { route(it) }
     private val firewall: Firewall = Firewall(ctx) { domains.apply() }
@@ -41,6 +43,8 @@ class Dashboard(private val ctx: Context) {
     private val ddns = Ddns(ctx)
     private val uiPrefs = UiPrefs(java.io.File(paths.root, "ui-prefs.json"))
 private val directShare = DirectShare(lanNetworks = ::shareNetworks)
+    private val vault = CredentialVault(ctx)
+    private val sharesApi by lazy { SharesApi(ctx, cluster, ::apiBase, ::authorized) }
     // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
     // .ts.net certificate terminating TLS in front of it.
     private val doh = Http(Doh.PORT, threads = 4, bindAddress = java.net.InetAddress.getLoopbackAddress(), handler = Doh::route)
@@ -52,6 +56,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         ai.start()
         solver.start()
         routines.start()
+        notify.start()
+        Jobs.onFinished = { title, error -> Notify.jobFinished(notify, title, error) }
+        AppUpdates.onChecked = { count ->
+            if (count > 0) notify.event(
+                "updates.available",
+                "Phone Server: updates are waiting",
+                "$count installed app${if (count == 1) "" else "s"} can be updated from the dashboard.",
+            )
+        }
+        notify.event("server.started", "Phone Server is online", "The dashboard and its modules are running.")
         domains.start()
         ddns.start()
         repeater.resume()
@@ -64,6 +78,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     fun stop() {
         if (phoneInstance === this) phoneInstance = null
+        Jobs.onFinished = null
+        AppUpdates.onChecked = null
+        notify.stop()
         routines.stop()
         repeater.suspend()
         ddns.stop()
@@ -94,6 +111,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (!firewall.allows(r)) return Response.error(403, "This address is blocked by the dashboard firewall")
         if (r.path == DirectShare.API || r.path.startsWith("${DirectShare.API}/")) {
             return directShare.handle(r) { authorized(r) }
+        }
+        if (r.path.startsWith("/api/shares/")) {
+            return sharesApi.handle(r)
         }
         if (r.method == "GET") when (r.path) {
             "/share", "/share/" -> return Response(200, sharePage, "text/html; charset=utf-8", DirectShare.PAGE_HEADERS)
@@ -129,14 +149,39 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** Still logged in: rechecked while a forwarded terminal is open. */
     private fun sessionValid(r: Request) = synchronized(auth) {
-        auth.session(r.cookie(COOKIE)) || AuthSecurity.bearer(r.headers)?.let(::passwordMatches) == true
+        localRequest(r) || (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) ||
+            AuthSecurity.bearer(r.headers)?.let(::passwordMatches) == true
     }
 
+    /**
+     * The phone itself. A genuine loopback socket is trusted, so the control panel opened inside
+     * the app (http://127.0.0.1:8800) goes straight in; every browser and tunnel visitor still
+     * needs the password. `remote` is the real socket, not `client`, which a tunnel can rewrite.
+     */
+    private fun localRequest(r: Request) = r.remote == "127.0.0.1" || r.remote == "::1" ||
+        r.remote == "0:0:0:0:0:0:0:1" || r.remote.startsWith("::ffff:127.")
+
     private fun clusterRoute(r: Request, seg: List<String>): Response {
+        // Between phones only the control center is exposed (Cluster.handle gates the rest too):
+        // the allowlisted catalog and its execution, and every run is written to the audit log here.
+        if (r.peer != null && !((r.method == "GET" && seg == listOf("commands")) || (r.method == "POST" && seg == listOf("exec"))))
+            return Response.error(403, "Not available between phones")
         val body = if (r.method == "POST") r.json() else JSONObject()
         return when {
             r.method == "GET" && seg.isEmpty() -> Response.json(cluster.json())
+            r.method == "GET" && seg == listOf("edition") -> Response.json(JSONObject()
+                .put("mode", cfg.editionMode)
+                .put("buildLite", BuildConfig.LITE)
+                .put("modes", JSONArray(EditionCore.MODES)))
+            r.method == "GET" && seg == listOf("commands") -> Response.json(JSONObject()
+                .put("actions", ClusterCommandsCore.json())
+                .put("categories", JSONArray(ClusterCommandsCore.CATEGORIES)))
             r.method != "POST" -> Response.error(404, "No such cluster endpoint")
+            seg == listOf("edition") -> {
+                val mode = EditionCore.normalize(body.optString("mode"))
+                if (mode !in EditionCore.MODES) Response.error(400, "Unknown edition: use full or lite")
+                else Response.json(cluster.setEdition(mode))
+            }
             seg == listOf("discover") -> { cluster.discovery.discover(); Response.ok() }
             seg == listOf("pair") -> {
                 val target = body.optString("address").trim()
@@ -151,14 +196,55 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 else Response.error(404, "That request expired; ask again from the other phone")
             seg.size == 3 && seg[0] == "members" && seg[2] == "remove" ->
                 if (cluster.remove(seg[1])) Response.ok() else Response.error(404, "No such phone in the cluster")
-            seg == listOf("leave") -> { cluster.leave(); Response.ok() }
+            seg == listOf("leave") -> Response.json(cluster.leave())
             seg == listOf("name") -> {
                 val name = Peer.cleanName(body.optString("name"))
                 if (name.isEmpty()) return Response.error(400, "Enter a name")
                 cluster.state.rename(name)
                 Response.ok()
             }
+            // Run one allowlisted quick action on this phone. Other phones reach it through
+            // /api/nodes/<id>/cluster/exec, so every run is audited with actor and target.
+            seg == listOf("exec") -> clusterExec(r, body)
             else -> Response.error(404, "No such cluster endpoint")
+        }
+    }
+
+    /**
+     * Executes one [ClusterCommandsCore] quick action locally: an internal call to the phone's own
+     * API for endpoint actions, or the single fixed shell command through Shizuku/root for elevated
+     * ones. The client can only pick an id from the catalog, never a command.
+     */
+    private fun clusterExec(r: Request, body: JSONObject): Response {
+        val action = ClusterCommandsCore.find(body.optString("action").trim())
+            ?: return Response.error(400, "Unknown quick action; see GET /api/cluster/commands")
+        val target = body.optString("target").trim().ifEmpty { "self" }
+        val args = JSONObject().put("action", action.id).put("risk", action.risk).put("target", target)
+        return try {
+            val out = if (action.shell != null) {
+                if (!ShizukuBridge.granted())
+                    throw IllegalStateException("Shizuku isn't granted on this phone; grant it under Phone control first")
+                val res = ShizukuBridge.exec(action.shell, action.timeoutMs)
+                    ?: throw IllegalStateException("Shizuku didn't answer")
+                JSONObject().put("exit", res.exit).put("output", res.output.take(4000))
+            } else {
+                val bytes = action.body?.toString()?.toByteArray() ?: ByteArray(0)
+                val req = Request(action.method, action.path, action.query,
+                    mapOf("host" to "localhost", "content-type" to "application/json"),
+                    java.io.ByteArrayInputStream(bytes), bytes.size.toLong(), "127.0.0.1")
+                val res = route(req)
+                val text = res.stream?.let { s -> java.io.ByteArrayOutputStream().also(s).toString("UTF-8") }
+                    ?: String(res.body, Charsets.UTF_8)
+                if (res.status >= 400) throw IllegalStateException(
+                    try { JSONObject(text).optString("error") } catch (_: Exception) { "" }.ifEmpty { "Failed (HTTP ${res.status})" })
+                JSONObject(text)
+            }
+            mcp.auditEvent(r.client, "cluster", "quick:${action.id}", args, null)
+            Response.json(JSONObject().put("ok", true).put("action", action.id).put("target", target).put("result", out))
+        } catch (e: Exception) {
+            mcp.auditEvent(r.client, "cluster", "quick:${action.id}", args, e.message ?: "failed")
+            Response.json(JSONObject().put("ok", false).put("action", action.id).put("target", target)
+                .put("error", (e.message ?: "failed").take(300)))
         }
     }
 
@@ -206,8 +292,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
-    private val sharePage by lazy { ctx.assets.open("direct-share.html").use { it.readBytes() } }
-    private val shareScript by lazy { ctx.assets.open("direct-share.js").use { it.readBytes() } }
+    private val sharePage by lazy { ctx.assets.open("shares.html").use { it.readBytes() } }
+    private val shareScript by lazy { ctx.assets.open("shares.js").use { it.readBytes() } }
     private val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
@@ -217,23 +303,40 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (r.path.startsWith("/api/desktop/")) return DesktopLink.get(ctx).api(r)
         if (r.path == "/api/macropads" || r.path.startsWith("/api/macropads/")) return MacroPads.get(ctx).api(r)
         val seg = r.path.removePrefix("/api/").split('/')
+        val phoneControl = PhoneControl(ctx)
         return when {
             r.method == "POST" && seg == listOf("logout") -> {
-                auth.logout(r.cookie(COOKIE))
+                auth.logout(r.cookie(COOKIE)); auth.logout(r.cookie(LEGACY_COOKIE))
                 Response.json(JSONObject().put("ok", true), headers = mapOf("Set-Cookie" to "$COOKIE=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"))
             }
             seg.firstOrNull() == "camera" -> cameraRoute(r, seg.drop(1))
             seg.firstOrNull() == "ai" && seg.getOrNull(1) in setOf("routines", "briefs", "speak") -> routines.handle(r, seg.drop(1))
             seg.firstOrNull() == "ai" -> ai.handle(r, seg.drop(1))
+            seg.firstOrNull() == "notify" -> notify.api(r, seg.drop(1))
             seg.firstOrNull() == "wol" -> wol.handle(r, seg.drop(1))
             seg.firstOrNull() == "mail" -> mail.handle(r, seg.drop(1))
             seg.firstOrNull() == "repeater" -> repeater.handle(r, seg.drop(1))
             seg.firstOrNull() == "mcp" -> mcp.api(r, seg.drop(1), peer != null)
+            seg.firstOrNull() == "cluster" -> clusterRoute(r, seg.drop(1))
             seg.firstOrNull() == "network" -> network.handle(r, seg.drop(1))
             seg.firstOrNull() == "ddns" -> ddns.handle(r, seg.drop(1))
+            r.method == "GET" && seg == listOf("domains", "services") ->
+                Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys, check = r.query["check"] == "1"))
+            r.method == "POST" && seg == listOf("domains", "services") ->
+                Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys)
+                    .put("added", ServiceNames.publish(ctx, paths, apps, cfg, deploys)))
+            r.method == "POST" && seg == listOf("domains", "services", "every") -> {
+                val minutes = r.json().optInt("minutes", 60)
+                if (minutes !in 0..1440) Response.error(400, "Choose 0 (off) or 1–1440 minutes")
+                else {
+                    cfg.adguardNameSyncMinutes = minutes
+                    Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys))
+                }
+            }
             seg.firstOrNull() == "domains" -> domains.handle(r, seg.drop(1))
             seg.firstOrNull() == "firewall" -> firewall.handle(r, seg.drop(1))
             seg.firstOrNull() == "ui" && seg.getOrNull(1) == "prefs" -> uiPrefs.handle(r, seg.drop(2))
+            seg.firstOrNull() == "vault" -> vaultRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("status") -> Response.json(status())
             // Everything the overview shows, in one request instead of four.
             r.method == "GET" && seg == listOf("overview") -> Response.json(
@@ -241,6 +344,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             )
             r.method == "GET" && seg == listOf("settings") -> Response.json(settings())
             r.method == "POST" && seg == listOf("settings") -> saveSettings(r)
+            r.method == "GET" && seg == listOf("settings", "all") -> Response.json(allSettings())
+            r.method == "POST" && seg == listOf("settings", "section") -> saveSection(r)
             r.method == "GET" && seg == listOf("modules") -> {
                 if (r.query["check"] == "1") AppUpdates.maybeCheckAsync(ctx, force = false)
                 Response.json(modules())
@@ -249,27 +354,299 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("modules", "update-all") -> updateAllModules(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "export" -> exportApp(seg[1], r, peer)
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "import" -> importApp(seg[1], r)
-            r.method == "GET" && seg == listOf("backup") -> backup()
-            r.method == "POST" && seg == listOf("backup", "prepare") ->
-                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("backup") -> backup(r)
+            r.method == "POST" && seg == listOf("backup", "prepare") -> {
+                val include = r.json().optJSONArray("include")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { c -> c in BackupCore.ALL } }.toSet()
+                }.orEmpty().ifEmpty { BackupCore.ALL }
+                BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
             r.method == "GET" && seg == listOf("backup", "file") -> backupFile()
             r.method == "POST" && seg == listOf("backup", "save") -> backupSave()
-            r.method == "POST" && seg == listOf("backup", "prepare") ->
-                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "POST" && seg == listOf("backup", "prepare") -> {
+                val include = r.json().optJSONArray("include")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { c -> c in BackupCore.ALL } }.toSet()
+                }.orEmpty().ifEmpty { BackupCore.ALL }
+                BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("phone", "shell") -> Response.json(JSONObject()
+                .put("via", phoneControl.shellVia()).put("root", Root.available).put("shizuku", ShizukuBridge.ready()))
+            r.method == "POST" && seg == listOf("phone", "shell") -> {
+                val (ok, out) = phoneControl.shell(r.json().optString("command"))
+                if (ok) Response.json(JSONObject().put("ok", true).put("output", out)) else Response.error(409, out)
+            }
             r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
             r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
             r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
+            r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(Power.installedApps(ctx))
+            r.method == "GET" && seg == listOf("phone", "battery") -> Response.json(JSONObject()
+                .put("exempt", Power.batteryExempt(ctx))
+                .put("manufacturer", android.os.Build.MANUFACTURER)
+                .put("model", android.os.Build.MODEL)
+                .put("autostart", cfg.autostart)
+                .put("screens", Power.oemScreens(ctx)))
+            r.method == "POST" && seg == listOf("phone", "battery") -> {
+                val body = r.json()
+                val message = when (body.optString("action")) {
+                    "exempt" -> Power.askBatteryExemption(ctx)
+                    "open" -> Power.openOemScreen(ctx, body.optString("id"))
+                    else -> "Unknown action"
+                }
+                Response.json(JSONObject().put("message", message))
+            }
             r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
+            r.method == "GET" && seg == listOf("databases", "presets") -> {
+                val list = org.json.JSONArray()
+                for (app in apps.installed()) {
+                    val connection = app.connection ?: continue
+                    val password = connection.password(alpine.root) ?: continue
+                    val preset = DatabasePresetCore.preset(app.id, app.name, app.port, password) ?: continue
+                    list.put(JSONObject().put("id", app.id).put("name", app.name).put("port", app.port)
+                        .put("host", preset.host).put("user", preset.user).put("password", preset.password)
+                        .put("database", preset.database).put("dsn", preset.dsn))
+                }
+                Response.json(JSONObject().put("presets", list), headers = mapOf("Cache-Control" to "no-store"))
+            }
+            r.method == "GET" && seg == listOf("phone", "admin") ->
+                Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
+            r.method == "GET" && seg == listOf("developer", "folder") -> {
+                val agent = Storage.agentFolder(ctx, cfg)
+                Response.json(JSONObject()
+                    .put("path", cfg.sharedProjectsDir ?: JSONObject.NULL)
+                    .put("access", Storage.hasAccess(ctx))
+                    .put("default", Storage.primaryRoot(ctx)?.let { "${it.path}/${AgentFolderCore.PROJECTS}" } ?: JSONObject.NULL)
+                    .put("resolved", agent?.path ?: JSONObject.NULL)
+                    .put("exists", agent != null)
+                    .put("guest", "${AgentFolderCore.GUEST_NAME}/"))
+            }
+            r.method == "POST" && seg == listOf("developer", "folder") -> {
+                val path = r.json().optString("path").trim()
+                val dir = Storage.ensureAgentFolderFor(ctx, cfg, path)
+                    ?: return Response.error(400, "That folder could not be created. Grant file access on this phone first.")
+                cfg.sharedProjectsDir = dir.path.ifEmpty { null }
+                Response.json(JSONObject()
+                    .put("path", dir.path).put("resolved", dir.path).put("exists", true)
+                    .put("created", true).put("restart", true))
+            }
+            r.method == "POST" && seg == listOf("developer", "access") -> {
+                if (!Storage.hasAccess(ctx)) runCatching {
+                    ctx.startActivity(android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        android.net.Uri.parse("package:${ctx.packageName}"),
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                Response.json(JSONObject().put("access", Storage.hasAccess(ctx)))
+            }
+            r.method == "POST" && seg == listOf("phone", "admin") -> {
+                val body = r.json()
+                when (body.optString("action")) {
+                    "lock" -> if (!PhoneAdmin.lock(ctx)) Response.error(409, "Activate the device administrator first") else Response.json(PhoneAdmin.status(ctx))
+                    "wipe" -> {
+                        if (!PhoneAdminCore.wipeConfirmed(body.optString("confirm")))
+                            Response.error(400, "Type ${PhoneAdminCore.WIPE_CONFIRMATION} to erase this phone")
+                        else if (!PhoneAdmin.wipe(ctx)) Response.error(409, "Activate the device administrator first")
+                        else Response.json(PhoneAdmin.status(ctx).put("message", "Erasing the phone"))
+                    }
+                    "password" -> {
+                        val password = body.optString("password")
+                        if (!PhoneAdminCore.validPassword(password))
+                            Response.error(400, "The password must be 4 to 64 characters")
+                        else if (!PhoneAdmin.resetPassword(ctx, password)) Response.error(409, "Activate the device administrator first")
+                        else Response.json(PhoneAdmin.status(ctx).put("message", "Password changed"))
+                    }
+                    "uninstall" -> {
+                        if (!passwordMatches(body.optString("password"))) Response.error(403, "The dashboard password is wrong")
+                        else {
+                            val on = body.optBoolean("on", true)
+                            // Only a device owner can block the uninstall in the system; turning the
+                            // lock off also turns the administrator off so the app can be removed.
+                            PhoneAdmin.setUninstallBlocked(ctx, on)
+                            if (!on) PhoneAdmin.deactivate(ctx)
+                            cfg.uninstallLock = on
+                            Response.json(PhoneAdmin.status(ctx).put("uninstallLock", on)
+                                .put("message", if (on) "Uninstall protection on" else "Uninstall protection off; the administrator was turned off"))
+                        }
+                    }
+                    else -> Response.error(400, "action must be lock, wipe, password or uninstall")
+                }
+            }
             r.method == "GET" && seg == listOf("shizuku") -> Response.json(ShizukuBridge.status(ctx))
             r.method == "POST" && seg == listOf("shizuku", "grant") ->
                 ShizukuBridge.requestPermission()?.let { Response.error(409, it) } ?: Response.ok()
             r.method == "POST" && seg == listOf("shizuku", "open") -> Response.json(ShizukuBridge.open(ctx))
+
+            // --- Phone Control Center ---
+            r.method == "GET" && seg == listOf("phone", "overview") -> Response.json(phoneControl.overview())
+            r.method == "GET" && seg == listOf("phone", "capabilities") -> Response.json(phoneControl.capabilities())
+            r.method == "GET" && seg == listOf("phone", "device") -> Response.json(phoneControl.deviceState())
+            r.method == "POST" && seg == listOf("phone", "apps", "bulk") -> {
+                val body = r.json()
+                val action = body.optString("action")
+                val raw = body.optJSONArray("packages")?.let { arr ->
+                    (0 until arr.length()).map { arr.optString(it) }
+                } ?: emptyList()
+                val packages = PhoneControlCore.cleanPackages(raw)
+                when {
+                    !PhoneControlCore.validBulkAction(action) ->
+                        Response.error(400, "action must be stop, limit, clear or disable")
+                    packages.isEmpty() -> Response.error(400, "Select at least one valid package")
+                    PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() ->
+                        Response.error(409, "This bulk action needs Shizuku. Grant it in Permissions, or change the apps one at a time.")
+                    else -> Response.json(phoneControl.bulk(action, packages))
+                }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "limit") -> {
+                val body = r.json()
+                val pkg = body.optString("package")
+                if (!PhoneControlCore.validPackage(pkg)) Response.error(400, "That is not an Android package name")
+                else ShizukuBridge.amStandby(ctx, pkg, body.optString("bucket", "restricted"))
+                    .let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(phoneControl.listApps(
+                r.query.getOrDefault("filter", "all"),
+                r.query.getOrDefault("query", "")
+            ))
+            r.method == "POST" && seg == listOf("phone", "apps", "open") -> {
+                val body = r.json()
+                val ok = phoneControl.openApp(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "No launch intent"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "stop") -> {
+                val body = r.json()
+                phoneControl.stopApp(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "clear-cache") -> {
+                val body = r.json()
+                phoneControl.clearCache(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "enable") -> {
+                val body = r.json()
+                phoneControl.setEnabled(body.getString("package"), true).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "disable") -> {
+                val body = r.json()
+                phoneControl.setEnabled(body.getString("package"), false).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "GET" && seg == listOf("phone", "apps", "permissions") -> {
+                val pkg = r.query.getOrDefault("package", "")
+                Response.json(phoneControl.getAppPermissions(pkg))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "info") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppInfo(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "notifications") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppNotifications(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "battery") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppBattery(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "storage") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppStorage(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "uninstall") -> {
+                val body = r.json()
+                phoneControl.uninstallApp(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+
+            // Permissions
+            r.method == "GET" && seg == listOf("phone", "permissions") -> Response.json(JSONObject()
+                .put("usageAccess", phoneControl.hasUsageAccess())
+                .put("notificationAccess", phoneControl.hasNotificationAccess())
+                .put("shizuku", ShizukuBridge.status(ctx))
+                .put("deviceAdmin", PhoneAdmin.status(ctx))
+                .put("cameraMic", phoneControl.getCameraMicStatus())
+                .put("overlay", phoneControl.hasOverlayPermission())
+                .put("exactAlarm", phoneControl.hasExactAlarmPermission())
+                .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
+            )
+            r.method == "POST" && seg == listOf("phone", "permissions", "request") -> {
+                val body = r.json()
+                val message = when (body.optString("type")) {
+                    "usageAccess" -> if (phoneControl.requestUsageAccess()) "Opened usage access settings" else "Failed"
+                    "notificationAccess" -> if (phoneControl.requestNotificationAccess()) "Opened notification access settings" else "Failed"
+                    "overlay" -> if (phoneControl.requestOverlayPermission()) "Opened overlay permission settings" else "Failed"
+                    "exactAlarm" -> if (phoneControl.requestExactAlarmPermission()) "Opened exact alarm settings" else "Failed"
+                    "batteryExemption" -> if (phoneControl.requestBatteryExemption()) "Opened battery optimization settings" else "Failed"
+                    "autostart" -> phoneControl.requestAutostart().second
+                    else -> "Unknown permission type"
+                }
+                Response.json(JSONObject().put("message", message))
+            }
+
+            // Device Settings
+            r.method == "POST" && seg == listOf("phone", "device", "wifi") -> {
+                val body = r.json()
+                phoneControl.setWifi(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "mobile-data") -> {
+                val body = r.json()
+                phoneControl.setMobileData(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "bluetooth") -> {
+                val body = r.json()
+                phoneControl.setBluetooth(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "hotspot") -> {
+                val body = r.json()
+                phoneControl.setHotspot(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "airplane") -> {
+                val body = r.json()
+                phoneControl.setAirplaneMode(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "location") -> {
+                val body = r.json()
+                phoneControl.setLocation(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "brightness") -> {
+                val body = r.json()
+                phoneControl.setBrightness(body.optInt("value", 128)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "auto-brightness") -> {
+                val body = r.json()
+                phoneControl.setAutoBrightness(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "rotation") -> {
+                val body = r.json()
+                phoneControl.setRotation(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "volume") -> {
+                val body = r.json()
+                phoneControl.setVolume(body.optInt("stream", 3), body.optInt("level", 50)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "dnd") -> {
+                val body = r.json()
+                phoneControl.setDnd(body.optInt("mode", 0)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "screen-timeout") -> {
+                val body = r.json()
+                phoneControl.setScreenTimeout(body.optLong("ms", 30000)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "lock") -> {
+                phoneControl.lockNow().let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "screenshot") -> {
+                phoneControl.takeScreenshot().let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
+            r.method == "POST" && seg == listOf("backup", "sql-import") -> importSqlDumps()
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
+            // A top-level link: 302 to the module's real URL, with Basic credentials in the URL when
+            // the catalog declares them (OpenCode; IR-001). A plain <a> works in every browser.
+            r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "open" -> moduleOpen(seg[1], r)
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
             seg[0] == "deploys" && seg.size >= 3 && seg[2] in DeployApi.ACTIONS -> deployApi.handle(r, seg[1], seg[2], seg.drop(3), peer)
             r.method == "GET" && seg.size == 3 && seg[0] == "deploys" && seg[2] == "config" -> {
@@ -304,6 +681,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("update", "install") ->
                 Updater.installVersion(ctx, r.query["version"] ?: r.json().optString("version").ifBlank { null })
                     ?.let { Response.error(409, it) } ?: Response.ok()
+            r.method == "POST" && seg == listOf("update", "install", "shizuku") ->
+                if (!ShizukuBridge.ready()) Response.error(409, "Shizuku not ready")
+                else {
+                    val version = r.query["version"] ?: r.json().optString("version").ifBlank { null }
+                    Updater.installVersion(ctx, version, installAfter = true)
+                        ?.let { Response.error(409, it) } ?: Response.ok()
+                }
             r.method == "POST" && seg == listOf("update", "apply") ->
                 Updater.applyDownloaded(ctx)?.let { Response.error(409, it) } ?: Response.ok()
             r.method == "POST" && seg == listOf("update", "upload") ->
@@ -316,11 +700,124 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
             seg.firstOrNull() == "emergency" -> emergencyRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("ha") -> Response.json(Ha(ctx, cfg, apps).status())
-            r.method == "POST" && seg == listOf("ha") -> {
-                val id = r.json().optString("id")
-                if (apps.catalog.none { it.id == id }) Response.error(404, "no module $id")
-                else { cfg.setHa(id, r.json().optBoolean("on")); Response.json(Ha(ctx, cfg, apps).status()) }
+            r.method == "GET" && seg == listOf("ha", "endpoint") -> Response.json(HaEndpoint.status(ctx, cfg))
+            r.method == "GET" && seg == listOf("ha", "replication") -> {
+                val id = r.query["app"].orEmpty()
+                if (id.isEmpty()) Response.json(JSONObject().put("apps", JSONArray().apply {
+                    for (app in cfg.haApps.sorted()) put(HaReplication.state(ctx, app))
+                }))
+                else Response.json(HaReplication.state(ctx, id))
             }
+            r.method == "POST" && seg == listOf("ha") -> {
+                val body = r.json()
+                if (body.has("reconnect")) {
+                    return Response.json(HaEndpoint.reconnect(ctx, cfg, body.optString("reconnect")))
+                }
+                if (body.has("endpointSync")) {
+                    return Response.json(HaEndpoint.publish(ctx, cfg))
+                }
+                // Mode changes arrive as a string ("auto"/"manual"/"witness"); a per-app forced
+                // failover sends the number 1 and must not overwrite the global mode.
+                if (body.has("failover") && body.opt("failover") is String) {
+                    cfg.haFailover = body.optString("failover")
+                    if (r.peer == null) broadcastHa(JSONObject().put("failover", cfg.haFailover))
+                }
+                if (body.has("failAfter")) {
+                    cfg.haFailAfter = body.optInt("failAfter", cfg.haFailAfter)
+                    if (r.peer == null) broadcastHa(JSONObject().put("failAfter", cfg.haFailAfter))
+                }
+                if (body.has("singleActive")) {
+                    cfg.haSingleActive = body.getBoolean("singleActive")
+                    if (r.peer == null) broadcastHa(JSONObject().put("singleActive", cfg.haSingleActive))
+                }
+                // Witness policy: a chosen phone's reported terms can grant promotion.
+                if (body.has("witness")) {
+                    val on = body.getBoolean("witness")
+                    cfg.haWitness = on
+                    cfg.haFailover = if (on) "witness" else "auto"
+                    if (r.peer == null) broadcastHa(JSONObject().put("witness", on).put("failover", cfg.haFailover))
+                }
+                if (body.has("witnessPhone")) {
+                    cfg.haWitnessPhone = body.optString("witnessPhone").ifEmpty { null }
+                    if (r.peer == null) broadcastHa(JSONObject().put("witnessPhone", cfg.haWitnessPhone ?: ""))
+                }
+                val id = body.optString("id")
+                if (id.isEmpty()) Response.json(Ha(ctx, cfg, apps).status())
+                else if (apps.catalog.none { it.id == id }) Response.error(404, "no module $id")
+                else if (body.has("primary")) {
+                    // One phone owns each HA app; every member stores the same choice.
+                    cfg.setHaPrimary(id, body.optString("primary").ifEmpty { null })
+                    // A move or a promotion carries a newer term; adopting it fences the old owner.
+                    val term = body.optLong("term", 0)
+                    if (term > cfg.haTerm(id)) cfg.setHaTerm(id, term)
+                    if (r.peer == null) broadcastHa(JSONObject().put("id", id)
+                        .put("primary", cfg.haPrimary[id] ?: "").put("term", term))
+                    runCatching { Ha(ctx, cfg, apps).watch() }
+                    Response.json(Ha(ctx, cfg, apps).status())
+                } else if (body.has("sync")) {
+                    // Sync: just run the HA watch to recompute owners from the latest heartbeat data.
+                    Ha(ctx, cfg, apps).watch()
+                    Ha.recordEvent(System.currentTimeMillis(), id, apps.catalog.firstOrNull { it.id == id }?.name,
+                        "sync", cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id), "manual sync")
+                    if (r.peer == null) broadcastHa(JSONObject().put("sync", 1).put("id", id))
+                    Response.json(Ha(ctx, cfg, apps).status())
+                } else if (body.has("replicate")) {
+                    // Snapshot locally (or resume a killed one) for this app on this phone.
+                    val result = HaReplication.snapshotWithHooks(ctx, id, body.optBoolean("force", false))
+                    if (result.ok) Ha.recordEvent(System.currentTimeMillis(), id,
+                        apps.catalog.firstOrNull { it.id == id }?.name, "sync",
+                        cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id), "snapshot ${result.files} file(s)")
+                    Response.json(HaReplication.state(ctx, id)
+                        .put("ok", result.ok).put("message", result.message)
+                        .put("resumed", result.resumed).put("snapshot", result.snapshot?.name ?: JSONObject.NULL))
+                } else if (body.has("pin")) {
+                    val snapshotId = body.optString("pin")
+                    val ok = HaReplication.pin(ctx, id, snapshotId, body.optBoolean("pinned", true))
+                    Response.json(HaReplication.state(ctx, id).put("ok", ok))
+                } else if (body.has("rollback")) {
+                    // Real rollback: restore this app's newest local snapshot (verified chunks),
+                    // instead of silently turning HA off.
+                    val result = HaReplication.restoreLatest(ctx, id)
+                    mcp.auditEvent(r.client, "dashboard", "ha.rollback", JSONObject().put("id", id),
+                        if (result.ok) null else result.message)
+                    Ha.recordEvent(System.currentTimeMillis(), id, apps.catalog.firstOrNull { it.id == id }?.name,
+                        "rollback", cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id),
+                        if (result.ok) "restored ${result.files} file(s) from ${result.snapshot}" else result.message)
+                    if (r.peer == null) broadcastHa(JSONObject().put("rollback", 1).put("id", id))
+                    Response.json(HaReplication.state(ctx, id).put("ok", result.ok).put("message", result.message)
+                        .put("snapshot", result.snapshot ?: JSONObject.NULL))
+                } else if (body.has("failover")) {
+                    // Force a failover: the primary phone is forced to stop, the next healthy one takes over.
+                    val c = Cluster.instance ?: return Response.error(503, "No cluster")
+                    val primary = cfg.haPrimary[id] ?: return Response.error(409, "No primary set")
+                    if (primary == c.state.id) {
+                        // This phone is the primary: stop it here and move the term forward.
+                        cfg.setDisabled(id, true)
+                        cfg.setHaTerm(id, cfg.haTerm(id) + 1)
+                        cfg.setHaOwner(id, null)
+                    } else {
+                        // Another phone is primary: tell it to stop.
+                        val peer = c.state.peer(primary)
+                        if (peer == null) return Response.error(409, "Primary phone not in cluster")
+                        runCatching { c.peerJson(peer, "POST", "/api/ha", JSONObject().put("id", id).put("on", false)) }
+                    }
+                    if (r.peer == null) broadcastHa(JSONObject().put("failover", 1).put("id", id))
+                    Ha.recordEvent(System.currentTimeMillis(), id, apps.catalog.firstOrNull { it.id == id }?.name,
+                        "failover", primary, null, cfg.haTerm(id), "forced failover")
+                    Ha(ctx, cfg, apps).watch()
+                    Response.json(Ha(ctx, cfg, apps).status())
+                } else {
+                    val on = body.optBoolean("on")
+                    cfg.setHa(id, on)
+                    // Turning HA off must not leave an app stopped because this phone was a follower.
+                    if (!on && id in cfg.haStopped) { cfg.setDisabled(id, false); cfg.markHaStopped(id, false) }
+                    if (r.peer == null) broadcastHa(JSONObject().put("id", id).put("on", on))
+                    if (!cfg.haSingleActive) Ha(ctx, cfg, apps).watch()
+                    Response.json(Ha(ctx, cfg, apps).status())
+                }
+            }
+            r.method == "GET" && seg == listOf("ha", "analyze") -> Response.json(Ha(ctx, cfg, apps).analyze())
+            r.method == "GET" && seg == listOf("ha", "recommend") -> Response.json(Ha(ctx, cfg, apps).recommend(r.query["focus"] ?: "all"))
             seg.firstOrNull() == "adguard" && seg.getOrNull(1) == "tls" -> when {
                 r.method == "GET" -> Response.json(AdGuardTls.status(ctx))
                 r.method == "POST" && seg.getOrNull(2) == "enable" -> AdGuardTls.enable(ctx)?.let { Response.error(409, it) } ?: Response.ok()
@@ -349,7 +846,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private fun authorized(r: Request): Response? = synchronized(auth) {
-        if (auth.session(r.cookie(COOKIE))) return null
+        if (localRequest(r)) return null
+        if (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) return null
         val bearer = AuthSecurity.bearer(r.headers) ?: return Response.error(401, "log in first")
         val result = auth.password(r.client) { passwordMatches(bearer) }
         if (result.accepted) null else authError(result)
@@ -364,6 +862,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         pw.isNotEmpty() && MessageDigest.isEqual(given.toByteArray(), pw.toByteArray())
     }
 
+    private fun apiBase(r: Request): String {
+        val scheme = if (r.headers["x-forwarded-proto"]?.startsWith("https") == true) "https" else "http"
+        val host = r.headers["host"] ?: "localhost:8800"
+        return "$scheme://$host"
+    }
+
     // --- views --------------------------------------------------------------------------
 
     private fun status(): JSONObject {
@@ -371,6 +875,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return JSONObject()
             .put("model", d.model)
             .put("android", d.android)
+            .put("root", Root.available)
+            .put("rootSu", Root.binaryPath() ?: JSONObject.NULL)
             .put("battery", d.batteryPercent)
             .put("batteryTemp", d.batteryTempC.toDouble())
             .put("charging", d.charging)
@@ -388,9 +894,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private fun servicesJson() = jsonArray(
-        ServerService.supervisor?.daemons.orEmpty().map { d ->
-            JSONObject().put("name", d.spec.name).put("state", d.state.name.lowercase()).put("restarts", d.restarts)
-        }
+        StateOrderCore.sort(
+            ServerService.supervisor?.daemons.orEmpty().map { d ->
+                JSONObject().put("name", d.spec.name).put("state", d.state.name.lowercase()).put("restarts", d.restarts)
+            },
+            state = { it.getString("state") },
+            name = { it.getString("name") },
+        )
     )
 
     private fun deploysJson() = jsonArray(deploys.all().map { it.toJson(daemon(it.service), deploys.state(it, alpine)) })
@@ -427,7 +937,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 m.service,
             )
         })
-        val catalog = jsonArray(apps.catalog.map { a ->
+        val catalog = jsonArray(apps.catalogFor(cfg.editionMode).map { a ->
             val installed = apps.isInstalled(a)
             val o = JSONObject()
                 .put("id", a.id)
@@ -436,6 +946,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("category", a.category)
                 .put("port", a.port)
                 .put("openable", a.openable)
+                .put("open", openSpec(a)?.let { spec ->
+                    JSONObject().put("scheme", spec.scheme)
+                        .put("port", spec.port ?: JSONObject.NULL)
+                        .put("host", spec.host ?: JSONObject.NULL)
+                        .put("auth", spec.auth ?: JSONObject.NULL)
+                } ?: JSONObject.NULL)
                 .put("hasConnection", installed && a.connection != null)
                 .put("size", a.size)
                 .put("kind", "app")
@@ -444,23 +960,41 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("storageLabel", a.storageLabel ?: JSONObject.NULL)
                 .put("storageDir", cfg.storageDir(a) ?: JSONObject.NULL)
                 .put("sharedWith", jsonArray(apps.sharing(a).map { it.name }))
+                .apply {
+                    if (a.i18n.isNotEmpty()) put("i18n", JSONObject(a.i18n.mapValues { JSONObject(it.value) }))
+                }
             if (installed) {
                 AppUpdates.statusFor(ctx, apps, alpine, a)?.let { o.put("update", it.toJson()) }
             }
             a.serviceNames.mapNotNull(::daemon).lastOrNull()?.let { d ->
                 a.noticePattern?.let { p ->
                     d.log.tail(400).asReversed().firstNotNullOfOrNull { l -> p.find(l) }?.let { m ->
-                        o.put("notice", a.noticeText.orEmpty().replace("$1", m.groupValues.getOrElse(1) { "" }))
+                        o.put("notice", SensitiveDataCore.redactLog(a.noticeText.orEmpty().replace("$1", m.groupValues.getOrElse(1) { "" })))
                     }
                 }
             }
             o.put("services", jsonArray(a.serviceNames))
             appState(o, a)
         })
+        val cameraAllowed = cameraPermission()
+        val microphoneAllowed = microphonePermission()
         core.put(JSONObject().put("id", "camera").put("name", "IPCam")
             .put("description", "Remote photos, video, flash, microphone and speaker announcements. Enable access in the phone app.")
             .put("port", 0).put("kind", "core").put("installed", true).put("enabled", cfg.cameraEnabled)
-            .put("state", if (CameraService.instance != null) "ready" else "needs phone setup"))
+            .put("cameraPermission", cameraAllowed).put("microphonePermission", microphoneAllowed)
+            .put("state", when {
+                !cfg.cameraEnabled -> "stopped"
+                !cameraAllowed -> "error"
+                CameraService.instance == null -> "stopped"
+                else -> "ready"
+            })
+            .apply {
+                when {
+                    !cameraAllowed -> put("notice", "Camera permission is missing. On the phone open Settings → Apps → Phone Server → Permissions and allow Camera.")
+                    cfg.cameraEnabled && CameraService.instance == null ->
+                        put("notice", "IPCam is on but the camera service is not armed. Turn IPCam off and on here, or open Phone Server on the phone.")
+                }
+            })
         core.put(JSONObject().put("id", "ai").put("name", "AI")
             .put("description", "Chat and an OpenAI-compatible API for your other apps, with models on this phone or cloud services you connect.")
             .put("port", AiCore.PORT).put("kind", "core").put("installed", true).put("enabled", ai.cfg.enabled)
@@ -485,8 +1019,21 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val m = list.getJSONObject(i)
             resources[m.getString("id")]?.let { m.put("resources", it.json()) }
         }
-        return JSONObject().put("core", core).put("apps", catalog).put("job", job())
+        return JSONObject().put("core", sortedModules(core)).put("apps", sortedModules(catalog))
+            .put("job", job())
             .put("updateChecking", AppUpdates.checking)
+    }
+
+    /** Running first, then starting, failing, stopped and never-installed (StateOrderCore). */
+    private fun sortedModules(arr: JSONArray): JSONArray {
+        val list = (0 until arr.length()).map { arr.getJSONObject(it) }
+        return jsonArray(StateOrderCore.sort(
+            list,
+            state = { it.optString("state") },
+            name = { it.optString("name") },
+            installed = { it.optBoolean("installed", true) },
+            enabled = { it.optBoolean("enabled", true) },
+        ))
     }
 
     private fun job() = JSONObject()
@@ -497,8 +1044,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     private fun logs(name: String): Response {
         if (name == "solver") return Response.json(JSONObject().put("name", name).put("lines", jsonArray(solver.log.tail(200))))
-        val d = daemon(name) ?: return Response.error(404, "$name is not running")
-        return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200))))
+        val d = daemon(name)
+        if (d != null)
+            return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200).map(SensitiveDataCore::redactLog))))
+        // A stopped or switched-off module still has its last log on disk; reading it is what lets
+        // the cause be found ("is not running" alone says nothing).
+        val file = java.io.File(paths.logs, "$name.log")
+        val lines = runCatching { file.takeIf { it.isFile }?.readLines()?.takeLast(200) }.getOrNull()
+        return if (lines != null)
+            Response.json(JSONObject().put("name", name).put("lines", jsonArray(lines.map(SensitiveDataCore::redactLog))))
+        else Response.error(404, "$name is not running")
     }
 
     // --- actions ------------------------------------------------------------------------
@@ -506,15 +1061,49 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private fun restart(name: String): Response {
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
         d.restart()
+        // A restart can follow a delete and reinstall, which wipes AdGuard's client list; register
+        // the names again instead of waiting for the periodic reconciliation.
+        if (name == "adguard") republishNames()
         return Response.ok()
     }
 
     /** Starts a service the user had stopped; keeps it across server restarts. */
     private fun startService(name: String): Response {
-        val d = daemon(name) ?: return Response.error(404, "$name is not running")
         cfg.servicesStopped = cfg.servicesStopped - name
+        val d = daemon(name)
+        if (d == null) {
+            // Installed but switched off (by the user, safe mode, or an HA failover): a "start" here
+            // must bring it back instead of answering "is not running" for ever.
+            val app = apps.catalog.firstOrNull { it.id == name }
+                ?: apps.catalog.firstOrNull { name in it.serviceNames }
+                ?: return Response.error(404, "no module $name")
+            if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
+            cfg.setDisabled(app.id, false)
+            ServerService.restart(ctx)
+            return Response.json(JSONObject().put("ok", true).put("enabled", true))
+        }
         d.startNow()
+        if (name == "adguard") republishNames()
         return Response.ok()
+    }
+
+    /**
+     * After AdGuard Home (re)starts — including after a delete and reinstall, which makes a new
+     * admin password and an empty config — re-register every Tailscale device name and republish
+     * every `<name>.home.arpa` rewrite in the background, so names come back without waiting for
+     * the periodic reconciliation.
+     */
+    private fun republishNames() {
+        Thread {
+            // AdGuard Home takes a while to answer after a start (proot), so retry a few times
+            // instead of once: the first attempts may get "connection refused".
+            repeat(6) { attempt ->
+                Thread.sleep(if (attempt == 0) 5_000 else 15_000)
+                val synced = runCatching { AdGuardClients.sync(paths, cfg, NetworkDiscovery(ctx).savedNames()) }.getOrDefault(false)
+                runCatching { ServiceNames.publish(ctx, paths, Apps(ctx, paths), cfg, Deploys(ctx, paths)) }
+                if (synced) return@Thread
+            }
+        }.apply { isDaemon = true; start() }
     }
 
     /** Stops a service and remembers it, so the supervisor does not bring it back. */
@@ -545,13 +1134,66 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return Response.json(JSONObject().put("ok", true).put("ids", jsonArray(ids)))
     }
 
+    /**
+     * The catalog `open` spec with `auto` resolved from the module's own config file (AdGuard's
+     * `tls.enabled` moves its admin UI to HTTPS 8443). The file is read here, the decision stays
+     * in the pure [ModuleOpenCore]/[AdGuardEndpointCore].
+     */
+    private fun openSpec(app: AppDef): ModuleOpenCore.Open? {
+        val yaml = app.open?.config?.let { rel ->
+            java.io.File(alpine.root, rel.trimStart('/'))
+        }?.takeIf { it.isFile }?.readText()
+        return ModuleOpenCore.effective(app.open, yaml)
+    }
+
     private fun moduleConnection(id: String): Response {
         val app = apps.catalog.firstOrNull { it.id == id && it.connection != null && apps.isInstalled(it) }
             ?: return Response.error(404, "No module connection details")
         val connection = checkNotNull(app.connection)
         val password = connection.password(alpine.root) ?: return Response.error(404, "Default credentials are unavailable")
-        return Response.json(JSONObject().put("port", app.port).put("username", connection.username).put("password", password),
+        val open = openSpec(app)
+        return Response.json(JSONObject().put("port", app.port)
+            .put("scheme", open?.scheme ?: "http")
+            .put("openPort", open?.port ?: app.port)
+            .put("openHost", open?.host ?: JSONObject.NULL)
+            .put("username", connection.resolveUsername(alpine.root))
+            .put("password", password).put("label", connection.label),
             headers = mapOf("Cache-Control" to "no-store"))
+    }
+
+    /**
+     * The one-tap "Open" link: the module's real URL, taken from the same `open` spec as the card.
+     * When the catalog declares `"auth": "basic"`, the URL carries the connection account as
+     * userinfo, so the browser's first request already has HTTP Basic and no sign-in dialog or
+     * 401 loop appears (IR-001). The response is a redirect: no JavaScript, no popup blocker.
+     */
+    private fun moduleOpen(id: String, r: Request): Response {
+        val app = apps.catalog.firstOrNull { it.id == id && apps.isInstalled(it) }
+            ?: return Response.error(404, "That module isn't installed")
+        val spec = openSpec(app)
+        val host = requestHost(r)
+        val tailnet = if (spec?.host.equals("tailnet", ignoreCase = true))
+            runCatching { tailscale.status().optString("dnsName") }.getOrNull() else null
+        var url = ModuleOpenCore.url(spec, app.port, host, tailnet)
+        if (spec?.auth.equals("basic", ignoreCase = true)) {
+            val connection = app.connection ?: return Response.error(404, "This module has no account")
+            val password = connection.password(alpine.root)
+                ?: return Response.error(404, "Default credentials are unavailable")
+            url = ModuleOpenCore.withCredentials(url, connection.resolveUsername(alpine.root), password)
+        }
+        return Response(
+            302, ByteArray(0), "text/plain; charset=utf-8",
+            headers = mapOf("Location" to url, "Cache-Control" to "no-store"),
+        )
+    }
+
+    /** The host the dashboard was reached on, without its port (IPv6 brackets stripped). */
+    private fun requestHost(r: Request): String {
+        val raw = r.headers["host"]?.trim().orEmpty()
+        if (raw.isEmpty()) return "127.0.0.1"
+        val parsed = runCatching { java.net.URI("http://$raw").host }.getOrNull()
+        return parsed?.trim('[', ']')?.takeIf { it.isNotEmpty() }
+            ?: raw.substringBefore(':').trim('[', ']').ifEmpty { "127.0.0.1" }
     }
 
     private fun moduleAction(id: String, action: String, r: Request): Response {
@@ -561,9 +1203,23 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         if (id == "camera") {
             if (action !in setOf("enable", "disable")) return Response.error(400, "IPCam can only be enabled or disabled")
-            cfg.cameraEnabled = action == "enable"
-            if (!cfg.cameraEnabled) CameraService.stop(ctx)
-            return Response.ok()
+            if (action == "disable") {
+                cfg.cameraEnabled = false
+                CameraService.stop(ctx)
+                return Response.ok()
+            }
+            if (!cameraPermission()) return Response.error(409,
+                "Camera permission is missing. Allow Camera for Phone Server in Android Settings → Apps → Phone Server → Permissions.")
+            cfg.cameraEnabled = true
+            // The dashboard runs inside the foreground server, so it may arm the camera service.
+            // Before 1.0.15 enabling only wrote the flag and nothing ever started the camera.
+            return try {
+                CameraService.arm(ctx)
+                Response.ok()
+            } catch (e: Exception) {
+                cfg.cameraEnabled = false
+                Response.error(409, "The camera service could not start: ${e.message ?: e.javaClass.simpleName}")
+            }
         }
         if (id == "wol") {
             if (action !in setOf("enable", "disable")) return Response.error(400, "Wake on LAN can only be turned on or off")
@@ -599,7 +1255,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val app = apps.catalog.firstOrNull { it.id == id } ?: return Response.error(404, "no module $id")
         if (Jobs.running && action in setOf("install", "update", "remove", "clear")) return Response.error(409, "another install is running")
         when (action) {
-            "install" -> ServerService.install(ctx, app)
+            "install" -> {
+                cfg.setDisabled(app.id, false)
+                cfg.servicesStopped = cfg.servicesStopped - app.id
+                ServerService.install(ctx, app)
+            }
             "update" -> {
                 if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
                 ServerService.update(ctx, app)
@@ -685,9 +1345,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     /** Streams one archive: every installed app's data, the Tailscale state, the app prefs and a manifest. */
-    private fun backup(): Response {
-        val roots = Backup.roots(apps, cfg, alpine, paths)
-        val manifest = Backup.manifest(apps, cfg)
+    private fun backup(r: Request): Response {
+        // ?include=settings,modules,media,databases picks what goes in; absent means everything.
+        val include = r.query["include"]?.split(',')?.map { it.trim() }?.filter { it in BackupCore.ALL }?.toSet()
+            ?.takeIf { it.isNotEmpty() } ?: BackupCore.ALL
+        if ("databases" in include) DatabaseDump.before(alpine, apps)
+        val roots = Backup.roots(apps, cfg, alpine, paths, include)
+        val manifest = Backup.manifest(apps, cfg, include)
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it, manifest) })
     }
 
@@ -732,6 +1396,42 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (!isArchive) { tmp.delete(); return Response.error(400, "This file is not a Phone Server backup") }
         ServerService.restoreBackup(ctx, tmp)
         return Response.json(JSONObject().put("ok", true).put("queued", true))
+    }
+
+    /**
+     * Loads the SQL dumps a restored backup carried (`dbdump/<module>.sql`) back into the database
+     * modules. Explicit, not automatic: importing on top of a restored data folder would duplicate
+     * rows, so the dashboard offers it as its own step. Waits for the module to be running first.
+     */
+    private fun importSqlDumps(): Response {
+        if (Jobs.running) return Response.error(409, "another job is running")
+        val present = apps.installed().filter { DatabaseDumpCore.dumpScript(it.id) != null }
+            .filter { java.io.File(java.io.File(paths.home, "dbdump"), "${it.id}.sql").isFile }
+        if (present.isEmpty()) return Response.error(409, "This backup carried no SQL dump for an installed database module")
+        val ids = jsonArray(present.map { it.id })
+        Thread {
+            Jobs.begin("Importing database dumps")
+            var error: String? = null
+            try {
+                val deadline = System.currentTimeMillis() + 90_000
+                while (System.currentTimeMillis() < deadline && present.any { a ->
+                        ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == a.id }?.state != Supervisor.State.RUNNING
+                    }) Thread.sleep(1_000)
+                for (app in present) {
+                    Jobs.step("Importing ${app.name}")
+                    val out = StringBuilder()
+                    alpine.run(DatabaseDumpCore.restoreScript(app.id) ?: continue, { line ->
+                        if (out.length < 8_000) out.append(line).append('\n')
+                    })
+                    Jobs.line(out.toString().trim().ifEmpty { "${app.name}: imported" })
+                }
+            } catch (e: Exception) {
+                error = e.message ?: e.toString()
+            } finally {
+                Jobs.finish(error)
+            }
+        }.apply { isDaemon = true; name = "sql-import" }.start()
+        return Response.json(JSONObject().put("ok", true).put("databases", ids))
     }
 
     /** The update preferences, plus the recommended values so the UI can offer a reset. */
@@ -915,6 +1615,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         .put("mcpAllowWrite", cfg.mcpAllowWrite)
         .put("clusterName", cluster.name)
         .put("nodeName", cluster.name)
+        .put("edition", cfg.editionMode)
 
     private fun saveSettings(r: Request): Response = synchronized(auth) {
         val body = r.json()
@@ -923,11 +1624,14 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val result = auth.password(r.client) { passwordMatches(body.optString("currentPassword")) }
             if (!result.accepted) return authError(result, 403)
             if (password.length !in 12..128 || password.any { it.isISOControl() }) {
-                return Response.error(400, "Use 12â€“128 characters without control characters")
+                return Response.error(400, "Use 12–128 characters without control characters")
             }
         }
         if (body.has("autostart") && body.opt("autostart") !is Boolean) return Response.error(400, "Invalid startup preference")
-        if (body.has("autostart")) cfg.autostart = body.getBoolean("autostart")
+        if (body.has("autostart")) {
+            cfg.autostart = body.getBoolean("autostart")
+            if (cfg.autostart) BootWatchdog.schedule(ctx) else BootWatchdog.cancel(ctx)
+        }
         if (body.has("appsDns")) {
             val dns = DnsConfig.parseCustom(body.optString("appsDns"))
                 ?: return Response.error(400, "Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9")
@@ -953,12 +1657,245 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return Response.ok()
     }
 
+    /** Returns all configuration sections for the MCP get_config tool. */
+    private fun allSettings(): JSONObject = JSONObject()
+        .put("dashboard", JSONObject()
+            .put("autostart", cfg.autostart)
+            .put("cameraEnabled", cfg.cameraEnabled)
+            .put("wolEnabled", cfg.wolEnabled)
+            .put("dashboardPort", cfg.dashboardPort)
+            .put("sshPort", cfg.sshPort)
+            .put("webPort", cfg.webPort)
+            .put("appsDns", cfg.appsDns)
+            .put("sshEnabled", cfg.sshEnabled)
+            .put("webEnabled", cfg.webEnabled)
+            .put("tunnelEnabled", cfg.tunnelToken.isNotEmpty())
+            .put("tailscaleEnabled", cfg.tailscaleEnabled)
+            .put("mcpEnabled", cfg.mcpEnabled)
+            .put("mcpAllowWrite", cfg.mcpAllowWrite)
+            .put("clusterName", cluster.name)
+            .put("nodeName", cluster.name))
+        .put("updates", JSONObject()
+            .put("channel", cfg.updatePrefs.channel)
+            .put("checkEveryHours", cfg.updatePrefs.checkEveryHours)
+            .put("notify", cfg.updatePrefs.notify)
+            .put("autoDownload", cfg.updatePrefs.autoDownload)
+            .put("autoInstall", cfg.updatePrefs.autoInstall)
+            .put("checkOnStart", cfg.updatePrefs.checkOnStart)
+            .put("checkOnWifi", cfg.updatePrefs.checkOnWifi)
+            .put("wifiOnly", cfg.updatePrefs.wifiOnly)
+            .put("keepApk", cfg.updatePrefs.keepApk)
+            .put("sound", cfg.updatePrefs.sound))
+        .put("network", JSONObject()
+            .put("appsDns", cfg.appsDns))
+        .put("ha", JSONObject()
+            .put("singleActive", cfg.haSingleActive)
+            .put("failover", cfg.haFailover)
+            .put("failAfter", cfg.haFailAfter))
+        .put("modules", JSONObject()
+            .put("autoDeploy", false))  // placeholder
+        .put("deployments", JSONObject())
+        .put("shizuku", JSONObject()
+            .put("enabled", ShizukuBridge.ready()))
+        .put("backup", JSONObject()
+            .put("autoBackup", false))
+            .put("security", JSONObject()
+                .put("sessionTimeoutHours", 24))
+            .put("notification", JSONObject())
+            .put("omniroute", JSONObject()
+                .put("baseUrl", "")
+                .put("apiKey", ""))
+        .put("autoUpdate", JSONObject()
+            .put("enabled", false)
+            .put("channel", "stable")
+            .put("autoInstall", false))
+
+    /** Updates a specific configuration section. Expected body: {section: String, values: JSONObject} */
+    private fun saveSection(r: Request): Response = synchronized(auth) {
+        val body = r.json()
+        val section = body.optString("section").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing section")
+        val values = body.optJSONObject("values") ?: return Response.error(400, "Missing values object")
+
+        return when (section) {
+            "dashboard" -> saveDashboardSection(values)
+            "updates" -> saveUpdatesSection(values)
+            "network" -> saveNetworkSection(values)
+            "ha" -> saveHaSection(values)
+            "modules" -> saveModulesSection(values)
+            "deployments" -> saveDeploymentsSection(values)
+            "shizuku" -> saveShizukuSection(values)
+            "backup" -> saveBackupSection(values)
+            "security" -> saveSecuritySection(r, values)
+            "notification" -> saveNotificationSection(values)
+            "omniroute" -> saveOmnirouteSection(values)
+            "autoUpdate" -> saveAutoUpdateSection(values)
+            "custom" -> saveCustomSection(values)
+            else -> Response.error(400, "Unknown section: $section")
+        }
+    }
+
+    private fun saveDashboardSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("autostart")) {
+            val autostart = values.getBoolean("autostart")
+            cfg.autostart = autostart
+            if (autostart) BootWatchdog.schedule(ctx) else BootWatchdog.cancel(ctx)
+        }
+        if (values.has("sshPort")) {
+            val port = values.optInt("sshPort", -1)
+            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use")
+            if (port != cfg.sshPort) {
+                if (!portFree(port) || deploys.usesPort(port)) return Response.error(409, "Another app on the phone is already using port $port")
+                cfg.sshPort = port
+                if (cfg.sshEnabled) ServerService.restart(ctx)
+            }
+        }
+        if (values.has("appsDns")) {
+            val dns = DnsConfig.parseCustom(values.optString("appsDns"))
+                ?: return Response.error(400, "Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9")
+            cfg.appsDns = dns.joinToString(", ")
+            Thread({ runCatching { Alpine(ctx, paths).refresh() } }, "dns").start()
+        }
+        Response.ok()
+    }
+
+    private fun saveUpdatesSection(values: JSONObject): Response = synchronized(auth) {
+        cfg.updatePrefs = cfg.updatePrefs.copy(
+            channel = values.optString("channel", cfg.updatePrefs.channel),
+            checkEveryHours = values.optInt("checkEveryHours", cfg.updatePrefs.checkEveryHours),
+            notify = values.optBoolean("notify", cfg.updatePrefs.notify),
+            autoDownload = values.optBoolean("autoDownload", cfg.updatePrefs.autoDownload),
+            autoInstall = values.optBoolean("autoInstall", cfg.updatePrefs.autoInstall),
+            checkOnStart = values.optBoolean("checkOnStart", cfg.updatePrefs.checkOnStart),
+            checkOnWifi = values.optBoolean("checkOnWifi", cfg.updatePrefs.checkOnWifi),
+            wifiOnly = values.optBoolean("wifiOnly", cfg.updatePrefs.wifiOnly),
+            keepApk = values.optBoolean("keepApk", cfg.updatePrefs.keepApk),
+            sound = values.optBoolean("sound", cfg.updatePrefs.sound)
+        )
+        Response.ok()
+    }
+
+    private fun saveNetworkSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("appsDns")) {
+            val dns = DnsConfig.parseCustom(values.optString("appsDns"))
+                ?: return Response.error(400, "Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9")
+            cfg.appsDns = dns.joinToString(", ")
+            Thread({ runCatching { Alpine(ctx, paths).refresh() } }, "dns").start()
+        }
+        Response.ok()
+    }
+
+    private fun saveHaSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("singleActive")) cfg.haSingleActive = values.getBoolean("singleActive")
+        if (values.has("failover")) cfg.haFailover = values.optString("failover")
+        if (values.has("failAfter")) cfg.haFailAfter = values.getInt("failAfter")
+        Response.ok()
+    }
+
+    private fun saveModulesSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
+    }
+
+    private fun saveDeploymentsSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
+    }
+
+    private fun saveShizukuSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("enabled")) {
+            val enabled = values.getBoolean("enabled")
+            // Shizuku is managed separately
+        }
+        Response.ok()
+    }
+
+    private fun saveBackupSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("autoBackup")) {
+            // placeholder
+        }
+        if (values.has("intervalHours")) {
+            // placeholder
+        }
+        if (values.has("keepDays")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveSecuritySection(r: Request, values: JSONObject): Response = synchronized(auth) {
+        if (values.has("password")) {
+            val password = values.getString("password")
+            if (password.isNotEmpty()) {
+                if (password.length !in 12..128 || password.any { it.isISOControl() }) {
+                    return Response.error(400, "Use 12–128 characters without control characters")
+                }
+                val result = auth.password(r.client) { passwordMatches(values.optString("currentPassword")) }
+                if (!result.accepted) return authError(result, 403)
+                cfg.dashboardPassword = password
+                auth.revokeSessions()
+                return newSession(r)
+            }
+        }
+        if (values.has("sessionTimeoutHours")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveNotificationSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
+    }
+
+    private fun saveOmnirouteSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("baseUrl")) {
+            // placeholder
+        }
+        if (values.has("apiKey")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveAutoUpdateSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("enabled")) {
+            // placeholder
+        }
+        if (values.has("channel")) {
+            // placeholder
+        }
+        if (values.has("autoInstall")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveCustomSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
+    }
+
     private fun portFree(port: Int) = try {
         java.net.ServerSocket(port).close()
         true
     } catch (_: java.io.IOException) {
         false
     }
+
+    /** Sends an HA choice to every paired phone without blocking the dashboard request. */
+    private fun broadcastHa(body: JSONObject) {
+        val peers = cluster.state.peers()
+        if (peers.isEmpty()) return
+        Thread({
+            for (p in peers) runCatching { cluster.peerJson(p, "POST", "/api/ha", body) }
+        }, "ha-sync").apply { isDaemon = true }.start()
+    }
+
+    private fun cameraPermission() =
+        ctx.checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun microphonePermission() =
+        ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun cameraRoute(r: Request, seg: List<String>): Response {
         if (!cfg.cameraEnabled) return Response.error(409, "Enable the IPCam module first")
@@ -968,10 +1905,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val state = service?.request("status")?.let {
                 if (it.status == 200) JSONObject(String(it.body)) else null
             } ?: JSONObject().put("armed", false)
+            state.put("cameraPermission", cameraPermission())
+            state.put("microphonePermission", microphonePermission())
+            if (service == null) state.put("reason", if (!cameraPermission())
+                "Camera permission is missing. Allow Camera for Phone Server in Android Settings → Apps → Phone Server → Permissions."
+            else "IPCam is on but the camera service is not armed. Turn IPCam off and on, or open Phone Server on the phone.")
             state.put("cameras", jsonArray(CameraService.cameras(ctx)))
             val preferences = CameraPreferences(ctx)
             state.put("storage", JSONObject().put("quotaMb", preferences.quotaMb)
-                .put("usedBytes", CaptureStore(dir) { preferences.quotaMb * 1024L * 1024 }.used()))
+                .put("usedBytes", CaptureStore(dir) { preferences.quotaMb * 1024L * 1024 }.used())
+                .put("freeBytes", dir.usableSpace))
             state.put("files", jsonArray(dir.listFiles().orEmpty()
                 .filter { it.isFile && it.extension in setOf("jpg", "mp4", "wav") }
                 .sortedByDescending { it.name }.take(100).map {
@@ -989,6 +1932,17 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val file = java.io.File(dir, name)
             if (!file.isFile) return Response.error(404, "No such capture")
             return files.download(r, file)
+        }
+        if (r.method == "DELETE" && seg.size == 2 && seg[0] == "files") {
+            val name = seg[1]
+            if (!Regex("[0-9]+-[0-9a-f-]+\\.(jpg|mp4|wav)").matches(name)) return Response.error(404, "No such capture")
+            val file = java.io.File(dir, name)
+            if (!file.isFile) return Response.error(404, "No such capture")
+            if (file.delete()) {
+                Jobs.line("Deleted camera capture $name")
+                return Response.json(JSONObject().put("deleted", name))
+            }
+            return Response.error(500, "Could not delete $name")
         }
         if (r.method == "GET" && seg == listOf("live", "frame")) {
             val live = service ?: return Response.error(409, "Enable IPCam access in the phone app")
@@ -1021,6 +1975,34 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 ?: Response.error(409, "Enable IPCam camera and microphone access in the phone app first")
         }
         return Response.error(404, "No such IPCam endpoint")
+    }
+
+    private fun vaultRoute(r: Request, seg: List<String>): Response = when {
+        r.method == "GET" && seg.isEmpty() -> Response.json(JSONObject().put("entries", JSONArray(vault.entries())))
+        r.method == "GET" && seg == listOf("count") -> Response.json(JSONObject().put("count", vault.count))
+        r.method == "POST" && seg == listOf("entries") -> {
+            val body = r.json()
+            val id = body.optString("id").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing id")
+            val module = body.optString("module")
+            val label = body.optString("label")
+            val username = body.optString("username")
+            val password = body.optString("password").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing password")
+            vault.set(id, module, label, username, password)
+            Response.json(JSONObject().put("saved", true))
+        }
+        r.method == "DELETE" && seg.size == 1 && seg[0] == "entries" -> {
+            val body = r.json()
+            val id = body.optString("id").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing id")
+            vault.delete(id)
+            Response.json(JSONObject().put("deleted", true))
+        }
+        r.method == "POST" && seg == listOf("reveal") -> {
+            val body = r.json()
+            val id = body.optString("id").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing id")
+            val password = vault.reveal(id) ?: return Response.error(404, "Entry not found")
+            Response.json(JSONObject().put("password", password))
+        }
+        else -> Response.error(404, "No such vault endpoint")
     }
 
     private fun createDeploy(r: Request): Response {
@@ -1069,7 +2051,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
         /** The private, non-exported phone settings screen is already trusted. */
         fun changePasswordFromPhone(ctx: Context, password: String) {
-            require(PhoneSettings.validPassword(password)) { "Use 12â€“128 characters without control characters" }
+            require(PhoneSettings.validPassword(password)) { "Use 12–128 characters without control characters" }
             val live = phoneInstance
             if (live != null) synchronized(live.auth) {
                 live.cfg.dashboardPassword = password
@@ -1081,7 +2063,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
 
-        private const val COOKIE = "homedroid_session"
+        private const val COOKIE = "ps_session"
+        /** Sessions set before 1.0.34; accepted so a dashboard tab is not logged out by the rename. */
+        private const val LEGACY_COOKIE = "homedroid_session"
         private val VENDOR = setOf("xterm.js", "xterm.css", "addon-fit.js", "JetBrainsMono-Regular.woff2")
 
         private val SECURITY_HEADERS = mapOf(

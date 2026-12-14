@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Device administrator policies: lock now, erase all data, and reset the lock-screen password.
+     Every action still needs the user's explicit confirmation in the dashboard. -->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies>
+        <force-lock />
+        <wipe-data />
+        <reset-password />
+    </uses-policies>
+</device-admin>

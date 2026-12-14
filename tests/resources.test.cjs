@@ -7,7 +7,7 @@ const fs = require('node:fs');
 
 const res = JSON.parse(fs.readFileSync('app/src/main/assets/resources.json', 'utf8'));
 const catalog = JSON.parse(fs.readFileSync('app/src/main/assets/apps.json', 'utf8'));
-const dashboardKt = fs.readFileSync('app/src/main/java/dev/homedroid/Dashboard.kt', 'utf8');
+const dashboardKt = fs.readFileSync('app/src/main/java/dev/phoneserver/Dashboard.kt', 'utf8');
 const ids = Object.keys(res).filter(k => !k.startsWith('_'));
 
 // Built-in modules: the Core(...) list plus the ones Dashboard.modules() adds by hand.
@@ -25,6 +25,17 @@ test('estimates are filled in and CPU is low, medium or high', () => {
     assert.ok(r.ram && /\d/.test(r.ram), `${id} memory`);
     assert.ok(['low', 'medium', 'high'].includes(r.cpu), `${id} cpu ${r.cpu}`);
     assert.ok(r.note && r.note.endsWith('.'), `${id} note`);
+  }
+});
+
+test('every estimate has an Arabic and a pt-BR translation of its CPU label and note', () => {
+  for (const id of ids) {
+    for (const lang of ['ar', 'pt-BR']) {
+      const t = res[id].i18n?.[lang];
+      assert.ok(t, `${id} has no ${lang} i18n`);
+      assert.ok(t.cpu && t.cpu.length > 1, `${id} ${lang} cpu`);
+      assert.ok(t.note && t.note.length > 1, `${id} ${lang} note`);
+    }
   }
 });
 

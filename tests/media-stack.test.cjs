@@ -251,8 +251,11 @@ test('the aria2 module is set up like the other torrent client', () => {
   assert.match(app.install, /^dir=\/media\/Downloads$/m);
   assert.match(app.install, /^rpc-listen-port=6800$/m);
   assert.match(app.install, /^rpc-secret=\$secret$/m);
-  assert.match(app.install, /echo "RPC secret: /);
-  assert.ok(new RegExp(app.notice.pattern).test('RPC secret: 0123abcd'), 'the notice finds the secret in the log');
+  assert.match(app.install, /^umask 077$/m);
+  assert.match(app.install, /\.rpc-secret/);
+  assert.doesNotMatch(app.install, /echo "RPC secret: /, 'the secret is never echoed into the daemon log');
+  assert.equal(app.connection.passwordFile, '/var/lib/aria2/.rpc-secret');
+  assert.equal(app.connection.label, 'RPC secret');
   // Jellyfin's Downloads library appears with either torrent client, whichever is installed last.
   for (const id of ['jellyfin', 'qbittorrent', 'aria2']) {
     assert.match(catalog.find(a => a.id === id).install, /\{ \[ -x \/usr\/bin\/qbittorrent-nox \] \|\| \[ -x \/usr\/bin\/aria2c \]; \}/, id);
@@ -398,12 +401,12 @@ test('app ports are unique and match the helper', () => {
 test('the Cloudflare solver is an in-app module on the port the helper connects Prowlarr to', () => {
   assert.ok(!catalog.some(a => a.id === 'flaresolverr'), 'no second browser is installed in Alpine');
   assert.ok(script.includes('FLARE=http://127.0.0.1:8191'));
-  const solverCore = fs.readFileSync('app/src/main/java/dev/homedroid/SolverCore.kt', 'utf8');
+  const solverCore = fs.readFileSync('app/src/main/java/dev/phoneserver/SolverCore.kt', 'utf8');
   assert.match(solverCore, /const val PORT = 8191/);
-  const solver = fs.readFileSync('app/src/main/java/dev/homedroid/Solver.kt', 'utf8');
+  const solver = fs.readFileSync('app/src/main/java/dev/phoneserver/Solver.kt', 'utf8');
   assert.match(solver, /bindAddress = InetAddress\.getLoopbackAddress\(\)/, 'it listens on loopback only');
   assert.match(solver, /cf-connecting-ip/, 'tunnel traffic is refused');
-  const dashboard = fs.readFileSync('app/src/main/java/dev/homedroid/Dashboard.kt', 'utf8');
+  const dashboard = fs.readFileSync('app/src/main/java/dev/phoneserver/Dashboard.kt', 'utf8');
   assert.match(dashboard, /put\("id", "solver"\)/);
   assert.match(dashboard, /if \(name == "solver"\) return Response\.json/, 'the Logs button has something to show');
   assert.match(solver, /note\("\$\{job\.method\} \$\{hostOf\(job\.url\)\}/, 'every request is logged, not only errors');

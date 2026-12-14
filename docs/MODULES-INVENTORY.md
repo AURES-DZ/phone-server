@@ -45,6 +45,7 @@ truth for the dashboard headings, the category filter and the Android app librar
 | syncthing | 8384 | apk `syncthing` | apk | shipped — light (~35 MB); stable |
 | vaultwarden | 8000 | apk `vaultwarden` | apk | shipped — moderate (~200 MB); stable |
 | gitea | 13000 | apk `gitea` | apk | shipped — moderate (~120 MB); stable |
+| forgejo | 13001 | apk `forgejo` | apk | shipped — moderate (~106 MB); Gitea fork, install one of the two |
 | navidrome | 4533 | apk `navidrome` | apk | shipped — light (~60 MB); stable |
 | minio | 9001 | apk `minio` | apk | shipped — moderate (~110 MB); stable |
 | prometheus | 9090 | apk `prometheus` | apk | shipped — moderate (~60 MB); cap retention |
@@ -81,7 +82,7 @@ overlap or caveat.
 | memos | none — stamp `memos_26.11.3_linux_arm64.tar.gz` | 5230 | `/var/lib/homedroid-memos` | stamp | first account in the web UI | High — small Go/SQLite notes app; arm64 asset verified; new proposal | proposed |
 | radicale | `radicale` 3.7.5-r0 (community) | 5232 | `/var/lib/homedroid-radicale/collections` | apk | htpasswd + `py3-bcrypt` | High — tiny CalDAV/CardDAV; no database | proposed |
 | gonic | `gonic` 0.21.0-r2 (community) | 4747 | `/var/lib/homedroid-gonic` + `/media/Music` | apk | default `admin/admin`; change it | High — Navidrome alternative; ~17 MB; ROADMAP item | proposed |
-| forgejo | `forgejo` 15.0.11-r0 (community) | 13001 | `/var/lib/homedroid-forgejo` | apk | `app.ini`; root-safe flag; first admin | Medium — Gitea alternative only; 106 MB; port 3000 is AdGuard | proposed |
+| forgejo | `forgejo` 15.0.11-r0 (community) | 13001 | `/var/lib/homedroid-forgejo` | apk | `app.ini`; root-safe flag; first admin | Medium — Gitea alternative only; 106 MB; port 3000 is AdGuard | shipped as optional (use one of Gitea/Forgejo) |
 | prometheus-node-exporter | `prometheus-node-exporter` 1.11.1-r0 (community) | 9100 | none | apk | none | High — one scrape target for the shipped Prometheus; ~18 MB | proposed |
 | caddy | `caddy` 2.11.9-r0 (community) | 8088 / 8443 (`--listen`) | `/var/lib/homedroid-caddy` + `/etc/caddy` | apk | none; internal TLS optional | Medium — reverse proxy/static server; ~57 MB; replaces ad-hoc file servers | proposed |
 | kiwix-tools | `kiwix-tools` 3.8.2-r0 (community) | 8083 | `/media/Kiwix` + `/var/lib/homedroid-kiwix` | apk | none; user supplies ZIM files | Medium — offline Wikipedia; content is GBs; `kiwix-serve --port=8083` | proposed |
@@ -163,10 +164,10 @@ vnstatd --nodaemon --startempty  # foreground process for the supervisor
 vnstat --json                    # dashboard/MCP can read this; no HTTP port
 ```
 
-**Deliberately not in the next five:** Forgejo duplicates shipped Gitea (same `app.ini`/git
-lineage, +106 MB, two admin surfaces). Revisit only as a Gitea replacement/migration.
-`prometheus-node-exporter` is a two-line follow-up if you want phone metrics in Prometheus now.
-Gotify and Calibre-Web are absent from Alpine 3.24 (see rejects), so they cannot be next.
+**Deliberately not in the next five:** `prometheus-node-exporter` is a two-line follow-up if you want
+phone metrics in Prometheus now. Forgejo now ships as an optional module beside Gitea; the two are
+the same code lineage, so install only one and expect two separate admin surfaces, data folders and
++106 MB. Gotify and Calibre-Web are absent from Alpine 3.24 (see rejects), so they cannot be next.
 
 ## Rejected / not suitable
 

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
-const script = html.split('<script>')[1].split('</script>')[0];
+const script = html.split('<script>')[2].split('</script>')[0];
 const layout = script.slice(script.indexOf('// ---- Layout'), script.indexOf('// ---- end Layout'));
 const L = vm.createContext({URL, console});
 vm.runInContext(layout + '\nthis.api = {PREFS_V, PREFS_MAX_BYTES, SKINS, LAYOUTS, PRESETS, WIDGET_TYPES, SIZES, defaultPrefs, sanitizePrefs, migratePrefs, resolveSkin, resolveAccent, ensureContrast, contrast, mixHex, onColor, orderNav, moveItem, widgetSpan, reflow, moveWidget, moveWidgetTo, resizeWidget, removeWidget, addWidget, rotateOrder, shiftOffset, idleMinutes, idleStage, driftPosition, wantsWakeLock, formatTemp, formatClock, applyPreset, prefsBytes, safeUrl, FONT_UI, FONT_HEAD, FONT_MONO};', L);
@@ -26,10 +26,10 @@ test('migration: nothing, garbage, the legacy theme key and unversioned prefs', 
   assert.deepEqual(A.migratePrefs([1, 2]), A.defaultPrefs());
   assert.deepEqual(A.migratePrefs('x'), A.defaultPrefs());
   const legacy = A.migratePrefs(undefined, 'light');
-  assert.equal(legacy.theme.mode, 'fixed'); assert.equal(legacy.theme.skin, 'homedroid-light');
+  assert.equal(legacy.theme.mode, 'fixed'); assert.equal(legacy.theme.skin, 'ps-light');
   assert.equal(A.migratePrefs({}, 'auto').theme.mode, 'system');
   const v0 = A.migratePrefs({theme: 'dark', layout: {shell: 'rail'}});
-  assert.equal(v0.v, 1); assert.equal(v0.theme.skin, 'homedroid-dark'); assert.equal(v0.layout.shell, 'rail');
+  assert.equal(v0.v, 1); assert.equal(v0.theme.skin, 'ps-dark'); assert.equal(v0.layout.shell, 'rail');
   const future = A.migratePrefs({v: 7, layout: {shell: 'kiosk'}, somethingNew: {a: 1}});
   assert.equal(future.v, 1); assert.equal(future.layout.shell, 'kiosk'); assert.ok(!('somethingNew' in future));
 });
@@ -70,7 +70,7 @@ test('system mode follows the light/dark pair; fixed mode ignores the device', (
   assert.equal(A.resolveSkin(p, true), 'midnight'); assert.equal(A.resolveSkin(p, false), 'paper');
   p.theme.mode = 'fixed'; p.theme.skin = 'oled';
   assert.equal(A.resolveSkin(p, false), 'oled');
-  assert.equal(A.sanitizePrefs({theme: {light: 'oled', dark: 'paper'}}).theme.light, 'homedroid-light'); // pairs keep their nature
+  assert.equal(A.sanitizePrefs({theme: {light: 'oled', dark: 'paper'}}).theme.light, 'ps-light'); // pairs keep their nature
 });
 test('accent colours are nudged to AA on the theme surface and get a readable foreground', () => {
   for (const skin of A.SKINS) for (const hex of ['#ffff00', '#0000ff', '#808080', '#ff00ff', '#6366f1', '#14b8a6', '#f59e0b']) {
@@ -166,7 +166,7 @@ test('rotating widgets is a permutation; units and clock format', () => {
 const cssOf = id => { const m = new RegExp(`(?:^|[\\n,]\\s*)(?::root, )?\\[data-skin="${id}"\\] \\{ ([^}]*)\\}`).exec(html.split('</style>')[0]); return m && Object.fromEntries([...m[1].matchAll(/(--)?([\w-]+): ([^;]+);/g)].map(x => [x[2], x[3].trim()])); };
 test('13 original themes, each with the full token set and matching preview colours', () => {
   assert.ok(A.SKINS.length >= 12); assert.equal(new Set(A.SKINS.map(s => s.id)).size, A.SKINS.length);
-  for (const id of ['homedroid-dark', 'homedroid-light', 'oled', 'midnight', 'forest', 'ember', 'nordic', 'paper', 'solar', 'contrast-dark', 'contrast-light', 'terminal', 'lavender']) assert.ok(A.SKINS.some(s => s.id === id), id);
+  for (const id of ['ps-dark', 'ps-light', 'oled', 'midnight', 'forest', 'ember', 'nordic', 'paper', 'solar', 'contrast-dark', 'contrast-light', 'terminal', 'lavender']) assert.ok(A.SKINS.some(s => s.id === id), id);
   for (const s of A.SKINS) {
     const t = cssOf(s.id); assert.ok(t, 'css for ' + s.id);
     for (const k of ['bg', 'surface', 'surface-2', 'line', 'line-2', 'text', 'text-2', 'muted', 'accent', 'on-accent', 'ok', 'warn', 'bad', 'on-danger', 'code', 'term-bg', 'term-fg', 'color-scheme']) assert.ok(t[k], `${s.id} --${k}`);
@@ -220,18 +220,18 @@ function syncSetup({getStatus = 200, remote = {}, putStatus = 200} = {}) {
     },
     setTimeout: fn => timers.push(fn) && timers.length, clearTimeout() {}, store: (k, v) => { cache[k] = v; }, stored: k => cache[k] ?? null, authed: true,
     matchMedia: () => ({matches: false}), showLogin() { calls.login++; }, applyAppearance() { calls.apply++; }, renderDash() {}, drawCustomize() {}, $: () => ({open: false}), toast() {}, syncWakeLock() {}, document: {documentElement: {}, addEventListener() {}}});
-  vm.runInContext(layout + script.slice(script.indexOf("const PREFS_KEY = 'hd.prefs';"), script.indexOf('// ---- Applying the look')), context);
+  vm.runInContext(layout + script.slice(script.indexOf("const PREFS_KEY = 'ps.prefs';"), script.indexOf('// ---- Applying the look')), context);
   return {context, requests, timers, cache, calls, run: s => vm.runInContext(s, context)};
 }
 test('changes are saved with PUT, the request header and a debounce, and cached for the next load', async () => {
   const t = syncSetup();
   t.run("setPref('layout.shell', 'rail'); setPref('theme.radius', 'pill');");
   assert.equal(t.requests.length, 0); assert.equal(t.timers.length, 2); // one pending timer per change, only the last one runs
-  assert.equal(JSON.parse(t.cache['hd.prefs']).layout.shell, 'rail');
+  assert.equal(JSON.parse(t.cache['ps.prefs']).layout.shell, 'rail');
   await t.timers.at(-1)();
   assert.equal(t.requests.length, 1);
   const r = t.requests[0];
-  assert.equal(r.method, 'PUT'); assert.equal(r.url, '/api/ui/prefs'); assert.equal(r.headers['X-Homedroid-Request'], '1'); assert.equal(r.body.v, 1);
+  assert.equal(r.method, 'PUT'); assert.equal(r.url, '/api/ui/prefs'); assert.equal(r.headers['X-PhoneServer-Request'], '1'); assert.equal(r.body.v, 1);
   assert.equal(r.body.layout.shell, 'rail'); assert.equal(r.body.theme.radius, 'pill');
   assert.equal(t.run('prefs.updated'), 5000); // the phone's timestamp wins
 });
@@ -239,7 +239,7 @@ test('an older phone without the endpoint keeps working from the cache and is no
   const t = syncSetup({getStatus: 404, putStatus: 404});
   await t.run('syncPrefs()'); assert.equal(t.run('prefsRemote'), false);
   t.run("setPref('layout.shell', 'split')"); assert.equal(t.timers.length, 0); assert.equal(t.requests.length, 1);
-  assert.equal(JSON.parse(t.cache['hd.prefs']).layout.shell, 'split');
+  assert.equal(JSON.parse(t.cache['ps.prefs']).layout.shell, 'split');
 });
 test('after login newer prefs from the phone are adopted; older ones are replaced by ours', async () => {
   const newer = {v: 1, updated: 9e12, layout: {shell: 'topbar'}, theme: {mode: 'fixed', skin: 'forest'}};

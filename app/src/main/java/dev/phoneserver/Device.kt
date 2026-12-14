@@ -40,14 +40,29 @@ class Device(ctx: Context) {
     val hot get() = batteryTempC >= 45f
 
     companion object {
-        fun localIps(): List<String> = try {
-            NetworkInterface.getNetworkInterfaces().toList()
-                .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.inetAddresses.toList() }
-                .filterIsInstance<Inet4Address>()
-                .mapNotNull { it.hostAddress }
-        } catch (_: Exception) {
-            emptyList()
+        // The home screen and overview ask for this every couple of seconds. Enumerating network
+        // interfaces is a netlink round trip, so keep the answer briefly.
+        private const val IPS_TTL_MS = 15_000L
+        private var ipsAt = 0L
+        private var ipsCache: List<String> = emptyList()
+
+        fun localIps(): List<String> = synchronized(this) {
+            val now = SystemClock.elapsedRealtime()
+            if (ipsAt != 0L && now - ipsAt < IPS_TTL_MS) ipsCache
+            else {
+                val list = try {
+                    NetworkInterface.getNetworkInterfaces().toList()
+                        .filter { it.isUp && !it.isLoopback }
+                        .flatMap { it.inetAddresses.toList() }
+                        .filterIsInstance<Inet4Address>()
+                        .mapNotNull { it.hostAddress }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                ipsCache = list
+                ipsAt = now
+                list
+            }
         }
     }
 }

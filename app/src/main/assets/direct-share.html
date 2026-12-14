@@ -13,8 +13,11 @@
     [hidden] { display: none !important; }
     body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
     main, header { width: min(100% - 2rem, 42rem); margin: auto; }
-    header { padding: 1.4rem 0; }
-    header a { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; font-weight: 650; color: var(--ink); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: .8rem 1rem; flex-wrap: wrap; padding: 1.4rem 0; }
+    header .brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; font-weight: 650; color: var(--ink); }
+    header .links { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+    header .links a { font-weight: 600; }
+    header select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: .55rem; padding: .45rem .6rem; }
     main { padding: 1.65rem 0 3rem; }
     h1 { margin: 0; font-size: clamp(2.25rem, 7vw, 3.6rem); font-weight: 680; line-height: 1.1; letter-spacing: -.045em; }
     h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
@@ -52,7 +55,18 @@
   <script src="/share/app.js" defer></script>
 </head>
 <body>
-  <header><a href="/"><img src="/favicon.svg" alt="" width="28" height="28">Phone Server</a></header>
+  <header>
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">Phone Server</a>
+    <div class="links">
+      <a href="/#overview" data-copy="dashboard"></a>
+      <label class="sr-only" for="shareLang" data-copy="language"></label>
+      <select id="shareLang">
+        <option value="en">English</option>
+        <option value="pt-BR">Português (Brasil)</option>
+        <option value="ar">العربية</option>
+      </select>
+    </div>
+  </header>
   <main>
     <h1 data-copy="title"></h1>
     <p class="lead" data-copy="lead"></p>

@@ -55,7 +55,7 @@ pub fn headers<R: BufRead>(r: &mut R) -> io::Result<BTreeMap<String, String>> {
         let k = k.to_ascii_lowercase();
         let strict = matches!(
             k.as_str(),
-            "content-length" | "transfer-encoding" | "host" | "origin" | "x-homedroid-token"
+            "content-length" | "transfer-encoding" | "host" | "origin" | "x-phone-server-token"
         );
         if h.insert(k, v.trim().to_owned()).is_some() && strict {
             return Err(invalid("duplicate header"));

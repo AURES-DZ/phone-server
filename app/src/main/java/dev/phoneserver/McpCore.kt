@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import org.json.JSONArray
 import org.json.JSONException
@@ -23,10 +23,99 @@ object McpCore {
     const val INVALID_PARAMS = -32602
     const val INTERNAL_ERROR = -32603
 
-    fun newToken() = "hdm_" + ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+    fun newToken() = "ps_" + ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+
+    /** Tokens issued before 1.0.34 said `hdm_`; the value is the same, only the prefix changed. */
+    fun migrateToken(saved: String?): String? = saved?.replaceFirst(Regex("^hdm_"), "ps_")
 
     fun tokenMatches(given: String?, expected: String) =
         given != null && expected.isNotEmpty() && MessageDigest.isEqual(given.toByteArray(), expected.toByteArray())
+
+    /**
+     * A scoped token: a named credential limited to [scopes] and, when [project] is not empty,
+     * to the developer tools of that one project. The token itself is shown once; only this
+     * SHA-256 hash is stored. [expiresAt] is epoch millis, or null for no expiry.
+     */
+    data class ScopedToken(
+        val label: String, val project: String, val hash: String, val created: Long,
+        val scopes: List<String> = PROJECT_SCOPES, val lastUsed: Long = 0, val expiresAt: Long? = null,
+    ) {
+        fun json() = JSONObject().put("label", label).put("project", project)
+            .put("hint", hash.removePrefix("sha256:").take(12)).put("created", created)
+            .put("scopes", JSONArray(scopes)).put("lastUsed", lastUsed)
+            .put("expiresAt", expiresAt ?: JSONObject.NULL).put("expired", expired())
+
+        fun expired(now: Long = System.currentTimeMillis()) = expiresAt != null && now > expiresAt
+
+        companion object {
+            /** Legacy project tokens: the developer tools with write access, one project. */
+            val PROJECT_SCOPES = listOf("read", "write", "files", "shell", "git")
+
+            fun issue(label: String, project: String, token: String, created: Long,
+                      scopes: List<String> = PROJECT_SCOPES, expiresAt: Long? = null) =
+                ScopedToken(label, project, tokenHash(token), created, scopes, 0, expiresAt)
+
+            /** Parses a stored token; tokens saved before scopes existed get [PROJECT_SCOPES]. */
+            fun fromJson(o: JSONObject): ScopedToken? {
+                val label = o.optString("label")
+                val hash = o.optString("hash")
+                if (label.isEmpty() || !hash.startsWith("sha256:")) return null
+                val scopes = o.optJSONArray("scopes")?.let { a ->
+                    (0 until a.length()).map { a.optString(it) }.filter { it in SCOPES }
+                }?.ifEmpty { null } ?: PROJECT_SCOPES
+                val exp = if (o.isNull("expiresAt")) null else o.optLong("expiresAt").takeIf { it > 0 }
+                return ScopedToken(label, o.optString("project"), hash, o.optLong("created"), scopes, o.optLong("lastUsed"), exp)
+            }
+        }
+    }
+
+    /** Every scope a token can be granted. "read" covers read-only tools, "write" is required for any change. */
+    val SCOPES = listOf("read", "write", "files", "shell", "git", "services", "network", "device", "cluster")
+
+    /** Groups that gate write tools; a write tool also needs "write". */
+    val WRITE_GROUPS = setOf("files", "shell", "git", "services", "network", "device", "cluster")
+
+    val ALL_SCOPES = setOf("read", "write") + WRITE_GROUPS
+
+    /** Normalizes a requested scope list: unknown scopes are dropped, "read" is always required. */
+    fun normalizeScopes(arr: JSONArray?): List<String>? {
+        if (arr == null) return null
+        val out = (0 until arr.length()).map { arr.optString(it) }.filter { it in SCOPES }.toSet()
+        if ("read" !in out) return null
+        return (out + "read").toList().sorted()
+    }
+
+    /**
+     * Whether [tool] may run for a token with [scopes] (and optional fixed [project]).
+     * Read-only tools need "read"; changing tools need "write" plus their group's scope.
+     */
+    fun toolAllowed(tool: Tool, scopes: Set<String>, project: String?): Boolean {
+        if (project != null && tool.name !in PROJECT_TOOLS) return false
+        if (!tool.write) return "read" in scopes
+        if ("write" !in scopes) return false
+        return tool.group !in WRITE_GROUPS || tool.group in scopes
+    }
+
+    /** The missing scope name for a refused tool, so errors can say exactly what is needed. */
+    fun missingScope(tool: Tool, scopes: Set<String>): String =
+        if (!tool.write) "read" else if ("write" !in scopes) "write" else tool.group
+
+    fun tokenHash(token: String): String = "sha256:" + MessageDigest.getInstance("SHA-256")
+        .digest(token.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** The scoped token matching [given], or null. Compared in constant time per entry. */
+    fun scopedMatch(given: String?, tokens: List<ScopedToken>, now: Long = System.currentTimeMillis()): ScopedToken? {
+        if (given.isNullOrEmpty()) return null
+        val hash = tokenHash(given).toByteArray()
+        var found: ScopedToken? = null
+        for (t in tokens) if (MessageDigest.isEqual(hash, t.hash.toByteArray())) found = t
+        // An expired token never authenticates; it stays listed so the dashboard can revoke it.
+        return found?.takeIf { !it.expired(now) }
+    }
+
+    /** Tools a project token may use. Everything else stays with the dashboard's main token. */
+    val PROJECT_TOOLS = setOf("list_project_files", "read_project_file", "write_project_file",
+        "apply_patch", "search_project", "run_command", "git")
 
     /**
      * The MCP address over Tailscale, from the node's real DNS name. Serve and Funnel
@@ -38,11 +127,34 @@ object McpCore {
         return if (serve == "off") "http://$dns:$port/mcp" else "https://$dns/mcp"
     }
 
-    class Tool(val name: String, val title: String, val description: String, val schema: JSONObject, val write: Boolean = false) {
+    /**
+     * One tool. [write] marks mutating tools; [group] is the scope a scoped token needs in
+     * addition to "write" (see [WRITE_GROUPS]); read-only tools only need "read".
+     */
+    class Tool(val name: String, val title: String, val description: String, val schema: JSONObject,
+               val write: Boolean = false, val group: String = "status") {
         fun json(): JSONObject = JSONObject().put("name", name).put("title", title).put("description", description)
             .put("inputSchema", schema)
             .put("annotations", JSONObject().put("title", title).put("readOnlyHint", !write)
                 .put("destructiveHint", write).put("openWorldHint", false))
+
+        /**
+         * The same tool for a token fixed to [project]: the project argument is removed from
+         * the schema, because the caller cannot choose another one.
+         */
+        fun limitedTo(project: String): Tool {
+            val copy = JSONObject(schema.toString())
+            copy.optJSONObject("properties")?.remove("project")
+            val required = copy.optJSONArray("required") ?: JSONArray()
+            val kept = JSONArray()
+            for (i in 0 until required.length()) {
+                val name = required.optString(i)
+                if (name != "project") kept.put(name)
+            }
+            copy.put("required", kept)
+            return Tool(name, title, "$description The project is fixed to \"$project\" by this token.",
+                copy, write, group)
+        }
     }
 
     /** A tool failure the model should see, as opposed to a protocol error. */
@@ -67,18 +179,18 @@ object McpCore {
     private const val NAME = "^[A-Za-z0-9._-]{1,64}$"
 
     val TOOLS = listOf(
-        Tool("get_status", "Phone status", "Battery, temperature, memory, storage, CPU load, uptime and addresses of the Homedroid phone.", schema()),
+        Tool("get_status", "Phone status", "Battery, temperature, memory, storage, CPU load, uptime and addresses of the Phone Server phone.", schema()),
         Tool("list_services", "List services", "Every service the supervisor runs, with its state and restart count.", schema()),
         Tool("get_service_logs", "Service logs", "The last lines a service wrote.", schema(
             "name" to string("Service name, from list_services", NAME, 64),
             "lines" to integer("How many lines", 1, 200, 50),
             required = listOf("name"))),
         Tool("restart_service", "Restart service", "Restarts one running service.", schema(
-            "name" to string("Service name, from list_services", NAME, 64), required = listOf("name")), write = true),
+            "name" to string("Service name, from list_services", NAME, 64), required = listOf("name")), write = true, group = "services"),
         Tool("list_modules", "List modules", "Built-in modules and catalog apps: installed, enabled and their state.", schema()),
         Tool("list_deployments", "List deployments", "Git deployments with their state, branch and last commit.", schema()),
         Tool("redeploy", "Redeploy", "Pulls and rebuilds one deployment.", schema(
-            "id" to string("Deployment id, from list_deployments", "^[a-z0-9-]{1,64}$", 64), required = listOf("id")), write = true),
+            "id" to string("Deployment id, from list_deployments", "^[a-z0-9-]{1,64}$", 64), required = listOf("id")), write = true, group = "services"),
         Tool("list_files", "List files", "Lists a folder in one of the file browser's locations. Without root, lists the locations.", schema(
             "root" to string("Location id, from list_files without arguments", "^[a-z0-9]{1,40}$", 40),
             "path" to string("Folder inside the location, like \"www\"; empty for its top", maxLength = 1024))),
@@ -88,9 +200,9 @@ object McpCore {
             "maxBytes" to integer("Most bytes to return", 1, 262144, 65536),
             required = listOf("root", "path"))),
         Tool("wake_on_lan", "Wake on LAN", "Wakes a saved Wake on LAN device by its name or id.", schema(
-            "device" to string("Device name or id, as saved in Wake on LAN", maxLength = 64), required = listOf("device")), write = true),
+            "device" to string("Device name or id, as saved in Wake on LAN", maxLength = 64), required = listOf("device")), write = true, group = "device"),
         Tool("network_info", "Network info", "The phone's network interfaces and addresses, and how the dashboard is reachable (Tailscale, Cloudflare Tunnel).", schema()),
-        Tool("list_updates", "List updates", "Whether a newer Homedroid build is available, and which installed modules have updates.", schema()),
+        Tool("list_updates", "List updates", "Whether a newer Phone Server build is available, and which installed modules have updates.", schema()),
         Tool("get_diagnostics", "Diagnostics", "Checks the installed native binaries (is tailscaled patched?) and the exact command/env the supervisor uses. For debugging.", schema()),
         Tool("get_settings", "Settings", "The saved dashboard settings: ports, autostart, language and the update preferences.", schema()),
         Tool("get_jobs", "Jobs", "The job running now (install, update, deploy): title, progress and recent lines.", schema()),
@@ -99,33 +211,41 @@ object McpCore {
         Tool("module_action", "Module action", "Installs, updates or removes a catalog module. Installs and updates run as a job, one at a time.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "action" to string("install, update or remove", "^(install|update|remove)$", 16),
-            required = listOf("id", "action")), write = true),
-        Tool("restart_server", "Restart the server", "Restarts the daemon supervisor and every service. The dashboard and this MCP connection stay up.", schema(), write = true),
+            required = listOf("id", "action")), write = true, group = "services"),
+        Tool("restart_server", "Restart the server", "Restarts the daemon supervisor and every service. The dashboard and this MCP connection stay up.", schema(), write = true, group = "services"),
         Tool("encrypted_dns", "Encrypted DNS (AdGuard)", "AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using the phone's Tailscale certificate: status, enable or disable.", schema(
             "action" to string("status, enable or disable", "^(status|enable|disable)$", 16),
-            required = listOf("action")), write = true),
+            required = listOf("action")), write = true, group = "network"),
         Tool("set_settings", "Change settings", "Updates dashboard settings: start on boot, the SSH port or the app DNS servers. Omitted fields are left unchanged.", schema(
             "autostart" to bool("Start the server when the phone boots", false),
             "sshPort" to integer("SSH port (1024-65535)", 1024, 65535, 8022),
-            "appsDns" to string("Comma-separated DNS servers for app installs, or empty for automatic", maxLength = 128)), write = true),
+            "appsDns" to string("Comma-separated DNS servers for app installs, or empty for automatic", maxLength = 128)), write = true, group = "services"),
         Tool("ha_status", "High availability", "Which cluster node currently runs each highly-available app, and who is the leader.", schema()),
         Tool("set_ha", "Set high availability", "Marks an app highly-available (run on one cluster node, fail over to the next) or not.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "on" to bool("True to make it highly available", true),
-            required = listOf("id")), write = true),
+            required = listOf("id")), write = true, group = "cluster"),
+        Tool("set_ha_single_active", "Single-active failover", "When on, follower phones stop their copy of every highly-available app so only the leader serves it. When off, a follower keeps running and is only promoted after the leader drops.", schema(
+            "on" to bool("True to stop the followers' copies", true),
+            required = listOf("on")), write = true, group = "cluster"),
         Tool("power_status", "Power profiles", "The active power profile, battery, Shizuku state and which privileged parts still need Shizuku.", schema()),
         Tool("set_power_profile", "Set power profile", "Switches between extreme (ultimate), balanced, saver and max power profiles. Applies what it can and reports the rest.", schema(
             "profile" to string("extreme, balanced, saver or max", "^(extreme|balanced|saver|max)$", 16),
-            required = listOf("profile")), write = true),
+            required = listOf("profile")), write = true, group = "device"),
         Tool("app_usage", "App battery use", "Apps used in the last 24 hours with screen time, so an agent can find battery hogs. Empty until Usage access is allowed.", schema()),
         Tool("app_control", "Control an app", "Force-stops an app, changes its Android standby bucket, or opens its app-info screen on the phone. Needs Shizuku for stop/bucket.", schema(
             "package" to string("Android package name, from app_usage", "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$", 255),
             "action" to string("stop, active, working_set, frequent, rare, restricted or open", "^(stop|active|working_set|frequent|rare|restricted|open)$", 16),
-            required = listOf("package", "action")), write = true),
+            required = listOf("package", "action")), write = true, group = "device"),
         Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Phone Server can use shell-level control.", schema()),
-        Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true),
+        Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true, group = "device"),
+        Tool("device_admin", "Device administrator", "Status of the optional Android device administrator, or lock the phone, reset its lock-screen password, or erase it. Erasing needs confirm=ERASE.", schema(
+            "action" to string("status, lock, password or wipe", "^(status|lock|password|wipe)$", 16),
+            "password" to string("New lock-screen password, for action=password", maxLength = 64),
+            "confirm" to string("Type ERASE to confirm action=wipe", maxLength = 8),
+            required = listOf("action")), write = true, group = "device"),
         Tool("backup_status", "Backup status", "Whether a full backup is running or ready, with its real percentage and size.", schema()),
-        Tool("backup_make", "Make full backup", "Builds a full one-file backup in the background; poll backup_status for progress, then save it from the dashboard.", schema(), write = true),
+        Tool("backup_make", "Make full backup", "Builds a full one-file backup in the background; poll backup_status for progress, then save it from the dashboard.", schema(), write = true, group = "services"),
         Tool("set_update_prefs", "Change update preferences", "Updates how Phone Server checks and installs its own updates. Omitted fields are left unchanged.", schema(
             "channel" to string("stable or beta", "^(stable|beta)?$", 16),
             "checkEveryHours" to integer("Hours between checks", 1, 168, 12),
@@ -136,10 +256,18 @@ object McpCore {
             "checkOnWifi" to bool("Check when joining Wi-Fi", true),
             "wifiOnly" to bool("Only download on Wi-Fi", true),
             "keepApk" to bool("Keep the downloaded APK", true),
-            "sound" to bool("Play a sound for update notifications", true)), write = true),
-        Tool("emergency", "Emergency recovery", "Recovers from a bad release or a module that broke the panel: status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest. Works even when the dashboard page is broken.", schema(
-            "action" to string("status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest", "^(status|safe-mode|exit-safe-mode|reset-ui|snapshot|restore-settings|update-latest)$", 24),
-            required = listOf("action")), write = true),
+            "sound" to bool("Play a sound for update notifications", true)), write = true, group = "services"),
+        Tool("get_config", "Get configuration", "Returns the full Phone Server configuration as a flat key-value map. Omit sensitive values.", schema(
+            "section" to string("Config section to retrieve (dashboard, updates, network, ha, modules, deployments, shizuku, backup, security, notification, omniroute, autoUpdate, custom, or all)", "^(dashboard|updates|network|ha|modules|deployments|shizuku|backup|security|notification|omniroute|autoUpdate|custom|all)$", 24),
+            required = listOf("section")), write = false),
+        Tool("set_config", "Set configuration", "Updates Phone Server settings. Only the provided fields are changed. Supports dashboard, updates, network, HA, modules and deployments settings.", schema(
+            "section" to string("Config section to update (dashboard, updates, network, ha, modules, deployments, shizuku, backup, security, notification, omniroute, autoUpdate)", "^(dashboard|updates|network|ha|modules|deployments|shizuku|backup|security|notification|omniroute|autoUpdate)$", 24),
+            "values" to JSONObject().put("type", "object").put("description", "Key-value pairs to update in the section").put("additionalProperties", true),
+            required = listOf("section", "values")), write = true, group = "services"),
+        Tool("ha_analyze", "Analyze HA cluster", "Analyzes the HA cluster health: member status, quorum, app placement, failover readiness, and replication status. Returns a detailed report with recommendations.", schema(), write = false),
+        Tool("ha_recommend", "Recommend HA actions", "Recommends HA actions based on cluster state: optimal app placement, failover policy, witness configuration, and replication settings.", schema(
+            "focus" to string("Focus area: placement, failover, witness, replication, or all", "^(placement|failover|witness|replication|all)$", 16),
+            required = listOf("focus")), write = false),
 
         // --- developer workspace: OpenCode and other MCP clients build projects here -------------
         Tool("list_projects", "List projects", "Folders in the developer workspace (the managed folder, plus the shared folder if set in Settings).", schema()),
@@ -158,13 +286,13 @@ object McpCore {
             "path" to string("File inside the project", maxLength = 1024),
             "content" to string("Full file content", maxLength = 1_000_000),
             "append" to bool("Append instead of replacing", false),
-            required = listOf("project", "path", "content")), write = true),
+            required = listOf("project", "path", "content")), write = true, group = "files"),
         Tool("apply_patch", "Patch project file", "Replaces one exact occurrence of oldText with newText in a file.", schema(
             "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
             "path" to string("File inside the project", maxLength = 1024),
             "oldText" to string("Exact text to replace", maxLength = 500_000),
             "newText" to string("Replacement text", maxLength = 500_000),
-            required = listOf("project", "path", "oldText", "newText")), write = true),
+            required = listOf("project", "path", "oldText", "newText")), write = true, group = "files"),
         Tool("search_project", "Search project", "Regex search across a project's text files (skips .git, node_modules, build).", schema(
             "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
             "query" to string("Regular expression or text", maxLength = 256),
@@ -175,16 +303,31 @@ object McpCore {
             "command" to string("Command line", maxLength = 4096),
             "timeoutSec" to integer("Timeout in seconds", 1, 1800, 120),
             "timeout" to integer("Alias of timeoutSec, for clients that use this name", 1, 1800, 120),
-            required = listOf("command")), write = true),
+            required = listOf("command")), write = true, group = "shell"),
         Tool("git", "Git", "Runs a git action in a project: status, diff, log, add, commit, checkout, push, pull…", schema(
             "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
             "action" to string("status, diff, log, add, commit, checkout, branch, switch, push, pull, fetch, init, show, rev-parse or stash", maxLength = 24),
             "args" to string("Extra arguments (quoted for you)", maxLength = 1024),
-            required = listOf("project", "action")), write = true),
+            required = listOf("project", "action")), write = true, group = "git"),
     )
 
-    /** Tools a client may see and call. */
-    fun tools(allowWrite: Boolean) = TOOLS.filter { allowWrite || !it.write }
+    /** Tools a client may see and call. [project] limits them to one project's developer tools. */
+    fun tools(allowWrite: Boolean, project: String? = null, disabled: Set<String> = emptySet()) =
+        toolsFor(if (allowWrite) ALL_SCOPES else setOf("read"), project, disabled)
+
+    /** The tools a scoped token may see and call, enforced the same way at run time. */
+    fun toolsFor(scopes: Set<String>, project: String? = null, disabled: Set<String> = emptySet()) = TOOLS
+        .filter { toolAllowed(it, scopes, project) && it.name !in disabled }
+        .map { if (project == null) it else it.limitedTo(project) }
+
+    /**
+     * True when [times] already holds [limit] requests inside the window ending at [now].
+     * MCP calls the helper once per request with the timestamps kept for that client.
+     */
+    fun overLimit(times: List<Long>, now: Long, limit: Int, windowMs: Long = 60_000): Boolean {
+        if (limit <= 0) return false
+        return times.count { it > now - windowMs } >= limit
+    }
 
     /** Tool definitions in OpenAI's function-calling format, for the agent. */
     fun openAiTools(tools: List<Tool>) = JSONArray().apply {

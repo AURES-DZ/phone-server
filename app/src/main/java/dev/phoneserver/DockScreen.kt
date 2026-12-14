@@ -280,14 +280,53 @@ class DockScreen(val ctx: Context, private val interactive: Boolean, private val
         st.battery = s.battery
         st.charging = s.charging
         st.cpu = if (s.cpuPercent < 0) -1f else (s.cpuPercent / 100).toFloat()
-        st.batteryLine = if (s.battery < 0) "" else "${s.battery}%" + if (s.charging) " Â· CHARGING" else ""
+        st.batteryLine = if (s.battery < 0) "" else "${s.battery}%" + if (s.charging) " · CHARGING" else ""
         st.serverLine = DockCore.serverLine(s)
         st.ringLine = listOfNotNull(
             if (s.battery >= 0) "BATTERY ${s.battery}%" else null,
             if (s.cpuPercent >= 0) "CPU ${s.cpuPercent.toInt()}%" else null,
-        ).joinToString(" Â· ")
+        ).joinToString(" · ")
         clock.invalidate()
-        for (t in tiles) tileViews[t]?.set(DockCore.tile(t, s))
+        for (t in tiles) tileViews[t]?.set(localized(t, DockCore.tile(t, s)))
+    }
+
+    /**
+     * The tiles added after 1.0.29 carry localised words; the older tiles keep their established
+     * copy. Everything here is resolved from string resources (EN base, AR, PT-BR).
+     */
+    private fun localized(t: DockCore.Tile, text: DockCore.TileText): DockCore.TileText {
+        val r = ctx.resources
+        return when (t) {
+            DockCore.Tile.AI -> {
+                val off = text.value == "Off"
+                text.copy(
+                    label = r.getString(R.string.dock_tile_ai),
+                    value = when {
+                        off -> r.getString(R.string.dock_ai_off)
+                        text.value == "Running" -> r.getString(R.string.dock_ai_running)
+                        else -> text.value
+                    },
+                    detail = if (off) r.getString(R.string.dock_ai_detail_off) else r.getString(R.string.dock_ai_detail_on),
+                )
+            }
+            DockCore.Tile.UPDATES -> text.copy(
+                label = r.getString(R.string.dock_tile_updates),
+                value = when (text.value) {
+                    "Up to date" -> r.getString(R.string.dock_updates_current)
+                    "—" -> text.value
+                    else -> text.value
+                },
+                detail = when (text.detail) {
+                    "Checking…" -> r.getString(R.string.dock_updates_checking)
+                    "Not checked yet" -> r.getString(R.string.dock_updates_unchecked)
+                    "Everything is current" -> r.getString(R.string.dock_updates_current_detail)
+                    "update waiting" -> r.getString(R.string.dock_updates_waiting_one)
+                    "updates waiting" -> r.getString(R.string.dock_updates_waiting_many)
+                    else -> text.detail
+                },
+            )
+            else -> text
+        }
     }
 
     // ---- Controls --------------------------------------------------------------------------
@@ -313,7 +352,7 @@ class DockScreen(val ctx: Context, private val interactive: Boolean, private val
         button(IconButton.CLOSE, "Close dock") { host.exit() }
         root.addView(controls, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
 
-        hint.text = "Tap for controls  Â·  long-press to customize  Â·  swipe down to close"
+        hint.text = "Tap for controls  ·  long-press to customize  ·  swipe down to close"
         hint.textSize = 13f
         hint.setTextColor(colors.muted)
         hint.gravity = Gravity.CENTER
@@ -504,7 +543,7 @@ class TileView(ctx: Context, private val colors: DockColors) : View(ctx) {
 
     private fun ellipsize(s: String, p: TextPaint) = if (width <= 0) s else TextUtils.ellipsize(s, p, width - pad * 2, TextUtils.TruncateAt.END).toString()
 
-    /** Shrinks a long value (down to 60%) before cutting it short: "â†“ 103 B/s" beats "â†“ 103…". */
+    /** Shrinks a long value (down to 60%) before cutting it short: "↓ 103 B/s" beats "↓ 103…". */
     private fun fitValue(s: String): String {
         if (width <= 0 || valueSize <= 0f) return s
         value.textSize = valueSize
@@ -590,8 +629,10 @@ class IconButton(ctx: Context, private val kind: Int, private val colors: DockCo
 object DockData {
     private var tailscaleAt = 0L
     private var tailscale: Pair<String, Int>? = null
+    private var clusterAt = 0L
+    private var clusterSeen: Triple<Int, Int, String?>? = null // peers, online incl. self, leader name
 
-    fun host(ctx: Context): String = (Cluster.instance?.name ?: Build.MODEL).lowercase(Locale.ROOT).replace(Regex("[^a-z0-9-]+"), "-").trim('-').ifEmpty { "homedroid" }
+    fun host(ctx: Context): String = (Cluster.instance?.name ?: Build.MODEL).lowercase(Locale.ROOT).replace(Regex("[^a-z0-9-]+"), "-").trim('-').ifEmpty { "phone-server" }
 
     fun sample(ctx: Context, use24h: Boolean): DockCore.Snapshot {
         val dev = Device(ctx)
@@ -604,6 +645,21 @@ object DockData {
             tailscale = runCatching { Tailscale(Paths(ctx), cfg).status().let { it.optString("state") to it.optInt("peersOnline") } }.getOrNull()
         }
         val alarm = ctx.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
+        val cluster = Cluster.instance
+        val clusterActive = cluster != null && ServerService.running
+        if (clusterActive && now - clusterAt > 30_000) {
+            clusterAt = now
+            clusterSeen = runCatching {
+                val members = cluster!!.membersJson()
+                val online = ArrayList<Pair<String, String>>()
+                online.add(cluster.state.id to cluster.state.name)
+                for (i in 0 until members.length()) {
+                    val m = members.getJSONObject(i)
+                    if (m.optBoolean("online")) online.add(m.optString("id") to m.optString("name"))
+                }
+                Triple(members.length(), online.size, online.minByOrNull { it.first }?.second)
+            }.getOrNull()
+        }
         val cal = Calendar.getInstance()
         val locale = Locale.getDefault()
         var alarmLabel: String? = null; var alarmDetail: String? = null
@@ -613,7 +669,7 @@ object DockData {
             val days = a.get(Calendar.DAY_OF_YEAR) - cal.get(Calendar.DAY_OF_YEAR) + if (a.get(Calendar.YEAR) != cal.get(Calendar.YEAR)) cal.getActualMaximum(Calendar.DAY_OF_YEAR) else 0
             val day = when (days) { 0 -> "Today"; 1 -> "Tomorrow"; else -> DateFormat.format("EEEE", a).toString() }
             val inMin = ((alarm - now) / 60_000).coerceAtLeast(0)
-            alarmDetail = if (inMin < 24 * 60) "$day Â· in ${DockCore.uptime(inMin * 60)}" else day
+            alarmDetail = if (inMin < 24 * 60) "$day · in ${DockCore.uptime(inMin * 60)}" else day
         }
         return DockCore.Snapshot(
             serverActive = ServerService.active,
@@ -636,9 +692,19 @@ object DockData {
             tailscaleEnabled = cfg.tailscaleEnabled,
             tailscaleState = if (!ServerService.running) "Stopped" else tailscale?.first,
             tailscalePeersOnline = tailscale?.second ?: 0,
+            clusterActive = clusterActive,
+            clusterPeers = if (clusterActive) clusterSeen?.first ?: 0 else 0,
+            clusterOnline = if (clusterActive) clusterSeen?.second ?: 1 else 0,
+            clusterLeader = if (clusterActive) clusterSeen?.third ?: cluster?.state?.name else null,
             alarmLabel = alarmLabel, alarmDetail = alarmDetail,
             dateValue = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEEd"), cal).toString(),
             dateDetail = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "MMMMyyyy"), cal).toString(),
+            // Read from caches only: the dock never checks for updates or calls the network.
+            aiRunning = daemons.any { it.spec.name == Ai.SERVICE && it.state == Supervisor.State.RUNNING },
+            aiModel = AiConfig(ctx).localModel?.substringAfterLast('/')?.removeSuffix(".gguf"),
+            updatesWaiting = AppUpdates.outdatedCount,
+            serverUpdate = Updater.updateAvailable == true,
+            updatesChecking = AppUpdates.checking,
         )
     }
 }

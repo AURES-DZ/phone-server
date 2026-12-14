@@ -27,7 +27,7 @@ object MacroLookCore {
     /** v1 decks have no look; they only need the version bump. Idempotent. */
     fun migrate(model: JSONObject): JSONObject {
         val v = model.opt("version")
-        require(v is Number && v.toInt() in 1..VERSION && v.toDouble() == v.toInt().toDouble()) { "version must be 1â€“$VERSION" }
+        require(v is Number && v.toInt() in 1..VERSION && v.toDouble() == v.toInt().toDouble()) { "version must be 1–$VERSION" }
         if (v.toInt() < VERSION) model.put("version", VERSION)
         return model
     }
@@ -38,7 +38,7 @@ object MacroLookCore {
     private fun int(o: JSONObject, k: String, range: IntRange) {
         if (!o.has(k) || o.isNull(k)) return
         val n = o.opt(k)
-        require(n is Number && n.toDouble() == n.toInt().toDouble() && n.toInt() in range) { "$k must be ${range.first}â€“${range.last}" }
+        require(n is Number && n.toDouble() == n.toInt().toDouble() && n.toInt() in range) { "$k must be ${range.first}–${range.last}" }
     }
     private fun choice(o: JSONObject, k: String, values: List<String>) {
         if (o.has(k) && !o.isNull(k)) require(o.opt(k).let { it is String && it in values }) { "$k must be one of ${values.joinToString(", ")}" }
@@ -58,7 +58,7 @@ object MacroLookCore {
     /** Validates one (possibly partial) look object. [exists] answers "does this asset id of this kind exist". */
     fun validate(look: JSONObject, exists: (String, String) -> Boolean = { _, _ -> true }) {
         look.keys().forEach { require(it == "theme" || it in groups) { "Unknown look section: $it" } }
-        if (look.has("theme") && !look.isNull("theme")) require(look.opt("theme").let { it is String && it.length in 1..24 }) { "theme must be 1â€“24 characters" }
+        if (look.has("theme") && !look.isNull("theme")) require(look.opt("theme").let { it is String && it.length in 1..24 }) { "theme must be 1–24 characters" }
         for ((name, allowed) in groups) {
             if (!look.has(name) || look.isNull(name)) continue
             val g = look.optJSONObject(name) ?: throw IllegalArgumentException("$name must be an object")
@@ -70,12 +70,12 @@ object MacroLookCore {
             if (g.has("angle") && !g.isNull("angle")) require(g.getInt("angle") % 45 == 0) { "angle must be a multiple of 45" }
             if (g.has("colors") && !g.isNull("colors")) {
                 val c = g.optJSONArray("colors") ?: throw IllegalArgumentException("colors must be a list")
-                require(c.length() in 2..3) { "Use 2â€“3 gradient colors" }
+                require(c.length() in 2..3) { "Use 2–3 gradient colors" }
                 for (i in 0 until c.length()) require(c.opt(i).let { it is String && hex.matches(it) }) { "Gradient colors must be #RRGGBB" }
             }
             asset(g, "image", "image", exists)
             when (g.optString("type")) {
-                "gradient" -> require(g.optJSONArray("colors") != null) { "A gradient needs 2â€“3 colors" }
+                "gradient" -> require(g.optJSONArray("colors") != null) { "A gradient needs 2–3 colors" }
                 "image" -> require(g.has("image") && !g.isNull("image")) { "Choose an image for the background" }
             }
         }

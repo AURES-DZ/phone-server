@@ -233,7 +233,7 @@ pub struct CameraSink {
 }
 impl CameraSink {
     pub fn describe(&self) -> String {
-        "Homedroid Camera (Windows 11 virtual camera)".into()
+        "Phone Server Camera (Windows 11 virtual camera)".into()
     }
     pub fn new(_: &crate::camera::Options) -> io::Result<Self> {
         unsafe {
@@ -245,7 +245,7 @@ impl CameraSink {
                 MFVirtualCameraType_SoftwareCameraSource,
                 MFVirtualCameraLifetime_Session,
                 MFVirtualCameraAccess_CurrentUser,
-                w!("Homedroid Camera"),
+                w!("Phone Server Camera"),
                 w!("{6F3A82F0-5436-4C16-A591-888B064632A1}"),
                 None,
             )
@@ -277,7 +277,7 @@ impl Drop for CameraSink {
 }
 pub fn install_camera() -> io::Result<()> {
     use windows::Win32::System::LibraryLoader::*;
-    let dll = std::env::current_exe()?.with_file_name("homedroid_vcam.dll");
+    let dll = std::env::current_exe()?.with_file_name("phone_server_vcam.dll");
     let path: Vec<u16> = dll
         .as_os_str()
         .to_string_lossy()

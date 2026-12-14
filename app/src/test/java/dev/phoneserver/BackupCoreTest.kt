@@ -36,4 +36,14 @@ class BackupCoreTest {
         assertEquals("gitea", back[0].id)
         assertTrue("a missing enabled flag defaults to on", back[0].enabled)
     }
+
+    @Test fun theSelectionIsRecordedAndDefaultsToEverything() {
+        assertEquals(BackupCore.ALL, BackupCore.selection(BackupCore.manifest(emptyList(), 0)))
+        assertEquals(setOf("settings", "media"),
+            BackupCore.selection(BackupCore.manifest(emptyList(), 0, setOf("settings", "media"))))
+        // An older manifest without the field restores everything.
+        assertEquals(BackupCore.ALL, BackupCore.selection("""{"format":2,"apps":[]}""".toByteArray()))
+        // Unknown categories are ignored; an empty result means everything.
+        assertEquals(BackupCore.ALL, BackupCore.selection("""{"format":2,"apps":[],"include":["nope"]}""".toByteArray()))
+    }
 }

@@ -2,6 +2,9 @@
 
 Repository guidelines for contributors and coding agents working in Phone Server.
 
+**Starting work?** Read [`docs/AGENT-PROMPT.md`](docs/AGENT-PROMPT.md) (permissions first, repo map,
+stages, release steps, MCP tools, current state) and [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ## Keeping track of requested features
 
 Every feature the maintainer asks for is tracked in `docs/ROADMAP.md`. Update it in the **same
@@ -9,12 +12,34 @@ change** that ships a feature (move the item to `[x]` with the version, or adjus
 Never drop an item. `tests/roadmap.test.cjs` guards the file. When replying, list the open items so
 nothing is forgotten between sessions.
 
+Every fault, complaint or note reported by the maintainer is tracked in `docs/NOTES.md` in the
+**same change** that addresses it, with the reporter's words, the cause, the fix and a status
+(`Open`, `Fixed — needs device check`, `Fixed — verified`). Read that file before starting work;
+never delete a closed entry. `tests/notes.test.cjs` guards its structure.
+
+## Long-running missions and the resume point
+
+Feature work and fault work are tracked above, but multi-session programmes are tracked as
+**missions** so they never depend on one chat: read [`docs/MISSIONS.md`](docs/MISSIONS.md) for the
+four charters (`docs/missions/MISSION-001…004`), then
+[`docs/EXECUTION-MASTER-LEDGER.md`](docs/EXECUTION-MASTER-LEDGER.md) for the current mission, phase,
+task, agent, findings, incidents, coverage matrix, blockers and deferred device tests. The ledger is
+updated in the same change as the work. Resuming means: read the ledger → run `node tools/handoff.mjs`
+→ continue at its "Current checkpoint", never from the top of a backlog. `tests/missions.test.cjs`
+guards the charters, the ledger and the ID scheme.
+
+Rules that outrank any task in this repository: never stop/restart/disable/reinstall a running
+service (OpenCode first); never run fault-injection, stress, fuzz or failover tests against the live
+phone or cluster (use an isolated copy or the mock); audit with GET only; never destroy uncommitted
+work; and never claim a result that was not verified — `NOT VERIFIED` is a valid answer.
+
 ## Core Architecture & Constraints
 
-- **Minimal dependencies:** The Android app (`app/src/main/java/dev/homedroid/`) uses only the Android SDK and Kotlin standard library. Do not add third-party Android/Kotlin libraries (only `junit` and `org.json` are used for JVM `testImplementation`).
-- **Testable core split:** Keep pure validation, parsing, version comparison, and formatting logic in `*Core.kt` files with zero Android imports, paired with JVM unit tests in `app/src/test/java/dev/homedroid/*CoreTest.kt`.
+- **Minimal dependencies:** The Android app (`app/src/main/java/dev/phoneserver/`) uses only the Android SDK and Kotlin standard library. Do not add third-party Android/Kotlin libraries (only `junit` and `org.json` are used for JVM `testImplementation`).
+- **Testable core split:** Keep pure validation, parsing, version comparison, and formatting logic in `*Core.kt` files with zero Android imports, paired with JVM unit tests in `app/src/test/java/dev/phoneserver/*CoreTest.kt`.
 - **Single-file dashboard:** `app/src/main/assets/dashboard.html` has no build step. Preserve all `// ---- ...` section markers and method boundaries sliced by `tests/*.test.cjs` (notably `ACT.updateMod` ending right before `\n  retry:` and `ACT.checkModUpdates`–`ACT.updateAllMods` ending right before `\n  toggleMod,` in `tests/dashboard-redesign.test.cjs`).
 - **Zero telemetry:** Never contact external services on behalf of uninstalled apps, and never include identifying device/user metadata in update checks.
+- **No permanent wake locks:** CPU and Wi-Fi locks are owned by `ServerPower` and follow `ServerPowerCore`: held while charging, while an install/update/deploy/restore/backup runs, or under the explicit Ultimate profile; released on battery under the other profiles when idle. Do not acquire a partial wake lock or `WIFI_MODE_FULL_HIGH_PERF` for the service lifetime. Changing a polling loop or interval requires updating `docs/BATTERY.md` and keeping `power_status.server` truthful.
 - **Non-blocking status endpoints:** `GET /api/modules` and `GET /api/overview` are polled every 5 s and forwarded across cluster phones. Never perform network I/O or run `proot` synchronously inside them — always serve the cached status immediately and trigger background checks explicitly (`GET /api/modules?check=1`, `POST /api/modules/check-updates`).
 
 ## App Catalog & Update Standards (`apps.json`)
@@ -56,7 +81,15 @@ Choose the highest-priority driver that works cleanly inside unrooted Android/pr
    - Set `UV_LINK_MODE=copy` (because `proot` fakes hard links).
    - Reads `.dist-info/METADATA` and `pyvenv.cfg` locally, and checks `https://pypi.org/pypi/<package>/json` filtering releases by `requires_python` against the venv's Python version.
 
-5. **`manual` (Explicit escape hatch)**
+5. **`npm` (Node tools and prebuilt npm binaries)**
+   ```json
+   "update": { "kind": "npm", "package": "<npm-package>", "file": "/opt/<app>/version" }
+   ```
+   - Checks `https://registry.npmjs.org/<package>/latest` in the background and compares its `version` with the stamp in `"file"`.
+   - The install script must verify the registry `dist.integrity` (SHA-512), unpack atomically beside the existing directory, and write `"file"` **last** only after the binary is in place (as OpenCode does).
+   - When the runtime comes from a platform package (`<package>-linux-<arch>-musl`), keep `"package"` as the main package whose version is recorded, so the driver compares like with like.
+
+6. **`manual` (Explicit escape hatch)**
    ```json
    "update": { "kind": "manual" }
    ```
@@ -66,7 +99,7 @@ Choose the highest-priority driver that works cleanly inside unrooted Android/pr
 
 1. **Never** add per-app `if (app.id == ...)` branches in `AppUpdates.kt`, `Dashboard.kt`, or `ServerService.kt`.
 2. **Never** report `"current"` (`Up to date`) unless the installed version/stamp was actually verified against the target.
-3. If multiple apps share a new ecosystem (for example, npm or Cargo), implement a new reusable driver in `AppUpdatesCore.kt` + `AppUpdates.kt`, unit-test it in `AppUpdatesCoreTest.kt`, and add its schema rules to `tests/apps-update.test.cjs`.
+3. If multiple apps share a new ecosystem (for example, Cargo or a Go module runner), implement a new reusable driver in `AppUpdatesCore.kt` + `AppUpdates.kt`, unit-test it in `AppUpdatesCoreTest.kt`, and add its schema rules to `tests/apps-update.test.cjs`.
 4. If the app is a one-off whose upstream version cannot be safely verified on-device, declare `"update": { "kind": "manual" }` so users still have manual **Update** access without false warnings or broken `Update all` runs.
 
 ## Update Execution & UI Rules
@@ -110,7 +143,7 @@ to translate it later.
 
 ## Testing Standards
 
-- **No third-party test frameworks:** JVM unit tests in `app/src/test/java/dev/homedroid/` use only `junit:4.13.2` and `org.json` (no Robolectric or Mockito); Node tests in `tests/*.test.cjs` use only Node built-ins (`node:test`, `node:assert/strict`, `node:vm`).
+- **No third-party test frameworks:** JVM unit tests in `app/src/test/java/dev/phoneserver/` use only `junit:4.13.2` and `org.json` (no Robolectric or Mockito); Node tests in `tests/*.test.cjs` use only Node built-ins (`node:test`, `node:assert/strict`, `node:vm`).
 - **Keep Android-coupled logic thin and extract pure seams:** Never leave parsing, version comparison, path validation, filtering, or state formatting untested inside Android-coupled classes (`Dashboard`, `ServerService`, `AppUpdates`, `AppsActivity`). Extract that logic into `*Core.kt` (zero Android imports) or `Companion` helpers (such as `Apps.parse`, `Oci.writeMeta` / `Oci.isUpToDate`, `AppUpdatesCore.readPypiInstalled`) and test them directly with JUnit + `TemporaryFolder`.
 - **Direct JVM tests for shared infrastructure:** Changes to Android-free or file-based classes (`Oci`, `Jobs`, `Apps.parse`, `*Core.kt`) must include unit tests covering both success paths and malformed/legacy/boundary cases (and clean up shared singleton state such as `Jobs` in `@After`).
 - **Dashboard & mock API parity:** Every new `/api/*` endpoint, module status, or dashboard action in `dashboard.html` must have matching simulation support in `tests/dashboard-mock/` + `tests/dashboard-mock.test.cjs` and `node:vm` render/action tests in `tests/dashboard-redesign.test.cjs` (or the feature's `tests/*.test.cjs`).
@@ -126,5 +159,5 @@ When changing `apps.json`, `media-stack.sh`, or module endpoints:
   ```
 - Run Kotlin compilation and JVM unit tests:
   ```sh
-  source tools/dev.sh && ./gradlew testDebugUnitTest compileDebugKotlin
+  source tools/dev.sh && ./gradlew testFullDebugUnitTest compileFullDebugKotlin
   ```

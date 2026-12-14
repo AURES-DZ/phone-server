@@ -74,5 +74,28 @@ class PowerCoreTest {
         assertEquals(35, max.getInt("brightness"))
         assertEquals(true, max.getBoolean("lowPower"))
     }
+
+    @Test fun launchCommandUsesTheLauncherCategoryAndAQuotedPackage() {
+        assertEquals("monkey -p 'com.android.chrome' -c android.intent.category.LAUNCHER 1",
+            PowerCore.launchCommand("com.android.chrome"))
+        assertTrue(PowerCore.launchCommand("com.example.app").contains("'com.example.app'"))
+    }
+
+    @Test fun appListSearchesNameAndPackageAndSortsAlphabetically() {
+        fun app(pkg: String, name: String, ms: Long = 0) = org.json.JSONObject()
+            .put("package", pkg).put("name", name).put("ms", ms)
+        val apps = org.json.JSONArray(listOf(
+            app("com.zeta.mail", "Zeta Mail", 90_000),
+            app("com.android.chrome", "Chrome"),
+            app("dev.phoneserver", "Phone Server", 60_000),
+        ))
+        val all = PowerCore.filterApps(apps, "")
+        assertEquals(listOf("Chrome", "Phone Server", "Zeta Mail"), (0 until all.length()).map { all.getJSONObject(it).getString("name") })
+        assertEquals(listOf("Zeta Mail"), (0 until PowerCore.filterApps(apps, "  ZETA ").length()).map { PowerCore.filterApps(apps, "zeta").getJSONObject(it).getString("name") })
+        assertEquals("dev.phoneserver", PowerCore.filterApps(apps, "dev.ph").getJSONObject(0).getString("package"))
+        assertEquals(0, PowerCore.filterApps(apps, "missing").length())
+        val used = PowerCore.filterApps(apps, "", usedOnly = true)
+        assertEquals(listOf("Zeta Mail", "Phone Server"), (0 until used.length()).map { used.getJSONObject(it).getString("name") })
+    }
 }
 

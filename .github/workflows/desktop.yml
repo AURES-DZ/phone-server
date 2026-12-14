@@ -1,6 +1,6 @@
 name: Desktop
 
-# Homedroid Desktop (desktop/): checks on every change, release binaries on v* tags.
+# Phone Server Desktop (desktop/): checks on every change, release binaries on v* tags.
 on:
   push:
     branches: ["**"]
@@ -35,6 +35,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop
+      # OSV/RUSTSEC: fail the build on a known advisory in desktop/Cargo.lock (serde_json was
+      # pinned at 1.0.154, below the 1.0.157 fix for RUSTSEC-2026-0649/0650). Plain `cargo audit`
+      # instead of rustsec/audit-check: that action posts a check run, which needs `checks: write`
+      # and fails with "Resource not accessible by integration" on a read-only token.
+      - name: Audit dependencies
+        run: |
+          cargo install cargo-audit --locked --quiet
+          cargo audit
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
@@ -73,9 +81,6 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             target: x86_64-pc-windows-msvc
-          - os: macos-latest
-            platform: macos-universal
-            target: universal-apple-darwin
     runs-on: ${{ matrix.os }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -98,37 +103,24 @@ jobs:
           RUSTFLAGS="-C linker=rust-lld -C link-self-contained=yes" \
             cargo build --release --target ${{ matrix.target }}
           mkdir -p dist
-          cp target/${{ matrix.target }}/release/homedroid-desktop dist/
+          cp target/${{ matrix.target }}/release/phone-server-desktop dist/
           cp README.md dist/
-          tar -C dist -czf homedroid-desktop-$TAG-${{ matrix.platform }}.tar.gz .
+          tar -C dist -czf phone-server-desktop-$TAG-${{ matrix.platform }}.tar.gz .
 
       - name: Build Windows
         if: startsWith(matrix.platform, 'windows')
         run: |
           cargo build --release --workspace
           mkdir -p dist
-          cp target/release/homedroid-desktop.exe target/release/homedroid_vcam.dll README.md dist/
-          cd dist && 7z a -tzip ../homedroid-desktop-$TAG-${{ matrix.platform }}.zip .
-
-      - name: Build macOS universal
-        if: startsWith(matrix.platform, 'macos')
-        run: |
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin
-          cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
-          mkdir -p dist
-          lipo -create -output dist/homedroid-desktop \
-            target/aarch64-apple-darwin/release/homedroid-desktop \
-            target/x86_64-apple-darwin/release/homedroid-desktop
-          cp README.md dist/
-          tar -C dist -czf homedroid-desktop-$TAG-${{ matrix.platform }}.tar.gz .
+          cp target/release/phone-server-desktop.exe target/release/phone_server_vcam.dll README.md dist/
+          cd dist && 7z a -tzip ../phone-server-desktop-$TAG-${{ matrix.platform }}.zip .
 
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}
           path: |
-            desktop/homedroid-desktop-*.tar.gz
-            desktop/homedroid-desktop-*.zip
+            desktop/phone-server-desktop-*.tar.gz
+            desktop/phone-server-desktop-*.zip
 
   publish:
     needs: build

@@ -1,7 +1,7 @@
 // Static checks for the exact directory uploaded by the Pages workflow.
 import fs from 'node:fs';
 import path from 'node:path';
-const root=path.resolve('site'), origin='https://homedroid.seltiv.com';
+const root=path.resolve('site'), origin='https://mecheri-abdellatif-dz.github.io/phone-server';
 const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);
 const files=walk(root), pages=files.filter(f=>f.endsWith('.html'));
 const errors=[];let schemas=0,links=0;
@@ -13,17 +13,22 @@ function resolveLink(file,raw){
  if(!raw||/^(?:mailto|tel|data|javascript):/.test(raw))return;
  const base=origin+'/'+path.relative(root,file).replaceAll(path.sep,'/');
  const url=new URL(raw.replaceAll('&amp;','&'),base);
- if(url.origin!==origin)return;
+ const prefix=new URL(origin+'/').pathname;
+ if(!url.href.startsWith(origin+'/'))return;
  links++;
- let target=path.join(root,decodeURIComponent(url.pathname));
+ let rel=decodeURIComponent(url.pathname);
+ if(!rel.startsWith(prefix))return fail(file,`outside the published path ${raw}`);
+ rel=rel.slice(prefix.length);
+ let target=path.join(root,rel);
  if(fs.existsSync(target)&&fs.statSync(target).isDirectory())target=path.join(target,'index.html');
  if(!fs.existsSync(target))return fail(file,`missing internal link ${raw}`);
  if(url.hash&&ids.has(target)&&!ids.get(target).has(decodeURIComponent(url.hash.slice(1))))fail(file,`missing fragment ${raw}`);
 }
 for(const [file,s] of contents){
  if((s.match(/<h1\b/g)||[]).length!==1)fail(file,'must have one H1');
- const expectedLanguage=path.relative(root,file).startsWith(`pt-br${path.sep}`)?"pt-BR":"en";
- if(!s.includes(`<html lang="${expectedLanguage}">`))fail(file,`expected document language ${expectedLanguage}`);
+ const expectedLanguage=path.relative(root,file).startsWith(`pt-br${path.sep}`)?"pt-BR":path.relative(root,file).startsWith(`ar${path.sep}`)?"ar":"en";
+ if(!s.includes(`<html lang="${expectedLanguage}"`))fail(file,`expected document language ${expectedLanguage}`);
+ if(expectedLanguage==="ar"&&!s.includes('dir="rtl"'))fail(file,'Arabic pages must be right-to-left');
  if(!/<title>[^<]+<\/title>/.test(s))fail(file,'missing title');
  const allIds=[...s.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  if(new Set(allIds).size!==allIds.length)fail(file,'duplicate IDs');
@@ -33,7 +38,7 @@ for(const [file,s] of contents){
   if(!/<meta name="description" content="[^"]+">/.test(s))fail(file,'missing description');
  }
  for(const m of s.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)){
-  try{const data=JSON.parse(m[1]);schemas++;if(!data['@context']||!data['@type'])fail(file,'incomplete schema');if(data['@type']==='SoftwareApplication'&&data.softwareVersion!=='1.0.12')fail(file,'old software version');}catch(e){fail(file,'invalid JSON-LD '+e.message);}
+  try{const data=JSON.parse(m[1]);schemas++;if(!data['@context']||!data['@type'])fail(file,'incomplete schema');if(data['@type']==='SoftwareApplication'){const desktop=path.relative(root,file).startsWith('desktop'+path.sep);if(!desktop&&data.softwareVersion!=='1.0.45')fail(file,'old software version');if(desktop&&data.softwareVersion!=='1.0.45')fail(file,'old desktop version');}}catch(e){fail(file,'invalid JSON-LD '+e.message);}
  }
  for(const m of s.matchAll(/\b(?:href|src|srcset|poster)="([^"]+)"/g))resolveLink(file,m[1]);
  for(const m of s.matchAll(/<img\b[^>]*>/g))if(!/\balt="[^"]*"/.test(m[0])||!m[0].includes('width=')||!m[0].includes('height='))fail(file,'image missing alt/dimensions');
@@ -45,7 +50,7 @@ for(const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g))resolveLink(path.join(ro
 if((sitemap.match(/<lastmod>/g)||[]).length!==pages.length-1)errors.push('Sitemap must date every indexable HTML page');
 for(const name of ['site.webmanifest','media/capture-notes.json'])JSON.parse(fs.readFileSync(path.join(root,name),'utf8'));
 for(const icon of JSON.parse(fs.readFileSync(path.join(root,'site.webmanifest'),'utf8')).icons)resolveLink(path.join(root,'site.webmanifest'),icon.src);
-if(fs.readFileSync(path.join(root,'CNAME'),'utf8').trim()!=='homedroid.seltiv.com')errors.push('wrong CNAME');
+if(fs.existsSync(path.join(root,'CNAME')))errors.push('remove the inherited CNAME: Pages publishes from the repository path');
 const banned=/\b(?:unleash\w*|unlock the power|seamless\w*|effortless\w*|elevate|supercharge\w*|revolutionize\w*|game.changer|cutting.edge|robust|leverage|empower\w*|harness|dive in|deep dive|in today.s (?:world|digital age)|whether you.re|look no further|the possibilities are endless|it.s not just|say goodbye to|transform your|next.level|all.in.one solution|at your fingertips|peace of mind)\b/gi;
 for(const file of [...pages,path.join(root,'llms.txt'),path.join(root,'llms-full.txt'),path.resolve('README.md')]){
  const s=fs.readFileSync(file,'utf8');

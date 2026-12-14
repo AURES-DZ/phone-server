@@ -203,7 +203,7 @@ impl Input for XInput {
         }
     }
 }
-const UINPUT_HELP:&str="Cannot open /dev/uinput. Run sudo modprobe uinput; add /etc/udev/rules.d/70-homedroid-input.rules containing: KERNEL==\"uinput\", SUBSYSTEM==\"misc\", GROUP=\"input\", MODE=\"0660\" ; then sudo udevadm control --reload-rules && sudo udevadm trigger; sudo usermod -aG input $USER and log in again.";
+const UINPUT_HELP:&str="Cannot open /dev/uinput. Run sudo modprobe uinput; add /etc/udev/rules.d/70-phone-server-input.rules containing: KERNEL==\"uinput\", SUBSYSTEM==\"misc\", GROUP=\"input\", MODE=\"0660\" ; then sudo udevadm control --reload-rules && sudo udevadm trigger; sudo usermod -aG input $USER and log in again.";
 pub fn ioctl<T>(fd: RawFd, request: libc::c_ulong, value: &mut T) -> io::Result<()> {
     if unsafe { libc::ioctl(fd, request as _, value as *mut T) } < 0 {
         Err(io::Error::last_os_error())
@@ -241,7 +241,7 @@ impl UInput {
         }
         // Legacy uinput_user_dev ABI: name[80], input_id[4*u16], ff_effects_max, four abs arrays[64].
         let mut dev = [0u8; 1116];
-        let name = b"Homedroid MacroPads";
+        let name = b"Phone Server MacroPads";
         dev[..name.len()].copy_from_slice(name);
         dev[80..82].copy_from_slice(&3u16.to_ne_bytes());
         dev[82..84].copy_from_slice(&0x4844u16.to_ne_bytes());

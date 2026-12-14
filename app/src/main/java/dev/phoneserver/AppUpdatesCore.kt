@@ -362,6 +362,36 @@ object AppUpdatesCore {
         )
     }
 
+    /** npm scopes keep their "@" but the slash must be escaped in a registry URL. */
+    fun npmRegistryPath(packageName: String): String = packageName.replace("/", "%2F")
+
+    /** The "version" of a registry `/<package>/latest` document; null when the body is not JSON. */
+    fun latestNpmVersion(registryJson: String): String? =
+        runCatching { JSONObject(registryJson).optString("version").trim().ifEmpty { null } }.getOrNull()
+
+    /**
+     * Compares the version stamp written by an npm app's install script with the registry's latest
+     * release. A missing stamp is unknown, not current: the install may still be running or broken.
+     */
+    fun checkNpm(installedVersion: String?, registryJson: String, nowSec: Long = 0L): UpdateInfo {
+        val inst = installedVersion?.trim()?.ifEmpty { null }
+        val latest = latestNpmVersion(registryJson)
+        if (inst == null) return UpdateInfo(STATUS_UNKNOWN, null, latest, checkedAt = nowSec)
+        if (latest == null) return UpdateInfo(STATUS_UNKNOWN, inst, null, checkedAt = nowSec)
+        val outdated = comparePypiVersion(latest, inst) > 0
+        return UpdateInfo(
+            status = if (outdated) STATUS_OUTDATED else STATUS_CURRENT,
+            installedVersion = inst,
+            availableVersion = latest,
+            checkedAt = nowSec,
+        )
+    }
+
+    fun readNpmInstalled(alpineRoot: File, stampPath: String?): String? {
+        val file = guestFile(alpineRoot, stampPath) ?: return null
+        return if (file.isFile) runCatching { file.readText().trim().ifEmpty { null } }.getOrNull() else null
+    }
+
     fun guestFile(root: File, guestPath: String?): File? {
         val rel = guestPath?.trimStart('/')?.takeIf { it.isNotEmpty() } ?: return null
         if (rel.split('/').any { it == "." || it == ".." }) return null

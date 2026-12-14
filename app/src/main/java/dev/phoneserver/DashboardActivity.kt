@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 /** Uses the existing local dashboard and its expiring HttpOnly session, without a JS bridge. */
 class DashboardActivity : MobileActivity() {
     companion object {
-        private val pages = setOf("overview", "modules", "files", "ai", "deploys", "cluster", "camera", "phone", "ssh", "settings")
+        private val pages = setOf("overview", "modules", "files", "ai", "deploys", "cluster", "camera", "phone", "ssh", "settings", "updates")
         fun open(activity: Activity, page: String) {
             activity.startActivity(Intent(activity, DashboardActivity::class.java).putExtra("page", page))
         }
@@ -90,6 +90,22 @@ class DashboardActivity : MobileActivity() {
                 }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) showError("The control panel is unavailable. Start the server or retry the connection.")
+                }
+                // A module page that lands in this WebView with HTTP Basic (OpenCode) is answered
+                // with its catalog account instead of showing a credential dialog (IR-001).
+                override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+                    val paths = Paths(this@DashboardActivity)
+                    val apps = Apps(this@DashboardActivity, paths)
+                    val alpine = Alpine(this@DashboardActivity, paths)
+                    val accounts = apps.catalog.filter {
+                        apps.isInstalled(it) && it.connection != null && it.open?.auth.equals("basic", ignoreCase = true)
+                    }.mapNotNull { app ->
+                        val connection = app.connection ?: return@mapNotNull null
+                        val password = connection.password(alpine.root) ?: return@mapNotNull null
+                        Triple(app.id, connection.resolveUsername(alpine.root), password)
+                    }
+                    val account = accounts.firstOrNull { it.first == "opencode" } ?: accounts.singleOrNull()
+                    if (account != null) handler.proceed(account.second, account.third) else handler.cancel()
                 }
             }
             webChromeClient = object : WebChromeClient() {
@@ -190,9 +206,9 @@ class DashboardActivity : MobileActivity() {
             }
         }
     }
-    // API 33+ uses OnBackInvokedDispatcher above; this callback supports Android 10â€“12.
+    // API 33+ uses OnBackInvokedDispatcher above; this callback supports Android 10–12.
     @android.annotation.SuppressLint("GestureBackNavigation")
-    @Deprecated("Legacy back callback for API 29â€“32")
+    @Deprecated("Legacy back callback for API 29–32")
     override fun onBackPressed() { goBack() }
     override fun onPause() { web.onPause(); super.onPause() }
     override fun onResumeUnlocked() { if (::web.isInitialized) web.onResume() }

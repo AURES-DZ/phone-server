@@ -29,13 +29,13 @@ curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api
 
 ## Client setup
 
-Replace `192.168.1.20` with the phone's address and `hdm_…` with your token.
+Replace `192.168.1.20` with the phone's address and `ps_…` with your token.
 
 ### Claude Code
 
 ```sh
-claude mcp add --transport http homedroid http://192.168.1.20:8800/mcp \
-  --header "Authorization: Bearer hdm_…"
+claude mcp add --transport http phone-server http://192.168.1.20:8800/mcp \
+  --header "Authorization: Bearer ps_…"
 ```
 
 ### Claude Desktop
@@ -47,11 +47,11 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "mcpServers": {
-    "homedroid": {
+    "phone-server": {
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://192.168.1.20:8800/mcp", "--allow-http",
-               "--header", "Authorization: Bearer ${HOMEDROID_MCP_TOKEN}"],
-      "env": { "HOMEDROID_MCP_TOKEN": "hdm_…" }
+               "--header", "Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}"],
+      "env": { "PHONE_SERVER_MCP_TOKEN": "ps_…" }
     }
   }
 }
@@ -64,9 +64,9 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "mcpServers": {
-    "homedroid": {
+    "phone-server": {
       "url": "http://192.168.1.20:8800/mcp",
-      "headers": { "Authorization": "Bearer hdm_…" }
+      "headers": { "Authorization": "Bearer ps_…" }
     }
   }
 }
@@ -79,17 +79,39 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "inputs": [
-    { "type": "promptString", "id": "homedroid-token", "description": "Phone Server MCP token", "password": true }
+    { "type": "promptString", "id": "phone-server-token", "description": "Phone Server MCP token", "password": true }
   ],
   "servers": {
-    "homedroid": {
+    "phone-server": {
       "type": "http",
       "url": "http://192.168.1.20:8800/mcp",
-      "headers": { "Authorization": "Bearer ${input:homedroid-token}" }
+      "headers": { "Authorization": "Bearer ${input:phone-server-token}" }
     }
   }
 }
 ```
+
+### opencode
+
+Add this to `opencode.json` (or `opencode.jsonc`) in your project or home folder, then restart
+opencode:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "phoneserver": {
+      "type": "remote",
+      "url": "http://192.168.1.20:8800/mcp",
+      "enabled": true,
+      "headers": { "Authorization": "Bearer ps_…" }
+    }
+  }
+}
+```
+
+The MCP card shows this snippet with your address filled in. Its **opencode** tab reports the
+last call from an opencode client, so you can see whether the config took effect.
 
 ### Older clients (HTTP + SSE)
 
@@ -111,11 +133,63 @@ with the same `Authorization` header; the stream tells them where to post messag
 | `restart_service` | Restarts a service (`name`) | yes |
 | `redeploy` | Pulls and rebuilds a deployment (`id`) | yes |
 | `wake_on_lan` | Wakes a saved device (`device`: its name or id) | yes |
+| `device_admin` | Device-administrator status, or `lock`, `password`, `wipe` (wipe needs `confirm=ERASE`) | yes |
 
-Tools that change things are only offered after you turn on **Allow write** in the MCP
-settings. Files are limited to the file browser's locations, with the same rules: nothing
-outside a location, including through `..` or symlinks. Note that this includes the SSH home
-folder and, if you granted storage access, the phone's storage.
+The dashboard's MCP card lists every tool the running build exposes, with a **Can change**
+badge, so the list always matches the app. Tools that change things are only offered after you
+turn on **Allow write** in the MCP settings. Files are limited to the file browser's locations,
+with the same rules: nothing outside a location, including through `..` or symlinks. Note that
+this includes the SSH home folder and, if you granted storage access, the phone's storage.
+
+## Project tokens
+
+A master token opens every tool. For an assistant that only needs to work in one project, create
+a **project token** instead: MCP → **Project tokens** → name it (`laptop`) and pick the project.
+
+- It only exposes the developer tools: `list_project_files`, `read_project_file`,
+  `write_project_file`, `apply_patch`, `search_project`, `run_command` and `git`. Every call is
+  pinned to that project, so the assistant cannot read or write another one.
+- The pin is enforced on disk, not just by name: a project folder that is a symlink resolving
+  outside the workspace is rejected, and `search_project` never follows a symlinked folder or
+  reads a file whose real path is outside the project. The same guard covers the README the token
+  can read as an MCP resource.
+- It cannot restart services, change settings, install modules or see the audit log.
+- Like the master token it only gets write access when **Allow changes** is on; otherwise it is
+  read-only.
+- Tokens are stored as SHA-256 hashes; the dashboard shows a short key prefix and the creation
+  date. **Revoke** deletes one, and the client using it stops immediately.
+
+The same actions are available over HTTP with the dashboard password:
+
+```sh
+curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api/mcp/tokens
+curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
+  -d '{"label":"laptop","project":"site"}' http://192.168.1.20:8800/api/mcp/tokens
+curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
+  -d '{"label":"laptop"}' http://192.168.1.20:8800/api/mcp/tokens/revoke
+```
+
+## Tool permissions, limits and the test console
+
+MCP → **Tool permissions** is the matrix for the whole server. Switch a tool off and it disappears
+from every client and from the dashboard agent at the next request; read-only tools are safe to
+keep on, while tools that change the phone still need **Allow changes**. The paragraph above the
+matrix explains that distinction, and each tool keeps its **Read-only** or **Can change** badge so
+you can tell them apart without guessing from the name.
+
+Beside the matrix, **Requests per minute per client** caps how often one address may call the
+server. `0` (the default) turns the limit off. A client that goes over gets HTTP 429 with a
+`Retry-After` header and can try again after the window; the setting is validated to 0–600.
+
+The **Test a tool** console lets you try a tool before you trust it:
+
+- Pick a tool, edit the JSON arguments and press **Run**. A read-only tool really runs and its
+  call appears in the audit log.
+- A tool that changes the phone is not executed from the console. Its arguments are validated and
+  the result says it was a dry run, so testing can never restart a service or wipe the phone by
+  accident.
+- The panel shows the JSON schema the tool accepts, so you can see required fields and limits.
+- A tool that is switched off in the matrix cannot be tested either; the console answers HTTP 403.
 
 ## Security
 

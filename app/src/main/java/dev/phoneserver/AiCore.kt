@@ -13,21 +13,60 @@ class Provider(
     val apiKey: String,
     /** Chat models it offers, as last listed. */
     val models: List<String>,
+    /**
+     * Models the user chose to hide. Empty means every listed model is shown. A service with
+     * hundreds of models would otherwise flood the chat picker and the fallback list.
+     */
+    val hidden: List<String> = emptyList(),
+    /** Dollars per million input tokens, 0 when the user did not set a price. */
+    val priceIn: Double = 0.0,
+    /** Dollars per million output tokens, 0 when the user did not set a price. */
+    val priceOut: Double = 0.0,
 ) {
     /** For the dashboard: never the key itself. */
     fun toPublic(): JSONObject = JSONObject().put("id", id).put("type", type).put("name", name).put("baseUrl", baseUrl)
-        .put("hasKey", apiKey.isNotEmpty()).put("models", JSONArray(models))
+        .put("hasKey", apiKey.isNotEmpty()).put("models", JSONArray(models)).put("hidden", JSONArray(hidden))
+        .put("priceIn", priceIn).put("priceOut", priceOut)
 
     fun toStored(): JSONObject = toPublic().put("apiKey", apiKey).apply { remove("hasKey") }
 
-    fun withModels(m: List<String>) = Provider(id, type, name, baseUrl, apiKey, m)
+    /** Keeps the hidden names even when a model disappears for a while; it stays hidden if it returns. */
+    fun withModels(m: List<String>) = Provider(id, type, name, baseUrl, apiKey, m, hidden, priceIn, priceOut)
+
+    /** Hides [h]; any name that is not in [models] is ignored. */
+    fun withHidden(h: Collection<String>) = Provider(id, type, name, baseUrl, apiKey, models, models.filter { it in h }, priceIn, priceOut)
+
+    /** Stores the prices used to estimate the cost of new requests. */
+    fun withPrices(input: Double, output: Double) = Provider(id, type, name, baseUrl, apiKey, models, hidden, input, output)
+
+    /** The models this service should show: the full list minus the hidden ones. */
+    val visibleModels get() = AiCore.visibleModels(models, hidden)
 
     companion object {
         fun from(o: JSONObject) = Provider(
             o.getString("id"), o.getString("type"), o.optString("name"), o.getString("baseUrl"), o.optString("apiKey"),
             o.optJSONArray("models")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
+            o.optJSONArray("hidden")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
+            o.optDouble("priceIn", 0.0), o.optDouble("priceOut", 0.0),
         )
     }
+}
+
+/**
+ * A cloud service the dashboard offers to connect in one tap. [type] follows [Provider];
+ * [baseUrl] is prefilled for OpenAI-compatible services and left empty when the type fixes it.
+ */
+class AiPreset(
+    val id: String,
+    val name: String,
+    val type: String,
+    val baseUrl: String,
+    val hint: String,
+    val keyUrl: String,
+    val needsKey: Boolean = true,
+) {
+    fun json(): JSONObject = JSONObject().put("id", id).put("name", name).put("type", type).put("baseUrl", baseUrl)
+        .put("hint", hint).put("keyUrl", keyUrl).put("needsKey", needsKey)
 }
 
 /** A model the dashboard offers to download and run on the phone. */
@@ -119,6 +158,44 @@ object AiCore {
         }
     }
 
+    /**
+     * Services worth offering when someone connects AI. The first two have their own API shape;
+     * the rest speak the OpenAI protocol, so one code path covers them. Addresses are the ones
+     * each service documents for its OpenAI-compatible endpoint.
+     */
+    val PRESETS = listOf(
+        AiPreset("openai", "OpenAI", "openai", "", "GPT and reasoning models", "https://platform.openai.com/api-keys"),
+        AiPreset("gemini", "Google Gemini", "gemini", "", "Gemini models; a free API key is available", "https://aistudio.google.com/apikey"),
+        AiPreset("openrouter", "OpenRouter", "compatible", "https://openrouter.ai/api/v1",
+            "One key for hundreds of models from many companies", "https://openrouter.ai/keys"),
+        AiPreset("groq", "Groq", "compatible", "https://api.groq.com/openai/v1",
+            "Very fast open models", "https://console.groq.com/keys"),
+        AiPreset("deepseek", "DeepSeek", "compatible", "https://api.deepseek.com/v1",
+            "Strong coding and reasoning models", "https://platform.deepseek.com/api_keys"),
+        AiPreset("mistral", "Mistral AI", "compatible", "https://api.mistral.ai/v1",
+            "European models with a free tier", "https://console.mistral.ai/api-keys"),
+        AiPreset("xai", "xAI Grok", "compatible", "https://api.x.ai/v1",
+            "Grok models", "https://console.x.ai/"),
+        AiPreset("together", "Together AI", "compatible", "https://api.together.xyz/v1",
+            "Open models hosted for you", "https://api.together.ai/settings/api-keys"),
+        AiPreset("fireworks", "Fireworks AI", "compatible", "https://api.fireworks.ai/inference/v1",
+            "Fast open models", "https://fireworks.ai/account/api-keys"),
+        AiPreset("ollama", "Ollama on your network", "compatible", "http://192.168.1.10:11434/v1",
+            "A PC, NAS or another phone running Ollama; no key", "", needsKey = false),
+        AiPreset("lmstudio", "LM Studio on your network", "compatible", "http://192.168.1.10:1234/v1",
+            "A computer running LM Studio's local server; no key", "", needsKey = false),
+        AiPreset("custom", "Other OpenAI-compatible service", "compatible", "",
+            "vLLM, LocalAI, llama.cpp, a gateway or any other OpenAI API", "", needsKey = false),
+        AiPreset("omniroute", "OmniRoute gateway", "compatible", "http://192.168.1.10:20128/v1",
+            "Self-hosted router that falls back across many providers; use the key from its dashboard", "https://github.com/cheaper-inference/OmniRoute"),
+    )
+
+    fun preset(id: String): AiPreset? = PRESETS.firstOrNull { it.id == id }
+
+    /** [models] without the names the user hid. Hidden names that no longer exist are ignored. */
+    fun visibleModels(models: List<String>, hidden: Collection<String>): List<String> =
+        if (hidden.isEmpty()) models else models.filterNot { it in hidden }
+
     /** The API root for a provider [type]; only "compatible" uses the address the user gave. */
     fun baseUrl(type: String, given: String): String = when (type) {
         "openai" -> "https://api.openai.com/v1"
@@ -182,7 +259,7 @@ object AiCore {
             val why = if (!localUp) "the on-phone model isn't running" else "the phone is too hot"
             return Target(fb.url, fb.key, fb.model, false, fb.label, "Used ${fb.label} because $why", fb.id)
         }
-        if (!localUp) throw IllegalStateException("The on-phone model isn't running yet. Pick a model in AI â†’ On this phone, or choose a cloud model.")
+        if (!localUp) throw IllegalStateException("The on-phone model isn't running yet. Pick a model in AI → On this phone, or choose a cloud model.")
         return t
     }
 

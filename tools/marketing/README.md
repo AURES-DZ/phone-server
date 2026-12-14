@@ -62,11 +62,11 @@ The 25 November refresh captured them from the mock server (Mail via the mock-on
 `POST /api/mail/_mock {phase:"ready"}` route) at 1440x900 and 390x844, one headless Chrome at a
 time. `dashboard-deploys` now shows the Pipelines tab.
 
-Windows 11 virtual camera and macOS input remain experimental; release notes also limit
+Windows 11 virtual camera remains experimental; release notes also limit
 physical multi-phone load-balancing verification. Per-ABI APKs are about 50 to 60 MB and the
 universal APK is larger.
-Desktop's approximately 1 MB figure applies to Linux. Every download link points at the v0.9.8.1-beta tag, because /releases/latest skips pre-releases. Asset names follow
-the Desktop and release workflows.
+Desktop's approximately 1 MB figure applies to Linux. Every download link points at the v1.0.45 tag; asset names follow
+the Desktop and release workflows, and the desktop companion is versioned with the phone release.
 
 The final copy pass rewrote the hero, release band, grouped features, phone/dashboard tour,
 Dock/MacroPads/Desktop sections, comparison, setup/downloads, FAQ, all six topic pages (including /mail/),

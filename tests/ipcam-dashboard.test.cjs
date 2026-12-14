@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
-const fullScript = html.split('<script>')[1].split('</script>')[0];
+const fullScript = html.split('<script>')[2].split('</script>')[0];
 const script = fullScript.slice(fullScript.indexOf('const $ ='), fullScript.indexOf('// ---- Dialogs'))
   + "\nlet tab = 'overview'; function refresh() {} function showLogin() {}\n"
   + fullScript.slice(fullScript.indexOf('// ---- IPCam and settings'), fullScript.indexOf("api('status', {local: true}).then(showApp)"));
@@ -132,7 +132,7 @@ test('each camera offers a live view', async () => {
 });
 test('API mutations include the browser request protection header', async () => {
   const t = setup(); await t.run("api('camera/monitor/stop', {method: 'POST'})");
-  assert.equal(t.requests[0].options.headers['X-Homedroid-Request'], '1');
+  assert.equal(t.requests[0].options.headers['X-PhoneServer-Request'], '1');
   assert.equal(t.requests[0].options.method, 'POST');
 });
 

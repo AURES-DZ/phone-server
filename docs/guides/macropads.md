@@ -17,7 +17,7 @@ dynamic colors and app lock.
 4. Run the command shown on the phone, for example:
 
    ```sh
-   homedroid-desktop pair http://192.168.1.20:8800 123456
+   phone-server-desktop pair http://192.168.1.20:8800 123456
    ```
 
    You can also enter the phone address and code in the companion's local page.
@@ -176,7 +176,7 @@ its torch before starting it. IPCam and Desktop webcam reserve the camera exclus
 a conflict returns 409 with an explanation. Slow clients receive the newest frame,
 not a backlog. Stream disconnects release capture resources when detected; stalled
 socket writes are closed after 30 seconds. The desktop companion's Camera panel
-(and `homedroid-desktop webcam --zoom 1.5 --torch --ev 1 --wb daylight --rotate 90`) offers
+(and `phone-server-desktop webcam --zoom 1.5 --torch --ev 1 --wb daylight --rotate 90`) offers
 only what the selected phone camera reports it supports: source, resolution and frame
 rate, zoom, torch, focus (continuous, auto, manual distance, tap to focus), exposure
 compensation, AE/AWB lock, white balance, manual ISO and shutter, stabilization,

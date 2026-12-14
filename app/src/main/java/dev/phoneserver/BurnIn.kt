@@ -27,14 +27,14 @@ object BurnIn {
     fun step(sinceMs: Long, nowMs: Long): Long = ((nowMs - sinceMs).coerceAtLeast(0)) / MOVE_EVERY_MS
 
     /**
-     * Top-left corner for content of [contentW]Ã—[contentH] inside [areaW]Ã—[areaH] at drift
+     * Top-left corner for content of [contentW]×[contentH] inside [areaW]×[areaH] at drift
      * [step]: a pseudo-random spot that always fits (0 when it can't), never the same as the
      * step before, and well spread so the same pixels aren't reused minute after minute.
      */
     fun position(step: Long, areaW: Int, areaH: Int, contentW: Int, contentH: Int): Pair<Int, Int> {
         val freeX = (areaW - contentW).coerceAtLeast(0)
         val freeY = (areaH - contentH).coerceAtLeast(0)
-        // A 4Ã—5 grid of cells, visited in a scrambled order: consecutive steps land in different cells.
+        // A 4×5 grid of cells, visited in a scrambled order: consecutive steps land in different cells.
         val cells = 20
         val cell = ((step * 7 + 3) % cells).toInt() // 7 is coprime with 20: every cell, once per cycle
         val col = cell % 4

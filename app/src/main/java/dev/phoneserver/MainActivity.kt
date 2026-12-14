@@ -82,6 +82,8 @@ class MainActivity : MobileActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cfg = Config(this)
+        // Keep the persisted repair job in step with the setting, even if the phone never rebooted.
+        if (cfg.autostart) BootWatchdog.schedule(this) else BootWatchdog.cancel(this)
         Paths(this).ensure()
         val page = design.page(MainActivity::class.java, getString(R.string.nav_overview), maxWidth = 1040)
         page.addView(buildHero())
@@ -115,7 +117,7 @@ class MainActivity : MobileActivity() {
             design.actionTile(Icon.Folder, getString(R.string.home_files), getString(R.string.home_files_body), tone = Tone.Primary) { DashboardActivity.open(this, "files") },
             design.actionTile(Icon.Sparkle, getString(R.string.home_ai), getString(R.string.home_ai_body)) { DashboardActivity.open(this, "ai") },
             design.actionTile(Icon.Layers, getString(R.string.home_deploys), getString(R.string.home_deploys_body)) { DashboardActivity.open(this, "deploys") },
-            design.actionTile(Icon.Nodes, getString(R.string.home_phones), getString(R.string.home_phones_body)) { DashboardActivity.open(this, "cluster") },
+            design.actionTile(Icon.Nodes, getString(R.string.home_phones), getString(R.string.home_phones_body)) { ClusterActivity.open(this) },
             design.actionTile(Icon.Camera, getString(R.string.home_camera), getString(R.string.home_camera_body)) { DashboardActivity.open(this, "camera") },
         ))
         val cameraGroup = design.group(page)
@@ -128,6 +130,13 @@ class MainActivity : MobileActivity() {
             design.actionTile(Icon.Dock, getString(R.string.home_dock), getString(R.string.home_dock_body), tone = Tone.Primary, action = { DockActivity.open(this) }),
             design.actionTile(Icon.Keypad, getString(R.string.home_macropads), getString(R.string.home_macropads_body), tone = Tone.Primary, action = { MacroPadActivity.open(this) }),
         ))
+
+        // The maintainer's credit, visible without opening About: an unsigned app has no profile otherwise.
+        page.addView(design.text(getString(R.string.home_credit, getString(R.string.settings_maintainer)),
+            TypeStyle.BodySmall, p.onSurfaceVariant).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, design.dp(Space.LG), 0, design.dp(Space.SM))
+        })
 
         if (savedInstanceState == null) design.enter(page)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -287,34 +296,41 @@ class MainActivity : MobileActivity() {
 
     private fun toggleCamera() {
         if (CameraService.instance != null) CameraService.stop(this)
-        else {
-            val permissions = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-            if (permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) armCamera()
-            else requestPermissions(permissions, 2)
-        }
+        else if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) armCamera()
+        else requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)
         ui.postDelayed(::refresh, 400)
     }
 
     private fun armCamera() {
         cfg.cameraEnabled = true
-        try { CameraService.arm(this) } catch (e: Exception) { design.snackbar(getString(R.string.home_camera_error, e.message.orEmpty()), long = true) }
+        try {
+            CameraService.arm(this)
+            // The camera works without the microphone; ask for it separately so a denied
+            // microphone never blocks photos, the live view or announcements.
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 3)
+        } catch (e: Exception) { design.snackbar(getString(R.string.home_camera_error, e.message.orEmpty()), long = true) }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 2) {
-            if (grantResults.size == 2 && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) armCamera()
-            else design.snackbar(getString(R.string.home_camera_permission), getString(R.string.common_settings), long = true) {
-                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+        when (requestCode) {
+            2 -> {
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) armCamera()
+                else design.snackbar(getString(R.string.home_camera_permission), getString(R.string.common_settings), long = true) {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                }
+                refresh()
             }
-            refresh()
+            3 -> if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED)
+                design.snackbar(getString(R.string.home_camera_mic_later), long = true)
         }
     }
 
     override fun onResumeUnlocked() {
         // A quick check for a new release whenever the app comes to the foreground.
         runCatching { Updater.triggerCheck(this, "start") }
-        // Holding the screen on is opt-in (Settings â†’ Display); otherwise it times out as usual.
+        // Holding the screen on is opt-in (Settings → Display); otherwise it times out as usual.
         if (cfg.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         lastTouch = SystemClock.elapsedRealtime()
@@ -404,7 +420,7 @@ class MainActivity : MobileActivity() {
             ServerService.active -> getString(R.string.home_server_starting)
             else -> getString(R.string.home_server_off)
         }
-        overlay.findViewWithTag<TextView>("status")?.setTextIfChanged(listOf(state, lastBattery).filter { it.isNotEmpty() }.joinToString(" Â· "))
+        overlay.findViewWithTag<TextView>("status")?.setTextIfChanged(listOf(state, lastBattery).filter { it.isNotEmpty() }.joinToString(" · "))
         if (overlay.width == 0) return
         box.measure(View.MeasureSpec.makeMeasureSpec(overlay.width, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         val margin = design.dp(24)
@@ -443,7 +459,7 @@ class MainActivity : MobileActivity() {
         }
         summary.setTextIfChanged(when {
             online && daemons.isEmpty() -> getString(R.string.home_summary_none)
-            online -> getString(R.string.home_summary_running, running, daemons.size) + if (trouble > 0) " Â· " + getString(R.string.home_summary_retrying, trouble) else ""
+            online -> getString(R.string.home_summary_running, running, daemons.size) + if (trouble > 0) " · " + getString(R.string.home_summary_retrying, trouble) else ""
             ServerService.active -> getString(R.string.home_summary_preparing)
             else -> getString(R.string.home_summary_off)
         })
@@ -521,12 +537,12 @@ class MainActivity : MobileActivity() {
     private fun showVitals(dev: Device, m: org.json.JSONObject?) {
         val pct = dev.batteryPercent
         lastBattery = if (pct < 0) "" else if (dev.charging) getString(R.string.home_battery_level_charging, pct) else getString(R.string.home_battery_level, pct)
-        battery.set(if (pct < 0) "â€”" else "$pct%", if (dev.charging) getString(R.string.home_charging) else getString(R.string.home_on_battery), if (pct < 0) 0f else pct / 100f,
+        battery.set(if (pct < 0) "—" else "$pct%", if (dev.charging) getString(R.string.home_charging) else getString(R.string.home_on_battery), if (pct < 0) 0f else pct / 100f,
             when { dev.charging -> Tone.Success; pct in 0..15 -> Tone.Error; pct in 16..30 -> Tone.Warning; else -> Tone.Primary },
             spoken = if (pct < 0) getString(R.string.common_unknown) else getString(R.string.home_battery_spoken, pct))
         val t = dev.batteryTempC
         val cpuTemp = m?.optDouble("cpuTemp")?.takeIf { !it.isNaN() }
-        temperature.set(String.format(uiLocale, "%.0f Â°C", t), when {
+        temperature.set(String.format(uiLocale, "%.0f °C", t), when {
             dev.hot -> getString(R.string.home_too_warm)
             cpuTemp != null -> getString(R.string.home_cpu_temperature, String.format(uiLocale, "%.0f", cpuTemp))
             else -> getString(R.string.home_battery)
@@ -545,7 +561,7 @@ class MainActivity : MobileActivity() {
             when { diskUsed >= 0.95f -> Tone.Error; diskUsed >= 0.85f -> Tone.Warning; else -> Tone.Primary })
         val rx = m?.optLong("rxBps", 0) ?: 0
         val tx = m?.optLong("txBps", 0) ?: 0
-        network.set("â†“ ${rate(rx)}", "â†‘ ${rate(tx)}", null, Tone.Primary, spoken = getString(R.string.home_network_spoken, rate(rx), rate(tx)))
+        network.set("↓ ${rate(rx)}", "↑ ${rate(tx)}", null, Tone.Primary, spoken = getString(R.string.home_network_spoken, rate(rx), rate(tx)))
     }
 
     /** The language this screen is in, for numbers; services and logs keep the phone's own locale. */
@@ -591,7 +607,7 @@ class MainActivity : MobileActivity() {
         // An app with several processes: "seerr-server" is the app itself, the rest are its helpers.
         catalog.firstOrNull { a -> a.services.isNotEmpty() && name.startsWith("${a.id}-") }?.let { a ->
             val part = name.removePrefix("${a.id}-")
-            return if (part == "server") a.name else "${a.name} Â· $part"
+            return if (part == "server") a.name else "${a.name} · $part"
         }
         if (name.startsWith("deploy-")) return getString(R.string.home_service_site, name.removePrefix("deploy-"))
         return name.replaceFirstChar { it.uppercase() }

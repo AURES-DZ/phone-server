@@ -12,8 +12,8 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const repoOf = s => { const m = s.match(/const val REPO\s*=\s*"([^"]+)"/); return m && m[1]; };
 
 test('the local AI runtime downloads from the same repo the updater uses', () => {
-  const updater = read('app/src/main/java/dev/homedroid/Updater.kt');
-  const llama = read('app/src/main/java/dev/homedroid/LlamaRuntime.kt');
+  const updater = read('app/src/main/java/dev/phoneserver/Updater.kt');
+  const llama = read('app/src/main/java/dev/phoneserver/LlamaRuntime.kt');
   const want = repoOf(updater);
   assert.ok(want, 'Updater.REPO must be set');
   assert.equal(repoOf(llama), want,

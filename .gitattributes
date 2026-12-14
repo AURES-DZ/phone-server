@@ -3,3 +3,11 @@
 # Patches and shell scripts are applied and run on Linux, also from Windows checkouts.
 *.patch text eol=lf
 *.sh text eol=lf
+# GitHub language/statistics classification. The product is the Kotlin Android app and its
+# buildless HTML dashboard; the website, guides and screenshots are documentation, and the
+# terminal assets are third-party code shipped as-is.
+docs/** linguist-documentation
+site/** linguist-documentation
+app/src/main/assets/vendor/** linguist-vendored
+native/.work/** linguist-vendored
+native/out/** linguist-vendored

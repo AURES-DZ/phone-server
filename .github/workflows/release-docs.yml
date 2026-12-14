@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: my-main
 
       - uses: actions/setup-node@v4
         with:
@@ -65,7 +65,7 @@ jobs:
           git checkout -b "$branch"
           git commit -am "Docs: point the README and website at $TAG"
           git push --force origin "$branch"
-          url="https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+          url="https://github.com/$GITHUB_REPOSITORY/compare/my-main...$branch?expand=1"
           echo "::notice title=Open the pull request for $TAG::$url"
           echo "### $TAG is complete" >> "$GITHUB_STEP_SUMMARY"
           echo "Open the pull request that points the README and website at it: [$branch]($url)" >> "$GITHUB_STEP_SUMMARY"

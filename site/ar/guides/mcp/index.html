@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف تربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP | Phone Server</title>
+<meta name="description" content="اربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP. انسخ نقطة النهاية والرمز، واختبر الأدوات للقراءة فقط، واختر ما إذا كان للمساعدات التعديل.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="كيف تربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP | Phone Server">
+<meta property="og:description" content="اربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP. انسخ نقطة النهاية والرمز، واختبر الأدوات للقراءة فقط، واختر ما إذا كان للمساعدات التعديل.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كيف تربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP | Phone Server">
+<meta name="twitter:description" content="اربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP. انسخ نقطة النهاية والرمز، واختبر الأدوات للقراءة فقط، واختر ما إذا كان للمساعدات التعديل.">
+<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="icon" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer>
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "inLanguage": "ar",
+  "name": "كيف تربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP",
+  "description": "اربط Claude أو Cursor أو VS Code بخادمك المنزلي على Android عبر صفحة MCP في Phone Server. تستطيع المساعدات قراءة الحالة والسجلات برمز منفصل؛ وأنت تقرّر إن كانت تعيد تشغيل الخدمات أو تنشر التطبيقات.",
+  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/",
+  "video": {
+    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#video"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "فعّل MCP",
+      "text": "افتح MCP في لوحة التحكم وشغّل خادم MCP. يبدأ متوقفًا. اترك السماح بالتغييرات متوقفًا لاتصال أولي للقراءة فقط.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#step-1"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "انسخ نقطة النهاية والرمز",
+      "text": "اختر العنوان الذي يستطيع المساعد الوصول إليه. انسخ رمز MCP؛ فهو منفصل عن كلمة مرور اللوحة. نقطة النهاية المحلية هي http://&lt;phone-ip&gt;:8800/mcp.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#step-2"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اختر تعليمات عميلك",
+      "text": "اختر Claude Code أو Claude Desktop أو Cursor أو VS Code في صفحة MCP. أظهر الرمز لملئه في المقتطف المعروض، ثم انسخ الأمر أو الإعداد إلى العميل كما هو موجّه.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#step-3"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اختبر طلب قراءة فقط",
+      "text": "اتصل بالعميل واسأل عن الخدمات العاملة. راجع قائمة الأدوات وإدخالات التدقيق في MCP لمعرفة ما استدعاه.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#step-4"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اسمح بالتغييرات عند الحاجة فقط",
+      "text": "شغّل السماح بالتغييرات إذا كان على المساعد الخارجي إعادة تشغيل الخدمات أو النشر أو إيقاظ الحواسيب. يطلب وكيل اللوحة نفسه الموافقة قبل التغييرات حتى مع تفعيل هذا الخيار.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#step-5"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#video",
+  "name": "دع Claude أو Cursor أو VS Code يدير الخادم",
+  "description": "اربط Claude أو Cursor أو VS Code بخادمك المنزلي على Android عبر صفحة MCP في Phone Server. تستطيع المساعدات قراءة الحالة والسجلات برمز منفصل؛ وأنت تقرّر إن كانت تعيد تشغيل الخدمات أو تنشر التطبيقات.",
+  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-mcp.webp",
+  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-mcp.webm",
+  "uploadDate": "2026-12-10T00:00:00+06:00",
+  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/mcp/#video"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية">
+<img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span>
+</a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="/ar/#recursos">المزايا</a>
+<a href="/ar/faq/">الأسئلة الشائعة</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/guides/mcp/" lang="en">English</a><a href="/ar/guides/mcp/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span>
+</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article guide-article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span><a href="/ar/guides/">الأدلة</a><span>/</span>دع Claude أو Cursor أو VS Code يدير الخادم</nav>
+<span class="eyebrow">دليل بالفيديو / لوحة التحكم</span>
+<h1>كيف تربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP</h1>
+<p class="lead">اربط Claude أو Cursor أو VS Code بخادمك المنزلي على Android عبر صفحة MCP في Phone Server. تستطيع المساعدات قراءة الحالة والسجلات برمز منفصل؛ وأنت تقرّر إن كانت تعيد تشغيل الخدمات أو تنشر التطبيقات.</p>
+<figure class="guide-video guide-video-dashboard" id="video">
+<video controls playsinline preload="none" poster="/media/guide-mcp.webp" width="1280" height="800" aria-label="دع Claude أو Cursor أو VS Code يدير الخادم">
+<source src="/media/guide-mcp.webm" type="video/webm">
+<p><a href="/media/guide-mcp.webm">نزّل فيديو الإعداد</a>، أو اتبع الخطوات المكتوبة أدناه.</p>
+</video>
+<figcaption>إعداد اللوحة · تسجيل شاشة صامت · بيانات تجريبية. تشرح الخطوات أدناه الإجراءات.</figcaption>
+</figure>
+<h2>قبل أن تبدأ</h2>
+<ul><li>خادم Phone Server يعمل وعميل MCP يستطيع الوصول إلى عنوان لوحة التحكم.</li><li>للوصول بعيدًا عن المنزل، اتصال Tailscale خاص أو نفق HTTPS مناسب. MCP مدمج؛ ولا حاجة إلى تنزيل نموذج لمجرد ربط مساعد خارجي.</li></ul>
+<h2>كيف تربط Claude أو Cursor أو VS Code بـ Phone Server عبر MCP: خطوة بخطوة</h2>
+<ol class="guide-steps">
+<li id="step-1"><h3>فعّل MCP</h3><p>افتح MCP في لوحة التحكم وشغّل خادم MCP. يبدأ متوقفًا. اترك السماح بالتغييرات متوقفًا لاتصال أولي للقراءة فقط.</p></li>
+<li id="step-2"><h3>انسخ نقطة النهاية والرمز</h3><p>اختر العنوان الذي يستطيع المساعد الوصول إليه. انسخ رمز MCP؛ فهو منفصل عن كلمة مرور اللوحة. نقطة النهاية المحلية هي http://&lt;phone-ip&gt;:8800/mcp.</p></li>
+<li id="step-3"><h3>اختر تعليمات عميلك</h3><p>اختر Claude Code أو Claude Desktop أو Cursor أو VS Code في صفحة MCP. أظهر الرمز لملئه في المقتطف المعروض، ثم انسخ الأمر أو الإعداد إلى العميل كما هو موجّه.</p></li>
+<li id="step-4"><h3>اختبر طلب قراءة فقط</h3><p>اتصل بالعميل واسأل عن الخدمات العاملة. راجع قائمة الأدوات وإدخالات التدقيق في MCP لمعرفة ما استدعاه.</p></li>
+<li id="step-5"><h3>اسمح بالتغييرات عند الحاجة فقط</h3><p>شغّل السماح بالتغييرات إذا كان على المساعد الخارجي إعادة تشغيل الخدمات أو النشر أو إيقاظ الحواسيب. يطلب وكيل اللوحة نفسه الموافقة قبل التغييرات حتى مع تفعيل هذا الخيار.</p></li>
+</ol>
+
+<h2>معلومات مفيدة واستكشاف الأخطاء</h2>
+<ul><li>يسمّي الدليل المكتوب الأقدم عنصر التحكم Allow write ويضع MCP في الإعدادات. للوحة الحالية صفحة MCP منفصلة وتسمّي عنصر التحكم السماح بالتغييرات.</li><li>إعادة الإنشاء يستبدل الرمز ويقطع العملاء الذين يستخدمون القديم. حدّث إعداداتهم بعد ذلك.</li><li>لا ينشر Phone Server تقديرًا منفصلًا للذاكرة أو المعالج لـ MCP. النموذج المحلي الاختياري الذي يستخدمه وكيل اللوحة له تكلفة ذاكرة AI الخاصة به.</li></ul>
+<p><a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/mcp.md">اقرأ الدليل المكتوب على GitHub</a> لمزيد من التفاصيل.</p>
+
+<aside class="article-cta"><h2>أدلة ذات صلة</h2><ul><li><a href="/ar/guides/ai/">شغّل نموذج ذكاء اصطناعي محليًا على الهاتف</a></li>
+<li><a href="/ar/guides/remote-access/">صل إلى خادمك من أي مكان</a></li>
+<li><a href="/ar/guides/deploy/">انشر موقعًا أو تطبيقًا من GitHub</a></li></ul><a href="/ar/guides/">كل أدلة الفيديو</a></aside>
+</article>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="brand" href="/ar/">
+<img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
+<p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>للهاتف الذي ما زال لديه عمل يؤدّيه.</p>
+</div>
+<nav aria-label="تذييل الصفحة">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">رخصة GPL-3.0</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
+<a href="/dock/">وضع Dock</a>
+<a href="/mail/">خادم البريد</a>
+<a href="/macropads/">MacroPads</a>
+<a href="/compare/">Phone مقابل Raspberry Pi</a>
+<a href="/llms.txt">llms.txt</a>
+</nav>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+</footer>
+</body>
+</html>

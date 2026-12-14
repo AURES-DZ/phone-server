@@ -1,8 +1,8 @@
-Homedroid dashboard module icon licenses
+Phone Server dashboard module icon licenses
 
 Artwork from upstream projects. The source files and project attribution are
-listed in THIRD_PARTY.md in the Homedroid source repository.
-https://github.com/sudiptacmd/homedroid/blob/main/THIRD_PARTY.md
+listed in THIRD_PARTY.md in the Phone Server source repository.
+https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md
 
 AdGuard Home, Prowlarr, qBittorrent, Radarr, Sonarr
 ===================================================

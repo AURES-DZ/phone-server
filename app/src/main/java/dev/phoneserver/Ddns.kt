@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
@@ -181,7 +181,7 @@ class Ddns(ctx: Context) {
                 e.put("lastUpdate", now)
                 ip4?.let { e.put("ip", it) }
                 if (e.optBoolean("ipv6")) ip6?.let { e.put("ipv6Address", it) }
-                Jobs.line("DDNS: ${e.optString("domain").ifEmpty { e.optString("record") }} â†’ ${listOfNotNull(ip4, ip6.takeIf { e.optBoolean("ipv6") }).joinToString(", ")}")
+                Jobs.line("DDNS: ${e.optString("domain").ifEmpty { e.optString("record") }} → ${listOfNotNull(ip4, ip6.takeIf { e.optBoolean("ipv6") }).joinToString(", ")}")
             }
         }
         save(list)
@@ -230,7 +230,7 @@ class Ddns(ctx: Context) {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 10_000; readTimeout = 15_000
-            setRequestProperty("User-Agent", "Homedroid")
+            setRequestProperty("User-Agent", "PhoneServer")
             auth?.let { setRequestProperty("Authorization", it) }
             if (body != null) {
                 doOutput = true

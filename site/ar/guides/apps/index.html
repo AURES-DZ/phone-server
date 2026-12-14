@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف تثبّت Jellyfin وتطبيقات خادم أخرى على Android | Phone Server</title>
+<meta name="description" content="ثبّت Jellyfin وتطبيقات خادم أخرى على Android مع Phone Server. تحقق من احتياجات الذاكرة والمعالج، واختر مكان تخزين الوسائط وأدر التطبيقات من لوحة التحكم.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/apps/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/apps/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="كيف تثبّت Jellyfin وتطبيقات خادم أخرى على Android | Phone Server">
+<meta property="og:description" content="ثبّت Jellyfin وتطبيقات خادم أخرى على Android مع Phone Server. تحقق من احتياجات الذاكرة والمعالج، واختر مكان تخزين الوسائط وأدر التطبيقات من لوحة التحكم.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كيف تثبّت Jellyfin وتطبيقات خادم أخرى على Android | Phone Server">
+<meta name="twitter:description" content="ثبّت Jellyfin وتطبيقات خادم أخرى على Android مع Phone Server. تحقق من احتياجات الذاكرة والمعالج، واختر مكان تخزين الوسائط وأدر التطبيقات من لوحة التحكم.">
+<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="icon" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer>
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "inLanguage": "ar",
+  "name": "كيف تثبّت Jellyfin وتطبيقات خادم أخرى على Android",
+  "description": "ثبّت Jellyfin وتطبيقات خادم أخرى على هاتف Android قديم من صفحة الوحدات في Phone Server. تحقق من تقدير الذاكرة أولًا، ثم اختر مكان وسائط التطبيق.",
+  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/",
+  "video": {
+    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#video"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "اختر تطبيقًا في الوحدات",
+      "text": "افتح الوحدات. تعرض كل بطاقة حالة التطبيق ومنفذه والاستخدام المعتاد للذاكرة والمعالج. Jellyfin خيار أول مفيد لمكتبة وسائط.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#step-1"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "ثبّته وافتحه",
+      "text": "اختر تثبيت على بطاقة التطبيق. انتظر حتى يظهر قيد التشغيل، ثم اختر فتح. أكمل إعداد التشغيل الأول الخاص بالتطبيق وأنشئ تسجيل دخوله.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#step-2"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اختر مكان المكتبة على الهاتف",
+      "text": "استخدم منتقي موقع التخزين في تطبيق الهاتف لاختيار التخزين الداخلي أو بطاقة microSD أو محرك USB. اتبع شرح المنتقي لما ينتقل والأذونات المطلوبة.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#step-3"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "تحقق من الموقع وأضف ملفات",
+      "text": "عُد إلى لوحة التحكم وتحقق من موقع التخزين الظاهر على بطاقة الوحدة. افتح الملفات لرفع الوسائط إلى ذلك الموقع. يتشارك Jellyfin وqBittorrent مجلد Media.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#step-4"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أدر التطبيق",
+      "text": "استخدم مفتاح البطاقة لإيقاف التطبيق أو تشغيله. استخدم تحديث عندما يوفّر Phone Server إصدارًا أحدث. خيارا مسح البيانات وإزالة مدمّران؛ اقرأ تأكيدهما قبل المتابعة.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#step-5"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#video",
+  "name": "ثبّت التطبيقات واختر مكان بياناتها",
+  "description": "ثبّت Jellyfin وتطبيقات خادم أخرى على هاتف Android قديم من صفحة الوحدات في Phone Server. تحقق من تقدير الذاكرة أولًا، ثم اختر مكان وسائط التطبيق.",
+  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-apps.webp",
+  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-apps.webm",
+  "uploadDate": "2026-12-10T00:00:00+06:00",
+  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/apps/#video"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية">
+<img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span>
+</a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="/ar/#recursos">المزايا</a>
+<a href="/ar/faq/">الأسئلة الشائعة</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/guides/apps/" lang="en">English</a><a href="/ar/guides/apps/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span>
+</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article guide-article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span><a href="/ar/guides/">الأدلة</a><span>/</span>ثبّت التطبيقات واختر مكان بياناتها</nav>
+<span class="eyebrow">دليل بالفيديو / لوحة التحكم</span>
+<h1>كيف تثبّت Jellyfin وتطبيقات خادم أخرى على Android</h1>
+<p class="lead">ثبّت Jellyfin وتطبيقات خادم أخرى على هاتف Android قديم من صفحة الوحدات في Phone Server. تحقق من تقدير الذاكرة أولًا، ثم اختر مكان وسائط التطبيق.</p>
+<figure class="guide-video guide-video-dashboard" id="video">
+<video controls playsinline preload="none" poster="/media/guide-apps.webp" width="1280" height="800" aria-label="ثبّت التطبيقات واختر مكان بياناتها">
+<source src="/media/guide-apps.webm" type="video/webm">
+<p><a href="/media/guide-apps.webm">نزّل فيديو الإعداد</a>، أو اتبع الخطوات المكتوبة أدناه.</p>
+</video>
+<figcaption>إعداد اللوحة · تسجيل شاشة صامت · بيانات تجريبية. تشرح الخطوات أدناه الإجراءات.</figcaption>
+</figure>
+<h2>قبل أن تبدأ</h2>
+<ul><li>خادم Phone Server يعمل وتسجيل دخول إلى لوحة التحكم.</li><li>مساحة لتنزيل التطبيق ومكتبته. للتخزين القابل للإزالة، وصّل محرك USB OTG مدعومًا أو أدخل بطاقة microSD.</li></ul>
+<h2>كيف تثبّت Jellyfin وتطبيقات خادم أخرى على Android: خطوة بخطوة</h2>
+<ol class="guide-steps">
+<li id="step-1"><h3>اختر تطبيقًا في الوحدات</h3><p>افتح الوحدات. تعرض كل بطاقة حالة التطبيق ومنفذه والاستخدام المعتاد للذاكرة والمعالج. Jellyfin خيار أول مفيد لمكتبة وسائط.</p></li>
+<li id="step-2"><h3>ثبّته وافتحه</h3><p>اختر تثبيت على بطاقة التطبيق. انتظر حتى يظهر قيد التشغيل، ثم اختر فتح. أكمل إعداد التشغيل الأول الخاص بالتطبيق وأنشئ تسجيل دخوله.</p></li>
+<li id="step-3"><h3>اختر مكان المكتبة على الهاتف</h3><p>استخدم منتقي موقع التخزين في تطبيق الهاتف لاختيار التخزين الداخلي أو بطاقة microSD أو محرك USB. اتبع شرح المنتقي لما ينتقل والأذونات المطلوبة.</p></li>
+<li id="step-4"><h3>تحقق من الموقع وأضف ملفات</h3><p>عُد إلى لوحة التحكم وتحقق من موقع التخزين الظاهر على بطاقة الوحدة. افتح الملفات لرفع الوسائط إلى ذلك الموقع. يتشارك Jellyfin وqBittorrent مجلد Media.</p></li>
+<li id="step-5"><h3>أدر التطبيق</h3><p>استخدم مفتاح البطاقة لإيقاف التطبيق أو تشغيله. استخدم تحديث عندما يوفّر Phone Server إصدارًا أحدث. خيارا مسح البيانات وإزالة مدمّران؛ اقرأ تأكيدهما قبل المتابعة.</p></li>
+</ol>
+<h2>الذاكرة والمعالج المعتادان</h2>
+<p>هذه تقديرات Phone Server من بيانات موارد الوحدات. الذاكرة هي ذاكرة العملية المقيمة؛ ويصف المعالج الاستخدام أثناء الانشغال. يعتمد الاستخدام الفعلي على الهاتف وحجم العمل.</p>
+<div class="table-scroll"><table class="needs"><caption>الموارد المعتادة أثناء التشغيل، لا أحجام التنزيل أو القرص</caption><thead><tr><th scope="col">الوحدة</th><th scope="col">الذاكرة</th><th scope="col">المعالج</th><th scope="col">ما يؤثّر فيه</th></tr></thead><tbody><tr><th scope="row">Jellyfin</th><td>200–450 MB</td><td><span class="cpu high">مرتفع</span></td><td>خفيف عندما تعرض أجهزتك الملفات كما هي. تحويل الفيديو يفكّ ترميزه برمجيًا وقد يستخدم كل الأنوية.</td></tr><tr><th scope="row">qBittorrent</th><td>40–150 MB</td><td><span class="cpu medium">متوسط</span></td><td>ينمو مع عدد التورنتات النشطة. التحقق من تنزيل مكتمل يُشغل المعالج لحظة.</td></tr></tbody></table></div>
+<h2>معلومات مفيدة واستكشاف الأخطاء</h2>
+<ul><li>تعرض لوحة التحكم موقع المكتبة؛ ويستخدم هذا الدليل منتقي الهاتف لتغييره. تبقى الإعدادات وقواعد البيانات داخلية عمومًا عندما تنتقل الوسائط إلى تخزين قابل للإزالة.</li><li>لا يستوعب FAT32 ملفات أكبر من 4 GB. في Android 10 تُحذف المجلدات المملوكة للتطبيق على التخزين القابل للإزالة عند إزالة Phone Server.</li><li>إذا اختفى محرك، تنتظر التطبيقات المتأثرة عودته. أعد توصيله قبل استكشاف التطبيق نفسه.</li></ul>
+<p><a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/README.md#usb-drives-and-sd-cards-as-a-nas">اقرأ الدليل المكتوب على GitHub</a> لمزيد من التفاصيل.</p>
+
+<aside class="article-cta"><h2>أدلة ذات صلة</h2><ul><li><a href="/ar/guides/media-automation/">أتمت الأفلام والمسلسلات مع Radarr وSonarr وJellyseerr</a></li>
+<li><a href="/ar/guides/files/">استخدم الهاتف كـ NAS</a></li>
+<li><a href="/ar/guides/alpine-packages/">ثبّت برامج Linux أخرى باستخدام apk</a></li></ul><a href="/ar/guides/">كل أدلة الفيديو</a></aside>
+</article>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="brand" href="/ar/">
+<img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
+<p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>للهاتف الذي ما زال لديه عمل يؤدّيه.</p>
+</div>
+<nav aria-label="تذييل الصفحة">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">رخصة GPL-3.0</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
+<a href="/dock/">وضع Dock</a>
+<a href="/mail/">خادم البريد</a>
+<a href="/macropads/">MacroPads</a>
+<a href="/compare/">Phone مقابل Raspberry Pi</a>
+<a href="/llms.txt">llms.txt</a>
+</nav>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+</footer>
+</body>
+</html>

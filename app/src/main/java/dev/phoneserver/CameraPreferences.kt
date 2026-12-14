@@ -36,9 +36,9 @@ data class CameraOptions(
             require(v.fps in setOf(2, 5, 10, 15, 30)) { "Choose 2, 5, 10, 15 or 30 FPS" }
             require(v.rotation in setOf(0, 90, 180, 270)) { "Choose a rotation of 0, 90, 180 or 270 degrees" }
             require(v.mode in setOf("motion", "watch")) { "Choose motion recording or monitoring only" }
-            require(v.sensitivity in 1..50) { "Motion threshold must be 1â€“50 percent" }
-            require(v.quietSeconds in 2..120) { "Quiet period must be 2â€“120 seconds" }
-            require(v.clipSeconds in 5..1800) { "Maximum clip length must be 5â€“1800 seconds" }
+            require(v.sensitivity in 1..50) { "Motion threshold must be 1–50 percent" }
+            require(v.quietSeconds in 2..120) { "Quiet period must be 2–120 seconds" }
+            require(v.clipSeconds in 5..1800) { "Maximum clip length must be 5–1800 seconds" }
             return v
         }
     }

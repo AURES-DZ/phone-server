@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
@@ -54,7 +54,7 @@ class AppDef(
     val storageLabel: String?,
     /** Apps with the same value share one data folder, e.g. Jellyfin and qBittorrent. */
     val storageShared: String?,
-    /** A log line worth surfacing (like a generated password): regex plus text with $1. */
+    /** A log line worth surfacing as a non-secret notice: regex plus text with $1. */
     val noticePattern: Regex?,
     val noticeText: String?,
     /** Container images to pull, by key, for [services]. */
@@ -66,10 +66,19 @@ class AppDef(
     val update: UpdateSpec = UpdateSpec(if (images.isNotEmpty()) "oci" else "manual"),
     /** Whether the app can be opened directly via http://<host>:<port>. */
     val openable: Boolean = true,
+    /** How its web UI is reached when plain http/<port> is wrong (AdGuard's HTTPS 8443). */
+    val open: ModuleOpenCore.Open? = null,
     /** Connection credentials for services without their own web UI. */
     val connection: ModuleConnection? = null,
     /** Catalog category used to group and filter modules ("media", "files", "dev", ...). */
     val category: String = "other",
+    /** Catalog edition: apps marked "full" are hidden in Lite (build-time and runtime). */
+    val edition: String = "any",
+    /**
+     * Translations of the user-facing text by dashboard locale, e.g.
+     * `{"ar": {"description": "…"}}`. Product names stay untranslated.
+     */
+    val i18n: Map<String, Map<String, String>> = emptyMap(),
 ) {
     /** Supervisor names of this app's processes. */
     val serviceNames get() = if (services.isEmpty()) listOf(id) else services.map { "$id-${it.name}" }
@@ -81,7 +90,14 @@ class AppDef(
 
 /** The app directory: what can be installed, and what is. */
 class Apps(ctx: Context, private val paths: Paths) {
-    val catalog: List<AppDef> = ctx.assets.open("apps.json").bufferedReader().use { parse(it.readText()) }
+    val catalog: List<AppDef> = ctx.assets.open("apps.json").bufferedReader().use { parse(it.readText(), BuildConfig.LITE) }
+
+    /**
+     * The catalog for a runtime edition [mode] ("full"/"lite"): Lite hides the heavy "full"
+     * modules exactly like the build-time Lite flavor, without stopping anything installed.
+     */
+    fun catalogFor(mode: String): List<AppDef> =
+        if (EditionCore.isLite(mode)) catalog.filter { EditionCore.isCoreApp(it.edition) } else catalog
 
     private val dir = File(paths.root, "apps").also { it.mkdirs() }
 
@@ -112,7 +128,7 @@ class Apps(ctx: Context, private val paths: Paths) {
     /**
      * What moves with [app] to another phone: its settings and database folders and, with
      * [library], its library. The parts are named by position, so both phones must run the same
-     * catalog (the cluster requires the same Homedroid version).
+     * catalog (the cluster requires the same Phone Server version).
      */
     fun archiveRoots(app: AppDef, cfg: Config, alpine: Alpine, library: Boolean): List<AppArchive.Root> {
         val lib = libraryDir(app, cfg, alpine)
@@ -136,10 +152,13 @@ class Apps(ctx: Context, private val paths: Paths) {
     }
 
     companion object {
-        fun parse(json: String): List<AppDef> {
+        fun parse(json: String, lite: Boolean = false): List<AppDef> {
             val arr = JSONArray(json)
-            return (0 until arr.length()).map { i ->
+            return (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
+                // The Lite edition ships the core (dashboard, files/NAS, SSH, Direct Share, MCP,
+                // cloud AI); apps marked "full" need the Full edition's heavier modules.
+                if (lite && o.optString("edition", "any") == "full") return@mapNotNull null
                 val images = o.optJSONObject("images")?.toMap().orEmpty()
                 AppDef(
                     id = o.getString("id"),
@@ -162,10 +181,26 @@ class Apps(ctx: Context, private val paths: Paths) {
                     arches = o.optJSONArray("arches")?.strings().orEmpty(),
                     update = updateSpec(o.optJSONObject("update"), images),
                     openable = o.optBoolean("openable", true),
+                    open = o.optJSONObject("open")?.let { spec ->
+                        ModuleOpenCore.Open(
+                            scheme = spec.optString("scheme", "http"),
+                            port = spec.optInt("port", 0).takeIf { it in 1..65535 },
+                            host = spec.optString("host").takeIf { it.isNotBlank() },
+                            config = spec.optString("config").takeIf { it.isNotBlank() },
+                            auth = spec.optString("auth").takeIf { it.isNotBlank() },
+                        )
+                    },
                     connection = o.optJSONObject("connection")?.let { connection ->
-                        ModuleConnection(connection.getString("username"), connection.getString("passwordFile"))
+                        ModuleConnection(connection.optString("username"), connection.getString("passwordFile"),
+                            connection.optString("label", "Default password"), connection.optString("usernameFile").ifEmpty { null })
                     },
                     category = o.optString("category", "other"),
+                    edition = o.optString("edition", "any"),
+                    i18n = o.optJSONObject("i18n")?.let { t ->
+                        t.keys().asSequence().associateWith { lang ->
+                            t.optJSONObject(lang)?.let { v -> v.keys().asSequence().associateWith { key -> v.optString(key) } }.orEmpty()
+                        }
+                    }.orEmpty(),
                 )
             }
         }

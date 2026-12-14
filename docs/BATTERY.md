@@ -1,0 +1,102 @@
+# Battery consumption review · مراجعة استهلاك البطارية
+
+Reported in 1.0.13: «ملاحظة استهلاك غير منطقي للبطارية يجب إجراء مراجعة شاملة وتنظيم وحل تقني
+متكامل للاستهلاك.» This page is the review: what the app did, what changed, what still needs a
+physical-phone measurement. The short report and its status stay in [`NOTES.md`](NOTES.md).
+
+## The headline fault: locks held around the clock
+
+Until 1.0.13, `ServerService.onCreate()` acquired a **partial CPU wake lock** and a
+**`WIFI_MODE_FULL_HIGH_PERF` Wi-Fi lock** and kept both until the server was stopped. A partial
+wake lock prevents the CPU from entering deep sleep; the high-performance Wi-Fi lock keeps the
+radio out of power save. Together they made an idle phone behave like a phone that is awake all
+night, whether or not a dashboard was open or a module was doing work. That was the app's own,
+avoidable share of the drain.
+
+The policy is now in `ServerPowerCore` and enforced by `ServerPower`:
+
+| State | CPU lock | Wi-Fi lock |
+| --- | --- | --- |
+| Charging (a server on a cable) | held | held (`WIFI_MODE_FULL`, not high-performance) |
+| On battery, no job, **Balanced / Battery saver / Maximum saver** | released | released |
+| On battery, no job, **Ultimate** profile | held | held |
+| On battery, install/update/deploy/restore/backup running | held | held |
+| Screen on, on battery | released (the display already keeps the CPU awake) | released |
+
+`Jobs` notifies `ServerPower` when a job starts and ends, so an install cannot be suspended halfway
+through; `BackupJob` does the same for a whole-server backup. The **Ultimate** profile opts back into
+always-awake behaviour; the other profiles release the locks on battery when idle. `power_status`
+(MCP) and the **Phone control → Power** page report the live state under `server`: `running`, `held`,
+`wakeLock`, `wifiLock`, `charging`, `jobRunning`, `backupRunning`, `ultimateProfile`, `interactive`,
+`reason`.
+
+**Trade-off, stated openly:** on battery with the screen off, the Balanced and saver profiles may
+enter Doze and delay a request until the next maintenance window. Choose **Ultimate** if the phone
+must answer instantly on battery, or keep a 24/7 server on the charger; those are the modes in which
+the locks are held. The app never silently claims that a battery phone on every profile will answer
+with the same latency as a charging one.
+
+## The rest of the review
+
+These loops were audited together. Nothing was removed where it is needed for correctness; the
+changes are caching, conditionality, or a longer interval where the data changes slowly.
+
+| Source | Before | After | Why |
+| --- | --- | --- | --- |
+| `Metrics.sample` | scanned every `/proc/<pid>/stat` on every request | cached for 2 s | the Overview, dock and several dashboards can ask within the same second |
+| `Device.localIps` | enumerated network interfaces every 2 s on the home screen | cached for 15 s | netlink traffic on every refresh, for an address that changes rarely |
+| `AdGuardClients.sync` | every 60 s, spawning `tailscale status` and two HTTP calls | every 15 min, only while AdGuard Home is running | names and rewrites change rarely; the old loop kept the radio busy |
+| `DesktopLink` acknowledgement sweep | every 250 ms forever once the desktop page is used | every 1 s | acknowledgements have a 10 s deadline; four wake-ups a second bought nothing |
+| Status widgets | every 60 s | unchanged, but returns before any work when no widget is placed | placing a widget is an explicit request for fresh data |
+| HA watch | every 30 s | unchanged, returns immediately without HA apps | failover needs the short interval when HA is configured |
+| Auto-deploy | every 5 min | unchanged, returns before `proot` when no app has auto-deploy | only configured deployments pay for the git fetch |
+| Caddy balancer | every 5 min | unchanged, returns before any peer request when no balanced deployment exists | only clusters with balanced deployments pay |
+| Routines | every 30 s | unchanged, returns when AI is disabled | scheduled morning briefs need minute accuracy |
+| DDNS | every 5 min | unchanged, returns when no domain is configured | only configured domains pay |
+| Dashboard polling | 5 s while the page is visible | unchanged; stops on `visibilitychange` and resumes on return | a hidden tab does no polling |
+| Native Overview | 2 s while resumed | unchanged; removed on `onPause` | it is not a background poller |
+| Dock clock | one tick per second (or minute) | unchanged; only while dock mode is shown | dock mode is an always-on display by design |
+| Camera | wake lock held while the service was armed | wake lock only while live view, monitoring or a capture is active | an armed camera waiting for a remote command must not keep the CPU up |
+| Motion recorder / capture | only while recording | unchanged | it is doing the work the user asked for |
+
+### What still consumes battery, and cannot be fixed by a lock
+
+- **Installed modules** (Home Assistant, Jellyfin, databases, `proot` services) run continuously.
+  An idle CPU lock hid part of their cost; after this change their own CPU and wake-ups remain.
+  Stop modules you do not use, and check the Overview's CPU load at idle.
+- **Camera monitoring / live view** keeps the camera open. Arm it only when needed.
+- **Dock mode** keeps the screen on. It is a kiosk feature, not an idle mode.
+- **The web dashboard** keeps a browser tab awake while it is visible. Closing or hiding the tab
+  stops the 5 s poll.
+- **Large installs and backups** are CPU- and network-heavy by nature; they now hold the locks
+  while they run, then release them.
+
+## How to verify on a phone
+
+1. Unplug the phone, turn the screen off, wait a minute, then read `power_status` (MCP) or
+   **Phone control → Power**. The `server` block should say `held: false`, `charging: false`,
+   `jobRunning: false`.
+2. Plug the charger in. Within a few seconds `held` becomes `true` and `reason` says `charging`.
+3. Start an app update or backup on battery. `jobRunning` and `held` become `true`; when the job
+   ends they return to `false`.
+4. For a 24-hour trace, with USB or wireless debugging enabled:
+   ```sh
+   adb shell dumpsys batterystats --charged dev.phoneserver
+   adb shell dumpsys deviceidle
+   ```
+   Compare a night with no modules running against a night with the modules you actually need.
+   The first number to look at is `mWakeLock` / `Partial wake locks` in the per-uid section: after
+   this change it should be absent or measured in seconds, not hours.
+
+## What is verified, and what is not
+
+- Verified on the PC: the policy is unit-tested (`ServerPowerCoreTest`), the job hook is tested
+  (`JobsTest`), Kotlin compiles and the JVM/Node suites pass.
+- Verified on the OnePlus CPH2585 (Android 14, 1.0.13 build
+  `e0b32e0f…`): on battery with the screen on and the **Balanced** profile, `power_status.server`
+  returned `held: false`, `wakeLock: false`, `wifiLock: false`, `charging: false`; CPU load fell to
+  0.0% and CPU temperature from 66.4 °C to 56.8 °C. Charging, a running job and the **Ultimate**
+  profile still need the same live check.
+- Needs a physical phone: the 24-hour `batterystats` comparison and the Doze latency on battery.
+  Until that trace is recorded, the ledger entry stays **Fixed — needs device check**, not
+  "verified".

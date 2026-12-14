@@ -26,7 +26,7 @@ internal class MacroPadEditor(
     private fun choice(parent: LinearLayout, title: String, values: List<Pair<String, String>>, initial: String): () -> String {
         var selected = initial
         lateinit var button: TextView
-        fun caption() = "$title Â· ${values.firstOrNull { it.first == selected }?.second ?: selected}"
+        fun caption() = "$title · ${values.firstOrNull { it.first == selected }?.second ?: selected}"
         button = ui.button(caption(), ButtonKind.Tonal, Icon.ChevronDown) {
             val sheet = ui.sheet(title)
             values.forEach { (value, label) ->
@@ -45,7 +45,7 @@ internal class MacroPadEditor(
         val row = ui.row()
         colors.forEach { value ->
             row.addView(TextView(ctx).apply {
-                text = "â—"; textSize = 28f; gravity = Gravity.CENTER; setTextColor(Color.parseColor(value))
+                text = "●"; textSize = 28f; gravity = Gravity.CENTER; setTextColor(Color.parseColor(value))
                 contentDescription = "$title $value"; isFocusable = true
                 background = ui.ripple(ui.shape(ui.p.surfaceHigh, 12), ui.shape(Color.WHITE, 12))
                 setOnClickListener { field.edit.setText(value); ui.haptic(this, Haptic.Tick) }
@@ -57,7 +57,7 @@ internal class MacroPadEditor(
     private fun icon(parent: LinearLayout, initial: String): () -> String {
         var selected = initial
         lateinit var button: TextView
-        button = ui.button("Icon Â· $selected", ButtonKind.Tonal, MacroIcons.get(selected)) {
+        button = ui.button("Icon · $selected", ButtonKind.Tonal, MacroIcons.get(selected)) {
             val sheet = ui.sheet("Choose an icon", "${MacroIcons.list.size} line icons that adapt to your key's colors")
             val query = ui.field(sheet.body, "Search", "", hint = "mic, volume, game, mail…")
             val results = ui.column(); sheet.body.addView(results)
@@ -74,7 +74,7 @@ internal class MacroPadEditor(
                             addView(ui.icon(entry.icon, ui.p.onSurface, 26))
                             addView(ui.text(entry.name, TypeStyle.LabelSmall).apply { gravity = Gravity.CENTER; maxLines = 1 }, ui.lp(top = 6))
                             contentDescription = entry.name; isFocusable = true; ui.role(this, "android.widget.Button")
-                            setOnClickListener { selected = entry.name; button.text = "Icon Â· ${entry.name}"; sheet.close() }
+                            setOnClickListener { selected = entry.name; button.text = "Icon · ${entry.name}"; sheet.close() }
                         }, ui.lp(0, ui.dp(76), 1f, start = 3, end = 3))
                     }
                     repeat(4 - icons.size) { row.addView(android.view.View(ctx), ui.lp(0, 1, 1f, start = 3, end = 3)) }
@@ -96,7 +96,7 @@ internal class MacroPadEditor(
     private fun imageIcon(parent: LinearLayout, initial: String): () -> String {
         var selected = initial.takeIf { it.isNotEmpty() && assets.has(it, "image") }.orEmpty()
         lateinit var pick: TextView; lateinit var clear: TextView
-        fun refresh() { pick.text = if (selected.isEmpty()) "Image icon Â· none" else "Image icon Â· custom"; clear.visibility = if (selected.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE }
+        fun refresh() { pick.text = if (selected.isEmpty()) "Image icon · none" else "Image icon · custom"; clear.visibility = if (selected.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE }
         pick = ui.button("", ButtonKind.Tonal, Icon.Image) { pickAsset("image", true) { id -> selected = id; refresh() } }
         clear = ui.button("Remove image icon", ButtonKind.Text, Icon.Close) { selected = ""; refresh() }
         parent.addView(pick, ui.lp(top = 12)); parent.addView(clear); refresh()
@@ -105,7 +105,7 @@ internal class MacroPadEditor(
     }
 
     fun show(original: JSONObject?, row: Int, col: Int, commit: (JSONObject?) -> Boolean) {
-        val sheet = ui.sheet(if (original == null) "Create a key" else "Edit key", "Make it yours Â· changes apply when you save")
+        val sheet = ui.sheet(if (original == null) "Create a key" else "Edit key", "Make it yours · changes apply when you save")
         val draft = original?.let { JSONObject(it.toString()) } ?: JSONObject().put("id", "b-${UUID.randomUUID()}").put("row", row).put("col", col)
         val label = ui.field(sheet.body, "Label", draft.optString("label", "New key"))
         val selectedIcon = icon(sheet.body, draft.optString("icon", "star"))
@@ -113,7 +113,7 @@ internal class MacroPadEditor(
         val image = imageIcon(sheet.body, draft.optString("image"))
         val background = color(sheet.body, "Key color", draft.optString("color", "#285A78"))
         val foreground = color(sheet.body, "Text color", draft.optString("textColor", "#FFFFFF"))
-        val textSize = ui.field(sheet.body, "Label size Â· optional", if (draft.has("textSize")) draft.optInt("textSize").toString() else "", numeric = true, supporting = "6â€“40 sp. Leave empty to fit the label automatically.")
+        val textSize = ui.field(sheet.body, "Label size · optional", if (draft.has("textSize")) draft.optInt("textSize").toString() else "", numeric = true, supporting = "6–40 sp. Leave empty to fit the label automatically.")
         val align = choice(sheet.body, "Content alignment", listOf("" to "Default", "center" to "Center", "start" to "Start", "end" to "End"), draft.optString("align"))
         val enabled = choice(sheet.body, "Button", listOf("yes" to "Enabled", "no" to "Disabled"), if (draft.optBoolean("disabled")) "no" else "yes")
         val action = actionForm(sheet.body, draft.optJSONObject("action") ?: JSONObject().put("kind", "media").put("key", "play_pause"))
@@ -137,7 +137,7 @@ internal class MacroPadEditor(
                 .put("color", background()).put("textColor", foreground()).put("action", a)
                 .put("computer", target().takeIf { it.isNotEmpty() } ?: JSONObject.NULL).put("disabled", enabled() == "no")
             image().let { if (it.isEmpty()) draft.remove("image") else draft.put("image", it) }
-            textSize.value.trim().let { if (it.isEmpty()) draft.remove("textSize") else draft.put("textSize", it.toIntOrNull() ?: throw IllegalArgumentException("Label size must be 6â€“40")) }
+            textSize.value.trim().let { if (it.isEmpty()) draft.remove("textSize") else draft.put("textSize", it.toIntOrNull() ?: throw IllegalArgumentException("Label size must be 6–40")) }
             align().let { if (it.isEmpty()) draft.remove("align") else draft.put("align", it) }
             if (hasToggle() == "yes") draft.put("toggle", (toggle?.let { JSONObject(it.toString()) } ?: JSONObject()).put("label", toggleLabel.value).put("icon", toggleIcon()).put("color", toggleColor()))
             else draft.remove("toggle")
@@ -158,11 +158,11 @@ internal class MacroPadEditor(
         var read: () -> JSONObject = { initial }
         lateinit var picker: TextView
         fun draw(seed: JSONObject) { form.removeAllViews(); read = fields(form, seed, depth) }
-        picker = ui.button("Action Â· ${names[kind]}", ButtonKind.Tonal, Icon.Bolt) {
+        picker = ui.button("Action · ${names[kind]}", ButtonKind.Tonal, Icon.Bolt) {
             val sheet = ui.sheet("What should this key do?")
             MacroPadsCore.kinds.filter { (depth == 0 || it !in MacroPadsCore.localKinds) && (depth < 3 || it != "sequence") }.forEach { next ->
                 sheet.body.addView(ui.button(names.getValue(next), ButtonKind.Text) {
-                    if (kind != next) { kind = next; picker.text = "Action Â· ${names[kind]}"; draw(JSONObject().put("kind", kind)) }
+                    if (kind != next) { kind = next; picker.text = "Action · ${names[kind]}"; draw(JSONObject().put("kind", kind)) }
                     sheet.close()
                 }, ui.lp(top = 4))
             }
@@ -186,7 +186,7 @@ internal class MacroPadEditor(
                 val row = ui.row()
                 mods.forEach { mod ->
                     lateinit var chip: TextView
-                    fun label() = (if (mod in selected) "âœ“ " else "") + mod
+                    fun label() = (if (mod in selected) "✓ " else "") + mod
                     chip = ui.chip(label()) { if (!selected.add(mod)) selected.remove(mod); chip.text = label(); chip.isSelected = mod in selected }
                     chip.isSelected = mod in selected; row.addView(chip, ui.lp(0, -2, 1f, end = 4))
                 }
@@ -195,7 +195,7 @@ internal class MacroPadEditor(
                 return { base().put("keys", JSONArray(mods.filter { it in selected } + key.value.split(',').map { it.trim() }.filter { it.isNotEmpty() })) }
             }
             "key" -> {
-                val key = field("Key name", "key", "enter"); val repeat = field("Repeat Â· 1â€“100", "repeat", "1")
+                val key = field("Key name", "key", "enter"); val repeat = field("Repeat · 1–100", "repeat", "1")
                 return { base().put("key", key.value.trim()).put("repeat", repeat.value.toInt()) }
             }
             "media" -> {
@@ -207,7 +207,7 @@ internal class MacroPadEditor(
             "launch" -> {
                 val path = field("Application path on the computer", "path")
                 val args = a.optJSONArray("args") ?: JSONArray()
-                val arguments = ui.field(parent, "Arguments Â· one per line", (0 until args.length()).joinToString("\n") { args.getString(it) }, multiline = true)
+                val arguments = ui.field(parent, "Arguments · one per line", (0 until args.length()).joinToString("\n") { args.getString(it) }, multiline = true)
                 return { base().put("path", path.value).put("args", JSONArray(if (arguments.value.isEmpty()) emptyList<String>() else arguments.value.lines())) }
             }
             "command" -> {
@@ -218,7 +218,7 @@ internal class MacroPadEditor(
             }
             "mouse" -> {
                 val action = choice(parent, "Mouse action", listOf("click", "right_click", "move", "scroll").map { it to it.replace('_', ' ') }, a.optString("action", "click"))
-                val x = field("X Â· for move", "x", "0"); val y = field("Y Â· for move", "y", "0"); val dy = field("Scroll amount", "dy", "1")
+                val x = field("X · for move", "x", "0"); val y = field("Y · for move", "y", "0"); val dy = field("Scroll amount", "dy", "1")
                 return { base().put("action", action()).apply {
                     if (action() == "move") { put("x", x.value.toInt()); put("y", y.value.toInt()) }
                     if (action() == "scroll") put("dy", dy.value.toInt())
@@ -246,7 +246,7 @@ internal class MacroPadEditor(
                 fun edit(index: Int?) {
                     val sheet = ui.sheet(if (index == null) "Add sequence step" else "Edit step ${index + 1}")
                     val original = index?.let { steps[it] } ?: JSONObject().put("kind", "key").put("key", "enter")
-                    val delay = ui.field(sheet.body, "Delay before step Â· milliseconds", original.optInt("delayMs", 0).toString(), numeric = true)
+                    val delay = ui.field(sheet.body, "Delay before step · milliseconds", original.optInt("delayMs", 0).toString(), numeric = true)
                     val action = actionForm(sheet.body, original, depth + 1)
                     sheet.actions("Save step") {
                         val updated = action().put("delayMs", delay.value.toInt()); MacroPadsCore.validateAction(updated, depth + 1)
@@ -258,7 +258,7 @@ internal class MacroPadEditor(
                     list.removeAllViews()
                     steps.forEachIndexed { index, step ->
                         val row = ui.row()
-                        row.addView(ui.button("${index + 1}. ${names[step.getString("kind")]} Â· ${step.optInt("delayMs")} ms", ButtonKind.Tonal) { edit(index) }, ui.lp(0, -2, 1f))
+                        row.addView(ui.button("${index + 1}. ${names[step.getString("kind")]} · ${step.optInt("delayMs")} ms", ButtonKind.Tonal) { edit(index) }, ui.lp(0, -2, 1f))
                         row.addView(ui.iconButton(Icon.ChevronDown, "Move step down") { if (index < steps.lastIndex) { val next = steps.removeAt(index); steps.add(index + 1, next); redraw() } })
                         row.addView(ui.iconButton(Icon.Trash, "Remove step") { steps.removeAt(index); redraw() })
                         list.addView(row, ui.lp(top = 8))

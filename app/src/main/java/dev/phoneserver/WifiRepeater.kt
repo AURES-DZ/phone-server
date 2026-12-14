@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -86,7 +86,7 @@ class WifiRepeater private constructor(private val app: Context) {
     private fun refreshIdle() {
         when {
             !supported -> { state = "unsupported"; message = "This phone doesn't support Wi-Fi Direct, which the repeater needs." }
-            !hasPermission() -> { state = "needs_permission"; message = "Allow \"${permissionLabel()}\" in the Homedroid app (Settings, Wi-Fi repeater) so the phone can create the network." }
+            !hasPermission() -> { state = "needs_permission"; message = "Allow \"${permissionLabel()}\" in the Phone Server app (Settings, Wi-Fi repeater) so the phone can create the network." }
             !cfg.repeaterEnabled -> { state = "off"; message = "" }
         }
     }
@@ -136,7 +136,7 @@ class WifiRepeater private constructor(private val app: Context) {
 
     private fun reason(code: Int) = when (code) {
         WifiP2pManager.P2P_UNSUPPORTED -> "This phone doesn't support Wi-Fi Direct."
-        WifiP2pManager.BUSY -> "Wi-Fi Direct is busy. Close other apps that use it (screen casting, file sharing) and Homedroid will try again."
+        WifiP2pManager.BUSY -> "Wi-Fi Direct is busy. Close other apps that use it (screen casting, file sharing) and Phone Server will try again."
         else -> "Android couldn't create the network. Make sure Wi-Fi is on."
     }
 

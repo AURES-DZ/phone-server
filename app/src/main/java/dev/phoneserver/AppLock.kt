@@ -54,7 +54,7 @@ object AppLockCore {
 }
 
 /**
- * Optional lock for the phone app: a 4â€“8 digit PIN (salted PBKDF2), optionally unlocked with a
+ * Optional lock for the phone app: a 4–8 digit PIN (salted PBKDF2), optionally unlocked with a
  * fingerprint or face, asked for again once the app has been in the background for [timeoutSeconds].
  *
  * Screens call [requireUnlock] in onResume; it shows [LockActivity] over them when needed.
@@ -70,7 +70,7 @@ object AppLock {
 
     fun enabled(ctx: Context) = prefs(ctx).getString("pin", null) != null
 
-    /** Sets or replaces the PIN. Returns false if it isn't 4â€“8 digits. */
+    /** Sets or replaces the PIN. Returns false if it isn't 4–8 digits. */
     fun setPin(ctx: Context, pin: String): Boolean {
         if (!AppLockCore.validPin(pin)) return false
         prefs(ctx).edit().putString("pin", AppLockCore.encode(pin)).putInt("failures", 0).commit()

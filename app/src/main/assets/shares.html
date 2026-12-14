@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-i18n="share.title">Direct Share</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script data-theme-init>
+    try { const d=document.documentElement, p=JSON.parse(localStorage.getItem('ps.prefs')||localStorage.getItem('hd.prefs')||'{}'); const t=p.theme&&typeof p.theme==='object'?p.theme:{}, l=localStorage.getItem('theme'), dm=matchMedia('(prefers-color-scheme: dark)').matches; let s=t.mode==='fixed'?t.skin:dm?t.dark:t.light; if(!p.v&&(l==='dark'||l==='light')) s='homedroid-'+l; d.dataset.skin=/^[a-z-]{3,20}$/.test(s||'')?s:dm?'homedroid-dark':'homedroid-light'; if(p.layout&&/^[a-z]{3,8}$/.test(p.layout.shell||'')) d.dataset.layout=p.layout.shell; } catch(_) {}
+  </script>
+  <script src="/dashboard-i18n.js"></script>
+  <style>
+    :root { --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --r:12px; --r-sm:8px; --ease:cubic-bezier(.2,.7,.3,1); --duration:200ms; }
+    :root, [data-skin="homedroid-light"] { color-scheme:light; --bg:#f6f7f9; --surface:#fff; --surface-2:#fafbfc; --line:#e3e6eb; --text:#15171c; --text-2:#4b5261; --muted:#596375; --accent:#4f46e5; --on-accent:#fff; --ok:#137035; --warn:#a84b08; --bad:#c62828; }
+    [data-skin="homedroid-dark"] { color-scheme:dark; --bg:#101114; --surface:#18191e; --surface-2:#1e2026; --line:#30333d; --text:#f0f1f5; --text-2:#b4bac6; --muted:#a0a8b8; --accent:#a6a2ff; --on-accent:#0a0d14; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    .hidden { display:none!important; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
+    .brand { display:flex; align-items:center; gap:8px; font-weight:600; color:var(--text); text-decoration:none; }
+    .brand img { width:28px; height:28px; }
+    .stepper { display:flex; gap:8px; padding:12px 16px; background:var(--surface-2); border-bottom:1px solid var(--line); overflow-x:auto; }
+    .step { display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:var(--line); color:var(--muted); font-size:13px; white-space:nowrap; }
+    .step.active { background:var(--accent); color:var(--on-accent); }
+    .step.done { background:var(--ok); color:#fff; }
+    main { padding:16px; max-width:720px; margin:0 auto; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px; margin-bottom:16px; }
+    .card h2 { margin:0 0 12px; font-size:16px; }
+    .hint { color:var(--muted); font-size:13px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+    .grow { flex:1; min-width:0; }
+    label.field { display:flex; flex-direction:column; gap:4px; min-width:140px; }
+    label.field > span { font-size:12px; color:var(--text-2); }
+    input, select, button { font:inherit; color:inherit; }
+    input[type="file"] { display:block; }
+    .dropzone { border:2px dashed var(--line); border-radius:var(--r); padding:24px; text-align:center; transition:border-color var(--duration), background var(--duration); }
+    .dropzone.active { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+    .dropzone input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .file-list { max-height:240px; overflow:auto; margin-top:12px; }
+    .file-item { display:flex; align-items:center; gap:8px; padding:8px; background:var(--surface-2); border-radius:var(--r-sm); margin-bottom:6px; }
+    .file-item .thumb { width:36px; height:36px; border-radius:6px; background:var(--line); display:flex; align-items:center; justify-content:center; }
+    .file-item .info { flex:1; min-width:0; }
+    .file-item .name { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .file-item .size { font-size:12px; color:var(--muted); }
+    .file-item .remove { background:none; border:none; color:var(--bad); cursor:pointer; padding:4px; }
+    .devices { display:grid; gap:8px; margin-top:12px; }
+    .device { display:flex; align-items:center; gap:12px; padding:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r); cursor:pointer; transition:background var(--duration), border-color var(--duration); }
+    .device:hover { background:var(--hover); border-color:var(--accent); }
+    .device.selected { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+    .device .icon { width:44px; height:44px; border-radius:10px; background:var(--line); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .device .name { font-weight:500; }
+    .device .sub { font-size:12px; color:var(--muted); }
+    .qr-box { text-align:center; margin:16px 0; }
+    .qr-box svg { max-width:220px; }
+    .code { font-family:ui-monospace,SF Mono,Menlo,monospace; font-size:28px; letter-spacing:4px; text-align:center; padding:12px; background:var(--surface-2); border-radius:var(--r); margin:12px 0; }
+    .progress-ring { width:80px; height:80px; margin:16px auto; transform:rotate(-90deg); }
+    .progress-ring circle { fill:none; stroke-width:6; stroke-linecap:round; }
+    .progress-ring .bg { stroke:var(--line); }
+    .progress-ring .fg { stroke:var(--accent); stroke-dasharray:226; stroke-dashoffset:226; transition:stroke-dashoffset .3s; }
+    .progress-text { text-align:center; font-size:13px; color:var(--muted); }
+    .transfer-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .transfer-table th, .transfer-table td { padding:8px; text-align:left; border-bottom:1px solid var(--line); }
+    .transfer-table .bar { height:4px; background:var(--line); border-radius:2px; overflow:hidden; }
+    .transfer-table .bar > div { height:100%; background:var(--accent); width:0%; transition:width .2s; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 16px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); cursor:pointer; transition:background var(--duration), border-color var(--duration), color var(--duration); }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+    .btn.primary:disabled { background:color-mix(in srgb, var(--accent) 50%, var(--surface)); border-color:var(--line); }
+    .btn.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+    .btn.ghost { background:transparent; }
+    .btn.icon { padding:10px; }
+    .toolbar { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; padding-top:16px; border-top:1px solid var(--line); }
+    .empty { text-align:center; color:var(--muted); padding:32px; }
+    @media (max-width:480px) { .stepper { padding:8px; } .step span:not(.dot) { display:none; } }
+  </style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/favicon.svg" alt=""><span>Phone Server</span></a>
+  <a class="btn ghost" href="/"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+</header>
+<nav class="stepper" aria-label="Steps">
+  <div class="step active" data-step="1"><span class="dot">1</span><span>Select</span></div>
+  <div class="step" data-step="2"><span class="dot">2</span><span>Connect</span></div>
+  <div class="step" data-step="3"><span class="dot">3</span><span>Transfer</span></div>
+</nav>
+<main>
+  <!-- Step 1: Select -->
+  <section id="step1" class="step-panel">
+    <div class="card">
+      <h2 data-i18n="share.step1.title">Select files &amp; folders</h2>
+      <p class="hint" data-i18n="share.step1.hint">Drag files here, or use the buttons below. Folders are uploaded as a zip with structure preserved.</p>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop files or click to select">
+        <input type="file" id="fileInput" multiple webkitdirectory directory>
+        <svg class="i" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px;color:var(--muted)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 10l-5 5-5-5M12 15V3"/></svg>
+        <div data-i18n="share.step1.drop">Drop files &amp; folders here, or click to select</div>
+        <div class="hint" style="margin-top:8px" data-i18n="share.step1.or">or</div>
+        <div class="row" style="justify-content:center; margin-top:8px">
+          <button class="btn" type="button" id="pickFilesBtn"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span data-i18n="share.step1.pickFiles">Pick files</span></button>
+          <button class="btn" type="button" id="pickFolderBtn"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span data-i18n="share.step1.pickFolder">Pick folder</span></button>
+        </div>
+      </div>
+      <div class="file-list" id="fileList" hidden></div>
+      <div class="row" style="justify-content:flex-end; margin-top:12px">
+        <button class="btn" type="button" id="clearAllBtn" hidden data-i18n="share.step1.clear">Clear all</button>
+        <button class="btn primary" type="button" id="next1Btn" disabled data-i18n="share.next">Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 2: Connect -->
+  <section id="step2" class="step-panel hidden">
+    <div class="card">
+      <h2 data-i18n="share.step2.title">Connect to another device</h2>
+      <p class="hint" data-i18n="share.step2.hint">Choose how the other device joins. All three methods use the same encrypted transfer.</p>
+      <div class="devices" id="nearbyList" role="list" aria-label="Nearby devices"></div>
+      <div class="hint" style="margin:12px 0" data-i18n="share.step2.or">or</div>
+      <div class="card" style="margin-top:8px">
+        <h3 style="margin:0 0 8px" data-i18n="share.step2.invite">Invite code</h3>
+        <p class="hint" data-i18n="share.step2.inviteHint">Share this 6-digit code or the QR code. The other device opens the link or enters the code on their Phone Server.</p>
+        <div class="qr-box" id="qrBox" hidden></div>
+        <div class="code" id="inviteCode" aria-live="polite"></div>
+        <button class="btn" type="button" id="copyCodeBtn" hidden data-i18n="share.copy">Copy code</button>
+        <button class="btn" type="button" id="refreshCodeBtn" style="margin-left:8px" data-i18n="share.refresh">New code</button>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <h3 style="margin:0 0 8px" data-i18n="share.step2.fallback">One-time link (fallback)</h3>
+        <p class="hint" data-i18n="share.step2.fallbackHint">If direct connection fails, upload here and share a one-time download link. The file is deleted after download or when the room closes.</p>
+        <button class="btn" type="button" id="enableFallbackBtn" data-i18n="share.step2.enableFallback">Enable fallback link</button>
+        <div id="fallbackLink" class="hidden" style="margin-top:8px">
+          <input type="text" id="fallbackUrl" readonly class="grow" style="padding:8px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface);">
+          <button class="btn" type="button" id="copyFallbackBtn" data-i18n="share.copy">Copy</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" type="button" id="back2Btn" data-i18n="share.back">Back</button>
+        <button class="btn primary" type="button" id="next2Btn" disabled data-i18n="share.next">Next</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3: Transfer -->
+  <section id="step3" class="step-panel hidden">
+    <div class="card">
+      <h2 data-i18n="share.step3.title">Transfer</h2>
+      <p class="hint" id="transferStatus" data-i18n="share.step3.waiting">Waiting for the other device…</p>
+      <svg class="progress-ring" viewBox="0 0 48 48" hidden id="progressRing">
+        <circle class="bg" cx="24" cy="24" r="21"></circle>
+        <circle class="fg" cx="24" cy="24" r="21"></circle>
+      </svg>
+      <div class="progress-text" id="progressText"></div>
+      <table class="transfer-table" id="transferTable" hidden>
+        <thead><tr><th data-i18n="share.step3.file">File</th><th data-i18n="share.step3.size">Size</th><th data-i18n="share.step3.progress">Progress</th><th data-i18n="share.step3.speed">Speed</th><th data-i18n="share.step3.actions">Actions</th></tr></thead>
+        <tbody id="transferBody"></tbody>
+      </table>
+      <div class="empty" id="transferDone" hidden data-i18n="share.step3.done">All files transferred successfully.</div>
+      <div class="toolbar">
+        <button class="btn" type="button" id="back3Btn" data-i18n="share.back">Back</button>
+        <button class="btn primary" type="button" id="newTransferBtn" hidden data-i18n="share.step3.new">New transfer</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="/shares.js"></script>
+</body>
+</html>
