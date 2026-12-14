@@ -141,6 +141,46 @@ duplicates become pointers to one canonical thread.
   parent checkbox with sub-bullets; every new section states its release target up
   front; the monthly review gate (Next major release section) runs this checklist.
 
+## Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins
+
+Today an update is downloaded and then waits for a human tap in the stock installer.
+The update should instead use the best transport the phone's current privileges allow,
+detected at check time, with the stock prompt only as the last fallback:
+
+- [ ] Privilege ladder (detected live, shown on the update card):
+  device-owner > paired local ADB > Shizuku shell > accessibility (opt-in only) > stock.
+  The chosen tier and the reason are recorded in the update history/audit.
+- [ ] Download stage (all tiers): automatic on unmetered Wi-Fi (policy: metered only on
+  opt-in, battery floor, quiet hours — reuse the replication scheduler's battery rules),
+  resumable, SHA-256 and same-signer verification before staging (existing SHA256SUMS +
+  maintainer key), disk-space guard, staged APK retained for rollback.
+- [ ] Install transports by tier:
+  - Device owner: silent PackageInstaller commit (device-admin component already exists).
+  - Local ADB (paired, see Module storage access section): `pm install -r` over the
+    loopback adbd connection; `pm install -d` also unlocks rollback, which stock
+    Android otherwise blocks (Hard Android limits).
+  - Shizuku: new allowlisted action (catalog pattern, never free-form paths) that installs
+    only the staged, signature-verified APK from the updates directory.
+  - Accessibility (explicit opt-in, default OFF): automates installer confirmations only
+    when the user already granted the service manually. Documented limits: Android 13+
+    restricted settings for sideloaded apps and OEM variance make this the fragile,
+    last-resort tier — never presented as guaranteed.
+  - Stock fallback: the current system-installer prompt.
+- [ ] Cluster-coordinated rollout: never update all members at once — followers first,
+  verify version + heartbeat, leader/HA owner last (pause HA-owned apps around their
+  member's restart). The leader announces the window through the existing cluster
+  channel; members outside the window defer silently.
+- [ ] Post-install verification & rollback: version readback + self-check (dashboard and
+  cluster hello answer), crash-loop detection restores the staged previous APK through
+  the same tier (`pm install -d` where permitted; otherwise re-ship the rollback build
+  as a higher version, per Hard Android limits).
+- [ ] User controls: channel (stable/beta), per-tier auto-install toggles, defer/snooze,
+  update history in the audit log, notifications through the existing routines.
+- [ ] Tests: transport-selection decision as pure core logic (tier detection inputs ->
+  chosen transport, downgrade rules); staged-install safety tests (wrong signer, wrong
+  path, downgrade without permit are refused); device drills per tier (stock prompt,
+  Shizuku silent, ADB silent, rollback) recorded in the ledger.
+
 ## Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders
 
 Today every module already gets direct read/write binds to the phone's storage volumes
