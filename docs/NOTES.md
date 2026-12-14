@@ -19,6 +19,18 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.47 — 14 December 2026
 
+### فحص GitHub أحمر: فهرس `docs/status.json` تخلف عن مراجعة الـ roadmap
+- **Report:** «يوجد خلل في GitHub تحقق» ثم «مزال هناك عدة اعطال في GitHub و اشعارات تخص فشل ما» — سلسلة إشعارات فشل من Build على `my-main`.
+- **Cause:** من `0e91bce` (10:51Z) إلى `46621b7` (11:25Z) أضافت commits التوثيق أقساماً إلى `docs/ROADMAP.md` دون تشغيل `tools/handoff.mjs`، فبقي `docs/status.json` على لقطة ما قبل المراجعة. اختبار `tests/handoff.test.cjs` («the generator and the index agree») يعيد التوليد ويقارن، فسقط في كل بناء: #104–#108 و#110، وكلها في خطوة `Dashboard and helper tests` وحدها؛ `apk` و`secrets` نجحا. الفشل ليس في الكود ولا في الـ APK.
+- **Fix:** أُعيد توليد `docs/status.json` على `46621b7` بـ`tools/handoff.mjs` (105 بنداً: 68 open + 37 partial) ودُفع في `2834f65`؛ وأُلغي البناء `#112` على `46621b7` قبل أن يصل إلى نفس الفحص كي لا يضيف إشعار فشل آخر. تحقّق محلي: `node --test tests/handoff.test.cjs` = 6/6 على شجرة `46621b7` بعد التوليد، وخطوة `Dashboard and helper tests` في Build #113 نجحت.
+- **Status:** Fixed — verified: Build #113 على `2834f65` نجح في خطوة الاختبارات؛ بقية المهمة (`Unit tests and lint` و`Build APKs`) قيد التشغيل عند كتابة السطر. البلاغات الأقدم في GitHub (v1.0.45/v1.0.46 وDesktop وrepo آخر) تاريخية ولا تخص هذا الفشل.
+
+### «هل تم إصلاح إعادة تحميل صفحة OpenCode في المتصفح؟» (IR-001)
+- **Report:** «هل تم اصلاح خلل اعادة تحميل صفحة opencode module داخل المتصفح» — صفحة OpenCode تعيد تحميل نفسها بعد إدخال بيانات الدخول، وتفتح وتغلق عدة مرات.
+- **Cause:** لم يتغيّر السبب الجذري عن IR-001: الخادم يطلب HTTP Basic على كل مسار (`401` + `WWW-Authenticate: Basic realm="Secure Area"`؛ `?auth_token=` وBearer يعيدان 401 أيضاً)، ورابط اللوحة لا يحمل بيانات الدخول، و`/var/lib/opencode/password` كُتب من جديد 14 ديسمبر 11:00:10Z بعد أن كان مجلد البيانات مفقوداً، فبيانات الدخول المحفوظة في المتصفح صارت قديمة. أُضيف دليلان: (1) في Chromium 1.19.6 ببيانات صحيحة لم يحدث أي إعادة تحميل: طلب تنقّل واحد، صفر 401، و`performance.navigation.type=0`؛ حدثا `framenavigated` هما تنقّل SPA (`history.length=2`) لا reload. (2) العميل نفسه يستدعي `window.location.reload()` مرتين فقط: ترحيل `settings.v3.newLayoutDesigns` و`platform.restart`؛ على ملف تعريف جديد يظهر تحميلان سريعان (~0.4s) ثم يستقر، وقد يُقرأ ذلك كـ«فتح وإغلاق» في تبويب خاص/داخل تطبيق.
+- **Fix:** لم يُصلح بعد — الخطة نفسها في IR-001: فتح بنقرة واحدة (رابط قصير العمر أحادي الاستخدام، أو مسار proxy على نفس الأصل) للوحدات التي لها `connection`، و`onReceivedHttpAuthRequest` في WebView التطبيق، مع تثبيت كلمة المرور عبر تحديث الوحدة، واختبارات ثم تحقق على الجهاز.
+- **Status:** Open — needs device check; لم يُشحن أي تغيير في التطبيق أو الخادم لهذا البند.
+
 ### طلب مدخل موحّد (Caddy ثم nginx اختيارياً) وkeep-alive لأسرع عقدة
 - **Report:** تحديث ثالث في الـ roadmap (14 ديسمبر) يطلب مدخلاً موحّداً لكل هاتف: Tailscale Serve 443 → Caddy على منفذ عالٍ → اللوحة وMCP ووحدات المودلات، مع صحة upstreams وحدود معدل وسجلات تغذي التدقيق؛ وnginx اختياري لحالات TCP فقط، إضافةً إلى cluster keep-alive يتذكر RTT لكل مرشح ويعيد استخدام اتصالات TLS.
 - **Cause:** الوصول اليوم ينشر كل هاتف مباشرة ويجرب مرشحي العقدة بالترتيب وبمصافحة TLS جديدة لكل نداء، فلا يوجد مدخل واحد ولا ذاكرة لسرعة المسار. الطلب توسعة معمارية تحت MISSION-003، وليس خللاً.

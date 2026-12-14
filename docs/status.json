@@ -1,15 +1,15 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T11:29:05.390Z",
+  "generatedAt": "2026-12-14T11:37:44.969Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
-    "incidents": 5,
+    "incidents": 6,
     "roadmapOpen": 68,
     "roadmapPartial": 37,
-    "notesNeedingCheck": 60
+    "notesNeedingCheck": 61
   },
   "missions": [
     {
@@ -107,7 +107,7 @@
       "id": "IR-001",
       "title": "The OpenCode page \"opens and closes several times\"",
       "confidence": "PROBABLE (mechanism proven in code and live API; the phone-side visual sequence is not machine-observed)",
-      "status": "OPEN — page verified stable for 30 s when authenticated; the opening path still needs a device check"
+      "status": "OPEN — page verified stable for 30 s when authenticated and no reload in a clean"
     },
     {
       "id": "IR-002",
@@ -132,6 +132,12 @@
       "title": "Clearing the Tailscale auth key stranded the vivo phone off the tailnet",
       "confidence": "HIGH (code path reproduced by inspection; the incident sequence was reported live)",
       "status": "OPEN — fix planned for 1.0.48"
+    },
+    {
+      "id": "IR-006",
+      "title": "Build red after the 14 December roadmap revision (stale resume index)",
+      "confidence": "CONFIRMED (live runs + code + local regeneration)",
+      "status": "FIXED — 2834f65 regenerates docs/status.json at 46621b7; local handoff tests 6/6;"
     }
   ],
   "roadmap": [
@@ -662,6 +668,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.47 — 14 December 2026",
+      "title": "«هل تم إصلاح إعادة تحميل صفحة OpenCode في المتصفح؟» (IR-001)",
+      "status": "Open — needs device check; لم يُشحن أي تغيير في التطبيق أو الخادم لهذا البند."
+    },
     {
       "release": "1.0.47 — 14 December 2026",
       "title": "طلب مدخل موحّد (Caddy ثم nginx اختيارياً) وkeep-alive لأسرع عقدة",

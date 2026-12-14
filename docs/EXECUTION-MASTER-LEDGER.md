@@ -50,6 +50,7 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
 | TASK-001-22 | **Tailscale token-field safety (IR-005)**: blank = unchanged, no `--reset` while Running, dead-man rollback, core tests | PLANNED | FINDING-008; target 1.0.48 |
+| TASK-001-23 | Keep the resume index in step with docs commits (IR-006) | VERIFYING | `2834f65` regenerates `docs/status.json` at `46621b7`; Build #113 `Dashboard and helper tests` green |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |
 | TASK-001-31 | Polling/timer/race review (incl. `waitForNewVersion`) | DISCOVERING | `dashboard.html` reload paths reviewed |
 | TASK-001-40 | Android screens vs real capabilities | PENDING | — |
@@ -128,6 +129,15 @@ Evidence:
     "Clearing data of OpenCode / Deleting /var/lib/opencode" job line — any saved browser login is stale
   - live: app_usage (24 h) shows Phone Server 11 h, Files 3 min, Settings 3 min; no browser session
     of comparable length
+  - live (14 Dec 11:00:10Z): /var/lib/opencode/password was written again while the data directory
+    held only that file, so a browser credential saved before 11:00 is stale
+  - live: `?auth_token=<password>` and `Authorization: Bearer <password>` both answer 401; only
+    Basic (or userinfo in the URL) answers 200
+  - browser: Chromium 1.19.6 at 390x844 with the correct credential -> one navigation request,
+    0 x 401, performance.navigation.type=0; the two framenavigated events are SPA history
+    navigations (history.length=2), not reloads
+  - code: the bundle's only reload sites are settings.v3.newLayoutDesigns (layout migration) and
+    platform.restart; a fresh profile performs two quick loads (~0.4 s apart) and then settles
 Rejected hypotheses:
   - server crash loop: list_services restarts=0, no crash lines, /global/health healthy
   - page closes itself: no window.close() in the bundle; only 2 location.reload() sites, both tied to
@@ -136,8 +146,12 @@ Rejected hypotheses:
 Root cause:       PROBABLE — the Basic-auth prompt cannot be answered by the surface that opens the
                   page (no credential passing anywhere), and the stored credential in the browser is
                   stale after the module's data was cleared. Both produce "open → prompt → gone".
+Contributing:     OpenCode 1.19.6's client runs a one-time layout-migration reload (settings.v3
+                  newLayoutDesigns) on a fresh profile: two quick loads, then stable. In a private or
+                  in-app browser that keeps no storage this repeats on every open.
 Confidence:       PROBABLE (mechanism proven in code and live API; the phone-side visual sequence is not machine-observed)
-Status:           OPEN — page verified stable for 30 s when authenticated; the opening path still needs a device check
+Status:           OPEN — page verified stable for 30 s when authenticated and no reload in a clean
+                  Chromium 1.19.6 profile; the opening path still needs a device check (14 Dec 11:24Z)
 Reproduction:     tap Open on the OpenCode card; with a stale/absent credential the tab prompts and
                   is dismissed; repeat → the same cycle
 Fix (planned):    (a) one-tap open — dashboard endpoint that mints a short-lived, single-use URL for a
@@ -286,6 +300,36 @@ Fix (planned):    (a) empty = unchanged in native settings and MCP, with an expl
 Deferred test:    blank the field on the phone and confirm the saved key survives; change the
                   hostname while Running and confirm `tailscale set`, not `--reset`
 Release target:   1.0.48
+```
+
+### IR-006 — Build red after the 14 December roadmap revision (stale resume index)
+
+```
+Component:        repository tooling: tools/handoff.mjs, docs/status.json, tests/handoff.test.cjs
+Affected version: my-main at 0e91bce..46621b7 (phone 1.0.47 unchanged)
+First observed:   14 Dec 2026 10:51Z (Build #104); notifications at 10:56, 11:09, 11:13, 11:21, 11:25
+Severity/Impact:  P1 (CI) — every docs push failed the only guard that keeps the resume index honest;
+                  no APK or product code was affected
+Observed:         Build #104-#108 and #110 red in "Dashboard and helper tests"; apk and secrets green
+Expected:         the committed index equals the generator output for the same tree
+Evidence:
+  - live: runs 49269392857, 49271424709, 49271844702, 49273637391, 49274345485, 49274969929
+  - live: every failure is "not ok 155 - the generator and the index agree"
+  - code: tests/handoff.test.cjs:73 runs tools/handoff.mjs and deep-compares roadmap/notes/missions
+  - live: 0e91bce (10:51) added a roadmap section without regenerating docs/status.json; the same
+    pattern repeated in 3744e9a, ec05cd1, effc3cb, ea0073e, ed08e55, 63cedf0, 022720d, 46621b7
+Root cause:       CONFIRMED — docs-only commits changed docs/ROADMAP.md without running the
+                  generator; the guard is correct and caught real drift (19 open items indexed vs
+                  68 in the tree)
+Confidence:       CONFIRMED (live runs + code + local regeneration)
+Status:           FIXED — 2834f65 regenerates docs/status.json at 46621b7; local handoff tests 6/6;
+                  Build #113 passed "Dashboard and helper tests"
+Reproduction:     edit ROADMAP.md and push without `node tools/handoff.mjs`; Build fails
+Fix:              regenerated the index and cancelled the doomed #112 run so it would not add another
+                  failure notification. The next docs commit must regenerate the index in the same
+                  change; the guard stays as-is.
+Deferred test:    watch the next docs-only push and confirm its Build is green
+Release target:   repository tooling (no app release)
 ```
 
 ## Coverage matrix (requirement → task → test → evidence)
