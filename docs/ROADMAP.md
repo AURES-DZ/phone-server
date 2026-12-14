@@ -92,6 +92,55 @@ from the checkboxes in each section; update them in the same change that moves a
 | Decision owed | First priority — rename `homedroid` (see its section) |
 | Ongoing | Identity & releases, Data & recovery, DNS & AdGuard, MCP & OpenCode, Phone control & security, Modules & monitoring, Interface & localisation, Repository & public identity, Guides & explanation, Update experience, Hard Android limits |
 
+## Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas
+
+Analysis of the full roadmap at review time (97 done / 37 in progress / 24 open).
+Formatting (contents, snapshot, release map) is handled separately; this section
+changes what is tracked and in what order. No item is dropped by this revision —
+duplicates become pointers to one canonical thread.
+
+- [ ] Consolidate the HA thread into one canonical sequence: membership/liveness ->
+  ownership/terms -> replication -> hot move -> stable endpoint -> scheduled backups.
+  Today the same work is tracked in the 1.1 section, High availability, Rebuilds
+  (cluster rebuild) and Automatic service failover above. Keep the ordered checklist
+  in one place; turn the others into references and update only the canonical copy.
+- [ ] Consolidate guides/i18n the same way: unified guides (1.1), Arabic dashboard +
+  guides (Interface), and Arabic guides (Guides & explanation) are one programme —
+  one canonical item with sub-steps, the rest become references.
+- [ ] Homedroid removal is one programme in three places (First priority folder
+  rename, Rebuilds branding sweep, Next major identity): merge into a single
+  checklist with the folder rename as its own release-gated step, and decide at the
+  1.0.48 gate whether it ships there or is explicitly deferred to 1.2.
+- [ ] Priority order until 1.1 — freeze new 1.1 starts while more than 15 items are
+  in progress: 1.0.48 safety (loopback trust closure, IR-005 token safety, CI action
+  pinning by SHA) -> 1.1 platform (accounts local tier, MCP rebuild + live audit,
+  unified ingress + keep-alive) -> 1.2 (HA completion, scheduled backups, cluster
+  accounts, local ADB).
+- [ ] Observability as a first-class item: Prometheus-compatible metrics endpoint
+  (build/queue health, cluster liveness + RTT, replication lag, backup last-run)
+  with Grafana module presets; structured error codes in cluster_status/readiness
+  instead of free-text errors only.
+- [ ] Tamper-evident audit: hash-chained append (each entry carries the previous
+  entry hash) with a verify command in dashboard + MCP, so the live audit view can
+  prove nothing was edited or dropped. Prerequisite for shipping the `shell` scope.
+- [ ] Accessibility pass (WCAG 2.2 AA) for the dashboard shell: the rebuilt sidebar
+  is the reference pattern (real buttons, arrow-key navigation, visible focus,
+  reduced motion); extend to dialogs, menus and tables; theme contrast already
+  checked numerically in tests — add focus-order and target-size checks.
+- [ ] Upgrade-path tests: install-over-previous-version drills in CI
+  (data migration across 1.0.46 -> 1.0.48 -> 1.1), since 1.0.13 already forced one
+  breaking package change. Backup/restore is the safety net, not the migration plan.
+- [ ] Isolated fuzzing in CI for parsers (manifests, cluster hello/heartbeat, backup
+  archives, config import) with a seed corpus from existing fixtures — never against
+  a live phone (MISSION-002 protection rules still outrank this).
+- [ ] Privacy & account lifecycle: per-account data export and deletion, retention
+  settings for audit/query logs, and a visible "what leaves this phone" summary per
+  module (feeds the MISSION-004 threat model).
+- [ ] Hygiene rules for this file: any `[~]` item older than two releases is
+  re-scoped, parked visibly, or split; items longer than ~120 words split into a
+  parent checkbox with sub-bullets; every new section states its release target up
+  front; the monthly review gate (Next major release section) runs this checklist.
+
 ## Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups
 
 The pieces exist (stable `ha-<app>.<cluster>.home.arpa` lease with 30s TTL in
@@ -361,7 +410,7 @@ the findings below are what needs fixing. Each item names its evidence.
 - [x] `serde_json` is at 1.0.157 in `desktop/Cargo.lock` (1.0.154 → 1.0.157; checksum from the crates.io index), and the desktop `check` job
   runs `rustsec/audit-check` so a regression fails the build. Both RUSTSEC-2026-0649/0650 and -0659 are fixed at this release (confirmed
   through the OSV API).
-- [~] **CI hardening.** `build.yml` triggers on `main`, which does not exist (only `my-main`), so pushes to the default branch run no build;
+- [~] **CI hardening.** `build.yml` trigger now includes `my-main` (fixed; green Build + Desktop runs recorded); remaining:
   pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `gomod`.
   **1.0.47:** `my-main` is now a `push` branch (the old trigger only listed the nonexistent `main`), and Dependabot groups both `gomod`
   manifests. `cargo` is deliberately not watched: its `windows`/`windows-core` graph makes the updater fail ("failed to select a version for
