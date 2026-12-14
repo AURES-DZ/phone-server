@@ -17,7 +17,7 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.46 — 14 December 2026
+## 1.0.47 — 14 December 2026
 
 ### «هل يمكن تنفيذ محتوى roadmap كاملا في النسخة القادمة. نفذ»
 - **Report:** طلب تنفيذ كل بنود [`ROADMAP.md`](ROADMAP.md) في الإصدار القادم، بعد سؤال عن دور الـ roadmap وما هو مبرمج فيه. اختير خيار «محاولة الكل في إصدار واحد».
@@ -43,6 +43,8 @@ the reports behind them and for anything that is not a feature.
 - **Cause:** قوس زائد في فرع `GET /api/mcp/tokens` وضع `.put("scopes", …)` خارج `JSONObject()`، فلم تترجم Kotlin التطبيق أصلاً. وبعد إصلاحه ظهر فشل ثانٍ في `:app:compileFullDebugUnitTestKotlin`: ملفّا `ClusterCommandsCoreTest` و`McpScopedTokenTest` يكتبان رسالة التأكيد بالمعامل الثاني (ترتيب JUnit 5، مثل `assertTrue(condition, "message")` و`assertNull(value, "message")`)، بينما `junit:junit:4.13.2` يطلب `assertTrue("message", condition)`، فرفض المترجم كل تلك النداءات. وبعد نجاح الترجمة سقط اختبار واحد في التشغيل (`642 tests, 1 failed`): `jsonRoundTripsAllFields` كان يمرّر `ScopedToken.json()` — وهي واجهة العرض التي تُخفي الـ hash وتُظهر `hint` فقط — إلى `fromJson` الذي يشترط `hash`، فيعيد `null` وينفجر `!!`. الاختبار كان خاطئاً لا المنتج: التخزين يكتب hash في `Config.setScopedTokens`. والاختبارات أيضاً كانت قد تقادمت عن الكود: إعادة تسمية الثيمات `homedroid-* → ps-*`، ومقارنة كائنات من realm آخر بـ `deepStrictEqual`، وإضافة `style` إلى شارة النطاق، وتحوّل حالة التحديث المجهولة إلى زر ghost، وتغيّر عقد الإصدار (لم يبقَ فيه zip سطح المكتب)، وmock كان يضيف `read` بدل اشتراطها.
 - **Fix:** إعادة `.put` داخل الباني؛ تحويل كل رسائل `assertTrue/assertFalse/assertNull/assertNotNull` في الملفّين إلى ترتيب JUnit 4 (الرسالة أولاً)، وتصحيح `assertEquals` الذي كان يقارن الرسالة بالمسار؛ وجعل اختبار الدورة يستخدم شكل التخزين (مع `hash`) ويؤكد أن واجهة العرض لا تسرّبه؛ تحديث اختبارات الواجهة إلى المنتج الحالي، وجعل mock يطابق `McpCore.normalizeScopes` (read مطلوبة وغير المعروف يُسقط)، وإتاحة بدء الـ fixture بلا Shizuku. المجموعة الآن 292 ناجح و1 متخطى (Windows فقط).
 - **Status:** Fixed — verified: `node --test tests/*.test.cjs` = 293 tests، 0 failures؛ فحص CI الثاني (`49250499606`) كشف خطأ ترتيب JUnit 4، والثالث (`49251865637`) كشف اختبار الدورة، وأُصلحا؛ التشغيل الرابع `49254237525` على `e89781d` نجح بالكامل: `checks` و`apk` كلاهما success. ثم نجح `9ee6904` بالكامل أيضاً: `Build` (`49259497903`) = `checks` + `secrets` + `apk` success، و`Desktop` (`49259497939`) = `check` + `check-windows` success بعد استبدال `rustsec/audit-check` بـ `cargo audit`.
+
+## 1.0.46 — 14 December 2026
 
 ### The OpenCode page opens and closes several times
 - **Report:** «صفحة opencode في phone server تفتح وتغلق عديد المرات» — opening OpenCode from Phone Server shows the page and it goes away, repeatedly.

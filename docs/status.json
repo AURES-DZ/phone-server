@@ -1,7 +1,7 @@
 {
-  "version": "1.0.46",
+  "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T10:04:36.899Z",
+  "generatedAt": "2026-12-14T10:09:06.817Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -355,17 +355,17 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.0.46 — 14 December 2026",
+      "release": "1.0.47 — 14 December 2026",
       "title": "«هل يمكن تنفيذ محتوى roadmap كاملا في النسخة القادمة. نفذ»",
       "status": "Fixed — needs device check للبندين المرئيين (رابط AdGuard داخل التطبيق، وأسماء AdGuard في الإحصاءات)؛ والباقي موثّق في الـ roadmap والـ ledger بلا ادعاء إنجاز."
     },
     {
-      "release": "1.0.46 — 14 December 2026",
+      "release": "1.0.47 — 14 December 2026",
       "title": "AdGuard Home «لا يعمل»: الصفحة لا تفتح",
       "status": "Fixed — needs device check: الرابط الآن `https://phone-server-p.tail3d28bc.ts.net:8443` من أي جهاز على الـ tailnet (تحقّقنا سابقاً أنه يرد 302 إلى صفحة الدخول). يبقى التأكيد من داخل التطبيق على الهاتف أن زر **Open** يفتح"
     },
     {
-      "release": "1.0.46 — 14 December 2026",
+      "release": "1.0.47 — 14 December 2026",
       "title": "أسماء الأجهزة لا تظهر في AdGuard: العناوين `127.x` بدل الأسماء",
       "status": "Fixed — needs device check: بعد تثبيت بناء 1.0.47 يجب أن تكتب مزامنة الـ 15 دقيقة `AdGuard names on https://127.0.0.1:8443: … added` وأن تسرد `/control/clients` الأجهزة، ثم يعرض سجل الاستعلامات الأسماء بدل `127.x`. تحويل"
     },
@@ -640,5 +640,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.46.md"
+  "latestRelease": "v1.0.47.md"
 }
