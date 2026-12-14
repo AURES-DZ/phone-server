@@ -154,6 +154,20 @@ values, dialog accessible names + focus restore, blank/loading/error states, and
 per-page pattern drift. The recovered sidebar rebuild (stranded local commit) lands
 on the extracted shell, not back onto the monolith.
 
+- [ ] Master page pattern (one template for every page — the anti-scatter rule):
+  - One PageMaster with fixed regions every page fills instead of inventing layout:
+    breadcrumb/title/subtitle + primary & overflow actions (header), optional summary
+    strip, toolbar (search/filter/view), content region, inspector region (split layout),
+    and the standardized loading/empty/error trio.
+  - Five archetypes only, all derived from the master: Dashboard (overview), List
+    (modules/files/logs, virtualized), Detail (cluster/MCP with inspector), Settings
+    (tabbed panes), Wizard (permissions tour / setup).
+  - Hard rules, enforced by tests/lint: exactly one primary action per page; page
+    padding and typography only from tokens; migrated pages carry no inline `style=`;
+    actions live in the header or card footers, never as per-page floating inventions.
+  - Migration order: shell + Overview as the reference implementation, then Modules,
+    Files, Cluster, Settings. Each page keeps its data-view id, hash route, tests and
+    i18n keys — only its layout composition changes.
 - [ ] Foundation first — execute DASHBOARD-REBUILD phases 1-2 with zero behaviour change:
   extract `app.css` and `js/core.js` + `js/router.js` + `js/pages/*` + `js/actions.js`
   (deferred classic scripts, no bundler), lazy page init on first visit, keep every
