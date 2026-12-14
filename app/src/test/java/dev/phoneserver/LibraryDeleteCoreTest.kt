@@ -24,9 +24,9 @@ class LibraryDeleteCoreTest {
 
     @Test fun warningNamesTheFolderAndEveryAppSharingIt() {
         assertEquals(
-            "Every file in the media library is deleted: /storage/emulated/0/Homedroid/Media. " +
+            "Every file in the media library is deleted: /storage/emulated/0/Phone Server/Media. " +
                 "qBittorrent, Radarr and Sonarr use it too and will lose it as well. This can't be undone.",
-            LibraryDeleteCore.warning("Media library", "/storage/emulated/0/Homedroid/Media", listOf("qBittorrent", "Radarr", "Sonarr")),
+            LibraryDeleteCore.warning("Media library", "/storage/emulated/0/Phone Server/Media", listOf("qBittorrent", "Radarr", "Sonarr")),
         )
         assertEquals(
             "Every file in the media library is deleted: inside the app. Jellyfin uses it too and will lose it as well. This can't be undone.",

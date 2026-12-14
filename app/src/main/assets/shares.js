@@ -316,7 +316,7 @@
 
     // Create room
     try {
-      const r = await fetch(apiBase() + '/shares/rooms', {method: 'POST', headers: {'Content-Type':'application/json', 'X-Homedroid-Request':'1'}, body: JSON.stringify({fileCount: files.length, totalSize: files.reduce((s,f)=>s+f.size,0)})});
+      const r = await fetch(apiBase() + '/shares/rooms', {method: 'POST', headers: {'Content-Type':'application/json', 'X-PhoneServer-Request':'1'}, body: JSON.stringify({fileCount: files.length, totalSize: files.reduce((s,f)=>s+f.size,0)})});
       if (!r.ok) throw new Error((await r.json()).error || 'Failed to create room');
       room = await r.json();
       isHost = true;
@@ -346,7 +346,7 @@
   copyCodeBtn.onclick = async () => { await navigator.clipboard.writeText(room.code); toast(dt('share.copied', 'Copied')); };
   refreshCodeBtn.onclick = async () => {
     try {
-      const r = await fetch(apiBase() + `/shares/rooms/${room.id}/refresh`, {method: 'POST', headers: {'X-Homedroid-Request':'1'}});
+      const r = await fetch(apiBase() + `/shares/rooms/${room.id}/refresh`, {method: 'POST', headers: {'X-PhoneServer-Request':'1'}});
       if (!r.ok) throw new Error('Failed to refresh');
       room = await r.json();
       renderInvite();
@@ -358,7 +358,7 @@
   async function startNearbyPoll() {
     nearbyPoll = setInterval(async () => {
       try {
-        const r = await fetch(apiBase() + '/shares/nearby', {headers: {'X-Homedroid-Request':'1'}});
+        const r = await fetch(apiBase() + '/shares/nearby', {headers: {'X-PhoneServer-Request':'1'}});
         if (!r.ok) return;
         const data = await r.json();
         renderNearby(data.devices || []);
@@ -366,7 +366,7 @@
     }, 3000);
     // Initial
     try {
-      const r = await fetch(apiBase() + '/shares/nearby', {headers: {'X-Homedroid-Request':'1'}});
+      const r = await fetch(apiBase() + '/shares/nearby', {headers: {'X-PhoneServer-Request':'1'}});
       if (r.ok) renderNearby((await r.json()).devices || []);
     } catch (_) {}
   }
@@ -391,7 +391,7 @@
   async function joinAsGuest(targetId) {
     try {
       const r = await fetch(apiBase() + `/shares/rooms/${room.id}/join`, {
-        method: 'POST', headers: {'Content-Type':'application/json', 'X-Homedroid-Request':'1'},
+        method: 'POST', headers: {'Content-Type':'application/json', 'X-PhoneServer-Request':'1'},
         body: JSON.stringify({target: targetId, code: room.code})
       });
       if (!r.ok) throw new Error((await r.json()).error || 'Join failed');
@@ -426,7 +426,7 @@
   // Fallback link
   enableFallbackBtn.onclick = async () => {
     try {
-      const r = await fetch(apiBase() + `/shares/rooms/${room.id}/fallback`, {method: 'POST', headers: {'X-Homedroid-Request':'1'}});
+      const r = await fetch(apiBase() + `/shares/rooms/${room.id}/fallback`, {method: 'POST', headers: {'X-PhoneServer-Request':'1'}});
       if (!r.ok) throw new Error((await r.json()).error || 'Failed');
       const data = await r.json();
       fallbackUrl.value = data.url;
@@ -517,7 +517,7 @@
   async function sendSignal(msg) {
     try {
       await fetch(apiBase() + `/shares/rooms/${room.id}/signal`, {
-        method: 'POST', headers: {'Content-Type':'application/json', 'X-Homedroid-Request':'1'},
+        method: 'POST', headers: {'Content-Type':'application/json', 'X-PhoneServer-Request':'1'},
         body: JSON.stringify(msg)
       });
     } catch (e) { console.error('Signal send failed:', e); }

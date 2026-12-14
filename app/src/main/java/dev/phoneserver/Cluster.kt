@@ -615,8 +615,8 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         private val FORWARD = listOf("content-type", "range", "upgrade", "connection", "sec-websocket-key", "sec-websocket-version")
         private val RETURN = listOf("content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
             "x-frame", "retry-after", "upgrade", "connection", "sec-websocket-accept",
-            "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note",
-            "x-homedroid-model", "x-homedroid-where", "x-homedroid-note")
+            "x-homedroid-model", "x-homedroid-where", "x-homedroid-note",
+            "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note")
 
         private fun canonical(h: String) = h.split('-').joinToString("-") { it.replaceFirstChar(Char::uppercase) }
 
@@ -643,7 +643,7 @@ class ClusterReceiver : BroadcastReceiver() {
 }
 
 /**
- * Finds other Phone Server phones on the local network with mDNS (_homedroid._tcp), and keeps
+ * Finds other Phone Server phones on the local network with mDNS (_phoneserver._tcp), and keeps
  * members' addresses current when their IP changes. Searches only on demand, briefly.
  */
 class Discovery(private val ctx: Context, private val cluster: Cluster) {
@@ -751,7 +751,7 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
                         val id = i.attributes["id"]?.toString(Charsets.UTF_8)
                         val host = i.host?.hostAddress
                         if (id != null && Peer.ID.matches(id) && host != null && Peer.validHost(host) && id != cluster.state.id) {
-                            found[id] = Found(id, i.serviceName.removePrefix("Phone Server ").removePrefix("Homedroid "), host, i.port, System.currentTimeMillis())
+                            found[id] = Found(id, i.serviceName.removePrefix("Phone Server ").removePrefix("Phone Server "), host, i.port, System.currentTimeMillis())
                             cluster.onDiscovered(id, host, i.port)
                         }
                         resolveNext()

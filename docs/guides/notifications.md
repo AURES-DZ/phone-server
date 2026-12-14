@@ -1,13 +1,15 @@
 # Notifications on your phone (ntfy and Telegram)
 
+*Get notifications from Phone Server on your phone through ntfy or Telegram for failed jobs, waiting updates, low battery, and server events.*
+
 Phone Server can tell you when something happens on the phone: a job failed, updates are waiting,
 the battery is low, or the server came back. It sends those events through the **ntfy** or
 **Telegram** settings you already use for routines. There is no second notification server and no
 account with Phone Server.
 
-The same guide is inside the dashboard: **AI → Notifications → Guide**.
+The same guide is inside the control panel: **AI → Notifications → Guide**.
 
-## What you need
+## Before you start
 
 - The ntfy app on the phone that should receive the message (Android, iOS or the web app), **or** a
   Telegram account.
@@ -17,12 +19,15 @@ The same guide is inside the dashboard: **AI → Notifications → Guide**.
 
 ## Connect ntfy
 
-1. Install ntfy and subscribe to a long, random topic. Treat the topic as a password: on a public
-   server, anyone who knows it can read it.
-2. In the dashboard open **AI → Routines → Email and push settings for routines**.
-3. Enter the server (`https://ntfy.sh` unless you host your own), the same topic, and an access
+> ⚠️ Warning: Treat the ntfy topic as a password: on a public server, anyone who knows it can
+> read it.
+
+1. Install ntfy.
+2. Subscribe to a long, random topic.
+3. In the control panel, open **AI → Routines → Email and push settings for routines**.
+4. Enter the server (`https://ntfy.sh` unless you host your own), the same topic, and an access
    token if your server requires one. Save.
-4. Open **AI → Notifications** and press **Send test**. The message arrives in the ntfy app and a
+5. Open **AI → Notifications** and press **Send test**. The message arrives in the ntfy app and a
    line appears in the history with `ntfy: sent`.
 
 ## Connect Telegram
@@ -37,19 +42,28 @@ The same guide is inside the dashboard: **AI → Notifications → Guide**.
 
 ## Choose what is sent
 
-- **Send notifications** is the master switch.
-- **Only this severity and above** filters info, warning and critical events.
-- **Repeat at most every** mutes a repeated event for the chosen window. Critical alerts are never
-  muted by the cooldown.
-- **Quiet hours** silence info and warnings between the two times; critical alerts still arrive.
-  A window that starts and ends at the same minute is off.
-- The event list controls each event separately: server online, job finished, job failed, updates
-  waiting, battery low. Failed jobs are critical and always pass the severity filter.
+| Setting | What it does |
+|---|---|
+| **Send notifications** | The master switch. |
+| **Only this severity and above** | Filters info, warning and critical events. |
+| **Repeat at most every** | Mutes a repeated event for the chosen window. Critical alerts are never muted by the cooldown. |
+| **Quiet hours** | Silences info and warnings between the two times; critical alerts still arrive. A window that starts and ends at the same minute is off. |
+| **Event list** | Controls each event separately: server online, job finished, job failed, updates waiting, battery low. Failed jobs are critical and always pass the severity filter. |
 
 Delivery results, failures included, are kept in the history under the card. **Mark read** clears the
 unread badge; **Clear history** deletes the stored entries.
 
-## Troubleshoot
+## Limits
+
+- The phone needs a network path to ntfy or Telegram. On a private ntfy server that may be the LAN
+  or the tailnet.
+- The history keeps the last 100 entries and never leaves the phone.
+- Event text is English on the channel; the control panel card and the in-app guide follow the selected
+  language.
+- Module-down and disk-space events are not part of this release yet; they are tracked in
+  [`docs/ROADMAP.md`](../ROADMAP.md).
+
+## Troubleshooting
 
 | What you see | What it means |
 | --- | --- |
@@ -62,13 +76,3 @@ unread badge; **Clear history** deletes the stored entries.
 
 The server writes the channel result into each history entry, so a failed send is visible instead of
 being reported as delivered.
-
-## Limits
-
-- The phone needs a network path to ntfy or Telegram. On a private ntfy server that may be the LAN
-  or the tailnet.
-- The history keeps the last 100 entries and never leaves the phone.
-- Event text is English on the channel; the dashboard card and the in-app guide follow the selected
-  language.
-- Module-down and disk-space events are not part of this release yet; they are tracked in
-  [`docs/ROADMAP.md`](../ROADMAP.md).

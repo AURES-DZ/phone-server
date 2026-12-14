@@ -59,7 +59,7 @@ class DeployCoreTest {
     // --- hooks ----------------------------------------------------------------------------
 
     @Test fun tokensAreComparedByHash() {
-        val token = DeployHooksCore.newSecret("hd_")
+        val token = DeployHooksCore.newSecret("ps_")
         assertEquals(67, token.length)
         val hash = DeployHooksCore.hash(token)
         assertFalse(hash.contains(token))
@@ -68,7 +68,7 @@ class DeployCoreTest {
         assertFalse(DeployHooksCore.tokenMatches(null, hash))
         assertFalse(DeployHooksCore.tokenMatches("", ""))
         assertFalse("no token issued: nothing matches", DeployHooksCore.tokenMatches(token, ""))
-        assertNotEquals(token, DeployHooksCore.newSecret("hd_"))
+        assertNotEquals(token, DeployHooksCore.newSecret("ps_"))
     }
 
     @Test fun githubSignatureMatchesTheirExample() {

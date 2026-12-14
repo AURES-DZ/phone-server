@@ -241,7 +241,7 @@ const GUIDES = {
     ['go', 'overview'],
     ['click', '[data-act=customize]', {pause: 900}],
     ['click', '#ct-theme', {pause: 900}],
-    ...['homedroid-dark', 'homedroid-light', 'oled', 'midnight', 'ember', 'nordic', 'terminal', 'contrast-dark', 'paper', 'solar', 'lavender', 'contrast-light', 'forest']
+    ...['phoneserver-dark', 'phoneserver-light', 'oled', 'midnight', 'ember', 'nordic', 'terminal', 'contrast-dark', 'paper', 'solar', 'lavender', 'contrast-light', 'forest']
       .map(v => ['click', `[data-skin-pick="${v}"]`, {pause: 1000}]),
     ['click', '#ct-fonts', {pause: 900}],
     ...['humanist', 'geometric', 'rounded', 'serif', 'mono', 'system'].map(v => ['select', 'select[data-pref="font.ui"]', v, {pause: 1000}]),

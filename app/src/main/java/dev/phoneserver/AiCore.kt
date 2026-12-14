@@ -174,6 +174,8 @@ object AiCore {
             "Strong coding and reasoning models", "https://platform.deepseek.com/api_keys"),
         AiPreset("mistral", "Mistral AI", "compatible", "https://api.mistral.ai/v1",
             "European models with a free tier", "https://console.mistral.ai/api-keys"),
+        AiPreset("nvidia", "NVIDIA NIM", "compatible", "https://integrate.api.nvidia.com/v1",
+            "NVIDIA-hosted open models (NIM) with a free API tier; e.g. mistral-large-4", "https://build.nvidia.com/settings/api-keys"),
         AiPreset("xai", "xAI Grok", "compatible", "https://api.x.ai/v1",
             "Grok models", "https://console.x.ai/"),
         AiPreset("together", "Together AI", "compatible", "https://api.together.xyz/v1",

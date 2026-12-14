@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Points the README and the website at a Homedroid release, once its files exist.
+// Points the README and the website at a Phone Server release, once its files exist.
 //
 //   node tools/release-docs.mjs 0.9.6.6-beta --app      # before tagging: versionName/versionCode only
 //   node tools/release-docs.mjs 0.9.6.6-beta            # after the release is complete: links, labels, dates

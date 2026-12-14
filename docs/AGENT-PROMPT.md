@@ -25,7 +25,7 @@ Companion files: [`HANDOFF.md`](HANDOFF.md) (state + features/faults narrative),
 >
 > Rules that are never traded away: reply in Arabic to the maintainer; run `git commit` and
 > `git push` as separate single commands; keep the GPL-3.0 `LICENSE`; no user-visible
-> HomeDroid/"homedroid"/HD branding (internal identifiers only with a read-fallback); every new
+> HomeDroid/"phoneserver"/HD branding (internal identifiers only with a read-fallback); every new
 > user-visible string in **EN + AR + PT-BR** (Android `values*/strings.xml`, `dashboard-i18n.js`,
 > site catalogues); pure logic in `*Core.kt` (zero Android imports) with JVM tests; no per-app
 > `if (app.id == ...)` branches; never report `current`/`Up to date` without verifying the installed
@@ -313,8 +313,8 @@ fallbacks, root mode + Shell runner, calmer navigation).
    the inline script to deferred `js/*` and adapts the test slicing.
 5. **Cluster rebuild**: keepalive, automatic pull, moved DNS (`docs/CLUSTER-REBUILD.md`).
 6. **Adreno GPU** in llama.cpp (OpenCL works, Vulkan crashes; "auto" = CPU).
-7. Finish the `homedroid` identifiers (`.homedroid/` paths, `_homedroid._tcp`, MinIO's user,
-   `Storage.folderOn`'s `Homedroid/` folder — needs a data migration, hence still open).
+7. Finish the `phoneserver` identifiers (`.phoneserver/` paths, `_phoneserver._tcp`, MinIO's user,
+   `Storage.folderOn`'s `Phone Server/` folder — needs a data migration, hence still open).
 8. Dock 2.0 / design system / unified guides / editions table.
 
 **Known environment gotchas:** ADB wireless is flaky; the app is a device administrator so debug

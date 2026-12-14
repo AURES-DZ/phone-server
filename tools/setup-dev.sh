@@ -5,7 +5,7 @@
 #
 #   tools/setup-dev.sh                 # JDK + SDK: enough for Kotlin and dashboard changes
 #   tools/setup-dev.sh --ndk --go      # also what native/build-all.sh needs
-#   tools/setup-dev.sh --emulator      # also an emulator and a "homedroid" virtual device
+#   tools/setup-dev.sh --emulator      # also an emulator and a "phoneserver" virtual device
 #
 # Then: source tools/dev.sh
 set -euo pipefail
@@ -78,11 +78,11 @@ if [ $want_go = 1 ] && [ ! -x "$tools/go/bin/go" ]; then
   rm "$tools/go.tar.gz"
 fi
 
-if [ $want_emu = 1 ] && ! "$sdk/cmdline-tools/latest/bin/avdmanager" list avd 2>/dev/null | grep -q "Name: homedroid"; then
-  echo "── Virtual device \"homedroid\""
+if [ $want_emu = 1 ] && ! "$sdk/cmdline-tools/latest/bin/avdmanager" list avd 2>/dev/null | grep -q "Name: phoneserver"; then
+  echo "── Virtual device \"phoneserver\""
   export ANDROID_AVD_HOME="$tools/avd"
   mkdir -p "$ANDROID_AVD_HOME"
-  echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n homedroid \
+  echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n phoneserver \
     -k "system-images;android-34;google_apis;$emu_abi" -d pixel_6 >/dev/null
 fi
 

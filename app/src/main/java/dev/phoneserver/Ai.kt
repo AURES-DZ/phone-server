@@ -337,7 +337,7 @@ class Ai(context: Context) {
                 for (i in 0 until ms.length()) put(JSONObject().put("id", ms.getJSONObject(i).getString("id")).put("object", "model")
                     .put("owned_by", ms.getJSONObject(i).getString("label")))
             }))
-            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json(), (r.headers["x-phoneserver-task"] ?: r.headers["x-homedroid-task"])?.takeIf { it.isNotBlank() } ?: "default")
+            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json(), (r.headers["x-phoneserver-task"] ?: r.headers["x-phoneserver-task"])?.takeIf { it.isNotBlank() } ?: "default")
             else -> Response.error(404, "Supported: GET /v1/models, POST /v1/chat/completions")
         }
     }

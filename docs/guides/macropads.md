@@ -7,10 +7,16 @@ MacroPads turns your phone into a deck of custom buttons for your computers. Ope
 landscape, and keeps the display awake while open. It follows Phone Server's theme,
 dynamic colors and app lock.
 
+## Before you start
+
+- Start Phone Server's server, and connect the computer to an address that can reach the phone's
+  control panel port (8800 by default).
+- Install Phone Server Desktop on the computer.
+
 ## Pair a computer
 
 1. Start Phone Server's server. Connect the computer to an address that can reach the
-   phone's dashboard port (8800 by default).
+   phone's control panel port (8800 by default).
 2. In MacroPads, tap the computer icon, then **Pair a computer**.
 3. Install Phone Server Desktop from
    [Phone Server releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
@@ -28,16 +34,19 @@ Codes expire in five minutes and work once. Generating another code replaces the
 one. After five wrong attempts from an address, wait until its one-minute window
 expires. You can pair up to eight computers. **Unpair** revokes the computer's token,
 closes its streams and fails its pending actions; reconnecting requires a new code.
-The phone stores only token hashes. Use a trusted LAN or Tailscale: the dashboard's
-plain HTTP port does not encrypt pairing codes, bearer tokens or webcam frames.
+The phone stores only token hashes.
+
+> ⚠️ Warning: Use a trusted LAN or Tailscale: the control panel's plain HTTP port does not
+> encrypt pairing codes, bearer tokens or webcam frames.
 
 ## Use and customize the deck
 
 Tap a key to run it. Green feedback means the computer acknowledged success; red
 feedback and a message explain a failure. A disconnected computer or an action with
 no acknowledgement within ten seconds fails. Without a target, an action goes to all
-connected computers and succeeds only when all acknowledge it. A broadcast failure
-can mean some computers already performed the action.
+connected computers and succeeds only when all acknowledge it.
+
+> ⚠️ Warning: A broadcast failure can mean some computers already performed the action.
 
 The starter profile includes media keys, volume, microphone mute, screenshot, lock,
 browser, copy/paste and undo/redo. Shortcuts vary by operating system and application:
@@ -92,7 +101,7 @@ custom authorization headers are not part of this version's action format.
 
 ## Appearance
 
-Tap the palette icon in the deck header (or use the dashboard's **Look** section) to
+Tap the palette icon in the deck header (or use the control panel's **Look** section) to
 restyle the deck. Scope can be the whole deck, one profile or one page; the more specific
 scope overrides the broader one option by option. Changes preview live behind the sheet
 and apply when you tap **Save look**.
@@ -150,8 +159,10 @@ and the look only works on this phone. **Import JSON** stores the embedded asset
 In **Deck settings**, use **Copy JSON** to back up to the clipboard, or **Share JSON**
 to send the JSON text through Android's share sheet. **Import JSON** opens a text
 field prefilled from the clipboard. Review it and tap Import to replace all profiles.
-Invalid imports leave the saved deck intact. Exports can include command text and
-private webhook URLs; share only with intended recipients.
+Invalid imports leave the saved deck intact.
+
+> ⚠️ Warning: Exports can include command text and private webhook URLs; share only with
+> intended recipients.
 
 The document uses schema version 2 (version 1 decks are migrated when read; they have no look) and is stored atomically in
 `files/macropads.json`. IDs are globally unique, with at most 16 profiles and 16 pages
@@ -171,9 +182,11 @@ See `docs/desktop-protocol.md` for the full JSON shape and desktop action schema
    for reconnection until you choose **Disable Desktop webcam** or tap **Stop webcam**
    in the notification.
 
-There is one webcam stream per phone. Stop IPCam live view, monitoring, recording or
-its torch before starting it. IPCam and Desktop webcam reserve the camera exclusively;
-a conflict returns 409 with an explanation. Slow clients receive the newest frame,
+> ⚠️ Warning: There is one webcam stream per phone. Stop IPCam live view, monitoring,
+> recording or its torch before starting Desktop webcam. IPCam and Desktop webcam reserve
+> the camera exclusively; a conflict returns 409 with an explanation.
+
+Slow clients receive the newest frame,
 not a backlog. Stream disconnects release capture resources when detected; stalled
 socket writes are closed after 30 seconds. The desktop companion's Camera panel
 (and `phone-server-desktop webcam --zoom 1.5 --torch --ev 1 --wb daylight --rotate 90`) offers
@@ -184,9 +197,9 @@ anti-banding, and mirror/flip/rotate, which are applied on the phone before JPEG
 encoding. Unsupported requests are rejected with a clear error. See
 `docs/desktop-protocol.md` for the control fields and capabilities shape.
 
-## Dashboard integration
+## Control panel integration
 
-The dashboard pages use the existing session authentication:
+The control panel pages use the existing session authentication:
 
 - `POST /api/desktop/pair` returns `{code, expires}` (epoch milliseconds).
 - `GET /api/desktop/computers` returns an array of `{id, name, os, online, lastSeen}`.
@@ -196,10 +209,24 @@ The dashboard pages use the existing session authentication:
   `computers` field from GET is ignored on save.
 - `POST /api/macropads/press` takes `{profile, page, button}` and waits for the result.
   It returns `{ok:true}` on success, or an error. Navigation keys also return
-  `navigation` with the local action for the dashboard to apply to its own view.
+  `navigation` with the local action for the control panel to apply to its own view.
 
 The native entry point is `MacroPadActivity.open(context)`. MainActivity's Tools tile,
-manifest registration and Dashboard routing are already connected. No separate
+manifest registration and control panel routing are already connected. No separate
 settings hook is required; pairing, unpairing and webcam enable/disable are inside
 the deck. Desktop clients use `/desktop/v1/pair`, `/hello`, `/events`, `/ack`, `/webcam`
 and `/webcam/control`, authenticated with their desktop bearer token except pairing.
+
+## Troubleshooting
+
+- **Pairing code expired or rejected:** Codes expire in five minutes and work once, and
+  generating another code replaces the old one. After five wrong attempts from an address,
+  wait until its one-minute window expires.
+- **Key press fails:** A disconnected computer, or an action with no acknowledgement within
+  ten seconds, fails. For a broadcast action, a failure can mean some computers already
+  performed the action.
+- **Sequence times out:** The ten-second acknowledgement deadline applies to the entire
+  sequence. A timeout is feedback, not a cancellation of work already sent to the computer.
+- **Webcam conflict (409):** Stop IPCam live view, monitoring, recording or its torch before
+  starting Desktop webcam. IPCam and Desktop webcam reserve the camera exclusively.
+- **Import rejected:** Invalid imports leave the saved deck intact.

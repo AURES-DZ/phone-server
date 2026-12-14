@@ -16,7 +16,7 @@ dependencies {
 /**
  * Release signing key: from keystore.properties (see keystore.properties.example; never
  * committed) or, in CI, from PHONE_SERVER_KEYSTORE* environment variables (the older
- * HOMEDROID_* names still work). Without either, release builds use the debug key, which
+ * PHONESERVER_* names still work). Without either, release builds use the debug key, which
  * is fine for local testing but can't update an install signed with the real key.
  */
 val releaseKey: Map<String, String>? = run {
@@ -28,12 +28,12 @@ val releaseKey: Map<String, String>? = run {
         p.stringPropertyNames().associateWith { p.getProperty(it) }
     } else {
         val env = System.getenv()
-        (env["PHONE_SERVER_KEYSTORE"] ?: env["HOMEDROID_KEYSTORE"])?.let { path ->
+        (env["PHONE_SERVER_KEYSTORE"] ?: env["PHONESERVER_KEYSTORE"])?.let { path ->
             mapOf(
                 "storeFile" to path,
-                "storePassword" to (env["PHONE_SERVER_KEYSTORE_PASSWORD"] ?: env["HOMEDROID_KEYSTORE_PASSWORD"]).orEmpty(),
-                "keyAlias" to (env["PHONE_SERVER_KEY_ALIAS"] ?: env["HOMEDROID_KEY_ALIAS"]).orEmpty(),
-                "keyPassword" to (env["PHONE_SERVER_KEY_PASSWORD"] ?: env["HOMEDROID_KEY_PASSWORD"]).orEmpty(),
+                "storePassword" to (env["PHONE_SERVER_KEYSTORE_PASSWORD"] ?: env["PHONESERVER_KEYSTORE_PASSWORD"]).orEmpty(),
+                "keyAlias" to (env["PHONE_SERVER_KEY_ALIAS"] ?: env["PHONESERVER_KEY_ALIAS"]).orEmpty(),
+                "keyPassword" to (env["PHONE_SERVER_KEY_PASSWORD"] ?: env["PHONESERVER_KEY_PASSWORD"]).orEmpty(),
             )
         }
     }

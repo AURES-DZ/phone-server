@@ -60,8 +60,8 @@ Choose the highest-priority driver that works cleanly inside unrooted Android/pr
    "update": { "kind": "oci" }
    ```
    - All image refs in `"images"` MUST use pinned immutable version tags or digests (never `:latest`).
-   - `Oci.pull()` writes `ref` and `digest` to `.homedroid-image-meta.json` (`Oci.META_FILE`) without modifying `.homedroid-image.json` (`ImageConfig`). `installApp()` skips re-pulling images whose `installedRef` matches.
-   - Checked offline by comparing `.homedroid-image-meta.json` against `app.images`. Older installs lacking `.homedroid-image-meta.json` report `unknown`.
+   - `Oci.pull()` writes `ref` and `digest` to `.phoneserver-image-meta.json` (`Oci.META_FILE`) without modifying `.phoneserver-image.json` (`ImageConfig`). `installApp()` skips re-pulling images whose `installedRef` matches.
+   - Checked offline by comparing `.phoneserver-image-meta.json` against `app.images`. Older installs lacking `.phoneserver-image-meta.json` report `unknown`.
 
 3. **`stamp` (Pinned upstream binaries / archives)**
    ```json
