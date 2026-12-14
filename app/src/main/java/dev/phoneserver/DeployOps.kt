@@ -103,11 +103,11 @@ class DeployOps(private val ctx: Context, private val paths: Paths) {
             val log = StringBuilder()
             val t0 = System.currentTimeMillis()
             val rc = try {
-                alpine.run("cd \"/srv/${d.id}\"\nexec /bin/sh -c \"\$HOMEDROID_STEP\"", { line ->
+                alpine.run("cd \"/srv/${d.id}\"\nexec /bin/sh -c \"\$PHONESERVER_STEP\"", { line ->
                     Jobs.line(line)
                     log.append(line).append('\n')
                     if (log.length > PipelineRuns.MAX_STEP_LOG * 2) log.delete(0, log.length - PipelineRuns.MAX_STEP_LOG)
-                }, deploys.runEnv(d) + ("HOMEDROID_STEP" to step.run))
+                }, deploys.runEnv(d) + mapOf("PHONESERVER_STEP" to step.run, "HOMEDROID_STEP" to step.run))
             } catch (e: Exception) {
                 log.append(e.message ?: e.toString()).append('\n')
                 -1

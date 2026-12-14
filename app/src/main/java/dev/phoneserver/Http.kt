@@ -29,6 +29,13 @@ class Request(
     val remote: String,
     /** On the cluster port: the SHA-256 fingerprint of the certificate the other phone presented. */
     val peer: String? = null,
+    /**
+     * True only for requests constructed in-process (MCP dispatch, cluster quick actions).
+     * Socket-served requests always carry false: a loopback source address is NOT proof of
+     * being the phone itself (any local process can connect to 127.0.0.1), so trust comes
+     * from this flag, never from [remote].
+     */
+    val internal: Boolean = false,
 ) {
     /**
      * Who to rate-limit and log: the socket's address, unless that is loopback and the request

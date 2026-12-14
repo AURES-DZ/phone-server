@@ -116,14 +116,14 @@ class DirectShareCoreTest {
         fun request(action: String, body: String = "{}", headers: Map<String, String> = emptyMap(),
                     length: Long = body.toByteArray().size.toLong(), query: Map<String, String> = emptyMap()): Request {
             return Request("POST", "${DirectShare.API}/$action", query, mapOf(
-                "content-type" to "application/json", "x-homedroid-request" to "1", "host" to "phone.test",
+                "content-type" to "application/json", "x-phoneserver-request" to "1", "host" to "phone.test",
             ) + headers, ByteArrayInputStream(body.toByteArray()), length, "127.0.0.1")
         }
         val denied = share.handle(request("create")) { Response.error(401, "sign in") }
         assertEquals(401, denied.status)
         assertEquals("no-store", denied.headers["Cache-Control"])
         assertEquals(403, share.handle(request("create", headers = mapOf("origin" to "https://other.test"))) { fail("Cross-origin request reached authorization"); null }.status)
-        assertEquals(403, share.handle(request("create", headers = mapOf("x-homedroid-request" to ""))) { null }.status)
+        assertEquals(403, share.handle(request("create", headers = mapOf("x-phoneserver-request" to ""))) { null }.status)
         assertEquals(400, share.handle(request("create", headers = mapOf("content-type" to "text/plain"))) { null }.status)
         assertEquals(400, share.handle(request("create", length = 65_537)) { null }.status)
         assertEquals(400, share.handle(request("create", query = mapOf("token" to "value"))) { null }.status)
@@ -187,7 +187,7 @@ class DirectShareCoreTest {
 
     @Test fun discoveryUsesTheActualLanSubnetAndRejectsPublicOrSpoofedClients() {
         val lan = listOf(FirewallCore.parseCidr("192.168.10.12/24")!!)
-        val http = mapOf("origin" to "http://192.168.10.12:8800", "host" to "192.168.10.12:8800", "x-homedroid-request" to "1")
+        val http = mapOf("origin" to "http://192.168.10.12:8800", "host" to "192.168.10.12:8800", "x-phoneserver-request" to "1")
         assertEquals("http://192.168.10.12:8800@192.168.10.0/24", DirectShareNetworkCore.scope("192.168.10.120", http, lan))
         assertNull(DirectShareNetworkCore.scope("192.168.11.120", http, lan))
         assertNull(DirectShareNetworkCore.scope("8.8.8.8", http + ("x-forwarded-for" to "192.168.10.120"), lan))

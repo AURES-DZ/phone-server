@@ -13,7 +13,7 @@ class PhoneSettingsTest {
         assertFalse(PhoneSettings.validPassword("a".repeat(12) + "\u0000"))
     }
     @Test fun tailscaleDeviceNames() {
-        listOf("homedroid", "living-room-2", "a", "0", "a".repeat(63)).forEach { assertTrue(it, PhoneSettings.validHostname(it)) }
+        listOf("phoneserver", "living-room-2", "a", "0", "a".repeat(63)).forEach { assertTrue(it, PhoneSettings.validHostname(it)) }
         listOf("", "-phone", "phone-", "Phone", "phone.local", "a".repeat(64), "phone name").forEach { assertFalse(it, PhoneSettings.validHostname(it)) }
     }
     @Test fun webViewAndDownloadsStayOnTheExactLoopbackOrigin() {

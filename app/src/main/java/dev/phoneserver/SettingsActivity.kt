@@ -427,7 +427,7 @@ class SettingsActivity : MobileActivity() {
 
     private fun editTunnel() = editor(getString(R.string.service_cloudflare), getString(R.string.settings_tunnel_sheet_body)) { s ->
         val token = design.field(s.body, getString(R.string.settings_tunnel_token), cfg.tunnelToken, secret = true, supporting = getString(R.string.settings_tunnel_support))
-        val save: () -> Boolean = { cfg.tunnelToken = token.value.trim(); applyServices(); saved(if (cfg.tunnelToken.isEmpty()) getString(R.string.settings_tunnel_disconnected) else getString(R.string.settings_tunnel_saved)); bind(); true }
+        val save: () -> Boolean = { token.value.trim().takeIf { it.isNotEmpty() }?.let { cfg.tunnelToken = it }; applyServices(); saved(if (cfg.tunnelToken.isEmpty()) getString(R.string.settings_tunnel_disconnected) else getString(R.string.settings_tunnel_saved)); bind(); true }
         save
     }
 
@@ -438,7 +438,7 @@ class SettingsActivity : MobileActivity() {
             host.error(null)
             val value = host.value.trim().lowercase()
             if (!PhoneSettings.validHostname(value)) { host.error(getString(R.string.settings_hostname_error)); false }
-            else { cfg.tailscaleHostname = value; cfg.tailscaleAuthKey = key.value.trim(); applyServices(); saved(); true }
+            else { cfg.tailscaleHostname = value; key.value.trim().takeIf { it.isNotEmpty() }?.let { cfg.tailscaleAuthKey = it }; applyServices(); saved(); true }
         }
         save
     }

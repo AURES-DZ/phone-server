@@ -573,7 +573,7 @@ class Mcp(
     /** A request to the dashboard's API, as the logged-in user would make it. */
     private fun call(method: String, path: String, query: Map<String, String> = emptyMap(), body: JSONObject? = null): String {
         val bytes = body?.toString()?.toByteArray() ?: ByteArray(0)
-        val res = api(Request(method, path, query, mapOf("host" to "localhost"), ByteArrayInputStream(bytes), bytes.size.toLong(), "mcp"))
+        val res = api(Request(method, path, query, mapOf("host" to "localhost"), ByteArrayInputStream(bytes), bytes.size.toLong(), "mcp", internal = true))
         val text = res.stream?.let { s -> ByteArrayOutputStream().also(s).toString("UTF-8") } ?: String(res.body, Charsets.UTF_8)
         if (res.status >= 400) throw McpCore.ToolError(try { JSONObject(text).optString("error") } catch (_: Exception) { "" }.ifEmpty { "Failed (HTTP ${res.status})" })
         return text

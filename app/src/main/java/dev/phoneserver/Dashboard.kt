@@ -154,12 +154,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     /**
-     * The phone itself. A genuine loopback socket is trusted, so the control panel opened inside
-     * the app (http://127.0.0.1:8800) goes straight in; every browser and tunnel visitor still
-     * needs the password. `remote` is the real socket, not `client`, which a tunnel can rewrite.
+     * In-process requests only (MCP dispatch, cluster quick actions), flagged at construction.
+     * A loopback socket address is NOT trusted: any local process can connect to 127.0.0.1 and
+     * tunnels can rewrite apparent clients, so every socket visitor — including the in-app
+     * WebView on loopback — authenticates with a session or the dashboard password.
      */
-    private fun localRequest(r: Request) = r.remote == "127.0.0.1" || r.remote == "::1" ||
-        r.remote == "0:0:0:0:0:0:0:1" || r.remote.startsWith("::ffff:127.")
+    private fun localRequest(r: Request) = r.internal
 
     private fun clusterRoute(r: Request, seg: List<String>): Response {
         // Between phones only the control center is exposed (Cluster.handle gates the rest too):
@@ -231,7 +231,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 val bytes = action.body?.toString()?.toByteArray() ?: ByteArray(0)
                 val req = Request(action.method, action.path, action.query,
                     mapOf("host" to "localhost", "content-type" to "application/json"),
-                    java.io.ByteArrayInputStream(bytes), bytes.size.toLong(), "127.0.0.1")
+                    java.io.ByteArrayInputStream(bytes), bytes.size.toLong(), "127.0.0.1", internal = true)
                 val res = route(req)
                 val text = res.stream?.let { s -> java.io.ByteArrayOutputStream().also(s).toString("UTF-8") }
                     ?: String(res.body, Charsets.UTF_8)

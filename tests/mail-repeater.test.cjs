@@ -159,14 +159,14 @@ test('QR: encode, decode and read back, from version 1 to 10', () => {
   assert.equal(seen.size, 10, 'all ten versions used');
 });
 test('QR: a real Wi-Fi payload, accents and the size limit', () => {
-  const payload = 'WIFI:T:WPA;S:DIRECT-ps-Homedroid;P:abcd-efgh-jkmn;;', q = H.qrEncode(payload), d = decode(q.modules.map(r => [...r]));
+  const payload = 'WIFI:T:WPA;S:DIRECT-ps-Phone Server;P:abcd-efgh-jkmn;;', q = H.qrEncode(payload), d = decode(q.modules.map(r => [...r]));
   assert.equal(d.text, payload); assert.ok(q.version <= 4);
   assert.equal(decode(H.qrEncode('Café ☕').modules.map(r => [...r])).text, 'Café ☕');
   const longest = 'WIFI:T:WPA;S:' + 'DIRECT-ps-' + 'n'.repeat(22) + ';P:' + 'p'.repeat(63) + ';;'; assert.ok(longest.length < 213); assert.equal(decode(H.qrEncode(longest).modules.map(r => [...r])).text, longest);
   assert.throws(() => H.qrEncode('x'.repeat(214)), /too long/);
 });
 test('QR: the SVG is a black-on-white square with a four-module quiet zone', () => {
-  const q = H.qrEncode('WIFI:T:WPA;S:DIRECT-ps-Homedroid;P:abcd-efgh-jkmn;;'), side = q.size + 8;
+  const q = H.qrEncode('WIFI:T:WPA;S:DIRECT-ps-Phone Server;P:abcd-efgh-jkmn;;'), side = q.size + 8;
   const svg = H.qrSvg(q, 'Wi-Fi "join" code'); assert.ok(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}"`)); assert.ok(svg.includes('fill="#fff"') && svg.includes('fill="#000"')); assert.ok(!svg.includes('"join"'));
   const dark = [...svg.matchAll(/h(\d+)v1/g)].reduce((s, x) => s + +x[1], 0); assert.equal(dark, q.modules.flat().filter(Boolean).length);
   assert.ok(Number.isFinite(q.penalty) && q.mask >= 0 && q.mask < 8);

@@ -2,6 +2,9 @@
 
 **Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/)
 
+Connect an AI assistant to Phone Server over MCP so it can check the phone and, if you allow it,
+manage it.
+
 Phone Server has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so
 assistants such as Claude, Cursor and VS Code can check on the phone and, if you allow it,
 manage it: status, services and their logs, modules, deployments, files, the network, and
@@ -9,22 +12,31 @@ Wake on LAN.
 
 It is off by default.
 
+## Before you start
+
+- Have access to the Phone Server control panel so you can turn on MCP and copy the token.
+- Have a client ready, such as Claude, Cursor, VS Code or OpenCode.
+- For access from outside your home network, make the phone reachable with Tailscale Serve or a
+  Cloudflare Tunnel hostname that points at port 8800.
+
 ## Turn it on
 
-1. Open the dashboard → Settings → MCP and turn the server on.
-2. Copy the **MCP token**. It is separate from the dashboard password, and only lets clients
-   use the tools below. **Regenerate** it to lock out every client at once.
+1. Open the control panel → Settings → MCP and turn the server on.
+2. Copy the **MCP token**. It is separate from the control panel password, and only lets clients
+   use the tools below.
 3. Note the server address. On your home network that's `http://<phone-ip>:8800/mcp`; the
-   settings list the phone's addresses. From elsewhere, use Tailscale (with Serve on:
+   control panel settings list the phone's addresses. From elsewhere, use Tailscale (with Serve on:
    `https://<name>.<your-tailnet>.ts.net/mcp`) or a Cloudflare Tunnel hostname that points at
    port 8800.
 
-From a script, with the dashboard password:
+> 💡 Tip: Press **Regenerate** to lock out every client at once.
+
+From a script, with the control panel password:
 
 ```sh
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
+curl -H "Authorization: Bearer $PHONESERVER_PASSWORD" -H "Content-Type: application/json" \
      -H "X-Homedroid-Request: 1" -d '{"enabled":true}' http://192.168.1.20:8800/api/mcp/settings
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api/mcp/token
+curl -H "Authorization: Bearer $PHONESERVER_PASSWORD" http://192.168.1.20:8800/api/mcp/token
 ```
 
 ## Client setup
@@ -33,6 +45,8 @@ Replace `192.168.1.20` with the phone's address and `ps_…` with your token.
 
 ### Claude Code
 
+Run the following command:
+
 ```sh
 claude mcp add --transport http phone-server http://192.168.1.20:8800/mcp \
   --header "Authorization: Bearer ps_…"
@@ -40,9 +54,10 @@ claude mcp add --transport http phone-server http://192.168.1.20:8800/mcp \
 
 ### Claude Desktop
 
-Settings → Connectors → Add custom connector works for servers reachable over HTTPS (for
-example through Tailscale Serve or a Cloudflare Tunnel). For a server on your home network,
-add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
+1. For servers reachable over HTTPS (for example through Tailscale Serve or a Cloudflare Tunnel),
+   use **Settings → Connectors → Add custom connector**.
+2. For a server on your home network, add it to `claude_desktop_config.json` through the
+   `mcp-remote` bridge:
 
 ```json
 {
@@ -59,7 +74,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 
 ### Cursor
 
-`~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
+Add Phone Server to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 
 ```json
 {
@@ -74,7 +89,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 
 ### VS Code
 
-`.vscode/mcp.json`:
+Add Phone Server to `.vscode/mcp.json`:
 
 ```json
 {
@@ -91,10 +106,10 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 }
 ```
 
-### opencode
+### OpenCode
 
 Add this to `opencode.json` (or `opencode.jsonc`) in your project or home folder, then restart
-opencode:
+OpenCode:
 
 ```json
 {
@@ -111,7 +126,7 @@ opencode:
 ```
 
 The MCP card shows this snippet with your address filled in. Its **opencode** tab reports the
-last call from an opencode client, so you can see whether the config took effect.
+last call from an OpenCode client, so you can see whether the config took effect.
 
 ### Older clients (HTTP + SSE)
 
@@ -135,7 +150,7 @@ with the same `Authorization` header; the stream tells them where to post messag
 | `wake_on_lan` | Wakes a saved device (`device`: its name or id) | yes |
 | `device_admin` | Device-administrator status, or `lock`, `password`, `wipe` (wipe needs `confirm=ERASE`) | yes |
 
-The dashboard's MCP card lists every tool the running build exposes, with a **Can change**
+The control panel's MCP card lists every tool the running build exposes, with a **Can change**
 badge, so the list always matches the app. Tools that change things are only offered after you
 turn on **Allow write** in the MCP settings. Files are limited to the file browser's locations,
 with the same rules: nothing outside a location, including through `..` or symlinks. Note that
@@ -156,23 +171,23 @@ a **project token** instead: MCP → **Project tokens** → name it (`laptop`) a
 - It cannot restart services, change settings, install modules or see the audit log.
 - Like the master token it only gets write access when **Allow changes** is on; otherwise it is
   read-only.
-- Tokens are stored as SHA-256 hashes; the dashboard shows a short key prefix and the creation
+- Tokens are stored as SHA-256 hashes; the control panel shows a short key prefix and the creation
   date. **Revoke** deletes one, and the client using it stops immediately.
 
-The same actions are available over HTTP with the dashboard password:
+The same actions are available over HTTP with the control panel password:
 
 ```sh
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api/mcp/tokens
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
+curl -H "Authorization: Bearer $PHONESERVER_PASSWORD" http://192.168.1.20:8800/api/mcp/tokens
+curl -H "Authorization: Bearer $PHONESERVER_PASSWORD" -H "Content-Type: application/json" \
   -d '{"label":"laptop","project":"site"}' http://192.168.1.20:8800/api/mcp/tokens
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
+curl -H "Authorization: Bearer $PHONESERVER_PASSWORD" -H "Content-Type: application/json" \
   -d '{"label":"laptop"}' http://192.168.1.20:8800/api/mcp/tokens/revoke
 ```
 
 ## Tool permissions, limits and the test console
 
 MCP → **Tool permissions** is the matrix for the whole server. Switch a tool off and it disappears
-from every client and from the dashboard agent at the next request; read-only tools are safe to
+from every client and from the control panel agent at the next request; read-only tools are safe to
 keep on, while tools that change the phone still need **Allow changes**. The paragraph above the
 matrix explains that distinction, and each tool keeps its **Read-only** or **Can change** badge so
 you can tell them apart without guessing from the name.
@@ -197,12 +212,23 @@ The **Test a tool** console lets you try a tool before you trust it:
 - Requests from web pages on other sites are refused (the `Origin` header must match), which
   also stops DNS-rebinding attacks.
 - Every tool call is logged to `files/logs/mcp-audit.jsonl` (time, client address, tool,
-  arguments, result). The dashboard shows it, and `GET /api/mcp/audit?limit=100` returns it.
-- Plain `http://` on your home network is like the dashboard itself: fine on a network you
-  trust. From outside, use Tailscale or a Cloudflare Tunnel, which add HTTPS.
+  arguments, result). The control panel shows it, and `GET /api/mcp/audit?limit=100` returns it.
 
-## The dashboard agent
+> ⚠️ Warning: Plain `http://` on your home network is like the control panel itself: fine on a
+> network you trust. From outside, use Tailscale or a Cloudflare Tunnel, which add HTTPS.
 
-The dashboard's AI chat can use the same tools with the models you set up in AI (on the phone
+## The control panel agent
+
+The control panel's AI chat can use the same tools with the models you set up in AI (on the phone
 or a cloud service; the model must support tool calling). Read-only tools run right away;
-anything that changes something waits for you to approve or reject it in the dashboard.
+anything that changes something waits for you to approve or reject it in the control panel.
+
+## Troubleshooting
+
+- **HTTP 403 in the test console:** a tool that is switched off in the matrix cannot be tested
+  either; the console answers HTTP 403.
+- **HTTP 429:** a client that goes over **Requests per minute per client** gets HTTP 429 with a
+  `Retry-After` header and can try again after the window.
+- **Token lockout:** five wrong tokens from one address lock it out for 15 minutes.
+- **A request is refused because of `Origin`:** requests from web pages on other sites are refused
+  because the `Origin` header must match, which also stops DNS-rebinding attacks.
