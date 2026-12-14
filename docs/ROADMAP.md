@@ -6,6 +6,60 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB
+
+MCP grows from one dashboard password + scoped tokens into accounts: every caller is an
+account, every token belongs to an account, and the dashboard shows a live, filterable
+audit of everything every account does. Builds on — and stays gated by — the IR-005
+token-safety work and the open loopback-trust security item (no widening of trust).
+
+- [ ] Accounts & permissions model (1.1):
+  - Account store with hashed passwords and roles (admin / operator / viewer); the current
+    dashboard password migrates to the initial admin account. Every `ScopedToken` gains an
+    owner account; dashboard sessions are per-account; the audit actor is account + token
+    label for dashboard, MCP and cluster-exec calls alike.
+  - Scope matrix v3 on top of the shipped v2 (read/write + group scopes): dedicated scopes
+    `shell` (local ADB/Shizuku exec), `firewall`, `tailscale`, `cluster`, `device-admin`
+    (lock/erase stay separately confirmed). Enforced identically at `tools/list`, at run
+    time, and in dashboard page visibility; project tokens stay project-confined.
+  - Account & token administration (admin only): create/disable/reset accounts, issue/
+    revoke/expire/rotate tokens with owner, scopes, project and last-used shown; other
+    accounts manage only their own tokens.
+- [ ] MCP interface rebuild — supports everything:
+  - One rebuilt MCP page on the design system: endpoints, my tokens (filtered by account),
+    the tool matrix for the current account, test console, pending approvals. Every
+    dashboard capability either maps to a tool or is explicitly listed as UI-only.
+  - Gap tools: `cluster_status` (full membersJson + probe/recover trigger, from IR-005),
+    `firewall_status`/`firewall_rules`/`firewall_preset_apply`, `tailscale_status`,
+    `readiness_report`, `audit_list`. Mutating tools follow the scope matrix above.
+  - Live audit dashboard: SSE stream (poll fallback while visible) of audit events —
+    time, account/token, client, via, tool, redacted arguments, result, duration — with
+    filters (account/tool/result/risk), pause/resume and export. The same events are
+    available to agents via `audit_stream`.
+- [ ] Firewall presets (under the MISSION-003 exposure policy — public DENY by default):
+  - Preset catalog with simulate-before-apply (FirewallCore.simulate exists): LAN only
+    (default), Tailnet only, Tailnet + LAN, Maintenance (temporary broad access with
+    auto-expire), Lockdown (deny all but loopback and cluster).
+  - Apply/rollback from the dashboard Firewall page and via MCP under the `firewall`
+    scope; every apply is audited and reuses the IR-005 dead-man rollback pattern.
+- [ ] Built-in local ADB — direct grant once, then automatic:
+  - First pairing on the device, once: the app generates its own RSA keypair (private key
+    in app-private storage), the user enables Wireless debugging, enters the pairing code
+    in Phone Server, and approves the trust dialog. No PC needed afterwards.
+  - Auto-connect: discover the adbd wireless port on-device (mDNS `_adb-tls-connect`) and
+    connect via 127.0.0.1 with the stored key on demand/at service start; execute shell as
+    uid shell (pm grant WRITE_SECURE_SETTINGS to self, appops, force-stop/start, svc,
+    input, settings). Complements Shizuku behind the same exec backend as ShizukuBridge.
+  - Safety: enablement only from the device-local UI; MCP `adb_shell` gated by the separate
+    `shell` scope (default off) with full audit audit, timeout and output caps; optional
+    trusted-SSID list (configured on-device) limits auto-connect to known networks.
+    Honest limits documented in-guide: first pairing is always on-device, shell uid is not
+    root, and revoking USB-debugging authorizations destroys the trust.
+- [ ] Tests & gates: scope-matrix tests (listing == runtime), account-migration test
+  (existing tokens keep working under the initial admin), audit-stream test, firewall
+  preset simulate/apply/rollback tests, ADB decision-logic tests (no live pairing in CI);
+  device checks: pairing, reconnect after reboot, preset apply from a second phone.
+
 ## Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)
 
 Incident (vivo V2109, cluster member): the native Settings auth-key field was saved empty (`SettingsActivity.kt:441` assigns `key.value.trim()` unconditionally) -> `Tailscale.apply()` deletes the authkey file and runs `tailscale up --reset` without a key (`Tailscale.kt:69-71`) -> interactive login pending -> embedded node `phone-server-s` offline. The app stayed up on LAN only; the leader could not reach it via cluster :8801, embedded tailnet, or the official Tailscale app node, no DDNS or subnet route existed, and the owner was away from home with no recovery path. The dashboard API already has safe semantics (empty keeps the saved key, explicit `clearAuthKey` forgets it — `Dashboard.kt:1561-1563`); native settings does not. Full incident record to register as IR-005 under MISSION-001.
