@@ -57,6 +57,13 @@ object Power {
             .put("charging", charging)
     }
 
+    /** Checks if the device is currently charging. */
+    fun charging(ctx: Context): Boolean {
+        val intent = ctx.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return intent?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ==
+            android.os.BatteryManager.BATTERY_STATUS_CHARGING
+    }
+
     /**
      * Saves [id] and applies it. Core changes are immediate; privileged ones need Shizuku.
      * Returns the new status plus the list of parts that could not be applied.
@@ -117,6 +124,65 @@ object Power {
             .build()
         nm.notify(NOTIFICATION_ID, n)
         return "Posted a notification on the phone: tap it, then allow Phone Server under Usage access."
+    }
+
+    /** Whether Android has been told not to optimise this app away with the screen off. */
+    fun batteryExempt(ctx: Context): Boolean = try {
+        ctx.getSystemService(android.os.PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * The vendor and system screens this phone really offers for keeping a background app alive.
+     * Only activities that resolve are listed, so a vivo user never sees a dead Xiaomi button.
+     */
+    fun oemScreens(ctx: Context): JSONArray {
+        val out = JSONArray()
+        val pm = ctx.packageManager
+        for (s in OemCore.ordered(android.os.Build.MANUFACTURER)) {
+            val resolves = runCatching {
+                pm.resolveActivity(Intent().setClassName(s.pkg, s.cls), 0) != null
+            }.getOrDefault(false)
+            if (resolves) out.put(JSONObject().put("id", s.id).put("label", s.label))
+        }
+        out.put(JSONObject().put("id", OemCore.BATTERY_LIST).put("label", "Android battery optimisation"))
+        out.put(JSONObject().put("id", OemCore.APP_DETAILS).put("label", "App info"))
+        return out
+    }
+
+    /** Asks Android to stop optimising this app away; a notification carries the dialog. */
+    fun askBatteryExemption(ctx: Context): String = notifySettings(ctx, 11,
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")),
+        "Keep Phone Server running",
+        "Tap, then allow Phone Server to ignore battery optimisation so the server stays up with the screen off.",
+        "Posted a notification on the phone: tap it, then allow Phone Server to ignore battery optimisation.")
+
+    /** Opens one of [oemScreens]; the phone shows a notification because background starts are limited. */
+    fun openOemScreen(ctx: Context, id: String): String {
+        val screen = OemCore.SCREENS.firstOrNull { it.id == id }
+        val intent = when (id) {
+            OemCore.BATTERY_LIST -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            OemCore.APP_DETAILS -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+            else -> screen?.let { Intent().setClassName(it.pkg, it.cls) }
+        } ?: return "That screen is not available on this phone"
+        val title = screen?.label ?: "Phone Server battery settings"
+        return notifySettings(ctx, 12, intent, title,
+            "Tap to open $title, then let Phone Server run in the background.",
+            "Posted a notification on the phone: tap it to open $title.")
+    }
+
+    /** Posts a notification that opens a settings screen; Android 10+ blocks starting it directly. */
+    private fun notifySettings(ctx: Context, id: Int, intent: Intent, title: String, text: String, reply: String): String {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Power and app use", NotificationManager.IMPORTANCE_DEFAULT))
+        val pi = PendingIntent.getActivity(ctx, id, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(id, Notification.Builder(ctx, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_recent_history)
+            .setContentTitle(title).setContentText(text).setContentIntent(pi).setAutoCancel(true).build())
+        return reply
     }
 
     /**
@@ -187,6 +253,7 @@ object Power {
                 .put("package", pkg)
                 .put("name", runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg))
                 .put("system", (ri.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+                .put("enabled", appEnabled(pm, pkg))
                 .put("ms", ms)
                 .put("time", if (ms > 0) PowerCore.duration(ms) else JSONObject.NULL)
         }
@@ -194,6 +261,15 @@ object Power {
             .put("access", access)
             .put("apps", PowerCore.filterApps(JSONArray(rows.values.toList()), ""))
             .put("count", rows.size)
+    }
+
+    /** False when the user disabled the app, so the dashboard can offer Enable instead of Disable. */
+    private fun appEnabled(pm: android.content.pm.PackageManager, pkg: String): Boolean {
+        val state = runCatching { pm.getApplicationEnabledSetting(pkg) }
+            .getOrDefault(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+        return state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
     }
 
     /**

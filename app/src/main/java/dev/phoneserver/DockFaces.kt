@@ -85,7 +85,7 @@ class ClockState {
     var serverLine = ""
     /** Seconds and/or AM-PM for faces that show them together, e.g. "07 PM". */
     var secondsLine = ""
-    var prompt = "homedroid:~$ date"
+    var prompt = "phone-server:~$ date"
 }
 
 /** Hosts one clock face; redraws only when told the time or data changed. */

@@ -338,7 +338,7 @@ async function signalRequest(action, body = {}, {keepalive = false, signal} = {}
   try {
     response = await fetch('/api/direct-share/' + action, {
       method: 'POST', credentials: action === 'create' ? 'same-origin' : 'omit', cache: 'no-store', keepalive, signal,
-      headers: {'Content-Type': 'application/json', 'X-Homedroid-Request': '1'}, body: JSON.stringify(body),
+      headers: {'Content-Type': 'application/json', 'X-PhoneServer-Request': '1'}, body: JSON.stringify(body),
     });
   } catch (e) { throw new Error('offline'); }
   if (!response.ok) throw new Error(({401: 'signIn', 403: 'lanOnly', 404: 'expired', 409: 'expired', 429: 'busy'})[response.status] || 'offline');

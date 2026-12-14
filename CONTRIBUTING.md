@@ -17,7 +17,7 @@ On a Windows checkout with project-local tools installed, run:
 
 ```powershell
 . .\tools\dev.ps1
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+.\gradlew.bat assembleDebug testFullDebugUnitTest lintFullDebug
 node tests/ipcam-dashboard.test.cjs
 ```
 
@@ -36,7 +36,7 @@ from the signing computer before building a release update. Do not uninstall the
 to work around a signing mismatch.
 
 For camera hardware verification on a USB-connected ARM64 phone with USB debugging enabled,
-run `./tools/camera-hardware-test.ps1`. It installs a separate `dev.homedroid.cameratest`
+run `./tools/camera-hardware-test.ps1`. It installs a separate `dev.phoneserver.cameratest`
 package, tests dashboard authentication, live frames, rotation, bounded playable motion clips and each exposed camera,
 then removes only those test packages. It never replaces the release app. Rebuild with
 `./gradlew.bat assembleDebug` afterward to produce the normal application ID.
@@ -78,7 +78,7 @@ Things that don't work in an Android app sandbox, and how the catalog works arou
   (e.g. `UV_LINK_MODE=copy`, `git config core.createObject rename`).
 - **No System V IPC.** Services that need it (PostgreSQL) set `"sysvipc": true`.
 - **No `/dev/ashmem`, no raw USB or Bluetooth devices, no ports below 1024.**
-- **Some `/proc` files are hidden.** Homedroid provides stand-ins for `stat`, `loadavg`, `uptime`,
+- **Some `/proc` files are hidden.** Phone Server provides stand-ins for `stat`, `loadavg`, `uptime`,
   `version` and `vmstat`.
 
 ## Pull requests

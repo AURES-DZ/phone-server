@@ -3,8 +3,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {createMockServer, CSP} = require('./dashboard-mock/server.cjs');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function fixture(t) {
-  const logs = [], server = createMockServer({log: s => logs.push(s), delayMs: 15, jobStepMs: 1});
+async function fixture(t, options = {}) {
+  const logs = [], server = createMockServer({log: s => logs.push(s), delayMs: 15, jobStepMs: 1, ...options});
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(() => { server.closeAllConnections(); server.close(); });
@@ -115,7 +115,7 @@ test('mock serves bundled module logo PNGs on the dashboard origin', async t => 
 });
 test('mock reads every dashboard page with Kotlin-shaped fixtures and independent phones', async t => {
   const f = await fixture(t);
-  for (const route of ['status', 'overview', 'settings', 'modules', 'deploys', 'services', 'job', 'files', 'files/media', 'files/transfers', 'ssh/keys', 'ssh/sessions', 'ssh/history', 'ai', 'ai/routines', 'ai/briefs', 'network', 'network/enabled', 'camera', 'camera/audio', 'cluster', 'wol', 'update', 'tailscale']) {
+  for (const route of ['status', 'overview', 'settings', 'modules', 'deploys', 'services', 'job', 'files', 'files/media', 'files/transfers', 'ssh/keys', 'ssh/sessions', 'ssh/history', 'ai', 'ai/routines', 'ai/briefs', 'ai/usage', 'network', 'network/enabled', 'camera', 'camera/audio', 'cluster', 'wol', 'update', 'tailscale']) {
     const r = await f.request(route); assert.equal(r.status, 200, route); assert.ok(r.data, route);
   }
   const overview = (await f.request('overview')).data;
@@ -187,9 +187,9 @@ test('module update shares the install progress job and rejects overlapping work
 test('app updater lists every release and installs a chosen older one', async t => {
   const f = await fixture(t);
   const view = (await f.request('update')).data;
-  assert.equal(view.version, '1.0.15');
-  assert.deepEqual(view.releases.map(r => r.version), ['1.0.15', '1.0.14', '1.0.13']);
-  assert.equal(view.latest.version, '1.0.15');
+  assert.equal(view.version, '1.0.16');
+  assert.deepEqual(view.releases.map(r => r.version), ['1.0.16', '1.0.14', '1.0.13']);
+  assert.equal(view.latest.version, '1.0.16');
   assert.equal(view.available, false);
   assert.equal((await f.request('update/install?version=1.0.13', 'POST')).status, 200);
   assert.equal((await f.request('update/install?version=1.0.13', 'POST')).status, 409);
@@ -208,7 +208,7 @@ test('a download-only update waits until it is installed', async t => {
   await sleep(50);
   const done = (await f.request('update')).data;
   assert.equal(done.ready, false);
-  assert.equal(done.version, '1.0.15');
+  assert.equal(done.version, '1.0.16');
 });
 test('update preferences round-trip with recommended defaults', async t => {
   const f = await fixture(t);
@@ -296,6 +296,14 @@ test('mock network jobs, AI streaming/downloads/routines and deployments complet
   const ai = (await f.request('ai')).data;
   const chat = await fetch(f.base + '/api/ai/chat', {method: 'POST', headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'}, body: JSON.stringify({model: ai.models[0].id, messages: [{role: 'user', content: 'Hello'}]})});
   assert.equal(chat.headers.get('content-type'), 'text/event-stream'); assert.match(await chat.text(), /data: \[DONE\]/);
+  assert.ok((await f.request('ai/usage')).data.totalTokens > 0);
+  const chain = await f.request('ai/chain', 'POST', {tasks: {chat: [ai.models[0].id, 'no/such-model']}});
+  assert.equal(chain.status, 200); assert.equal(chain.data.chain, JSON.stringify({chat: [ai.models[0].id]}));
+  assert.equal((await f.request('ai/chain', 'POST', {})).status, 400);
+  assert.equal((await f.request('ai/providers/openai/prices', 'POST', {priceIn: 1.2, priceOut: 2.5})).data.priceOut, 2.5);
+  assert.equal((await f.request('ai/providers/openai/prices', 'POST', {priceIn: -1})).status, 400);
+  assert.equal((await f.request('ai/usage/reset', 'POST')).status, 200);
+  assert.equal((await f.request('ai/usage')).data.totalRequests, 0);
   assert.equal((await f.request('ai/download', 'POST', {id: 'qwen2.5-0.5b'})).status, 200);
   await waitFor('ai', data => data.download.state === 'done');
   const id = (await f.request('ai/routines')).data.routines[0].id;
@@ -305,6 +313,44 @@ test('mock network jobs, AI streaming/downloads/routines and deployments complet
   assert.match(briefs[0].text, /Demo brief/);
   assert.equal((await f.request('deploys', 'POST', {name: 'test', repo: 'https://example.com/test', port: 3300, runtime: 'node', env: {}})).status, 200);
   await waitFor('deploys', data => data.find(d => d.id === 'test')?.commit);
+});
+test('MCP permission matrix, request limit and tool test console round-trip', async t => {
+  const f = await fixture(t);
+  const settings = (await f.request('mcp/settings')).data;
+  assert.ok(settings.tools.length > 5);
+  assert.equal(settings.tools.find(x => x.name === 'get_status').enabled, true);
+  const off = await f.request('mcp/settings', 'POST', {disabled: ['get_status']});
+  assert.equal(off.data.tools.find(x => x.name === 'get_status').enabled, false);
+  assert.equal((await f.request('mcp/settings', 'POST', {rateLimit: 601})).status, 400);
+  assert.equal((await f.request('mcp/settings', 'POST', {rateLimit: 120})).data.rateLimit, 120);
+  const ran = await f.request('mcp/test', 'POST', {name: 'list_services', args: {}});
+  assert.equal(ran.status, 200); assert.equal(ran.data.ok, true);
+  assert.equal((await f.request('mcp/test', 'POST', {name: 'restart_service', args: {name: 'sshd'}})).data.dryRun, true);
+  assert.equal((await f.request('mcp/test', 'POST', {name: 'get_status', args: {}})).status, 403);
+  assert.equal((await f.request('mcp/test', 'POST', {name: 'list_services', args: []})).status, 400);
+});
+test('notification settings round-trip, test sends, read and clear', async t => {
+  const f = await fixture(t);
+  const initial = (await f.request('notify')).data;
+  assert.equal(initial.channels.ntfy, true);
+  assert.ok(initial.events.some(e => e.id === 'updates.available' && e.on));
+  const saved = await f.request('notify/settings', 'POST', {enabled: false, events: ['job.failed', 'disk.low'], minSeverity: 'critical', quiet: true, quietStart: '21:30', quietEnd: '06:15', cooldownMinutes: 120, routes: {'job.failed': ['telegram'], 'disk.low': ['ntfy', 'telegram'], 'bogus': ['ntfy']}});
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.enabled, false);
+  assert.equal(saved.data.quietStart, '21:30');
+  assert.deepEqual(saved.data.events.filter(e => e.on).map(e => e.id).sort(), ['disk.low', 'job.failed']);
+  assert.deepEqual(saved.data.events.find(e => e.id === 'job.failed').channels, ['telegram']);
+  assert.deepEqual(saved.data.events.find(e => e.id === 'disk.low').channels, ['ntfy', 'telegram']);
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '21:30', quietEnd: '06:15', webhook: 'https://example.com/hook'})).data.webhook, 'https://example.com/hook');
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '21:30', quietEnd: '06:15', webhook: 'not-a-url'})).data.webhook, '');
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '21:30', quietEnd: '06:15', digest: '08:00'})).data.digest, '08:00');
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '21:30', quietEnd: '06:15', digest: 'soon'})).data.digest, '');
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '25:00'})).status, 400);
+  const test = await f.request('notify/test', 'POST');
+  assert.equal(test.status, 200);
+  assert.equal(test.data.results.ntfy, 'sent');
+  assert.equal((await f.request('notify/read', 'POST')).data.unread, 0);
+  assert.equal((await f.request('notify/clear', 'POST')).data.history.length, 0);
 });
 test('mock refuses to delete a library without the typed confirmation word', async t => {
   const f = await fixture(t);
@@ -544,3 +590,86 @@ const HaCore = {
     return selfId && HaCore.leader(onlineIds) === selfId;
   }
 };
+
+test('AI provider health check answers with latency and model count', async t => {
+  const f = await fixture(t);
+  const list = (await f.request('ai')).data;
+  const p = (list.providers || [])[0];
+  assert.ok(p, 'the fixture has a provider');
+  const h = await f.request(`ai/providers/${encodeURIComponent(p.id)}/health`, 'POST', {});
+  assert.equal(h.status, 200);
+  assert.equal(h.data.ok, true);
+  assert.ok(h.data.ms >= 0);
+  assert.ok(h.data.models >= 0);
+  assert.equal((await f.request('ai/providers/nope/health', 'POST', {})).status, 404);
+});
+
+test('service names publish and the refresh interval round-trip', async t => {
+  const f = await fixture(t);
+  const names = (await f.request('domains/services')).data;
+  assert.equal(names.zone, 'home.arpa');
+  assert.ok(names.services.some(s => s.host === 'jellyfin.home.arpa'));
+  assert.equal(names.every, 60);
+  assert.equal((await f.request('domains/services/every', 'POST', {minutes: 1441})).status, 400);
+  assert.equal((await f.request('domains/services/every', 'POST', {minutes: 180})).data.every, 180);
+  assert.equal((await f.request('domains/services', 'POST', {})).data.added, 3);
+});
+
+test('cluster control center: catalog is allowlisted and exec is gated + audited', async t => {
+  const f = await fixture(t, {shizuku: 'missing'});
+  const cat = (await f.request('cluster/commands')).data;
+  assert.ok(cat.actions.length >= 15);
+  assert.ok(cat.actions.every(a => a.id && a.category && a.risk && typeof a.dryRun === 'string'));
+  assert.ok(cat.actions.some(a => a.id === 'reboot' && a.elevated && a.risk === 'high'));
+  // The client can only pick a catalog id, never a command.
+  assert.equal((await f.request('cluster/exec', 'POST', {action: 'rm -rf /'})).status, 400);
+  // Elevated action without Shizuku granted fails gracefully.
+  const denied = (await f.request('cluster/exec', 'POST', {action: 'reboot', target: 'self'})).data;
+  assert.equal(denied.ok, false);
+  assert.match(denied.error, /Shizuku/);
+  // A low-risk action runs and lands in the audit log with the cluster "via".
+  const ran = (await f.request('cluster/exec', 'POST', {action: 'status', target: 'self'})).data;
+  assert.equal(ran.ok, true);
+  const audit = (await f.request('mcp/audit')).data.entries;
+  assert.ok(audit.some(e => e.via === 'cluster' && e.tool === 'quick:status'));
+});
+
+test('MCP scoped tokens: create with scopes/expiry, update, revoke, audit', async t => {
+  const f = await fixture(t);
+  const list0 = (await f.request('mcp/tokens')).data;
+  assert.deepEqual(list0.tokens, []);
+  assert.ok(list0.scopes.includes('read') && list0.scopes.includes('cluster'));
+  // "read" is required; unknown scopes are dropped, as McpCore.normalizeScopes does.
+  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'bad', project: '', scopes: ['write', 'shell']})).status, 400);
+  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'bad', project: '', scopes: ['bogus']})).status, 400);
+  const filtered = await f.request('mcp/tokens', 'POST', {label: 'filtered', project: '', scopes: ['read', 'bogus']});
+  assert.equal(filtered.status, 200);
+  assert.deepEqual(filtered.data.scopes, ['read']);
+  assert.equal((await f.request('mcp/tokens/revoke', 'POST', {label: 'filtered'})).status, 200);
+  // Server-wide token (empty project) with expiry.
+  const made = await f.request('mcp/tokens', 'POST', {label: 'ops', project: '', scopes: ['read', 'write', 'cluster'], expiresDays: 30});
+  assert.equal(made.status, 200);
+  assert.match(made.data.token, /^ps_/);
+  assert.deepEqual(made.data.scopes, ['cluster', 'read', 'write']);
+  assert.ok(made.data.expiresAt > Date.now());
+  assert.equal((await f.request('mcp/tokens', 'POST', {label: 'ops', project: '', scopes: ['read']})).status, 409);
+  // Legacy project token still works (non-empty project).
+  const proj = await f.request('mcp/tokens', 'POST', {label: 'ci', project: 'demo', scopes: ['read', 'write', 'files', 'shell', 'git']});
+  assert.equal(proj.status, 200);
+  // Update scopes and clear expiry; the listing shows scopes/lastUsed/expiry.
+  const upd = (await f.request('mcp/tokens/update', 'POST', {label: 'ops', scopes: ['read'], expiresDays: 0})).data;
+  assert.deepEqual(upd.scopes, ['read']);
+  assert.equal(upd.expiresAt, null);
+  assert.equal((await f.request('mcp/tokens/update', 'POST', {label: 'nope'})).status, 404);
+  const list = (await f.request('mcp/tokens')).data.tokens;
+  assert.equal(list.length, 2);
+  assert.ok(list.find(t => t.label === 'ci').scopes.includes('git'));
+  assert.equal(list.find(t => t.label === 'ops').expired, false);
+  // settings() exposes the scope catalogue for the dashboard dialog.
+  assert.ok((await f.request('mcp/settings')).data.scopes.includes('shell'));
+  // Revoke is audited and removes the token.
+  assert.equal((await f.request('mcp/tokens/revoke', 'POST', {label: 'ci'})).status, 200);
+  assert.equal((await f.request('mcp/tokens/revoke', 'POST', {label: 'ci'})).status, 404);
+  const audit = (await f.request('mcp/audit')).data.entries.map(e => e.tool);
+  for (const ev of ['token.create', 'token.update', 'token.revoke']) assert.ok(audit.includes(ev), ev);
+});

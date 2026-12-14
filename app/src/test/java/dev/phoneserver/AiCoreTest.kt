@@ -76,6 +76,42 @@ class AiCoreTest {
         assertEquals("sk-1", Provider.from(openai.toStored()).apiKey)
     }
 
+    @Test fun hiddenModelsAreKeptOutOfThePicker() {
+        val p = Provider("openrouter", "compatible", "OpenRouter", "https://openrouter.ai/api/v1", "sk-2",
+            listOf("a/one", "b/two", "c/three"))
+        assertEquals(p.models, p.visibleModels)
+        val trimmed = p.withHidden(listOf("b/two", "gone/model"))
+        assertEquals(listOf("a/one", "c/three"), trimmed.visibleModels)
+        assertEquals(listOf("b/two"), trimmed.hidden)
+        // Hidden names survive a model-list refresh only while the model still exists.
+        val refreshed = trimmed.withModels(listOf("a/one", "c/three", "d/four"))
+        assertEquals(listOf("b/two"), refreshed.hidden)
+        assertEquals(listOf("a/one", "c/three", "d/four"), refreshed.visibleModels)
+        // Stored JSON carries the selection; public JSON does not leak the key.
+        val stored = Provider.from(trimmed.toStored())
+        assertEquals(trimmed.hidden, stored.hidden)
+        assertFalse(trimmed.toPublic().toString().contains("sk-2"))
+        assertEquals(1, trimmed.toPublic().getJSONArray("hidden").length())
+    }
+
+    @Test fun presetsCoverTheCommonServices() {
+        val ids = AiCore.PRESETS.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        for (id in listOf("openai", "gemini", "openrouter", "groq", "deepseek", "mistral", "xai", "ollama", "lmstudio", "custom")) {
+            assertNotNull(id, AiCore.preset(id))
+        }
+        for (p in AiCore.PRESETS) {
+            assertTrue(p.name.isNotEmpty())
+            assertTrue(p.hint.isNotEmpty())
+            if (p.baseUrl.isNotEmpty()) assertTrue(p.name, AiCore.validBaseUrl(p.baseUrl))
+            assertTrue(p.name, p.keyUrl.isEmpty() || p.keyUrl.startsWith("https://"))
+        }
+        // OpenAI and Gemini get their fixed API roots; compatible services keep the given one.
+        assertEquals("https://api.openai.com/v1", AiCore.baseUrl(AiCore.preset("openai")!!.type, AiCore.preset("openai")!!.baseUrl))
+        assertEquals("https://openrouter.ai/api/v1", AiCore.baseUrl(AiCore.preset("openrouter")!!.type, AiCore.preset("openrouter")!!.baseUrl))
+        assertNull(AiCore.preset("nope"))
+    }
+
     private fun pick(ramMb: Long, free: Long = 50L shl 30, cores: Int = 8, tg: Double? = null, benchBytes: Long? = null) =
         AiCore.advise(AiCore.CATALOG, ramMb, free, cores, tg, benchBytes).filterValues { it.recommended }.keys.singleOrNull()
 

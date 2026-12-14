@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -261,7 +261,7 @@ class Routines(context: Context, private val ai: Ai) {
     /** Sends [text] where the routine asks; returns what happened per channel. */
     private fun deliver(r: JSONObject, text: String): JSONObject {
         val out = JSONObject()
-        val title = r.optString("name", "Homedroid brief")
+        val title = r.optString("name", "Phone Server brief")
         fun attempt(name: String, block: () -> Unit) {
             out.put(name, try { block(); "sent" } catch (e: Exception) { "failed: ${e.message ?: e.javaClass.simpleName}" })
         }
@@ -278,7 +278,7 @@ class Routines(context: Context, private val ai: Ai) {
             val topic = prefs.getString("ntfy_topic", "").orEmpty().ifEmpty { throw IOException("set up ntfy first") }
             post("$server/${URLEncoder.encode(topic, "UTF-8")}", text.take(4000).toByteArray(), "text/plain",
                 buildMap {
-                    put("Title", title.filter { it.code in 32..126 }.ifEmpty { "Homedroid" })
+                    put("Title", title.filter { it.code in 32..126 }.ifEmpty { "Phone Server" })
                     prefs.getString("ntfy_token", "")?.takeIf { it.isNotEmpty() }?.let { put("Authorization", "Bearer $it") }
                 })
         }

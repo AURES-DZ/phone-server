@@ -41,13 +41,15 @@ for (const gallery of document.querySelectorAll('[data-gallery]')) {
 const platform = navigator.userAgentData?.platform || navigator.platform || '';
 const ua = navigator.userAgent;
 const os = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1) ? '' : /Win/i.test(platform) ? 'windows' : /Mac/i.test(platform) ? 'macos' : /Linux/i.test(platform) ? 'linux' : '';
-if (os) {
+const note = document.getElementById('os-note');
+if (os === 'macos') {
+  if (note) note.textContent = 'Phone Server Desktop is available for Linux and Windows.';
+} else if (os) {
   document.querySelectorAll(`[data-os="${os}"]`).forEach(a => {
     a.classList.add('detected');
     a.querySelector('.os-hint').textContent = 'Your OS';
   });
-  const note = document.getElementById('os-note');
-  if (note) note.textContent = `Highlighted for ${ {linux:'Linux',windows:'Windows',macos:'macOS'}[os] }. Check your CPU architecture before downloading.`;
+  if (note) note.textContent = `Highlighted for ${ {linux:'Linux',windows:'Windows'}[os] }. Check your CPU architecture before downloading.`;
 }
 // Media starts only on request, including for reduced-motion users.
 for (const video of document.querySelectorAll('video')) video.addEventListener('play', () => {
@@ -60,7 +62,7 @@ document.addEventListener('visibilitychange', () => {
 (async () => {
   const slots = document.querySelectorAll('[data-stars]');
   if (!slots.length) return;
-  const key = 'hd-stars';
+  const key = 'ps-stars';
   let n;
   try {
     const c = JSON.parse(sessionStorage.getItem(key) || 'null');
@@ -68,7 +70,7 @@ document.addEventListener('visibilitychange', () => {
   } catch {}
   if (n == null) {
     try {
-      const r = await fetch('https://api.github.com/repos/sudiptacmd/homedroid', {headers: {Accept: 'application/vnd.github+json'}});
+      const r = await fetch('https://api.github.com/repos/mecheri-abdellatif-dz/phone-server', {headers: {Accept: 'application/vnd.github+json'}});
       if (!r.ok) return;
       n = (await r.json()).stargazers_count;
       if (typeof n !== 'number') return;

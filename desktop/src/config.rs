@@ -23,6 +23,24 @@ impl Config {
             Ok(PathBuf::from(
                 std::env::var_os("APPDATA").ok_or_else(|| invalid("APPDATA is unset"))?,
             )
+            .join("Phone Server/desktop.json"))
+        }
+        #[cfg(not(windows))]
+        {
+            let root = std::env::var_os("XDG_CONFIG_HOME")
+                .map(PathBuf::from)
+                .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".config")))
+                .ok_or_else(|| invalid("HOME is unset"))?;
+            Ok(root.join("phone-server-desktop/config.json"))
+        }
+    }
+    /// Pre-rename location, read once so existing pairings survive the rename.
+    pub fn legacy_path() -> io::Result<PathBuf> {
+        #[cfg(windows)]
+        {
+            Ok(PathBuf::from(
+                std::env::var_os("APPDATA").ok_or_else(|| invalid("APPDATA is unset"))?,
+            )
             .join("Homedroid/desktop.json"))
         }
         #[cfg(not(windows))]
@@ -66,8 +84,24 @@ impl Config {
         Ok(())
     }
     pub fn load() -> io::Result<Self> {
-        match fs::read_to_string(Self::path()?) {
-            Ok(s) => Self::parse(&s),
+        let path = Self::path()?;
+        // Before the rename the config lived elsewhere; read it once and copy it over.
+        let source = if path.exists() {
+            path
+        } else {
+            Self::legacy_path()
+                .ok()
+                .filter(|p| p.exists())
+                .unwrap_or_else(|| Self::path().unwrap())
+        };
+        match fs::read_to_string(&source) {
+            Ok(s) => {
+                let config = Self::parse(&s)?;
+                if source != Self::path()? {
+                    let _ = config.save();
+                }
+                Ok(config)
+            }
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e),
         }

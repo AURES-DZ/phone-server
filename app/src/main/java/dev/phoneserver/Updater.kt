@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -22,11 +22,11 @@ import java.net.URL
 
 /**
  * Updates the app from the web dashboard: downloads the APK for this phone's CPU from the
- * latest GitHub release (or takes one uploaded from the browser), checks it is Homedroid
+ * latest GitHub release (or takes one uploaded from the browser), checks it is Phone Server
  * signed with the same key, and hands it to PackageInstaller.
  *
  * Android asks for confirmation on the phone (a notification opens the prompt), except on
- * Android 12 and later once Homedroid itself installed the version being replaced.
+ * Android 12 and later once Phone Server itself installed the version being replaced.
  */
 object Updater {
     private const val REPO = "mecheri-abdellatif-dz/phone-server"
@@ -46,6 +46,13 @@ object Updater {
     @Volatile private var savedApk: String? = null
     @Volatile private var checkedAt = 0L
     @Volatile private var checkError: String? = null
+
+    /**
+     * Whether the last completed check found a newer build. `null` until a check finishes; read by
+     * the dock, which must never make a network call itself.
+     */
+    @Volatile var updateAvailable: Boolean? = null
+        private set
 
     fun json(ctx: Context, refresh: Boolean): JSONObject {
         if (refresh || System.currentTimeMillis() - checkedAt > CHECK_EVERY_MS) check(ctx)
@@ -87,6 +94,7 @@ object Updater {
             if (all.length() == 0) throw IOException("no release with an APK yet")
             catalog = all
             latest = all.getJSONObject(0)
+            updateAvailable = newer(latest!!.optString("version"), installed(ctx).versionName ?: "")
             checkError = null
             afterCheck(ctx, prefs)
         } catch (e: Exception) {
@@ -356,7 +364,7 @@ object Updater {
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
-            session.openWrite("homedroid.apk", 0, apk.length()).use { out ->
+            session.openWrite("phone-server.apk", 0, apk.length()).use { out ->
                 apk.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }
@@ -379,7 +387,7 @@ object Updater {
     /** Copies a downgrade APK to app storage so a computer can install it with `adb install -d`. */
     private fun copyForAdb(ctx: Context, apk: File, version: String?): File? = try {
         val dir = File(ctx.getExternalFilesDir(null), "updates").also { it.mkdirs() }
-        val out = File(dir, "homedroid-${version ?: "downgrade"}.apk")
+        val out = File(dir, "phone-server-${version ?: "downgrade"}.apk")
         apk.inputStream().use { input -> out.outputStream().use { output -> input.copyTo(output) } }
         out
     } catch (_: Exception) {
@@ -390,7 +398,7 @@ object Updater {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 15_000
         conn.readTimeout = 30_000
-        conn.setRequestProperty("User-Agent", "Homedroid/${installed(ctx).versionName}")
+        conn.setRequestProperty("User-Agent", "PhoneServer/${installed(ctx).versionName}")
         conn.setRequestProperty("Accept", if ("api.github.com" in url) "application/vnd.github+json" else "application/octet-stream")
         if (conn.responseCode != 200) throw IOException("${conn.responseCode} from ${URL(url).host}")
         return conn
@@ -446,7 +454,7 @@ object Updater {
 
         /**
          * Android won't let a background app open the prompt itself, so a notification does;
-         * if the Homedroid screen is open, the prompt appears straight away.
+         * if the Phone Server screen is open, the prompt appears straight away.
          */
         private fun askOnPhone(ctx: Context, confirm: Intent) {
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

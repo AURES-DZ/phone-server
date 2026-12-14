@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأسئلة الشائعة حول Phone Server | خادم منزلي بنظام Android</title>
+<meta name="description" content="المتطلبات، التثبيت بدون root، اللوحة، الوصول عن بُعد، الخصوصية والخدمات في Phone Server لنظام Android.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/faq/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/faq/">
+<link rel="alternate" hreflang="pt-BR" href="https://mecheri-abdellatif-dz.github.io/phone-server/pt-br/faq/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/faq/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/faq/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="الأسئلة الشائعة حول Phone Server">
+<meta property="og:description" content="المتطلبات والتثبيت واللوحة والخصوصية في خادم Phone Server المنزلي على Android.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/faq/">
+<meta property="og:locale" content="ar_AR">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "ar",
+  "mainEntity": [
+    {"@type":"Question","name":"ما الهواتف التي يمكنها تشغيل Phone Server؟","acceptedAnswer":{"@type":"Answer","text":"يحتاج Phone Server إلى Android 10 أو أحدث. يُنصح بهاتف 64 بت؛ إذ يحتاج Immich ونماذج الذكاء الاصطناعي المحلية إلى 64 بت."}},
+    {"@type":"Question","name":"هل أحتاج إلى root أو Termux؟","acceptedAnswer":{"@type":"Answer","text":"لا. Phone Server تطبيق Android عادي، يتضمّن الأدوات اللازمة ويستخدم proot لخدمات Linux. لا تحتاج إلى root ولا إلى Termux."}},
+    {"@type":"Question","name":"ما الخدمات التي يمكنني تشغيلها؟","acceptedAnswer":{"@type":"Answer","text":"يشمل الكتالوج Jellyfin وتخزين الملفات والاستضافة على الويب وأدوات الشبكة وأتمتة الوسائط وخدمات أخرى. تُثبّت فقط ما تنوي استخدامه."}},
+    {"@type":"Question","name":"كيف أفتح لوحة الويب؟","acceptedAnswer":{"@type":"Answer","text":"شغّل الخادم في التطبيق وافتح العنوان المحلي الظاهر على الشاشة، على المنفذ 8800، في متصفح متصل بالشبكة نفسها."}},
+    {"@type":"Question","name":"هل يرسل Phone Server بياناتي؟","acceptedAnswer":{"@type":"Answer","text":"لا يضم Phone Server حسابات ولا تحليلات ولا قياسات. ولا يصل إلى خدمات خارجية إلا للمزايا التي تُعدّها وتستخدمها."}},
+    {"@type":"Question","name":"هل يمكنني الوصول إلى الخادم خارج المنزل؟","acceptedAnswer":{"@type":"Answer","text":"نعم. يمكنك إعداد وصول خاص عبر Tailscale أو نشر الخدمات باستخدام Cloudflare Tunnel. هذه الاتصالات اختيارية. الوصول المباشر إلى اللوحة عبر الشبكة المحلية يستخدم HTTP دون تشفير. استخدمه فقط على شبكة موثوقة."}},
+    {"@type":"Question","name":"كم من الذاكرة تستهلك الخدمات؟","acceptedAnswer":{"@type":"Answer","text":"يختلف الاستهلاك حسب الخدمة والاستخدام. يستخدم Jellyfin نحو 200–450 MB؛ وقد يستخدم Immich من 0.8 إلى 1.5 GB. يكفي هاتف بذاكرة 3 GB للخدمات الخفيفة؛ أما Immich أو الذكاء الاصطناعي المحلي فيُفضّل له 6 GB أو أكثر."}},
+    {"@type":"Question","name":"هل Phone Server مجاني؟","acceptedAnswer":{"@type":"Answer","text":"نعم. Phone Server برنامج حر تحت رخصة GPL-3.0. وقد تكون للخدمات الخارجية والنطاقات والعتاد تكاليف خاصة بها."}}
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية"><img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span></a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/#recursos">المزايا</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/faq/" lang="en">English</a><a href="/pt-br/faq/" lang="pt-BR">Português (Brasil)</a><a href="/ar/faq/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span></a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span>الأسئلة الشائعة</nav>
+<span class="eyebrow">PHONE SERVER / 1.0.45</span>
+<h1>الأسئلة الشائعة حول Phone Server.</h1>
+<p class="lead">المتطلبات والتثبيت واللوحة المحلية والوصول عن بُعد والخصوصية في الخادم المنزلي على Android.</p>
+<h2>ابدأ بالهاتف الذي تملكه.</h2>
+<details><summary>ما الهواتف التي يمكنها تشغيل Phone Server؟</summary><p>يلزم Android 10 أو أحدث. يُنصح بهاتف 64 بت؛ ويحتاج Immich ونماذج llama.cpp المحلية إلى 64 بت. اترك مساحة للتطبيقات والملفات التي ستثبّتها.</p></details>
+<details><summary>هل أحتاج إلى root أو Termux؟</summary><p>لا. Phone Server تطبيق Android عادي. يتضمّن الأدوات اللازمة ويستخدم proot للخدمات التي تحتاج إلى Alpine Linux. لا حاجة إلى root أو Termux أو تغيير ROM الهاتف.</p></details>
+<details><summary>ما الخدمات التي يمكنني تشغيلها؟</summary><p>يشمل الكتالوج Jellyfin وتخزين الملفات والاستضافة على الويب وأدوات الشبكة وأتمتة الوسائط وخدمات أخرى. تُثبّت فقط ما تنوي استخدامه.</p></details>
+<details><summary>كيف أفتح لوحة الويب؟</summary><p>شغّل الخادم في التطبيق وافتح في متصفح العنوان المحلي الظاهر على الشاشة. تستخدم اللوحة المنفذ 8800 ويجب أن تكون على الشبكة نفسها التي عليها الهاتف.</p></details>
+<details><summary>هل يرسل Phone Server بياناتي؟</summary><p>لا يضم Phone Server حسابات ولا تحليلات ولا تتبّعًا ولا قياسات. ولا تُستخدم الخدمات الخارجية إلا للمزايا التي تُعدّها، مثل تنزيل التطبيقات أو النماذج، أو Tailscale، أو DNS الديناميكي.</p></details>
+<details><summary>هل يمكنني الوصول إلى الخادم خارج المنزل؟</summary><p>نعم. اضبط وصولًا خاصًا عبر Tailscale أو انشر الخدمات باستخدام Cloudflare Tunnel. أنت تتحكم في الخيارات المُفعّلة؛ ولا حاجة لفتح منافذ على الموجّه لاستخدام Tailscale. الوصول المباشر إلى اللوحة عبر الشبكة المحلية يستخدم HTTP دون تشفير. استخدمه فقط على شبكة موثوقة.</p></details>
+<details><summary>كم من الذاكرة تستهلك الخدمات؟</summary><p>يختلف الاستهلاك حسب الخدمة والاستخدام. يستخدم Jellyfin نحو 200–450 MB؛ وقد يستخدم Immich من 0.8 إلى 1.5 GB. يكفي هاتف بذاكرة 3 GB للخدمات الخفيفة؛ أما Immich أو الذكاء الاصطناعي المحلي فيُفضّل له 6 GB أو أكثر.</p></details>
+<details><summary>هل Phone Server مجاني؟</summary><p>نعم. Phone Server وPhone Server Desktop برنامج حر تحت رخصة GPL-3.0. وقد تكون للخدمات الخارجية والنطاقات والعتاد تكاليف خاصة بها.</p></details>
+<aside class="article-cta"><h2>هل تريد البدء الآن؟</h2><a class="button primary" href="/ar/#baixar">نزّل Phone Server</a><a href="/ar/">العودة إلى الصفحة الرئيسية</a><p class="fine">يمكن إضافة لغات وصفحات أخرى عبر الكتالوج؛ وتبقى الإنجليزية متاحة في المحدّد أعلاه.</p></aside>
+</article>
+</main>
+<footer class="wrap"><div class="footer-top"><a class="brand" href="/ar/"><img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a><p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.</p></div><nav aria-label="تذييل الصفحة"><a href="/ar/">الرئيسية</a><a href="/faq/" lang="en">الأسئلة الشائعة بالإنجليزية</a><a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a></nav><p class="fine">العربية · 1.0.45</p></footer>
+</body>
+</html>

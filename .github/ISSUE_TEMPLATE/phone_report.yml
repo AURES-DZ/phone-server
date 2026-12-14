@@ -1,5 +1,5 @@
 name: Works on my phone
-description: Tell us how Homedroid runs on your phone (and share benchmark numbers)
+description: Tell us how Phone Server runs on your phone (and share benchmark numbers)
 labels: [phone report]
 body:
   - type: markdown
@@ -15,8 +15,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Homedroid version
-      placeholder: 0.9.3-beta
+      label: Phone Server version
+      placeholder: 1.0.16
   - type: checkboxes
     id: works
     attributes:

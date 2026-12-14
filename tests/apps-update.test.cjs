@@ -1,5 +1,5 @@
 // Run with node --test tests/apps-update.test.cjs (no dependencies).
-// Keeps every catalog app in app/src/main/assets/apps.json aligned with Homedroid's
+// Keeps every catalog app in app/src/main/assets/apps.json aligned with Phone Server's
 // declarative update standards in AGENTS.md.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,7 +7,7 @@ const fs = require('node:fs');
 
 const catalog = JSON.parse(fs.readFileSync('app/src/main/assets/apps.json', 'utf8'));
 const mediaStack = fs.readFileSync('app/src/main/assets/media-stack.sh', 'utf8');
-const validKinds = new Set(['apk', 'oci', 'stamp', 'pypi', 'manual']);
+const validKinds = new Set(['apk', 'oci', 'stamp', 'pypi', 'npm', 'manual']);
 const validCategories = new Set(['system', 'network', 'media', 'home', 'files', 'dev', 'security', 'mail', 'ai', 'other']);
 
 test('every catalog app declares a known category, so new additions are grouped automatically', () => {
@@ -65,6 +65,16 @@ test('stamp apps match their single source of truth', () => {
         assert.ok(app.install.includes(app.update.file), 'stalwart install script must write update.file');
       }
     }
+  }
+});
+
+test('npm apps declare a package and an absolute version stamp written by the install', () => {
+  for (const app of catalog.filter(a => a.update.kind === 'npm')) {
+    assert.match(app.update.package, /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/, `${app.id} invalid npm package`);
+    assert.ok(app.update.file && app.update.file.startsWith('/'), `${app.id} npm update.file must be an absolute guest path`);
+    assert.ok(app.install.includes(app.update.file), `${app.id} install script must write ${app.update.file}`);
+    assert.ok(app.install.includes('registry.npmjs.org'), `${app.id} install script must fetch from the npm registry`);
+    assert.ok(app.install.includes('sha512-'), `${app.id} install script must verify the registry integrity hash`);
   }
 });
 

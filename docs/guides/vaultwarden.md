@@ -131,7 +131,7 @@ Official Bitwarden clients work out of the box:
 1. Install **Bitwarden** on Android, iOS, desktop, or as a browser extension.
 2. On the login screen, tap **Logging in on** (or **Server URL**) and select **Self-hosted**.
 3. Enter your Vaultwarden HTTPS URL (for example `https://vault.example.com` or
-   `https://homedroid.<tailnet>.ts.net:8443`) and save.
+   `https://phone.<tailnet>.ts.net:8443`) and save.
 4. Sign in with your email and master password, then enable Autofill and biometrics/PIN
    unlock in the Bitwarden app.
 

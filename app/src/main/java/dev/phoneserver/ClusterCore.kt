@@ -515,7 +515,9 @@ class ClusterState(
     companion object {
         const val PORT = 8801
         /** Bumped when phones on different versions could no longer understand each other. */
-        const val PROTOCOL = 1
+        // Bumped when the peer protocol gains a requirement an older build cannot honour. 2 adds
+        // the HA heartbeat and lease terms, so a mixed-version cluster would promote on stale data.
+        const val PROTOCOL = 2
         const val PAIR_TIMEOUT = 3 * 60_000L
         private const val MAX_PENDING = 4
         private const val RATE_LIMIT = 5

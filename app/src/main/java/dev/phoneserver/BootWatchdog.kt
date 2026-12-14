@@ -15,17 +15,48 @@ import java.util.concurrent.TimeUnit
  */
 object BootWatchdog {
     fun schedule(ctx: Context) {
-        val scheduler = ctx.getSystemService(JobScheduler::class.java) ?: return
-        val job = JobInfo.Builder(BootCore.WATCHDOG_JOB_ID, ComponentName(ctx, BootJobService::class.java))
-            .setPersisted(true)
-            .setPeriodic(TimeUnit.MINUTES.toMillis(BootCore.WATCHDOG_MINUTES))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_NONE)
-            .build()
-        runCatching { scheduler.schedule(job) }
+        val scheduler = ctx.getSystemService(JobScheduler::class.java)
+        if (scheduler != null) {
+            val job = JobInfo.Builder(BootCore.WATCHDOG_JOB_ID, ComponentName(ctx, BootJobService::class.java))
+                .setPersisted(true)
+                .setPeriodic(TimeUnit.MINUTES.toMillis(BootCore.WATCHDOG_MINUTES))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_NONE)
+                .build()
+            runCatching { scheduler.schedule(job) }
+        }
+        scheduleAlarm(ctx)
     }
 
     fun cancel(ctx: Context) {
         runCatching { ctx.getSystemService(JobScheduler::class.java)?.cancel(BootCore.WATCHDOG_JOB_ID) }
+        cancelAlarm(ctx)
+    }
+
+    private fun alarmIntent(ctx: Context) = android.app.PendingIntent.getBroadcast(
+        ctx, BootCore.WATCHDOG_JOB_ID,
+        android.content.Intent(ctx, BootReceiver::class.java).setAction(BootCore.KEEPALIVE),
+        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /**
+     * A repeating nudge that still fires in Doze. On vivo and similar skins the periodic job can be
+     * deferred for a long time once the screen is off, so the alarm is the second safety net. It is
+     * not a wake lock: the receiver starts the server only when autostart is on and it is not
+     * running, then arms the next one.
+     */
+    private fun scheduleAlarm(ctx: Context) {
+        val am = ctx.getSystemService(android.app.AlarmManager::class.java) ?: return
+        runCatching {
+            am.setAndAllowWhileIdle(
+                android.app.AlarmManager.ELAPSED_REALTIME,
+                android.os.SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(BootCore.WATCHDOG_MINUTES),
+                alarmIntent(ctx),
+            )
+        }
+    }
+
+    private fun cancelAlarm(ctx: Context) {
+        runCatching { ctx.getSystemService(android.app.AlarmManager::class.java)?.cancel(alarmIntent(ctx)) }
     }
 }
 

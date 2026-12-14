@@ -8,7 +8,7 @@ class AppsTest {
     @Test fun parsesRealCatalogWithValidUpdateSpecs() {
         val file = listOf(File("src/main/assets/apps.json"), File("app/src/main/assets/apps.json")).first(File::isFile)
         val catalog = Apps.parse(file.readText())
-        assertEquals(25, catalog.size)
+        assertEquals(29, catalog.size)
 
         val byId = catalog.associateBy { it.id }
         assertEquals("apk", byId.getValue("jellyfin").update.kind)
@@ -81,6 +81,22 @@ class AppsTest {
         assertEquals("homeassistant", ha.packageName)
         assertEquals("/opt/homeassistant", ha.venv)
 
+        val opencode = byId.getValue("opencode")
+        assertEquals("ai", opencode.category)
+        assertEquals(4096, opencode.port)
+        assertEquals(listOf("arm64", "amd64"), opencode.arches)
+        assertEquals("npm", opencode.update.kind)
+        assertEquals("opencode-ai", opencode.update.packageName)
+        assertEquals("/opt/opencode/version", opencode.update.file)
+        assertEquals("opencode", opencode.connection?.username)
+        assertEquals("basic", opencode.open?.auth)
+        assertTrue(opencode.install.contains("sha512"))
+        assertTrue(opencode.install.contains("/var/lib/opencode-credentials/password"))
+        assertTrue(opencode.install.contains("cp /var/lib/opencode/password"))
+        assertTrue(opencode.run.any { "P=/var/lib/opencode-credentials/password" in it })
+        assertTrue(opencode.run.any { "OPENCODE_SERVER_PASSWORD=\$(cat \"\$P\")" in it })
+        assertTrue(opencode.run.any { "/mnt/homedroid/projects" in it })
+
         val vw = byId.getValue("vaultwarden")
         assertEquals(8000, vw.port)
         assertFalse(vw.openable)
@@ -137,6 +153,18 @@ class AppsTest {
         val apps = Apps.parse(json)
         assertEquals("oci", apps[0].update.kind)
         assertEquals("manual", apps[1].update.kind)
+    }
+
+    @Test fun liteEditionKeepsCoreAppsAndDropsFullOnlyOnes() {
+        val json = """
+            [
+              {"id": "core", "name": "Core", "description": "d", "port": 8000, "install": "true", "run": []},
+              {"id": "heavy", "category": "media", "edition": "full", "name": "Heavy", "description": "d",
+               "port": 8001, "install": "true", "run": []}
+            ]
+        """.trimIndent()
+        assertEquals(setOf("core", "heavy"), Apps.parse(json).map { it.id }.toSet())
+        assertEquals(listOf("core"), Apps.parse(json, lite = true).map { it.id })
     }
 }
 

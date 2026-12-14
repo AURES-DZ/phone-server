@@ -22,6 +22,12 @@
     <!-- Finding other Phone Server phones on the network (mDNS) for a cluster. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Automation actions and the stop button use these normal permissions. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <!-- Bluetooth automation reads bonded devices; Bluetooth connect is a runtime permission on 12+. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:targetApi="31" />
     <!-- Optional fingerprint or face unlock for the app lock. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -79,6 +85,8 @@
 
         <activity android:name=".SettingsActivity" android:exported="false"
             android:label="@string/label_settings" android:parentActivityName=".MainActivity" />
+        <activity android:name=".ClusterActivity" android:exported="false"
+            android:label="@string/cluster_title" android:parentActivityName=".MainActivity" />
         <activity android:name=".SaveFileActivity" android:exported="true"
             android:excludeFromRecents="true" android:noHistory="true">
             <intent-filter>

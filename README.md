@@ -7,9 +7,9 @@
 
 # Phone Server: turn an old Android phone into a home server
 
-> **Maintained fork by [Mecheri Abdellatif](https://github.com/beta700).** Signed releases are
+> **Built and maintained by [Mecheri Abdellatif](https://github.com/beta700).** Signed releases are
 > published here; the Android app adds per-device DNS client IPs over Tailscale, DNS-over-HTTPS,
-> a full update center and Arabic support. Upstream: [mecheri-abdellatif-dz/phone-server](https://github.com/mecheri-abdellatif-dz/phone-server).
+> a full update center and Arabic support.
 
 [![Release](https://img.shields.io/github/v/release/mecheri-abdellatif-dz/phone-server?include_prereleases&label=release&color=2ea043)](https://github.com/mecheri-abdellatif-dz/phone-server/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/mecheri-abdellatif-dz/phone-server/build.yml?branch=my-main)](https://github.com/mecheri-abdellatif-dz/phone-server/actions/workflows/build.yml)
@@ -17,7 +17,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.15](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.15) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.45](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -25,14 +25,44 @@ Jellyfin, a NAS for USB drives and microSD cards, photo backup, web apps, local 
 automation. Install one APK, start the server, open the web dashboard. **No root or Termux.**
 
 It also earns its place on the desk: a standby clock, a MacroPads button
-deck and a wireless webcam through Phone Server Desktop. Free software, created by Sudipta Goswami and maintained by Mecheri Abdellatif.
+deck and a wireless webcam through Phone Server Desktop. Free software, built and maintained by
+Mecheri Abdellatif.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.15 web dashboard: an old Android phone home server, Forest theme, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.45 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 8 December 2026.*
+mock API data, not hardware benchmarks. Last updated: 14 December 2026.*
 
 ## What’s new
+
+**1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
+`Bind on unix socket: No such file or directory` because proot has no init to create `/run/mysqld`,
+so the install and every start now create it. It also gives **OpenCode a real folder on the phone**:
+`/storage/emulated/0/Projects` is created and saved at every server start and appears inside the
+agent's workspace as `phone/` (the rest of the storage stays reachable at `/storage/emulated/0`), and
+the MCP page shows the resolved folder with a **Create the folder** button and a live status.
+Carries 1.0.30 (tidier, phone-friendly AI page; cluster and update rows in the app's Settings) and
+1.0.31 (the ntfy install fix).
+
+**1.0.17** is a hotfix and a step forward for AI. **Android 14+ no longer stops the server at
+launch**: the foreground service asked for a `dataSync` type the manifest didn't declare, so it
+now asks only for the declared `specialUse` type. **Notification intelligence** sends server
+events (online, job finished or failed, updates available, low battery) through the ntfy topic or
+Telegram bot you already run, with severity, quiet hours, cooldowns, per-event toggles and a
+history — no second notification server. **AI providers and sessions** add presets with key
+links, per-provider model visibility and browser-local chat sessions you can rename or delete.
+
+**1.0.16** is a release about control and polish. The dashboard has a rebuilt navigation with seven
+groups, breadcrumbs, a command palette (Ctrl K), recent pages, a mobile tab bar and redirects for
+old links. **Direct Share 2.0** sends files browser-to-browser with binary framing, resumable
+transfers through IndexedDB, SHA-256 verification and a fallback link. **Phone control** now has
+its own page for launchable apps, screen time, power, Shizuku and device administration.
+
+**1.0.16** also adds **AI usage and cost tracking** with per-provider latency and a **model
+manager** for downloaded GGUF files. **HA** replication encrypts every chunk at rest with
+AES-256-GCM and keeps delta sync. The rebrand is complete: the phone app, dashboard, desktop
+companion, site and docs use the Phone Server name, and the dashboard screenshots are recaptured
+from the current build.
 
 **1.0.15** makes the phone dependable and easier to run. The server comes back after a reboot,
 quick-boot or update and a 15-minute watchdog restarts it if the system stops it. **Phone
@@ -106,23 +136,57 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.15**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.45**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.15-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.15/phone-server-1.0.15-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.45-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-1.0.45-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+### Lite or Full?
+
+Two editions share the same package name and version, so switching edition replaces the app and
+keeps your data:
+
+| | Lite | Full |
+|---|:--:|:--:|
+| Dashboard, files/NAS, SSH, Direct Share, MCP, cloud AI | ✅ | ✅ |
+| Core catalog apps (Syncthing, MinIO, Memos, Radicale) | ✅ | ✅ |
+| Media stack (Jellyfin, Immich, the *arr apps) | — | ✅ |
+| On-device llama.cpp runtime and local models | — | ✅ |
+| Other optional modules (Home Assistant, Vaultwarden, Gitea, OpenCode and more) | — | ✅ |
+
+**Full** is the default download above. **Lite** files are named
+`phone-server-<version>-lite-<abi>.apk` on the releases page: pick it for a minimal files-and-AI
+server with none of the heavy media or local-model code.
+
+### Which file to download?
+
+| Your device | File |
+|---|---|
+| Most phones (64-bit ARM) | `phone-server-<version>-arm64-v8a.apk` — add `-lite-` for the Lite edition |
+| Older 32-bit ARM phones | `phone-server-<version>-armeabi-v7a.apk` |
+| x86_64 Android (emulator, some tablets) | `phone-server-<version>-x86_64.apk` |
+| Unsure which ABI, or sideloading once | `phone-server-<version>-universal.apk` (largest) |
+| Windows x86_64, Linux x86_64, Linux ARM64 | the desktop companion table below |
+
+Install and upgrade order:
+
+1. Install the phone APK first, then the desktop companion on the computer.
+2. To upgrade, install the newer APK over the old one — the same signing key keeps your apps and
+   data. To switch edition, install the other edition's APK the same way.
+3. Verify every download against `SHA256SUMS` on the release page.
+
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.15-arm64-v8a.apk
+adb install phone-server-1.0.45-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.15/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -130,15 +194,18 @@ on the phone. **Updating installed server apps:** use their Update button in App
 ### Phone Server Desktop downloads
 
 The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
-Unpack it and run `homedroid-desktop` (`homedroid-desktop.exe` on Windows). With no arguments,
-it opens a local control page at `http://127.0.0.1:8891`. The desktop companion is unchanged from 1.0.11.
+Unpack it and run `phone-server-desktop` (`phone-server-desktop.exe` on Windows). With no
+arguments, it opens a local control page at `http://127.0.0.1:8891`.
 
-| Computer | 1.0.11 download |
+Each published version has its own archives, so the desktop companion can be downloaded offline
+and matched to the phone's version. Verify the desktop archive with the same `SHA256SUMS` file as
+the APKs (it lists both), and check the version with `phone-server-desktop --version`.
+
+| Computer | Download |
 |---|---|
-| Linux x86_64 | [homedroid-desktop-v1.0.11-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-linux-x86_64.tar.gz) |
-| Linux ARM64 | [homedroid-desktop-v1.0.11-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-linux-aarch64.tar.gz) |
-| Windows x86_64 | [homedroid-desktop-v1.0.11-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-windows-x86_64.zip) |
-| macOS Intel + Apple Silicon | [homedroid-desktop-v1.0.11-macos-universal.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-macos-universal.tar.gz) |
+| Windows x86_64 | [phone-server-desktop-v1.0.45-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-windows-x86_64.zip) |
+| Linux x86_64 | [phone-server-desktop-v1.0.45-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-x86_64.tar.gz) |
+| Linux ARM64 | [phone-server-desktop-v1.0.45-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-aarch64.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
@@ -189,6 +256,7 @@ use a trusted network or an encrypted tunnel.
 | Home Assistant | Network and cloud integrations | 8123 |
 | IPCam | Live camera, photos, motion clips, microphone and spoken announcements | 8800 |
 | Local AI | llama.cpp, chat, routines, OpenAI-compatible API at `/v1` | 8090 |
+| OpenCode | AI coding agent with a browser UI, working on the developer workspace | 4096 |
 | AdGuard Home | DNS filtering, blocklists and query logs | UI 3000, DNS 1053 |
 | Eclipse Mosquitto | Password-protected MQTT broker for Home Assistant and other smart home devices | 18830 |
 | Network tools | Discovery, ping, traceroute, DNS, nmap, HTTP checks, whois, speed tests | 8800 |
@@ -227,6 +295,7 @@ each module card, and the phone app on each app.
 | Tailscale | 40–80 MB | medium | Encrypts traffic in software, so large transfers keep a core busy. |
 | IPCam | 50–120 MB | medium | Only while streaming or recording. Uses more battery and warms the phone. |
 | Local AI (llama.cpp) | model size + 0.3–1 GB | high | Every core while it answers, nothing in between. A 1.5B model needs about 1.5 GB in all, a 3B model about 2.5 GB. |
+| OpenCode | 120–260 MB | medium | The agent server idles low; reading a large project and running a build raises it while a task is active. |
 | Wake on LAN | under 1 MB | low | Runs only while sending a wake-up packet. |
 | Wi-Fi repeater | 10–30 MB | medium | Grows with the traffic of the devices on its network. |
 | Network tools | about 5 MB | low | Scans and speed tests run only when you start them. |
@@ -364,29 +433,28 @@ The computer connects to the phone’s port 8800. Pair on a trusted LAN or use T
 HTTP does not encrypt tokens or video.
 
 ```sh
-homedroid-desktop pair 192.168.1.20 123456
-homedroid-desktop webcam --camera back --size 1280x720 --fps 30
-homedroid-desktop run       # MacroPads without webcam
-homedroid-desktop status
+phone-server-desktop pair 192.168.1.20 123456
+phone-server-desktop webcam --camera back --size 1280x720 --fps 30
+phone-server-desktop run       # MacroPads without webcam
+phone-server-desktop status
 ```
 
 - **Linux:** v4l2loopback exposes the webcam to desktop apps. Without the module, preview and
   the network stream still work. MacroPads uses XTEST on X11 or uinput on Wayland; uinput needs
   device permissions.
 - **Windows 11:** virtual camera (beta). Keep the DLL beside the executable and run
-  `homedroid-desktop.exe install-camera` once as administrator. "Phone Server Camera" then appears
+  `phone-server-desktop.exe install-camera` once as administrator. "Phone Server Camera" then appears
   to Windows apps, offering NV12, YUY2 and RGB32 at 1280x720 and 30 fps. Tested on Windows 11
   through WinRT, Media Foundation and DirectShow; not yet tried in Teams or Zoom themselves.
-- **macOS and Windows 10:** add `http://127.0.0.1:8891/stream` to OBS and start OBS Virtual Camera.
-  No signed macOS camera extension is shipped. macOS input needs Accessibility permission and
-  remains experimental and untested on hardware.
+- **Windows 10:** add `http://127.0.0.1:8891/stream` to OBS and start OBS Virtual Camera.
+- **macOS:** not built or shipped for now; Windows and Linux are the supported desktop platforms.
 
 Enable Desktop webcam access on the phone first. There is one stream per phone; stop IPCam
 before starting the webcam because they reserve the camera exclusively. The camera picks a
 nearby supported resolution and frame rate.
 The Camera panel sets zoom, torch, focus (tap the preview to focus), exposure, white balance, rotation
 and mirroring, shows only what your phone supports, and saves presets.
-[Download table](#homedroid-desktop-downloads) · [Full Desktop instructions](desktop/README.md).
+[Download table](#phone-server-desktop-downloads) · [Full Desktop instructions](desktop/README.md).
 
 ## USB drives and SD cards as a NAS
 
@@ -633,7 +701,7 @@ to a release only after it is complete (four APKs, `SHA256SUMS` and the four des
    same; it refuses (exit code 3) and changes nothing while GitHub's release is incomplete.
 
 ```sh
-./gradlew testDebugUnitTest
+./gradlew testFullDebugUnitTest
 node --test tests/*.test.cjs
 cd desktop
 cargo build --release
@@ -645,6 +713,12 @@ The marketing site is static HTML/CSS/JS in [`site/`](site/), published by
 [Site validation and media capture](tools/marketing/README.md) needs no npm dependencies.
 
 ## Contributing and feedback
+
+Resuming development from another machine starts with [`docs/AGENT-PROMPT.md`](docs/AGENT-PROMPT.md):
+the permissions to obtain first, the repo map, how work is staged, the release checklist, the MCP
+tools, and exactly where the last session stopped. [`docs/HANDOFF.md`](docs/HANDOFF.md) is the state
+and ledger narrative; `node tools/handoff.mjs` regenerates [`docs/status.json`](docs/status.json),
+the machine-readable index of open items, faults still awaiting a device check and the newest release.
 
 The most useful contribution is trying it on a phone and reporting what happened. Include the
 model, Android version and service log. [`tools/bench.py`](tools/bench.py) measures your device;
@@ -658,8 +732,9 @@ emulator throughput is not evidence of real Wi-Fi performance.
 
 ## Credits and license
 
-Created by **Sudipta Goswami**; maintained and extended by **Mecheri Abdellatif** and contributors. Phone Server and Phone Server Desktop are free software
-under the [GNU General Public License v3.0](LICENSE). Bundled components keep their own
-licenses; see [THIRD_PARTY.md](THIRD_PARTY.md). The earlier media walkthrough uses Blender
+Built and maintained by **Mecheri Abdellatif** and contributors. Phone Server and Phone Server Desktop
+are free software under the [GNU General Public License v3.0](LICENSE). Copyright notices and the
+provenance of bundled components are preserved in [`LICENSE`](LICENSE) and
+[`THIRD_PARTY.md`](THIRD_PARTY.md). The earlier media walkthrough uses Blender
 Foundation open movies (*Sintel*, *Big Buck Bunny*, *Elephants Dream*, *Tears of Steel*),
 © Blender Foundation, [CC BY](https://creativecommons.org/licenses/by/3.0/).

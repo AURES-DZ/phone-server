@@ -6,12 +6,882 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## Contents
+
+Status legend: `[x]` done, `[~]` in progress, `[ ]` open. Counts below are computed
+from the checkboxes in each section; update them in the same change that moves an item.
+
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled
+  backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) —
+  done 0, in progress 0, open 5
+- [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live
+  endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) —
+  done 0, in progress 0, open 2
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local
+  ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress
+  0, open 5
+- [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone
+  (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 0,
+  in progress 0, open 3
+- [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage
+  bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
+- [First priority — rename the `homedroid` folder everywhere (requested 12 December
+  2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
+- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 3, in progress 2, open 1
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) —
+  done 6, in progress 19, open 2
+- [Next major release — radical identity and editions (requested 10 December
+  2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
+- [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December
+  2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 4, in progress
+  2, open 2
+- [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
+- [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
+- [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 0
+- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
+- [Modules: databases, connected presets and full UI localization (requested 11 December
+  2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 5, open 2
+- [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
+- [Modules & monitoring](#modules--monitoring) — done 14, in progress 0, open 0
+- [High availability](#high-availability) — done 2, in progress 1, open 0
+- [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
+- [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
+- [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
+- [Update experience](#update-experience) — done 6, in progress 0, open 0
+- [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
+- [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
+
+**Totals:** 97 done, 37 in progress, 24 open.
+
+### Status snapshot
+
+| Section | Done | In progress | Open |
+| --- | ---: | ---: | ---: |
+| Requested 14 December 2026 | 0 | 0 | 5 |
+| Requested 14 December 2026 | 0 | 0 | 2 |
+| Requested 14 December 2026 | 0 | 0 | 5 |
+| Requested 14 December 2026 | 0 | 0 | 3 |
+| Requested 13 December 2026 | 6 | 0 | 0 |
+| First priority | 0 | 0 | 1 |
+| Security fixes | 3 | 2 | 1 |
+| 1.1 → 1.2 | 6 | 19 | 2 |
+| Next major release | 2 | 2 | 1 |
+| Mission programme | 4 | 2 | 2 |
+| Identity & releases | 5 | 0 | 0 |
+| Data & recovery | 5 | 0 | 0 |
+| DNS & AdGuard | 4 | 1 | 0 |
+| MCP | 8 | 0 | 0 |
+| Modules: databases, connected presets and full UI localization | 2 | 5 | 2 |
+| Phone control & security | 10 | 0 | 0 |
+| Modules & monitoring | 14 | 0 | 0 |
+| High availability | 2 | 1 | 0 |
+| Interface & localisation | 16 | 1 | 0 |
+| Repository & public identity | 1 | 0 | 0 |
+| Guides & explanation | 1 | 1 | 0 |
+| Update experience | 6 | 0 | 0 |
+| Hard Android limits | 0 | 0 | 0 |
+| Rebuilds | 2 | 3 | 0 |
+
+### Release map
+
+| Release | Sections |
+| --- | --- |
+| 1.0.48 — Safety | Remote-access resilience (IR-005), Security fixes |
+| 1.1 — Platform | MCP rework, Unified ingress + keep-alive, 1.1 → 1.2, Mission programme |
+| 1.2 — HA & scale | Automatic service failover, High availability, Rebuilds, Modules: databases |
+| Decision owed | First priority — rename `homedroid` (see its section) |
+| Ongoing | Identity & releases, Data & recovery, DNS & AdGuard, MCP & OpenCode, Phone control & security, Modules & monitoring, Interface & localisation, Repository & public identity, Guides & explanation, Update experience, Hard Android limits |
+
+## Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas
+
+Analysis of the full roadmap at review time (97 done / 37 in progress / 24 open).
+Formatting (contents, snapshot, release map) is handled separately; this section
+changes what is tracked and in what order. No item is dropped by this revision —
+duplicates become pointers to one canonical thread.
+
+- [ ] Consolidate the HA thread into one canonical sequence: membership/liveness ->
+  ownership/terms -> replication -> hot move -> stable endpoint -> scheduled backups.
+  Today the same work is tracked in the 1.1 section, High availability, Rebuilds
+  (cluster rebuild) and Automatic service failover above. Keep the ordered checklist
+  in one place; turn the others into references and update only the canonical copy.
+- [ ] Consolidate guides/i18n the same way: unified guides (1.1), Arabic dashboard +
+  guides (Interface), and Arabic guides (Guides & explanation) are one programme —
+  one canonical item with sub-steps, the rest become references.
+- [ ] Homedroid removal is one programme in three places (First priority folder
+  rename, Rebuilds branding sweep, Next major identity): merge into a single
+  checklist with the folder rename as its own release-gated step, and decide at the
+  1.0.48 gate whether it ships there or is explicitly deferred to 1.2.
+- [ ] Priority order until 1.1 — freeze new 1.1 starts while more than 15 items are
+  in progress: 1.0.48 safety (loopback trust closure, IR-005 token safety, CI action
+  pinning by SHA) -> 1.1 platform (accounts local tier, MCP rebuild + live audit,
+  unified ingress + keep-alive) -> 1.2 (HA completion, scheduled backups, cluster
+  accounts, local ADB).
+- [ ] Observability as a first-class item: Prometheus-compatible metrics endpoint
+  (build/queue health, cluster liveness + RTT, replication lag, backup last-run)
+  with Grafana module presets; structured error codes in cluster_status/readiness
+  instead of free-text errors only.
+- [ ] Tamper-evident audit: hash-chained append (each entry carries the previous
+  entry hash) with a verify command in dashboard + MCP, so the live audit view can
+  prove nothing was edited or dropped. Prerequisite for shipping the `shell` scope.
+- [ ] Accessibility pass (WCAG 2.2 AA) for the dashboard shell: the rebuilt sidebar
+  is the reference pattern (real buttons, arrow-key navigation, visible focus,
+  reduced motion); extend to dialogs, menus and tables; theme contrast already
+  checked numerically in tests — add focus-order and target-size checks.
+- [ ] Upgrade-path tests: install-over-previous-version drills in CI
+  (data migration across 1.0.46 -> 1.0.48 -> 1.1), since 1.0.13 already forced one
+  breaking package change. Backup/restore is the safety net, not the migration plan.
+- [ ] Isolated fuzzing in CI for parsers (manifests, cluster hello/heartbeat, backup
+  archives, config import) with a seed corpus from existing fixtures — never against
+  a live phone (MISSION-002 protection rules still outrank this).
+- [ ] Privacy & account lifecycle: per-account data export and deletion, retention
+  settings for audit/query logs, and a visible "what leaves this phone" summary per
+  module (feeds the MISSION-004 threat model).
+- [ ] Hygiene rules for this file: any `[~]` item older than two releases is
+  re-scoped, parked visibly, or split; items longer than ~120 words split into a
+  parent checkbox with sub-bullets; every new section states its release target up
+  front; the monthly review gate (Next major release section) runs this checklist.
+
+## Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)
+
+Review basis: `dashboard.html` is still one 11,624-line file (~24 pages, 44 draw
+functions, 8 dialogs) and the modular rebuild in `docs/DASHBOARD-REBUILD.md` has not
+started (1.0.46 kept the single file, guarded by tests). Six layouts x 13 skins x
+density/width/overview styles are driven by html attributes, which is powerful but a
+combinatorial QA surface. Already landed from the earlier critique: grouped navigation,
+command palette, tested modal mobile drawer, numeric AA theme checks, 44px mobile
+targets. Still open from that critique: flat page hierarchy, scattered type/spacing
+values, dialog accessible names + focus restore, blank/loading/error states, and
+per-page pattern drift. The recovered sidebar rebuild (stranded local commit) lands
+on the extracted shell, not back onto the monolith.
+
+- [ ] Master page pattern (one template for every page — the anti-scatter rule):
+  - One PageMaster with fixed regions every page fills instead of inventing layout:
+    breadcrumb/title/subtitle + primary & overflow actions (header), optional summary
+    strip, toolbar (search/filter/view), content region, inspector region (split layout),
+    and the standardized loading/empty/error trio.
+  - Five archetypes only, all derived from the master: Dashboard (overview), List
+    (modules/files/logs, virtualized), Detail (cluster/MCP with inspector), Settings
+    (tabbed panes), Wizard (permissions tour / setup).
+  - Hard rules, enforced by tests/lint: exactly one primary action per page; page
+    padding and typography only from tokens; migrated pages carry no inline `style=`;
+    actions live in the header or card footers, never as per-page floating inventions.
+  - Migration order: shell + Overview as the reference implementation, then Modules,
+    Files, Cluster, Settings. Each page keeps its data-view id, hash route, tests and
+    i18n keys — only its layout composition changes.
+- [ ] Foundation first — execute DASHBOARD-REBUILD phases 1-2 with zero behaviour change:
+  extract `app.css` and `js/core.js` + `js/router.js` + `js/pages/*` + `js/actions.js`
+  (deferred classic scripts, no bundler), lazy page init on first visit, keep every
+  `// ---- section` marker and add the `tests/dashboard-src.cjs` assembly helper so all
+  slicing tests keep working. Shell paints before deferred scripts run (first-paint win).
+- [ ] Design tokens from one source: spacing (4/8px), radii, elevations, type scale,
+  motion, and semantic aliases (surface/text/border/accent/status) generated for all
+  13 skins from a single token table; parity-checked against Android `UiTokens` in
+  tests. Density (Comfortable/Compact) becomes token sets, not scattered media-query
+  overrides. Lint budget in dashboard-syntax tests: no raw font-size/spacing literals
+  on migrated pages.
+- [ ] One shell, modes instead of six layouts: sidebar expanded / rail-collapsed /
+  mobile drawer are ONE component with responsive modes (the recovered sidebar rebuild);
+  topbar becomes a horizontal variant of the same nav model/accordion logic (no separate
+  hover-dropdown CSS universe); split = sidebar + inspector region; focus/kiosk =
+  chrome-visibility flags. Prefs migration maps old layout values to the nearest mode
+  (never silently resets user prefs); old values kept readable for one release.
+- [ ] One implementation per component, used by every page:
+  - Buttons & card footers (1.0.45 grammar extended): one primary action per page,
+    secondary Update/quiet destructive; identical rhythm in lists and grids.
+  - Forms: one `.field` + segment + switch + select pattern; the migrated pages carry
+    zero inline `style=` attributes (tracked count trending to zero, not a big-bang rewrite).
+  - Dialogs & menus: one native `<dialog>` wrapper — accessible name, focus restore to
+    trigger, Escape stacking (drawer < dialog < palette), Home/End in menus (critique P2).
+  - Tables & lists: one sortable-table pattern (real buttons in `th`, `aria-sort`, sort
+    scoped to its own table — the old first-table bug class stays impossible), one row
+    pattern for modules/files/logs with status tokens.
+  - Page template: breadcrumbs/title/subtitle/primary action, optional summary strip
+    (health), toolbar, content, and uniform loading (skeletons) / empty (CTA) / error
+    (persistent banner + Retry, last-good data retained) states per critique P1.
+- [ ] Navigation IA order kept, one nav model everywhere: Overview (solo, pinned) ->
+  Apps -> Storage -> Network -> Devices -> AI & automation -> System. Recent/Pinned/
+  Quick-links become first-class sections INSIDE `<nav>` sharing the accordion/keyboard
+  model (today Recent sits outside it). Sidebar, rail, topbar, mobile bottom bar and the
+  command palette all render from the single `navPages()` source.
+- [ ] i18n & RTL completion for the shell: logical properties audit (no physical
+  left/right/margin left in shell CSS — the drawer direction fix is the reference),
+  pseudo-localization (long-string expansion) in the shots matrix, guide bodies in
+  Arabic via the existing guides items, parity gate extended from the dashboard
+  catalogue to guide keys in CI.
+- [ ] Responsive & touch matrix: 360/390px visual shots for every migrated page;
+  tables scroll inside their wrapper; node selector shrinks before brand; 44px targets
+  and reduced-motion retained (critique P1/P2 list).
+- [ ] Performance gates in CI (existing item, made measurable): first-paint and
+  view-switch budgets measured by the mock shots harness, per-page lazy init verified
+  (only shell+core+router+first view parse on open), virtualized long lists
+  (modules/files/logs/audit), metrics tiles update independently of page redraws,
+  APK growth budget checked in the release workflow.
+- [ ] Visual regression matrix: shots.cjs extended to layouts x {light,dark} x {LTR,RTL}
+  x {desktop,mobile} for the shell and each migrated page, thresholded diffs as CI
+  artifacts (not committed binaries); a11y checks (focus order, names, contrast pairs)
+  run on the same matrix.
+- [ ] Migration slices with rollback: land in the order foundation -> tokens -> shell ->
+  primitives -> page template -> per-page migration (Overview, Modules, Files, Cluster,
+  Settings first). Each slice keeps old ids/classes/hashes working behind the existing
+  tests and legacy hash redirects; a slice that regresses is reverted whole, not patched.
+
+## Requested 14 December 2026 — Silent install & silent update as first-class transports
+
+Silent self-update already exists on one tier: `Updater` hands the staged APK to
+`ShizukuBridge.installApk` (streams to /data/local/tmp, `pm install -r -d`) when Shizuku
+is granted; otherwise the stock installer prompt is used. Make silent delivery the
+default wherever the phone's privileges allow it — and say plainly where Android forbids it.
+
+- [ ] Tier completion for app updates (extends Adaptive self-update):
+  - Device Owner: silent PackageInstaller session commit.
+  - Local ADB (paired): same `pm install -r` (and `-d` for rollback) over the loopback
+    adbd connection from the local-ADB item; reconnects automatically after reboot when
+    wireless debugging stays enabled.
+  - Shizuku: keep the current silent path; surface the active tier and result on the
+    update card and in the audit log.
+  - Accessibility automation stays the documented opt-in last resort (Adaptive section).
+  - Stock fallback: `REQUEST_INSTALL_PACKAGES` prompt, with UI text stating silent is
+    unavailable until a tier above is granted (permissions-tour steps unlock it).
+- [ ] Generalized staged-APK install (dashboard + MCP):
+  - One `install_apk` capability reusing the Shizuku/ADB backends above: staged files only
+    (updates directory or user-picked via Files), signature policy enforced (Phone Server
+    updates must match the maintainer signer; arbitrary APKs additionally need the `shell`
+    scope and an explicit confirmation), version/downgrade rules per tier, disk-space
+    guard, post-install version readback, previous APK retained in staging for rollback.
+- [ ] Silent-by-default everywhere else:
+  - Module installs/updates and runtime downloads already run unattended (Alpine scripts);
+    formalize as a catalog contract: install/update scripts must never prompt, failures
+    surface in Jobs/audit with snapshot rollback.
+  - Cluster rolling silent updates (followers first, leader last, HA apps paused around
+    their member's restart) apply to `install_apk` exactly as to self-update.
+- [ ] First-provisioning path (in the permissions tour): Device Owner enrollment
+  (QR or `dpm set-device-owner`, with the factory-reset warning) OR local ADB pairing —
+  either one-time step unlocks silent installs for every future release.
+- [ ] Tests & drills: transport-selection tests including wrong-signer, wrong-path and
+  downgrade-without-permit refusals; device drills per tier (silent update over the
+  previous version, rollback after a failed self-check, refusal on a wrong-signer APK).
+
+## Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough
+
+Permissions are requested ad-hoc today (notifications at launch, camera/audio/repeater in
+features, storage and battery screens in settings), and a fresh install — or a reinstall
+after the 1.0.13 package change / a backup restore — silently loses them all, so modules
+fail mysteriously later. Add one guided tour that brings the phone to full capability in
+dependency order, maximising auto-grants through whatever privilege tier is already held.
+
+- [ ] Tour engine (pure core + Android shell):
+  - `PermissionsTourCore`: ordered steps with detection inputs (granted / missing /
+    unsupported / skipped) -> next action; JVM tests for ordering, skip rules and
+    version-delta selection.
+  - Each step shows why it matters (one plain sentence, EN/AR/PT), opens the exact
+    Android or OEM settings screen (existing intent/OEM-screen helpers), and re-detects
+    on return (`onResume`) — a step is never marked done because a button was tapped.
+  - Progress persists per step (done/skipped + tourVersion), resumable after reboot or
+    process death, and re-runnable anytime from Settings.
+- [ ] Step order — unlockers first, then let the highest tier grant the rest:
+  1. Notifications + battery-optimization exemption + OEM autostart/background screens
+     (existing vivo flow in Phone control).
+  2. All-files access (MANAGE_EXTERNAL_STORAGE) — unlocks Files roots and module binds.
+  3. Shizuku: installed? running? granted to Phone Server? (guided start via wireless
+     debugging; existing shizuku tools already report state).
+  4. Local ADB pairing (see local-ADB item): enable Wireless debugging guidance, pairing
+     code entry, one trust approval, verify with a shell test command.
+  5. Auto-grant sweep: once Shizuku/ADB is live, grant the remainder silently
+     (`pm grant` WRITE_SECURE_SETTINGS to self, appops fixes, deviceidle whitelist) —
+     no further settings screens for those items.
+  6. Accessibility service (optional; for the adaptive-update tier): declare the service,
+     deep-link its settings with Android 13+ restricted-settings guidance, verify enabled
+     by reading back Secure settings.
+  7. Device Owner (optional, advanced): current-owner detection + provisioning guidance
+     with an explicit factory-reset warning; never presented as a casual step.
+  8. Embedded Tailscale login + DDNS prompt (links into the readiness rows), then the
+     verification sweep below.
+- [ ] Triggers: first install; major updates that introduce new permissions (tourVersion
+  bumps — delta tour shows only new or revoked items); after backup restore (permissions
+  do not survive reinstall); manual reopen from Settings and from readiness red rows.
+- [ ] Verification sweep at tour end: capability self-tests (write a test file in
+  projects/, shell echo via the highest tier, dashboard reachable by tailnet name,
+  cluster hello) producing the readiness report; failures name the exact missing step.
+- [ ] Safety & honesty rules: skipped stays visibly skipped (never green); restricted
+  permissions are guided, never faked; every auto-grant is audited (per-account once
+  accounts land); the tour never requests a permission the current build does not use.
+- [ ] Tests & drills: tour-core unit tests (ordering, delta, skip, resume); intent
+  fallback tests per OEM screen; device drills on OnePlus + vivo from factory-reset
+  state and from restored backup, recorded in the ledger.
+
+## Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins
+
+Today an update is downloaded and then waits for a human tap in the stock installer.
+The update should instead use the best transport the phone's current privileges allow,
+detected at check time, with the stock prompt only as the last fallback:
+
+- [ ] Privilege ladder (detected live, shown on the update card):
+  device-owner > paired local ADB > Shizuku shell > accessibility (opt-in only) > stock.
+  The chosen tier and the reason are recorded in the update history/audit.
+- [ ] Download stage (all tiers): automatic on unmetered Wi-Fi (policy: metered only on
+  opt-in, battery floor, quiet hours — reuse the replication scheduler's battery rules),
+  resumable, SHA-256 and same-signer verification before staging (existing SHA256SUMS +
+  maintainer key), disk-space guard, staged APK retained for rollback.
+- [ ] Install transports by tier:
+  - Device owner: silent PackageInstaller commit (device-admin component already exists).
+  - Local ADB (paired, see Module storage access section): `pm install -r` over the
+    loopback adbd connection; `pm install -d` also unlocks rollback, which stock
+    Android otherwise blocks (Hard Android limits).
+  - Shizuku: new allowlisted action (catalog pattern, never free-form paths) that installs
+    only the staged, signature-verified APK from the updates directory.
+  - Accessibility (explicit opt-in, default OFF): automates installer confirmations only
+    when the user already granted the service manually. Documented limits: Android 13+
+    restricted settings for sideloaded apps and OEM variance make this the fragile,
+    last-resort tier — never presented as guaranteed.
+  - Stock fallback: the current system-installer prompt.
+- [ ] Cluster-coordinated rollout: never update all members at once — followers first,
+  verify version + heartbeat, leader/HA owner last (pause HA-owned apps around their
+  member's restart). The leader announces the window through the existing cluster
+  channel; members outside the window defer silently.
+- [ ] Post-install verification & rollback: version readback + self-check (dashboard and
+  cluster hello answer), crash-loop detection restores the staged previous APK through
+  the same tier (`pm install -d` where permitted; otherwise re-ship the rollback build
+  as a higher version, per Hard Android limits).
+- [ ] User controls: channel (stable/beta), per-tier auto-install toggles, defer/snooze,
+  update history in the audit log, notifications through the existing routines.
+- [ ] Tests: transport-selection decision as pure core logic (tier detection inputs ->
+  chosen transport, downgrade rules); staged-install safety tests (wrong signer, wrong
+  path, downgrade without permit are refused); device drills per tier (stock prompt,
+  Shizuku silent, ADB silent, rollback) recorded in the ledger.
+
+## Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders
+
+Today every module already gets direct read/write binds to the phone's storage volumes
+(`StorageCore.moduleBinds` -> Alpine `-b` pairs; primary volume always at PHONE_MOUNT), and
+the OpenCode workspace is the home `projects/` folder bound at `/mnt/phoneserver/projects`
+(legacy `/mnt/homedroid/projects` kept for one release), visible in the dashboard file
+browser under Home. What is missing is exposure and least privilege:
+
+- [ ] Expose module data folders in the dashboard file browser:
+  - Each installed module lists its data folder(s) (e.g. `/var/lib/mariadb`,
+    `/var/lib/postgresql/data` after the phoneserver rename migration) with
+    Copy/Export (archive download) and Import/restore actions.
+  - Safety by construction: raw folder copy is offered only while the module is stopped;
+    while running, export goes through the module's own consistent dump (mysqldump /
+    pg_dump / sqlite `.backup`) — a raw copy of live database files can corrupt them, and
+    the UI must say so instead of offering a footgun.
+  - OpenCode projects get a named Files shortcut ("OpenCode projects" -> home/projects)
+    so folders created by the agent can be browsed, renamed/moved and linked elsewhere
+    from the panel without SSH.
+- [ ] Per-module storage grants (least privilege instead of binds-for-all):
+  - Module specs declare storage needs: `none` / `own-data` / `projects` / `phone-ro` /
+    `phone-rw` (with explicit subpaths), shown on the module card.
+  - `moduleBinds` then binds only granted volumes/paths (the all-files-access Android
+    permission stays the outer gate); grant changes apply on next start and are audited.
+  - Default for existing catalog modules: `own-data` + `projects` where they already use
+    them; anything writing to shared storage today keeps working via its declared grant.
+- [ ] Database folders first-class (with the scheduled-backup engine above):
+  - MariaDB/Postgres/SQLite data folders listed on the module card with Export (dump),
+    Copy folder (stopped only), Restore, and automatic inclusion in scheduled backups;
+    connection presets keep pointing at the same folder after a restore.
+- [ ] Tests: bind generation per grant (pure StorageCore logic), Files roots include
+  exported module data, copy-while-running refused with a dump offered instead;
+  device checks: OpenCode creates a folder in projects -> visible in Files -> move it ->
+  relink as projects root; MariaDB export dump restored onto a spare profile.
+
+## Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups
+
+The pieces exist (stable `ha-<app>.<cluster>.home.arpa` lease with 30s TTL in
+HaEndpointCore; SHA-256 chunk store with delta sync, snapshots, retention and battery-aware
+scheduling in HaReplicationCore; stable per-service names in ServiceNamesCore). This request
+completes the path: the address moves automatically with the lease, the data strategy is
+chosen per service, and backups run on schedules.
+
+- [ ] Automatic address failover (finish the Stable HA endpoint item):
+  - Publish the lease automatically: AdGuard rewrites + mDNS advertised by the current owner
+    only, and the unified ingress (section below) switches its upstream on lease term change
+    (retry idempotent requests; no client reconfiguration, same name on LAN and tailnet).
+    Failover time = heartbeat detection budget + short TTL, measured and shown on the
+    service page (RTO) alongside last-sync age (RPO).
+  - Optional advanced mode, documented not default: a per-service Tailscale node (own
+    MagicDNS name/IP) whose state directory moves with the service between phones. Record
+    the trade-offs: node-key migration and expiry handling, one tailscaled per service,
+    console approvals — versus the logical-name approach above which needs none of that.
+  - Per-service page: logical name, owner + term, replica health, data class, exposure
+    (LAN / tailnet / ingress route), measured RTO/RPO, drain and manual failover actions.
+- [ ] Per-service HA policies (complete the hot-migration policy list):
+  - `stateless`: no data sync, instant move. `config+data`: existing chunk delta sync.
+    `database`: snapshot-standby first (consistent snapshot via per-module quiesce hooks,
+    restore on the standby — the honest RPO for a two-phone cluster); native MariaDB/Postgres
+    primary-replica only as an experiment with quorum/witness and term fencing (replica
+    refuses writes from a stale owner, rewind/rebuild on rejoin). `media`: file delta +
+    manifest as today. `manual`: never auto-move.
+  - Placement per service: preferred node order, minimum replicas, quorum requirement,
+    anti-affinity, battery/network constraints (reuse the replication scheduler), and a
+    maintenance drain that moves the service before a phone is taken offline.
+  - Automated move sequence: fence+demote old owner (term advance) -> final delta sync ->
+    quiesce+verify on the new owner -> start -> advertise endpoint; rollback window reuses
+    snapshot pinning. RTO and RPO are measured and recorded to the failover timeline.
+- [ ] Load balancing where it fits:
+  - Stateless services may run N replicas behind the ingress (least-connections /
+    round-robin weighted by the keep-alive liveness table, ejection on failed health).
+  - Stateful services stay single-owner in v1 (documented loudly); read-only DB replicas
+    are a later step behind the same ingress weights. No active-active stateful writes.
+- [ ] Scheduled backup engine (extends the 1.0.26 include-selection):
+  - Profiles on the leader scheduler: daily / weekly / monthly (and custom cron), scope
+    presets (full server / modules+data / settings only / per-module partial), GFS-style
+    retention (e.g. 7 daily + 4 weekly + 3 monthly) over the same chunk store replication
+    already uses (dedupe for free).
+  - Destinations: a second cluster phone over the replication channel, LAN share, and
+    WebDAV/S3-compatible endpoints; encryption at rest reuses the chunk-store AES-GCM.
+  - Verification: manifest + hash check on create, periodic restore drill into a sandbox
+    profile, and failure notifications through the existing notification routines.
+- [ ] Tests & drills: policy/placement decision tests (pure core), endpoint publish/switch
+  tests, backup schedule/retention tests; device drills: kill the owner mid-service and
+  watch the address move with data loss bounded by the measured RPO, partition the cluster
+  and prove no dual owner (fencing), restore a scheduled backup onto a spare profile.
+
+## Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint
+
+Access today: Tailscale Serve/Funnel and the dashboard port publish each phone directly;
+Domains already generates Caddy reverse-proxy config for modules (`ps-domains.caddy`), and
+the cluster heartbeat exists (`Ha.watch` -> POST `/cluster/heartbeat`, `Cluster.heartbeat`)
+but candidates are tried in stored order over a fresh TLS connection per call
+(`PeerHttp.request`, ClusterCore.kt:218) with no RTT memory. Two upgrades:
+
+- [ ] Unified ingress — Caddy first, nginx optional:
+  - Extend the existing Caddy Domains routing into the single entrypoint per phone:
+    Tailscale Serve 443 -> Caddy (loopback, high port) -> dashboard :8800, MCP, and module
+    upstreams, generated from the MISSION-003 route registry with per-route exposure
+    (loopback / tailnet / public DENY by default), rate limits, security headers, and an
+    access log that feeds the live audit (MCP rework section above).
+  - Health-aware upstreaming for module routes and `/api/nodes` proxy paths: active health
+    checks, passive failure ejection, retry on idempotent GETs, and keep-alive connection
+    pooling to upstreams instead of a fresh connect per request.
+  - Nginx only as an optional Alpine module for stream/TCP cases Caddy does not cover
+    (TCP passthrough with upstream groups, geo/IP filtering) — never in front of cluster
+    mTLS :8801 (pinned fingerprints stay end-to-end), high ports only (Android cannot bind
+    <1024 unprivileged), fronted by Tailscale Serve --tcp like AdGuard DoT today. The direct
+    tailnet path stays available with the proxy module off; a proxy hop on a low-power
+    phone must earn its keep.
+- [ ] Cluster keep-alive to the fastest live endpoint:
+  - Extend the heartbeat payload with per-candidate RTT samples and the sender's current
+    addresses; the leader keeps a liveness table (lastSeen, RTT EWMA, consecutive misses,
+    current best candidate) beside the lease terms it already exchanges.
+  - Candidate scoring in `peerJson`/probe paths: healthy first, then lowest RTT EWMA
+    (tailnet-direct preferred over relayed/LAN), sticky to the current candidate unless it
+    fails or another is ~2x faster (anti-flap); persist the best candidate per peer
+    (extends `state.seen`).
+  - Connection reuse: pool `PeerHttp` TLS connections per (host, port, pin) — idle 60s,
+    max 2 per peer, socket keep-alive on — returning fully-consumed sockets to the pool
+    instead of a fresh handshake per call; heartbeats ride the pool.
+  - Detection budget: heartbeat every 15s on the scheduler, suspect after 3 misses,
+    offline at the existing failAfter window; expose the table via MCP `cluster_status`
+    and on dashboard cluster cards (age / RTT / candidate in use).
+  - Tests: pure LivenessCore logic (EWMA, scoring, stickiness, miss thresholds) in JVM
+    tests; device check: drop a member's network and watch demotion, then recovery onto
+    its fastest candidate.
+
+## Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB
+
+MCP grows from one dashboard password + scoped tokens into accounts: every caller is an
+account, every token belongs to an account, and the dashboard shows a live, filterable
+audit of everything every account does. Builds on — and stays gated by — the IR-005
+token-safety work and the open loopback-trust security item (no widening of trust).
+
+- [ ] Accounts & permissions model (1.1):
+  - Two-tier accounts: phone-local accounts (this device only) and cluster accounts (one
+    identity everywhere). Cluster accounts are created on the leader and replicated to all
+    members as signed, per-record-versioned entries (passwords and tokens only as hashes):
+    the same credentials then work on every member dashboard + MCP, and disabling an account
+    on the leader propagates to all members. Local accounts stay valid when the cluster
+    partitions, and every phone always keeps a local break-glass admin so no replication
+    failure can lock the owner out. While partitioned, followers verify cluster credentials
+    from the replicated cache read-only (no account creation or role changes until the
+    leader/quorum returns). Members reject unsigned account records (pinned cluster
+    fingerprints already exist for the cluster channel).
+  - Every `ScopedToken` gains an owner account and a validity scope (this phone / whole
+    cluster); dashboard sessions are per-account; the audit actor is account + token label
+    + source phone for dashboard, MCP and cluster-exec calls alike.
+  - Scope matrix v3 on top of the shipped v2 (read/write + group scopes): dedicated scopes
+    `shell` (local ADB/Shizuku exec), `firewall`, `tailscale`, `cluster`, `device-admin`
+    (lock/erase stay separately confirmed). Enforced identically at `tools/list`, at run
+    time, and in dashboard page visibility; project tokens stay project-confined. Cluster tokens are honored on all members (still subject
+      to each tool's local capabilities, e.g. `shell` only where ADB is paired on that phone); local tokens never leave their phone.
+  - Account & token administration (admin only): create/disable/reset accounts, issue/
+    revoke/expire/rotate tokens with owner, scopes, project and last-used shown; other
+    accounts manage only their own tokens.
+- [ ] MCP interface rebuild — supports everything:
+  - One rebuilt MCP page on the design system: endpoints, my tokens (filtered by account),
+    the tool matrix for the current account, test console, pending approvals. Every
+    dashboard capability either maps to a tool or is explicitly listed as UI-only.
+  - Gap tools: `cluster_status` (full membersJson + probe/recover trigger, from IR-005),
+    `firewall_status`/`firewall_rules`/`firewall_preset_apply`, `tailscale_status`,
+    `readiness_report`, `audit_list`. Mutating tools follow the scope matrix above.
+  - Live audit dashboard: SSE stream (poll fallback while visible) of audit events —
+    time, account/token, client, via, tool, redacted arguments, result, duration — with
+    filters (account/tool/result/risk), pause/resume and export. The same events are
+    available to agents via `audit_stream`.
+- [ ] Firewall presets (under the MISSION-003 exposure policy — public DENY by default):
+  - Preset catalog with simulate-before-apply (FirewallCore.simulate exists): LAN only
+    (default), Tailnet only, Tailnet + LAN, Maintenance (temporary broad access with
+    auto-expire), Lockdown (deny all but loopback and cluster).
+  - Apply/rollback from the dashboard Firewall page and via MCP under the `firewall`
+    scope; every apply is audited and reuses the IR-005 dead-man rollback pattern.
+- [ ] Built-in local ADB — direct grant once, then automatic:
+  - First pairing on the device, once: the app generates its own RSA keypair (private key
+    in app-private storage), the user enables Wireless debugging, enters the pairing code
+    in Phone Server, and approves the trust dialog. No PC needed afterwards.
+  - Auto-connect: discover the adbd wireless port on-device (mDNS `_adb-tls-connect`) and
+    connect via 127.0.0.1 with the stored key on demand/at service start; execute shell as
+    uid shell (pm grant WRITE_SECURE_SETTINGS to self, appops, force-stop/start, svc,
+    input, settings). Complements Shizuku behind the same exec backend as ShizukuBridge.
+  - Safety: enablement only from the device-local UI; MCP `adb_shell` gated by the separate
+    `shell` scope (default off) with full audit audit, timeout and output caps; optional
+    trusted-SSID list (configured on-device) limits auto-connect to known networks.
+    Honest limits documented in-guide: first pairing is always on-device, shell uid is not
+    root, and revoking USB-debugging authorizations destroys the trust.
+- [ ] Tests & gates: scope-matrix tests (listing == runtime), account-migration test
+  (existing tokens keep working under the initial admin), audit-stream test, firewall
+  preset simulate/apply/rollback tests, ADB decision-logic tests (no live pairing in CI);
+  device checks: pairing, reconnect after reboot, preset apply from a second phone.
+
+## Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)
+
+Incident (vivo V2109, cluster member): the native Settings auth-key field was saved empty (`SettingsActivity.kt:441` assigns
+  `key.value.trim()` unconditionally) -> `Tailscale.apply()` deletes the authkey file and runs `tailscale up --reset` without a key
+  (`Tailscale.kt:69-71`) -> interactive login pending -> embedded node `phone-server-s` offline. The app stayed up on LAN only; the leader
+  could not reach it via cluster :8801, embedded tailnet, or the official Tailscale app node, no DDNS or subnet route existed, and the owner
+  was away from home with no recovery path. The dashboard API already has safe semantics (empty keeps the saved key, explicit `clearAuthKey`
+  forgets it — `Dashboard.kt:1561-1563`); native settings does not. Full incident record to register as IR-005 under MISSION-001.
+
+- [ ] Token-field safety (1.0.48):
+  - Empty means unchanged on every surface (native settings, dashboard, MCP): align `editTailscale()` and `editTunnel()` with the dashboard
+    semantics; clearing a secret requires a separate explicit action with double confirmation naming the consequence.
+  - No `--reset` when no key and BackendState is Running: change hostname/routes/tags via `tailscale set` only; `up --reset` only on
+    explicit re-login or the existing `logout()` path.
+  - Dead-man rollback for network-fatal settings (token clear, Tailscale off, hostname/serve change): snapshot prior config, apply,
+    auto-revert after 90s unless a fresh network connection confirms (reuse the BootWatchdog alarm pattern).
+  - Regression tests: blank native field preserves the saved key; apply-without-key while Running never invokes `--reset` (extract the
+    decision into testable core logic).
+- [ ] Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface
+  already flagged in Security fixes):
+  - Reachable via the official Tailscale app node: the dashboard is wildcard-bound (`Http.kt:139`) yet does not answer on the official app
+    tunnel IP (verified live). Explicitly accept/listen on the official tun interface addresses (redetected on change) for dashboard :8800
+    and cluster :8801, with normal password/session auth (never loopback trust by source interface). Then a live official node always leaves
+    a path to the dashboard even when the embedded node is logged out.
+  - One-tap home subnet advertisement: prefill the existing `tailscaleRoutes` from the current Wi-Fi subnet, apply `--advertise-routes`,
+    deep-link the admin-console approval, and show advertised/approved/in-use state in the Tailscale card.
+  - Remote-access readiness on Settings -> Services & connections (1.0.8): rows for embedded node state + key expiry, official node, DDNS
+    last update + resolution check, subnet route state, official-IP bind, vivo battery/autostart — red rows carry the fix action. First-run
+    wizard warns when no off-LAN path exists and offers DuckDNS setup in one tap (`Ddns.kt` exists).
+  - MCP `cluster_status` tool: full `membersJson` (candidate addresses, last connection errors, lastSeen age) and trigger probe/recover like
+    the dashboard page; `ha_status` is a probe-less snapshot (`Ha.kt:104`) that hid this diagnosis for hours.
+- [ ] Diagnostics & prevention (1.1+):
+  - Node-key watchdog: periodic local status check; warn before key expiry (<7 days) and on auth rejection; warn when a stale duplicate node
+    exists (phone-server-s / -s-2) with a console delete link.
+  - Restore last-known-good Tailscale/network settings: automatic snapshot before every network apply + one-tap restore in the Tailscale card.
+  - GuideCore scenario "Locked out remotely" (AR first): decision tree — official node online? dashboard via official IP? DDNS resolves
+    home? subnet approved? — with dashboard self-tests that name the next step.
+
+> Review (14 Dec, after tagging 1.0.47): this section was pushed at 10:09:53Z, one second after the
+> `v1.0.47` tag (10:09:52Z) that builds the release, so the token-safety fix is **not** in 1.0.47.
+> It is registered as IR-005 in the ledger with TASK-001-22 and targets 1.0.48.
+
+## Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge
+
+- [x] Comprehensive AdGuard Home analysis and fix (1.0.45): Alpine edge moved to AdGuard Home v1.0.0, whose `clients/add` answers HTTP 400
+  when another persistent client uses the same name/IP; `AdGuardClients.sync` now plans add/skip/update per peer
+  (`AdGuardClientsCore.planClientActions` + JVM tests) and names are sanitized, never blank. Accept: the job log registers names with no
+  HTTP 400 and `/control/clients` has one entry per device — needs a device check.
+- [x] Unified card buttons (1.0.45): every module card uses one button grammar — `btn primary sm` for the single main action
+  (Install/Open/Update), `btn ghost sm` for the rest, `btn ghost sm danger` for Remove — with a uniform 32 px height in `.mod-foot`
+  (dashboard.html).
+- [x] Sidebar hardening (1.0.45): nav icons are always 20 px and fully opaque, the active page tints its icon, and the sticky footer keeps a
+  single border (dashboard.html CSS).
+- [x] Cluster-wide Lite mode, invisible to the host (1.0.45): `EditionCore` (pure, tested) + `Config.editionMode` + runtime catalog filter
+  `Apps.catalogFor` + `GET/POST /api/cluster/edition` + mTLS `POST /cluster/edition` applied to every paired phone (`Cluster.setEdition`); a
+  card on the dashboard Cluster page and a Full/Lite segmented control in the app's new Control & cluster section (EN/AR/PT-BR). Lite only
+  hides `edition: "full"` catalog apps — nothing installed is stopped, DNS and the dashboard keep running, so the host notices nothing.
+  Accept: switch to Lite from one phone and every member's `/api/modules` hides the full-only apps — needs a device check on two phones.
+- [x] Phone storage bridge for modules (1.0.45): with all-files access, Alpine binds the primary volume at `/mnt/phone` and each extra
+  volume at `/mnt/phones/<name>` (`StorageCore.moduleBinds` + `Alpine`), so any module can create folders and files directly on the phone;
+  `StorageCoreTest` covers the binds.
+- [x] Control & cluster section in the app (1.0.45): Settings gains a **Control & cluster** group — Phone control, Cluster, and the
+  cluster-wide Edition switch — with EN/AR/PT-BR strings.
+
+## First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)
+
+`homedroid` is still a real folder in three places, not only a label: the Alpine bind mount
+`/mnt/homedroid` (the whole developer workspace lives at `/mnt/homedroid/projects`), the media-stack
+tools at `/usr/local/lib/homedroid`, and the module data folders `/var/lib/homedroid-*`. Because
+OpenCode sessions, shell profiles, Caddy snippets, aliases and installed module data already point at
+the old paths, this is a migration with a one-release compatibility shim, not a search-and-replace.
+
+- [ ] Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at
+  `/mnt/phoneserver` and the linked folder at `/mnt/phoneserver/projects/${AgentFolderCore.GUEST_NAME}` in `Alpine.kt`, and also bind the
+  same host folder once at the legacy `/mnt/homedroid` (or create `/mnt/homedroid -> /mnt/phoneserver` in the rootfs) so sessions, aliases
+  and scripts that hard-code the old path keep running; update the `Projects.kt` workdir to `/mnt/phoneserver/projects/$id`,
+  `DatabaseDump.kt` to `/mnt/phoneserver/dbdump`, and the OpenCode module `run` script to `cd /mnt/phoneserver/projects`. Move
+  `/usr/local/lib/homedroid` (the ffmpeg shim and `media-stack`) to `/usr/local/lib/phoneserver` with a `mv` + symlink on upgrade and update
+  `Alpine.kt` `FFMPEG_SHIM`/`MEDIA_STACK`, `apps.json`, `assets/media-stack.sh`, `tools/bench.py` and `tests/media-stack.test.cjs`. Migrate
+  `/var/lib/homedroid-*` (gitea, forgejo, mosquitto, minio, navidrome, grafana, prometheus, ntfy, memos, radicale, gonic) to
+  `/var/lib/phoneserver-*` with a one-time `mv` + symlink in each install script and a read-fallback in `apps.json`. Update the user-visible
+  copy: the OpenCode guide in `dashboard.html`/`dashboard-i18n.js` (EN/AR/PT-BR) and the `Homedroid Gitea`/`Homedroid Forgejo` `APP_NAME`
+  and the `homedroid` Mosquitto/MinIO users, which become `phoneserver`. Drop the legacy binds/symlinks the following release. Accept when a
+  fresh install shows no `homedroid` inside Alpine, an upgraded install keeps its OpenCode workspace, module data and media stack, `grep -rI
+  homedroid` (excluding the documented fallback) returns nothing user-visible, and `node --test tests/*.test.cjs` plus
+  `AppsTest`/`media-stack.test.cjs` pass.
+
+## Security fixes — defensive audit of 12 December 2026
+
+Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.1, a token-pattern
+regex, manual review) plus harmless live checks through the phone's MCP. No real secrets were found;
+the findings below are what needs fixing. Each item names its evidence.
+
+- [ ] **Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763`
+  (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (also
+  with a `Cf-Connecting-Ip` header), while the Tailscale address returns 401. Any app on the phone can reach the dashboard this way, and a
+  Cloudflare tunnel whose ingress points at `127.0.0.1:8800` would expose it to the internet once enabled (currently off). Fix: give the
+  in-app WebView its session cookie (`Dashboard.sessionForPhone`, `:1897`) and require it for loopback too, or use a dedicated loopback-only
+  port guarded by a per-launch token; verify the tunnel ingress is the LAN/Tailscale IP, not `127.0.0.1`. Accept when loopback without a
+  session returns 401 and the in-app dashboard still opens without a password.
+- [~] **Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project
+  folder's canonical path (a symlinked project escapes), `Projects.kt:100-122` (`search()`) follows symlinked directories via `walkTopDown`,
+  `Mcp.kt:121-129` (`scopedResources`) reads `README.md` directly without `resolve()`, and `Projects.kt:124-135` (`run_command`) runs a
+  shell whose cwd is the project but whose proot binds cover the whole home folder and storage (`Alpine.kt:45,69,395`), contradicting
+  `docs/guides/mcp.md`. Fix: canonical-prefix check in `dir()`, per-file canonical checks in `search()`, route the scoped README through
+  `projects.read`, and run scoped `run_command` with only the project bound (or refuse it). Add JVM tests for the symlink cases and update
+  the guide. **1.0.47:** `Projects.dir()` rejects a project folder whose real path is outside its workspace, `search()` no longer descends
+  or reads through a symlink, the scoped README goes through `Projects.read()`, and `ProjectsCoreTest` covers both escape shapes. Remaining:
+  a scoped `run_command` still gets the wide proot bind.
+- [x] `serde_json` is at 1.0.157 in `desktop/Cargo.lock` (1.0.154 → 1.0.157; checksum from the crates.io index), and the desktop `check` job
+  runs `rustsec/audit-check` so a regression fails the build. Both RUSTSEC-2026-0649/0650 and -0659 are fixed at this release (confirmed
+  through the OSV API).
+- [~] **CI hardening.** `build.yml` trigger now includes `my-main` (fixed; green Build + Desktop runs recorded); remaining:
+  pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `gomod`.
+  **1.0.47:** `my-main` is now a `push` branch (the old trigger only listed the nonexistent `main`), and Dependabot groups both `gomod`
+  manifests. `cargo` is deliberately not watched: its `windows`/`windows-core` graph makes the updater fail ("failed to select a version for
+  `windows`") and floods PRs, so `desktop.yml` runs `cargo audit` instead and the lock is refreshed by hand. Remaining: pinning every action
+  by commit SHA.
+- [x] Go manifests and the build override are consistent and documented: `native/sshd/go.mod` pins `github.com/pkg/sftp` v1.13.13 (the
+  release that fixes GO-2026-7077, verified through the OSV API), and `native/README.md` explains `go-security-deps.txt`, `patchdeps()` and
+  the `go-jose/v3` backport so an OSV hit on the pins is understood rather than silenced.
+- [x] Gitleaks runs in CI: a `secrets` job on every push and pull request with `.gitleaks.toml` (default rules, test fixtures and the
+  minified vendor bundle allowlisted by path, everything else still fails). Verified locally with Gitleaks 8.30.1 over the current history:
+  *no leaks found*.
+
+## 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)
+
+Plan and current-code gap table: [`PLAN-1.1.md`](PLAN-1.1.md). 1.1 ships the interface and control
+work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented and tested.
+
+- [x] Write the grounded 1.1/1.2 plan from the current code (`docs/PLAN-1.1.md`): per-area gap table, navigation map, design system, Direct
+  Share 2.0 protocol, phone-action capability matrix, HA terms/leases/quorum/witness/replication/hot migration, AI/MCP, Dock 2.0, unified
+  guides, work breakdown, risks and the decisions still open (8 December 2026).
+- [x] Rebuild Direct Share from zero in the dashboard design system: three-step wizard (select → connect → transfer), files **and** folders,
+  QR plus 6-digit invite, nearby device, per-file progress/resume/retry, SHA-256 verification, an explicit one-time-link fallback when P2P
+  fails, and a room/signal API with TTL, size and rate limits (1.1: integrated into dashboard at `#shares`, WebRTC data channel with binary
+  framing, IndexedDB resume, chunk-level SHA-256, fallback download endpoint).
+- [~] Complete Phone control into one centre covering Overview, Apps, Permissions, Device and Automation: device settings (Wi-Fi, data,
+  Bluetooth, hotspot, brightness, rotation, volume, DND, timeout, lock), per-app permissions/notifications/cache/disable/uninstall, bulk
+  actions, and an honest capability matrix that hides nothing and explains every disabled action (Shizuku / Device Owner / system deep
+  link). (1.1: PhoneControl.kt with full API surface; Dashboard endpoints wired; Shizuku bridge extended; PhoneAdmin lock/wipe/password
+  integrated; 1.1 also adds the pure `PhoneControlCore.kt` capability matrix, bulk/package guards and device clamping with JVM tests, the
+  dashboard Capabilities/Device/Bulk/Apps panels in three languages and the phone-control mock. On-device Shizuku round-trip and Device
+  Owner checks still to do. 1.0.27 adds plain fallbacks when Shizuku is absent: volume via AudioManager, DND via notification-policy access,
+  brightness/rotation/timeout via "Modify system settings", and the Wi-Fi/data/Bluetooth/hotspot/airplane/location panels, with the matrix
+  marking them available in plain mode. 1.0.29 adds the **root** mechanism: when `su` works the matrix shows `root` for
+  force-stop/disable/settings and the other device actions, and a **Shell** tab (`POST /api/phone/shell`) runs any command as root or
+  through Shizuku, reporting which one it used.
+- [~] Real HA membership and failure detection: a signed `POST /cluster/heartbeat` exchanges lease terms between members, member liveness
+  comes from the heartbeat/status probe timestamps, the fail-after window is configurable from 15 to 300 seconds on the cluster page, and
+  the cluster protocol moved to 2 so a mixed-version cluster cannot promote on stale data (1.1: terms, liveness and fencing are wired end to
+  end; the suspect/draining/maintenance display and round-trip time are still to do).
+- [~] Real HA ownership: per-app term and lease, fencing so a stale owner cannot act, quorum of healthy members, and an explicit witness
+  mode — 3 nodes automatic, 2 nodes manual or witness, never a silent claim of automatic failover (1.1: `HaLeaseCore` and 17 JVM tests cover
+  quorum, term movement, witness grants and fencing; `Ha` now persists the term and owner per app, exchanges terms over `/cluster/heartbeat`
+  before every decision, and only hands an app back to a returning primary once that phone reports the current term — the actual data copy
+  before a handover is still to come).
+- [~] HA replication engine: content-addressed chunk store and per-app manifest, resumable full snapshot then delta sync on a configurable
+  interval, quiesce/resume/verify hooks in `apps.json`, retention and pinning, battery-aware scheduling, encryption at rest and mutual TLS
+  in transit. 1.1 (merged): `HaReplicationCore.kt` gives a SHA-256 content-addressed chunk store with atomic writes and tamper rejection,
+  AES-256-GCM at rest, v3 + legacy manifest parsing, delta diff/plan/apply with path-traversal guards and hash verification, resumable
+  snapshots (torn-tail truncation), retention/pinning and a battery-aware interval policy; `HaEndpointCore.kt` adds the
+  `ha-<app>.<cluster>.home.arpa` 30 s TTL lease with term no-regress rules; the cluster exposes mTLS `GET /cluster/ha/manifest|chunk` and
+  `/api/ha/replication|replicate|pin|endpoint|reconnect`, and a follower pulls and applies on demand. 25 + 8 JVM tests. Still to do: the
+  automatic follower pull loop and owner push, the mDNS/AdGuard DNS update on lease change, the dashboard reconnect button, one owned app
+  per interval instead of a single global `lastSync`, and the `apps.json` quiesce/resume/verify hook entries.
+- [~] Hot migration per app: the existing **Move** action already stops the source, streams its archive, restores it on the target and
+  starts it there; moving an HA app now also hands the lease over (this phone becomes the primary, the term moves forward and every member
+  is told), so the source cannot reclaim the app on its next watch (1.1). Still to do: live pre-sync and final delta, per-app quiesce/verify
+  hooks, explicit policies (stateless, config+data, database snapshot, media path, manual), the rollback window and measured RTO/RPO.
+- [~] Stable HA endpoint and reconnect: advertise the current owner (AdGuard/mDNS plus the tailnet name), update DNS/reverse proxy with the
+  lease, short TTL, redirect hint and a dashboard reconnect action, so clients return to the primary once it is back and the data is
+  refreshed. 1.1 (merged): `HaEndpointCore.kt`/`HaEndpoint.kt` give the stable `ha-<app>.<cluster>.home.arpa` lease with a 30 s TTL and term
+  no-regress rules, `/api/ha/endpoint` and a reconnect action. Still to do: publish the lease through AdGuard/mDNS automatically and add the
+  dashboard reconnect button.
+- [~] HA UI and guides: the cluster page now shows the failover mode, the majority it needs, the per-app term and a visible warning while a
+  majority is missing, and lets the user switch between automatic (three or more phones) and manual (two phones) and set the fail-after
+  window; member health detail, RPO/RTO, snapshot size, Sync now / Migrate / Fail over / Test failover / Rollback / Maintenance and the
+  guided stepper are still to do.
+- [x] Sort services and modules by status so what runs is at the top (requested 11 December 2026: «اريد اضافة ترتيب حسب الحالة حتى يظهر
+  services أو المودل المشغل في الاعلى») (1.0.36): one order in `StateOrderCore.kt` (running, starting, backoff/error, stopped, not
+  installed) used by `GET /api/services`, `GET /api/modules` and the Overview services list; the Modules page groups **Running → Needs
+  attention → Updates → Stopped** and offers **Sort: Status (running first) / Name / Category**. JVM test `StateOrderCoreTest` and dashboard
+  test `tests/module-sort.test.cjs`. The native Apps list still groups by category — sorting it the same way is the next step.
+- [x] Radical navigation rebuild: seven destinations (Home, Apps, Data, Network, Devices, AI, System) with nested tabs instead of 24 flat
+  pages, one primary action per page, breadcrumbs, pinned and recent pages, a `Ctrl/⌘+K` command palette, a mobile bottom bar plus drawer,
+  and redirects for every old hash (1.1: all 7 groups in sidebar, Terminal/SSH as tabs, command palette, breadcrumbs, recent pages in
+  sidebar, mobile bottom bar, legacy hash redirects).
+- [ ] Design system and identity: 4/8 px spacing, three radii, two elevations, one type scale and icon family, mandatory interaction states,
+  Comfortable/Compact density, reduced motion and high contrast; six professional themes (Light, Dark, OLED, Midnight, Forest, Paper) plus
+  high-contrast, `homedroid-*` ids kept as aliases, and the official Phone Server name with Mecheri Abdellatif credited as maintainer
+  everywhere.
+- [~] Notification Intelligence, built on the ntfy and Telegram settings routines already use instead of a second notification server: a
+  severity-aware event catalogue (server online, job finished or failed, updates waiting, low battery, low storage, a stopped module), quiet
+  hours that never silence critical alerts, per-event cooldowns, a test button, and a history with the result per channel. Shipped in 1.0.17
+  with the dashboard card, `/api/notify` endpoints, JVM rules tests and a step-by-step ntfy/Telegram guide in three languages; 1.0.21 adds
+  the `disk.low` and `module.down` events, per-event channel routing, and a **webhook** (`notify/settings` `webhook`, validated as http(s)
+  and POSTed as a JSON event) and a **daily digest** (`notify/settings` `digest` as HH:mm: one summary a day of the last day's events,
+  `NotifyCore.digestDue` tested). Still to do: the dashboard fields for routing, webhook and digest.
+- [~] AI and MCP control: provider presets and model discovery shipped in 1.0.17 — OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI,
+  Together, Fireworks, Ollama, LM Studio and a custom OpenAI-compatible endpoint, each with a key link and `/models` discovery; multiple
+  providers can be connected at once, the chat picker filters out models the user hides per provider, and sessions can be created, renamed,
+  deleted and migrated from the old single chat (1.0.17). 1.0.18 adds the OmniRoute preset, an ordered routing chain per task (`default`,
+  `chat`, `brief`, `coding`: requested model first, then the chain, then the single fallback), a usage/cost/latency view with optional
+  per-provider prices in USD per million tokens (cost only appears for providers whose price the user set), and a model manager that lists
+  downloads with Use and Delete. 1.0.18 also adds an MCP tool permission matrix, a tool test console that runs read-only tools, a per-client
+  request limit and copy-ready configs for five clients; project tokens still narrow a client to one project's developer tools. Still to do:
+  per-token tool scopes and a destructive-action confirmation policy.
+- [~] Dock 2.0: Clock/Dashboard/Media/Photo modes, a tile library (weather, CPU/RAM/storage, updates, HA owner, cameras, now playing, quick
+  actions, clock/battery/network, photo frame), 1×1/2×2/3×3 layouts with drag reorder and live preview, burn-in shift, dim schedule,
+  face/proximity wake, RTL, and no network calls from the dock. 1.0.21 adds the pure `Dock20Core.kt` (modes, tile catalogue, layout/order
+  normalisation, drag/drop maths, preview placement, burn-in serpentine, dim windows, wake source, RTL mirroring, the network-free
+  invariant, JSON load/save) with 17 JVM tests and the `Dock2.kt` adapter. **1.0.33 adds what Dock 2.0 was missing in the live screen**: two
+  new tiles — **AI model** (whether `ai-llama` answers, and which model) and **Updates** (modules + Phone Server from the last completed
+  check, never a network call from the dock) — plus localised tile names and content in EN/AR/PT (the sheet's tile rows and the two new
+  tiles) and a regression test for the tile behaviour. Still to do: the Clock/Dashboard/Media/Photo board with 1×1/2×2/3×3 drag reorder and
+  live preview, and localising the rest of the sheet's prose.
+- [ ] Unified guides and onboarding: one `GuideCore` JSON schema with why/requires/steps/action/check/troubleshoot, automatic step checks,
+  saved progress, the same component in the dashboard and Android, a first-run wizard from zero to a configured server, and one guide source
+  for the site.
+- [~] Performance gates for the shell: ≤300 ms first paint on LAN, ≤100 ms view switch, ≤50 ms main-thread task, polling only while the tab
+  is visible, virtualized long lists, lazy sections, and a 2 % APK growth budget. The dashboard page already gzips on the phone (251 KB on
+  the wire for an 894 KB page, verified on the device); 1.0.21 extends gzip to every other text response (`HttpCompressionTest`). The first
+  open is dominated by parsing the ~715 KB inline script in the WebView. Still to do: split that script or lazy-load sections, measure and
+  enforce the gates, and virtualize the long lists.
+
+- [x] New Phone Server icon from `docs/logo/phone-server-mark.svg` (a phone that serves a home: signal arcs, roof and two server units,
+  green on dark): the adaptive launcher vector `ic_launcher_fg.xml`, a monochrome `ic_launcher_mono.xml` for Android 13 themed icons, the
+  `launcher_bg` colour, the dashboard `/favicon.svg`, and `site/img/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` and
+  `favicon-32.png` (1.0.16; it replaces the earlier MA monogram so the app and the site share one mark).
+- [~] Retake every GitHub/site capture from the current build: the dashboard pages were recaptured at 1440×900, the social card was
+  regenerated with the Phone Server 1.0.16 copy and the new mark, and the site icons/social preview were replaced (1.0.16). Still to do: the
+  Android phone screens and the Desktop app windows, which need a real device/desktop capture session (requested 8 December 2026).
+- [x] IPCam media management: the gallery shows photo thumbnails with preview/download per capture and a **Delete** button on every item
+  with a typed confirmation (`camera/delete` endpoint on the phone, the mock confirms removal, and `tests/camera-delete.test.cjs` covers it
+  in en, ar and pt-BR). 1.0.21 adds selection checkboxes, a **Select all** / **Delete selected** toolbar with one confirmation, the used and
+  free bytes from `GET /api/camera` (`storage.freeBytes`), and the empty-state copy (requested 8 December 2026).
+- [~] High availability only for the apps the user picks, never for everything: the cluster page already toggles HA per app; 1.1 adds a
+  per-app replication policy (stateless, config+data, database, media path, manual) and per-app failover settings so nothing becomes highly
+  available by default.
+- [~] A professional HA cluster dashboard: member cards with heartbeat age, round-trip time, version and health, the quorum and witness
+  state, per-app owner/term/sync/RPO, a live timeline of leases and failovers, one-click Sync/Migrate/Fail over/Rollback, and the cluster
+  network tools (ping, traceroute, speed test, reachability) on the same page (requested 8 December 2026). 1.0.21 ships all of this on the
+  cluster page: enhanced member cards, the quorum/witness/leader panel, per-app sync state and RPO, a live lease/failover timeline, a
+  Rollback action, the network tools, the read-only `/api/ha` fields behind them (`Ha.kt`) and 9 new tests. Still to do: persisted
+  static-witness config (it is shown as dynamic/none) and the real replication engine behind the numbers.
+- [~] Phone Server Desktop is part of every release, not an afterthought: the dashboard and the site offer the desktop installer for the
+  user's platform as an **offline download** for each published version, with SHA-256 checksums and the desktop version shown beside the
+  phone version — Windows x86_64, Linux x86_64 and Linux aarch64 only; macOS is not built or offered for now (requested 8 December 2026;
+  platform scope confirmed 10 December 2026). The README and the site already give a per-version desktop archive table with the shared
+  `SHA256SUMS` and a `--version` check; still to do: the in-dashboard offline download button that picks the visitor's platform.
+- [~] Keep serving with the screen off on vivo and other OEM skins (1.1): the watchdog now also arms a `setAndAllowWhileIdle` alarm that
+  fires in Doze, `BootReceiver` answers the new `KEEPALIVE` broadcast and the service re-arms it on every start; Phone control has a **Keep
+  the server running** card with Android's battery-exemption request and only the OEM screens the phone really resolves (vivo, MIUI,
+  ColorOS, OnePlus, EMUI, Samsung), each delivered as a notification tap, in three languages. Still to verify on the vivo phone.
+- [~] OmniRoute and OpenRouter provider presets with `/v1/models` discovery and a health check, so the user only pastes a base URL and key
+  (1.1; the OpenRouter preset and `/models` discovery for all twelve presets shipped in 1.0.17, the OmniRoute preset shipped in 1.0.18, and
+  1.0.21 adds `POST /api/ai/providers/<id>/health` — it probes `/models`, returns `ok`, latency in ms, the model count and the error, and is
+  covered by the mock and an endpoint test; the dashboard button for it is still to add).
+
+- [~] A complete, easy naming scheme for every service and component (1.1): `ServiceNamesCore` gives each installed module, each deployment
+  and each camera, plus the phone's own tools, a stable `<name>.home.arpa` plus a URL, and the Domains page lists them with Copy and Open
+  and a **Publish to AdGuard** button that writes one rewrite per address (Tailscale first) without overwriting names the user set by hand.
+  1.0.21 publishes on a user-set interval from the Domains page (hourly by default, 0 turns the periodic pass off), republishes immediately
+  when AdGuard Home is (re)started — so a delete and reinstall gets every name back without waiting — and names every camera. `GET
+  /api/domains/services?check=1` flags a name whose port is not listening. Still to do: publish the check on the site's name list
+  automatically.
+- [~] AdGuard Home DHCP guidance and control: show the DHCP settings (range, gateway, DNS handed to clients), let the user enable it from
+  the dashboard, and say plainly when the phone cannot bind the privileged port 67 without root, with the working alternative of keeping the
+  router as DHCP and AdGuard as DNS (requested 8 December 2026; the DHCP server must actually answer before it is called working). 1.0.21
+  adds the honest guidance to the AdGuard setup guide: DHCP must answer on UDP port 67, which Android forbids below 1024 without root, so
+  the switch is left off on purpose; the guide gives the working router-DHCP + AdGuard-DNS alternative. Still to do (only on a rooted
+  phone): a real DHCP server, which is what "working" would require.
+
+## Next major release — radical identity and editions (requested 10 December 2026)
+
+The maintainer asked for the next release to change the product identity radically and to ship it as
+many editions/variants (global/universal, per-ABI, and the other builds the old HomeDroid published).
+Every item below is `[ ]` until it ships; the whole roadmap must be reviewed in the same release so
+no earlier request is silently dropped.
+
+- [x] Identity resolved with the maintainer (1.0.19): the name stays **Phone Server** (the "Cellar" proposal was declined) and the mark was
+  refined into a clean icon — a phone with a subtle green gradient frame whose screen holds a house (a roof over two server units with
+  status LEDs) under two signal arcs — across the Android app, the launcher icon, the dashboard, the website and the desktop companion. The
+  package id, the protocol ids, the repo and asset names and the GPL-3.0 licence are unchanged, so upgrades and existing clients keep
+  working.
+- [x] A full edition matrix for every release: one tag (`v1.0.17`) published the universal APK plus per-ABI APKs (`arm64-v8a`,
+  `armeabi-v7a`, `x86_64`), the on-phone llama.cpp runtimes (`arm64-v8a`, `x86_64`), the desktop archives for Windows x86_64, Linux x86_64
+  and Linux aarch64 (no macOS build for now) and a `SHA256SUMS` file, all signed where applicable and uploaded to the same GitHub release.
+  1.0.18 adds the **Lite/Full** split the maintainer named: an `edition` product flavor, `"edition": "full"` marks in `apps.json` and a
+  `BuildConfig.LITE` flag, with Lite shipping the core (dashboard, files/NAS, SSH, Direct Share, MCP, cloud AI) and only the core catalog
+  apps.
+- [~] Explain the editions on the site, README and release page: the README download table, the site's Android paragraph and the release
+  page name the ABIs and the desktop targets, and the `SHA256SUMS` file lets a download be checked. 1.0.18 adds a Lite/Full comparison
+  table. Still to do: one table covering every ABI and desktop target with install/upgrade order.
+- [~] Automate the matrix in CI so one tag builds every edition and publishes it: pushing a `v*` tag starts the Release and Desktop
+  workflows, which build every APK (both editions) and the llama runtimes; the Release workflow now fails loudly when the Full arm64-v8a APK
+  or any Lite APK is missing, and `release-docs.yml` refuses to move the docs until the release has its files. Still to do: extend the
+  documented release contract (`release-docs` expected assets) to the Lite files.
+- [ ] Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or
+  keep it visibly open — never drop one.
+
+## Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)
+
+The maintainer asked that long-running work live **in the repository, not in one chat session**, so
+development can resume from any machine or agent without losing a requirement. The four missions,
+their charters, the ledger and the resume procedure are in [`MISSIONS.md`](MISSIONS.md); the live
+state is [`EXECUTION-MASTER-LEDGER.md`](EXECUTION-MASTER-LEDGER.md). These items track the programme
+itself; the feature they touch keeps its item further up this file.
+
+- [x] Mission charters in the repository (`docs/MISSIONS.md`, `docs/missions/MISSION-001…004`) with objective, absolute protection, scope,
+  workstreams, evidence format, stop conditions and acceptance (14 December 2026).
+- [x] Execution master ledger (`docs/EXECUTION-MASTER-LEDGER.md`): current mission/phase/task/agent, per-task states, findings, incidents,
+  coverage matrix, deferred device tests, blockers, runtime status and the final-report shape; it is the resume point after any session
+  ends.
+- [x] Stable ID scheme and task contract (`MISSION-00x`, `REQ-0xx`, `TASK-00x-yy`, `IR-0xx`, `FINDING-0xx`, `TEST-0xx`, `SKILL-0xx`,
+  `TOOL-00x`) with the 11-stage pipeline discover → skill → tool → assign → plan → implement → verify → review → regression → accept →
+  checkpoint (`MISSION-002`).
+- [x] Protection rules that outrank every task: never stop/restart/disable/reinstall a running service (OpenCode first), never fault-inject
+  or fuzz the live phone or cluster, GET-only auditing, never destroy uncommitted work, never claim what was not verified (14 December
+  2026).
+- [~] `MISSION-001` runtime integrity: service/process inventory done; every reported fault needs an incident record with root cause,
+  evidence, confidence, regression test and release target (`IR-001`, `IR-002` opened). Remaining: supervisor/crash-loop review, Android
+  lifecycle, Alpine/proot paths, API/job/dashboard/Android/cluster workstreams, independent review.
+- [~] `MISSION-004` security hardening: threat model and audit opened; `FINDING-001` (module page cannot be opened authenticated),
+  `FINDING-002` (`/api/config` returns the SPA HTML), `FINDING-003` (module update/clear-data deletes `/var/lib/opencode`) recorded.
+  Remaining: auth/session, MCP scope confinement, command/path safety, crypto/backup, secrets, Android surface, dashboard/web, cluster
+  trust, native, dependencies/SBOM, CI, isolated tests, release gate.
+- [ ] `MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry,
+  exposure policy (public DENY by default), TLS/DNS management, dashboard and Android views, isolated tests. No live port, tunnel or
+  certificate change until approved.
+- [ ] Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test
+  (`TASK-002-04`), and reference the release security gate from `RELEASES.md` (`TASK-002-05`).
+
 ## Identity & releases
 - [x] Sign with the maintainer key `CN=Mecheri Abdellatif` (from 0.9.9.x).
 - [x] Merge upstream and keep module updates coming from their source.
 - [x] Rename Homedroid → Phone Server (display, dashboard, site, README, repo `mecheri-abdellatif-dz/phone-server`).
 - [x] Batch-release policy and anti-suspension rules (docs/RELEASES.md).
-- [x] Package id changed to `dev.phoneserver` (1.0.13). In-place upgrades from ≤1.0.12 not supported — users must backup → uninstall → install → restore.
+- [x] Package id changed to `dev.phoneserver` (1.0.13). In-place upgrades from ≤1.0.12 not supported — users must backup → uninstall →
+  install → restore.
 
 ## Data & recovery
 - [x] Restore the maintainer's data (prefs, Tailscale, Home Assistant, Gitea, AdGuard).
@@ -22,85 +892,254 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## DNS & AdGuard
 - [x] Per-client DNS attribution fixed (rebuilt patched tailscaled).
-- [x] AdGuard encrypted DNS: HTTPS admin + DoH + DoT 853. 1.0.9 reuses the certificate tailscaled caches for HTTPS Serve (Android builds have no LocalAPI cert route); 1.0.10 moves AdGuard's DoT to 8854 so it no longer collides with the app's own DoH listener on 8853. Verified on the phone: DoH answered a real query and DoT served the `.ts.net` certificate over TLS 1.3.
-- [x] Automatic naming: tailnet devices keep `<name>.home.arpa` rewrites, and named LAN devices are published the same way through the 15-minute AdGuard sync (1.0.14).
-- [x] LAN/gateway device discovery and naming: the default gateway is discovered and reverse-resolved, names survive a rescan in the `network` prefs, and the dashboard shows the gateway hostname (1.0.14).
+- [x] AdGuard encrypted DNS: HTTPS admin + DoH + DoT 853. 1.0.9 reuses the certificate tailscaled caches for HTTPS Serve (Android builds
+  have no LocalAPI cert route); 1.0.10 moves AdGuard's DoT to 8854 so it no longer collides with the app's own DoH listener on 8853.
+  Verified on the phone: DoH answered a real query and DoT served the `.ts.net` certificate over TLS 1.3.
+- [x] Automatic naming: tailnet devices keep `<name>.home.arpa` rewrites, and named LAN devices are published the same way through the
+  15-minute AdGuard sync (1.0.14).
+- [~] Automatic naming survives AdGuard TLS (reported 14 December 2026: «لم يتم تمرير اسم الجهاز الذي قام بالاستعلام … 127.72.53.126»). When
+  TLS was enabled the admin API moved to HTTPS 8443, but the sync kept calling the hard-coded `http://127.0.0.1:3000`, so every call failed
+  and the client list stayed empty; the dashboard then showed the loopback addresses the patched tailscaled deliberately derives from
+  tailnet IPs (`100.a.b.c` → `127.a.b.c`). The endpoint is now read from `AdGuardHome.yaml` (`http.address`, `tls.enabled`,
+  `tls.port_https`, `tls.server_name`), TLS is verified against the tailnet name, and the job line reports the endpoint and failures
+  (`AdGuardEndpointCore`, `AdGuardEndpointCoreTest`, `IR-004`, `FINDING-005`). Still to do: install 1.0.47 and confirm names appear in the
+  query log after the next sync.
+- [x] LAN/gateway device discovery and naming: the default gateway is discovered and reverse-resolved, names survive a rescan in the
+  `network` prefs, and the dashboard shows the gateway hostname (1.0.14).
 
 ## MCP (AI control) & OpenCode
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
+- [x] OpenCode module (1.0.18): npm `opencode-ai` installed from the musl platform package with SHA-512 verification, a generated password,
+  a browser UI on port 4096, and the developer workspace mounted at `/mnt/homedroid/projects`; the reusable `npm` update driver reads
+  `/opt/opencode/version` and checks `registry.npmjs.org`, with JVM and schema tests. On-phone install and a real model/tool call still need
+  a check.
 - [x] Developer workspace: list/read/write/patch/search, `run_command` in Alpine, `git`; optional shared projects folder.
-- [x] MCP card shows the real Tailscale `.ts.net` address (direct HTTP port when Serve is off) instead of a `<your-tailnet>` placeholder; `run_command` defaults to `scratch` and accepts `timeout` (1.0.11).
+- [x] MCP card shows the real Tailscale `.ts.net` address (direct HTTP port when Serve is off) instead of a `<your-tailnet>` placeholder;
+  `run_command` defaults to `scratch` and accepts `timeout` (1.0.11).
 - [x] Resources + prompts (projects, README, services, modules; review_changes, fix_failing_tests).
 - [x] Write settings and update preferences (`set_settings`, `set_update_prefs`).
-- [x] Separate developer token scope / per-project tokens: a token is bound to one project and only exposes the developer tools (`list_files`, `read_text_file`, `write_text_file`, `search_files`, `run_command`, `git`), stored as a SHA-256 hash, creatable and revocable from the dashboard or MCP (1.0.14).
+- [x] Separate developer token scope / per-project tokens: a token is bound to one project and only exposes the developer tools
+  (`list_files`, `read_text_file`, `write_text_file`, `search_files`, `run_command`, `git`), stored as a SHA-256 hash, creatable and
+  revocable from the dashboard or MCP (1.0.14).
 - [x] `opencode` shown in the MCP card with a copy-paste `opencode.json` config and a connection status read from the audit log (1.0.14).
+
+## Modules: databases, connected presets and full UI localization (requested 11 December 2026)
+- [~] A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a
+  generated root password, `mariadbd --user=root` on `127.0.0.1:3306`, a data folder under `/var/lib/mariadb`, an `apk` update driver and
+  **Connection details** (host, port, user `root`, generated password). PostgreSQL is deliberately not used: `initdb` refuses to run as
+  root, which proot always is, so it cannot initialize without a real privileged user. **Needs a device check** (install and connect). The
+  presets endpoint `GET /api/databases/presets` returns each installed database's host, port, user, password, database and DSN, read from
+  what is installed and never guessed (`DatabasePresetCore` + test). Still to do: a one-click fill in each app's own configuration page
+  (Gitea/Forgejo, Grafana, Immich, Memos) and the honest guide line that apps with their own embedded store (AdGuard Home's SQLite query
+  log) keep it. **PostgreSQL** also ships (1.0.26): `initdb` and `postgres` refuse root, so the install runs them as the unprivileged
+  `postgres` user through `su-exec` (proot fakes setuid); it needs a device check that the fake identity is honored, otherwise MariaDB
+  remains the working database.
+- [ ] Smart preset wiring between modules: when a database module is installed, offer one-click presets that fill another module's
+  connection settings with the values that actually exist (host `127.0.0.1`, port, user, password, database name) and **test the connection
+  before saving** — Gitea/Forgejo, Grafana, Immich, Memos, Radicale and every module whose guide today asks the user to type a database URL
+  by hand. Presets are read from what is installed, never guessed, and a module without a database keeps working on its bundled SQLite.
+- [x] Every module with a login page offers **Connection details**: generated credentials where the install creates them (AdGuard Home,
+  OpenCode, MinIO), and a plain note where it does not (Memos, Immich and Home Assistant create their first account in the web UI; Gonic
+  starts as `admin`/`admin`, change it in the UI) (1.0.23).
+- [x] Full localization of the module install UI: the memory/CPU notes in `assets/resources.json` carry `i18n` (EN/AR/PT-BR) rendered on the
+  card, every card button and the storage labels come from the catalogue, and the Mosquitto one-off is gone (1.0.23).
+- [~] The **ntfy** module's install works end to end (reported failing 11 December 2026). 1.0.24 fixes the cause found in the phone log —
+  `flag provided but not defined: -config`: ntfy takes `--config` only as a root flag, so the install now runs `ntfy --config
+  "$data/server.yml" user add --role=admin admin`. Still to do: verify the install, the login shown in **Connection details** and the setup
+  guide on a real phone.
+- [~] A **VPN server / VPN service** module, free and open source (requested 11 December 2026). Unrooted Android forbids opening
+  `/dev/net/tun` from the Alpine side, so a kernel-tun daemon (OpenVPN, ocserv) cannot run. The honest options are (a) **Tailscale exit
+  node** (userspace WireGuard, already installed — the phone is an exit node today) as the real VPN service, and (b) a userspace proxy.
+  1.0.26 ships a **Shadowsocks-rust** module: `apk add shadowsocks-rust`, a generated password, `ssserver` on `0.0.0.0:8388` (AEAD
+  `aes-256-gcm`), an `apk` update driver and **Connection details**. Still to do: a client step in the guide through it on the phone, and
+  stating plainly that a tun-based VPN needs root.
+- [~] Give **OpenCode access to the phone's local files** (requested 11 December 2026). `Alpine` binds each storage volume at its Android
+  path when all-files access is granted, and 1.0.26 binds the **linked folder** (`Config.sharedProjectsDir`, or the phone's primary storage
+  when none is set) at `phone/` inside the OpenCode workspace on every start, so the link survives an OpenCode reinstall. **1.0.32 fixes the
+  part that was never created**: `/mnt/homedroid/projects` is created even before file access is granted, the default
+  `/storage/emulated/0/Projects` is **created and saved at every server start** (`Storage.ensureAgentFolder`), `GET /api/developer/folder`
+  reports the resolved folder, whether it exists and the `phone/` guest name, `POST` creates the folder (blank = default) or refuses with a
+  clear message when access is missing, and the MCP page gained **Create the folder** plus a live status line. The whole phone storage stays
+  reachable at its real `/storage/emulated/0` path. Still to do: verify on the phone that the agent lists and edits a real `/sdcard` file.
+- [ ] llama.cpp's GPU path crashes on Adreno and falls back to the CPU (requested 11 December 2026: «Adreno (TM) 740 crashed llama.cpp in
+  the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM
+  Adreno(TM) 8.3 words/s (reads 92/s)»). The runtime builds Vulkan and OpenCL with Adreno kernels (`native/build-llama.sh`); on this Adreno
+  740 the OpenCL path aborts the benchmark, so `LlamaRuntime` marks the GPU failed and the model runs on the CPU. Investigate the crash
+  (update llama.cpp, prefer Vulkan on Adreno, or fix the Adreno-kernel build), keep the safe CPU fallback, and re-benchmark on the phone.
+- [~] Choose what a backup includes and make restore failure-safe (requested 11 December 2026: «أريد أن تعاين وتحقق وتحسن النسخ الاحتياطي
+  والاستعادة في حالة حدوث خلل، مع إمكانية الاختيار ماذا يضمّن… تطبيقات وبيانات خاصة بالمودلات»). 1.0.26 records the selection in the
+  manifest (`settings`, `modules`, `media`, `databases`) and filters `Backup.roots`/`manifest`; `GET /api/backup?include=…` selects it, and
+  an older manifest without the field still restores everything. The dashboard checkboxes and a restore guard now ship: a restore refuses a
+  file that is not a valid backup (`Backup.verifyBackup`) and snapshots the current settings to `pre-restore.psbackup` first, so a bad
+  restore can be undone (`Backup.snapshotBeforeRestore`/`restoreBeforeRestore`). The **SQL import** now ships as its own step (1.0.34):
+  `POST /api/backup/sql-import` waits for MariaDB/PostgreSQL to run, then loads `dbdump/<module>.sql` back (`DatabaseDump.after`) and
+  reports the lines in the job log; the dashboard has **Import the SQL dumps** next to **Restore from a file**, so nothing is imported on
+  top of a restored data folder by surprise. Still to do: a full rollback of module data (not just settings). The **database dump** now
+  ships: `DatabaseDump.before` writes `mariadb-dump`/`pg_dumpall` to `/mnt/homedroid/dbdump` and the `databases` category archives it
+  (`DatabaseDumpCore` + test).
 
 ## Phone control & security
 - [x] App consumption control: four power profiles, UsageStats app list, screen time, standby buckets, force-stop and app-info actions (1.0.8).
-- [x] Comprehensive battery-consumption audit with an integrated fix: the permanent CPU/Wi-Fi locks became charging/job/Ultimate-scoped (`ServerPower` + `ServerPowerCore`), `/proc` metrics are cached 2 s, network addresses 15 s, AdGuard sync 15 min and conditional, the desktop acknowledgement sweep 1 s, and `docs/BATTERY.md` records every loop, the Doze trade-off and the remaining physical-phone `batterystats` trace (1.0.13).
-- [x] Device Admin (lock/wipe/password) plus the optional Device Owner check: policies in `res/xml/device_admin.xml`, the system's own activation dialog from Settings or `phoneserver://admin`, typed `ERASE` confirmation and a confirmation dialog per action; `device_admin` MCP tool and a Phone control card (1.0.14). Activation and `active: true` / `owner: false` status were verified on the OnePlus; the three actions still need an on-device run, and Device Owner needs a factory-reset phone.
-- [x] Dedicated **Phone control** page under Devices: power profiles, app use and Shizuku moved out of Settings; Settings keeps server preferences and Services & connections (1.0.11).
-- [x] Shizuku (optional `dev.rikka.shizuku:api` 13.1.5): status/permission card, shell actions, silent install with fallback; untested on a physical phone (1.0.8).
+- [x] Comprehensive battery-consumption audit with an integrated fix: the permanent CPU/Wi-Fi locks became charging/job/Ultimate-scoped
+  (`ServerPower` + `ServerPowerCore`), `/proc` metrics are cached 2 s, network addresses 15 s, AdGuard sync 15 min and conditional, the
+  desktop acknowledgement sweep 1 s, and `docs/BATTERY.md` records every loop, the Doze trade-off and the remaining physical-phone
+  `batterystats` trace (1.0.13).
+- [x] Device Admin (lock/wipe/password) plus the optional Device Owner check: policies in `res/xml/device_admin.xml`, the system's own
+  activation dialog from Settings or `phoneserver://admin`, typed `ERASE` confirmation and a confirmation dialog per action; `device_admin`
+  MCP tool and a Phone control card (1.0.14). Activation and `active: true` / `owner: false` status were verified on the OnePlus; the three
+  actions still need an on-device run, and Device Owner needs a factory-reset phone.
+- [x] Dedicated **Phone control** page under Devices: power profiles, app use and Shizuku moved out of Settings; Settings keeps server
+  preferences and Services & connections (1.0.11).
+- [x] Shizuku (optional `dev.rikka.shizuku:api` 13.1.5): status/permission card, shell actions, silent install with fallback; untested on a
+  physical phone (1.0.8).
 - [x] MCP audit log and a write-token gate.
-- [x] MCP power, app-use, Shizuku and backup tools (`power_status`, `set_power_profile`, `app_usage`, `app_control`, `shizuku_status`, `shizuku_grant`, `backup_status`, `backup_make`).
-- [x] Reliable automatic server/module recovery after reboot and process death: direct-boot-aware receiver for `BOOT_COMPLETED`/`LOCKED_BOOT_COMPLETED`/`USER_UNLOCKED`/OEM quick boot/`MY_PACKAGE_REPLACED`, plus a persisted 15-minute JobScheduler watchdog that restarts the server only when autostart is on and it is not running; the watchdog follows the setting from Android and the dashboard (1.0.15; physical reboot sign-off pending).
-- [x] Working IPCam startup with real permission/service/error state and recovery actions rather than the generic `needs phone setup`: camera-only permission, microphone checked at use time, enable arms the service, and the dashboard shows the specific reason (1.0.15; on-phone camera sign-off pending).
-- [x] One organised phone-application control surface: one Phone control page lists every launchable app with Open/Limit/Stop/Info, search and All/Recently-used chips, keeps power profiles beside it and removes the duplicate guide/usage buttons; launching uses Shizuku `monkey` with an honest Android-10+ fallback (1.0.15; the usage list and `/api/phone/apps` were verified on the OnePlus, launching still needs a check).
+- [x] MCP power, app-use, Shizuku and backup tools (`power_status`, `set_power_profile`, `app_usage`, `app_control`, `shizuku_status`,
+  `shizuku_grant`, `backup_status`, `backup_make`).
+- [x] Reliable automatic server/module recovery after reboot and process death: direct-boot-aware receiver for
+  `BOOT_COMPLETED`/`LOCKED_BOOT_COMPLETED`/`USER_UNLOCKED`/OEM quick boot/`MY_PACKAGE_REPLACED`, plus a persisted 15-minute JobScheduler
+  watchdog that restarts the server only when autostart is on and it is not running; the watchdog follows the setting from Android and the
+  dashboard (1.0.15; physical reboot sign-off pending).
+- [x] Working IPCam startup with real permission/service/error state and recovery actions rather than the generic `needs phone setup`:
+  camera-only permission, microphone checked at use time, enable arms the service, and the dashboard shows the specific reason (1.0.15;
+  on-phone camera sign-off pending).
+- [x] One organised phone-application control surface: one Phone control page lists every launchable app with Open/Limit/Stop/Info, search
+  and All/Recently-used chips, keeps power profiles beside it and removes the duplicate guide/usage buttons; launching uses Shizuku `monkey`
+  with an honest Android-10+ fallback (1.0.15; the usage list and `/api/phone/apps` were verified on the OnePlus, launching still needs a
+  check).
 
 ## Modules & monitoring
+- [x] Every module card opens its real admin URL (1.0.47). A catalog entry may carry an `open` block (`scheme`, `port`, `host`, `config`);
+  `ModuleOpenCore` resolves `scheme: "auto"` from the module own config — AdGuard with `tls.enabled` opens `https://<MagicDNS>:8443`,
+  without TLS it stays on `http :3000` — and `host: "tailnet"` picks the MagicDNS name so the certificate matches. The dashboard, the
+  connection sheet and `AppsActivity` all use it; `ModuleOpenCoreTest` covers TLS on/off, the tailnet sentinel, IPv6 brackets and bad ports.
 - [x] Gitea, Navidrome, MinIO.
 - [x] Prometheus and Grafana.
 - [x] vnStat, Ntfy and Gonic with install/run/data/update rules and tests (1.0.8).
 - [x] Memos as a pinned arm64 stamp (1.0.8).
-- [x] Forgejo as an optional module beside Gitea: `apk` driver, port 13001, its own `app.ini`/data folder and a note that both are one code lineage, so install one of the two (1.0.14).
+- [x] Forgejo as an optional module beside Gitea: `apk` driver, port 13001, its own `app.ini`/data folder and a note that both are one code
+  lineage, so install one of the two (1.0.14).
 - [x] Strict per-module update drivers with schema tests.
 - [x] Module inventory and reject list in `docs/MODULES-INVENTORY.md` (1.0.8).
-- [x] Grafana 12.4 startup fixed (`/etc/grafana.ini`, not `/etc/grafana/grafana.ini`); install succeeded after one transient apk extraction retry and the corrected command starts the server on the phone (1.0.8).
-- [x] Network tools re-check their Alpine binary before every run and reinstall the single missing package (`curl`, `dig`, `nmap`, `ping`, `whois`, `traceroute`, `iperf3`), so a stripped proot root no longer leaves the internet speed test failing with `env: can't execute 'curl'` (exit 127); the speed test also gets 120 s (1.0.13).
-- [x] The Wi-Fi repeater's **Join with a camera** QR card is the first card under the page header, and a header button opens it in a dialog with the network name and a copy-passphrase action; the new labels are translated (1.0.13).
-- [x] Direct Share keeps a visible **Dashboard** link and its own language picker (English, Português, العربية), follows the shared `hd.lang` choice, switches in place and is fully translated to Arabic (1.0.13).
-- [x] The Android app no longer shows double-encoded text (`Â°C`, `â†‘`/`â†“` with a cross-like †, `â€”`, four-dash job logs): every mojibake run in the Kotlin sources is decoded, `Jobs` keeps its `──` prefix, and `tests/encoding.test.cjs` rejects a repeat (1.0.13).
-- [x] `docs/NOTES.md` is the fault-and-notes ledger: every report keeps the reporter's words, cause, fix and status, is required by `AGENTS.md` and is guarded by `tests/notes.test.cjs` (1.0.13).
+- [x] Grafana 12.4 startup fixed (`/etc/grafana.ini`, not `/etc/grafana/grafana.ini`); install succeeded after one transient apk extraction
+  retry and the corrected command starts the server on the phone (1.0.8).
+- [x] Network tools re-check their Alpine binary before every run and reinstall the single missing package (`curl`, `dig`, `nmap`, `ping`,
+  `whois`, `traceroute`, `iperf3`), so a stripped proot root no longer leaves the internet speed test failing with `env: can't execute
+  'curl'` (exit 127); the speed test also gets 120 s (1.0.13).
+- [x] The Wi-Fi repeater's **Join with a camera** QR card is the first card under the page header, and a header button opens it in a dialog
+  with the network name and a copy-passphrase action; the new labels are translated (1.0.13).
+- [x] Direct Share keeps a visible **Dashboard** link and its own language picker (English, Português, العربية), follows the shared
+  `hd.lang` choice, switches in place and is fully translated to Arabic (1.0.13).
+- [x] The Android app no longer shows double-encoded text (`Â°C`, `â†‘`/`â†“` with a cross-like †, `â€”`, four-dash job logs): every
+  mojibake run in the Kotlin sources is decoded, `Jobs` keeps its `──` prefix, and `tests/encoding.test.cjs` rejects a repeat (1.0.13).
+- [x] `docs/NOTES.md` is the fault-and-notes ledger: every report keeps the reporter's words, cause, fix and status, is required by
+  `AGENTS.md` and is guarded by `tests/notes.test.cjs` (1.0.13).
 
 ## High availability
-- [x] Cluster reachability across networks: phones advertise every local IPv4 (Tailscale first), members persist alternate addresses, requests try them in order, and a member whose saved address died is recovered by probing pinned tailnet peers on port 8801 (1.0.13; fixes the OnePlus/vivo pair after a Wi-Fi change).
-- [~] Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus an opt-in **single-active** mode that stops each follower's copy and starts it again when the node becomes leader, single-active is turned off, or the cluster goes away (1.0.14). The two-phone run still needs the phones to validate failover and the short outage.
-- [x] Real per-app HA placement: each HA app stores a chosen primary phone on every member (synced over `/api/ha`), `HaCore.owner` keeps it on the primary while that phone answered within 90 seconds and otherwise falls back to the smallest online id, the primary reclaims it when it returns, and the cluster page lets the user pick the phone per app (1.0.15; two-phone acceptance remains). Cluster leave now tells every member before clearing local state and reports `told`/`failed`, and per-peer `lastSeen` keeps keepalive from trusting a silent phone (1.0.15).
+- [x] Cluster reachability across networks: phones advertise every local IPv4 (Tailscale first), members persist alternate addresses,
+  requests try them in order, and a member whose saved address died is recovered by probing pinned tailnet peers on port 8801 (1.0.13; fixes
+  the OnePlus/vivo pair after a Wi-Fi change).
+- [~] Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus
+  an opt-in **single-active** mode that stops each follower's copy and starts it again when the node becomes leader, single-active is turned
+  off, or the cluster goes away (1.0.14). The two-phone run still needs the phones to validate failover and the short outage.
+- [x] Real per-app HA placement: each HA app stores a chosen primary phone on every member (synced over `/api/ha`), `HaCore.owner` keeps it
+  on the primary while that phone answered within 90 seconds and otherwise falls back to the smallest online id, the primary reclaims it
+  when it returns, and the cluster page lets the user pick the phone per app (1.0.15; two-phone acceptance remains). Cluster leave now tells
+  every member before clearing local state and reports `told`/`failed`, and per-peer `lastSeen` keeps keepalive from trusting a silent phone
+  (1.0.15).
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
-- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.14 adds the Device administrator, project-token, single-active HA and network-naming copy in English, Arabic and Portuguese. Page bodies, the site and the guides stay English.
+- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full
+  RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.14 adds
+  the Device administrator, project-token, single-active HA and network-naming copy in English, Arabic and Portuguese; 1.0.21 adds Arabic
+  website routes (`site/ar/`, index and FAQ, RTL) with the language selector, `hreflang` and sitemap updated. Still to do: guide page bodies
+  and the in-dashboard guide copy.
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
-- [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way, with category headings that hide when a search or filter empties them (1.0.12).
-- [x] Sidebar/split navigation uses one remembered accordion group; Settings was split into five tabs in 1.0.12, and 1.0.13 gives **Updates** its own System page so update links no longer detour through Settings (Settings keeps Server, Appearance, Backup and Recovery).
-- [x] The maintainer signature is visible in the sidebar footer, the dock strip, the Android home screen and **Settings → Server → About**, labelled "Maintained by" so it never reads like the signed-in user (1.0.13).
-- [x] A labelled language picker (English, العربية, Português) in the dashboard sidebar; changing it retranslates the sidebar entries and signature and applies RTL immediately (1.0.13).
+- [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way,
+  with category headings that hide when a search or filter empties them (1.0.12).
+- [x] Sidebar/split navigation uses one remembered accordion group; Settings was split into five tabs in 1.0.12, and 1.0.13 gives
+  **Updates** its own System page so update links no longer detour through Settings (Settings keeps Server, Appearance, Backup and
+  Recovery).
+- [x] The maintainer signature is visible in the sidebar footer, the dock strip, the Android home screen and **Settings → Server → About**,
+  labelled "Maintained by" so it never reads like the signed-in user (1.0.13).
+- [x] A labelled language picker (English, العربية, Português) in the dashboard sidebar; changing it retranslates the sidebar entries and
+  signature and applies RTL immediately (1.0.13).
 - [x] Toggling a module on or off redraws its card without moving the page scroll or dropping keyboard focus (1.0.13).
-- [x] Installed modules lead the Apps list in an **Installed** group next to **Update all**; categories group the remaining catalogue and filtered results sort installed first (1.0.13).
-- [x] Direct Share page: Phone Server brand, one custom **Choose files** control, selection summary, visible one-time-invitation fallback when discovery is unavailable, informational LAN-only note, and same-tab opening in the Android WebView (1.0.12).
-- [x] Dock status strip: blinking orange when an update is waiting, green when current, red on failure, plus app/tool download and backup progress, cluster size and HA leader state (1.0.8).
+- [x] Installed modules lead the Apps list in an **Installed** group next to **Update all**; categories group the remaining catalogue and
+  filtered results sort installed first (1.0.13).
+- [x] Direct Share page: Phone Server brand, one custom **Choose files** control, selection summary, visible one-time-invitation fallback
+  when discovery is unavailable, informational LAN-only note, and same-tab opening in the Android WebView (1.0.12).
+- [x] Dock status strip: blinking orange when an update is waiting, green when current, red on failure, plus app/tool download and backup
+  progress, cluster size and HA leader state (1.0.8).
 - [x] Settings → Services & connections: dashboard/SSH/web/Tailscale/tunnel/MCP/cluster/DNS/backup addresses, state dots, copy buttons (1.0.8).
-- [x] Safe module connection details: no credentials in polled notices or routine logs (`SensitiveDataCore.redactLog`); one explicit no-store reveal per module with a label and resolved username, English/Arabic/Portuguese copy, and coverage for AdGuard, Stalwart, Syncthing, Ntfy, Radicale, MinIO, Grafana, Mosquitto, Vaultwarden, qBittorrent and aria2 (1.0.15; real generated-password check pending on a phone with those modules installed).
-- [x] Unified module guides and card actions: Start/Pause (`modRunBtn`) and one `modGuideBtn` per card, persistent start/stop, installed modules grouped into Updates/Running/Stopped with update state in every group, and `i18n.ar.description` on all 25 `apps.json` entries rendered per the selected dashboard language (1.0.15; on-device visual pass pending).
-- [x] Repair sidebar icon/footer rendering, Android Settings → Updates routing and dock cluster/peer status: the nav scrolls under a sticky footer without the doubled border, the collapse chevron rotates, `DashboardActivity.pages` includes `updates`, and the dock cluster tile shows peer reachability and leader state from a 30 s cached `membersJson()` (1.0.15; Android/dock appearance pending).
-- [x] Firewall redesign with coverage/exposure explanation, safe guided baselines and rule simulation: `FirewallCore` gains scopes, presets and `simulate`, allow-only presets keep deny precedence, module ports are listed with exposure, the page shows cover cards and an unsaved-changes verdict, and unrooted Android enforcement limits stay explicit (1.0.15; on-phone reachability pending).
+- [x] Safe module connection details: no credentials in polled notices or routine logs (`SensitiveDataCore.redactLog`); one explicit
+  no-store reveal per module with a label and resolved username, English/Arabic/Portuguese copy, and coverage for AdGuard, Stalwart,
+  Syncthing, Ntfy, Radicale, MinIO, Grafana, Mosquitto, Vaultwarden, qBittorrent and aria2 (1.0.15; real generated-password check pending on
+  a phone with those modules installed).
+- [x] Unified module guides and card actions: Start/Pause (`modRunBtn`) and one `modGuideBtn` per card, persistent start/stop, installed
+  modules grouped into Updates/Running/Stopped with update state in every group, and `i18n.ar.description` on all 25 `apps.json` entries
+  rendered per the selected dashboard language (1.0.15; on-device visual pass pending).
+- [x] Repair sidebar icon/footer rendering, Android Settings → Updates routing and dock cluster/peer status: the nav scrolls under a sticky
+  footer without the doubled border, the collapse chevron rotates, `DashboardActivity.pages` includes `updates`, and the dock cluster tile
+  shows peer reachability and leader state from a 30 s cached `membersJson()` (1.0.15; Android/dock appearance pending).
+- [x] Firewall redesign with coverage/exposure explanation, safe guided baselines and rule simulation: `FirewallCore` gains scopes, presets
+  and `simulate`, allow-only presets keep deny precedence, module ports are listed with exposure, the page shows cover cards and an
+  unsaved-changes verdict, and unrooted Android enforcement limits stay explicit (1.0.15; on-phone reachability pending).
 
 ## Repository & public identity
-- [x] Audit the complete README/site/screenshots against the current Phone Server app: dashboard and phone stills were recaptured from the current mock, identity and author credit were corrected (maintained by Mecheri Abdellatif, upstream Sudipta Goswami), stale 0.9.x copy is gone, and `.gitattributes` marks docs/site as documentation and native/vendor trees as vendored so GitHub language stats stay truthful (1.0.15; published in `v1.0.15` and the Pages site deployed).
+- [x] Audit the complete README/site/screenshots against the current Phone Server app: dashboard and phone stills were recaptured from the
+  current mock, identity and author credit were corrected (built and maintained by Mecheri Abdellatif), stale 0.9.x copy is gone, the
+  desktop companion, issue templates, guides, site and `llms.txt`/`llms-full.txt` carry the Phone Server name, and `.gitattributes` marks
+  docs/site as documentation and native/vendor trees as vendored so GitHub language stats stay truthful (1.0.16; published in `v1.0.16` with
+  the APK, llama runtimes and desktop archives).
 
 ## Guides & explanation
-- [x] English in-dashboard step-by-step guides for the 1.0.8–1.0.11 additions: phone control, Shizuku (what it unlocks, safety, fallback), backup save-where and progress, dock strip colours, module categories, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits, DoT 8854), HA and MCP. Each says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` matches them (1.0.11), covers the 1.0.12 navigation groups, `apps.json` categories and Direct Share invitation fallback, and now also the 1.0.13 standalone Updates page, About credit and installed-first module list.
-- [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, the web guides remain English (requested 6 December 2026).
+- [x] English in-dashboard step-by-step guides for the 1.0.8–1.0.11 additions: phone control, Shizuku (what it unlocks, safety, fallback),
+  backup save-where and progress, dock strip colours, module categories, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits, DoT 8854),
+  HA and MCP. Each says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` matches them
+  (1.0.11), covers the 1.0.12 navigation groups, `apps.json` categories and Direct Share invitation fallback, and now also the 1.0.13
+  standalone Updates page, About credit and installed-first module list.
+- [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the
+  Arabic website index and FAQ (RTL), and the guide bodies remain English (requested 6 December 2026).
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.
-- [x] v1.0.8 release assets verified (APK, llama runtimes, desktop bundles, SHA256SUMS); the phone updater resolves 1.0.8 and downloads the signed APK (1.0.8).
+- [x] v1.0.8 release assets verified (APK, llama runtimes, desktop bundles, SHA256SUMS); the phone updater resolves 1.0.8 and downloads the
+  signed APK (1.0.8).
 - [x] Update card/notes always show a human summary of what the new build carries (including prose release bodies, 1.0.6).
-- [x] The Updates page lists every installed module with its own Update button, always shows What's new (including the installed version), and says "newer than the latest release" when the installed build is ahead of the public one (1.0.13).
+- [x] The Updates page lists every installed module with its own Update button, always shows What's new (including the installed version),
+  and says "newer than the latest release" when the installed build is ahead of the public one (1.0.13).
 - [x] The Android app library shows the same five update states and buttons for installed modules as the dashboard (1.0.13).
 - [x] Choose-where-to-save for backups and per-app exports (File System Access API with a download fallback, 1.0.6).
 
 ## Hard Android limits (design around, never hide)
 - Downgrade without root/ADB is blocked (`INSTALL_FAILED_VERSION_DOWNGRADE`); “rollback” = re-ship old code as a higher version.
 - Device Owner requires a factory-reset phone; Device Admin works without it for lock/wipe/password only.
+
+## Rebuilds (requested 11 December 2026)
+- [~] Full modular dashboard rebuild: extract the styles and the inline script into deferred app.css + js/* modules, render a page on first
+  visit, add a design system and perf-budget gates. Plan: docs/DASHBOARD-REBUILD.md. **1.0.46:** the single-file dashboard stays (guarded by
+  tests/dashboard-syntax.test.cjs and dashboard-redesign.test.cjs), and every section is now inventoried in docs/INVENTORY.md; the Cluster
+  page gained a real control center and the MCP page a scoped-token manager.
+- [~] Cluster rebuild for real HA: keepalive, automatic recovery (follower pull loop + owner push, per-app cursor), a safe failover sequence
+  with quorum and rollback, and the moved-DNS publication on owner change. Plan: docs/CLUSTER-REBUILD.md. **1.0.46:** real rollback (restore
+  newest verified snapshot via HaReplication.restoreLatest), witness mode wired into HaLeaseCore (witnessTerm), a cluster control center
+  with an allowlisted quick-action catalog (ClusterCommandsCore + /api/cluster/commands + /api/cluster/exec, audited, peer-reachable via
+  /api/nodes/<id>/cluster/exec) and a native ClusterActivity; quorum-based failover and moved-DNS publication remain open.
+- [x] MCP token scopes, expiry and audit (requested 14 December 2026): scoped tokens v2 — scope groups enforced at listing and run time
+  (McpCore.toolAllowed), expiry, last-used, tokens/update endpoint, empty project = server-wide token, token.* audit events, and refusals
+  that name the missing scope (1.0.46; McpScopedTokenTest + mock parity).
+- [x] Central inventory of every section, read from the current code: docs/INVENTORY.md (1.0.46).
+- [~] Remove the remaining **`homedroid`** branding everywhere (requested 11 December 2026: «كلمة homedroid ما زالت تظهر في العديد من
+  الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS» ثم «مازالت هناك أسماء توحي إلى homedroid مثلا توكن mcp باسم hdm يجب تغييره و
+  ابحث أكثر عن اي دلالة لتغييرها»). The full inventory and the reason each remaining name stays is [`docs/BRANDING.md`](BRANDING.md).
+  **1.0.34:** MCP tokens are `ps_…` (stored `hdm_` tokens migrated, same secret), the session cookie is `ps_session` (old cookie still
+  read), theme ids are `ps-dark`/`ps-light` (old ids mapped), mDNS is `_phoneserver._tcp` with the old type still advertised and browsed,
+  the SSH banner/terminal prefix are `SSH-2.0-PhoneServer`/`phone-server:`, the terminal token env is `PHONE_SERVER_TERMINAL_TOKEN` (sshd
+  reads both), Caddy snippets/firewall matchers/verify path are `ps-*`/`/.well-known/phoneserver-verify/`, deploy folders are `.ps` (old
+  pipeline/metadata still read), OCI files are `.phoneserver-image*.json` (old read as fallback), and the Gradle name, dev scripts,
+  wake-lock tags, MCP realm, shell history helpers, comments root id and fake kernel string are clean. **Remaining, each with a migration
+  plan in `BRANDING.md`:** module data folders `/var/lib/homedroid-*`, the guest mount `/mnt/homedroid`, `.homedroid-*` module markers, the
+  Keystore aliases, the visible `Homedroid/` storage folder, the cluster pairing salt, the Direct Share channel name, Mosquitto's default
+  user, and `HDMOVE1` (a file format, kept on purpose).

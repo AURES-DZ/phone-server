@@ -45,11 +45,11 @@ object ServerPower {
         val ctx = context.applicationContext
         app = ctx
         wake = ctx.getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "homedroid:server")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "phone-server:server")
             .apply { setReferenceCounted(false) }
         @Suppress("DEPRECATION")
         wifi = ctx.getSystemService(WifiManager::class.java)
-            .createWifiLock(WifiManager.WIFI_MODE_FULL, "homedroid:server")
+            .createWifiLock(WifiManager.WIFI_MODE_FULL, "phone-server:server")
             .apply { setReferenceCounted(false) }
         charging = isCharging(ctx)
         job = Jobs.running

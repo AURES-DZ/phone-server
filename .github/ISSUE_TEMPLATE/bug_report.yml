@@ -15,8 +15,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Homedroid version
-      placeholder: 0.9.3-beta
+      label: Phone Server version
+      placeholder: 1.0.16
     validations:
       required: true
   - type: textarea

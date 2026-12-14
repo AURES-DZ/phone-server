@@ -68,8 +68,9 @@ test('direct share catalogues match, including interpolation and page labels', (
   assert.match(implementation, /show\('create', canInvite\)/);
   assert.doesNotMatch(implementation, /status\('lanOnly', true\)/, 'the LAN-only note is informational');
   const dashboard = readFileSync(join(assets, 'dashboard.html'), 'utf8');
-  assert.match(dashboard, /id="directShareLink" href="\/share\/"/);
-  assert.doesNotMatch(dashboard, /id="directShareLink"[^>]*target="_blank"/, 'the in-app WebView opens it in the same tab');
+  assert.match(dashboard, /data-tab="shares"/, 'the dashboard has a Shares tab');
+  assert.match(dashboard, /data-i18n="nav.share"/, 'the Shares tab uses i18n');
+  assert.doesNotMatch(dashboard, /id="directShareLink"/, 'the old external share link is removed');
 });
 
 test('file offers and invitation fragments reject malformed values', () => {

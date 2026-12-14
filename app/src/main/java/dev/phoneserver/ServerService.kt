@@ -39,6 +39,7 @@ class ServerService : Service() {
         private const val EXTRA_DELETE_LIBRARY = "deleteLibrary"
         private const val EXTRA_DEPLOY = "deploy"
         private const val ACTION_MOVE = "dev.phoneserver.MOVE"
+private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_FROM = "from"
         private const val AUTO_DEPLOY_MINUTES = 5L
@@ -158,6 +159,9 @@ class ServerService : Service() {
         DockLauncher.register(this)
         Jobs.onActiveChanged = { ServerPower.setJobActive(it) }
         ServerPower.start(this)
+        // Re-arm the keepalive on every start: the alarm is one-shot, and an OEM that kills the
+        // process would otherwise disarm the only thing that brings the server back.
+        if (Config(this).autostart) runCatching { BootWatchdog.schedule(this) }
         worker.execute(::launch)
         dashboard = Dashboard(this).also {
             try {
@@ -175,19 +179,35 @@ class ServerService : Service() {
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
         scheduler.scheduleWithFixedDelay({ runCatching { StatusWidget.refresh(this) } }, 5, 60, TimeUnit.SECONDS)
-        // Keep AdGuard Home's named clients in step with the tailnet devices. Names change rarely,
-        // so this is a 15-minute reconciliation, not a minute-by-minute network call; skip it
-        // entirely while AdGuard Home isn't the running instance.
+        // Reconcile AdGuard Home's device names and every `<name>.home.arpa` rewrite on the
+        // interval set on the Domains page (0 = off), so nothing has to be reached by an address
+        // and a port. The check runs once a minute and only does work when the interval is due and
+        // AdGuard Home is the running instance; a name the user set by hand is never overwritten.
+        // A fresh start or reinstall is handled immediately by Dashboard.republishNames.
+        val namesLastRun = java.util.concurrent.atomic.AtomicLong(0)
         scheduler.scheduleWithFixedDelay(
             {
                 runCatching {
+                    val cfg = Config(this)
+                    val minutes = cfg.adguardNameSyncMinutes
                     val adguard = supervisor?.daemons?.any {
                         it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
                     } == true
-                    if (adguard) AdGuardClients.sync(Paths(this), Config(this), NetworkDiscovery(this).savedNames())
+                    val now = System.currentTimeMillis()
+                    val first = namesLastRun.get() == 0L
+                    val due = minutes > 0 && (first || now - namesLastRun.get() >= minutes * 60_000L)
+                    if (adguard && due) {
+                        val paths = Paths(this)
+                        val done = AdGuardClients.sync(paths, cfg, NetworkDiscovery(this).savedNames())
+                        ServiceNames.publish(this, paths, Apps(this, paths), cfg, Deploys(this, paths))
+                        // Only count the run as done when AdGuard accepted every name; a failure
+                        // (AdGuard still starting) retries on the next minute instead of waiting
+                        // for the whole interval.
+                        if (done) namesLastRun.set(now)
+                    }
                 }
             },
-            2, 15, TimeUnit.MINUTES,
+            30, 60, TimeUnit.SECONDS,
         )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(
@@ -248,6 +268,10 @@ class ServerService : Service() {
                 val path = intent.getStringExtra(EXTRA_BACKUP) ?: return START_STICKY
                 installer.execute { runRestoreJob(path) }
             }
+            ACTION_KEEPALIVE -> {
+                // Re-arm the boot watchdog alarm to keep the server alive
+                if (Config(this).autostart) runCatching { BootWatchdog.schedule(this) }
+            }
         }
         return START_STICKY
     }
@@ -285,6 +309,9 @@ class ServerService : Service() {
         if (alpine.installed) paths.writeShellRc(alpine.shellCommand(), alpine.shellPrefix())
         else paths.writeShellRc(null, null)
         val cfg = Config(this)
+        // A visible project folder on the phone that the agent sees as "phone/". Created here, not
+        // only at install, so it exists even after a reinstall or when access was granted later.
+        Storage.ensureAgentFolder(this, cfg)
         supervisor = Supervisor(paths, Services.enabled(this, paths, cfg).filter { it.name !in cfg.servicesStopped }).also { it.start() }
         // tailscaled keeps its own state, but settings changed while it was off still need applying.
         if (cfg.tailscaleEnabled) Thread({ Tailscale(paths, cfg).apply() }, "tailscale-up").apply { isDaemon = true; start() }
@@ -503,6 +530,8 @@ class ServerService : Service() {
         val cfg = Config(this)
         Jobs.begin("Restoring backup")
         val error = try {
+            if (!Backup.verifyBackup(file)) throw java.io.IOException("That file is not a valid Phone Server backup")
+            if (Backup.snapshotBeforeRestore(paths)) Jobs.line("Saved the current settings in case the restore must be undone")
             val manifest = file.inputStream().use { AppArchive.peekManifest(it) }.let(BackupCore::parse)
             // Install missing modules first so their data unpacks into a working install.
             for (entry in manifest) {
@@ -602,6 +631,21 @@ class ServerService : Service() {
             cfg.setDisabled(app.id, false)
             restartNow()
             Jobs.line("${app.name} now runs on this phone")
+            // A move is a deliberate handover: this phone becomes the HA primary and the term moves
+            // forward, so the phone we copied from cannot take the app back on its next watch.
+            if (app.id in cfg.haApps) {
+                val selfId = cluster?.state?.id.orEmpty()
+                if (selfId.isNotEmpty()) {
+                    cfg.setHaPrimary(app.id, selfId)
+                    cfg.setHaTerm(app.id, cfg.haTerm(app.id) + 1)
+                    cfg.setHaOwner(app.id, selfId)
+                    val note = org.json.JSONObject().put("id", app.id).put("primary", selfId).put("term", cfg.haTerm(app.id))
+                    for (p in cluster?.state?.peers().orEmpty()) {
+                        runCatching { cluster?.peerJson(p, "POST", "/api/ha", note, readTimeoutMs = 8000) }
+                    }
+                    Jobs.line("${app.name} is highly available here now")
+                }
+            }
             if (removeSource) {
                 // Never empty a library another app on that phone still uses.
                 val deleteLibrary = library && (size.optJSONArray("sharedWith")?.length() ?: 0) == 0
@@ -685,12 +729,24 @@ class ServerService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Homedroid server running")
+            .setContentTitle("Phone Server running")
+            .setContentText("Tap to open dashboard")
             .setContentIntent(open)
             .setOngoing(true)
+            .addAction(Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat),
+                "Keep alive",
+                PendingIntent.getService(this, 0, Intent(this, ServerService::class.java).setAction(ACTION_KEEPALIVE), PendingIntent.FLAG_IMMUTABLE)
+            ).build())
+            .setOngoing(true)
             .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        // Must be a subset of android:foregroundServiceType in the manifest. The server is a
+        // long-running local service, not a data sync: asking for dataSync here failed on
+        // Android 14+ (undeclared type, missing FOREGROUND_SERVICE_DATA_SYNC) and stopped the
+        // service as soon as it started. specialUse has no six-hour limit.
+        val fgType = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        if (fgType != 0) {
+            startForeground(NOTIFICATION_ID, notification, fgType)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }

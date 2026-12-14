@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
@@ -23,6 +23,15 @@ class Config(ctx: Context) {
         get() = prefs.getString("appearance", "system")!!
         set(v) = prefs.edit().putString("appearance", v).apply()
 
+    /**
+     * Runtime edition: "full" or "lite" (see [EditionCore]). Lite hides the heavy catalog
+     * modules without stopping anything; the whole cluster can be switched at once through
+     * [Cluster.setEdition], so the host never notices.
+     */
+    var editionMode: String
+        get() = EditionCore.normalize(prefs.getString("edition_mode", EditionCore.FULL))
+        set(v) = prefs.edit().putString("edition_mode", EditionCore.normalize(v)).apply()
+
     /** Native phone interface only: colours from the wallpaper on Android 12+. */
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic_color", true)
@@ -32,6 +41,16 @@ class Config(ctx: Context) {
     var keepScreenOn: Boolean
         get() = prefs.getBoolean("keep_screen_on", false)
         set(v) = prefs.edit().putBoolean("keep_screen_on", v).apply()
+
+    /**
+     * Ask for the dashboard password before the device administrator is turned off, so the app
+     * cannot be uninstalled casually. Android already blocks the uninstall while the administrator
+     * is active; this gates the in-app deactivation and, on a device owner, the system uninstall
+     * block ([android.app.admin.DevicePolicyManager.setUninstallBlocked]).
+     */
+    var uninstallLock: Boolean
+        get() = prefs.getBoolean("uninstall_lock", true)
+        set(v) = prefs.edit().putBoolean("uninstall_lock", v).apply()
 
     /** Switch an untouched Overview to a dim, drifting standby view (see [BurnIn]). */
     var burnInProtection: Boolean
@@ -167,7 +186,7 @@ class Config(ctx: Context) {
         set(v) = secrets.put("tailscale_authkey", v)
 
     var tailscaleHostname: String
-        get() = prefs.getString("tailscale_hostname", null) ?: "homedroid"
+        get() = prefs.getString("tailscale_hostname", null) ?: "phone-server"
         set(v) = prefs.edit().putString("tailscale_hostname", v).apply()
 
     var tailscaleExitNode: Boolean
@@ -269,6 +288,96 @@ class Config(ctx: Context) {
         haPrimary = map
     }
 
+    /**
+     * The lease term this phone holds for each HA app, stored as `app=term` pairs. A promotion
+     * moves it forward, and an older term is refused, so a phone that was cut off cannot take an
+     * app back just because it booted first.
+     */
+    var haTerms: Map<String, Long>
+        get() = prefs.getString("ha_terms", "").orEmpty().split(',').mapNotNull { pair ->
+            val i = pair.indexOf('=')
+            val term = if (i <= 0) null else pair.substring(i + 1).trim().toLongOrNull()
+            if (i <= 0 || term == null) null else pair.substring(0, i).trim() to term
+        }.filter { it.first.isNotEmpty() && it.second >= 0 }.toMap()
+        set(v) = prefs.edit().putString("ha_terms",
+            v.filterKeys { it.isNotEmpty() }.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    fun haTerm(app: String): Long = haTerms[app] ?: 0L
+
+    fun setHaTerm(app: String, term: Long) {
+        if (term < 0) return
+        val map = haTerms.toMutableMap()
+        map[app] = term
+        haTerms = map
+    }
+
+    /** The owner this phone last saw for each HA app, stored as `app=nodeId` pairs. */
+    var haOwners: Map<String, String>
+        get() = prefs.getString("ha_owners", "").orEmpty().split(',').mapNotNull { pair ->
+            val i = pair.indexOf('=')
+            if (i <= 0) null else pair.substring(0, i).trim() to pair.substring(i + 1).trim()
+        }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() }.toMap()
+        set(v) = prefs.edit().putString("ha_owners",
+            v.filterKeys { it.isNotEmpty() }.filterValues { it.isNotEmpty() }
+                .entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    fun haOwner(app: String): String? = haOwners[app]?.takeIf { it.isNotBlank() }
+
+    fun setHaOwner(app: String, node: String?) {
+        val map = haOwners.toMutableMap()
+        if (node.isNullOrBlank()) map.remove(app) else map[app] = node.trim()
+        haOwners = map
+    }
+
+    /**
+     * The term another member last reported for an app, as `app@node=term`. Used to decide whether
+     * a returning primary has caught up before it may take the app back.
+     */
+    private var haPeerTerms: Map<String, Long>
+        get() = prefs.getString("ha_peer_terms", "").orEmpty().split(',').mapNotNull { pair ->
+            val eq = pair.indexOf('=')
+            val at = pair.indexOf('@')
+            if (eq <= 0 || at <= 0 || eq <= at) return@mapNotNull null
+            val term = pair.substring(eq + 1).trim().toLongOrNull() ?: return@mapNotNull null
+            val app = pair.substring(0, at).trim()
+            val node = pair.substring(at + 1, eq).trim()
+            if (app.isEmpty() || node.isEmpty()) null else "$app@$node" to term
+        }.toMap()
+        set(v) = prefs.edit().putString("ha_peer_terms",
+            v.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    fun haPeerTerm(app: String, node: String): Long = haPeerTerms["$app@$node"] ?: 0L
+
+    fun setHaPeerTerm(app: String, node: String, term: Long) {
+        if (app.isBlank() || node.isBlank() || term < 0) return
+        val map = haPeerTerms.toMutableMap()
+        map["$app@$node"] = term
+        haPeerTerms = map
+    }
+
+    /** Seconds without an answer before an HA member counts as down (15-300, default 45). */
+    var haFailAfter: Int
+        get() = prefs.getInt("ha_fail_after", 45).coerceIn(15, 300)
+        set(v) = prefs.edit().putInt("ha_fail_after", v.coerceIn(15, 300)).apply()
+
+    /**
+     * How a promotion is allowed to happen: `auto` needs a real majority (three phones or more),
+     * `manual` always waits for the user, and `witness` accepts an external witness grant.
+     */
+    var haFailover: String
+        get() = prefs.getString("ha_failover", "auto").orEmpty().ifEmpty { "auto" }
+        set(v) = prefs.edit().putString("ha_failover", if (v in setOf("auto", "manual", "witness")) v else "auto").apply()
+
+    /** Witness mode: promotion may be granted by the witness phone's term (see [haWitnessPhone]). */
+    var haWitness: Boolean
+        get() = prefs.getBoolean("ha_witness", false)
+        set(v) = prefs.edit().putBoolean("ha_witness", v).apply()
+
+    /** The phone whose reported HA terms count as the witness grant; empty for none. */
+    var haWitnessPhone: String?
+        get() = prefs.getString("ha_witness_phone", "")?.ifEmpty { null }
+        set(v) = prefs.edit().putString("ha_witness_phone", v ?: "").apply()
+
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean
         get() = !isDisabled("adguard") && prefs.getBoolean("adguard_enabled", false)
@@ -310,24 +419,41 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("mcp_write", false)
         set(v) = prefs.edit().putBoolean("mcp_write", v).apply()
 
+    /** MCP tools the user switched off in the permission matrix; everything else stays available. */
+    var mcpDisabledTools: Set<String>
+        get() = (prefs.getString("mcp_disabled", "") ?: "").split(',').map(String::trim).filter(String::isNotEmpty).toSet()
+        set(v) = prefs.edit().putString("mcp_disabled", v.sorted().joinToString(",")).apply()
+
+    /** Requests per minute a single MCP client may make; 0 turns the limit off. */
+    var mcpRateLimit: Int
+        get() = prefs.getInt("mcp_rate", 0)
+        set(v) = prefs.edit().putInt("mcp_rate", v.coerceIn(0, 600)).apply()
+
     /** The MCP clients' bearer token, made on first use. */
     var mcpToken: String
-        get() = secrets.get("mcp_token")
-            ?: if (secrets.unreadable("mcp_token")) "" else McpCore.newToken().also { secrets.put("mcp_token", it) }
+        get() {
+            val saved = secrets.get("mcp_token") ?: run {
+                if (secrets.unreadable("mcp_token")) return ""
+                McpCore.newToken().also { secrets.put("mcp_token", it) }
+            }
+            // 1.0.34 renamed the prefix; keep the same secret so connected clients only re-copy it.
+            val migrated = McpCore.migrateToken(saved)
+            if (migrated != null && migrated != saved) {
+                secrets.put("mcp_token", migrated)
+                return migrated
+            }
+            return saved
+        }
         set(v) = secrets.put("mcp_token", v)
 
-    /** Developer tokens limited to one project each (hashes only; the token is shown once). */
+    /**
+     * Scoped MCP tokens (hashes only; the token is shown once). A non-empty [McpCore.ScopedToken.project]
+     * limits the token to one project's developer tools; an empty project means server-wide, limited by scopes.
+     */
     val scopedTokens: List<McpCore.ScopedToken>
         get() = runCatching {
             val arr = JSONArray(prefs.getString("mcp_scoped", "[]"))
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                val label = o.optString("label")
-                val project = o.optString("project")
-                val hash = o.optString("hash")
-                if (label.isEmpty() || project.isEmpty() || !hash.startsWith("sha256:")) null
-                else McpCore.ScopedToken(label, project, hash, o.optLong("created"))
-            }
+            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(McpCore.ScopedToken::fromJson) }
         }.getOrDefault(emptyList())
 
     /** Adds a token unless its label is already used; false when the label exists. */
@@ -345,10 +471,28 @@ class Config(ctx: Context) {
         return true
     }
 
+    /** Edits scopes/project/expiry/lastUsed of one token; false when the label doesn't exist. */
+    fun updateScopedToken(label: String, scopes: List<String>? = null, project: String? = null,
+                          expiresAt: Long? = null, clearExpiry: Boolean = false, lastUsed: Long? = null): Boolean {
+        val list = scopedTokens.toMutableList()
+        val i = list.indexOfFirst { it.label == label }
+        if (i < 0) return false
+        val old = list[i]
+        list[i] = old.copy(
+            scopes = scopes ?: old.scopes,
+            project = project ?: old.project,
+            expiresAt = when { clearExpiry -> null; expiresAt != null -> expiresAt; else -> old.expiresAt },
+            lastUsed = lastUsed ?: old.lastUsed)
+        setScopedTokens(list)
+        return true
+    }
+
     private fun setScopedTokens(list: List<McpCore.ScopedToken>) {
         val arr = JSONArray()
         list.forEach { arr.put(JSONObject().put("label", it.label).put("project", it.project)
-            .put("hash", it.hash).put("created", it.created)) }
+            .put("hash", it.hash).put("created", it.created)
+            .put("scopes", JSONArray(it.scopes)).put("lastUsed", it.lastUsed)
+            .put("expiresAt", it.expiresAt ?: JSONObject.NULL)) }
         prefs.edit().putString("mcp_scoped", arr.toString()).apply()
     }
 
@@ -359,6 +503,14 @@ class Config(ctx: Context) {
         get() = prefs.getString("apps_dns", "")!!
         set(v) = prefs.edit().putString("apps_dns", v).apply()
 
+    /**
+     * How often (minutes) AdGuard Home's device names and service names are reconciled. 0 turns
+     * the periodic pass off; the immediate republish when AdGuard Home starts still runs.
+     */
+    var adguardNameSyncMinutes: Int
+        get() = prefs.getInt("adguard_name_sync_min", 60).coerceIn(0, 1440)
+        set(v) = prefs.edit().putInt("adguard_name_sync_min", v.coerceIn(0, 1440)).apply()
+
     /** Another SSH server on the phone (Termux's, for one) may already hold 8022. */
     var sshPort: Int
         get() = prefs.getInt("ssh_port", DEFAULT_SSH_PORT).takeIf { validPort(it) } ?: DEFAULT_SSH_PORT
@@ -368,10 +520,165 @@ class Config(ctx: Context) {
         }
     val webPort: Int get() = 8080
 
+    // Dock 2.0
+    private var _dockLayout: String? = null
+    var dockLayout: String
+        get() = computeDockLayout()
+        set(v) {
+            _dockLayout = v
+            prefs.edit().putString("dock_layout", v).apply()
+        }
+
+    // HA Replication
+    private var _lastReplicationSync: Long = 0
+    var lastReplicationSync: Long
+        get() = computeLastReplicationSync()
+        set(v) {
+            _lastReplicationSync = v
+            prefs.edit().putLong("last_replication_sync", v).apply()
+        }
+
+    /** Seconds between incremental syncs. Floor 5 minutes, default 15 minutes (the 1.1 plan). */
+    private var _replicationInterval: Int = 0
+    var replicationInterval: Int
+        get() = computeReplicationInterval()
+        set(v) {
+            val safe = v.coerceIn(HaReplicationCore.MIN_INTERVAL_MINUTES * 60, 86_400)
+            _replicationInterval = safe
+            prefs.edit().putInt("replication_interval", safe).apply()
+        }
+
+    /** Kept as a convenience for the dashboard and the core's minute-based policy. */
+    val replicationIntervalMinutes: Int
+        get() = (replicationInterval / 60).coerceAtLeast(HaReplicationCore.MIN_INTERVAL_MINUTES)
+
+    /** Snapshots kept per app; pinned snapshots are always kept in addition. */
+    var haReplicationRetention: Int
+        get() = prefs.getInt("ha_replication_retention", HaReplicationCore.DEFAULT_RETENTION)
+            .let { HaReplicationCore.retentionCount(it) }
+        set(v) = prefs.edit().putInt("ha_replication_retention", HaReplicationCore.retentionCount(v)).apply()
+
+    /** Pinned snapshots as `app@snapshotId`, so a migration can keep a known-good copy. */
+    var haReplicationPins: Set<String>
+        get() = prefs.getString("ha_replication_pins", "").orEmpty().split(',')
+            .map { it.trim() }.filter { it.contains('@') }.toSet()
+        set(v) = prefs.edit().putString("ha_replication_pins",
+            v.map { it.trim() }.filter { it.contains('@') }.joinToString(",")).apply()
+
+    fun isReplicationPinned(appId: String, snapshotId: String): Boolean =
+        HaReplicationCore.isPinned(haReplicationPins, appId, snapshotId)
+
+    fun setReplicationPinned(appId: String, snapshotId: String, pinned: Boolean) {
+        val key = HaReplicationCore.pinKey(appId, snapshotId)
+        val set = haReplicationPins.toMutableSet()
+        if (pinned) set.add(key) else set.remove(key)
+        haReplicationPins = set
+    }
+
+    /** Off by default: idle sync never runs on battery unless the user explicitly allows it. */
+    var haReplicationAllowOnBattery: Boolean
+        get() = prefs.getBoolean("ha_replication_on_battery", false)
+        set(v) = prefs.edit().putBoolean("ha_replication_on_battery", v).apply()
+
+    /** Whether chunks are encrypted at rest with the Android Keystore key. */
+    var haReplicationEncrypt: Boolean
+        get() = prefs.getBoolean("ha_replication_encrypt", true)
+        set(v) = prefs.edit().putBoolean("ha_replication_encrypt", v).apply()
+
+    /** Short TTL for the stable `ha.<cluster>.home.arpa` record (30 s by default). */
+    var haEndpointTtl: Int
+        get() = HaReplicationCore.ttlSeconds(prefs.getInt("ha_endpoint_ttl", HaReplicationCore.DEFAULT_TTL_SECONDS))
+        set(v) = prefs.edit().putInt("ha_endpoint_ttl", HaReplicationCore.ttlSeconds(v)).apply()
+
+    // AI Routing
+    private var _aiRoutingChain: String? = null
+    var aiRoutingChain: String
+        get() = computeAiRoutingChain()
+        set(v) {
+            _aiRoutingChain = v
+            prefs.edit().putString("ai_routing_chain", v).apply()
+        }
+    private var _aiTaskOverrides: String? = null
+    var aiTaskOverrides: String
+        get() = computeAiTaskOverrides()
+        set(v) {
+            _aiTaskOverrides = v
+            prefs.edit().putString("ai_task_overrides", v).apply()
+        }
+
+    // Automation
+    private var _automationRules: String? = null
+    var automationRules: String
+        get() = computeAutomationRules()
+        set(v) {
+            _automationRules = v
+            prefs.edit().putString("automation_rules", v).apply()
+        }
+    private var _automationVars: String? = null
+    var automationVars: String
+        get() = computeAutomationVars()
+        set(v) {
+            _automationVars = v
+            prefs.edit().putString("automation_vars", v).apply()
+        }
+
+    // Helper functions for Config properties
+    @Suppress("UNUSED_PARAMETER")
+    private fun computeDockLayout(): String {
+        val stored = prefs.getString("dock_layout", "")
+        var result: String? = _dockLayout
+        if (result == null) result = stored
+        if (result == null) {
+            val defaultLayout = Dock2.defaultLayout()
+            val json = defaultLayout.toJson()
+            result = json.toString()
+        }
+        return result ?: ""
+    }
+
+    private fun computeLastReplicationSync(): Long {
+        if (_lastReplicationSync != 0L) return _lastReplicationSync
+        return prefs.getLong("last_replication_sync", 0)
+    }
+
+    private fun computeReplicationInterval(): Int {
+        if (_replicationInterval != 0) return _replicationInterval
+        return prefs.getInt("replication_interval", HaReplicationCore.DEFAULT_INTERVAL_MINUTES * 60)
+            .coerceIn(HaReplicationCore.MIN_INTERVAL_MINUTES * 60, 86_400)
+    }
+
+    private fun computeAiRoutingChain(): String {
+        val stored = prefs.getString("ai_routing_chain", "")
+        var result: String? = _aiRoutingChain
+        if (result == null) result = stored
+        return result ?: ""
+    }
+
+    private fun computeAiTaskOverrides(): String {
+        val stored = prefs.getString("ai_task_overrides", "")
+        var result: String? = _aiTaskOverrides
+        if (result == null) result = stored
+        return result ?: ""
+    }
+
+    private fun computeAutomationRules(): String {
+        val stored = prefs.getString("automation_rules", "")
+        var result: String? = _automationRules
+        if (result == null) result = stored
+        return result ?: ""
+    }
+
+    private fun computeAutomationVars(): String {
+        val stored = prefs.getString("automation_vars", "")
+        var result: String? = _automationVars
+        if (result == null) result = stored
+        return result ?: ""
+    }
+
     companion object {
         const val DEFAULT_SSH_PORT = 8022
 
-        /** Ports an app may listen on, minus the ones Homedroid itself uses. */
+        /** Ports an app may listen on, minus the ones Phone Server itself uses. */
         fun validPort(port: Int) = port in 1024..65535 && port != 8800 && port != 8801 && port != 8080
     }
 }

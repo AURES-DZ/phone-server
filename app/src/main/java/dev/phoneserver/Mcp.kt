@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
@@ -43,6 +43,8 @@ class Mcp(
     private val pending = LinkedHashMap<String, Pending>()
     private val rnd = SecureRandom()
     private val projects by lazy { Projects(ctx, Paths(ctx)) }
+    /** Request timestamps per client for the optional per-minute limit. */
+    private val hits = ConcurrentHashMap<String, MutableList<Long>>()
 
     private class Session(val token: String) {
         val queue = LinkedBlockingQueue<String>(64)
@@ -60,12 +62,26 @@ class Mcp(
         // The origin checks alone (GET needs no custom header): stops DNS rebinding and other sites.
         if (!AuthSecurity.browserAllowed("GET", r.headers)) return Response.error(403, "Cross-origin requests are not allowed")
         val given = AuthSecurity.bearer(r.headers) ?: return unauthorized("Send the MCP token as: Authorization: Bearer <token>")
+        // Expired tokens never authenticate (they stay listed in the dashboard for revocation).
         val scoped = McpCore.scopedMatch(given, cfg.scopedTokens)
+        scoped?.let { touchScoped(it.label) }
         val result = guard.password(r.client) { scoped != null || McpCore.tokenMatches(given, cfg.mcpToken) }
         if (!result.accepted) {
             return if (result.retrySeconds > 0) Response.json(JSONObject().put("error", "Too many wrong tokens; try again in ${result.retrySeconds} seconds"),
                 429, mapOf("Retry-After" to result.retrySeconds.toString()))
             else unauthorized("Wrong MCP token")
+        }
+        val limit = cfg.mcpRateLimit
+        if (limit > 0) {
+            val now = System.currentTimeMillis()
+            val over = synchronized(hits) {
+                if (hits.size > 512) hits.clear()
+                val list = hits.getOrPut(r.client) { mutableListOf() }
+                list.removeAll { it <= now - 60_000 }
+                if (McpCore.overLimit(list, now, limit)) true else { list.add(now); false }
+            }
+            if (over) return Response.json(JSONObject().put("error", "Too many MCP requests from this address; try again in a minute"),
+                429, mapOf("Retry-After" to "60"))
         }
         r.headers["mcp-protocol-version"]?.let { if (it !in McpCore.VERSIONS) return Response.error(400, "Unsupported MCP protocol version $it") }
         return when {
@@ -85,16 +101,19 @@ class Mcp(
     }
 
     private fun unauthorized(message: String) =
-        Response.json(JSONObject().put("error", message), 401, mapOf("WWW-Authenticate" to "Bearer realm=\"homedroid-mcp\""))
+        Response.json(JSONObject().put("error", message), 401, mapOf("WWW-Authenticate" to "Bearer realm=\"phone-server-mcp\""))
 
     private fun reply(text: String?) = if (text == null) Response(202, ByteArray(0), "text/plain") else Response(200, text.toByteArray())
 
     private fun server(client: String, scoped: McpCore.ScopedToken? = null) = McpCore.Server(
         version(),
-        tools = { McpCore.tools(cfg.mcpAllowWrite, scoped?.project) },
+        tools = {
+            if (scoped == null) McpCore.tools(cfg.mcpAllowWrite, null, cfg.mcpDisabledTools)
+            else McpCore.toolsFor(scoped.scopes.toSet(), scoped.project.ifEmpty { null }, cfg.mcpDisabledTools)
+        },
         run = { tool, args ->
-            val label = if (scoped == null) client else "$client (project ${scoped.project})"
-            runTool(tool, args, label, "mcp", scoped?.project)
+            val label = if (scoped == null) client else "$client (token ${scoped.label})"
+            runTool(tool, args, label, "mcp", scoped)
         },
         rejected = { name, args, why -> record(client, "mcp", name, args, why) },
         resources = { if (scoped == null) mcpResources() else scopedResources(scoped) },
@@ -103,15 +122,18 @@ class Mcp(
         getPrompt = { name, args -> if (scoped == null) mcpGetPrompt(name, args) else null },
     )
 
-    /** A scoped client sees its project's README and file list, not the rest of the phone. */
+    /**
+     * A scoped client sees its project's README and file list, not the rest of the phone.
+     * Reading goes through [Projects.read], so the canonical guard applies here too: a scoped
+     * token cannot follow a symlinked README out of its project.
+     */
     private fun scopedResources(token: McpCore.ScopedToken): JSONArray {
         val out = JSONArray()
-        runCatching {
-            val dir = projects.dir(token.project)
-            if (!dir.isDirectory) return@runCatching
-            val readme = listOf("README.md", "readme.md").map { File(dir, it) }.firstOrNull { it.isFile }
-            if (readme != null) out.put(resource("phoneserver://projects/${token.project}/README.md", "text/markdown",
-                readme.readText().take(64_000)))
+        for (name in listOf("README.md", "readme.md")) {
+            val doc = runCatching { projects.read(token.project, name, 0, 64_000) }.getOrNull() ?: continue
+            out.put(resource("phoneserver://projects/${token.project}/$name", "text/markdown",
+                doc.optString("content")))
+            break
         }
         return out
     }
@@ -216,6 +238,16 @@ class Mcp(
                 for (k in listOf("enabled", "allowWrite")) if (body.has(k) && body.opt(k) !is Boolean) return Response.error(400, "$k must be true or false")
                 if (body.has("enabled")) cfg.mcpEnabled = body.getBoolean("enabled")
                 if (body.has("allowWrite")) cfg.mcpAllowWrite = body.getBoolean("allowWrite")
+                if (body.has("disabled")) {
+                    val arr = body.optJSONArray("disabled") ?: return Response.error(400, "disabled must be a list of tool names")
+                    val known = McpCore.TOOLS.map { it.name }.toSet()
+                    cfg.mcpDisabledTools = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { name -> name in known } }.toSet()
+                }
+                if (body.has("rateLimit")) {
+                    val n = body.optInt("rateLimit", -1)
+                    if (n !in 0..600) return Response.error(400, "Requests per minute must be between 0 and 600")
+                    cfg.mcpRateLimit = n
+                }
                 Response.json(settings())
             }
             // The token is for this dashboard's user, not for other phones in the cluster.
@@ -225,27 +257,74 @@ class Mcp(
                 cfg.mcpToken = McpCore.newToken()
                 Response.json(JSONObject().put("token", cfg.mcpToken))
             }
-            seg == listOf("tokens") && fromPeer -> Response.error(403, "Only this phone's dashboard can manage project tokens")
+            seg == listOf("tokens") && fromPeer -> Response.error(403, "Only this phone's dashboard can manage tokens")
             seg == listOf("tokens") && r.method == "GET" -> Response.json(JSONObject()
-                .put("tokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } }))
+                .put("tokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } })
+                .put("scopes", JSONArray(McpCore.SCOPES)))
             seg == listOf("tokens") && r.method == "POST" -> {
                 val label = body.optString("label").trim()
-                val project = body.optString("project").trim()
+                val project = body.optString("project").trim() // empty = server-wide token
                 if (!Regex("^[A-Za-z0-9._-]{1,32}$").matches(label)) return Response.error(400, "Give the token a short name (letters, digits, . _ -)")
-                if (!ProjectsCore.safeProject(project)) return Response.error(400, "Pick a project from the developer workspace")
-                if (!Projects(ctx, Paths(ctx)).dir(project).isDirectory) return Response.error(404, "There is no project called $project yet")
-                if (cfg.scopedTokens.size >= 20) return Response.error(400, "Revoke an old project token first (20 at most)")
+                if (project.isNotEmpty()) {
+                    if (!ProjectsCore.safeProject(project)) return Response.error(400, "Pick a project from the developer workspace")
+                    if (!Projects(ctx, Paths(ctx)).dir(project).isDirectory) return Response.error(404, "There is no project called $project yet")
+                }
+                val scopes = McpCore.normalizeScopes(body.optJSONArray("scopes"))
+                    ?: return Response.error(400, "Scopes must include \"read\" and only known scopes: ${McpCore.SCOPES.joinToString()}")
+                if (cfg.scopedTokens.size >= 20) return Response.error(400, "Revoke an old token first (20 at most)")
+                val expiresDays = body.optInt("expiresDays", 0).coerceIn(0, 365)
+                val expiresAt = if (expiresDays > 0) System.currentTimeMillis() + expiresDays * 86_400_000L else null
                 val token = McpCore.newToken()
-                if (!cfg.addScopedToken(McpCore.ScopedToken.issue(label, project, token, System.currentTimeMillis())))
+                if (!cfg.addScopedToken(McpCore.ScopedToken.issue(label, project, token, System.currentTimeMillis(), scopes, expiresAt)))
                     return Response.error(409, "A token with that name already exists")
-                Response.json(JSONObject().put("token", token).put("label", label).put("project", project))
+                auditEvent(r.client, "dashboard", "token.create",
+                    JSONObject().put("label", label).put("project", project).put("scopes", JSONArray(scopes)), null)
+                Response.json(JSONObject().put("token", token).put("label", label).put("project", project)
+                    .put("scopes", JSONArray(scopes)).put("expiresAt", expiresAt ?: JSONObject.NULL))
+            }
+            // Edit a token's scopes / project / expiry without rotating the secret.
+            seg == listOf("tokens", "update") && r.method == "POST" -> {
+                val label = body.optString("label").trim()
+                val scopes = if (body.has("scopes")) McpCore.normalizeScopes(body.optJSONArray("scopes"))
+                    ?: return Response.error(400, "Scopes must include \"read\" and only known scopes: ${McpCore.SCOPES.joinToString()}") else null
+                val project = if (body.has("project")) {
+                    val p = body.optString("project").trim()
+                    if (p.isNotEmpty() && (!ProjectsCore.safeProject(p) || !Projects(ctx, Paths(ctx)).dir(p).isDirectory))
+                        return Response.error(400, "Pick an existing project from the developer workspace")
+                    p
+                } else null
+                val clearExpiry = body.optBoolean("clearExpiry", false)
+                val expiresAt = if (body.has("expiresDays")) {
+                    val d = body.optInt("expiresDays", 0).coerceIn(0, 365)
+                    if (d > 0) System.currentTimeMillis() + d * 86_400_000L else null
+                } else null
+                if (!cfg.updateScopedToken(label, scopes, project, expiresAt, clearExpiry))
+                    return Response.error(404, "No such token")
+                auditEvent(r.client, "dashboard", "token.update", JSONObject().put("label", label)
+                    .put("scopes", scopes?.let { JSONArray(it) } ?: JSONObject.NULL).put("project", project ?: JSONObject.NULL), null)
+                Response.json(cfg.scopedTokens.first { it.label == label }.json())
             }
             seg == listOf("tokens", "revoke") && r.method == "POST" -> {
-                if (!cfg.removeScopedToken(body.optString("label"))) return Response.error(404, "No such token")
+                val label = body.optString("label")
+                if (!cfg.removeScopedToken(label)) return Response.error(404, "No such token")
+                auditEvent(r.client, "dashboard", "token.revoke", JSONObject().put("label", label), null)
                 Response.ok()
             }
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))
+            // The dashboard's test console: read-only tools really run; changing tools are only validated.
+            seg == listOf("test") && r.method == "POST" -> {
+                if (fromPeer) return Response.error(403, "Only this phone's dashboard can test tools")
+                val name = body.optString("name")
+                val tool = McpCore.TOOLS.firstOrNull { it.name == name } ?: return Response.error(404, "No such tool")
+                if (tool.name in cfg.mcpDisabledTools) return Response.error(403, "That tool is switched off in the permission matrix")
+                val args = body.optJSONObject("args") ?: JSONObject()
+                McpCore.validate(tool.schema, args)?.let { return Response.error(400, it) }
+                if (tool.write) return Response.json(JSONObject().put("ok", true).put("dryRun", true)
+                    .put("result", "The arguments are valid. Tools that change the phone are not run from the test console; approve them in the agent or call them from a client."))
+                try { Response.json(JSONObject().put("ok", true).put("result", runTool(tool, args, r.client, "test"))) }
+                catch (e: Exception) { Response.json(JSONObject().put("ok", false).put("error", e.message ?: "The tool failed")) }
+            }
             seg == listOf("agent") && r.method == "POST" -> agent(body, r.client)
             seg == listOf("agent", "pending") && r.method == "GET" ->
                 Response.json(JSONObject().put("pending", JSONArray().apply { pendingList().forEach { put(it.json()) } }))
@@ -282,17 +361,26 @@ class Mcp(
             .put("sseUrls", JSONArray(hosts.map { "http://$it:$port/mcp/sse" }))
             .put("tailscaleUrl", tailscaleUrl ?: JSONObject.NULL)
             .put("projectTokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } })
-            .put("tools", JSONArray().apply { McpCore.TOOLS.forEach { put(JSONObject().put("name", it.name).put("title", it.title).put("write", it.write)) } })
+            .put("scopes", JSONArray(McpCore.SCOPES))
+            .put("disabled", JSONArray(cfg.mcpDisabledTools.toList()))
+            .put("rateLimit", cfg.mcpRateLimit)
+            .put("tools", JSONArray().apply { McpCore.TOOLS.forEach { put(JSONObject().put("name", it.name).put("title", it.title)
+                .put("description", it.description).put("write", it.write).put("enabled", it.name !in cfg.mcpDisabledTools)
+                .put("schema", it.schema)) } })
     }
 
     // --- tools ------------------------------------------------------------------------------
 
     /** Runs [tool] and writes the audit line; throws when it fails. */
-    fun runTool(tool: McpCore.Tool, args: JSONObject, client: String, via: String, project: String? = null): String = try {
-        if (project != null) {
-            if (tool.name !in McpCore.PROJECT_TOOLS) throw McpCore.ToolError("This token can only use project tools")
-            args.put("project", project)
+    fun runTool(tool: McpCore.Tool, args: JSONObject, client: String, via: String, scoped: McpCore.ScopedToken? = null): String = try {
+        if (tool.name in cfg.mcpDisabledTools) throw McpCore.ToolError("This tool is switched off in the MCP permissions")
+        val project = scoped?.project?.ifEmpty { null }
+        if (scoped != null && !McpCore.toolAllowed(tool, scoped.scopes.toSet(), project)) {
+            val missing = McpCore.missingScope(tool, scoped.scopes.toSet())
+            record(client, via, tool.name, args, "denied: token \"${scoped.label}\" lacks scope \"$missing\"")
+            throw McpCore.ToolError("This token can't use ${tool.name} (it needs the \"$missing\" scope)")
         }
+        if (project != null) args.put("project", project)
         exec(tool, args).also { record(client, via, tool.name, args, null) }
     } catch (e: Exception) {
         record(client, via, tool.name, args, e.message ?: e.javaClass.simpleName)
@@ -381,7 +469,20 @@ class Mcp(
             call("POST", "/api/update/prefs", body = body)
             "Update preferences saved"
         }
+        "get_config" -> call("GET", "/api/settings")
+        "set_config" -> {
+            val body = JSONObject()
+            val sections = listOf("dashboard", "updates", "network", "ha", "modules", "deployments", "shizuku", "backup", "security", "notification", "omniroute", "autoUpdate", "custom")
+            for (section in sections) {
+                val sec = a.optJSONObject(section)
+                if (sec != null) body.put(section, sec)
+            }
+            call("POST", "/api/settings", body = body)
+            "Configuration updated"
+        }
         "ha_status" -> call("GET", "/api/ha")
+        "ha_analyze" -> call("GET", "/api/ha/analyze")
+        "ha_recommend" -> call("GET", "/api/ha/recommend", mapOf("focus" to a.optString("focus", "all")))
         "set_ha" -> {
             call("POST", "/api/ha", body = JSONObject().put("id", a.getString("id")).put("on", a.optBoolean("on", true)))
             "High availability " + (if (a.optBoolean("on", true)) "enabled" else "disabled") + " for ${a.getString("id")}"
@@ -522,6 +623,21 @@ class Mcp(
 
     // --- the audit log ----------------------------------------------------------------------
 
+    /** One audit line, also used by the dashboard for non-MCP security events (token lifecycle, cluster exec). */
+    fun auditEvent(client: String, via: String, tool: String, args: JSONObject, error: String? = null) =
+        record(client, via, tool, args, error)
+
+    /** Last-used stamps are persisted at most once a minute per token. */
+    private val lastUsedPersist = ConcurrentHashMap<String, Long>()
+
+    private fun touchScoped(label: String) {
+        val now = System.currentTimeMillis()
+        if (now - (lastUsedPersist[label] ?: 0L) >= 60_000) {
+            lastUsedPersist[label] = now
+            cfg.updateScopedToken(label, lastUsed = now)
+        }
+    }
+
     @Synchronized private fun record(client: String, via: String, tool: String, args: JSONObject, error: String?) {
         try {
             audit.parentFile?.mkdirs()
@@ -559,7 +675,7 @@ class Mcp(
             }
         }
         messages.put(JSONObject().put("role", "user").put("content", message))
-        val tools = McpCore.TOOLS
+        val tools = McpCore.TOOLS.filter { it.name !in cfg.mcpDisabledTools }
         val out = try {
             McpCore.agent(messages, tools,
                 complete = { msgs ->
@@ -598,7 +714,7 @@ class Mcp(
         private const val MAX_PENDING = 20
         private const val PENDING_MS = 3600_000L
         private const val AUDIT_BYTES = 512 * 1024L
-        private const val AGENT_PROMPT = "You are the assistant of Homedroid, a home server running on an Android phone. " +
+        private const val AGENT_PROMPT = "You are the assistant of Phone Server, a home server running on an Android phone. " +
             "Use the tools to look things up instead of guessing, and keep answers short. Tools that change something " +
             "(restarts, redeploys, wake on LAN) only run after the user approves them in the dashboard: say what you queued."
     }

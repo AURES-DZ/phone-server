@@ -13,8 +13,11 @@ object BootCore {
     const val QUICKBOOT = "android.intent.action.QUICKBOOT_POWERON"
     const val HTC_QUICKBOOT = "com.htc.intent.action.QUICKBOOT_POWERON"
 
+    /** Our own keepalive broadcast: an alarm that still fires in Doze, unlike a deferred job. */
+    const val KEEPALIVE = "dev.phoneserver.KEEPALIVE"
+
     /** Every action that may arrive around a reboot, including the quick-boot broadcasts some OEMs send. */
-    val ACTIONS = setOf(BOOT_COMPLETED, LOCKED_BOOT_COMPLETED, USER_UNLOCKED, PACKAGE_REPLACED, QUICKBOOT, HTC_QUICKBOOT)
+    val ACTIONS = setOf(BOOT_COMPLETED, LOCKED_BOOT_COMPLETED, USER_UNLOCKED, PACKAGE_REPLACED, QUICKBOOT, HTC_QUICKBOOT, KEEPALIVE)
 
     /** The persisted watchdog's job id and cadence; it repairs a missed boot or an OEM kill. */
     const val WATCHDOG_JOB_ID = 0x4844

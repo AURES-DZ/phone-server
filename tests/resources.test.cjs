@@ -28,6 +28,17 @@ test('estimates are filled in and CPU is low, medium or high', () => {
   }
 });
 
+test('every estimate has an Arabic and a pt-BR translation of its CPU label and note', () => {
+  for (const id of ids) {
+    for (const lang of ['ar', 'pt-BR']) {
+      const t = res[id].i18n?.[lang];
+      assert.ok(t, `${id} has no ${lang} i18n`);
+      assert.ok(t.cpu && t.cpu.length > 1, `${id} ${lang} cpu`);
+      assert.ok(t.note && t.note.length > 1, `${id} ${lang} note`);
+    }
+  }
+});
+
 for (const [file, label] of [['README.md', 'README'], ['site/index.html', 'website']]) {
   test(`the ${label} shows the same figures`, () => {
     const text = fs.readFileSync(file, 'utf8').replace(/&amp;/g, '&');

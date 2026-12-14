@@ -132,7 +132,7 @@ test('each camera offers a live view', async () => {
 });
 test('API mutations include the browser request protection header', async () => {
   const t = setup(); await t.run("api('camera/monitor/stop', {method: 'POST'})");
-  assert.equal(t.requests[0].options.headers['X-Homedroid-Request'], '1');
+  assert.equal(t.requests[0].options.headers['X-PhoneServer-Request'], '1');
   assert.equal(t.requests[0].options.method, 'POST');
 });
 

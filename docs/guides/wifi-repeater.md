@@ -36,7 +36,7 @@ Or in the dashboard: **Modules → Wi-Fi repeater**. The dashboard can't ask for
 permission itself; if it is missing, grant it in the phone's Settings first.
 
 Settings (in the dashboard, or through the API below): the network name (it always begins with
-`DIRECT-xy-`, which Android requires; the default is `DIRECT-hd-Phone Server`), the
+`DIRECT-xy-`, which Android requires; the default is `DIRECT-ps-Phone Server`), the
 passphrase (a random one is made for you), the band (automatic, 2.4 GHz or 5 GHz) and
 whether clients may also reach other devices on your home network (off by default).
 

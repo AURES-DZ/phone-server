@@ -15,13 +15,13 @@ format is in [`docs/desktop-protocol.md`](../docs/desktop-protocol.md).
 
 ## Install
 
-Download `homedroid-desktop-<version>-<platform>` from the
+Download `phone-server-desktop-<version>-<platform>` from the
 [GitHub releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) page (Linux x86_64/aarch64
-static, Windows x86_64, macOS universal) and unpack it. On Linux/macOS:
+static, Windows x86_64) and unpack it. On Linux:
 
 ```sh
-tar xf homedroid-desktop-*-linux-x86_64.tar.gz
-./homedroid-desktop
+tar xf phone-server-desktop-*-linux-x86_64.tar.gz
+./phone-server-desktop
 ```
 
 With no arguments it starts the local control page at <http://127.0.0.1:8891> (and opens it in
@@ -34,11 +34,11 @@ On the phone open **Desktop** and tap **Pair a computer**; it shows a 6-digit co
 minutes. Then either use the page above or:
 
 ```sh
-homedroid-desktop pair 192.168.1.20 123456      # port 8800 is the default
-homedroid-desktop run                           # MacroPads
-homedroid-desktop webcam --camera back --size 1280x720 --fps 30 --quality 80 [--mirror]
-homedroid-desktop status                        # connection, fps, latency, virtual camera
-homedroid-desktop unpair                        # forget the pairing on this computer
+phone-server-desktop pair 192.168.1.20 123456      # port 8800 is the default
+phone-server-desktop run                           # MacroPads
+phone-server-desktop webcam --camera back --size 1280x720 --fps 30 --quality 80 [--mirror]
+phone-server-desktop status                        # connection, fps, latency, virtual camera
+phone-server-desktop unpair                        # forget the pairing on this computer
 ```
 
 `webcam` and `run --webcam` also run MacroPads and the local page. `--no-browser` stops the page
@@ -46,7 +46,7 @@ opening a browser, `--dry-run` validates and logs MacroPads actions without perf
 Remove the computer on the phone to revoke its token.
 
 Config (token, address, "Allow commands") is a JSON file, mode 0600:
-`~/.config/homedroid-desktop/config.json` (`$XDG_CONFIG_HOME` respected), or
+`~/.config/phone-server-desktop/config.json` (`$XDG_CONFIG_HOME` respected), or
 `%APPDATA%\Phone Server\desktop.json` on Windows. `"allowCommands": false` by default.
 
 ## Linux webcam (v4l2loopback)
@@ -75,7 +75,7 @@ module the preview and `/stream` still work, and `status` says how to fix it.
 
   ```sh
   sudo modprobe uinput
-  echo 'KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660"' | sudo tee /etc/udev/rules.d/70-homedroid-input.rules
+  echo 'KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660"' | sudo tee /etc/udev/rules.d/70-phone-server-input.rules
   sudo udevadm control --reload-rules && sudo udevadm trigger
   sudo usermod -aG input $USER      # then log out and in
   ```
@@ -84,20 +84,18 @@ module the preview and `/stream` still work, and `status` says how to fix it.
   `mouse` `move` is relative here (a virtual device cannot know the screen).
 - **Windows**: `SendInput` (Unicode text with `KEYEVENTF_UNICODE`, `VK_MEDIA_*`/`VK_VOLUME_*`).
   It cannot type into elevated windows unless Phone Server Desktop is elevated too.
-- **macOS**: CoreGraphics events (grant *Accessibility* in System Settings). Volume and mute use
-  `osascript`; play/next/previous drive the Music app. Experimental, untested.
 
-`mouse` `move` takes absolute screen pixels on X11, Windows and macOS.
+`mouse` `move` takes absolute screen pixels on X11 and Windows.
 
 ## Windows virtual camera (Windows 11, beta)
 
-`homedroid-desktop.exe` plus `homedroid_vcam.dll` (a COM media source for
+`phone-server-desktop.exe` plus `phone_server_vcam.dll` (a COM media source for
 `MFCreateVirtualCamera`) are in the Windows zip. Keep them in one folder and run **once from an
 elevated prompt**:
 
 ```bat
-homedroid-desktop.exe install-camera
-homedroid-desktop.exe webcam
+phone-server-desktop.exe install-camera
+phone-server-desktop.exe webcam
 ```
 
 "Phone Server Camera (Windows Virtual Camera)" then appears to Windows apps while the webcam runs,
@@ -111,9 +109,8 @@ DirectShow clients; not yet tried in Teams or Zoom themselves, so please report 
 
 ## macOS
 
-macOS only allows virtual cameras that ship as a signed system extension, which this project does
-not do. Use `http://127.0.0.1:8891/stream` as a Browser/Media source in OBS and enable
-*Start Virtual Camera* there. MacroPads works (see above).
+Not built or shipped for now. The supported desktop platforms are Windows x86_64,
+Linux x86_64 and Linux aarch64.
 
 ## OBS / any MJPEG consumer
 
@@ -148,14 +145,14 @@ RUSTFLAGS="-C linker=rust-lld -C link-self-contained=yes" \
   cargo build --release --target x86_64-unknown-linux-musl
 ```
 
-Windows: `cargo build --release --workspace` (MSVC) produces `homedroid-desktop.exe` and
-`homedroid_vcam.dll`. Tests: `cargo test` (parsers, key names, JPEG to YUYV, config, action
+Windows: `cargo build --release --workspace` (MSVC) produces `phone-server-desktop.exe` and
+`phone_server_vcam.dll`. Tests: `cargo test` (parsers, key names, JPEG to YUYV, config, action
 validation). `tests/mock_phone.py` is a fake phone for manual end-to-end runs:
 
 ```sh
 python3 tests/mock_phone.py &                         # pairing code 123456 on 127.0.0.1:18800
-homedroid-desktop pair 127.0.0.1:18800 123456
-homedroid-desktop webcam --no-browser --dry-run
+phone-server-desktop pair 127.0.0.1:18800 123456
+phone-server-desktop webcam --no-browser --dry-run
 ```
 
 ## License

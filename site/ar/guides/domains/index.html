@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف تستخدم نطاقًا مخصصًا مع خادم منزلي على Android | Phone Server</title>
+<meta name="description" content="استخدم نطاقًا مخصصًا مع خادم منزلي على Android. أعدّ التوجيه، وتحقّق من اسم المضيف، وأبقِ DNS الديناميكي محدّثًا، وراجع قواعد جدار الحماية.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/domains/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/domains/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="كيف تستخدم نطاقًا مخصصًا مع خادم منزلي على Android | Phone Server">
+<meta property="og:description" content="استخدم نطاقًا مخصصًا مع خادم منزلي على Android. أعدّ التوجيه، وتحقّق من اسم المضيف، وأبقِ DNS الديناميكي محدّثًا، وراجع قواعد جدار الحماية.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كيف تستخدم نطاقًا مخصصًا مع خادم منزلي على Android | Phone Server">
+<meta name="twitter:description" content="استخدم نطاقًا مخصصًا مع خادم منزلي على Android. أعدّ التوجيه، وتحقّق من اسم المضيف، وأبقِ DNS الديناميكي محدّثًا، وراجع قواعد جدار الحماية.">
+<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="icon" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer>
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "inLanguage": "ar",
+  "name": "كيف تستخدم نطاقًا مخصصًا مع خادم منزلي على Android",
+  "description": "وجّه نطاقك الخاص إلى موقع على خادمك المنزلي على Android. توجّه صفحة النطاقات في Phone Server الأسماء إلى التطبيقات أو عمليات النشر وتتحقق من وصول الاسم إلى الهاتف؛ ويتولى DNS الديناميكي وجدار الحماية تحديثات العنوان وقواعد الوصول.",
+  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/",
+  "video": {
+    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#video"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "اختر كيف يصل الاسم إلى الهاتف",
+      "text": "لـ Cloudflare Tunnel، فعّله وأضف اسم مضيفك مع الخدمة http://localhost:8080. للوصول المباشر، وجّه سجل A إلى IP العام ومرّر منفذ الموجّه 80 إلى منفذ الهاتف 8080.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#step-1"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أضف النطاق",
+      "text": "افتح النطاقات ← إضافة نطاق. أدخل النطاق الكامل، مثل blog.example.com. تحت إرسال الزوار إلى، اختر النشر أو التطبيق أو المجلد أو المنفذ، ثم اختر إضافة نطاق.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#step-2"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "تحقّق من المسار",
+      "text": "اختر تحقّق على بطاقة النطاق واتبع مربع التحقق، ثم تحقّق الآن. إذا فشل، تحقق من DNS أو مسار النفق والوجهة المختارة قبل المحاولة مجددًا.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#step-3"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "أبقِ IP العام المتغيّر محدّثًا",
+      "text": "إذا استخدمت DNS مباشرًا بعنوان متغيّر، افتح DNS الديناميكي وأضف إدخال DuckDNS أو Cloudflare. أدخل النطاق أو السجل ورمز المزوّد. تحقق من نتيجة تحديثه.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#step-4"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اضبط قواعد الوصول عند الحاجة",
+      "text": "في جدار الحماية، أضف قواعد سماح أو منع للعناوين والنطاق المقصودين. اختبر عنوانًا قبل الحفظ. أبقِ عنوان لوحتك مسموحًا؛ فالصفحة تشير إلى القواعد التي قد تحجبك.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#step-5"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#video",
+  "name": "استخدم نطاقك الخاص",
+  "description": "وجّه نطاقك الخاص إلى موقع على خادمك المنزلي على Android. توجّه صفحة النطاقات في Phone Server الأسماء إلى التطبيقات أو عمليات النشر وتتحقق من وصول الاسم إلى الهاتف؛ ويتولى DNS الديناميكي وجدار الحماية تحديثات العنوان وقواعد الوصول.",
+  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-domains.webp",
+  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-domains.webm",
+  "uploadDate": "2026-12-10T00:00:00+06:00",
+  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/domains/#video"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية">
+<img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span>
+</a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="/ar/#recursos">المزايا</a>
+<a href="/ar/faq/">الأسئلة الشائعة</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/guides/domains/" lang="en">English</a><a href="/ar/guides/domains/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span>
+</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article guide-article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span><a href="/ar/guides/">الأدلة</a><span>/</span>استخدم نطاقك الخاص</nav>
+<span class="eyebrow">دليل بالفيديو / لوحة التحكم</span>
+<h1>كيف تستخدم نطاقًا مخصصًا مع خادم منزلي على Android</h1>
+<p class="lead">وجّه نطاقك الخاص إلى موقع على خادمك المنزلي على Android. توجّه صفحة النطاقات في Phone Server الأسماء إلى التطبيقات أو عمليات النشر وتتحقق من وصول الاسم إلى الهاتف؛ ويتولى DNS الديناميكي وجدار الحماية تحديثات العنوان وقواعد الوصول.</p>
+<figure class="guide-video guide-video-dashboard" id="video">
+<video controls playsinline preload="none" poster="/media/guide-domains.webp" width="1280" height="800" aria-label="استخدم نطاقك الخاص">
+<source src="/media/guide-domains.webm" type="video/webm">
+<p><a href="/media/guide-domains.webm">نزّل فيديو الإعداد</a>، أو اتبع الخطوات المكتوبة أدناه.</p>
+</video>
+<figcaption>إعداد اللوحة · تسجيل شاشة صامت · بيانات تجريبية. تشرح الخطوات أدناه الإجراءات.</figcaption>
+</figure>
+<h2>قبل أن تبدأ</h2>
+<ul><li>نطاق يمكنك تعديل DNS الخاص به، وخادم Phone Server يعمل، وتطبيق أو نشر أو مجلد لتقديمه.</li><li>استضافة الويب مفعّلة في الوحدات. استخدم Cloudflare Tunnel لـ HTTPS العام دون تمرير منافذ، أو رتّب DNS مباشرًا وتمريرًا على الموجّه.</li></ul>
+<h2>كيف تستخدم نطاقًا مخصصًا مع خادم منزلي على Android: خطوة بخطوة</h2>
+<ol class="guide-steps">
+<li id="step-1"><h3>اختر كيف يصل الاسم إلى الهاتف</h3><p>لـ Cloudflare Tunnel، فعّله وأضف اسم مضيفك مع الخدمة http://localhost:8080. للوصول المباشر، وجّه سجل A إلى IP العام ومرّر منفذ الموجّه 80 إلى منفذ الهاتف 8080.</p></li>
+<li id="step-2"><h3>أضف النطاق</h3><p>افتح النطاقات ← إضافة نطاق. أدخل النطاق الكامل، مثل blog.example.com. تحت إرسال الزوار إلى، اختر النشر أو التطبيق أو المجلد أو المنفذ، ثم اختر إضافة نطاق.</p></li>
+<li id="step-3"><h3>تحقّق من المسار</h3><p>اختر تحقّق على بطاقة النطاق واتبع مربع التحقق، ثم تحقّق الآن. إذا فشل، تحقق من DNS أو مسار النفق والوجهة المختارة قبل المحاولة مجددًا.</p></li>
+<li id="step-4"><h3>أبقِ IP العام المتغيّر محدّثًا</h3><p>إذا استخدمت DNS مباشرًا بعنوان متغيّر، افتح DNS الديناميكي وأضف إدخال DuckDNS أو Cloudflare. أدخل النطاق أو السجل ورمز المزوّد. تحقق من نتيجة تحديثه.</p></li>
+<li id="step-5"><h3>اضبط قواعد الوصول عند الحاجة</h3><p>في جدار الحماية، أضف قواعد سماح أو منع للعناوين والنطاق المقصودين. اختبر عنوانًا قبل الحفظ. أبقِ عنوان لوحتك مسموحًا؛ فالصفحة تشير إلى القواعد التي قد تحجبك.</p></li>
+</ol>
+<h2>الذاكرة والمعالج المعتادان</h2>
+<p>هذه تقديرات Phone Server من بيانات موارد الوحدات. الذاكرة هي ذاكرة العملية المقيمة؛ ويصف المعالج الاستخدام أثناء الانشغال. يعتمد الاستخدام الفعلي على الهاتف وحجم العمل.</p>
+<div class="table-scroll"><table class="needs"><caption>الموارد المعتادة أثناء التشغيل، لا أحجام التنزيل أو القرص</caption><thead><tr><th scope="col">الوحدة</th><th scope="col">الذاكرة</th><th scope="col">المعالج</th><th scope="col">ما يؤثّر فيه</th></tr></thead><tbody><tr><th scope="row">استضافة الويب</th><td>40–60 MB</td><td><span class="cpu low">منخفض</span></td><td>ينمو مع حركة المرور إلى مواقعك.</td></tr><tr><th scope="row">Cloudflare Tunnel</th><td>30–60 MB</td><td><span class="cpu low">منخفض</span></td><td>ينمو مع حركة المرور التي يحملها.</td></tr></tbody></table></div>
+<h2>معلومات مفيدة واستكشاف الأخطاء</h2>
+<ul><li>التمرير المباشر إلى المنفذ 8080 يصل إلى الهاتف عبر HTTP. استخدم نفقًا أو نقطة TLS منفصلة لـ HTTPS.</li><li>لا يزيل DNS الديناميكي CGNAT ولا يفتح منفذًا محجوبًا. النفق هو البديل عندما يتعذّر على الاتصالات الواردة الوصول إلى المنزل.</li><li>تغطي قواعد جدار الحماية لوحة التحكم ومواقع Caddy، لا كل حركة Android. النفق العامل على الهاتف مسموح دائمًا، لذا استخدم Cloudflare Access لتقييد الزوار القادمين عبره. يتحقق خيار التحقق من وصول النطاق إلى الهاتف.</li></ul>
+
+
+<aside class="article-cta"><h2>أدلة ذات صلة</h2><ul><li><a href="/ar/guides/deploy/">انشر موقعًا أو تطبيقًا من GitHub</a></li>
+<li><a href="/ar/guides/remote-access/">صل إلى خادمك من أي مكان</a></li>
+<li><a href="/ar/guides/mail/">شغّل خادم بريدك الخاص</a></li></ul><a href="/ar/guides/">كل أدلة الفيديو</a></aside>
+</article>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="brand" href="/ar/">
+<img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
+<p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>للهاتف الذي ما زال لديه عمل يؤدّيه.</p>
+</div>
+<nav aria-label="تذييل الصفحة">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">رخصة GPL-3.0</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
+<a href="/dock/">وضع Dock</a>
+<a href="/mail/">خادم البريد</a>
+<a href="/macropads/">MacroPads</a>
+<a href="/compare/">Phone مقابل Raspberry Pi</a>
+<a href="/llms.txt">llms.txt</a>
+</nav>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+</footer>
+</body>
+</html>

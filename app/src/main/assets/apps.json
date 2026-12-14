@@ -2,6 +2,7 @@
   {
     "id": "jellyfin",
     "category": "media",
+    "edition": "full",
     "name": "Jellyfin",
     "description": "Stream your movies, shows and music to any device. Uses the phone's hardware video encoder.",
     "i18n": { "ar": { "description": "بثّ أفلامك ومسلسلاتك وموسيقاك إلى أي جهاز. يستخدم مُرمِّز الفيديو العتادي في الهاتف." } },
@@ -45,6 +46,7 @@
   {
     "id": "qbittorrent",
     "category": "media",
+    "edition": "full",
     "name": "qBittorrent",
     "description": "Torrent client. Downloads go to the media library's Downloads folder, in order (stream while downloading), and keep seeding. Add from SSH: torrent 'magnet:?…'",
     "i18n": { "ar": { "description": "عميل تورنت. تذهب التنزيلات إلى مجلد Downloads في مكتبة الوسائط، بالترتيب (شاهد أثناء التنزيل)، وتستمر في الزرع (seeding). أضف من SSH: torrent 'magnet:?…'" } },
@@ -79,6 +81,7 @@
   {
     "id": "aria2",
     "category": "media",
+    "edition": "full",
     "name": "aria2",
     "description": "Lightweight torrent client, about 10 MB of memory: an alternative to qBittorrent with no web page of its own. Downloads go to the media library's Downloads folder and seed to a ratio of 1. Radarr, Sonarr and Prowlarr use it through its RPC on port 6800; add from SSH: torrent 'magnet:?…'",
     "i18n": { "ar": { "description": "عميل تورنت خفيف، نحو 10 م.ب من الذاكرة: بديل qBittorrent بلا صفحة ويب خاصة. تذهب التنزيلات إلى Downloads ويزرع حتى نسبة 1. يستخدمه Radarr وSonarr وProwlarr عبر RPC على المنفذ 6800؛ أضف من SSH: torrent 'magnet:?…'" } },
@@ -113,6 +116,7 @@
   {
     "id": "prowlarr",
     "category": "media",
+    "edition": "full",
     "name": "Prowlarr",
     "description": "Keeps your torrent indexers in one place and hands them to Radarr and Sonarr, so you add each site once. Connected to Radarr, Sonarr and qBittorrent automatically.",
     "i18n": { "ar": { "description": "يجمع فهارس التورنت في مكان واحد ويسلّمها إلى Radarr وSonarr، فتضيف كل موقع مرة واحدة. يُربط بـ Radarr وSonarr وqBittorrent تلقائياً." } },
@@ -151,6 +155,7 @@
   {
     "id": "radarr",
     "category": "media",
+    "edition": "full",
     "name": "Radarr",
     "description": "Finds, downloads and files movies for you. Sends downloads to qBittorrent and files finished movies in Movies, which Jellyfin shows as its own library.",
     "i18n": { "ar": { "description": "يجد الأفلام وينزّلها ويرتّبها لك. يرسل التنزيلات إلى qBittorrent ويضع الأفلام المكتملة في Movies، التي يعرضها Jellyfin كمكتبة خاصة." } },
@@ -189,6 +194,7 @@
   {
     "id": "sonarr",
     "category": "media",
+    "edition": "full",
     "name": "Sonarr",
     "description": "Does the same for TV: watches for new episodes, downloads them with qBittorrent and files them by show and season in Shows, a Jellyfin library. This is Sonarr 5, Sonarr's test release: version 4 can't run on Android.",
     "i18n": { "ar": { "description": "يفعل الشيء نفسه للمسلسلات: يراقب الحلقات الجديدة، وينزّلها عبر qBittorrent ويرتّبها حسب المسلسل والموسم في Shows، مكتبة Jellyfin. هذا Sonarr 5، إصدار الاختبار: الإصدار 4 لا يعمل على أندرويد." } },
@@ -231,6 +237,7 @@
   {
     "id": "seerr",
     "category": "media",
+    "edition": "full",
     "name": "Jellyseerr (Seerr)",
     "description": "A friendly page for finding movies and shows and asking for them; requests go to Radarr and Sonarr. Jellyseerr is now called Seerr. Sign in with your Jellyfin account; Radarr and Sonarr are added for you after that.",
     "i18n": { "ar": { "description": "صفحة سهلة للبحث عن الأفلام والمسلسلات وطلبها؛ تذهب الطلبات إلى Radarr وSonarr. صار Jellyseerr يُسمى Seerr. سجّل الدخول بحساب Jellyfin؛ وبعدها يُضاف Radarr وSonarr تلقائياً." } },
@@ -292,6 +299,7 @@
   {
     "id": "homeassistant",
     "category": "home",
+    "edition": "full",
     "name": "Home Assistant",
     "description": "Home automation hub. Network and cloud integrations work; USB radios and Bluetooth need root.",
     "i18n": { "ar": { "description": "مركز أتمتة المنزل. تعمل تكاملات الشبكة والسحابة؛ أما راديو USB والبلوتوث فيحتاجان root." } },
@@ -321,6 +329,7 @@
   {
     "id": "mosquitto",
     "category": "home",
+    "edition": "full",
     "name": "Eclipse Mosquitto",
     "description": "MQTT broker for Home Assistant, Zigbee2MQTT and other smart home devices.",
     "i18n": { "ar": { "description": "وسيط MQTT لأجهزة Home Assistant وZigbee2MQTT وغيرها." } },
@@ -337,6 +346,7 @@
   {
     "id": "immich",
     "category": "media",
+    "edition": "full",
     "name": "Immich",
     "description": "Photo and video backup with the Immich phone apps. Face and object recognition are off: too heavy for phones.",
     "i18n": { "ar": { "description": "نسخ احتياطي للصور والفيديو مع تطبيقات Immich. التعرّف على الوجوه والأجسام مُعطَّل: ثقيل جداً على الهواتف." } },
@@ -429,10 +439,17 @@
   {
     "id": "adguard",
     "category": "security",
+    "edition": "full",
     "name": "AdGuard Home",
     "description": "Network-wide ad and tracker blocking. DNS on port 1053; devices on your tailnet can use the phone as their DNS server directly. Blocklists, statistics and a query log in its web UI.",
     "i18n": { "ar": { "description": "حجب الإعلانات والمتتبعات على مستوى الشبكة. DNS على المنفذ 1053؛ يمكن لأجهزة tailnet استخدام الهاتف كخادم DNS مباشرة. قوائم الحجب والإحصاءات وسجل الاستعلامات في واجهته." } },
     "port": 3000,
+    "open": {
+      "scheme": "auto",
+      "port": 8443,
+      "host": "tailnet",
+      "config": "/var/lib/adguardhome/AdGuardHome.yaml"
+    },
     "size": "≈ 40 MB",
     "install": "apk add --no-cache adguardhome apache2-utils\nmkdir -p /var/lib/adguardhome\n# Only on first install, so the user's own settings are kept. An app can't listen below\n# port 1024: plain DNS is on 1053 (Tailscale devices reach it on 53, see Tailscale.kt) and\n# encrypted DNS, once set up, on 8443 (DoH) and 8853 (DoT). All clients may arrive from one\n# address (the router or the Tailscale relay), so there is no per-client rate limit.\nif [ ! -e /var/lib/adguardhome/AdGuardHome.yaml ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > /var/lib/adguardhome/.initial-password\n  hash=$(htpasswd -nbB -C 10 admin \"$pw\" | cut -d: -f2-)\n  cat > /var/lib/adguardhome/AdGuardHome.yaml <<YAML\nhttp:\n  address: 0.0.0.0:3000\n  session_ttl: 720h\nusers:\n  - name: admin\n    password: '$hash'\nauth_attempts: 5\nblock_auth_min: 15\ndns:\n  bind_hosts:\n    - 0.0.0.0\n  port: 1053\n  upstream_dns:\n    - https://dns.quad9.net/dns-query\n    - https://cloudflare-dns.com/dns-query\n  bootstrap_dns:\n    - 9.9.9.9\n    - 1.1.1.1\n  ratelimit: 0\ntls:\n  enabled: false\n  port_https: 8443\n  port_dns_over_tls: 8853\n  port_dns_over_quic: 8853\nfilters:\n  - enabled: true\n    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt\n    name: AdGuard DNS filter\n    id: 1\n  - enabled: true\n    url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_2.txt\n    name: AdAway Default Blocklist\n    id: 2\ndhcp:\n  enabled: false\nschema_version: 29\nYAML\nfi\n",
     "uninstall": "apk del adguardhome apache2-utils\n",
@@ -460,6 +477,7 @@
   {
     "id": "stalwart",
     "category": "mail",
+    "edition": "full",
     "name": "Mail server (Stalwart)",
     "description": "Your own email: SMTP, IMAP and JMAP with a web admin. Open Mail in the dashboard for the setup wizard, the DNS records to add and the settings for your mail apps. Home internet connections often block port 25; read the mail guide first.",
     "i18n": { "ar": { "description": "بريدك الخاص: SMTP وIMAP وJMAP مع إدارة ويب. افتح Mail في اللوحة لمعالج الإعداد وسجلات DNS المطلوبة وإعدادات تطبيقات البريد. كثيراً ما تحجب اتصالات المنزل المنفذ 25؛ اقرأ دليل البريد أولاً." } },
@@ -529,6 +547,7 @@
   {
     "id": "vaultwarden",
     "category": "security",
+    "edition": "full",
     "name": "Vaultwarden",
     "description": "Self-hosted Bitwarden password manager. Use with Bitwarden mobile, desktop and browser apps. Open the setup guide for HTTPS access.",
     "i18n": { "ar": { "description": "مدير كلمات مرور Bitwarden مستضاف ذاتياً. استخدمه مع تطبيقات Bitwarden للهاتف والحاسوب والمتصفح. افتح دليل الإعداد للوصول عبر HTTPS." } },
@@ -568,6 +587,7 @@
   {
     "id": "gitea",
     "category": "dev",
+    "edition": "full",
     "name": "Gitea",
     "description": "Self-hosted Git: repositories, issues and pull requests, served from this phone.",
     "i18n": { "ar": { "description": "Git مستضاف ذاتياً: مستودعات ومشكلات وطلبات دمج، يعمل من هذا الهاتف." } },
@@ -583,6 +603,7 @@
   {
     "id": "forgejo",
     "category": "dev",
+    "edition": "full",
     "name": "Forgejo",
     "description": "Community-run Git forge (a Gitea fork): repositories, issues and pull requests, served from this phone.",
     "i18n": { "ar": { "description": "منصة Git مجتمعية (تفرع من Gitea): مستودعات ومشكلات وطلبات دمج، تعمل من هذا الهاتف." } },
@@ -598,6 +619,7 @@
   {
     "id": "navidrome",
     "category": "media",
+    "edition": "full",
     "name": "Navidrome",
     "description": "Stream your music from the phone's media library to any device.",
     "i18n": { "ar": { "description": "بثّ موسيقاك من مكتبة الوسائط في الهاتف إلى أي جهاز." } },
@@ -629,6 +651,7 @@
   {
     "id": "prometheus",
     "category": "dev",
+    "edition": "full",
     "name": "Prometheus",
     "description": "Metrics database: scrapes CPU, memory, disk and every service on this phone so you can chart them in Grafana.",
     "i18n": { "ar": { "description": "قاعدة قياسات: يجمع المعالج والذاكرة والقرص وكل خدمة على هذا الهاتف لترسمها في Grafana." } },
@@ -644,6 +667,7 @@
   {
     "id": "grafana",
     "category": "dev",
+    "edition": "full",
     "name": "Grafana",
     "description": "Dashboards and alerts for the metrics Prometheus collects, served from this phone.",
     "i18n": { "ar": { "description": "لوحات وتنبيهات لقياسات Prometheus، تعمل من هذا الهاتف." } },
@@ -661,6 +685,7 @@
   {
     "id": "ntfy",
     "category": "home",
+    "edition": "full",
     "name": "Ntfy",
     "description": "Push notifications from any script or module to your phone, with an app for Android, iOS and the browser. Log in with the generated admin account and subscribe to a topic.",
     "i18n": { "ar": { "description": "إشعارات فورية من أي سكربت أو وحدة إلى هاتفك، مع تطبيق لأندرويد وiOS والمتصفح. سجّل الدخول بحساب المدير المُولَّد واشترك في موضوع." } },
@@ -668,10 +693,10 @@
     "size": "≈ 70 MB",
     "openable": true,
     "connection": { "username": "admin", "passwordFile": "/var/lib/homedroid-ntfy/.initial-password" },
-    "install": "apk add --no-cache ntfy\numask 077\ndata=/var/lib/homedroid-ntfy\nmkdir -p \"$data/cache/attachments\"\nif [ ! -s \"$data/server.yml\" ]; then\n  cat > \"$data/server.yml\" <<'CONF'\nlisten-http: \":8085\"\ncache-file: \"/var/lib/homedroid-ntfy/cache/cache.db\"\nauth-file: \"/var/lib/homedroid-ntfy/auth.db\"\nauth-default-access: \"deny-all\"\nattachment-cache-dir: \"/var/lib/homedroid-ntfy/cache/attachments\"\nCONF\nfi\n# One admin user, generated on first install; the password stays on the phone.\nif [ ! -s \"$data/auth.db\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  NTFY_PASSWORD=\"$pw\" ntfy user add --config \"$data/server.yml\" --role=admin admin || { echo \"Could not create the ntfy admin\"; exit 1; }\nfi",
+    "install": "apk add --no-cache ntfy\numask 077\ndata=/var/lib/homedroid-ntfy\nmkdir -p \"$data/cache/attachments\" /etc/ntfy\nif [ ! -s /etc/ntfy/server.yml ]; then\n  cat > /etc/ntfy/server.yml <<'CONF'\nlisten-http: \":8085\"\ncache-file: \"/var/lib/homedroid-ntfy/cache/cache.db\"\nauth-file: \"/var/lib/homedroid-ntfy/auth.db\"\nauth-default-access: \"deny-all\"\nattachment-cache-dir: \"/var/lib/homedroid-ntfy/cache/attachments\"\nCONF\nfi\n# One admin user, generated on first install; the password stays on the phone.\nif [ ! -s \"$data/auth.db\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  # ntfy only creates its auth file when the server starts, so start it briefly, then add the admin.\n  ntfy serve >/tmp/ntfy-first-start.log 2>&1 &\n  pid=$!\n  i=0\n  while [ $i -lt 40 ] && [ ! -s \"$data/auth.db\" ]; do sleep 0.5; i=$((i+1)); done\n  kill \"$pid\" 2>/dev/null || true\n  wait \"$pid\" 2>/dev/null || true\n  [ -s \"$data/auth.db\" ] || { echo \"ntfy did not create its auth file\"; exit 1; }\n  NTFY_PASSWORD=\"$pw\" NTFY_AUTH_FILE=\"$data/auth.db\" ntfy user add --role=admin admin || { echo \"Could not create the ntfy admin\"; exit 1; }\nfi",
     "uninstall": "apk del ntfy",
     "data": ["/var/lib/homedroid-ntfy"],
-    "run": ["/bin/sh", "-c", "exec /usr/bin/ntfy serve --config /var/lib/homedroid-ntfy/server.yml"],
+    "run": ["/bin/sh", "-c", "exec /usr/bin/ntfy serve"],
     "notice": { "pattern": "Ntfy login: admin / (\\S+)", "text": "Use Connection details for the Web UI login · subscribe to a topic from the ntfy app" },
     "update": { "kind": "apk", "packages": ["ntfy"] }
   },
@@ -711,6 +736,7 @@
   {
     "id": "gonic",
     "category": "media",
+    "edition": "full",
     "name": "Gonic",
     "description": "A small Subsonic-compatible music server for the songs in Media/Music, lighter than Navidrome. Point any Subsonic app at this phone; the first login is admin / admin, change it in the web UI.",
     "i18n": { "ar": { "description": "خادم موسيقى صغير متوافق مع Subsonic لأغاني Media/Music، أخف من Navidrome. وجّه أي تطبيق Subsonic إلى هذا الهاتف؛ أول دخول admin / admin، وغيّره في الواجهة." } },
@@ -727,6 +753,7 @@
   {
     "id": "vnstat",
     "category": "dev",
+    "edition": "full",
     "name": "vnStat",
     "description": "Per-interface traffic counters for Wi-Fi and mobile data, kept on the phone. Read them in the SSH terminal with `vnstat` (or `vnstat -i wlan0 -m`), or let an MCP agent run it for you.",
     "i18n": { "ar": { "description": "عدّادات مرور لكل واجهة لشبكة Wi-Fi وبيانات الهاتف، محفوظة على الهاتف. اقرأها في طرفية SSH بالأمر vnstat (أو vnstat -i wlan0 -m)، أو دع وكيل MCP يشغّلها لك." } },
@@ -738,5 +765,131 @@
     "data": ["/var/lib/vnstat"],
     "run": ["/bin/sh", "-c", "exec /usr/sbin/vnstatd --nodaemon --dbdir /var/lib/vnstat"],
     "update": { "kind": "apk", "packages": ["vnstat"] }
+  },
+  {
+    "id": "opencode",
+    "category": "ai",
+    "edition": "full",
+    "name": "OpenCode",
+    "description": "An AI coding agent with a browser UI that works on the projects in your Phone Server workspace. It reads and edits files and runs commands inside the phone; git, bash and ripgrep are included. Open the web UI on port 4096 and sign in with the password under Connection details.",
+    "i18n": { "ar": { "description": "وكيل برمجة بالذكاء الاصطناعي بواجهة في المتصفح، يعمل على مشاريع مساحة عمل Phone Server. يقرأ الملفات ويعدّلها ويشغّل الأوامر داخل الهاتف؛ git وbash وripgrep مثبّتة معه. افتح الواجهة على المنفذ 4096 وسجّل الدخول بكلمة المرور في تفاصيل الاتصال." } },
+    "port": 4096,
+    "size": "≈ 230 MB",
+    "arches": ["arm64", "amd64"],
+    "install": "apk add --no-cache bash git curl jq openssl ripgrep libstdc++\n# Version stamp: /opt/opencode/version (written before the atomic swap).\ncase \"$(uname -m)\" in\n  aarch64|arm64) pkg=opencode-linux-arm64-musl ;;\n  x86_64|amd64) pkg=opencode-linux-x64-musl ;;\n  *) echo \"OpenCode has no build for $(uname -m)\"; exit 1 ;;\nesac\nmeta=$(curl -fsSL \"https://registry.npmjs.org/opencode-ai/latest\") || { echo 'Could not reach the npm registry'; exit 1; }\nver=$(printf '%s' \"$meta\" | jq -r '.version // empty')\n[ -n \"$ver\" ] || { echo 'The npm registry returned no OpenCode version'; exit 1; }\nmeta=$(curl -fsSL \"https://registry.npmjs.org/$pkg/$ver\") || { echo 'Could not read the OpenCode package metadata'; exit 1; }\ntarball=$(printf '%s' \"$meta\" | jq -r '.dist.tarball // empty')\nintegrity=$(printf '%s' \"$meta\" | jq -r '.dist.integrity // empty' | tr ' ' '\\n' | grep '^sha512-' | head -n 1 || true)\n[ -n \"$tarball\" ] && [ -n \"$integrity\" ] || { echo 'The npm registry response is incomplete'; exit 1; }\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncurl -fsSL -o \"$tmp/opencode.tgz\" \"$tarball\"\nactual=\"sha512-$(openssl dgst -sha512 -binary \"$tmp/opencode.tgz\" | openssl base64 -A)\"\n[ \"$actual\" = \"$integrity\" ] || { echo 'OpenCode checksum mismatch'; exit 1; }\nmkdir -p \"$tmp/root\" /opt\ntar -xzf \"$tmp/opencode.tgz\" -C \"$tmp/root\"\n[ -x \"$tmp/root/package/bin/opencode\" ] || { echo 'The OpenCode archive has no binary'; exit 1; }\nprintf '%s\\n' \"$ver\" > \"$tmp/root/package/version\"\nrm -rf /opt/opencode\nmv \"$tmp/root/package\" /opt/opencode\numask 077\nmkdir -p /var/lib/opencode /var/lib/opencode-credentials\n# Keep the sign-in password outside the module data folder, so Clear data does not rotate it and\n# sign out every browser. One-time migration from the old location inside /var/lib/opencode.\nif [ ! -s /var/lib/opencode-credentials/password ] && [ -s /var/lib/opencode/password ]; then\n  cp /var/lib/opencode/password /var/lib/opencode-credentials/password\nfi\nif [ ! -s /var/lib/opencode-credentials/password ]; then\n  od -An -N16 -tx1 /dev/urandom | tr -d ' \\n' > /var/lib/opencode-credentials/password.tmp\n  mv -f /var/lib/opencode-credentials/password.tmp /var/lib/opencode-credentials/password\nfi\n# A visible folder for local projects on the phone storage, when access is granted.\nmkdir -p /storage/emulated/0/Projects 2>/dev/null || true",
+    "uninstall": "rm -rf /opt/opencode",
+    "open": { "scheme": "http", "auth": "basic" },
+    "data": ["/var/lib/opencode"],
+    "run": ["/bin/sh", "-lc", "P=/var/lib/opencode-credentials/password; if [ ! -s \"$P\" ]; then umask 077; mkdir -p /var/lib/opencode-credentials; if [ -s /var/lib/opencode/password ]; then cp /var/lib/opencode/password \"$P\"; else od -An -N16 -tx1 /dev/urandom | tr -d ' \\n' > \"$P\"; fi; fi; cd /mnt/homedroid/projects 2>/dev/null || cd /var/lib/opencode; HOME=/var/lib/opencode XDG_DATA_HOME=/var/lib/opencode/.local/share XDG_CONFIG_HOME=/var/lib/opencode/.config XDG_CACHE_HOME=/var/lib/opencode/.cache OPENCODE_SERVER_PASSWORD=$(cat \"$P\") exec /opt/opencode/bin/opencode serve --hostname 0.0.0.0 --port 4096"],
+    "env": {},
+    "connection": { "username": "opencode", "passwordFile": "/var/lib/opencode-credentials/password" },
+    "update": { "kind": "npm", "package": "opencode-ai", "file": "/opt/opencode/version" }
+  }
+,
+  {
+    "id": "mariadb",
+    "category": "dev",
+    "edition": "full",
+    "name": "MariaDB",
+    "description": "A MySQL-compatible database server for apps that want one (Gitea, Grafana, and others), with a generated root password and a data folder you can back up.",
+    "i18n": {
+      "ar": {
+        "description": "خادم قاعدة بيانات متوافق مع MySQL للتطبيقات التي تحتاجه (Gitea، Grafana وغيرها)، بكلمة مرور جذر مُولَّدة ومجلد بيانات يمكن نسخه احتياطياً."
+      }
+    },
+    "port": 3306,
+    "size": "≈ 90 MB",
+    "openable": false,
+    "connection": {
+      "username": "root",
+      "passwordFile": "/var/lib/mariadb/.initial-password"
+    },
+    "install": "apk add --no-cache mariadb mariadb-client\numask 077\ndata=/var/lib/mariadb\n# proot has no init to create the socket directory; mariadbd aborts without it.\nmkdir -p \"$data\" /run/mysqld\nif [ ! -d \"$data/mysql\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  mariadb-install-db --user=root --datadir=\"$data\" --auth-root-authentication-method=normal --skip-test-db >/dev/null\n  printf \"ALTER USER 'root'@'localhost' IDENTIFIED BY '%s';\\n\" \"$pw\" > \"$data/.init.sql\"\nfi",
+    "uninstall": "apk del mariadb mariadb-client",
+    "data": [
+      "/var/lib/mariadb"
+    ],
+    "run": [
+      "/bin/sh",
+      "-lc",
+      "mkdir -p /run/mysqld; exec /usr/bin/mariadbd --user=root --datadir=/var/lib/mariadb --bind-address=127.0.0.1 --port=3306 --init-file=/var/lib/mariadb/.init.sql"
+    ],
+    "update": {
+      "kind": "apk",
+      "packages": [
+        "mariadb"
+      ]
+    }
+  }
+,
+  {
+    "id": "shadowsocks",
+    "category": "network",
+    "edition": "full",
+    "name": "Shadowsocks",
+    "description": "A fast, unrooted SOCKS5 proxy: devices on your tailnet set this phone as their proxy and their traffic is encrypted to it. Free and open source.",
+    "i18n": {
+      "ar": {
+        "description": "وكيل SOCKS5 سريع بلا root: تجعل أجهزتك في tailnet هذا الهاتف وسيطاً لها فتُشفَّر حركتها إليه. حر ومفتوح المصدر."
+      }
+    },
+    "port": 8388,
+    "size": "≈ 8 MB",
+    "openable": false,
+    "connection": {
+      "username": "",
+      "passwordFile": "/var/lib/shadowsocks/password"
+    },
+    "install": "apk add --no-cache shadowsocks-rust\numask 077\ndata=/var/lib/shadowsocks\nmkdir -p \"$data\"\nif [ ! -s \"$data/password\" ]; then\n  pw=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n  printf '%s' \"$pw\" > \"$data/password\"\nfi",
+    "uninstall": "apk del shadowsocks-rust",
+    "data": [
+      "/var/lib/shadowsocks"
+    ],
+    "run": [
+      "/bin/sh",
+      "-lc",
+      "exec /usr/bin/ssserver -s 0.0.0.0:8388 -k \"$(cat /var/lib/shadowsocks/password)\" -m aes-256-gcm"
+    ],
+    "update": {
+      "kind": "apk",
+      "packages": [
+        "shadowsocks-rust"
+      ]
+    }
+  },
+  {
+    "id": "postgres",
+    "category": "dev",
+    "edition": "full",
+    "name": "PostgreSQL",
+    "description": "A PostgreSQL database server for apps that want one, with a generated superuser password and a data folder you can back up. Runs as the unprivileged postgres user so initdb accepts it under proot.",
+    "i18n": {
+      "ar": {
+        "description": "خادم PostgreSQL للتطبيقات التي تحتاجه، بكلمة مرور مُولَّدة ومجلد بيانات قابل للنسخ الاحتياطي. يعمل بمستخدم postgres غير الجذر حتى يقبله initdb داخل proot."
+      }
+    },
+    "port": 5432,
+    "size": "≈ 70 MB",
+    "openable": false,
+    "connection": {
+      "username": "postgres",
+      "passwordFile": "/var/lib/postgres/password"
+    },
+    "install": "apk add --no-cache postgresql16 su-exec\numask 077\nbase=/var/lib/postgres\nmkdir -p \"$base/data\"\nchown -R postgres:postgres \"$base\" 2>/dev/null || true\nif [ ! -s \"$base/data/PG_VERSION\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$base/password\"\n  printf '%s\\n' \"$pw\" > /tmp/pgpw\n  su-exec postgres initdb -D \"$base/data\" -U postgres --pwfile=/tmp/pgpw --auth-host=scram-sha-256 --auth-local=trust || { echo \"initdb failed\"; rm -f /tmp/pgpw; exit 1; }\n  rm -f /tmp/pgpw\n  printf \"listen_addresses = '127.0.0.1'\\nport = 5432\\n\" >> \"$base/data/postgresql.conf\"\nfi",
+    "uninstall": "apk del postgresql16 su-exec",
+    "data": [
+      "/var/lib/postgres"
+    ],
+    "run": [
+      "/bin/sh",
+      "-lc",
+      "exec su-exec postgres postgres -D /var/lib/postgres/data"
+    ],
+    "update": {
+      "kind": "apk",
+      "packages": [
+        "postgresql16"
+      ]
+    }
   }
 ]

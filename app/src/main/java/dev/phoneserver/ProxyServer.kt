@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import java.io.BufferedInputStream
 import java.io.IOException
@@ -294,7 +294,7 @@ class ProxyServer(
         if (parts.size != 3 || parts[0] !in setOf("GET", "HEAD")) { respond(out, 405, "Method Not Allowed", "GET only"); return }
         val (type, body) = when (path) {
             "/proxy.pac", "/wpad.dat" -> "application/x-ns-proxy-autoconfig" to pac()
-            "/" -> "text/plain; charset=utf-8" to "Homedroid Wi-Fi repeater.\nProxy auto-configuration: /proxy.pac\nHTTP proxy: ${bind.hostAddress}:$localHttpPort\nSOCKS5 proxy: ${bind.hostAddress}:$localSocksPort\n"
+            "/" -> "text/plain; charset=utf-8" to "Phone Server Wi-Fi repeater.\nProxy auto-configuration: /proxy.pac\nHTTP proxy: ${bind.hostAddress}:$localHttpPort\nSOCKS5 proxy: ${bind.hostAddress}:$localSocksPort\n"
             else -> { respond(out, 404, "Not Found", "Not found"); return }
         }
         val bytes = body.toByteArray()

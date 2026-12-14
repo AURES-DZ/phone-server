@@ -53,8 +53,10 @@ function download(req, res, url, name, data, type) {
   }
   send(res, data, 200, headers);
 }
-function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} = {}) {
+function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
+  // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
+  if (shizuku) extras.shizuku = shizuku;
   const directShare = S.createDirectShare();
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const phones = () => [cluster.self, ...cluster.members];
@@ -69,8 +71,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
   };
   function clusterJson() {
     const p = cluster.self;
+    const now = Date.now();
     return {self: {id: p.id, name: p.name, model: p.model, version: p.version, fingerprint: p.fingerprint.slice(0, 16), ips: p.ips},
       members: cluster.members.map(m => ({id: m.id, name: m.name, model: m.model, address: m.ips[0], port: 8801, online: m.online, status: m.online ? F.status(m) : null, error: m.online ? null : 'Phone is offline or unreachable'})),
+      memberHealth: [p, ...cluster.members].map(m => ({id: m.id, name: m.name, online: m.online !== false,
+        lastSeen: m.lastSeen || (m === p ? now : 0), rttMs: m === p ? 0 : (m.online ? 50 : 0)})),
       pending: cluster.pending, outgoing: cluster.outgoing, discovering: cluster.discovering, discovered: cluster.discovered};
   }
   function saveSettings(p, b, req, res) {
@@ -78,7 +83,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (b.password && (b.password.length < 12 || b.password.length > 128 || /[\x00-\x1f\x7f]/.test(b.password))) fail(400, 'Use 12–128 characters without control characters');
     if ('autostart' in b && typeof b.autostart !== 'boolean') fail(400, 'Invalid startup preference');
     if ('sshPort' in b) {
-      if (!Number.isInteger(b.sshPort) || b.sshPort < 1024 || b.sshPort > 65535 || [8800, 8801, 8080].includes(b.sshPort)) fail(400, "Choose a port between 1024 and 65535 that Homedroid doesn't use");
+      if (!Number.isInteger(b.sshPort) || b.sshPort < 1024 || b.sshPort > 65535 || [8800, 8801, 8080].includes(b.sshPort)) fail(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use");
       if (p.apps.some(a => a.installed && a.enabled && a.def.port === b.sshPort)) fail(409, `Another app on the phone is already using port ${b.sshPort}`);
     }
     if ('appsDns' in b) {
@@ -204,6 +209,12 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     const c = p.camera, action = s.join('/');
     if (method === 'GET' && !action) return send(res, F.cameraState(p));
     if (method === 'GET' && s[0] === 'files') { const f = need(c.files.find(x => x.name === s[1]), 'No such capture'); return download(req, res, url, f.name, fileData(f), fileType(f.name)); }
+    if (method === 'DELETE' && s[0] === 'files') {
+      const i = c.files.findIndex(x => x.name === s[1]);
+      if (i === -1) fail(404, 'No such capture');
+      c.files.splice(i, 1);
+      return send(res, {deleted: s[1]});
+    }
     if (method === 'GET' && action === 'audio') {
       const sequence = Math.floor((Date.now() - c.mic.startedAt) / 100), after = +(url.searchParams.get('after') || sequence);
       return send(res, {running: c.mic.running, rate: 16000, sequence, chunks: c.mic.running ? Array.from({length: Math.min(4, Math.max(0, sequence - after))}, (_, i) => ({sequence: sequence - i, pcm: F.pcm(1600, (sequence - i) * 1600).toString('base64')})).reverse() : []});
@@ -234,11 +245,50 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     }
     send(res, F.cameraJson(p));
   }
+  function notifyRoute(p, s, method, b, res) {
+    const n = p.notifications, action = s.join('/');
+    if (method === 'GET' && !action) return send(res, F.notifyJson(p));
+    if (method !== 'POST') return false;
+    if (action === 'settings') {
+      if (!Array.isArray(b.events)) fail(400, 'Send the events to keep');
+      if (!/^\d\d:\d\d$/.test(b.quietStart || '') || !/^\d\d:\d\d$/.test(b.quietEnd || '')) fail(400, 'Enter quiet hours as HH:mm');
+      n.enabled = !!b.enabled;
+      n.minSeverity = ['info', 'warning', 'critical'].includes(b.minSeverity) ? b.minSeverity : 'info';
+      n.quiet = !!b.quiet;
+      n.quietStart = b.quietStart; n.quietEnd = b.quietEnd;
+      n.cooldownMinutes = Math.max(0, Math.min(1440, Number(b.cooldownMinutes) || 0));
+      for (const id of Object.keys(n.events)) n.events[id] = b.events.includes(id);
+      if (b.routes && typeof b.routes === 'object') {        const known = Object.keys(n.events);
+        n.routes = {};
+        for (const [id, list] of Object.entries(b.routes)) {
+          if (!known.includes(id) || !Array.isArray(list)) continue;
+          const chans = list.filter(c => ['ntfy', 'telegram'].includes(c));
+          if (chans.length && chans.length < 2) n.routes[id] = chans;
+        }
+      }
+      if ('webhook' in b) n.webhook = typeof b.webhook === 'string' && /^https?:\/\//.test(b.webhook.trim()) ? b.webhook.trim() : '';
+      if ('digest' in b) n.digest = /^\d\d:\d\d$/.test(b.digest || '') ? b.digest : '';
+      return send(res, F.notifyJson(p));
+    }
+    if (action === 'test') {
+      const channels = F.notifyJson(p).channels;
+      if (!channels.ntfy && !channels.telegram) fail(409, 'Configure ntfy or Telegram first, in the routines settings');
+      const results = {};
+      if (channels.ntfy) results.ntfy = 'sent';
+      if (channels.telegram) results.telegram = 'sent';
+      n.history.unshift({id: 'n' + Date.now(), title: 'Phone Server test', body: 'If you can read this, notifications from the phone work.', severity: 'info', at: Date.now(), results, read: false});
+      return send(res, {ok: true, results});
+    }
+    if (action === 'read') { n.history.forEach(h => { h.read = true; }); return send(res, F.notifyJson(p)); }
+    if (action === 'clear') { n.history = []; return send(res, F.notifyJson(p)); }
+    return false;
+  }
   function aiRoute(p, s, method, b, req, res) {
     const a = p.ai, action = s.join('/');
     if (method === 'GET' && !action) return send(res, F.aiJson(p));
     if (method === 'GET' && action === 'routines') return send(res, F.routinesJson(p));
     if (method === 'GET' && action === 'briefs') return send(res, p.briefs);
+    if (method === 'GET' && action === 'usage') return send(res, a.usage || {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}});
     if (method === 'DELETE' && s[0] === 'briefs') { p.briefs = s[1] ? p.briefs.filter(x => x.id !== s[1]) : []; return send(res, ok); }
     if (method === 'DELETE' && s.length === 2) {
       if (s[0] === 'routines') p.routines = p.routines.filter(x => x.id !== s[1]);
@@ -248,6 +298,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       return send(res, ok);
     }
     if (method !== 'POST') return false;
+    if (s.length === 3 && s[0] === 'providers' && s[2] === 'health') {
+      need(a.providers.find(x => x.id === s[1]), 'No such service');
+      const cloud = (F.aiJson(p).models || []).filter(m => !m.local).length;
+      return send(res, {ok: true, ms: 42, models: cloud || 1, error: null});
+    }
     if (action === 'chat') {
       if (!a.enabled) fail(409, 'Turn on AI first');
       const model = need(F.aiModels(p).find(x => x.id === b.model), 'No such model');
@@ -262,14 +317,40 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback']) if (k in b) a[k] = b[k];
       a.loadingUntil = Date.now() + delayMs; return send(res, ok);
     }
-    if (action === 'key') { a.key = 'hd-' + F.hex(40); return send(res, ok); }
+    if (action === 'key') { a.key = 'PS-' + F.hex(40); return send(res, ok); }
+    if (action === 'usage/reset') { a.usage = {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}}; return send(res, ok); }
+    if (action === 'chain') {
+      if (!b.tasks || typeof b.tasks !== 'object') fail(400, 'Send the routing chain');
+      const known = new Set(F.aiModels(p).map(x => x.id)), saved = {};
+      for (const task of ['default', 'chat', 'brief', 'coding']) {
+        const arr = b.tasks[task]; if (!Array.isArray(arr)) continue;
+        const clean = [...new Set(arr.filter(x => typeof x === 'string' && known.has(x)))].slice(0, 8);
+        if (clean.length) saved[task] = clean;
+      }
+      a.chain = JSON.stringify(saved); return send(res, {chain: a.chain});
+    }
     if (action === 'providers') {
       if (!['openai', 'gemini', 'compatible'].includes(b.type)) fail(400, 'Pick a service type');
       if (b.type !== 'compatible' && !b.apiKey) fail(400, 'Paste an API key');
-      const provider = {id: b.id || F.hex(8), type: b.type, name: b.name || (b.type === 'gemini' ? 'Google Gemini' : 'OpenAI'), baseUrl: b.baseUrl || 'https://api.openai.com/v1', hasKey: !!b.apiKey, models: ['demo-model']};
+      const provider = {id: b.id || F.hex(8), type: b.type, name: b.name || (b.type === 'gemini' ? 'Google Gemini' : 'OpenAI'), baseUrl: b.baseUrl || 'https://api.openai.com/v1', hasKey: !!b.apiKey, hidden: [], models: ['demo-model']};
       a.providers = a.providers.filter(x => x.id !== provider.id).concat(provider); return send(res, provider);
     }
     if (s[0] === 'providers' && s[2] === 'refresh') return send(res, need(a.providers.find(x => x.id === s[1])));
+    if (s[0] === 'providers' && s[2] === 'models') {
+      const provider = need(a.providers.find(x => x.id === s[1]));
+      if (!Array.isArray(b.hidden)) fail(400, 'Send the models to hide');
+      provider.hidden = b.hidden.filter(x => provider.models.includes(x));
+      if (a.fallback.startsWith(provider.id + '/') && provider.hidden.includes(a.fallback.slice(provider.id.length + 1))) a.fallback = '';
+      return send(res, provider);
+    }
+    if (s[0] === 'providers' && s[2] === 'prices') {
+      const provider = need(a.providers.find(x => x.id === s[1]));
+      for (const k of ['priceIn', 'priceOut']) {
+        if (k in b && (typeof b[k] !== 'number' || !Number.isFinite(b[k]) || b[k] < 0 || b[k] > 10000)) fail(400, 'Prices are dollars per million tokens, between 0 and 10000');
+        if (k in b) provider[k] = b[k];
+      }
+      return send(res, provider);
+    }
     if (action === 'download') {
       if (a.download?.state === 'running') fail(409, 'Another model is downloading');
       const entry = F.AI_CATALOG.find(x => x.id === b.id);
@@ -388,7 +469,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');
       if (method === 'GET') return send(res, cluster.uiPrefs || {});
-      if (req.headers['x-homedroid-request'] !== '1') fail(403, 'Missing X-Homedroid-Request header');
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       if (method === 'PUT') {
         if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Preferences must be a JSON object');
         if (raw.length > 256 * 1024) fail(413, 'Preferences are limited to 256 KB');
@@ -400,7 +481,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     }
     if (s[0] === 'cluster') {
       if (method === 'GET' && s.length === 1) return send(res, clusterJson());
+      if (method === 'GET' && action === 'cluster/edition') return send(res, {mode: p.edition || 'full'});
+      if (method === 'GET' && action === 'cluster/commands') return send(res, F.clusterCommands());
       if (method === 'POST') {
+        if (action === 'cluster/edition') {
+          if (!['full', 'lite'].includes(b.mode)) fail(400, 'Unknown edition: use full or lite');
+          p.edition = b.mode;
+          // The real server broadcasts the switch to every online peer (Cluster.setEdition).
+          const applied = cluster.members.filter(m => m.online !== false).length;
+          for (const m of cluster.members) m.edition = b.mode;
+          return send(res, {mode: p.edition, applied});
+        }
         if (action === 'cluster/name') { if (!b.name?.trim()) fail(400, 'Enter a name'); cluster.self.name = b.name.trim(); }
         else if (action === 'cluster/discover') { cluster.discovering = true; later(() => { cluster.discovering = false; cluster.discovered = [{id: 'new-phone', name: 'Kitchen phone', address: '192.168.1.52', port: 8801, member: cluster.members.some(m => m.id === 'new-phone')}]; }); }
         else if (action === 'cluster/pair') {
@@ -411,6 +502,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
         else if (action === 'cluster/leave') cluster.members = [];
         else if (s[1] === 'members' && s[3] === 'remove') { phoneById(s[2]); cluster.members = cluster.members.filter(m => m.id !== s[2]); }
         else if (s[1] === 'requests' && ['approve', 'reject'].includes(s[3])) { const r = need(cluster.pending.find(x => x.id === s[2])); if (s[3] === 'approve') cluster.members.push(F.createPhone({id: r.id, name: r.name, model: r.model, ips: [r.address], variant: 'member'})); cluster.pending = cluster.pending.filter(x => x !== r); }
+        else if (action === 'cluster/exec') {
+          // Mirror the real gate: the client only picks an id from the catalog, and elevated
+          // actions need Shizuku granted on the target. Every run lands in the audit log.
+          const act = F.clusterCommands().actions.find(a => a.id === String(b.action || ''));
+          if (!act) fail(400, 'Unknown quick action; see GET /api/cluster/commands');
+          const target = String(b.target || 'self');
+          if (act.elevated && extras.shizuku !== 'ready')
+            return send(res, {ok: false, action: act.id, target, error: "Shizuku isn't granted on this phone; grant it under Phone control first"});
+          extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'cluster', tool: 'quick:' + act.id, args: JSON.stringify({action: act.id, target}), ok: true});
+          return send(res, {ok: true, action: act.id, target, result: {ran: act.dryRun, mock: true}});
+        }
         else return unknown(req, res);
         return send(res, ok);
       }
@@ -545,6 +647,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (s[0] === 'files' && filesRoute(p, s.slice(1), method, b, raw, req, res, url) !== false) return;
     if (s[0] === 'camera' && await cameraRoute(p, s.slice(1), method, b, req, res, url) !== false) return;
     if (s[0] === 'ai' && aiRoute(p, s.slice(1), method, b, req, res) !== false) return;
+    if (s[0] === 'notify' && notifyRoute(p, s.slice(1), method, b, res) !== false) return;
     if (s[0] === 'network' && networkRoute(p, s.slice(1), method, b, res) !== false) return;
     if (action === 'terminal' && method === 'GET') return send(res, {error: 'WebSocket upgrade required'}, 426);
     unknown(req, res);

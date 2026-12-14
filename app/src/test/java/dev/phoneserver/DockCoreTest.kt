@@ -202,6 +202,50 @@ class DockCoreTest {
         assertEquals("—", DockCore.tile(Tile.CPU, DockCore.Snapshot()).value)
     }
 
+    @Test fun aiTile() {
+        val off = DockCore.tile(Tile.AI, DockCore.Snapshot())
+        assertEquals(DockCore.TileText("AI", "Off", "The model is not running", DockCore.Tone.NEUTRAL), off)
+        val running = DockCore.tile(Tile.AI, DockCore.Snapshot(aiRunning = true, aiModel = "qwen2.5-0.5b-instruct-q4_k_m"))
+        assertEquals("qwen2.5-0.5b-instruct-q4_k_m", running.value)
+        assertEquals("The model is not running", off.detail)
+        assertEquals("Answering on this phone", running.detail)
+        assertEquals(DockCore.Tone.OK, running.tone)
+        // Running without a named file still says it answers.
+        assertEquals("Running", DockCore.tile(Tile.AI, DockCore.Snapshot(aiRunning = true)).value)
+    }
+
+    @Test fun updatesTile() {
+        assertEquals("—", DockCore.tile(Tile.UPDATES, DockCore.Snapshot()).value)
+        assertEquals("Not checked yet", DockCore.tile(Tile.UPDATES, DockCore.Snapshot()).detail)
+        val checking = DockCore.tile(Tile.UPDATES, DockCore.Snapshot(updatesChecking = true))
+        assertEquals("Checking…", checking.detail)
+        val current = DockCore.tile(Tile.UPDATES, DockCore.Snapshot(updatesWaiting = 0))
+        assertEquals(DockCore.TileText("UPDATES", "Up to date", "Everything is current", DockCore.Tone.OK), current)
+        val one = DockCore.tile(Tile.UPDATES, DockCore.Snapshot(updatesWaiting = 1))
+        assertEquals("1", one.value)
+        assertEquals("update waiting", one.detail)
+        assertEquals(DockCore.Tone.WARN, one.tone)
+        val many = DockCore.tile(Tile.UPDATES, DockCore.Snapshot(updatesWaiting = 3))
+        assertEquals("3", many.value)
+        assertEquals("updates waiting", many.detail)
+        // The phone's own build counts as one more update.
+        val server = DockCore.tile(Tile.UPDATES, DockCore.Snapshot(updatesWaiting = 0, serverUpdate = true))
+        assertEquals("1", server.value)
+        assertEquals("update waiting", server.detail)
+        // A server update alone, before any module check ran, still shows up.
+        assertEquals("1", DockCore.tile(Tile.UPDATES, DockCore.Snapshot(serverUpdate = true)).value)
+    }
+
+    @Test fun newTilesAreSavedAndRestored() {
+        val tiles = DockCore.parseTiles("ai,updates,server")
+        assertEquals(listOf(Tile.AI, Tile.UPDATES, Tile.SERVER), tiles)
+        assertEquals("ai,updates,server", DockCore.saveTiles(tiles))
+        assertEquals(Tile.AI, Tile.of("ai"))
+        assertEquals(Tile.UPDATES, Tile.of("updates"))
+        // The six-tile cap still applies to the enlarged library.
+        assertEquals(DockCore.MAX_TILES, DockCore.parseTiles(Tile.entries.joinToString(",") { it.id }).size)
+    }
+
     @Test fun unitFormatting() {
         assertEquals("512 MB", DockCore.size(512))
         assertEquals("1.5 GB", DockCore.size(1536))

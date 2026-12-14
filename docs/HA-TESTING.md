@@ -92,7 +92,7 @@ This test validates:
 
 ### Unit Tests (JVM)
 ```bash
-./gradlew testDebugUnitTest --tests 'dev.phoneserver.ClusterTest' --tests 'dev.phoneserver.HaCoreTest'
+./gradlew testFullDebugUnitTest --tests 'dev.phoneserver.ClusterTest' --tests 'dev.phoneserver.HaCoreTest'
 ```
 Key tests:
 - `approvedRequestBecomesAMemberAndSurvivesARestart`
