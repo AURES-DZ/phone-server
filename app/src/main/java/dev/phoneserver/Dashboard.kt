@@ -893,7 +893,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }.getOrDefault(false)
         val granted = mapOf(
             PermissionsTourCore.Step.NOTIFICATIONS to notifications,
-            PermissionsTourCore.Step.BATTERY_OPTIMIZATION to phoneControl.isIgnoringBatteryOptimizations(),
+            PermissionsTourCore.Step.BATTERY_OPTIMIZATION to PhoneControl(ctx).isIgnoringBatteryOptimizations(),
             PermissionsTourCore.Step.ALL_FILES_ACCESS to allFiles,
             PermissionsTourCore.Step.SHIZUKU to ShizukuBridge.ready(),
             PermissionsTourCore.Step.ACCESSIBILITY to accessibility,
