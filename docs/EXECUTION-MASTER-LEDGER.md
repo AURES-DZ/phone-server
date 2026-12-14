@@ -166,9 +166,9 @@ Tests:            `ModuleOpenCoreTest` (userinfo + `:@%` encoding), `AppsTest` (
                   `dashboard-redesign` (Basic module uses the redirect, others stay direct);
                   Node 292 pass / 1 skipped. Chromium: a 302 carrying userinfo reached a Basic target
                   with 200 from the first request
-Status:           FIXED — needs device check (14 Dec): open OpenCode from the dashboard and from the
-                  app, confirm it stays after signing in, then Clear data and confirm a saved login
-                  survives
+Status:           FIXED — needs device check (14 Dec): Build #115 on 9b4124b is green (checks,
+                  secrets, apk). Open OpenCode from the dashboard and from the app, confirm it stays
+                  after signing in, then Clear data and confirm a saved login survives
 Deferred test:    read Connection details on the phone, open the page, confirm no prompt loop
 Release target:   1.0.48
 ```

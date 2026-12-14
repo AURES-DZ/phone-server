@@ -1,7 +1,7 @@
 {
   "version": "1.0.47",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T12:09:35.370Z",
+  "generatedAt": "2026-12-14T12:16:40.733Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -107,7 +107,7 @@
       "id": "IR-001",
       "title": "The OpenCode page \"opens and closes several times\"",
       "confidence": "PROBABLE (mechanism proven in code and live API; the phone-side visual sequence is not machine-observed)",
-      "status": "FIXED — needs device check (14 Dec): open OpenCode from the dashboard and from the"
+      "status": "FIXED — needs device check (14 Dec): Build #115 on 9b4124b is green (checks,"
     },
     {
       "id": "IR-002",
@@ -671,7 +671,7 @@
     {
       "release": "1.0.47 — 14 December 2026",
       "title": "«هل تم إصلاح إعادة تحميل صفحة OpenCode في المتصفح؟» (IR-001)",
-      "status": "Fixed — needs device check: نجحت اختبارات Node محلياً (292/293)؛ بناء CI لهذا التغيير لم يكتمل بعد. يلزم فتح OpenCode من اللوحة ومن التطبيق على الهاتف والتأكد أن الصفحة تبقى بعد الدخول، ثم فتحها بعد **Clear data** للتأكد"
+      "status": "Fixed — needs device check: نجحت اختبارات Node محلياً (292/293) وبناء CI #115 على `9b4124b` بكل مهامه (`checks` و`secrets` و`apk`). يلزم فتح OpenCode من اللوحة ومن التطبيق على الهاتف والتأكد أن الصفحة تبقى بعد الدخول، ثم"
     },
     {
       "release": "1.0.47 — 14 December 2026",
