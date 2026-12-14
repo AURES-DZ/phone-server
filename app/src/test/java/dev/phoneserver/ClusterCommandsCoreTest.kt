@@ -13,7 +13,7 @@ class ClusterCommandsCoreTest {
     @Test
     fun catalogIsUniqueAndWellFormed() {
         val ids = ClusterCommandsCore.ACTIONS.map { it.id }
-        assertEquals(ids.size, ids.toSet().size, "action ids must be unique")
+        assertEquals("action ids must be unique", ids.size, ids.toSet().size)
         for (a in ClusterCommandsCore.ACTIONS) {
             assertTrue(a.category in ClusterCommandsCore.CATEGORIES)
             assertTrue(a.risk in listOf(ClusterCommandsCore.RISK_LOW, ClusterCommandsCore.RISK_MEDIUM, ClusterCommandsCore.RISK_HIGH))
@@ -38,8 +38,8 @@ class ClusterCommandsCoreTest {
         assertTrue(shell.isNotEmpty())
         for (a in shell) {
             assertNotNull(a.shell)
-            assertEquals("", a.path, "elevated actions must not also carry an HTTP path")
-            assertTrue(a.risk != ClusterCommandsCore.RISK_LOW, "shell actions are never low risk")
+            assertEquals("elevated actions must not also carry an HTTP path", "", a.path)
+            assertTrue("shell actions are never low risk", a.risk != ClusterCommandsCore.RISK_LOW)
         }
         assertEquals("svc power reboot", ClusterCommandsCore.find("reboot")!!.shell)
     }

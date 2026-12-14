@@ -25,15 +25,15 @@ class McpScopedTokenTest {
     @Test
     fun writeToolsNeedWritePlusTheirGroup() {
         val base = setOf("read", "write")
-        assertFalse(McpCore.toolAllowed(tool("run_command"), base, null), "shell group required")
+        assertFalse("shell group required", McpCore.toolAllowed(tool("run_command"), base, null))
         assertTrue(McpCore.toolAllowed(tool("run_command"), base + "shell", null))
-        assertFalse(McpCore.toolAllowed(tool("git"), base, null), "git group required")
+        assertFalse("git group required", McpCore.toolAllowed(tool("git"), base, null))
         assertTrue(McpCore.toolAllowed(tool("git"), base + "git", null))
-        assertFalse(McpCore.toolAllowed(tool("module_action"), base, null), "services group required")
+        assertFalse("services group required", McpCore.toolAllowed(tool("module_action"), base, null))
         assertTrue(McpCore.toolAllowed(tool("module_action"), base + "services", null))
-        assertFalse(McpCore.toolAllowed(tool("device_admin"), base + "services", null), "device group required")
+        assertFalse("device group required", McpCore.toolAllowed(tool("device_admin"), base + "services", null))
         assertTrue(McpCore.toolAllowed(tool("device_admin"), base + "device", null))
-        assertFalse(McpCore.toolAllowed(tool("restart_server"), setOf("read", "shell"), null), "write itself required")
+        assertFalse("write itself required", McpCore.toolAllowed(tool("restart_server"), setOf("read", "shell"), null))
     }
 
     @Test
@@ -47,7 +47,7 @@ class McpScopedTokenTest {
     fun projectTokensStayLimitedToProjectTools() {
         val scopes = McpCore.ALL_SCOPES
         assertTrue(McpCore.toolAllowed(tool("run_command"), scopes, "demo"))
-        assertFalse(McpCore.toolAllowed(tool("restart_server"), scopes, "demo"), "not a project tool")
+        assertFalse("not a project tool", McpCore.toolAllowed(tool("restart_server"), scopes, "demo"))
         assertTrue(McpCore.toolAllowed(tool("restart_server"), scopes, null))
     }
 
@@ -88,8 +88,8 @@ class McpScopedTokenTest {
         val now = System.currentTimeMillis()
         val t = McpCore.ScopedToken.issue("old", "demo", "ps_x", now, expiresAt = now - 1000)
         assertTrue(t.expired(now))
-        assertNull(McpCore.scopedMatch("ps_x", listOf(t), now), "expired token must not authenticate")
-        assertNotNull(McpCore.scopedMatch("ps_x", listOf(t), now - 2000), "valid before expiry")
+        assertNull("expired token must not authenticate", McpCore.scopedMatch("ps_x", listOf(t), now))
+        assertNotNull("valid before expiry", McpCore.scopedMatch("ps_x", listOf(t), now - 2000))
         val live = McpCore.ScopedToken.issue("new", "", "ps_y", now)
         assertFalse(live.expired(now))
         assertNotNull(McpCore.scopedMatch("ps_y", listOf(live), now))
