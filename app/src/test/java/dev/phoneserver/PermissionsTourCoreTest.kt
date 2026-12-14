@@ -100,8 +100,8 @@ class PermissionsTourCoreTest {
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.BATTERY_OPTIMIZATION, PermissionsTourCore.Status.DONE)
         assertEquals(PermissionsTourCore.Step.OEM_AUTOSTART, PermissionsTourCore.nextPending(state))
 
-        // All done
-        for (step in PermissionsTourCore.ORDER.drop(3)) {
+        // All done (OEM_AUTOSTART included: later steps are unreachable while it is pending)
+        for (step in PermissionsTourCore.ORDER.drop(2)) {
             state = PermissionsTourCore.mark(state, step, PermissionsTourCore.Status.DONE)
         }
         assertNull(PermissionsTourCore.nextPending(state))
