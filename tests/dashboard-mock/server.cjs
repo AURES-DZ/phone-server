@@ -53,8 +53,10 @@ function download(req, res, url, name, data, type) {
   }
   send(res, data, 200, headers);
 }
-function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} = {}) {
+function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
+  // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
+  if (shizuku) extras.shizuku = shizuku;
   const directShare = S.createDirectShare();
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const phones = () => [cluster.self, ...cluster.members];
@@ -81,7 +83,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (b.password && (b.password.length < 12 || b.password.length > 128 || /[\x00-\x1f\x7f]/.test(b.password))) fail(400, 'Use 12–128 characters without control characters');
     if ('autostart' in b && typeof b.autostart !== 'boolean') fail(400, 'Invalid startup preference');
     if ('sshPort' in b) {
-      if (!Number.isInteger(b.sshPort) || b.sshPort < 1024 || b.sshPort > 65535 || [8800, 8801, 8080].includes(b.sshPort)) fail(400, "Choose a port between 1024 and 65535 that Cellar doesn't use");
+      if (!Number.isInteger(b.sshPort) || b.sshPort < 1024 || b.sshPort > 65535 || [8800, 8801, 8080].includes(b.sshPort)) fail(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use");
       if (p.apps.some(a => a.installed && a.enabled && a.def.port === b.sshPort)) fail(409, `Another app on the phone is already using port ${b.sshPort}`);
     }
     if ('appsDns' in b) {
@@ -150,7 +152,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (/\.(jpg|png)$/i.test(file.name)) return F.frame(8);
     if (/\.wav$/i.test(file.name)) return F.wav();
     if (/\.(mp4|webm)$/i.test(file.name)) return fs.readFileSync(path.join(__dirname, 'sample.webm'));
-    return Buffer.from(`# ${file.name}\nCellar mock file. Uploads preserve their actual contents in memory.\n`);
+    return Buffer.from(`# ${file.name}\nPhone Server mock file. Uploads preserve their actual contents in memory.\n`);
   }
   function fileType(name) { return /\.(jpg|png)$/i.test(name) ? 'image/png' : /\.(mp4|webm)$/i.test(name) ? 'video/webm' : /\.wav$/i.test(name) ? 'audio/wav' : 'text/plain; charset=utf-8'; }
   function filesRoute(p, s, method, b, raw, req, res, url) {
@@ -256,6 +258,16 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       n.quietStart = b.quietStart; n.quietEnd = b.quietEnd;
       n.cooldownMinutes = Math.max(0, Math.min(1440, Number(b.cooldownMinutes) || 0));
       for (const id of Object.keys(n.events)) n.events[id] = b.events.includes(id);
+      if (b.routes && typeof b.routes === 'object') {        const known = Object.keys(n.events);
+        n.routes = {};
+        for (const [id, list] of Object.entries(b.routes)) {
+          if (!known.includes(id) || !Array.isArray(list)) continue;
+          const chans = list.filter(c => ['ntfy', 'telegram'].includes(c));
+          if (chans.length && chans.length < 2) n.routes[id] = chans;
+        }
+      }
+      if ('webhook' in b) n.webhook = typeof b.webhook === 'string' && /^https?:\/\//.test(b.webhook.trim()) ? b.webhook.trim() : '';
+      if ('digest' in b) n.digest = /^\d\d:\d\d$/.test(b.digest || '') ? b.digest : '';
       return send(res, F.notifyJson(p));
     }
     if (action === 'test') {
@@ -264,7 +276,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       const results = {};
       if (channels.ntfy) results.ntfy = 'sent';
       if (channels.telegram) results.telegram = 'sent';
-      n.history.unshift({id: 'n' + Date.now(), title: 'Cellar test', body: 'If you can read this, notifications from the phone work.', severity: 'info', at: Date.now(), results, read: false});
+      n.history.unshift({id: 'n' + Date.now(), title: 'Phone Server test', body: 'If you can read this, notifications from the phone work.', severity: 'info', at: Date.now(), results, read: false});
       return send(res, {ok: true, results});
     }
     if (action === 'read') { n.history.forEach(h => { h.read = true; }); return send(res, F.notifyJson(p)); }
@@ -286,11 +298,16 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       return send(res, ok);
     }
     if (method !== 'POST') return false;
+    if (s.length === 3 && s[0] === 'providers' && s[2] === 'health') {
+      need(a.providers.find(x => x.id === s[1]), 'No such service');
+      const cloud = (F.aiJson(p).models || []).filter(m => !m.local).length;
+      return send(res, {ok: true, ms: 42, models: cloud || 1, error: null});
+    }
     if (action === 'chat') {
       if (!a.enabled) fail(409, 'Turn on AI first');
       const model = need(F.aiModels(p).find(x => x.id === b.model), 'No such model');
       res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Homedroid-Where': model.local ? 'local' : 'cloud', 'X-Homedroid-Model': model.name, 'X-Homedroid-Note': 'Simulated response for visual testing'});
-      const words = 'This is a simulated reply from your Cellar demo. **Your server is online.** You can manage services in Modules, browse Files, or check the Cluster for other phones. No message was sent to a cloud service.'.split(' ');
+      const words = 'This is a simulated reply from your Phone Server demo. **Your server is online.** You can manage services in Modules, browse Files, or check the Cluster for other phones. No message was sent to a cloud service.'.split(' ');
       let i = 0;
       const tick = () => { if (res.destroyed) return; if (i === words.length) return res.end('data: [DONE]\n\n'); res.write('data: ' + JSON.stringify({choices: [{delta: {content: words[i++] + ' '}}]}) + '\n\n'); later(tick, 35); }; tick(); return;
     }
@@ -300,7 +317,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback']) if (k in b) a[k] = b[k];
       a.loadingUntil = Date.now() + delayMs; return send(res, ok);
     }
-    if (action === 'key') { a.key = 'hd-' + F.hex(40); return send(res, ok); }
+    if (action === 'key') { a.key = 'PS-' + F.hex(40); return send(res, ok); }
     if (action === 'usage/reset') { a.usage = {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}}; return send(res, ok); }
     if (action === 'chain') {
       if (!b.tasks || typeof b.tasks !== 'object') fail(400, 'Send the routing chain');
@@ -452,7 +469,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');
       if (method === 'GET') return send(res, cluster.uiPrefs || {});
-      if (req.headers['x-homedroid-request'] !== '1') fail(403, 'Missing X-Homedroid-Request header');
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       if (method === 'PUT') {
         if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Preferences must be a JSON object');
         if (raw.length > 256 * 1024) fail(413, 'Preferences are limited to 256 KB');
@@ -464,7 +481,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     }
     if (s[0] === 'cluster') {
       if (method === 'GET' && s.length === 1) return send(res, clusterJson());
+      if (method === 'GET' && action === 'cluster/edition') return send(res, {mode: p.edition || 'full'});
+      if (method === 'GET' && action === 'cluster/commands') return send(res, F.clusterCommands());
       if (method === 'POST') {
+        if (action === 'cluster/edition') {
+          if (!['full', 'lite'].includes(b.mode)) fail(400, 'Unknown edition: use full or lite');
+          p.edition = b.mode;
+          // The real server broadcasts the switch to every online peer (Cluster.setEdition).
+          const applied = cluster.members.filter(m => m.online !== false).length;
+          for (const m of cluster.members) m.edition = b.mode;
+          return send(res, {mode: p.edition, applied});
+        }
         if (action === 'cluster/name') { if (!b.name?.trim()) fail(400, 'Enter a name'); cluster.self.name = b.name.trim(); }
         else if (action === 'cluster/discover') { cluster.discovering = true; later(() => { cluster.discovering = false; cluster.discovered = [{id: 'new-phone', name: 'Kitchen phone', address: '192.168.1.52', port: 8801, member: cluster.members.some(m => m.id === 'new-phone')}]; }); }
         else if (action === 'cluster/pair') {
@@ -475,6 +502,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
         else if (action === 'cluster/leave') cluster.members = [];
         else if (s[1] === 'members' && s[3] === 'remove') { phoneById(s[2]); cluster.members = cluster.members.filter(m => m.id !== s[2]); }
         else if (s[1] === 'requests' && ['approve', 'reject'].includes(s[3])) { const r = need(cluster.pending.find(x => x.id === s[2])); if (s[3] === 'approve') cluster.members.push(F.createPhone({id: r.id, name: r.name, model: r.model, ips: [r.address], variant: 'member'})); cluster.pending = cluster.pending.filter(x => x !== r); }
+        else if (action === 'cluster/exec') {
+          // Mirror the real gate: the client only picks an id from the catalog, and elevated
+          // actions need Shizuku granted on the target. Every run lands in the audit log.
+          const act = F.clusterCommands().actions.find(a => a.id === String(b.action || ''));
+          if (!act) fail(400, 'Unknown quick action; see GET /api/cluster/commands');
+          const target = String(b.target || 'self');
+          if (act.elevated && extras.shizuku !== 'ready')
+            return send(res, {ok: false, action: act.id, target, error: "Shizuku isn't granted on this phone; grant it under Phone control first"});
+          extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'cluster', tool: 'quick:' + act.id, args: JSON.stringify({action: act.id, target}), ok: true});
+          return send(res, {ok: true, action: act.id, target, result: {ran: act.dryRun, mock: true}});
+        }
         else return unknown(req, res);
         return send(res, ok);
       }
@@ -631,7 +669,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     const accept = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
     const frame = (data, op = 2) => { data = Buffer.from(data); const h = Buffer.alloc(data.length < 126 ? 2 : 4); h[0] = 0x80 | op; h[1] = data.length < 126 ? data.length : 126; if (h.length === 4) h.writeUInt16BE(data.length, 2); if (!socket.destroyed) socket.write(Buffer.concat([h, data])); };
-    frame('\x1b[36mCellar demo terminal\x1b[0m\r\nSimulated shell; try help, whoami, uptime or ls.\r\n$ ');
+    frame('\x1b[36mPhone Server demo terminal\x1b[0m\r\nSimulated shell; try help, whoami, uptime or ls.\r\n$ ');
     let buffer = head, line = '';
     const parse = () => {
       while (buffer.length >= 2) {
@@ -667,6 +705,6 @@ module.exports = {createMockServer, CSP};
 if (require.main === module) {
   const port = Number(process.env.PORT || 8787), host = process.env.HOST || '127.0.0.1';
   const server = createMockServer();
-  server.listen(port, host, () => console.log(`Cellar mock: http://${host}:${server.address().port} - password: demo`));
+  server.listen(port, host, () => console.log(`Phone Server mock: http://${host}:${server.address().port} - password: demo`));
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); server.closeAllConnections(); });
 }

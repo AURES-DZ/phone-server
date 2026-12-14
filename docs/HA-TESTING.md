@@ -14,7 +14,7 @@ The HA system consists of:
 ## Testing with Two Physical Phones (Recommended)
 
 ### Prerequisites
-- Two Android phones with Cellar 1.0.14+
+- Two Android phones with Phone Server 1.0.14+
 - Both on same Wi-Fi or connected via Tailscale
 - Cluster pairing completed (see Cluster setup guide)
 
@@ -31,7 +31,7 @@ The HA system consists of:
    - Verify app starts only on leader
 
 3. **Simulate leader failure**
-   - On leader phone: Force-stop Cellar app
+   - On leader phone: Force-stop Phone Server app
    - Or: Disable Wi-Fi on leader phone
    - Or: Reboot leader phone
 
@@ -41,7 +41,7 @@ The HA system consists of:
    - HA app should start on new leader within 30 seconds
 
 5. **Verify recovery**
-   - Restart Cellar on original leader
+   - Restart Phone Server on original leader
    - Original leader should rejoin as follower
    - HA app should remain on current leader (no flapping)
 

@@ -27,7 +27,7 @@ object DnsConfig {
     }
 
     fun resolvConf(servers: List<String>): String =
-        "# Written by Cellar on every start; set your own servers in Settings.\n" +
+        "# Written by Phone Server on every start; set your own servers in Settings.\n" +
             servers.joinToString("") { "nameserver $it\n" } +
             "options timeout:2 attempts:3\n"
 

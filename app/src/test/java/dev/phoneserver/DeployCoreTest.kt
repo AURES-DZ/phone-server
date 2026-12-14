@@ -158,12 +158,12 @@ class DeployCoreTest {
             Balancer.Site("web", Balance(9000, "first", "/health", 15), listOf("127.0.0.1:3000", "192.168.1.20:3000")),
             Balancer.Site("none", Balance(9001, "round_robin", "/", 10), emptyList()),
         ))
-        assertTrue(text.startsWith("# Managed by Cellar"))
+        assertTrue(text.startsWith("# Managed by Phone Server"))
         assertTrue(text.contains(":9000 {\n\treverse_proxy 127.0.0.1:3000 192.168.1.20:3000 {\n\t\tlb_policy first\n"))
         assertTrue(text.contains("\t\thealth_uri /health\n\t\thealth_interval 15s\n"))
         assertFalse(text.contains(":9001"))
         assertEquals(text.count { it == '{' }, text.count { it == '}' })
-        assertEquals("# Managed by Cellar: load-balanced deployments. Changes here are overwritten.\n", Balancer.snippet(emptyList()))
+        assertEquals("# Managed by Phone Server: load-balanced deployments. Changes here are overwritten.\n", Balancer.snippet(emptyList()))
     }
 
     @Test fun importIsAddedOnceAtTheEnd() {

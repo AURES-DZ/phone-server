@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 2150" font-family="Inter, Noto Sans, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
-<title id="t">Cellar 0.9.1 architecture</title>
-<desc id="d">A no-root Android phone hosts Cellar, clustered peers, routines, an AI router, native Android daemons and llama.cpp, and proot apps. Local inference uses Android GPU or CPU; Jellyfin uses bionic FFmpeg and MediaCodec.</desc>
+<title id="t">Phone Server 0.9.1 architecture</title>
+<desc id="d">A no-root Android phone hosts Phone Server, clustered peers, routines, an AI router, native Android daemons and llama.cpp, and proot apps. Local inference uses Android GPU or CPU; Jellyfin uses bionic FFmpeg and MediaCodec.</desc>
   <style>
     .t { font-size: 18px; }
     .h { font-size: 20px; font-weight: 700; }
@@ -49,7 +49,7 @@
 <text class="t" x="820" y="170">Tailscale · private access</text>
 <text class="m" x="820" y="194">Anywhere; userspace tailscaled</text>
 <rect id="peer" class="panel2" x="40" y="250" width="520" height="140" rx="14"/>
-<text class="h" x="60" y="282">Other Cellar phone</text>
+<text class="h" x="60" y="282">Other Phone Server phone</text>
 <text class="m" x="60" y="310">Dashboard · apps · camera · files</text>
 <text class="m" x="60" y="338">Own Android storage and services</text>
 <text class="m" x="60" y="366">Paired cluster peer</text>
@@ -68,7 +68,7 @@
 <text class="m" x="670" y="598">Remote dashboard, apps, camera and files</text>
 <path id="forward-cluster" class="arrow" d="M650,590 L560,590"/>
 <rect id="app" class="green" x="40" y="700" width="1120" height="340" rx="14"/>
-<text class="h" x="60" y="732">Cellar app · one APK · Kotlin · modules enabled on demand</text>
+<text class="h" x="60" y="732">Phone Server app · one APK · Kotlin · modules enabled on demand</text>
 <rect id="ui" class="panel2" x="60" y="760" width="250" height="140" rx="14"/>
 <text class="h" x="80" y="792">Phone UI</text>
 <text class="m" x="80" y="820">Status, modules, apps</text>

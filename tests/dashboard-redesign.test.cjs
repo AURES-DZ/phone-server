@@ -190,12 +190,14 @@ test('the Mosquitto card localizes connection details and reads them on demand',
   const ctx = vm.createContext({
     esc: s => String(s ?? '').replaceAll('<', '&lt;'), icon: () => '', badge: () => '', GUIDES: {},
     hostFor: () => 'remote-phone.local', toast: message => errors.push(message), navigator: {language: 'pt-BR'},
+    window: {DashboardI18n: {currentLang: () => 'pt-BR', t: () => null}},
     api: async path => { requests.push(path); return {port: 18830, username: 'homedroid', password: '<secret>'}; },
     $: selector => selector === '#modal' ? dialog : form,
   });
   vm.runInContext(script.slice(start, end), ctx);
   const card = vm.runInContext(`modules = {job: {running: false}}; modCard({id: 'mosquitto', name: 'Eclipse Mosquitto',
-    kind: 'app', installed: true, enabled: true, port: 18830, openable: false, hasConnection: true})`, ctx);
+    kind: 'app', installed: true, enabled: true, port: 18830, openable: false, hasConnection: true,
+    i18n: {'pt-BR': {description: 'Broker MQTT para Home Assistant, Zigbee2MQTT e outros dispositivos de automação residencial.'}}})`, ctx);
   assert.match(card, /Broker MQTT.*automação residencial/);
   assert.match(card, /Dados de conexão/);
   assert.doesNotMatch(card, />Open</);
@@ -220,7 +222,7 @@ test('module cards render all five update states and header Update all controls'
     esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
     icon: name => `<i-${name}/>`,
     badge: st => `<badge>${st}</badge>`,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     GUIDES: {},
     tailscaleInfo: () => '',
     setHTML() {},
@@ -255,7 +257,7 @@ test('module cards render all five update states and header Update all controls'
   assert.match(errCard, /Couldn't check for updates: &lt;timeout&gt;/);
 
   const unkBtn = modUpdateBtn(app('immich', 'Immich', {status: 'unknown'}), false);
-  assert.match(unkBtn, /class="btn sm"/);
+  assert.match(unkBtn, /class="btn ghost sm"/);
   assert.doesNotMatch(unkBtn, / disabled/);
 
   const actsOut = renderModAppsActsMarkup({
@@ -310,7 +312,7 @@ test('renderModules triggers ?check=1 once per selected phone and retries after 
     esc: String,
     icon: n => `<i-${n}/>`,
     badge: String,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     dt: (k, f) => f,
     GUIDES: {},
     tailscaleInfo: () => '',
@@ -492,7 +494,7 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
     esc: s => String(s ?? ''),
     icon: name => `<i-${name}/>`,
     badge: st => `<badge>${st}</badge>`,
-    appUrl: p => `http://host:${p}`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
     GUIDES: guideCtx.GUIDES,
     tailscaleInfo: () => '',
     setHTML() {},
@@ -504,12 +506,16 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   vm.runInContext(modSlice + '\nthis.exports = {modCard, setModules: m => { modules = m; }};', modCtx);
   const vwApp = {id: 'vaultwarden', name: 'Vaultwarden', description: 'desc', port: 8000, openable: false, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
   const jfApp = {id: 'jellyfin', name: 'Jellyfin', description: 'desc', port: 8096, openable: true, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
-  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp]});
+  const ocApp = {id: 'opencode', name: 'OpenCode', description: 'desc', port: 4096, openable: true, hasConnection: true, open: {scheme: 'http', auth: 'basic'}, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
+  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp, ocApp]});
   const card = modCtx.exports.modCard(vwApp);
   assert.match(card, /data-act="guide" data-id="vaultwarden"/);
   assert.match(card, />Guide</);
   assert.doesNotMatch(card, />.*Open</);
   assert.match(modCtx.exports.modCard(jfApp), />.*Open</);
+  // Basic-auth modules open through the redirect that adds the account (IR-001); others stay direct.
+  assert.match(modCtx.exports.modCard(ocApp), /href="\/api\/modules\/opencode\/open"/);
+  assert.match(modCtx.exports.modCard(jfApp), /href="http:\/\/host:8096"/);
 });
 
 test('module descriptions follow the selected dashboard language', () => {
@@ -517,7 +523,7 @@ test('module descriptions follow the selected dashboard language', () => {
   const make = lang => {
     const ctx = vm.createContext({
       esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: st => `<badge>${st}</badge>`,
-      appUrl: p => `http://host:${p}`, GUIDES: {}, tailscaleInfo: () => '', setHTML() {}, renderJob() {},
+      appUrl: p => `http://host:${p}`, apiBase: () => '/api/', GUIDES: {}, tailscaleInfo: () => '', setHTML() {}, renderJob() {},
       $: () => ({}), api: async () => ({}), node: null,
       window: {DashboardI18n: {currentLang: () => lang}},
     });
@@ -544,7 +550,7 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   const els = {};
   const el = id => els[id] ||= {value: '', textContent: '', html: '', classList: {hidden: false, toggle(token, force) { this.hidden = force === undefined ? !this.hidden : force; }}};
   const ctx = vm.createContext({
-    esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p,
+    esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p, apiBase: () => '/api/',
     dt: (k, f) => f,
     GUIDES: {}, tailscaleInfo: () => '', renderJob() {},
     setHTML: (node, html) => { node.html = html; },
@@ -675,7 +681,7 @@ test('the dock strip shows update, download, backup, cluster and HA state with a
     'ha': {members: 2, isLeader: true, apps: [{id: 'syncthing'}]},
     'backup/status': {running: true, percent: 42}});
   assert.match(html, /class="dot blink"/);
-  assert.match(html, /Update available: Cellar 1\.0\.8 \+ 1 module/);
+  assert.match(html, /Update available: Phone Server 1\.0\.8 \+ 1 module/);
   assert.match(html, /50% · 50 MB \/ 100 MB/);
   assert.match(html, /Backup 42%/);
   assert.match(html, /Cluster: 2 online · HA leader/);

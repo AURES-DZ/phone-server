@@ -23,7 +23,7 @@ impl Config {
             Ok(PathBuf::from(
                 std::env::var_os("APPDATA").ok_or_else(|| invalid("APPDATA is unset"))?,
             )
-            .join("Cellar/desktop.json"))
+            .join("Phone Server/desktop.json"))
         }
         #[cfg(not(windows))]
         {

@@ -287,7 +287,46 @@ class DockScreen(val ctx: Context, private val interactive: Boolean, private val
             if (s.cpuPercent >= 0) "CPU ${s.cpuPercent.toInt()}%" else null,
         ).joinToString(" · ")
         clock.invalidate()
-        for (t in tiles) tileViews[t]?.set(DockCore.tile(t, s))
+        for (t in tiles) tileViews[t]?.set(localized(t, DockCore.tile(t, s)))
+    }
+
+    /**
+     * The tiles added after 1.0.29 carry localised words; the older tiles keep their established
+     * copy. Everything here is resolved from string resources (EN base, AR, PT-BR).
+     */
+    private fun localized(t: DockCore.Tile, text: DockCore.TileText): DockCore.TileText {
+        val r = ctx.resources
+        return when (t) {
+            DockCore.Tile.AI -> {
+                val off = text.value == "Off"
+                text.copy(
+                    label = r.getString(R.string.dock_tile_ai),
+                    value = when {
+                        off -> r.getString(R.string.dock_ai_off)
+                        text.value == "Running" -> r.getString(R.string.dock_ai_running)
+                        else -> text.value
+                    },
+                    detail = if (off) r.getString(R.string.dock_ai_detail_off) else r.getString(R.string.dock_ai_detail_on),
+                )
+            }
+            DockCore.Tile.UPDATES -> text.copy(
+                label = r.getString(R.string.dock_tile_updates),
+                value = when (text.value) {
+                    "Up to date" -> r.getString(R.string.dock_updates_current)
+                    "—" -> text.value
+                    else -> text.value
+                },
+                detail = when (text.detail) {
+                    "Checking…" -> r.getString(R.string.dock_updates_checking)
+                    "Not checked yet" -> r.getString(R.string.dock_updates_unchecked)
+                    "Everything is current" -> r.getString(R.string.dock_updates_current_detail)
+                    "update waiting" -> r.getString(R.string.dock_updates_waiting_one)
+                    "updates waiting" -> r.getString(R.string.dock_updates_waiting_many)
+                    else -> text.detail
+                },
+            )
+            else -> text
+        }
     }
 
     // ---- Controls --------------------------------------------------------------------------
@@ -660,6 +699,12 @@ object DockData {
             alarmLabel = alarmLabel, alarmDetail = alarmDetail,
             dateValue = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEEd"), cal).toString(),
             dateDetail = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "MMMMyyyy"), cal).toString(),
+            // Read from caches only: the dock never checks for updates or calls the network.
+            aiRunning = daemons.any { it.spec.name == Ai.SERVICE && it.state == Supervisor.State.RUNNING },
+            aiModel = AiConfig(ctx).localModel?.substringAfterLast('/')?.removeSuffix(".gguf"),
+            updatesWaiting = AppUpdates.outdatedCount,
+            serverUpdate = Updater.updateAvailable == true,
+            updatesChecking = AppUpdates.checking,
         )
     }
 }

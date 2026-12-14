@@ -1,8 +1,8 @@
 # Your own mail server
 
-**Video:** [Watch the setup on the Cellar website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/)
+**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/)
 
-Cellar can run [Stalwart](https://stalw.art), a mail server with SMTP (sending and
+Phone Server can run [Stalwart](https://stalw.art), a mail server with SMTP (sending and
 receiving between servers), IMAP and JMAP (for your mail apps) and a web admin. Install it
 from **Modules → Mail server (Stalwart)**, then open **Mail** in the dashboard: a setup
 wizard asks a few questions, shows the DNS records to add, checks that everything is in
@@ -55,7 +55,7 @@ Dashboard → **Mail**. You are asked for:
   servers connect to, and it appears in the MX record.
 - **How mail reaches the phone**: the three routes above.
 - **Address** (direct and relay routes): your public IP address, or a dynamic DNS name
-  (like `myhome.duckdns.org`) if your IP changes. Cellar's dynamic DNS feature can keep a
+  (like `myhome.duckdns.org`) if your IP changes. Phone Server's dynamic DNS feature can keep a
   name up to date. For the VPS route, this is the VPS's address.
 - **Relay** (relay route): the provider's server name, port (587 is usual), user name and
   password, and the **SPF include** value the provider tells you to publish (for example
@@ -106,7 +106,7 @@ For `example.com` with the mail server `mail.example.com` at `203.0.113.7`:
 Notes:
 
 - **DKIM** keys are created when the server first starts. If the Mail page says "pending",
-  start the server and reload it. Cellar uses one 2048-bit RSA key and does not rotate it,
+  start the server and reload it. Phone Server uses one 2048-bit RSA key and does not rotate it,
   because a rotation would need new DNS records.
 - A 2048-bit DKIM value is longer than the 255 characters one DNS string can hold. Most DNS
   panels split it for you when you paste the whole value. If yours does not, the page
@@ -135,7 +135,7 @@ Press **Check** on the Mail page. It looks at:
 - your public IP address, whether the mail hostname leads to it, and whether its reverse
   DNS names the server,
 - each DNS record, looked up through public DNS (Cloudflare, with Google as a fallback),
-  against what Cellar expects.
+  against what Phone Server expects.
 
 The checks run **from the phone**, so they cannot prove the internet can reach it. The real
 test is to send a message to `you@your-domain` from another provider (Gmail, for example), and
@@ -166,7 +166,7 @@ Stalwart starts with a self-signed certificate, so mail apps warn once and you a
 Other mail servers generally accept an untrusted certificate when delivering to you, but
 a trusted one is better.
 
-Cellar cannot obtain a Let's Encrypt certificate by itself: that needs port 80 or 443
+Phone Server cannot obtain a Let's Encrypt certificate by itself: that needs port 80 or 443
 (blocked for apps), or a DNS API. To use a trusted certificate, get one for
 `mail.example.com` elsewhere (a DNS challenge with `certbot` or `lego` on a computer, for
 example) and paste the certificate and private key into the Mail page's certificate form.
@@ -184,7 +184,7 @@ network, many providers also offer 2525 or 465.
 ## Receiving through a VPS (no home port forwarding)
 
 A VPS with a public IP accepts mail on port 25 and passes it to the phone over a private
-link. Tailscale (built into Cellar) is the easiest. On the VPS, on Tailscale too:
+link. Tailscale (built into Phone Server) is the easiest. On the VPS, on Tailscale too:
 
 ```sh
 socat TCP-LISTEN:25,fork,reuseaddr TCP:<phone-tailscale-ip>:2525
@@ -205,8 +205,8 @@ hostname lead to the VPS. Notes:
 
 ## Battery, uptime and backups
 
-- The server runs as long as Cellar's server runs. Keep the phone charging, with
-  battery optimization off for Cellar, and give it a fixed address on your network.
+- The server runs as long as Phone Server's server runs. Keep the phone charging, with
+  battery optimization off for Phone Server, and give it a fixed address on your network.
   Stalwart needs noticeably more memory than most apps here (its database, spam filter and
   web interface); phones with 2 GB of RAM or less may struggle.
 - On the first start, Stalwart downloads its web interface and some spam and location data
@@ -229,7 +229,7 @@ hostname lead to the VPS. Notes:
 | IMAP, TLS | 9930 | 993 | Needs login |
 | Web admin, JMAP, autoconfig | 8825 | 80 (optional) | Plain HTTP; keep it on your own network |
 
-These avoid the ports Cellar and its other apps use (8080, 8800, 8801, 8443, 8022,
+These avoid the ports Phone Server and its other apps use (8080, 8800, 8801, 8443, 8022,
 3000, 8096, 8081, 8123, 2283, 8282 to 8284).
 
 ## Troubleshooting

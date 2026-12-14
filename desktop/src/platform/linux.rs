@@ -241,7 +241,7 @@ impl UInput {
         }
         // Legacy uinput_user_dev ABI: name[80], input_id[4*u16], ff_effects_max, four abs arrays[64].
         let mut dev = [0u8; 1116];
-        let name = b"Cellar MacroPads";
+        let name = b"Phone Server MacroPads";
         dev[..name.len()].copy_from_slice(name);
         dev[80..82].copy_from_slice(&3u16.to_ne_bytes());
         dev[82..84].copy_from_slice(&0x4844u16.to_ne_bytes());

@@ -1,7 +1,7 @@
-# Cellar Desktop
+# Phone Server Desktop
 
 A small companion program (one static binary, about 1 MB, no runtime, no async framework) that
-connects your computer to your Cellar phone:
+connects your computer to your Phone Server phone:
 
 - **Webcam**: the phone's camera becomes a webcam. On Linux it feeds a `v4l2loopback` device,
   on Windows 11 a virtual camera (beta), and everywhere it is re-served as an MJPEG
@@ -47,7 +47,7 @@ Remove the computer on the phone to revoke its token.
 
 Config (token, address, "Allow commands") is a JSON file, mode 0600:
 `~/.config/phone-server-desktop/config.json` (`$XDG_CONFIG_HOME` respected), or
-`%APPDATA%\Cellar\desktop.json` on Windows. `"allowCommands": false` by default.
+`%APPDATA%\Phone Server\desktop.json` on Windows. `"allowCommands": false` by default.
 
 ## Linux webcam (v4l2loopback)
 
@@ -57,11 +57,11 @@ Install the kernel module, then create a device:
 # Debian / Ubuntu            sudo apt install v4l2loopback-dkms
 # Fedora (RPM Fusion)        sudo dnf install akmod-v4l2loopback
 # Arch                       sudo pacman -S v4l2loopback-dkms linux-headers
-sudo modprobe v4l2loopback exclusive_caps=1 card_label="Cellar Camera"
+sudo modprobe v4l2loopback exclusive_caps=1 card_label="Phone Server Camera"
 ```
 
 To load it at every boot: `echo v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf`
-and `echo 'options v4l2loopback exclusive_caps=1 card_label="Cellar Camera"' | sudo tee
+and `echo 'options v4l2loopback exclusive_caps=1 card_label="Phone Server Camera"' | sudo tee
 /etc/modprobe.d/v4l2loopback.conf`. The first loopback device found is used (`--device
 /dev/videoN` picks one). Frames are JPEG-decoded on the computer and written as YUYV; when
 frames arrive faster than they are consumed only the newest is kept (no queueing). Without the
@@ -83,7 +83,7 @@ module the preview and `/stream` still work, and `status` says how to fix it.
   uinput types ASCII directly; other characters use the GTK/IBus `Ctrl+Shift+U` hex entry.
   `mouse` `move` is relative here (a virtual device cannot know the screen).
 - **Windows**: `SendInput` (Unicode text with `KEYEVENTF_UNICODE`, `VK_MEDIA_*`/`VK_VOLUME_*`).
-  It cannot type into elevated windows unless Cellar Desktop is elevated too.
+  It cannot type into elevated windows unless Phone Server Desktop is elevated too.
 
 `mouse` `move` takes absolute screen pixels on X11 and Windows.
 
@@ -98,7 +98,7 @@ phone-server-desktop.exe install-camera
 phone-server-desktop.exe webcam
 ```
 
-"Cellar Camera (Windows Virtual Camera)" then appears to Windows apps while the webcam runs,
+"Phone Server Camera (Windows Virtual Camera)" then appears to Windows apps while the webcam runs,
 at 1280x720 and 30 fps (scaled and letterboxed). It offers NV12 first and bottom-up RGB32; apps
 using DirectShow (such as OBS) also see YUY2 through Windows' bridge. Windows loads the camera
 into its Frame Server service, so the companion shares frames through a memory section that only
@@ -157,4 +157,4 @@ phone-server-desktop webcam --no-browser --dry-run
 
 ## License
 
-GPL-3.0-only, like the rest of Cellar.
+GPL-3.0-only, like the rest of Phone Server.

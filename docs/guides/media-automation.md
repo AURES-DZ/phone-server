@@ -1,8 +1,8 @@
 # Media automation: Prowlarr, Radarr, Sonarr and Seerr
 
-**Video:** [Watch the setup on the Cellar website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/)
+**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/)
 
-Cellar already runs Jellyfin and qBittorrent. Add these four apps and the phone looks after
+Phone Server already runs Jellyfin and qBittorrent. Add these four apps and the phone looks after
 your movie and TV library for you:
 
 1. You ask for a movie or show in **Seerr** (formerly Jellyseerr).
@@ -32,16 +32,16 @@ Prowlarr saves you adding each indexer twice; Seerr is the nice front end.
 
 Sonarr and Seerr need a 64-bit phone (ARM64). Prowlarr and Radarr also run on 32-bit ARM.
 
-Cellar installs **Sonarr 5**, which is still Sonarr's test release. Sonarr 4 can't run on
+Phone Server installs **Sonarr 5**, which is still Sonarr's test release. Sonarr 4 can't run on
 Android: it is built on .NET 6, which doesn't start inside Android's app sandbox. Sonarr 5 uses a
-newer .NET and works the same way for everything described here. Cellar moves to the
+newer .NET and works the same way for everything described here. Phone Server moves to the
 stable Sonarr 5 when it comes out; your shows and settings carry over.
 Each of Prowlarr, Radarr and Sonarr uses about 150 to 250 MB of memory while running, Seerr
 about 200 MB; a phone with 4 GB or more is comfortable with the whole set.
 
-## What Cellar connects for you
+## What Phone Server connects for you
 
-When the apps start, Cellar connects them, and it checks again every few minutes for apps
+When the apps start, Phone Server connects them, and it checks again every few minutes for apps
 you install later. Each connection is made only once: anything you change in the apps
 afterwards is kept, and a connection you delete stays deleted until you add it back
 yourself.
@@ -73,7 +73,7 @@ card or USB drive, the downloads and the library go there too.
    (Settings → Indexers).
 3. **Set up Seerr.** Open it and choose **Jellyfin**. Sign in with your Jellyfin account and
    enter `127.0.0.1` as the address and `8096` as the port. Pick the libraries to sync and
-   finish the wizard; you can skip the Radarr and Sonarr step, Cellar adds them for you a
+   finish the wizard; you can skip the Radarr and Sonarr step, Phone Server adds them for you a
    few seconds after the wizard ends.
 4. **Ask for something.** Search in Seerr and press Request. Watch it appear in Radarr's or
    Sonarr's queue, in qBittorrent, and then in Jellyfin.
@@ -81,7 +81,7 @@ card or USB drive, the downloads and the library go there too.
 ## Cloudflare solver: indexers behind a Cloudflare check
 
 Some indexers sit behind a Cloudflare "checking your browser" page, and Prowlarr reports them
-as blocked. Prowlarr can hand such requests to a FlareSolverr-style service. Cellar has one
+as blocked. Prowlarr can hand such requests to a FlareSolverr-style service. Phone Server has one
 built in: the **Cloudflare solver** module (Modules, turn it on). It opens the page in this
 phone's own WebView, waits for the check to pass and gives Prowlarr the cookies and User-Agent
 it needs. Nothing is downloaded and no second browser runs in Alpine.
@@ -89,20 +89,20 @@ it needs. Nothing is downloaded and no second browser runs in Alpine.
 1. Turn on **Cloudflare solver** in Modules.
 2. Within a few minutes Prowlarr gets a **FlareSolverr** proxy (host `http://127.0.0.1:8191/`)
    and a tag called `flaresolverr` (Settings → Indexers).
-3. Cellar gives every indexer in Prowlarr that tag, once each, because Prowlarr only sends an
+3. Phone Server gives every indexer in Prowlarr that tag, once each, because Prowlarr only sends an
    indexer through a proxy when both have the same tag. You don't have to tag anything. An
    indexer you add later gets the tag within about 15 seconds, so you can leave the Tags field of
    the Add Indexer form empty.
    The proxy is only used when a site actually answers with a Cloudflare check, so indexers
    without one behave exactly as before, and the tag doesn't stop an indexer syncing to Radarr
-   and Sonarr (the apps Cellar sets up have no tags).
+   and Sonarr (the apps Phone Server sets up have no tags).
 
-If you want an indexer never to use the solver, remove its `flaresolverr` tag: Cellar
+If you want an indexer never to use the solver, remove its `flaresolverr` tag: Phone Server
 remembers it tagged that indexer and won't put the tag back.
 
 > [!IMPORTANT]
 > **Adding a new indexer that sits behind a Cloudflare check?** Prowlarr tests it when you add it,
-> before Cellar can tag it (the indexer doesn't exist yet), so the first **Save** is refused with
+> before Phone Server can tag it (the indexer doesn't exist yet), so the first **Save** is refused with
 > "blocked by CloudFlare Protection". Either:
 > 1. press **Save** a second time without changing anything: Prowlarr then saves it anyway. Wait about
 >    15 seconds for the tag and press **Test** on the indexer; or
@@ -126,8 +126,8 @@ they do with FlareSolverr, and Cloudflare changes its checks often. It needs the
 - **API keys.** Each app's key is under Settings → General. In the terminal,
   `/usr/local/lib/homedroid/media-stack keys` prints all of them.
 - **Updates.** These apps don't update themselves; their built-in updater is off. Use
-  **Update** on the app in Cellar when a new Cellar release brings newer versions.
-- **Reconnect.** To have Cellar make a connection again, delete its marker in the terminal
+  **Update** on the app in Phone Server when a new Phone Server release brings newer versions.
+- **Reconnect.** To have Phone Server make a connection again, delete its marker in the terminal
   and wait a few minutes, for example
   `rm /var/lib/radarr/.homedroid-linked-qbittorrent` for Radarr's qBittorrent connection.
 - **From outside your home.** Through Tailscale the apps work as they do at home. Don't publish

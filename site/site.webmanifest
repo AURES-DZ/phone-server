@@ -1,6 +1,6 @@
 {
-  "name": "Cellar",
-  "short_name": "Cellar",
+  "name": "Phone Server",
+  "short_name": "Phone Server",
   "description": "An Android home server, no root.",
   "start_url": "/",
   "scope": "/",

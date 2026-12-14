@@ -118,12 +118,12 @@ object Power {
         val n = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_recent_history)
             .setContentTitle("Allow app-use history")
-            .setContentText("Tap to open Usage access, then allow Cellar. This shows which apps use the battery.")
+            .setContentText("Tap to open Usage access, then allow Phone Server. This shows which apps use the battery.")
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
         nm.notify(NOTIFICATION_ID, n)
-        return "Posted a notification on the phone: tap it, then allow Cellar under Usage access."
+        return "Posted a notification on the phone: tap it, then allow Phone Server under Usage access."
     }
 
     /** Whether Android has been told not to optimise this app away with the screen off. */
@@ -155,9 +155,9 @@ object Power {
     /** Asks Android to stop optimising this app away; a notification carries the dialog. */
     fun askBatteryExemption(ctx: Context): String = notifySettings(ctx, 11,
         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")),
-        "Keep Cellar running",
-        "Tap, then allow Cellar to ignore battery optimisation so the server stays up with the screen off.",
-        "Posted a notification on the phone: tap it, then allow Cellar to ignore battery optimisation.")
+        "Keep Phone Server running",
+        "Tap, then allow Phone Server to ignore battery optimisation so the server stays up with the screen off.",
+        "Posted a notification on the phone: tap it, then allow Phone Server to ignore battery optimisation.")
 
     /** Opens one of [oemScreens]; the phone shows a notification because background starts are limited. */
     fun openOemScreen(ctx: Context, id: String): String {
@@ -167,9 +167,9 @@ object Power {
             OemCore.APP_DETAILS -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
             else -> screen?.let { Intent().setClassName(it.pkg, it.cls) }
         } ?: return "That screen is not available on this phone"
-        val title = screen?.label ?: "Cellar battery settings"
+        val title = screen?.label ?: "Phone Server battery settings"
         return notifySettings(ctx, 12, intent, title,
-            "Tap to open $title, then let Cellar run in the background.",
+            "Tap to open $title, then let Phone Server run in the background.",
             "Posted a notification on the phone: tap it to open $title.")
     }
 
@@ -253,6 +253,7 @@ object Power {
                 .put("package", pkg)
                 .put("name", runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg))
                 .put("system", (ri.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+                .put("enabled", appEnabled(pm, pkg))
                 .put("ms", ms)
                 .put("time", if (ms > 0) PowerCore.duration(ms) else JSONObject.NULL)
         }
@@ -262,13 +263,22 @@ object Power {
             .put("count", rows.size)
     }
 
+    /** False when the user disabled the app, so the dashboard can offer Enable instead of Disable. */
+    private fun appEnabled(pm: android.content.pm.PackageManager, pkg: String): Boolean {
+        val state = runCatching { pm.getApplicationEnabledSetting(pkg) }
+            .getOrDefault(android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+        return state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER &&
+            state != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
+    }
+
     /**
      * One action on an app: stop, a standby bucket, or open its Android settings. Returns an
      * error string, or null. Commands are package-validated before they reach the shell.
      */
     fun act(ctx: Context, pkg: String, action: String): String? {
         if (!PowerCore.validPackage(pkg)) return "Not a valid package name"
-        if (pkg == ctx.packageName && action == "stop") return "Cellar can't stop itself"
+        if (pkg == ctx.packageName && action == "stop") return "Phone Server can't stop itself"
         return when (action) {
             "launch" -> {
                 val viaShell = ShizukuBridge.run(PowerCore.launchCommand(pkg))
@@ -292,7 +302,7 @@ object Power {
                     // Without Shizuku, Android can still reclaim a background process. It may
                     // restart, so say so rather than pretending this is a force-stop.
                     ctx.getSystemService(ActivityManager::class.java).killBackgroundProcesses(pkg)
-                    "Android only let Cellar stop $pkg in the background. Grant Shizuku permission for a real force-stop."
+                    "Android only let Phone Server stop $pkg in the background. Grant Shizuku permission for a real force-stop."
                 }
             }
             "active", "working_set", "frequent", "rare", "restricted" ->

@@ -14,7 +14,7 @@ import java.io.File
  * few seconds).
  *
  * Android hides system-wide CPU figures (/proc/stat, /proc/loadavg) from apps, so CPU load is
- * that of Cellar's own processes, which are all the servers. It is a share of all cores:
+ * that of Phone Server's own processes, which are all the servers. It is a share of all cores:
  * 100% means every core is busy. Network speeds are the whole phone's.
  */
 object Metrics {

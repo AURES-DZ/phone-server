@@ -1,5 +1,5 @@
 // Run with node --test tests/apps-update.test.cjs (no dependencies).
-// Keeps every catalog app in app/src/main/assets/apps.json aligned with Cellar's
+// Keeps every catalog app in app/src/main/assets/apps.json aligned with Phone Server's
 // declarative update standards in AGENTS.md.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');

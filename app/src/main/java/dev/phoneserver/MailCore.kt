@@ -175,7 +175,7 @@ object MailCore {
         s.relay?.let { r ->
             val route = JSONObject().put("@type", "Relay").put("name", "relay").put("host", r.host).put("port", r.port)
                 .put("protocol", "smtp").put("implicitTls", r.implicitTls).put("allowInvalidCerts", false)
-                .put("description", "Set by Cellar's mail setup")
+                .put("description", "Set by Phone Server's mail setup")
             if (r.username.isNotEmpty()) {
                 route.put("authUsername", r.username).put("authSecret", JSONObject().put("@type", "Value").put("secret", r.password))
             }

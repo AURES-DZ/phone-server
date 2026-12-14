@@ -258,26 +258,47 @@ class DockSettings(private val screen: DockScreen, private val host: DockScreen.
     private fun tileRow(t: DockCore.Tile, on: List<DockCore.Tile>) {
         val enabled = t in on
         val full = on.size >= DockCore.MAX_TILES
-        val (row, words) = rowBase(t.title, if (enabled) "#${on.indexOf(t) + 1}" else if (full) "Turn another off first" else null)
+        val title = tileTitle(t)
+        val (row, words) = rowBase(title, if (enabled) "#${on.indexOf(t) + 1}" else if (full) ctx.getString(R.string.dock_turn_off_first) else null)
         if (!enabled && full) words.alpha = 0.5f
         if (enabled) {
             fun arrow(glyph: String, label: String, delta: Int, active: Boolean) = text(glyph, 20f, c.ink, 500).apply {
                 gravity = Gravity.CENTER
-                contentDescription = "$label ${t.title}"
+                contentDescription = ctx.getString(R.string.dock_move_desc, label, title)
                 alpha = if (active) 1f else 0.25f
                 isEnabled = active
                 background = touch(c.surface, 20)
                 setOnClickListener { prefs.tiles = DockCore.move(prefs.tiles, t, delta); changed() }
                 row.addView(this, LinearLayout.LayoutParams(dp(48), dp(48)))
             }
-            arrow("↑", "Move up", -1, on.indexOf(t) > 0)
-            arrow("↓", "Move down", 1, on.indexOf(t) < on.size - 1)
+            arrow("↑", ctx.getString(R.string.dock_move_up), -1, on.indexOf(t) > 0)
+            arrow("↓", ctx.getString(R.string.dock_move_down), 1, on.indexOf(t) < on.size - 1)
         }
         row.addView(switchView(enabled), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
-        row.contentDescription = "${t.title} tile"
+        row.contentDescription = ctx.getString(R.string.dock_tile_desc, title)
         row.accessibilityDelegate = checkedDelegate(enabled)
         row.setOnClickListener { if (enabled || !full) { prefs.tiles = DockCore.toggle(on, t, !enabled); changed() } }
     }
+
+    /** The tile's name in the current language. */
+    private fun tileTitle(t: DockCore.Tile): String = ctx.getString(
+        when (t) {
+            DockCore.Tile.SERVER -> R.string.dock_tile_server
+            DockCore.Tile.BATTERY -> R.string.dock_tile_battery
+            DockCore.Tile.CPU -> R.string.dock_tile_cpu
+            DockCore.Tile.RAM -> R.string.dock_tile_ram
+            DockCore.Tile.STORAGE -> R.string.dock_tile_storage
+            DockCore.Tile.NETWORK -> R.string.dock_tile_network
+            DockCore.Tile.UPTIME -> R.string.dock_tile_uptime
+            DockCore.Tile.ADDRESS -> R.string.dock_tile_address
+            DockCore.Tile.TAILSCALE -> R.string.dock_tile_tailscale
+            DockCore.Tile.ALARM -> R.string.dock_tile_alarm
+            DockCore.Tile.CLUSTER -> R.string.dock_tile_cluster
+            DockCore.Tile.DATE -> R.string.dock_tile_date
+            DockCore.Tile.AI -> R.string.dock_tile_ai
+            DockCore.Tile.UPDATES -> R.string.dock_tile_updates
+        }
+    )
 
     private fun checkedDelegate(checked: Boolean) = object : View.AccessibilityDelegate() {
         override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {

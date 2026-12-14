@@ -62,6 +62,19 @@ object PhoneAdmin {
         return true
     }
 
+    /**
+     * Asks the system to refuse this app's uninstall. Only a device owner may; a plain
+     * administrator returns false and relies on Android's own block while it stays active.
+     */
+    fun setUninstallBlocked(ctx: Context, on: Boolean): Boolean {
+        if (!owner(ctx)) return false
+        return runCatching { dpm(ctx).setUninstallBlocked(component(ctx), ctx.packageName, on); true }.getOrDefault(false)
+    }
+
+    /** Turns the administrator off, which lets Android uninstall the app. Gate it with the password. */
+    fun deactivate(ctx: Context): Boolean =
+        runCatching { dpm(ctx).removeActiveAdmin(component(ctx)); true }.getOrDefault(false)
+
     fun activationJson(ctx: Context) = JSONObject().put("active", active(ctx))
         .put("owner", owner(ctx)).put("sdk", Build.VERSION.SDK_INT)
 }

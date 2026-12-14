@@ -574,7 +574,7 @@ pub fn pair(address: &str, code: &str) -> io::Result<Config> {
                 .map(|s| s.trim().to_owned())
         })
         .filter(|s| !s.is_empty() && s.len() <= 80)
-        .unwrap_or_else(|| "Cellar Desktop".into());
+        .unwrap_or_else(|| "Phone Server Desktop".into());
     let reply = http::json(
         address,
         "",

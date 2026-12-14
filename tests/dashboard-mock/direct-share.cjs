@@ -16,7 +16,7 @@ function browserAllowed(headers) {
     const authority = /^https?:\/\/([^/?#@]+)$/.exec(headers.origin)?.[1];
     if (authority?.toLowerCase() !== headers.host?.toLowerCase()) return false;
   }
-  return headers['x-homedroid-request'] === '1' || /^Bearer .{1,128}$/i.test(headers.authorization || '');
+  return (headers['x-phoneserver-request'] || headers['x-homedroid-request']) === '1' || /^Bearer .{1,128}$/i.test(headers.authorization || '');
 }
 
 const secret = bytes => randomBytes(bytes).toString('hex');

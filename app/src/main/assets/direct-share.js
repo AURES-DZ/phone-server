@@ -25,7 +25,7 @@ const shareCopy = {
     connected: 'Direct encrypted connection active.', connectedTo: 'Connected to {name}.',
     noPath: 'A direct connection could not be established. Check that both devices are on the same network and can reach each other.',
     closed: 'Connection closed.',
-    offline: 'Could not reach Cellar to finish pairing. Try a new invitation.',
+    offline: 'Could not reach Phone Server to finish pairing. Try a new invitation.',
     protocol: 'The transfer was interrupted. Reconnect to try again.',
     sendTitle: 'Send files', receiveTitle: 'Incoming file', choose: 'Choose files', send: 'Send',
     noFiles: 'No files chosen yet.', filesChosen: '{count} files ready to send.',
@@ -62,7 +62,7 @@ const shareCopy = {
     connected: 'Conexão direta e criptografada ativa.', connectedTo: 'Conectado a {name}.',
     noPath: 'Não foi possível estabelecer uma conexão direta. Confira se os dispositivos estão na mesma rede e conseguem se comunicar.',
     closed: 'Conexão encerrada.',
-    offline: 'Não foi possível acessar o Cellar para concluir o pareamento. Tente um novo convite.',
+    offline: 'Não foi possível acessar o Phone Server para concluir o pareamento. Tente um novo convite.',
     protocol: 'A transferência foi interrompida. Reconecte para tentar novamente.',
     sendTitle: 'Enviar arquivos', receiveTitle: 'Arquivo a receber', choose: 'Escolher arquivos', send: 'Enviar',
     noFiles: 'Nenhum arquivo escolhido ainda.', filesChosen: '{count} arquivos prontos para enviar.',
@@ -99,7 +99,7 @@ const shareCopy = {
     connected: 'الاتصال المباشر المشفّر نشط.', connectedTo: 'متصل بـ {name}.',
     noPath: 'تعذّر إنشاء اتصال مباشر. تحقق من أن الجهازين على الشبكة نفسها ويمكنهما الوصول أحدهما إلى الآخر.',
     closed: 'تم إغلاق الاتصال.',
-    offline: 'تعذّر الوصول إلى Cellar لإتمام الاقتران. جرّب دعوة جديدة.',
+    offline: 'تعذّر الوصول إلى Phone Server لإتمام الاقتران. جرّب دعوة جديدة.',
     protocol: 'انقطع النقل. أعد الاتصال للمحاولة مجددًا.',
     sendTitle: 'إرسال الملفات', receiveTitle: 'ملف وارد', choose: 'اختيار الملفات', send: 'إرسال',
     noFiles: 'لم تُختر ملفات بعد.', filesChosen: 'الملفات الجاهزة للإرسال: {count}',
@@ -338,7 +338,7 @@ async function signalRequest(action, body = {}, {keepalive = false, signal} = {}
   try {
     response = await fetch('/api/direct-share/' + action, {
       method: 'POST', credentials: action === 'create' ? 'same-origin' : 'omit', cache: 'no-store', keepalive, signal,
-      headers: {'Content-Type': 'application/json', 'X-Homedroid-Request': '1'}, body: JSON.stringify(body),
+      headers: {'Content-Type': 'application/json', 'X-PhoneServer-Request': '1'}, body: JSON.stringify(body),
     });
   } catch (e) { throw new Error('offline'); }
   if (!response.ok) throw new Error(({401: 'signIn', 403: 'lanOnly', 404: 'expired', 409: 'expired', 429: 'busy'})[response.status] || 'offline');
@@ -375,7 +375,7 @@ function directShare() {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     number = new Intl.NumberFormat(locale === 'ar' ? 'en' : locale, {maximumFractionDigits: 1});
-    document.title = `${copy('title')} · Cellar`;
+    document.title = `${copy('title')} · Phone Server`;
     document.querySelectorAll('[data-copy]').forEach(node => { node.textContent = copy(node.dataset.copy); });
     byId('shareLang').value = locale;
   };

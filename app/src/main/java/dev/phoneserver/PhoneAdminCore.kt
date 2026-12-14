@@ -20,6 +20,12 @@ object PhoneAdminCore {
     fun canWipe(active: Boolean) = active
     fun canResetPassword(active: Boolean) = active
 
+    /**
+     * Only a device owner can ask the system to refuse the uninstall; a plain device administrator
+     * already blocks it until it is deactivated, which the app gates with the dashboard password.
+     */
+    fun canBlockUninstall(owner: Boolean) = owner
+
     /** What the dashboard and MCP report about the administrator. */
     fun status(active: Boolean, owner: Boolean, sdk: Int) = JSONObject()
         .put("active", active)
@@ -27,6 +33,7 @@ object PhoneAdminCore {
         .put("canLock", canLock(active))
         .put("canWipe", canWipe(active))
         .put("canResetPassword", canResetPassword(active))
+        .put("canBlockUninstall", canBlockUninstall(owner))
         .put("wipeConfirmation", WIPE_CONFIRMATION)
         .put("ownerNote", if (owner) "This app is the device owner."
         else if (sdk >= 24) "Device owner needs a factory-reset phone: adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver"

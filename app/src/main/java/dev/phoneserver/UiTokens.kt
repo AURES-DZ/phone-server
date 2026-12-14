@@ -9,7 +9,7 @@ import android.os.Build
  * Design tokens for the phone screens: colour roles, type scale, shapes and spacing.
  *
  * Colour roles follow Material 3. On Android 12+ they come from the wallpaper-based system
- * palette (unless the user turned that off); otherwise from a curated Cellar teal scheme.
+ * palette (unless the user turned that off); otherwise from a curated Phone Server teal scheme.
  * Success and warning have no system palette, so they always use the curated values.
  */
 data class Palette(

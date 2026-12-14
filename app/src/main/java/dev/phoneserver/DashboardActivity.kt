@@ -53,7 +53,7 @@ class DashboardActivity : MobileActivity() {
         }
         // A slim app bar: back to the native screens, the title and "open in browser".
         val bar = design.row().apply { minimumHeight = design.dp(56); setPadding(design.dp(4), 0, design.dp(4), 0) }
-        bar.addView(design.iconButton(Icon.ChevronRight, "Back to Cellar") { finish() }.apply { rotation = 180f })
+        bar.addView(design.iconButton(Icon.ChevronRight, "Back to Phone Server") { finish() }.apply { rotation = 180f })
         bar.addView(design.text("Control panel", TypeStyle.TitleLarge), design.lp(0, -2, 1f, start = Space.XS))
         bar.addView(design.iconButton(Icon.OpenExternal, "Open in browser") { openInBrowser() })
         root.addView(bar)
@@ -91,6 +91,22 @@ class DashboardActivity : MobileActivity() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) showError("The control panel is unavailable. Start the server or retry the connection.")
                 }
+                // A module page that lands in this WebView with HTTP Basic (OpenCode) is answered
+                // with its catalog account instead of showing a credential dialog (IR-001).
+                override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+                    val paths = Paths(this@DashboardActivity)
+                    val apps = Apps(this@DashboardActivity, paths)
+                    val alpine = Alpine(this@DashboardActivity, paths)
+                    val accounts = apps.catalog.filter {
+                        apps.isInstalled(it) && it.connection != null && it.open?.auth.equals("basic", ignoreCase = true)
+                    }.mapNotNull { app ->
+                        val connection = app.connection ?: return@mapNotNull null
+                        val password = connection.password(alpine.root) ?: return@mapNotNull null
+                        Triple(app.id, connection.resolveUsername(alpine.root), password)
+                    }
+                    val account = accounts.firstOrNull { it.first == "opencode" } ?: accounts.singleOrNull()
+                    if (account != null) handler.proceed(account.second, account.third) else handler.cancel()
+                }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
@@ -127,7 +143,7 @@ class DashboardActivity : MobileActivity() {
         }
         val engineVersion = WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull()
         if (engineVersion != null && engineVersion < 86) {
-            showError("Update Android System WebView to use the control panel inside Cellar. You can also use a current browser. Use Back to Cellar for native settings and app controls.")
+            showError("Update Android System WebView to use the control panel inside Phone Server. You can also use a current browser. Use Back to Phone Server for native settings and app controls.")
             browser.visibility = View.VISIBLE
             retry.text = "Update System WebView"
             retry.setOnClickListener {

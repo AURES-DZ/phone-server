@@ -63,7 +63,7 @@ test('direct share catalogues match, including interpolation and page labels', (
   assert.match(html, /<option value="ar">العربية<\/option>/, 'Arabic is selectable');
   assert.match(html, /href="\/#overview" data-copy="dashboard"/, 'the share page links back to the dashboard');
   assert.match(implementation, /localStorage\.getItem\('hd\.lang'\)/, 'it follows the dashboard language choice');
-  assert.match(implementation, /· Cellar/, 'the share page uses the current brand');
+  assert.match(implementation, /· Phone Server/, 'the share page uses the current brand');
   assert.match(implementation, /const canInvite = Boolean\(window\.isSecureContext && !session && !invited\)/);
   assert.match(implementation, /show\('create', canInvite\)/);
   assert.doesNotMatch(implementation, /status\('lanOnly', true\)/, 'the LAN-only note is informational');

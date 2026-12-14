@@ -1,6 +1,6 @@
 # Dashboard mock server
 
-A dependency-free simulation of the Cellar phone API for developing and screenshotting `app/src/main/assets/dashboard.html`
+A dependency-free simulation of the Phone Server phone API for developing and screenshotting `app/src/main/assets/dashboard.html`
 without a phone. It never runs commands, sends packets or contacts providers; uploads stay in memory.
 
 ```

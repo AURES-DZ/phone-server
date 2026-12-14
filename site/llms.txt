@@ -1,8 +1,8 @@
-# Cellar
+# Phone Server
 
-> Cellar turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.17. Last updated: 2026-12-10.
+> Phone Server turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.45. Last updated: 2026-12-14.
 
-Requires Android 10+. 64-bit recommended; Immich and local llama.cpp need 64-bit. Dashboard: port 8800. Cellar Desktop is a separate Rust companion for webcam and MacroPads actions on Linux and Windows.
+Requires Android 10+. 64-bit recommended; Immich and local llama.cpp need 64-bit. Dashboard: port 8800. Phone Server Desktop is a separate Rust companion for webcam and MacroPads actions on Linux and Windows.
 
 ## Website
 - [Home](https://mecheri-abdellatif-dz.github.io/phone-server/): features, download links and setup.
@@ -16,8 +16,8 @@ Requires Android 10+. 64-bit recommended; Immich and local llama.cpp need 64-bit
 
 ## Authoritative project sources
 - [Source and README](https://github.com/mecheri-abdellatif-dz/phone-server): code and build instructions.
-- [1.0.17 release](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.17): APKs and Desktop downloads.
-- [Release notes](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.17): changes and verification limits.
+- [1.0.45 release](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45): APKs and Desktop downloads.
+- [Release notes](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45): changes and verification limits.
 - [MacroPads guide](https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/macropads.md): actions and permissions.
 - [Deploy hooks](https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/deploy-hooks.md): CI and pipelines.
 - [MCP guide](https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/mcp.md): assistant connection and client setup.
@@ -33,7 +33,7 @@ Dashboard images contain demo data, not device benchmarks. New in 0.9.6.5: local
 ## Video guides
 
 - [All video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/): Browse setup videos by task, with written steps and requirements.
-- [Set up Cellar on an old phone](https://mecheri-abdellatif-dz.github.io/phone-server/guides/getting-started/): Install the APK, start the server, and open the dashboard from your computer.
+- [Set up Phone Server on an old phone](https://mecheri-abdellatif-dz.github.io/phone-server/guides/getting-started/): Install the APK, start the server, and open the dashboard from your computer.
 - [Install apps and choose where their data lives](https://mecheri-abdellatif-dz.github.io/phone-server/guides/apps/): Install Jellyfin or any app from the library, see what it needs in memory and CPU, and move its library to an SD card or USB drive.
 - [Reach your server from anywhere](https://mecheri-abdellatif-dz.github.io/phone-server/guides/remote-access/): Private access with Tailscale, or publish a site to the internet with a Cloudflare Tunnel, without opening ports on your router.
 - [Automate movies and TV with Radarr, Sonarr and Jellyseerr](https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/): Install the media apps, request a movie in Jellyseerr, and watch it reach Radarr, qBittorrent and Jellyfin.
@@ -45,6 +45,6 @@ Dashboard images contain demo data, not device benchmarks. New in 0.9.6.5: local
 - [Run a local AI model on the phone](https://mecheri-abdellatif-dz.github.io/phone-server/guides/ai/): Download a model, chat with it, and use the OpenAI-compatible API from your other apps.
 - [Customize the dashboard: layouts, themes and fonts](https://mecheri-abdellatif-dz.github.io/phone-server/guides/customize/): all six layouts, 13 themes, fonts and presets, in two videos.
 - [Let Claude, Cursor or VS Code manage the server](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/): Turn on the MCP server, copy the connection settings, and decide which tools assistants may use.
-- [Pair Cellar Desktop: MacroPads and the phone webcam](https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/): Pair your computer with a six-digit code, build a button deck, and use the phone as a webcam.
+- [Pair Phone Server Desktop: MacroPads and the phone webcam](https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/): Pair your computer with a six-digit code, build a button deck, and use the phone as a webcam.
 - [Share the phone's internet with a Wi-Fi repeater](https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/): Start the repeater network, then join it from a laptop or phone with the QR code and proxy settings.
 - [Block ads on every device with AdGuard Home](https://mecheri-abdellatif-dz.github.io/phone-server/guides/adguard/): Install AdGuard Home, sign in, and point your devices or tailnet at the phone for DNS.

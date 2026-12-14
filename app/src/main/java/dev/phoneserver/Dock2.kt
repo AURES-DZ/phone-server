@@ -1,474 +1,291 @@
 package dev.phoneserver
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Rect
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
-import java.io.FileOutputStream
+import java.util.Calendar
+import java.util.Locale
 
 /**
- * Dock 2.0 — Clock/Dashboard/Media/Photo modes with tile library.
- * Tiles: weather, CPU/RAM/storage, updates, HA owner, cameras, now playing, quick actions.
- * Layouts: 1×1, 2×2, 3×3 with drag reorder, live preview.
- * OLED burn-in shift, dim schedule, face/proximity wake, RTL support.
+ * Dock 2.0 — the Android half. Clock/Dashboard/Media/Photo modes with a tile library
+ * (weather, CPU/RAM/storage, updates, HA owner, cameras, now playing, quick actions) and
+ * 1×1/2×2/3×3 boards. All of the pure logic — the catalogue, normalisation, reorder maths,
+ * the burn-in walk, the dim window, RTL mirroring and the "stays offline" invariant — lives in
+ * [Dock20Core]; this file only draws and reads device state. Every visible word is a string
+ * resource, and the board is never allowed to reach the network.
  */
 object Dock2 {
 
     // Tile types
-    const val TILE_CLOCK = "clock"
-    const val TILE_WEATHER = "weather"
-    const val TILE_SYSTEM = "system"
-    const val TILE_UPDATES = "updates"
-    const val TILE_HA = "ha"
-    const val TILE_CAMERAS = "cameras"
-    const val TILE_NOW_PLAYING = "now_playing"
-    const val TILE_QUICK_ACTIONS = "quick_actions"
-    const val TILE_CUSTOM = "custom"
-    const val TILE_BATTERY = "battery"
-    const val TILE_NETWORK = "network"
-    const val TILE_STORAGE = "storage"
+    const val TILE_CLOCK = Dock20Core.TILE_CLOCK
+    const val TILE_WEATHER = Dock20Core.TILE_WEATHER
+    const val TILE_SYSTEM = Dock20Core.TILE_SYSTEM
+    const val TILE_UPDATES = Dock20Core.TILE_UPDATES
+    const val TILE_HA = Dock20Core.TILE_HA
+    const val TILE_CAMERAS = Dock20Core.TILE_CAMERAS
+    const val TILE_NOW_PLAYING = Dock20Core.TILE_NOW_PLAYING
+    const val TILE_QUICK_ACTIONS = Dock20Core.TILE_QUICK_ACTIONS
+    const val TILE_CUSTOM = Dock20Core.TILE_CUSTOM
+    const val TILE_BATTERY = Dock20Core.TILE_BATTERY
+    const val TILE_NETWORK = Dock20Core.TILE_NETWORK
+    const val TILE_STORAGE = Dock20Core.TILE_STORAGE
 
     // Dock modes
-    const val MODE_CLOCK = "clock"
-    const val MODE_DASHBOARD = "dashboard"
-    const val MODE_MEDIA = "media"
-    const val MODE_PHOTO = "photo"
+    const val MODE_CLOCK = Dock20Core.MODE_CLOCK
+    const val MODE_DASHBOARD = Dock20Core.MODE_DASHBOARD
+    const val MODE_MEDIA = Dock20Core.MODE_MEDIA
+    const val MODE_PHOTO = Dock20Core.MODE_PHOTO
 
     // Layout sizes
-    const val LAYOUT_1x1 = "1x1"
-    const val LAYOUT_2x2 = "2x2"
-    const val LAYOUT_3x3 = "3x3"
+    const val LAYOUT_1x1 = Dock20Core.LAYOUT_1x1
+    const val LAYOUT_2x2 = Dock20Core.LAYOUT_2x2
+    const val LAYOUT_3x3 = Dock20Core.LAYOUT_3x3
 
-    data class Tile(
-        val id: String,
-        val type: String,
-        val config: JSONObject = JSONObject(),
-        val x: Int = 0,
-        val y: Int = 0,
-        val w: Int = 1,
-        val h: Int = 1,
-        val enabled: Boolean = true
-    ) {
-        fun toJson(): JSONObject = JSONObject()
-            .put("id", id)
-            .put("type", type)
-            .put("config", config)
-            .put("x", x)
-            .put("y", y)
-            .put("w", w)
-            .put("h", h)
-            .put("enabled", enabled)
+    /** The burn-in radius in pixels; [calculateBurnInShift] walks within it. */
+    const val BURN_IN_RADIUS = 4
+
+    // ---- Delegation to the pure core -------------------------------------------------------
+
+    fun defaultLayout(mode: String = MODE_CLOCK): Dock20Core.DockLayout = Dock20Core.defaultLayout(mode)
+
+    fun loadLayout(cfg: Config): Dock20Core.DockLayout = Dock20Core.fromJson(cfg.dockLayout)
+
+    fun saveLayout(cfg: Config, layout: Dock20Core.DockLayout) {
+        cfg.dockLayout = Dock20Core.toJson(layout)
     }
 
-    // Factory functions for deserialization
-    fun tileFromJson(json: JSONObject): Tile = Tile(
-        id = json.getString("id"),
-        type = json.getString("type"),
-        config = json.optJSONObject("config") ?: JSONObject(),
-        x = json.optInt("x", 0),
-        y = json.optInt("y", 0),
-        w = json.optInt("w", 1),
-        h = json.optInt("h", 1),
-        enabled = json.optBoolean("enabled", true)
-    )
+    fun dockLayoutFromJson(json: org.json.JSONObject): Dock20Core.DockLayout = Dock20Core.layoutFromJson(json)
 
-    fun dimScheduleFromJson(json: JSONObject): DimSchedule = DimSchedule(
-        enabled = json.optBoolean("enabled", false),
-        dimStart = json.optString("dimStart", "22:00"),
-        dimEnd = json.optString("dimEnd", "07:00"),
-        dimLevel = json.optInt("dimLevel", 20),
-        onlyWhenCharging = json.optBoolean("onlyWhenCharging", true)
-    )
+    fun layoutToJson(layout: Dock20Core.DockLayout): org.json.JSONObject = Dock20Core.layoutToJson(layout)
 
-    /** Tile library — available tiles with metadata */
-    val TILE_LIBRARY = mapOf(
-        TILE_CLOCK to TileMeta(
-            "Clock", "Analog/digital clock with date",
-            listOf("12h/24h", "seconds", "timezone"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2)
-        ),
-        TILE_WEATHER to TileMeta(
-            "Weather", "Current conditions and forecast",
-            listOf("location", "units", "provider", "refreshInterval"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2, LAYOUT_3x3)
-        ),
-        TILE_SYSTEM to TileMeta(
-            "System", "CPU, RAM, temperature, uptime",
-            listOf("showCpu", "showRam", "showTemp", "showUptime"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2, LAYOUT_3x3)
-        ),
-        TILE_UPDATES to TileMeta(
-            "Updates", "Pending module and system updates",
-            listOf("showModules", "showSystem", "autoCheck"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2)
-        ),
-        TILE_HA to TileMeta(
-            "HA Cluster", "High availability status",
-            listOf("showLeader", "showMembers", "showApps"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2, LAYOUT_3x3)
-        ),
-        TILE_CAMERAS to TileMeta(
-            "Cameras", "Live camera thumbnails",
-            listOf("cameraIds", "refreshInterval", "layout"),
-            listOf(LAYOUT_2x2, LAYOUT_3x3)
-        ),
-        TILE_NOW_PLAYING to TileMeta(
-            "Now Playing", "Media playback controls",
-            listOf("source", "showArtwork", "showControls"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2)
-        ),
-        TILE_QUICK_ACTIONS to TileMeta(
-            "Quick Actions", "Custom shortcut buttons",
-            listOf("actions", "columns"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2, LAYOUT_3x3)
-        ),
-        TILE_BATTERY to TileMeta(
-            "Battery", "Battery level, charging status, health",
-            listOf("showPercent", "showTemp", "showHealth"),
-            listOf(LAYOUT_1x1)
-        ),
-        TILE_NETWORK to TileMeta(
-            "Network", "IP addresses, bandwidth, VPN status",
-            listOf("showLocalIp", "showPublicIp", "showVpn"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2)
-        ),
-        TILE_STORAGE to TileMeta(
-            "Storage", "Free/total space for internal and SD",
-            listOf("showInternal", "showSd", "showApps"),
-            listOf(LAYOUT_1x1, LAYOUT_2x2)
-        )
-    )
+    /** OLED burn-in shift — a small serpentine walk, one pixel step per minute. */
+    fun calculateBurnInShift(minute: Int): Pair<Int, Int> = Dock20Core.burnInOffset(minute.toLong(), BURN_IN_RADIUS)
 
-    data class TileMeta(
-        val label: String,
-        val description: String,
-        val configOptions: List<String>,
-        val supportedLayouts: List<String>
-    )
+    /** Which sensor would lift the screen for [layout], or null when none can. */
+    fun wakeSource(ctx: Context, layout: Dock20Core.DockLayout): Dock20Core.WakeSource? =
+        Dock20Core.wakeSource(layout, isFaceDetectionAvailable(ctx), isProximitySensorAvailable(ctx))
 
-    data class DockLayout(
-        val mode: String = MODE_CLOCK,
-        val gridSize: String = LAYOUT_2x2,
-        val tiles: List<Tile> = emptyList(),
-        val burnInShift: Boolean = true,
-        val dimSchedule: DimSchedule? = null,
-        val faceWake: Boolean = false,
-        val proximityWake: Boolean = false
-    ) {
-        fun toJson(): JSONObject = JSONObject()
-            .put("mode", mode)
-            .put("gridSize", gridSize)
-            .put("tiles", JSONArray(tiles.map { it.toJson() }))
-            .put("burnInShift", burnInShift)
-            .put("dimSchedule", dimSchedule?.toJson() ?: JSONObject())
-            .put("faceWake", faceWake)
-            .put("proximityWake", proximityWake)
+    // ---- Resource ids for the visible surface ----------------------------------------------
+
+    fun tileLabelRes(type: String): Int = when (type) {
+        TILE_CLOCK -> R.string.dock2_tile_clock
+        TILE_WEATHER -> R.string.dock2_tile_weather
+        TILE_SYSTEM -> R.string.dock2_tile_system
+        TILE_UPDATES -> R.string.dock2_tile_updates
+        TILE_HA -> R.string.dock2_tile_ha
+        TILE_CAMERAS -> R.string.dock2_tile_cameras
+        TILE_NOW_PLAYING -> R.string.dock2_tile_now_playing
+        TILE_QUICK_ACTIONS -> R.string.dock2_tile_quick_actions
+        TILE_CUSTOM -> R.string.dock2_tile_custom
+        TILE_BATTERY -> R.string.dock2_tile_battery
+        TILE_NETWORK -> R.string.dock2_tile_network
+        TILE_STORAGE -> R.string.dock2_tile_storage
+        else -> R.string.dock2_tile_custom
     }
 
-    fun dockLayoutFromJson(json: JSONObject): DockLayout {
-        val tiles = mutableListOf<Tile>()
-        val tilesArray = json.optJSONArray("tiles")
-        if (tilesArray != null) {
-            for (i in 0 until tilesArray.length()) {
-                tiles.add(tileFromJson(tilesArray.getJSONObject(i)))
-            }
-        }
-        return DockLayout(
-            mode = json.optString("mode", MODE_CLOCK),
-            gridSize = json.optString("gridSize", LAYOUT_2x2),
-            tiles = tiles,
-            burnInShift = json.optBoolean("burnInShift", true),
-            dimSchedule = json.optJSONObject("dimSchedule")?.let { dimScheduleFromJson(it) },
-            faceWake = json.optBoolean("faceWake", false),
-            proximityWake = json.optBoolean("proximityWake", false)
-        )
+    fun tileDescriptionRes(type: String): Int = when (type) {
+        TILE_CLOCK -> R.string.dock2_desc_clock
+        TILE_WEATHER -> R.string.dock2_desc_weather
+        TILE_SYSTEM -> R.string.dock2_desc_system
+        TILE_UPDATES -> R.string.dock2_desc_updates
+        TILE_HA -> R.string.dock2_desc_ha
+        TILE_CAMERAS -> R.string.dock2_desc_cameras
+        TILE_NOW_PLAYING -> R.string.dock2_desc_now_playing
+        TILE_QUICK_ACTIONS -> R.string.dock2_desc_quick_actions
+        TILE_CUSTOM -> R.string.dock2_desc_custom
+        TILE_BATTERY -> R.string.dock2_desc_battery
+        TILE_NETWORK -> R.string.dock2_desc_network
+        TILE_STORAGE -> R.string.dock2_desc_storage
+        else -> R.string.dock2_desc_custom
     }
 
-    data class DimSchedule(
-        val enabled: Boolean = false,
-        val dimStart: String = "22:00",
-        val dimEnd: String = "07:00",
-        val dimLevel: Int = 20,
-        val onlyWhenCharging: Boolean = true
-    ) {
-        fun toJson(): JSONObject = JSONObject()
-            .put("enabled", enabled)
-            .put("dimStart", dimStart)
-            .put("dimEnd", dimEnd)
-            .put("dimLevel", dimLevel)
-            .put("onlyWhenCharging", onlyWhenCharging)
-
-        fun isDimTimeNow(): Boolean {
-            if (!enabled) return false
-            val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
-            val start = dimStart
-            val end = dimEnd
-            return if (start <= end) {
-                now >= start && now <= end
-            } else {
-                now >= start || now <= end
-            }
-        }
+    fun modeLabelRes(mode: String): Int = when (Dock20Core.parseMode(mode)) {
+        MODE_DASHBOARD -> R.string.dock2_mode_dashboard
+        MODE_MEDIA -> R.string.dock2_mode_media
+        MODE_PHOTO -> R.string.dock2_mode_photo
+        else -> R.string.dock2_mode_clock
     }
 
-    /** Load layout from Config */
-    fun loadLayout(cfg: Config): DockLayout {
-        return try {
-            dockLayoutFromJson(JSONObject(cfg.dockLayout))
-        } catch (_: Exception) {
-            defaultLayout()
-        }
+    fun layoutLabelRes(size: String): Int = when (Dock20Core.parseLayout(size)) {
+        LAYOUT_1x1 -> R.string.dock2_layout_1x1
+        LAYOUT_3x3 -> R.string.dock2_layout_3x3
+        else -> R.string.dock2_layout_2x2
     }
 
-    /** Save layout to Config */
-    fun saveLayout(cfg: Config, layout: DockLayout) {
-        cfg.dockLayout = layout.toJson().toString()
-    }
+    /** The tile library as the picker lists it: id, label resource and description resource. */
+    fun library(): List<Triple<String, Int, Int>> =
+        Dock20Core.CATALOGUE.map { Triple(it.id, tileLabelRes(it.id), tileDescriptionRes(it.id)) }
 
-    /** Default layout for each mode */
-    fun defaultLayout(mode: String = MODE_CLOCK): DockLayout {
-        return when (mode) {
-            MODE_CLOCK -> DockLayout(
-                mode = MODE_CLOCK,
-                gridSize = LAYOUT_2x2,
-                tiles = listOf(
-                    Tile("clock1", TILE_CLOCK, JSONObject().put("format", "24h").put("showSeconds", true), 0, 0, 2, 2),
-                    Tile("weather1", TILE_WEATHER, JSONObject(), 0, 2, 1, 1),
-                    Tile("battery1", TILE_BATTERY, JSONObject(), 1, 2, 1, 1)
-                )
-            )
-            MODE_DASHBOARD -> DockLayout(
-                mode = MODE_DASHBOARD,
-                gridSize = LAYOUT_3x3,
-                tiles = listOf(
-                    Tile("sys1", TILE_SYSTEM, JSONObject().put("showCpu", true).put("showRam", true), 0, 0, 2, 2),
-                    Tile("updates1", TILE_UPDATES, JSONObject(), 2, 0, 1, 1),
-                    Tile("ha1", TILE_HA, JSONObject(), 0, 2, 2, 1),
-                    Tile("net1", TILE_NETWORK, JSONObject(), 2, 1, 1, 2),
-                    Tile("storage1", TILE_STORAGE, JSONObject(), 0, 3, 1, 1),
-                    Tile("actions1", TILE_QUICK_ACTIONS, JSONObject().put("actions", JSONArray().put("reboot").put("screenshot")), 1, 3, 2, 1)
-                )
-            )
-            MODE_MEDIA -> DockLayout(
-                mode = MODE_MEDIA,
-                gridSize = LAYOUT_2x2,
-                tiles = listOf(
-                    Tile("media1", TILE_NOW_PLAYING, JSONObject().put("showArtwork", true).put("showControls", true), 0, 0, 2, 2),
-                    Tile("actions1", TILE_QUICK_ACTIONS, JSONObject().put("actions", JSONArray().put("play_pause").put("next").put("prev")), 0, 2, 1, 1),
-                    Tile("vol1", TILE_QUICK_ACTIONS, JSONObject().put("actions", JSONArray().put("volume_up").put("volume_down")), 1, 2, 1, 1)
-                )
-            )
-            MODE_PHOTO -> DockLayout(
-                mode = MODE_PHOTO,
-                gridSize = LAYOUT_3x3,
-                tiles = listOf(
-                    Tile("photo1", TILE_CUSTOM, JSONObject().put("type", "photo_frame").put("source", "gallery"), 0, 0, 3, 3),
-                    Tile("clock1", TILE_CLOCK, JSONObject().put("format", "12h"), 0, 0, 1, 1)
-                )
-            )
-            else -> defaultLayout(MODE_CLOCK)
-        }
-    }
+    // ---- Rendering -------------------------------------------------------------------------
 
-    /** Render tile to bitmap (for OLED burn-in shift) */
-    fun renderTile(ctx: Context, tile: Tile, width: Int, height: Int, shiftX: Int = 0, shiftY: Int = 0): Bitmap {
+    private fun Dock20Core.Tile.flag(key: String, def: Boolean): Boolean = (config[key] as? Boolean) ?: def
+    private fun Dock20Core.Tile.num(key: String, def: Int): Int = (config[key] as? Number)?.toInt() ?: def
+    private fun Dock20Core.Tile.text(key: String, def: String): String = (config[key] as? String) ?: def
+    private fun Dock20Core.Tile.strings(key: String): List<String> = (config[key] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
+
+    /** Draws one tile into a bitmap (the board composites them; [shiftX]/[shiftY] carry burn-in). */
+    fun renderTile(ctx: Context, tile: Dock20Core.Tile, width: Int, height: Int, shiftX: Int = 0, shiftY: Int = 0): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint().apply { isAntiAlias = true; textSize = 16f; color = Color.WHITE }
-
         canvas.translate(shiftX.toFloat(), shiftY.toFloat())
-
         when (tile.type) {
-            TILE_CLOCK -> renderClock(canvas, paint, width, height, tile.config)
-            TILE_WEATHER -> renderWeather(canvas, paint, width, height, tile.config)
-            TILE_SYSTEM -> renderSystem(canvas, paint, width, height, tile.config)
-            TILE_UPDATES -> renderUpdates(canvas, paint, width, height, tile.config)
-            TILE_HA -> renderHA(canvas, paint, width, height, tile.config)
-            TILE_BATTERY -> renderBattery(canvas, paint, width, height, tile.config)
-            TILE_NETWORK -> renderNetwork(canvas, paint, width, height, tile.config)
-            TILE_STORAGE -> renderStorage(canvas, paint, width, height, tile.config)
-            TILE_QUICK_ACTIONS -> renderQuickActions(canvas, paint, width, height, tile.config)
-            TILE_NOW_PLAYING -> renderNowPlaying(canvas, paint, width, height, tile.config)
-            TILE_CAMERAS -> renderCameras(canvas, paint, width, height, tile.config)
-            else -> canvas.drawText("Tile: ${tile.type}", 10f, 30f, paint)
+            TILE_CLOCK -> renderClock(canvas, paint, width, height, tile)
+            TILE_WEATHER -> renderWeather(ctx, canvas, paint, width, height, tile)
+            TILE_SYSTEM -> renderSystem(ctx, canvas, paint, width, height, tile)
+            TILE_UPDATES -> renderUpdates(ctx, canvas, paint, width, height, tile)
+            TILE_HA -> renderHA(ctx, canvas, paint, width, height, tile)
+            TILE_BATTERY -> renderBattery(ctx, canvas, paint, width, height, tile)
+            TILE_NETWORK -> renderNetwork(ctx, canvas, paint, width, height, tile)
+            TILE_STORAGE -> renderStorage(ctx, canvas, paint, width, height, tile)
+            TILE_QUICK_ACTIONS -> renderQuickActions(canvas, paint, width, height, tile)
+            TILE_NOW_PLAYING -> renderNowPlaying(ctx, canvas, paint, width, height, tile)
+            TILE_CAMERAS -> renderCameras(ctx, canvas, paint, width, height)
+            else -> canvas.drawText(ctx.getString(R.string.dock2_render_unknown, tile.type), 10f, 30f, paint)
         }
-
         return bitmap
     }
 
-    private fun renderClock(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
-        val format = config.optString("format", "24h")
-        val showSeconds = config.optBoolean("showSeconds", false)
+    private fun renderClock(canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
+        val format24 = tile.text("format", "24h") != "12h"
         val now = java.util.Date()
-        val sdf = java.text.SimpleDateFormat(if (format == "12h") "hh:mm:ss a" else "HH:mm:ss", java.util.Locale.getDefault())
-        val time = if (showSeconds) sdf.format(now) else sdf.format(now).substring(0, 5)
-        val dateSdf = java.text.SimpleDateFormat("EEEE, MMM d", java.util.Locale.getDefault())
-        val date = dateSdf.format(now)
-
+        val sdf = java.text.SimpleDateFormat(if (format24) "HH:mm" else "h:mm", Locale.getDefault())
+        val dateSdf = java.text.SimpleDateFormat("EEEE, MMM d", Locale.getDefault())
         paint.textSize = (w * 0.15f).coerceIn(24f, 80f)
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText(time, w / 2f, h / 2f - 20f, paint)
+        canvas.drawText(sdf.format(now), w / 2f, h / 2f - 16f, paint)
         paint.textSize = (w * 0.06f).coerceIn(12f, 24f)
-        canvas.drawText(date, w / 2f, h / 2f + 30f, paint)
+        canvas.drawText(dateSdf.format(now), w / 2f, h / 2f + 24f, paint)
     }
 
-    private fun renderWeather(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderWeather(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
         paint.textSize = 18f
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("🌤 22°C", w / 2f, h / 2f, paint)
-        canvas.drawText("Clear sky", w / 2f, h / 2f + 25f, paint)
+        val tempC = (tile.config["tempC"] as? Number)?.toInt()
+        val text = if (tempC == null) ctx.getString(R.string.dock2_render_weather_none)
+            else ctx.getString(R.string.dock2_render_weather_value, tempC)
+        canvas.drawText(text, w / 2f, h / 2f, paint)
     }
 
-    private fun renderSystem(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderSystem(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
         val metrics = Metrics.sample(AppContext.get())
         paint.textSize = 16f
         paint.textAlign = Paint.Align.LEFT
         var y = 30f
-        if (config.optBoolean("showCpu", true)) {
-            canvas.drawText("CPU: ${String.format("%.1f", metrics.optDouble("cpu"))}%", 10f, y, paint); y += 25f
+        if (tile.flag("showCpu", true)) {
+            canvas.drawText(ctx.getString(R.string.dock2_render_cpu, String.format(Locale.ROOT, "%.1f", metrics.optDouble("cpu"))), 10f, y, paint); y += 25f
         }
-        if (config.optBoolean("showRam", true)) {
+        if (tile.flag("showRam", true)) {
             val used = (metrics.optLong("memoryTotal") - metrics.optLong("memoryFree")) / 1024 / 1024
             val total = metrics.optLong("memoryTotal") / 1024 / 1024
-            canvas.drawText("RAM: ${used}MB / ${total}MB", 10f, y, paint); y += 25f
+            canvas.drawText(ctx.getString(R.string.dock2_render_ram, "${used}MB", "${total}MB"), 10f, y, paint); y += 25f
         }
-        if (config.optBoolean("showTemp", true)) {
-            metrics.opt("cpuTemp")?.let { temp ->
-                canvas.drawText("Temp: ${temp}°C", 10f, y, paint); y += 25f
-            }
+        if (tile.flag("showTemp", true)) {
+            metrics.opt("cpuTemp")?.let { temp -> canvas.drawText(ctx.getString(R.string.dock2_render_temp, temp.toString()), 10f, y, paint); y += 25f }
         }
-        if (config.optBoolean("showUptime", true)) {
-            val up = metrics.optLong("uptime") / 3600
-            canvas.drawText("Uptime: ${up}h", 10f, y, paint)
+        if (tile.flag("showUptime", true)) {
+            canvas.drawText(ctx.getString(R.string.dock2_render_uptime, "${metrics.optLong("uptime") / 3600}h"), 10f, y, paint)
         }
     }
 
-    private fun renderUpdates(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderUpdates(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
+        val count = tile.num("count", 0)
         paint.textSize = 18f
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("📦", w / 2f, h / 2f - 20f, paint)
-        canvas.drawText("3 updates", w / 2f, h / 2f + 10f, paint)
+        canvas.drawText(ctx.resources.getQuantityString(R.plurals.dock2_updates_count, count, count), w / 2f, h / 2f, paint)
     }
 
-    private fun renderHA(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderHA(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
         paint.textSize = 18f
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("🔄 Cluster", w / 2f, h / 2f - 20f, paint)
-        canvas.drawText("Leader: OK", w / 2f, h / 2f + 10f, paint)
+        val owner = tile.text("owner", "")
+        val text = if (owner.isEmpty()) ctx.getString(R.string.dock2_render_ha_none) else ctx.getString(R.string.dock2_render_ha_owner, owner)
+        canvas.drawText(text, w / 2f, h / 2f, paint)
     }
 
-    private fun renderBattery(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderBattery(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
         val device = Device(AppContext.get())
         paint.textSize = 24f
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("${device.batteryPercent}%", w / 2f, h / 2f - 10f, paint)
-        canvas.drawText(if (device.charging) "⚡ Charging" else "🔋 Battery", w / 2f, h / 2f + 20f, paint)
+        canvas.drawText(ctx.getString(R.string.dock2_render_battery, device.batteryPercent), w / 2f, h / 2f - 10f, paint)
+        canvas.drawText(ctx.getString(if (device.charging) R.string.dock2_render_charging else R.string.dock2_render_on_battery), w / 2f, h / 2f + 20f, paint)
     }
 
-    private fun renderNetwork(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderNetwork(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
         paint.textSize = 14f
         paint.textAlign = Paint.Align.LEFT
-        var y = 25f
-        if (config.optBoolean("showLocalIp", true)) {
-            val ips = Device.localIps().joinToString(", ")
-            canvas.drawText("Local: $ips", 10f, y, paint); y += 22f
-        }
-        if (config.optBoolean("showPublicIp", false)) {
-            canvas.drawText("Public: checking...", 10f, y, paint)
-        }
+        val ips = Device.localIps().joinToString(", ").ifEmpty { ctx.getString(R.string.dock2_render_unavailable) }
+        canvas.drawText(ctx.getString(R.string.dock2_render_local_ip, ips), 10f, 25f, paint)
     }
 
-    private fun renderStorage(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderStorage(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
         val device = Device(AppContext.get())
         paint.textSize = 16f
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("💾 ${device.storageFreeMb}MB free", w / 2f, h / 2f, paint)
+        canvas.drawText(ctx.getString(R.string.dock2_render_storage_free, "${device.storageFreeMb}MB"), w / 2f, h / 2f, paint)
     }
 
-    private fun renderQuickActions(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
-        val actions = config.optJSONArray("actions")?.let { arr ->
-            val list = mutableListOf<String>()
-            for (i in 0 until arr.length()) list.add(arr.getString(i))
-            list
-        } ?: listOf("reboot", "screenshot", "lock")
-        val cols = config.optInt("columns", 2)
+    private fun renderQuickActions(canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
+        val actions = tile.strings("actions").ifEmpty { listOf("reboot", "screenshot", "lock") }
+        val cols = tile.num("columns", 2).coerceAtLeast(1)
         paint.textSize = 14f
         paint.textAlign = Paint.Align.CENTER
         actions.forEachIndexed { i, action ->
-            val col = i % cols
-            val row = i / cols
-            val x = (w / cols.toFloat()) * (col + 0.5f)
-            val y = 30f + row * 40f
-            canvas.drawText(action.replace("_", " ").uppercase(), x, y, paint)
+            val x = (w / cols.toFloat()) * (i % cols + 0.5f)
+            val y = 30f + (i / cols) * 40f
+            canvas.drawText(action.replace('_', ' ').uppercase(Locale.getDefault()), x, y, paint)
         }
     }
 
-    private fun renderNowPlaying(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderNowPlaying(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int, tile: Dock20Core.Tile) {
         paint.textSize = 16f
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("♪ Now Playing", w / 2f, h / 2f - 30f, paint)
-        canvas.drawText("Track title — Artist", w / 2f, h / 2f, paint)
-        canvas.drawText("⏮ ⏯ ⏭", w / 2f, h / 2f + 30f, paint)
+        canvas.drawText(ctx.getString(R.string.dock2_render_now_playing), w / 2f, h / 2f, paint)
     }
 
-    private fun renderCameras(canvas: Canvas, paint: Paint, w: Int, h: Int, config: JSONObject) {
+    private fun renderCameras(ctx: Context, canvas: Canvas, paint: Paint, w: Int, h: Int) {
         paint.textSize = 14f
         paint.textAlign = Paint.Align.CENTER
-        canvas.drawText("📷 Cameras", w / 2f, h / 2f, paint)
+        canvas.drawText(ctx.getString(R.string.dock2_render_cameras), w / 2f, h / 2f, paint)
     }
 
-    /** OLED burn-in shift — move content by 1 pixel every minute in a small ring */
-    fun calculateBurnInShift(minute: Int): Pair<Int, Int> {
-        val radius = 4
-        val steps = 60
-        val angle = 2 * Math.PI * minute / steps
-        val dx = (radius * Math.cos(angle)).toInt()
-        val dy = (radius * Math.sin(angle)).toInt()
-        return Pair(dx, dy)
-    }
+    // ---- Device capability -----------------------------------------------------------------
 
-    /** Check if face detection is available */
-    fun isFaceDetectionAvailable(ctx: Context): Boolean {
-        return try {
-            val pm = ctx.packageManager
-            pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FRONT) &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-        } catch (_: Exception) { false }
-    }
+    /** True when the phone has a front camera and a build new enough to use it for presence. */
+    fun isFaceDetectionAvailable(ctx: Context): Boolean = try {
+        ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+    } catch (_: Exception) { false }
 
-    /** Check if proximity sensor is available */
-    fun isProximitySensorAvailable(ctx: Context): Boolean {
-        return try {
-            val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
-            sm.getDefaultSensor(android.hardware.Sensor.TYPE_PROXIMITY) != null
-        } catch (_: Exception) { false }
-    }
+    fun isProximitySensorAvailable(ctx: Context): Boolean = try {
+        val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        sm.getDefaultSensor(Sensor.TYPE_PROXIMITY) != null
+    } catch (_: Exception) { false }
 
-    /** Apply dim schedule */
-    fun applyDimSchedule(ctx: Context, schedule: DimSchedule) {
+    // ---- Dim schedule ----------------------------------------------------------------------
+
+    /** Applies the dim schedule for the current minute when it is due (and, if asked, charging). */
+    fun applyDimSchedule(ctx: Context, schedule: Dock20Core.DimSchedule) {
         if (!schedule.enabled) return
-        if (schedule.onlyWhenCharging && !Power.charging(AppContext.get())) return
-        if (!schedule.isDimTimeNow()) return
-
+        val cal = Calendar.getInstance()
+        val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        if (!Dock20Core.dimActive(schedule, minute, Power.charging(AppContext.get()))) return
         try {
             val mode = Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE)
             if (mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
                 Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
             }
-            val dimValue = (schedule.dimLevel * 255 / 100)
-            Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS, dimValue)
+            Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS, (Dock20Core.dimBrightness(schedule) * 255).toInt().coerceIn(0, 255))
         } catch (_: Exception) {}
     }
 
-    /** Restore brightness */
+    /** Restores automatic brightness after the dim window. */
     fun restoreBrightness(ctx: Context) {
         try {
             Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)

@@ -1,6 +1,6 @@
 # Wi-Fi repeater
 
-**Video:** [Watch the setup on the Cellar website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/)
+**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/)
 
 The phone can share its internet connection with other devices through its own Wi-Fi
 network, without root. It does this with a Wi-Fi Direct group and a built-in proxy, so it
@@ -10,7 +10,7 @@ phone as their proxy.
 ## Why a proxy
 
 Android only lets apps with special privileges route or share a connection (the system
-hotspot, or root). Cellar is an ordinary app. What it can do is create a Wi-Fi network
+hotspot, or root). Phone Server is an ordinary app. What it can do is create a Wi-Fi network
 (Wi-Fi Direct), listen on that network's address and relay traffic on the clients' behalf.
 A device that points its proxy setting at the phone gets to the internet through it.
 
@@ -22,8 +22,8 @@ A device that points its proxy setting at the phone gets to the internet through
   A few drop their Wi-Fi when the group starts; then the repeater only has mobile data to
   offer. The page tells you which it is a few seconds after it starts.
 - Permission: **Nearby devices** on Android 13 and newer, **Location** on older versions.
-  Android requires this to create a Wi-Fi network. Cellar does not use your location.
-- The Cellar server running. The repeater starts and stops with it, and comes back
+  Android requires this to create a Wi-Fi network. Phone Server does not use your location.
+- The Phone Server server running. The repeater starts and stops with it, and comes back
   after a restart.
 
 ## Turn it on
@@ -36,7 +36,7 @@ Or in the dashboard: **Modules → Wi-Fi repeater**. The dashboard can't ask for
 permission itself; if it is missing, grant it in the phone's Settings first.
 
 Settings (in the dashboard, or through the API below): the network name (it always begins with
-`DIRECT-xy-`, which Android requires; the default is `DIRECT-hd-Cellar`), the
+`DIRECT-xy-`, which Android requires; the default is `DIRECT-ps-Phone Server`), the
 passphrase (a random one is made for you), the band (automatic, 2.4 GHz or 5 GHz) and
 whether clients may also reach other devices on your home network (off by default).
 
@@ -92,7 +92,7 @@ It is in the dashboard (Modules → Wi-Fi repeater) and `GET /api/repeater`.
   same channel as their own connection.
 - **Phones differ.** Some phones can't do both at once, limit the group to 2.4 GHz, or
   need Location turned on to create the network. Android may also close the group by
-  itself (another app using Wi-Fi Direct, Wi-Fi turned off); Cellar then tries again
+  itself (another app using Wi-Fi Direct, Wi-Fi turned off); Phone Server then tries again
   every few seconds, up to once a minute.
 - **Battery and heat.** Keep the phone charging.
 - **Security.** The Wi-Fi passphrase is the only access control: anyone who has it can use

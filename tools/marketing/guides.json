@@ -1,9 +1,9 @@
 {
-  "_about": "Video setup guides on the website (site/guides/<slug>/). Each video is site/media/guide-<slug>.webm (dashboard, 1280x800) or .mp4 (phone, 1080x2400 screen recording), with a poster guide-<slug>.webp. source says how it is recorded: mock = tests/dashboard-mock with demo data (tools/marketing/capture-guides.mjs), emulator = a real Cellar on the Android emulator, existing = already recorded. doc is the written guide it accompanies, if any.",
+  "_about": "Video setup guides on the website (site/guides/<slug>/). Each video is site/media/guide-<slug>.webm (dashboard, 1280x800) or .mp4 (phone, 1080x2400 screen recording), with a poster guide-<slug>.webp. source says how it is recorded: mock = tests/dashboard-mock with demo data (tools/marketing/capture-guides.mjs), emulator = a real Phone Server on the Android emulator, existing = already recorded. doc is the written guide it accompanies, if any.",
   "guides": [
     {
       "slug": "getting-started",
-      "title": "Set up Cellar on an old phone",
+      "title": "Set up Phone Server on an old phone",
       "summary": "Install the APK, start the server, and open the dashboard from your computer.",
       "video": "guide-getting-started.mp4",
       "poster": "guide-getting-started.webp",
@@ -126,7 +126,7 @@
     },
     {
       "slug": "desktop",
-      "title": "Pair Cellar Desktop: MacroPads and the phone webcam",
+      "title": "Pair Phone Server Desktop: MacroPads and the phone webcam",
       "summary": "Pair your computer with a six-digit code, build a button deck, and use the phone as a webcam.",
       "video": "guide-desktop.webm",
       "poster": "guide-desktop.webp",

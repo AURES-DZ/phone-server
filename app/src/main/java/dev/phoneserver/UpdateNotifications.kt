@@ -11,7 +11,7 @@ import android.graphics.drawable.Icon
 import android.text.format.Formatter
 
 /**
- * Notifies the phone when a new Cellar build is published and while it downloads.
+ * Notifies the phone when a new Phone Server build is published and while it downloads.
  *
  * The notification carries a Download action, so the update can be started from the phone's
  * shade without opening the dashboard. Nothing installs by itself unless the user asked for it.

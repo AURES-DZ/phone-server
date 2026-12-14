@@ -1,10 +1,10 @@
-# OpenCode on Cellar
+# OpenCode on Phone Server
 
-There are two ways to use OpenCode with Cellar:
+There are two ways to use OpenCode with Phone Server:
 
 - **Run OpenCode on the phone** as a module. It gets a browser UI on port 4096 and works directly
-  on the Cellar projects. This is the simplest setup and needs no second computer.
-- **Run OpenCode on another computer** and connect it to Cellar's MCP endpoint, so the agent
+  on the Phone Server projects. This is the simplest setup and needs no second computer.
+- **Run OpenCode on another computer** and connect it to Phone Server's MCP endpoint, so the agent
   can read, edit and run commands on the phone from there.
 
 Both can be used at the same time.
@@ -65,11 +65,11 @@ live. **Uninstall** removes the module but keeps your projects and that data fol
 
 ## 2. Connect an external OpenCode over MCP
 
-OpenCode can also run on your laptop while Cellar provides the tools over MCP.
+OpenCode can also run on your laptop while Phone Server provides the tools over MCP.
 
 ### Turn on the MCP endpoint
 
-In Cellar → **MCP**:
+In Phone Server → **MCP**:
 
 - turn on **MCP**,
 - turn on **Allow write** (needed for file edits, `run_command` and `git`),

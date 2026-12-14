@@ -30,12 +30,12 @@ applies it immediately. Change the brightness in the table above and confirm the
 
 **What it does:** lists installed apps with their screen time and last use, and lets you force-stop
 an app or open it. It uses Android's UsageStats, so the numbers cover the whole phone, not only
-Cellar.
+Phone Server.
 
 **When to use it:** find what is draining the battery, stop a misbehaving app, or open an app that
 has no dashboard card.
 
-**What it needs:** Usage Access for Cellar. The dashboard links to the Android screen; grant
+**What it needs:** Usage Access for Phone Server. The dashboard links to the Android screen; grant
 it once. Force-stop works directly; opening an app may need Shizuku on newer Android versions.
 
 **How to check it:** open **Phone control → App use**. The list should fill within a few seconds and
@@ -43,14 +43,14 @@ the screen-time totals should change after you use an app. If the list is empty,
 
 ## Shizuku (optional)
 
-**What it does:** gives Cellar a shell-level bridge for actions Android does not expose to
+**What it does:** gives Phone Server a shell-level bridge for actions Android does not expose to
 normal apps: silent APK updates, some power toggles, and a few device commands. It is optional and
 every feature that uses it has a fallback.
 
 **When to use it:** you want silent updates or the power-profile toggles without connecting ADB.
 
 **What it needs:** the Shizuku app installed, Shizuku started after each reboot, and the permission
-granted to Cellar. Shizuku itself uses wireless debugging on Android 11+; no root is needed.
+granted to Phone Server. Shizuku itself uses wireless debugging on Android 11+; no root is needed.
 
 **How to check it:** open **Phone control → Shizuku**. It should say **Connected** and show a
 version and UID. If it says **Stopped**, press **Open Shizuku**, start it, then press **Check
@@ -143,7 +143,7 @@ device list stays empty.
 **What it needs:** creating an invitation needs a signed-in dashboard session and an HTTPS address.
 Opening an invitation needs neither. Plain HTTP still works for LAN discovery on a trusted network.
 
-**How to check it:** open `/share/`, confirm the Cellar title and one file picker, then create
+**How to check it:** open `/share/`, confirm the Phone Server title and one file picker, then create
 an invitation and open the link in another browser. The LAN-only note should be informational, not
 an error, and **Open dashboard** should appear when sign-in is required.
 
@@ -165,7 +165,7 @@ and you want DoH/DoT profiles for phones and laptops.
 - AdGuard Home installed and running.
 
 **Why `tailscale cert` reported 404:** Android builds of tailscaled compile the LocalAPI certificate
-route out. Cellar 1.0.9 and later read the certificate tailscaled caches for HTTPS Serve
+route out. Phone Server 1.0.9 and later read the certificate tailscaled caches for HTTPS Serve
 instead. 1.0.10 moved AdGuard's DoT to 8854 because the app's own DoH listener already used 8853.
 
 **How to check it:**
@@ -237,7 +237,7 @@ a short English guide with what the feature does, what it needs, and how to chec
 
 ## Device administrator (1.0.14)
 
-The phone can optionally become a device administrator. That lets Cellar lock the screen,
+The phone can optionally become a device administrator. That lets Phone Server lock the screen,
 erase all data or reset the lock-screen password when you ask from **Phone control → Device
 administrator** or from MCP (`device_admin`).
 
@@ -277,7 +277,7 @@ tools.
   `<name>.home.arpa` rewrites in AdGuard Home, refreshed by the 15-minute sync. Existing rewrites
   with a different answer are left alone.
 - **Single-active HA:** **Cluster → High availability → Only one active copy** stops each
-  follower's copy of the HA apps, so only the leader serves them. Cellar remembers what it
+  follower's copy of the HA apps, so only the leader serves them. Phone Server remembers what it
   stopped and starts those apps again when the phone becomes leader, when the option is turned
   off, or when the cluster goes away. A failover then includes a short outage.
 

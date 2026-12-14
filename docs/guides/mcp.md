@@ -1,8 +1,8 @@
 # Connecting AI assistants (MCP)
 
-**Video:** [Watch the setup on the Cellar website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/)
+**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/)
 
-Cellar has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so
+Phone Server has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so
 assistants such as Claude, Cursor and VS Code can check on the phone and, if you allow it,
 manage it: status, services and their logs, modules, deployments, files, the network, and
 Wake on LAN.
@@ -29,13 +29,13 @@ curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api
 
 ## Client setup
 
-Replace `192.168.1.20` with the phone's address and `hdm_…` with your token.
+Replace `192.168.1.20` with the phone's address and `ps_…` with your token.
 
 ### Claude Code
 
 ```sh
 claude mcp add --transport http phone-server http://192.168.1.20:8800/mcp \
-  --header "Authorization: Bearer hdm_…"
+  --header "Authorization: Bearer ps_…"
 ```
 
 ### Claude Desktop
@@ -51,7 +51,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://192.168.1.20:8800/mcp", "--allow-http",
                "--header", "Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}"],
-      "env": { "PHONE_SERVER_MCP_TOKEN": "hdm_…" }
+      "env": { "PHONE_SERVER_MCP_TOKEN": "ps_…" }
     }
   }
 }
@@ -66,7 +66,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
   "mcpServers": {
     "phone-server": {
       "url": "http://192.168.1.20:8800/mcp",
-      "headers": { "Authorization": "Bearer hdm_…" }
+      "headers": { "Authorization": "Bearer ps_…" }
     }
   }
 }
@@ -79,7 +79,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "inputs": [
-    { "type": "promptString", "id": "phone-server-token", "description": "Cellar MCP token", "password": true }
+    { "type": "promptString", "id": "phone-server-token", "description": "Phone Server MCP token", "password": true }
   ],
   "servers": {
     "phone-server": {
@@ -104,7 +104,7 @@ opencode:
       "type": "remote",
       "url": "http://192.168.1.20:8800/mcp",
       "enabled": true,
-      "headers": { "Authorization": "Bearer hdm_…" }
+      "headers": { "Authorization": "Bearer ps_…" }
     }
   }
 }
@@ -149,6 +149,10 @@ a **project token** instead: MCP → **Project tokens** → name it (`laptop`) a
 - It only exposes the developer tools: `list_project_files`, `read_project_file`,
   `write_project_file`, `apply_patch`, `search_project`, `run_command` and `git`. Every call is
   pinned to that project, so the assistant cannot read or write another one.
+- The pin is enforced on disk, not just by name: a project folder that is a symlink resolving
+  outside the workspace is rejected, and `search_project` never follows a symlinked folder or
+  reads a file whose real path is outside the project. The same guard covers the README the token
+  can read as an MCP resource.
 - It cannot restart services, change settings, install modules or see the audit log.
 - Like the master token it only gets write access when **Allow changes** is on; otherwise it is
   read-only.

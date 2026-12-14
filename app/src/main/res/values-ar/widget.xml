@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget labels follow the phone's system locale. -->
 <resources>
-    <string name="widget_status_label">حالة Cellar</string>
+    <string name="widget_status_label">حالة Phone Server</string>
     <string name="widget_clock_label">ساعة Dock</string>
     <string name="widget_clock_description">ساعة مع حالة خادمك. اضغط لفتح وضع Dock.</string>
-    <string name="dock_dream_label">Cellar Dock</string>
+    <string name="dock_dream_label">Phone Server Dock</string>
 </resources>

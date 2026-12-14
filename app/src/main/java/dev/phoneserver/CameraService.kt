@@ -129,7 +129,7 @@ class CameraService : Service() {
             if (Build.VERSION.SDK_INT >= 30) startForeground(2, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(2, notification)
             wakeLock = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "homedroid:camera")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "phone-server:camera")
                 .apply { setReferenceCounted(false) }
             instance = this
             speech = TextToSpeech(this) { speechReady = it == TextToSpeech.SUCCESS }
@@ -151,7 +151,7 @@ class CameraService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 0, Intent(this, CameraService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Cellar IPCam").setContentText(text).setContentIntent(open)
+            .setContentTitle("Phone Server IPCam").setContentText(text).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true)
             .addAction(Notification.Action.Builder(null, "Stop IPCam", stop).build()).build()
     }
@@ -209,7 +209,7 @@ class CameraService : Service() {
                     }
                     "microphone/start" -> {
                         check(checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                            "Microphone permission is not granted. Allow it for Cellar in Android Settings → Apps, then try again."
+                            "Microphone permission is not granted. Allow it for Phone Server in Android Settings → Apps, then try again."
                         }
                         microphone.start(body.optBoolean("record"))
                         notifyState("IPCam microphone active")

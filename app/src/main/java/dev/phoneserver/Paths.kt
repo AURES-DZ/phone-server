@@ -22,7 +22,7 @@ class Paths(ctx: Context) {
     val www = File(home, "www")
     val tmp: File = ctx.cacheDir
     val caddyfile = File(etc, "Caddyfile")
-    /** Caddy snippets Cellar manages, imported at the end of [caddyfile]. */
+    /** Caddy snippets Phone Server manages, imported at the end of [caddyfile]. */
     val caddyDir = File(etc, "Caddyfile.d")
     val hostKey = File(etc, "ssh_host_ed25519_key")
     val authorizedKeys = File(home, ".ssh/authorized_keys")
@@ -93,16 +93,16 @@ class Paths(ctx: Context) {
          * runs in the shell itself, so remembering the previous entry costs no process.
          */
         private val HISTORY_HOOK = """
-            _homedroid_history() {
+            _ps_history() {
             	REPLY=
             	typeset c
             	c=${'$'}(fc -ln -1 2>/dev/null) || return 0
             	c=${'$'}{c#${'$'}'\t'}
-            	[[ -n ${'$'}c && ${'$'}c != "${'$'}_homedroid_last" ]] || return 0
-            	_homedroid_last=${'$'}c
+            	[[ -n ${'$'}c && ${'$'}c != "${'$'}_ps_last" ]] || return 0
+            	_ps_last=${'$'}c
             	print -r -- "${'$'}{EPOCHREALTIME%.*} ${'$'}c" >> "${'$'}HOME/.shell_history"
             }
-            [[ -o interactive ]] && PS1='${'$'}{|_homedroid_history;}'"${'$'}PS1"
+            [[ -o interactive ]] && PS1='${'$'}{|_ps_history;}'"${'$'}PS1"
         """.trimIndent() + "\n"
 
         /** Command name to bundled binary; tailscaled is also the CLI when run as "tailscale". */
@@ -110,7 +110,7 @@ class Paths(ctx: Context) {
             ("tailscale" to "tailscaled")
 
         private const val DEFAULT_INDEX =
-            "<!doctype html><title>Cellar</title><h1>It works!</h1>" +
+            "<!doctype html><title>Phone Server</title><h1>It works!</h1>" +
                 "<p>Served by Caddy from an Android phone. Edit ~/www over SFTP.</p>\n"
     }
 }

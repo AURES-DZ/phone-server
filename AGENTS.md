@@ -2,6 +2,9 @@
 
 Repository guidelines for contributors and coding agents working in Phone Server.
 
+**Starting work?** Read [`docs/AGENT-PROMPT.md`](docs/AGENT-PROMPT.md) (permissions first, repo map,
+stages, release steps, MCP tools, current state) and [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ## Keeping track of requested features
 
 Every feature the maintainer asks for is tracked in `docs/ROADMAP.md`. Update it in the **same
@@ -13,6 +16,22 @@ Every fault, complaint or note reported by the maintainer is tracked in `docs/NO
 **same change** that addresses it, with the reporter's words, the cause, the fix and a status
 (`Open`, `Fixed — needs device check`, `Fixed — verified`). Read that file before starting work;
 never delete a closed entry. `tests/notes.test.cjs` guards its structure.
+
+## Long-running missions and the resume point
+
+Feature work and fault work are tracked above, but multi-session programmes are tracked as
+**missions** so they never depend on one chat: read [`docs/MISSIONS.md`](docs/MISSIONS.md) for the
+four charters (`docs/missions/MISSION-001…004`), then
+[`docs/EXECUTION-MASTER-LEDGER.md`](docs/EXECUTION-MASTER-LEDGER.md) for the current mission, phase,
+task, agent, findings, incidents, coverage matrix, blockers and deferred device tests. The ledger is
+updated in the same change as the work. Resuming means: read the ledger → run `node tools/handoff.mjs`
+→ continue at its "Current checkpoint", never from the top of a backlog. `tests/missions.test.cjs`
+guards the charters, the ledger and the ID scheme.
+
+Rules that outrank any task in this repository: never stop/restart/disable/reinstall a running
+service (OpenCode first); never run fault-injection, stress, fuzz or failover tests against the live
+phone or cluster (use an isolated copy or the mock); audit with GET only; never destroy uncommitted
+work; and never claim a result that was not verified — `NOT VERIFIED` is a valid answer.
 
 ## Core Architecture & Constraints
 

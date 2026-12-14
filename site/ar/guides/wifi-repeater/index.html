@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كيف تشارك إنترنت Android عبر مكرّر Wi-Fi في Phone Server | Phone Server</title>
+<meta name="description" content="شارك إنترنت هاتف Android عبر مكرّر Wi-Fi في Phone Server. انضم إلى شبكة Wi-Fi Direct واضبط وكيلها، مع فيديو ودليل خطوة بخطوة.">
+<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/">
+<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/">
+<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/">
+<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/">
+<meta name="theme-color" content="#0a100f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phone Server">
+<meta property="og:title" content="كيف تشارك إنترنت Android عبر مكرّر Wi-Fi في Phone Server | Phone Server">
+<meta property="og:description" content="شارك إنترنت هاتف Android عبر مكرّر Wi-Fi في Phone Server. انضم إلى شبكة Wi-Fi Direct واضبط وكيلها، مع فيديو ودليل خطوة بخطوة.">
+<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كيف تشارك إنترنت Android عبر مكرّر Wi-Fi في Phone Server | Phone Server">
+<meta name="twitter:description" content="شارك إنترنت هاتف Android عبر مكرّر Wi-Fi في Phone Server. انضم إلى شبكة Wi-Fi Direct واضبط وكيلها، مع فيديو ودليل خطوة بخطوة.">
+<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
+<link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
+<link rel="icon" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="stylesheet" href="/styles.css">
+<script src="/main.js" defer>
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "inLanguage": "ar",
+  "name": "كيف تشارك إنترنت Android عبر مكرّر Wi-Fi في Phone Server",
+  "description": "شارك اتصال إنترنت هاتف Android باستخدام مكرّر Wi-Fi في Phone Server. انضم إلى شبكة Wi-Fi Direct، ثم اضبط وكيلًا على الجهاز المنضم. يمكن للمتصفحات استخدامه دون root للهاتف.",
+  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/",
+  "video": {
+    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#video"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "فعّل المكرّر على الهاتف",
+      "text": "افتح الإعدادات ← الخدمات والاتصالات ← مكرّر Wi-Fi على الهاتف وامنح الإذن. عندما يتوفر الإذن، يمكنك أيضًا تفعيل مكرّر Wi-Fi في الوحدات في لوحة التحكم.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#step-1"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اقرأ تفاصيل الشبكة",
+      "text": "افتح مكرّر Wi-Fi في لوحة التحكم. تحقق من اسم الشبكة وعبارة المرور وعنوان الوكيل وما إذا كان الهاتف ما زال لديه اتصال بالمصدر. غيّر النطاق أو إعدادات الشبكة عند الحاجة.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#step-2"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "انضم إلى الشبكة",
+      "text": "على الجهاز الثاني، امسح رمز QR أو انضم إلى الشبكة المذكورة بعبارة مرورها. إذا قال Android إنه لا يوجد إنترنت، فاختر البقاء متصلًا.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#step-3"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اضبط الوكيل",
+      "text": "في إعدادات Wi-Fi أو وكيل الشبكة لذلك الجهاز، استخدم العنوان المعروض على الصفحة والمنفذ 8282 لـ HTTP/HTTPS. بدلًا من ذلك استخدم رابط PAC المعروض على المنفذ 8283، أو SOCKS5 على 8284 في عميل متوافق.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#step-4"
+    },
+    {
+      "@type": "HowToStep",
+      "name": "اختبر في متصفح",
+      "text": "افتح موقعًا وتحقق من الأجهزة المتصلة والاتصالات والبايتات المنقولة في صفحة المكرّر. إذا كانت للمتصفح إعدادات وكيل منفصلة، فاضبطها أيضًا.",
+      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#step-5"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#video",
+  "name": "شارك إنترنت الهاتف عبر مكرّر Wi-Fi",
+  "description": "شارك اتصال إنترنت هاتف Android باستخدام مكرّر Wi-Fi في Phone Server. انضم إلى شبكة Wi-Fi Direct، ثم اضبط وكيلًا على الجهاز المنضم. يمكن للمتصفحات استخدامه دون root للهاتف.",
+  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-wifi-repeater.webp",
+  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-wifi-repeater.webm",
+  "uploadDate": "2026-12-10T00:00:00+06:00",
+  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/wifi-repeater/#video"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="header">
+<div class="nav wrap">
+<a class="brand" href="/ar/" aria-label="Phone Server، الرئيسية">
+<img src="/img/phone-server-mark.svg" width="32" height="32" alt="">Phone Server<span class="beta">BETA</span>
+</a>
+<nav aria-label="الرئيسي">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="/ar/#recursos">المزايا</a>
+<a href="/ar/faq/">الأسئلة الشائعة</a>
+<details class="nav-language">
+<summary aria-label="اللغة: العربية">AR <span aria-hidden="true">⌄</span></summary>
+<div class="nav-language-options"><a href="/guides/wifi-repeater/" lang="en">English</a><a href="/ar/guides/wifi-repeater/" lang="ar" aria-current="page">العربية</a></div>
+</details>
+<a class="nav-download" href="/ar/#baixar">نزّل ملف APK <span aria-hidden="true">↗</span>
+</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<article class="wrap article guide-article">
+<nav class="breadcrumb" aria-label="مسار التصفّح"><a href="/ar/">Phone Server</a><span>/</span><a href="/ar/guides/">الأدلة</a><span>/</span>شارك إنترنت الهاتف عبر مكرّر Wi-Fi</nav>
+<span class="eyebrow">دليل بالفيديو / لوحة التحكم</span>
+<h1>كيف تشارك إنترنت Android عبر مكرّر Wi-Fi في Phone Server</h1>
+<p class="lead">شارك اتصال إنترنت هاتف Android باستخدام مكرّر Wi-Fi في Phone Server. انضم إلى شبكة Wi-Fi Direct، ثم اضبط وكيلًا على الجهاز المنضم. يمكن للمتصفحات استخدامه دون root للهاتف.</p>
+<figure class="guide-video guide-video-dashboard" id="video">
+<video controls playsinline preload="none" poster="/media/guide-wifi-repeater.webp" width="1280" height="800" aria-label="شارك إنترنت الهاتف عبر مكرّر Wi-Fi">
+<source src="/media/guide-wifi-repeater.webm" type="video/webm">
+<p><a href="/media/guide-wifi-repeater.webm">نزّل فيديو الإعداد</a>، أو اتبع الخطوات المكتوبة أدناه.</p>
+</video>
+<figcaption>إعداد اللوحة · تسجيل شاشة صامت · بيانات تجريبية. تشرح الخطوات أدناه الإجراءات.</figcaption>
+</figure>
+<h2>قبل أن تبدأ</h2>
+<ul><li>هاتف Android 10+ يدعم Wi-Fi Direct، وخادم Phone Server يعمل، واتصال إنترنت للمشاركة.</li><li>امنح إذن الأجهزة القريبة في Android 13+، أو إذن الموقع في إصدارات Android الأقدم. لا تستطيع لوحة التحكم طلب إذن الهاتف هذا.</li></ul>
+<h2>كيف تشارك إنترنت Android عبر مكرّر Wi-Fi في Phone Server: خطوة بخطوة</h2>
+<ol class="guide-steps">
+<li id="step-1"><h3>فعّل المكرّر على الهاتف</h3><p>افتح الإعدادات ← الخدمات والاتصالات ← مكرّر Wi-Fi على الهاتف وامنح الإذن. عندما يتوفر الإذن، يمكنك أيضًا تفعيل مكرّر Wi-Fi في الوحدات في لوحة التحكم.</p></li>
+<li id="step-2"><h3>اقرأ تفاصيل الشبكة</h3><p>افتح مكرّر Wi-Fi في لوحة التحكم. تحقق من اسم الشبكة وعبارة المرور وعنوان الوكيل وما إذا كان الهاتف ما زال لديه اتصال بالمصدر. غيّر النطاق أو إعدادات الشبكة عند الحاجة.</p></li>
+<li id="step-3"><h3>انضم إلى الشبكة</h3><p>على الجهاز الثاني، امسح رمز QR أو انضم إلى الشبكة المذكورة بعبارة مرورها. إذا قال Android إنه لا يوجد إنترنت، فاختر البقاء متصلًا.</p></li>
+<li id="step-4"><h3>اضبط الوكيل</h3><p>في إعدادات Wi-Fi أو وكيل الشبكة لذلك الجهاز، استخدم العنوان المعروض على الصفحة والمنفذ 8282 لـ HTTP/HTTPS. بدلًا من ذلك استخدم رابط PAC المعروض على المنفذ 8283، أو SOCKS5 على 8284 في عميل متوافق.</p></li>
+<li id="step-5"><h3>اختبر في متصفح</h3><p>افتح موقعًا وتحقق من الأجهزة المتصلة والاتصالات والبايتات المنقولة في صفحة المكرّر. إذا كانت للمتصفح إعدادات وكيل منفصلة، فاضبطها أيضًا.</p></li>
+</ol>
+<h2>الذاكرة والمعالج المعتادان</h2>
+<p>هذه تقديرات Phone Server من بيانات موارد الوحدات. الذاكرة هي ذاكرة العملية المقيمة؛ ويصف المعالج الاستخدام أثناء الانشغال. يعتمد الاستخدام الفعلي على الهاتف وحجم العمل.</p>
+<div class="table-scroll"><table class="needs"><caption>الموارد المعتادة أثناء التشغيل، لا أحجام التنزيل أو القرص</caption><thead><tr><th scope="col">الوحدة</th><th scope="col">الذاكرة</th><th scope="col">المعالج</th><th scope="col">ما يؤثّر فيه</th></tr></thead><tbody><tr><th scope="row">مكرّر Wi-Fi</th><td>10–30 MB</td><td><span class="cpu medium">متوسط</span></td><td>ينمو مع حركة مرور الأجهزة على شبكته.</td></tr></tbody></table></div>
+<h2>معلومات مفيدة واستكشاف الأخطاء</h2>
+<ul><li>الانضمام إلى Wi-Fi وحده لا يكفي: يحتاج كل عميل إلى الوكيل. قد لا تعمل الألعاب والمكالمات وعملاء VPN والتطبيقات التي تتجاهل إعدادات الوكيل.</li><li>تفقد بعض الهواتف Wi-Fi المصدر عند بدء Wi-Fi Direct، ولا تستطيع حينها مشاركة بيانات الهاتف الخلوية فقط. تحقق من الصفحة قبل افتراض أن الحركة تستخدم Wi-Fi.</li><li>عنوان الوكيل المعتاد هو 192.168.49.1، لكن استخدم المعروض. الوصول إلى أجهزة أخرى على شبكتك المنزلية متوقف افتراضيًا.</li></ul>
+<p><a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/wifi-repeater.md">اقرأ الدليل المكتوب على GitHub</a> لمزيد من التفاصيل.</p>
+
+<aside class="article-cta"><h2>أدلة ذات صلة</h2><ul><li><a href="/ar/guides/getting-started/">أعدّ Phone Server على هاتف قديم</a></li>
+<li><a href="/ar/guides/remote-access/">صل إلى خادمك من أي مكان</a></li>
+<li><a href="/ar/guides/adguard/">احجب الإعلانات على كل جهاز باستخدام AdGuard Home</a></li></ul><a href="/ar/guides/">كل أدلة الفيديو</a></aside>
+</article>
+</main>
+<footer class="wrap">
+<div class="footer-top">
+<a class="brand" href="/ar/">
+<img src="/img/phone-server-mark.svg" width="28" height="28" alt="">Phone Server</a>
+<p>من إنشاء وصيانة <a href="https://github.com/beta700">Mecheri Abdellatif</a>.<br>للهاتف الذي ما زال لديه عمل يؤدّيه.</p>
+</div>
+<nav aria-label="تذييل الصفحة">
+<a href="/ar/">الرئيسية</a>
+<a href="/ar/guides/">الأدلة</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">رخصة GPL-3.0</a>
+<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
+<a href="/dock/">وضع Dock</a>
+<a href="/mail/">خادم البريد</a>
+<a href="/macropads/">MacroPads</a>
+<a href="/compare/">Phone مقابل Raspberry Pi</a>
+<a href="/llms.txt">llms.txt</a>
+</nav>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+</footer>
+</body>
+</html>

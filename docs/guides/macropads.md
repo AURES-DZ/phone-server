@@ -1,19 +1,19 @@
 # MacroPads and Desktop webcam
 
-**Video:** [Watch the setup on the Cellar website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/)
+**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/)
 
 MacroPads turns your phone into a deck of custom buttons for your computers. Open
-**Tools → MacroPads** in Cellar. The deck fills the screen, works in portrait or
-landscape, and keeps the display awake while open. It follows Cellar's theme,
+**Tools → MacroPads** in Phone Server. The deck fills the screen, works in portrait or
+landscape, and keeps the display awake while open. It follows Phone Server's theme,
 dynamic colors and app lock.
 
 ## Pair a computer
 
-1. Start Cellar's server. Connect the computer to an address that can reach the
+1. Start Phone Server's server. Connect the computer to an address that can reach the
    phone's dashboard port (8800 by default).
 2. In MacroPads, tap the computer icon, then **Pair a computer**.
-3. Install Cellar Desktop from
-   [Cellar releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
+3. Install Phone Server Desktop from
+   [Phone Server releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 4. Run the command shown on the phone, for example:
 
    ```sh

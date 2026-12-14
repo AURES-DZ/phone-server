@@ -1,6 +1,6 @@
 # Deploying from CI
 
-**Video:** [Watch the setup on the Cellar website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/)
+**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/)
 
 Every deployment has its own deploy token and GitHub webhook secret. They're shown once, when
 the deployment is created or when you make new ones (`POST /api/deploys/<id>/token`); the

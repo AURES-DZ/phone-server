@@ -25,7 +25,7 @@ object ServiceNamesCore {
 
     /** The phone's own tools, which are not catalog modules but deserve a name too. */
     fun builtins(dashboardPort: Int): List<Service> = listOf(
-        service("dashboard", "Cellar dashboard", dashboardPort),
+        service("dashboard", "Phone Server dashboard", dashboardPort),
         service("files", "Files", dashboardPort, "/#files"),
         service("share", "Direct Share", dashboardPort, "/share/"),
         service("ai", "AI chat", dashboardPort, "/#ai"),

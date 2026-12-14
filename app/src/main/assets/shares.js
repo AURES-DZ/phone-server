@@ -372,7 +372,7 @@
   }
 
   function renderNearby(devices) {
-    if (!devices.length) { setHTML(nearbyList, `<div class="hint">${dt('share.nearby.none', 'No nearby devices found. Make sure the other device has Cellar open on the same network.')}</div>`); return; }
+    if (!devices.length) { setHTML(nearbyList, `<div class="hint">${dt('share.nearby.none', 'No nearby devices found. Make sure the other device has Phone Server open on the same network.')}</div>`); return; }
     setHTML(nearbyList, devices.map(d => `
       <div class="device" data-id="${esc(d.id)}" role="listitem">
         <div class="icon">${d.type === 'phone' ? '📱' : '💻'}</div>

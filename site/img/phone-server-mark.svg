@@ -1,19 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Cellar">
-  <title>Cellar</title>
-  <!-- Phone -->
-  <rect x="58" y="14" width="140" height="228" rx="30" fill="#1b1410"/>
-  <rect x="58" y="14" width="140" height="228" rx="30" fill="none" stroke="#e9b872" stroke-width="6"/>
-  <rect x="70" y="36" width="116" height="184" rx="14" fill="#120d09"/>
-  <rect x="112" y="23" width="32" height="5" rx="2.5" fill="#4a4034"/>
-  <!-- Cellar: an arched doorway with a wine rack -->
-  <path d="M98 204 V154 A30 36 0 0 1 158 154 V204" fill="none" stroke="#e9b872" stroke-width="9" stroke-linecap="round"/>
-  <g fill="#e9b872">
-    <rect x="106" y="151" width="44" height="9" rx="4.5"/>
-    <rect x="106" y="180" width="44" height="9" rx="4.5"/>
-  </g>
-  <g fill="#120d09">
-    <circle cx="114" cy="168" r="4.5"/>
-    <circle cx="128" cy="168" r="4.5"/>
-    <circle cx="142" cy="168" r="4.5"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Phone Server">
+  <title>Phone Server</title>
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0.1" x2="0" y2="0.95">
+      <stop offset="0" stop-color="#8bf0a8"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+  <!-- The phone that broadcasts a service: a signal rising from a server unit. -->
+  <rect x="60" y="10" width="136" height="236" rx="32" fill="#16223a"/>
+  <rect x="60" y="10" width="136" height="236" rx="32" fill="none" stroke="url(#accent)" stroke-width="7"/>
+  <rect x="72" y="32" width="112" height="192" rx="16" fill="#08111f"/>
+  <rect x="116" y="19" width="24" height="5" rx="2.5" fill="#3a4a63"/>
+  <circle cx="128" cy="140" r="11" fill="url(#accent)"/>
+  <path d="M101.04 126.85 A30 30 0 0 1 154.96 126.85" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M84.86 118.96 A48 48 0 0 1 171.14 118.96" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M72.27 112.82 A62 62 0 0 1 183.73 112.82" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <rect x="94" y="178" width="68" height="32" rx="9" fill="url(#accent)"/>
+  <circle cx="110" cy="194" r="5" fill="#08111f"/>
+  <circle cx="126" cy="194" r="5" fill="#08111f"/>
+  <rect x="140" y="191" width="14" height="6" rx="3" fill="#08111f"/>
 </svg>

@@ -9,7 +9,7 @@ mod ui;
 
 use std::{io, sync::atomic::Ordering, time::Duration};
 
-const HELP: &str = "Cellar Desktop: webcam + MacroPads companion for your Cellar phone
+const HELP: &str = "Phone Server Desktop: webcam + MacroPads companion for your Phone Server phone
 
 Usage:
   phone-server-desktop [ui]                    Open the local control page (also runs MacroPads)
@@ -51,7 +51,7 @@ fn status() -> io::Result<()> {
     let c = config::Config::load()?;
     match http::json("127.0.0.1:8891", "", "GET", "/api/status", None) {
         Ok(s) => {
-            println!("Cellar Desktop is running");
+            println!("Phone Server Desktop is running");
             println!(
                 "  phone:       {} ({})",
                 s["phone"].as_str().unwrap_or("-"),
@@ -88,7 +88,7 @@ fn status() -> io::Result<()> {
             }
         }
         Err(_) => {
-            println!("Cellar Desktop is not running.");
+            println!("Phone Server Desktop is not running.");
             if c.token.is_empty() {
                 println!("  Not paired. Run: phone-server-desktop pair <phone-address> <code>");
             } else {
@@ -162,7 +162,7 @@ fn serve(command: &str, args: &[String]) -> io::Result<()> {
     let listener = ui::bind()?;
     let app = app::App::new(config::Config::load()?, options, camera_on)?;
     app.start();
-    println!("Cellar Desktop: http://127.0.0.1:8891  (stream: http://127.0.0.1:8891/stream)");
+    println!("Phone Server Desktop: http://127.0.0.1:8891  (stream: http://127.0.0.1:8891/stream)");
     if dry {
         println!("Dry run: MacroPads actions are logged, not performed.");
     }
@@ -232,7 +232,7 @@ fn run() -> io::Result<()> {
             {
                 platform::install_camera()?;
                 println!(
-                    "Camera registered. Start the webcam to see \"Cellar Camera\" in your apps."
+                    "Camera registered. Start the webcam to see \"Phone Server Camera\" in your apps."
                 );
                 Ok(())
             }

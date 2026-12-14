@@ -3,12 +3,234 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
-## 1.0.18
+## 1.0.47
 
-- **New identity: the product is now Cellar.** A new name, a new amber mark (a cellar arch with a
-  wine rack inside the phone) and a warmer colour system across the app, the launcher icon, the
-  dashboard, the website and the desktop companion. Old protocol ids, the package id and the
-  GPL-3.0 licence are unchanged.
+- **Module Open uses the real admin URL**: catalog entries may declare an `open` block; `auto`
+  resolves AdGuard's TLS state (https/8443 with TLS, http/3000 without) and `tailnet` picks the
+  MagicDNS name for the certificate. Dashboard, connection sheet and the Android Open button.
+- **AdGuard names devices again**: `AdGuardEndpointCore` reads `AdGuardHome.yaml`, so client
+  naming reaches the TLS admin API instead of the dead plain port.
+- **Security**: project-token confinement on disk (symlink escape closed), Gitleaks in CI
+  (`.gitleaks.toml`), `serde_json` 1.0.157, `pkg/sftp` v1.13.13, `native/README.md` documents the
+  Go override.
+- **CI**: `my-main` builds on push, grouped gomod Dependabot, `cargo audit` gate; `Mcp.kt`, JUnit 4
+  argument order and the scoped-token round-trip test fixed — `checks`, `secrets`, `apk` green.
+
+## 1.0.46
+
+- **Cluster control center**: a fixed, allowlisted quick-action catalog (`ClusterCommandsCore`, 15 actions)
+  runnable on any cluster phone — `GET /api/cluster/commands` + `POST /api/cluster/exec` (audited;
+  peers reach it via `/api/nodes/<id>/cluster/exec`). Elevated actions run one fixed Shizuku/root
+  command only (`svc power reboot`), never a free-form command. Dashboard Cluster page gets a
+  Control center card (target, preview, confirm for non-low risk); the app gets a native
+  `ClusterActivity`. EN/AR/PT-BR; mock parity + tests.
+- **MCP scoped tokens v2**: scopes (`read`/`write` + `files`/`shell`/`git`/`services`/`network`/`device`/`cluster`),
+  optional expiry, last-used, `tokens/update` endpoint, empty project = server-wide token; expired
+  tokens never authenticate; refusals name the missing scope; every token event is audited.
+- **HA fixes**: Rollback now restores the newest verified local snapshot (`HaReplication.restoreLatest`)
+  instead of silently turning HA off; witness policy is wired into `HaLeaseCore` (`witnessTerm`);
+  a per-app numeric failover no longer overwrites the global mode.
+- **Storage fix**: `safeDirName` keeps FAT serials uppercase and uses dashes — unblocks the v1.0.45
+  release (tag moved to include it).
+- **Docs**: new central `docs/INVENTORY.md`; ledgers and `status.json` updated.
+
+## 1.0.45
+
+- **AdGuard named clients fixed (root cause)**: Alpine edge ships AdGuard Home v1.0.0, which rejects
+  `clients/add` with HTTP 400 when the name/IP is already taken; the sync now plans add/skip/update
+  per device (`AdGuardClientsCore` + JVM tests), so device names register again.
+- **Cluster-wide Lite mode**: one switch (dashboard Cluster page, or app Settings → Control & cluster)
+  moves every paired phone between Full and Lite over mTLS; Lite only hides the heavy modules —
+  nothing installed is stopped, so the host notices nothing.
+- **Phone storage bridge**: with all-files access, modules can create folders and files directly on
+  the phone — primary storage at `/mnt/phone`, extra volumes under `/mnt/phones/`.
+- **UI unification**: module card buttons share one grammar (primary action / ghost / danger, uniform
+  height); sidebar icons are always sized and legible.
+- **App**: new **Control & cluster** section in Settings (phone control, cluster, edition).
+
+## 1.0.36
+
+- **Status order**: running → starting → failing → stopped → not installed for services and modules
+  (`StateOrderCore`), applied to the API, the Overview services list and the Modules page, with a
+  **Sort: Status / Name / Category** selector.
+
+## 1.0.35
+
+- **ntfy install**: starts the server briefly to create `auth.db`, then adds the admin.
+- **Disabled modules**: a start re-enables them; installs enable the module; logs are readable from
+  disk when the module is stopped. MariaDB verified running on the phone with 1.0.33.
+
+## 1.0.34
+
+- **Branding sweep**: MCP tokens `ps_…` (old `hdm_` migrated), `ps_session` cookie (old accepted),
+  `ps-dark`/`ps-light` themes, `_phoneserver._tcp` mDNS (old type still advertised), SSH/terminal
+  names, Caddy snippets and verify path, `.ps` deploy folders, OCI metadata — all with fallbacks where
+  the old name persisted. Full inventory in `docs/BRANDING.md`.
+- **SQL import**: `POST /api/backup/sql-import` + a Settings → Backup button reload the dumps a
+  restored backup carried, after waiting for the database module to run.
+
+## 1.0.33
+
+- **Dock**: **AI model** and **Updates** tiles (cached, no network), localised names and copy
+  (EN/AR/PT), and tests for the tile behaviour.
+- **Phone control**: the selected tab is highlighted (the strip read `aria-pressed` while the code
+  set `aria-selected`), one scrollable tab row on a phone, and real tablist/tabpanel semantics.
+
+## 1.0.32
+
+- **MariaDB starts**: proot has no init, so `/run/mysqld` is created by the install and before every
+  `mariadbd` start.
+- **A real phone folder for OpenCode**: `/storage/emulated/0/Projects` is created and saved at every
+  server start and appears as `phone/`; the page shows the resolved folder and has **Create the folder**.
+
+## 1.0.31
+
+- **ntfy installs**: ntfy has no `--config` flag on the root or `user` command; it reads
+  `/etc/ntfy/server.yml`. The install writes that file and creates the admin with
+  `NTFY_AUTH_FILE=… ntfy user add`, and runs `ntfy serve`.
+
+## 1.0.30
+
+- **AI page tidied**: Notifications is a collapsed section, the history shows six with Show all and
+  a capped panel, the model manager is flattened, and the chat fits a phone.
+- **App Settings**: **Phones in the cluster** and **Update Phone Server** rows.
+- **Projects folder**: created if missing, and OpenCode's install makes `/storage/emulated/0/Projects`.
+- Carries 1.0.29: root mode, the Shell runner, the PostgreSQL install fix, one `ai-llama` daemon,
+  plain phone-control fallbacks and the shaped backup.
+
+## 1.0.29
+
+- **Root is a real mechanism**: the capability matrix reports `root` when `su` works, for
+  force-stop/disable/settings and the device toggles, with Shizuku as the fallback.
+- **Run a shell command** (Phone control → Advanced): `POST /api/phone/shell` runs as root first,
+  else Shizuku, and says which.
+- **Calmer menu**: navigation group arrows are hidden until hover/open.
+
+## 1.0.28
+
+- **PostgreSQL installs**: `initdb` needs an empty data folder, so the password moved to
+  `/var/lib/postgres/password` and the cluster is initialised in `/var/lib/postgres/data`.
+- Includes 1.0.27: one `ai-llama` daemon, phone control without Shizuku, and the shaped backup.
+
+## 1.0.27
+
+- **One `ai-llama` daemon.** `Services.enabled` added the AI spec twice, so two daemons fought over
+  port 8091 and one looped; it is added once now, so the local model starts cleanly.
+- **Phone control without Shizuku.** Volume (AudioManager), DND (notification-policy access),
+  brightness/rotation/timeout ("Modify system settings") and the network/hotspot/Bluetooth/airplane/
+  location panels now work in plain mode, and the capability matrix marks them available.
+- **Shaped backup.** Checkboxes for settings, module data, media and database dumps; a restore
+  refuses an invalid file and snapshots the settings first (`pre-restore.psbackup`).
+
+## 1.0.26
+
+- **MariaDB and PostgreSQL modules** with generated passwords and **Connection details**; a
+  **Shadowsocks-rust** userspace proxy module; `GET /api/databases/presets` for ready DSNs read from
+  what is installed.
+- **A phone folder for the agent**: a linked folder (or the phone's storage) at `phone/` inside the
+  OpenCode workspace, surviving a reinstall, with **Save** and **Grant file access** on the MCP page.
+- **A safer supervisor**: a daemon that crashes quickly six times in a row is left stopped with a
+  reason instead of restarting forever.
+- **A backup you can shape**: `?include=settings,modules,media,databases`, recorded in the manifest,
+  with `mariadb-dump`/`pg_dumpall` SQL files.
+- **Names**: request/API headers are `X-PhoneServer-*` (old accepted), and saved preferences move to
+  `ps.*` with a fallback.
+
+## 1.0.25
+
+- **AI keys are `PS-…`** (`Ai.newKey()`); the repeater SSID prefix is `DIRECT-ps-…` and the
+  Website's saved-stars key is `ps-stars`.
+- **An external AI service can name its model.** The Connect form has a **Model** field for
+  OpenAI-compatible services, so a server whose `/models` endpoint does not answer is still saved
+  and its model is selectable (OmniRoute, Ollama, a gateway).
+- **The AI chat buttons render again** (New chat / Delete had shown raw `${icon(…)}`).
+- **Uninstall protection** (Phone control → Device administrator): keep the administrator on and
+  require the dashboard password to turn it off; a device owner also blocks the uninstall.
+- **AdGuard** logs the API's exact error on a refused client/rewrite and sends `ids` as a JSON
+  array — fixes the silent HTTP 400 that left the query log showing only `127.a.b.c`.
+- **OpenCode** pins its `XDG_*` directories under `/var/lib/opencode` (restarts keep its state) and
+  sets `OPENCODE_SERVER_PASSWORD`.
+- **ntfy** installs: `--config` is a root flag, so the admin account is created.
+
+## 1.0.24
+
+- **Phone control centre.** One page: the capability matrix (Shizuku / Device Owner / system deep
+  link) that explains every disabled action, device settings (Wi‑Fi, data, Bluetooth, hotspot,
+  brightness, rotation, volume, DND, timeout, lock), per‑app permissions, notifications, cache,
+  disable and uninstall, bulk actions and an enabled state per app — in three languages
+  (`PhoneControlCore.kt` + JVM tests + mock).
+- **Real HA replication engine and a stable endpoint.** `HaReplicationCore.kt`: a SHA‑256
+  content‑addressed chunk store (atomic writes, tamper rejection), AES‑256‑GCM at rest, v3 + legacy
+  manifests, a delta plan/apply with traversal guards, resumable snapshots, retention/pinning and a
+  battery‑aware policy; `HaEndpointCore.kt`: a `ha‑<app>.<cluster>.home.arpa` lease with a 30 s TTL;
+  mTLS `/cluster/ha/manifest|chunk` and an on‑demand follower pull. 33 JVM tests.
+- **A new mark.** The logo is a phone broadcasting a service (dark blue + emerald) across the
+  launcher icon, the notification icon, the favicon, the site and the README.
+- **ntfy installs.** `--config` is a root flag: the admin account is now created with
+  `ntfy --config … user add --role=admin`.
+- **OpenCode secured.** Its run command sets `OPENCODE_SERVER_PASSWORD` (it had set
+  `OPENCODE_PASSWORD`), so the server is no longer open to the network.
+- **AdGuard names after a reinstall.** Restarting AdGuard Home re-registers the named clients instead
+  of waiting for the periodic pass.
+
+## 1.0.23
+
+- **AdGuard Home names, for real.** The client sync no longer reports success while AdGuard refuses
+  the request: only HTTP 2xx counts, failures are logged with the status, a failed pass retries on
+  the next minute, and starting or reinstalling AdGuard Home retries for about 80 seconds.
+- **OpenCode starts.** Its install adds `libstdc++`, which the musl binary needs, so the module
+  leaves backoff and shows its Open and Connection details buttons.
+- **Root detection.** `/api/status` reports whether a working `su` exists and the phone capability
+  note lists what root unlocks (DHCP on 67, low ports, silent installs) with a clear warning.
+- **Reachability.** `GET /api/domains/services?check=1` marks a name whose service is down.
+- **Arabic guide pages** on the website (16 pages, RTL, `hreflang`, sitemap).
+- **The module install UI is translated.** Every module card's memory/CPU note and storage label, the
+  Install/Open/Pause/Settings/Export/Import/Clear/Remove buttons and the connection dialog follow the
+  selected language (EN/AR/PT-BR); `resources.json` carries the Arabic and Portuguese notes, kept
+  complete by a JVM test and a Node guard.
+- **Modules with no default password explain how to sign in.** Memos, Immich, Home Assistant,
+  Navidrome, Seerr, Gitea, Forgejo, Radicale, Jellyfin and Gonic now show a **Connection details**
+  button that explains the first-run account (or `admin`/`admin` for Gonic) instead of nothing.
+
+## 1.0.22
+
+- **AdGuard Home now names the devices that query it.** The client sync reads the Tailscale peer
+  list through the same `/localapi/v0/status` call the dashboard uses, so every Tailscale device is
+  registered as a named AdGuard client (and saved LAN names too), repeated runs no longer duplicate
+  a rewrite, and both passes log their result to the job log.
+
+## 1.0.21
+
+- **The control panel opens without a password on the phone itself.** A genuine loopback
+  connection (`http://127.0.0.1:8800`, the WebView inside the app) is trusted; browsers, LAN
+  clients and tunnel visitors still need the password.
+- **IPCam captures: select many and see free space.** Selection checkboxes, a **Select all** /
+  **Delete selected** toolbar with one confirmation, and the used and free bytes at the top of the
+  gallery.
+- **Arabic website.** The website home and FAQ now have Arabic routes (`/ar/`) with right-to-left
+  layout, the language selector, `hreflang` links and the sitemap updated.
+- **HA cluster dashboard.** Member cards with health, heartbeat age, round-trip time and version; a
+  quorum/witness/leader panel; per-app sync state and RPO; a live lease/failover timeline; a
+  Rollback action; and the cluster network tools (ping, traceroute, speed test, reachability).
+- **Dock 2.0 core.** Modes, a local tile library, 1×1/2×2/3×3 layouts with drag reorder and
+  preview, burn-in shift, a dim schedule, wake sources, RTL and a network-free invariant, in
+  `Dock20Core.kt` with 17 tests.
+- **Notifications.** A **webhook** (validated http(s), POSTed as JSON) and a **daily digest** at a
+  chosen time, both with their own fields in the Notifications card.
+- **AI provider health.** A **Check** button on every provider, backed by
+  `POST /api/ai/providers/<id>/health` (ok, latency, model count, error).
+- **No more process death on an interrupted run.** Reading a child process's output no longer lets
+  an `InterruptedIOException` escape the thread and kill the app when a run is stopped or restarted.
+- **Every text response compressed.** The dashboard page was already gzipped; the HTTP layer now
+  also gzips the other text responses (the i18n script, JSON, SVG) that did not set
+  `Content-Encoding`, so nothing reaches the browser uncompressed.
+
+## 1.0.19
+
+- **Refined look, same name.** The product stays **Phone Server**; the mark was redrawn as a
+  cleaner gradient phone that serves a home (a roof over two server units, with signal arcs) and
+  applied to the app, the launcher icon, the dashboard favicon, the website PNGs and the desktop
+  companion. The package id, the protocol ids and the GPL-3.0 licence are unchanged.
 - **Lite and Full editions.** *Lite* is a minimal core — dashboard, files/NAS, SSH, Direct Share,
   MCP and cloud AI — and ships only the core catalog apps; *Full* adds the media stack, the
   on-device llama.cpp runtime and every optional module. Both share the package name, so switching
@@ -20,6 +242,8 @@ What changed in each Phone Server release, newest first. Each release also has f
 - **MCP control.** A per-tool permission matrix that hides a disabled tool from every client, a
   per-client request limit (0–600 per minute, HTTP 429), and a test console that runs read-only
   tools for real and only validates the arguments of tools that change the phone.
+- **Notifications.** Two more events (low storage, a module that stopped) and per-event channel
+  routing, so one event can go to ntfy only and another to Telegram only.
 - **OpenCode module.** Run the OpenCode coding agent on the phone with a generated login, a
   browser UI on port 4096 and the developer workspace at `/mnt/homedroid/projects`.
 

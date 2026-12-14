@@ -78,7 +78,7 @@ Things that don't work in an Android app sandbox, and how the catalog works arou
   (e.g. `UV_LINK_MODE=copy`, `git config core.createObject rename`).
 - **No System V IPC.** Services that need it (PostgreSQL) set `"sysvipc": true`.
 - **No `/dev/ashmem`, no raw USB or Bluetooth devices, no ports below 1024.**
-- **Some `/proc` files are hidden.** Cellar provides stand-ins for `stat`, `loadavg`, `uptime`,
+- **Some `/proc` files are hidden.** Phone Server provides stand-ins for `stat`, `loadavg`, `uptime`,
   `version` and `vmstat`.
 
 ## Pull requests

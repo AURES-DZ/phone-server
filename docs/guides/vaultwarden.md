@@ -1,7 +1,7 @@
 # Vaultwarden (Bitwarden password manager)
 
 Vaultwarden is an open-source, Bitwarden-compatible password manager server written in Rust.
-Cellar installs Vaultwarden (`vaultwarden` + `vaultwarden-web-vault` from Alpine Linux)
+Phone Server installs Vaultwarden (`vaultwarden` + `vaultwarden-web-vault` from Alpine Linux)
 bound to loopback (`127.0.0.1:8000`), with all encrypted vault entries, attachments, and
 keys stored locally on your phone inside `/var/lib/vaultwarden`. Because Vaultwarden binds
 only to `127.0.0.1`, credentials and `/admin` logins are never exposed over plaintext LAN
@@ -12,10 +12,10 @@ using the **Self-hosted** server option.
 
 ## Install
 
-1. Open **Modules** in the Cellar web dashboard (or **Apps** in the Cellar phone app).
+1. Open **Modules** in the Phone Server web dashboard (or **Apps** in the Phone Server phone app).
 2. Select **Install** on **Vaultwarden**.
 3. When installation finishes, the card shows **running** on port **8000**. On first install,
-   Cellar generates a random 24-character admin token, stores its Argon2id hash in
+   Phone Server generates a random 24-character admin token, stores its Argon2id hash in
    `/var/lib/vaultwarden/.env`, and writes the initial plaintext token only to
    `/var/lib/vaultwarden/.admin-token` (permissions `0600`) without logging it.
 
@@ -30,7 +30,7 @@ and even `http://localhost:8000` — is rejected by the Web Vault with
 ### Option 1: Cloudflare Tunnel (recommended for all Bitwarden apps)
 
 Cloudflare Tunnel gives your phone a valid public `https://` address with no router port
-forwarding, even behind CGNAT or on mobile data, and stays active across Cellar restarts:
+forwarding, even behind CGNAT or on mobile data, and stays active across Phone Server restarts:
 
 1. **Bootstrap or gate signups before opening a public route:** signups are allowed on a fresh
    install, and disabling signups later does not delete accounts already created. Before
@@ -39,7 +39,7 @@ forwarding, even behind CGNAT or on mobile data, and stays active across Cellar 
      session) and uncheck **Allow new signups** in `/admin`, **or**
    - Attach a **Cloudflare Access** policy restricting `vault.example.com` to yourself until
      you finish account setup and turn off signups.
-2. Enable **Cloudflare Tunnel** in Cellar **Modules** (open its **Setup guide** in the
+2. Enable **Cloudflare Tunnel** in Phone Server **Modules** (open its **Setup guide** in the
    dashboard if you haven't created a tunnel yet).
 3. In Cloudflare Zero Trust, open your tunnel's **Public hostnames** (or **Published
    application routes**) and click **Add**.
@@ -54,7 +54,7 @@ covered by its Argon2id token and optionally keep a Cloudflare Access policy on 
 
 If you prefer to keep Vaultwarden private on your own tailnet (off the public internet):
 
-1. Enable **Tailscale** in Cellar **Modules** and sign in.
+1. Enable **Tailscale** in Phone Server **Modules** and sign in.
 2. In the [Tailscale DNS settings](https://login.tailscale.com/admin/dns), turn on both
    **MagicDNS** and **HTTPS Certificates**.
 3. Over SSH (or on an HTTPS dashboard), run:
@@ -66,14 +66,14 @@ If you prefer to keep Vaultwarden private on your own tailnet (off the public in
 4. Your vault is now reachable on your tailnet at
    `https://<device-name>.<your-tailnet>.ts.net:8443` with a valid HTTPS certificate.
 
-Note: When Cellar's **HTTPS address for this dashboard** Tailscale setting is **Off** or
-**Tailnet**, Cellar resets Serve routes (`serve reset` / `funnel reset`) whenever the
+Note: When Phone Server's **HTTPS address for this dashboard** Tailscale setting is **Off** or
+**Tailnet**, Phone Server resets Serve routes (`serve reset` / `funnel reset`) whenever the
 server starts, restarts, or installs an app, and only restores the dashboard route in
 **Tailnet** mode — removing port `8443`. After any server restart or app install, repeat
 the command above (`tailscale serve --bg --https=8443 http://127.0.0.1:8000`, not a reset
 command), or use Option 1 for persistent HTTPS across restarts.
 
-### Option 3: Loopback HTTPS test with Cellar's bundled Caddy (disposable test credentials only)
+### Option 3: Loopback HTTPS test with Phone Server's bundled Caddy (disposable test credentials only)
 
 For quick local verification without Cloudflare or Tailscale, forward a loopback Caddy TLS
 proxy over SSH or ADB so traffic never traverses your LAN unauthenticated:
@@ -84,7 +84,7 @@ proxy over SSH or ADB so traffic never traverses your LAN unauthenticated:
    caddy reverse-proxy --from https://127.0.0.1:8443 --to http://127.0.0.1:8000 --internal-certs --disable-redirects
    ```
 
-   *(Pass `--disable-redirects` because unrooted Android cannot bind port 80. Cellar's
+   *(Pass `--disable-redirects` because unrooted Android cannot bind port 80. Phone Server's
    managed `Caddyfile` disables `auto_https`, so run this temporary CLI listener rather than
    editing `~/../etc/Caddyfile`.)*
 2. From your computer, tunnel port `8443` over SSH (or `adb forward tcp:8443 tcp:8443`):
@@ -104,7 +104,7 @@ proxy over SSH or ADB so traffic never traverses your LAN unauthenticated:
 
 1. Open your private (Tailscale / tunneled loopback) or Cloudflare-Access-gated `https://...`
    Vaultwarden URL and select **Create account**.
-2. Choose a strong master password you will not forget. Neither Vaultwarden nor Cellar
+2. Choose a strong master password you will not forget. Neither Vaultwarden nor Phone Server
    can recover your encrypted vault if the master password is lost.
 3. Read your initial **Admin (`/admin`) token** over a protected session — **SSH** (`ssh -p 8022 <phone-ip>` then `alpine`), **ADB / on-device shell**, or an **HTTPS dashboard**. Do **not** run `cat` inside the default `http://` dashboard web terminal, because its `ws://` WebSocket sends terminal output over the LAN in plaintext:
 
@@ -148,7 +148,7 @@ bw login
   vault**, pick **.json (Encrypted)** (Password protected), and save copies off the phone.
 - **Server data:** Vaultwarden keeps its SQLite database (`db.sqlite3`), attachments, RSA
   signing keys (`rsa_key.pem`), and admin overrides (`config.json`) in
-  `/var/lib/vaultwarden` inside Alpine. You can inspect tables read-only in Cellar's
+  `/var/lib/vaultwarden` inside Alpine. You can inspect tables read-only in Phone Server's
   **Databases** page or create an online SQLite backup (`db_YYYYMMDD_HHMMSS.sqlite3` inside
   `/var/lib/vaultwarden`) from Alpine:
 
@@ -157,9 +157,9 @@ bw login
   ```
 
 - **Cluster migration:** Because `/var/lib/vaultwarden` is declared in the module's `data`
-  paths, Cellar's **Cluster** move transfers your entire vault and keys to another paired
+  paths, Phone Server's **Cluster** move transfers your entire vault and keys to another paired
   phone while Vaultwarden is paused.
-- **Updates:** Use **Check for updates** and **Update** in Cellar **Modules** or **Apps**
+- **Updates:** Use **Check for updates** and **Update** in Phone Server **Modules** or **Apps**
   to update `vaultwarden` and `vaultwarden-web-vault` via Alpine without losing data.
 
 ## Troubleshooting
@@ -192,4 +192,4 @@ bw login
     is rejected while the new token signs in to `/admin`.
 - **No emails for verification or password hints:** Vaultwarden does not configure SMTP by
   default. You can add SMTP credentials in `/admin` under **SMTP Email Settings** (or use the
-  Cellar **Mail server (Stalwart)** module) if you want email notifications and invites.
+  Phone Server **Mail server (Stalwart)** module) if you want email notifications and invites.

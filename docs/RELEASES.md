@@ -43,7 +43,7 @@ disabled. The local fallback is:
 ```sh
 dist/build-release.sh            # signed APK, refuses a debug-signed build
 gh release create vX.Y.Z dist/release-X.Y.Z/*.apk dist/release-X.Y.Z/SHA256SUMS \
-  --title "Cellar X.Y.Z" --generate-notes --latest
+  --title "Phone Server X.Y.Z" --generate-notes --latest
 ```
 
 `dist/build-release.sh` signs with the maintainer key (`CN=Mecheri Abdellatif`) and fails if the
@@ -63,7 +63,7 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 ## Shipped
 
 - **1.0.1** — restored the control panel after the rebrand corrupted the CSRF header/ids/paths; whole-server one-file backup that reinstalls modules and restarts on restore.
-- **1.0.2** — emergency & recovery (safe mode, reset panel layout, pre-update settings snapshot, restore, update-to-latest) from the dashboard and MCP; Solver card fits phones; user-facing text is Cellar.
+- **1.0.2** — emergency & recovery (safe mode, reset panel layout, pre-update settings snapshot, restore, update-to-latest) from the dashboard and MCP; Solver card fits phones; user-facing text is Phone Server.
 - **1.0.3** (CI) — on-phone AI runtime (`llama-runtime-<abi>.tar.gz` + `assets/llama-runtime.json`) built and shipped by `release.yml`; runtime downloaded from this repo.
 - **1.0.4** — developer workspace over MCP for OpenCode (`list_projects`, `list_project_files`, `read_project_file`, `write_project_file`, `apply_patch`, `search_project`, `run_command`, `git`), optional shared projects folder; automatic `<name>.home.arpa` rewrites for tailnet devices in AdGuard.
 - **1.0.5** — MCP resources + prompts, AdGuard encrypted DNS (HTTPS admin + DoH + DoT 853), write settings/update preferences over MCP, Prometheus and Grafana modules.
@@ -76,6 +76,7 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 - **1.0.14** — optional device administrator (lock, erase, reset password; device-owner check) from the dashboard and MCP, project-scoped MCP tokens stored as hashes, an `opencode` tab in the MCP card with its config and last-call status, LAN naming with default-gateway discovery and `<name>.home.arpa` rewrites, opt-in single-active HA that stops follower copies and restores them, Forgejo as an optional module, and Arabic/Portuguese for the new dashboard copy.
 - **1.0.13** - Package renamed to `dev.phoneserver` (breaking: backup→uninstall→install→restore required), Updates becomes its own System page and lists installed module updates with What's new (and says when a local build is newer than the public release), working sidebar language picker (English/العربية/Português) with Arabic RTL phase 1, author credit labelled "Maintained by" in the sidebar, dock, home screen and About, installed modules lead the Apps list, cluster remembers alternate peer addresses and recovers moved phones, and module toggles keep the page scroll and focus in place.
 - **1.0.12** - De-crowded navigation with one remembered accordion group, Settings split into Server/Appearance/Updates/Backup/Recovery tabs, module categories driven by `apps.json` in both the dashboard and the Android app library, and a Direct Share page cleanup (brand, single file picker, selection summary, always-available invitation fallback, truthful LAN-only note).
+- **1.0.47** — module **Open** follows each module's real admin URL (AdGuard HTTPS 8443 over the tailnet name), AdGuard device naming works again over TLS, project MCP tokens are confined to their folder on disk, Gitleaks and `cargo audit` run in CI, and the desktop `serde_json` advisory is fixed.
 
 ## Features still to build
 
