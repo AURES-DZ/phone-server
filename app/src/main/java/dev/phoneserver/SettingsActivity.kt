@@ -142,7 +142,7 @@ class SettingsActivity : MobileActivity() {
                     }.apply { isDaemon = true }.start()
                 }
             }.view, design.lp(top = Space.SM))
-        }.view)
+        })
 
         // Services & connections
         val services = design.group(page, getString(R.string.settings_services), getString(R.string.settings_services_body))

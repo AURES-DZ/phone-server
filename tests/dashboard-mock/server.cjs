@@ -479,7 +479,16 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     }
     if (s[0] === 'cluster') {
       if (method === 'GET' && s.length === 1) return send(res, clusterJson());
+      if (method === 'GET' && action === 'cluster/edition') return send(res, {mode: p.edition || 'full'});
       if (method === 'POST') {
+        if (action === 'cluster/edition') {
+          if (!['full', 'lite'].includes(b.mode)) fail(400, 'Unknown edition: use full or lite');
+          p.edition = b.mode;
+          // The real server broadcasts the switch to every online peer (Cluster.setEdition).
+          const applied = cluster.members.filter(m => m.online !== false).length;
+          for (const m of cluster.members) m.edition = b.mode;
+          return send(res, {mode: p.edition, applied});
+        }
         if (action === 'cluster/name') { if (!b.name?.trim()) fail(400, 'Enter a name'); cluster.self.name = b.name.trim(); }
         else if (action === 'cluster/discover') { cluster.discovering = true; later(() => { cluster.discovering = false; cluster.discovered = [{id: 'new-phone', name: 'Kitchen phone', address: '192.168.1.52', port: 8801, member: cluster.members.some(m => m.id === 'new-phone')}]; }); }
         else if (action === 'cluster/pair') {
