@@ -125,6 +125,8 @@ class PermissionsTourCoreTest {
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.BATTERY_OPTIMIZATION, PermissionsTourCore.Status.DONE)
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.OEM_AUTOSTART, PermissionsTourCore.Status.DONE)
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.ALL_FILES_ACCESS, PermissionsTourCore.Status.DONE)
+        // SHIZUKU comes before LOCAL_ADB_PAIRING in ORDER: skip it so ADB pairing is reachable
+        state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.SHIZUKU, PermissionsTourCore.Status.SKIPPED)
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.LOCAL_ADB_PAIRING, PermissionsTourCore.Status.DONE)
         assertEquals(listOf("android.permission.WRITE_SECURE_SETTINGS"), PermissionsTourCore.autoGrantable(state))
     }
@@ -148,6 +150,8 @@ class PermissionsTourCoreTest {
         assertFalse(plan.contains(PermissionsTourCore.VERIFY_TAILNET_DASHBOARD))
 
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.LOCAL_ADB_PAIRING, PermissionsTourCore.Status.DONE)
+        // AUTO_GRANT_SWEEP sits between ADB pairing and ACCESSIBILITY: mark it so the rest is reachable
+        state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.AUTO_GRANT_SWEEP, PermissionsTourCore.Status.DONE)
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.ACCESSIBILITY, PermissionsTourCore.Status.DONE)
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.DEVICE_OWNER, PermissionsTourCore.Status.DONE)
         state = PermissionsTourCore.mark(state, PermissionsTourCore.Step.TAILSCALE_DDNS, PermissionsTourCore.Status.DONE)
