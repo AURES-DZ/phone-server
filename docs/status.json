@@ -1,13 +1,13 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T23:03:02.653Z",
+  "generatedAt": "2026-12-14T23:31:51.117Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 79,
+    "roadmapOpen": 86,
     "roadmapPartial": 37,
     "notesNeedingCheck": 63
   },
@@ -201,6 +201,41 @@
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
       "state": "open",
       "text": "Hygiene rules for this file: any `[~]` item older than two releases is"
+    },
+    {
+      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
+      "state": "open",
+      "text": "**v1.0.48 shipped without its desktop bundle**: 11 assets and no `desktop-*` file, while"
+    },
+    {
+      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
+      "state": "open",
+      "text": "**Release gate on asset completeness and signature**: after publishing, assert every expected"
+    },
+    {
+      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
+      "state": "open",
+      "text": "**Freeze the signing-secret names**: the branding sweep dropped the legacy `HOMEDROID_*`"
+    },
+    {
+      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
+      "state": "open",
+      "text": "**Record where the release key lives and how to recover it**: the keystore exists only as a"
+    },
+    {
+      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
+      "state": "open",
+      "text": "**Dependency hygiene in one batch**: 9 Dependabot PRs (checkout, download/upload-artifact,"
+    },
+    {
+      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
+      "state": "open",
+      "text": "**Resume guard for a new session**: `git fetch` + `git merge --ff-only origin/my-main`, then"
+    },
+    {
+      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
+      "state": "open",
+      "text": "**Machine-checked roadmap counts**: `tools/roadmap-count.mjs --write` regenerates Contents, the"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",

@@ -9,8 +9,10 @@ stages, release steps, MCP tools, current state) and [`docs/HANDOFF.md`](docs/HA
 
 Every feature the maintainer asks for is tracked in `docs/ROADMAP.md`. Update it in the **same
 change** that ships a feature (move the item to `[x]` with the version, or adjust `[~]`/`[ ]`).
-Never drop an item. `tests/roadmap.test.cjs` guards the file. When replying, list the open items so
-nothing is forgotten between sessions.
+Never drop an item. The Contents list, the Status snapshot table and the Totals line are generated:
+run `node tools/roadmap-count.mjs --write` in the same change, and `node tools/roadmap-count.mjs
+--check` (run by `tests/roadmap.test.cjs`) fails when they are stale. When replying, list the open
+items so nothing is forgotten between sessions.
 
 Every fault, complaint or note reported by the maintainer is tracked in `docs/NOTES.md` in the
 **same change** that addresses it, with the reporter's words, the cause, the fix and a status

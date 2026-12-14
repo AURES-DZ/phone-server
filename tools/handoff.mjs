@@ -63,14 +63,20 @@ function missions() {
 /** The "Current checkpoint" fenced block from the execution ledger. */
 function checkpoint() {
   const text = read('docs/EXECUTION-MASTER-LEDGER.md');
-  const m = /## Current checkpoint[\s\S]*?```\n([\s\S]*?)```/.exec(text);
-  if (!m) return null;
+  // The ledger is written on Windows too, so the fence ends with \r\n and the block keeps its \r.
+  const m = /## Current checkpoint[\s\S]*?```\r?\n([\s\S]*?)```/.exec(text);
+  if (!m) {
+    if (text.includes('## Current checkpoint')) {
+      console.warn('handoff: found "## Current checkpoint" but could not parse its fenced block — status.json will have checkpoint: null');
+    }
+    return null;
+  }
   const out = {};
-  for (const line of m[1].split('\n')) {
+  for (const line of m[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z][A-Za-z ]+):\s+(.+)$/.exec(line.trim());
     if (kv) out[kv[1].trim()] = kv[2].trim();
   }
-  return out;
+  return Object.keys(out).length ? out : null;
 }
 
 /** Open security findings from the ledger table. */
