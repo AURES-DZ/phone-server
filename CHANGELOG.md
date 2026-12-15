@@ -64,6 +64,23 @@ What changed in each Phone Server release, newest first. Each release also has f
   carried 1.0.48 inside the APK despite their file names, which made an install look like a
   different version than the file that was installed.
 
+## 1.0.48
+
+- **Remote access can no longer lock you out (IR-005)**: token fields are blank-means-keep on every
+  surface, and `tailscale up --reset` is never sent while the backend runs (hostname/routes/tags use
+  `tailscale set`), with regression tests.
+- **Loopback no longer bypasses the dashboard password**: a request from `127.0.0.1` is not trusted
+  as local by itself.
+- **OpenCode opens once and stays (IR-001)**: the module page answers its Basic-auth prompt from the
+  surface that opened it.
+- **Tamper-evident audit log**: hash-chained `AuditCore` behind the MCP audit log; **LivenessCore**
+  makes cluster calls prefer the fastest live endpoint; **PermissionsTourCore** adds a live `tour`
+  snapshot to `GET /api/phone/permissions`.
+- **Also**: branding sweep finished where compatibility allows, NVIDIA NIM added to the suggested AI
+  providers, guides formatted, and CI now gates the generated docs.
+- **Needs a device check**: OpenCode from the dashboard and the app, and a Tailscale save with a
+  blank token on a live backend. The vivo V2109 member was unreachable for this cycle.
+
 ## 1.0.47
 
 - **Module Open uses the real admin URL**: catalog entries may declare an `open` block; `auto`
