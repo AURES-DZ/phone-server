@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T17:48:44.507Z",
+  "generatedAt": "2026-12-15T18:04:06.030Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 43,
+    "roadmapOpen": 46,
     "roadmapPartial": 106,
-    "notesNeedingCheck": 126
+    "notesNeedingCheck": 127
   },
   "missions": [
     {
@@ -848,6 +848,16 @@
       "text": "Hibernation wake for direct module access (gateway path): **Progress (1.0.49):** `ModuleWakeGateway` ships — per-port listener registered after verified sleep, single-flight wake composed with the dashboard flight, listener freed before the daemon binds, byte "
     },
     {
+      "section": "Modules & monitoring",
+      "state": "open",
+      "text": "Bottleneck report aggregator (central, metadata-only): schema v1 + dedup + summary delivery:"
+    },
+    {
+      "section": "Modules & monitoring",
+      "state": "open",
+      "text": "Light emergency agent: pre-approved deterministic actions incl. message commands:"
+    },
+    {
       "section": "High availability",
       "state": "partial",
       "text": "Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus"
@@ -861,6 +871,11 @@
       "section": "High availability",
       "state": "open",
       "text": "Family Hub hosting on Phone Server (father primary, mother standby replica):"
+    },
+    {
+      "section": "High availability",
+      "state": "open",
+      "text": "Permanent lightweight wake listener for cluster-triggered app start:"
     },
     {
       "section": "Interface & localisation",
@@ -894,6 +909,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تذاكر بحث ذاتية بالتسلسل: مجمّع تقارير مركزي + مستمع دائم + وكيل طارئ مستجيب للرسائل",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا كود ولا قياسات جهاز في هذه التذاكر التوثيقية، وبوابة القرص CRITICAL قائمة حتى تحسن موثق."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تنفيذ بالوكالة (خطوة 4 ختامية): إسقاط fallback أسرار HOMEDROID_* بعد أول بناء نظيف ناجح",
