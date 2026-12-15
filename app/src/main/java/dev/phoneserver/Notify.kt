@@ -432,16 +432,80 @@ class Notify(private val context: Context) {
         }
 
         /**
-         * The stored policy for [service], from the interim `notify_policies` prefs
-         * (`policies_json`, a JSON object mapping service -> policy wire name). Nothing stored
-         * yet (the policy UI/storage in Config is a later wave) means no policies, i.e. ALL.
+         * Serialises [policies] to the stored JSON shape (`service -> wire name`), the exact
+         * inverse of [policiesFromJson]: keys go through [NotifyPolicyCore.policiesFrom] first,
+         * so blank keys drop, keys are trimmed/lowercased and values are written as
+         * [NotifyPolicyCore.Policy.wireName]s. Pure seam (see NotifyWireTest); the prefs write
+         * itself is [setServicePolicy].
          */
-        fun policyForService(ctx: Context, service: String?): NotifyPolicyCore.Policy {
+        fun policiesToJson(policies: Map<String, NotifyPolicyCore.Policy>): String {
+            val normalised = NotifyPolicyCore.policiesFrom(
+                policies.entries.associate { it.key to it.value.wireName },
+            )
+            val o = JSONObject()
+            normalised.forEach { (service, policy) -> o.put(service, policy.wireName) }
+            return o.toString()
+        }
+
+        /**
+         * Pure merge behind [setServicePolicy]: [current] with [service]'s policy replaced by
+         * [policy] (matched trim/case-insensitively), or removed when [policy] is
+         * [NotifyPolicyCore.Policy.ALL] — ALL is the default, so it is never stored. A blank
+         * [service] changes nothing beyond normalising [current]. The result is normalised via
+         * [NotifyPolicyCore.policiesFrom] (sorted keys), ready for [policiesToJson].
+         */
+        fun mergeServicePolicy(
+            current: Map<String, NotifyPolicyCore.Policy>,
+            service: String,
+            policy: NotifyPolicyCore.Policy,
+        ): Map<String, NotifyPolicyCore.Policy> {
+            val raw = current.entries.associate { it.key to it.value.wireName }.toMutableMap()
+            val key = service.trim().lowercase()
+            if (key.isEmpty()) return NotifyPolicyCore.policiesFrom(raw)
+            raw.keys.filter { it.trim().lowercase() == key }.forEach { raw.remove(it) }
+            if (policy != NotifyPolicyCore.Policy.ALL) raw[key] = policy.wireName
+            return NotifyPolicyCore.policiesFrom(raw)
+        }
+
+        /** The stored policies, normalised; empty when nothing was ever set (every service ALL). */
+        fun policiesSnapshot(ctx: Context): Map<String, NotifyPolicyCore.Policy> {
             val raw = ctx.applicationContext
                 .getSharedPreferences(POLICIES_PREFS, Context.MODE_PRIVATE)
                 .getString(POLICIES_KEY, null)
-            return NotifyPolicyCore.policyFor(service, policiesFromJson(raw))
+            return policiesFromJson(raw)
         }
+
+        /**
+         * Stores [policy] for [service] in the same `notify_policies`/`policies_json` prefs
+         * [policyForService] reads, merging into the snapshot already there. Setting
+         * [NotifyPolicyCore.Policy.ALL] removes the service's entry (ALL is the unconfigured
+         * default); when no entries remain the whole `policies_json` key is removed, so a
+         * cleared editor state is indistinguishable from never having set one. Returns the
+         * merged snapshot. This is the write seam the dashboard policy endpoint calls.
+         */
+        fun setServicePolicy(
+            ctx: Context,
+            service: String,
+            policy: NotifyPolicyCore.Policy,
+        ): Map<String, NotifyPolicyCore.Policy> {
+            val prefs = ctx.applicationContext
+                .getSharedPreferences(POLICIES_PREFS, Context.MODE_PRIVATE)
+            val merged = mergeServicePolicy(
+                policiesFromJson(prefs.getString(POLICIES_KEY, null)), service, policy,
+            )
+            val e = prefs.edit()
+            if (merged.isEmpty()) e.remove(POLICIES_KEY) else e.putString(POLICIES_KEY, policiesToJson(merged))
+            e.apply()
+            return merged
+        }
+
+        /**
+         * The stored policy for [service], from the `notify_policies` prefs (`policies_json`,
+         * a JSON object mapping service -> policy wire name, written by [setServicePolicy]).
+         * Nothing stored yet means no policies, i.e. ALL for every service.
+         */
+        fun policyForService(ctx: Context, service: String?): NotifyPolicyCore.Policy =
+            NotifyPolicyCore.policyFor(service, policiesSnapshot(ctx))
 
         /** Maps a [NotifyCore.Severity] onto the identical-ranked [NotifyPolicyCore.Severity]. */
         fun policySeverity(severity: NotifyCore.Severity): NotifyPolicyCore.Severity = when (severity) {

@@ -505,6 +505,41 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }
       return unknown(req, res);
     }
+    if (action === 'notify-policies') {
+      // Mirrors Dashboard.notifyPoliciesJson/saveNotifyPolicies: base families, then this
+      // phone's daemon names, then configured keys; only wires all/errors/never, all clears.
+      const base = ['updates', 'backup', 'cluster', 'power', 'battery', 'camera', 'service', 'job', 'test'];
+      const store = p.notifyPolicies ||= {};
+      const payload = () => {
+        const known = new Map(base.map(k => [k, k]));
+        for (const name of F.serviceList(p)) {
+          const key = String(name).trim().toLowerCase();
+          if (/^[A-Za-z0-9._-]{1,64}$/.test(key) && !known.has(key)) known.set(key, String(name).trim());
+        }
+        for (const key of Object.keys(store).sort()) if (!known.has(key)) known.set(key, key);
+        const policies = {};
+        for (const k of Object.keys(store).sort()) policies[k] = store[k];
+        return {policies, services: [...known].map(([key, label]) => ({key, label})), valid: ['all', 'errors', 'never']};
+      };
+      if (method === 'GET') return send(res, payload());
+      if (method === 'PUT') {
+        if (!b.policies || typeof b.policies !== 'object' || Array.isArray(b.policies)) fail(400, 'policies must be an object mapping service names to all, errors or never');
+        const parsed = {};
+        for (const [rawKey, rawVal] of Object.entries(b.policies)) {
+          const service = String(rawKey).trim().toLowerCase();
+          if (!/^[A-Za-z0-9._-]{1,64}$/.test(service)) fail(400, "Each notification policy service must be a non-empty service name (letters, digits, '.', '_' or '-')");
+          const wire = typeof rawVal === 'string' ? rawVal.trim().toLowerCase() : '';
+          if (!['all', 'errors', 'never'].includes(wire)) fail(400, `Policy for ${service} must be one of: all, errors, never`);
+          parsed[service] = wire;
+        }
+        for (const [service, wire] of Object.entries(parsed)) {
+          if (wire === 'all') delete store[service]; else store[service] = wire;
+        }
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'notify.policies_set', args: JSON.stringify({services: Object.keys(parsed).sort()}), ok: true});
+        return send(res, payload());
+      }
+      return unknown(req, res);
+    }
     if (action === 'developer/folder' && method === 'GET') {
       // Mirrors Dashboard's developer-folder status shape (path/access/exists/resolved/guest/default).
       return send(res, {path: '/storage/emulated/0/Projects', access: true, exists: true,

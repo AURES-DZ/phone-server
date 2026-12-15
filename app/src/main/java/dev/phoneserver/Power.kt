@@ -26,6 +26,10 @@ object Power {
     private const val CHANNEL = "power"
     private const val NOTIFICATION_ID = 7
 
+    /** Reply when the one silent/policy decision suppresses a settings prompt below. */
+    private const val SUPPRESSED_REPLY = "No notification was posted: notifications are silenced " +
+        "right now (silent mode or the power alert policy). Open it from the phone's Settings instead."
+
     fun status(ctx: Context): JSONObject {
         val cfg = Config(ctx)
         val p = PowerCore.profile(cfg.powerProfile)
@@ -110,12 +114,21 @@ object Power {
 
     /** Posts a notification that opens Android's Usage access screen for this app. */
     fun askUsageAccess(ctx: Context): String {
+        // WARNING matches this channel's IMPORTANCE_DEFAULT (the core table maps WARNING to
+        // DEFAULT, and UpdateNotifications.ensureChannels creates "power" the same way), so
+        // with silent mode off and no "power" policy configured this posts exactly as before.
+        // Note the push side of this family (Notify's battery.low) keys to "battery" via
+        // Notify.serviceForEvent; these prompts answer to the category name "power".
+        val decision = Notify.decideFor(
+            ctx, "power", NotifyPolicyCore.Category.POWER, NotifyPolicyCore.Severity.WARNING,
+        )
+        if (!decision.notify) return SUPPRESSED_REPLY
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Power and app use", NotificationManager.IMPORTANCE_DEFAULT))
         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pi = PendingIntent.getActivity(ctx, 3, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(ctx, CHANNEL)
+        val n = Notification.Builder(ctx, decision.channelId)
             .setSmallIcon(android.R.drawable.ic_menu_recent_history)
             .setContentTitle("Allow app-use history")
             .setContentText("Tap to open Usage access, then allow Phone Server. This shows which apps use the battery.")
@@ -175,11 +188,17 @@ object Power {
 
     /** Posts a notification that opens a settings screen; Android 10+ blocks starting it directly. */
     private fun notifySettings(ctx: Context, id: Int, intent: Intent, title: String, text: String, reply: String): String {
+        // Same gate and WARNING severity as askUsageAccess (see there): DEFAULT importance,
+        // exactly as before when silent mode is off and no "power" policy is configured.
+        val decision = Notify.decideFor(
+            ctx, "power", NotifyPolicyCore.Category.POWER, NotifyPolicyCore.Severity.WARNING,
+        )
+        if (!decision.notify) return SUPPRESSED_REPLY
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Power and app use", NotificationManager.IMPORTANCE_DEFAULT))
         val pi = PendingIntent.getActivity(ctx, id, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        nm.notify(id, Notification.Builder(ctx, CHANNEL)
+        nm.notify(id, Notification.Builder(ctx, decision.channelId)
             .setSmallIcon(android.R.drawable.ic_menu_recent_history)
             .setContentTitle(title).setContentText(text).setContentIntent(pi).setAutoCancel(true).build())
         return reply

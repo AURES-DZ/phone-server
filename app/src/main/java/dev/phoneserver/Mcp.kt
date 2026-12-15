@@ -51,6 +51,8 @@ class Mcp(
     /** Request timestamps per client for the optional per-minute limit. */
     private val hits = ConcurrentHashMap<String, MutableList<Long>>()
 
+    init { instance = this }
+
     private class Session(val token: String) {
         val queue = LinkedBlockingQueue<String>(64)
     }
@@ -838,6 +840,9 @@ class Mcp(
         return out
     }
 
+    /** The current chained-entry count, for ServerService's periodic-export staleness gate. */
+    internal fun auditEntryCount(): Int = auditEntries().size
+
     /**
      * The device key signing audit checkpoints: 32 random bytes generated once and kept in a
      * [SecretStore] (AndroidKeyStore-encrypted at rest, the same storage Config uses for the
@@ -973,28 +978,39 @@ class Mcp(
     }
 
     /**
-     * `POST /api/mcp/audit/checkpoint/export {peerId?}`: computes the current signed
-     * checkpoint ([checkpointAnchor], the same one GET/POST checkpoint returns), stores it
-     * locally, then best-effort sends it to a cluster peer's anchor-ingest route over the
-     * authenticated mTLS channel ([Cluster.peerJson]) — the named peer when [peerId] is
-     * given (by id or name), else the most recently seen peer. The local store is the
-     * anchor of record: a peer that is offline or refuses is reported in `peerErrors` and
-     * never fails the export (the same best-effort style as scheduled-backup peer copies).
-     * Only this phone's dashboard may export ([fromPeer] cluster calls are refused, like
-     * token management); the anchor itself carries only public checkpoint fields. The
-     * export action is recorded in the audit log after the anchor is taken, so the stored
-     * anchor covers the log up to (not including) that entry. Answers
-     * `{exportedTo, peerErrors, stored, retained, anchor}`.
+     * `POST /api/mcp/audit/checkpoint/export {peerId?}`: delegates to [exportCheckpoint]
+     * and answers with its result. Only this phone's dashboard may export ([fromPeer]
+     * cluster calls are refused, like token management); the anchor itself carries only
+     * public checkpoint fields.
      */
     private fun auditCheckpointExport(r: Request, body: JSONObject, fromPeer: Boolean): Response {
         if (fromPeer) return Response.error(403, "Only this phone's dashboard can export audit checkpoints")
+        return Response.json(exportCheckpoint(body.optString("peerId"), r.client))
+    }
+
+    /**
+     * Computes the current signed checkpoint ([checkpointAnchor], the same one
+     * GET/POST checkpoint returns), stores it locally, then best-effort sends it to a
+     * cluster peer's anchor-ingest route over the authenticated mTLS channel
+     * ([Cluster.peerJson]) — the peer named by [peerIdHint] (by id or name) when given,
+     * else the most recently seen peer. The local store is the anchor of record: a peer
+     * that is offline or refuses is reported in `peerErrors` and never fails the export
+     * (the same best-effort style as scheduled-backup peer copies). The export action is
+     * recorded in the audit log after the anchor is taken, so the stored anchor covers
+     * the log up to (not including) that entry. Returns
+     * `{exportedTo, peerErrors, stored, retained, anchor}` — the exact shape the export
+     * endpoint answers. Also called by ServerService's periodic export after a scheduled
+     * backup (see ServerService.maybeExportAuditCheckpoint), with [client]/[via] naming
+     * the scheduler instead of the dashboard.
+     */
+    internal fun exportCheckpoint(peerIdHint: String?, client: String, via: String = "dashboard"): JSONObject {
         val anchor = checkpointAnchor(auditEntries())
         val stored = storeAnchor(anchor)
         val exportedTo = JSONArray()
         val peerErrors = JSONObject()
         val cluster = Cluster.instance
         val peers = cluster?.state?.peers() ?: emptyList()
-        val peerId = body.optString("peerId").trim()
+        val peerId = peerIdHint?.trim().orEmpty()
         var target: Peer? = null
         if (peerId.isNotEmpty()) {
             target = peers.firstOrNull { it.id == peerId || it.name.equals(peerId, ignoreCase = true) }
@@ -1016,15 +1032,15 @@ class Mcp(
                 peerErrors.put(target.name, e.message ?: "peer unreachable")
             }
         }
-        record(r.client, "dashboard", "audit_checkpoint_export",
+        record(client, via, "audit_checkpoint_export",
             JSONObject().put("root", anchor.root).put("entries", anchor.entries).put("head", anchor.head)
                 .put("exported", exportedTo.length()).put("stored", stored), null)
-        return Response.json(JSONObject()
+        return JSONObject()
             .put("exportedTo", exportedTo)
             .put("peerErrors", peerErrors)
             .put("stored", stored)
             .put("retained", storedAnchors().size)
-            .put("anchor", AuditCore.anchorToJson(anchor)))
+            .put("anchor", AuditCore.anchorToJson(anchor))
     }
 
     /**
@@ -1227,6 +1243,41 @@ class Mcp(
     }
 
     companion object {
+        /**
+         * The one live Mcp, owned by Dashboard; ServerService reaches it through here for
+         * the periodic audit-checkpoint export after a scheduled backup — the same
+         * self-registered-instance pattern as Cluster.instance, since Dashboard owns the
+         * instance and there is no other handle. Set at construction (see the init block),
+         * so a service restart's new Dashboard replaces it. Constructing a second Mcp
+         * instead would split the audit chain state, which this avoids.
+         */
+        @android.annotation.SuppressLint("StaticFieldLeak")
+        @Volatile var instance: Mcp? = null
+            private set
+
+        /** How old the latest stored anchor may get before a scheduled backup re-exports (20h). */
+        const val PERIODIC_EXPORT_MAX_AGE_MS = 72_000_000L
+
+        /** Audit entries the log may grow by since the latest anchor before re-exporting. */
+        const val PERIODIC_EXPORT_MIN_GROWTH = 1000
+
+        /**
+         * Whether a scheduled backup should trigger a periodic audit-checkpoint export:
+         * never exported (no stored anchor), the latest anchor is at least
+         * [PERIODIC_EXPORT_MAX_AGE_MS] old, or the log grew by at least
+         * [PERIODIC_EXPORT_MIN_GROWTH] chained entries since it. Pure policy, kept here
+         * (not AuditCore, outside the periodic-export change's scope) so it is
+         * unit-testable without Android. An anchor exactly 20h old counts as due; growth
+         * is measured against the anchor's entry count, so a rotated (shorter) log cannot
+         * be due on growth alone — the age clause still fires within 20h — and a
+         * future-dated anchor (clock skew) can only be due on growth.
+         */
+        fun periodicExportDue(anchorAt: Long?, anchorEntries: Int?, now: Long, currentEntries: Int): Boolean {
+            if (anchorAt == null || anchorEntries == null) return true
+            if (now - anchorAt >= PERIODIC_EXPORT_MAX_AGE_MS) return true
+            return currentEntries - anchorEntries >= PERIODIC_EXPORT_MIN_GROWTH
+        }
+
         /**
          * The chained entries in [lines] a stream client still needs: with [after] <= 0 the
          * newest [limit]; otherwise the oldest [limit] entries with id > [after] (so a client

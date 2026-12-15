@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T06:22:55.576Z",
+  "generatedAt": "2026-12-15T06:28:15.435Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 45,
-    "roadmapPartial": 93,
-    "notesNeedingCheck": 86
+    "roadmapOpen": 44,
+    "roadmapPartial": 90,
+    "notesNeedingCheck": 87
   },
   "missions": [
     {
@@ -389,11 +389,6 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "partial",
-      "text": "NotifyPolicyCore: per-service alert policy and one silent decision for every notifier: **Progress (1.0.49):** the pure policy core ships (`NotifyPolicyCore`: per-service policy parser, category/channel/importance mapping, one silent decision with in-app visibi"
-    },
-    {
-      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "open",
       "text": "Capability-gated cluster actions from the per-member capability catalog:"
     },
@@ -401,11 +396,6 @@
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "open",
       "text": "App lock completion: password-or-PIN choice with a never-stranding recovery:"
-    },
-    {
-      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "NotifyPolicyCore completion: policy editor, store writing, and gating every notifier:"
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
@@ -616,16 +606,6 @@
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
       "text": "Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "partial",
-      "text": "Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade): **Progress (1.0.49):** RFC 6962-style Merkle tree over the audit chain (root + inclusion proofs, consistency proofs in the pure core) with HMAC-signed checkpoints via `GET|POST /a"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "partial",
-      "text": "Audit checkpoint export off-phone and anchoring verification: **Progress (1.0.49):** signed checkpoints now export to a cluster peer (mTLS ingest route, store-first verify-if-comparable) and persist locally (50-cap anchor store), latest anchor rides beside eac"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
@@ -950,9 +930,14 @@
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node كامل) والباقي CI؛ فحوص الجهاز الأربعة أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 التاسعة: تصدير Merkle وترسيخه، priming داخل الجولة، تركيز/forced-colors، نواة ADB، اختبار اتصال قواعد البيانات",
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node) والباقي CI؛ فحوص الجهاز الأربعة أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 العاشرة: إكمال NotifyPolicyCore، موقع عضو ServiceControlCore، تصدير Merkle الدوري",
+      "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node) وCI؛ فحوص الجهاز الأربعة أعلاه متبقية (+ جولة إعادة تشغيل لسياسات الإشعارات على جهاز حقيقي). CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
       "release": "1.0.48 — 14 December 2026",

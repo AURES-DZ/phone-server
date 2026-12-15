@@ -960,3 +960,77 @@ test('db-test runs a client ping for the stored superuser, TCP-only for other us
   assert.ok(audit.every(e => e.via === 'dashboard'));
   assert.doesNotMatch(JSON.stringify(audit), /hunter2-secret/);
 });
+
+// ---- Wave 10: notification policies + audit anchors (appended) --------------------------------
+
+test('wave10: notify-policies round-trip, strict wire/service 400s, and all clears', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.request('notify-policies', 'GET', undefined, false)).status, 401, 'session gate like services-protection');
+  const initial = await f.request('notify-policies');
+  assert.equal(initial.status, 200);
+  assert.deepEqual(initial.data.valid, ['all', 'errors', 'never']);
+  assert.deepEqual(initial.data.policies, {});
+  const keys = initial.data.services.map(s => s.key);
+  for (const k of ['updates', 'backup', 'cluster', 'power', 'battery', 'camera', 'service', 'job', 'test'])
+    assert.ok(keys.includes(k), `known service ${k} listed`);
+  assert.ok(initial.data.services.every(s => typeof s.key === 'string' && typeof s.label === 'string' && s.label), 'services carry key+label');
+
+  const put = await f.request('notify-policies', 'PUT', {policies: {jellyfin: 'never', updates: 'errors', Backup: ' NEVER '}});
+  assert.equal(put.status, 200);
+  assert.deepEqual(put.data.policies, {backup: 'never', jellyfin: 'never', updates: 'errors'}, 'keys lowercased, wires normalized');
+  assert.ok(put.data.services.some(s => s.key === 'jellyfin'), 'configured custom service stays listed');
+  assert.deepEqual((await f.request('notify-policies')).data.policies, put.data.policies, 'round-trip persists in the mock store');
+
+  const badWire = await f.request('notify-policies', 'PUT', {policies: {updates: 'sometimes'}});
+  assert.equal(badWire.status, 400);
+  assert.match(badWire.data.error, /must be one of: all, errors, never/);
+  const aliasWire = await f.request('notify-policies', 'PUT', {policies: {updates: 'everything'}});
+  assert.equal(aliasWire.status, 400, 'tolerant core aliases are rejected at the edge');
+  const badService = await f.request('notify-policies', 'PUT', {policies: {'bad service!': 'never'}});
+  assert.equal(badService.status, 400);
+  assert.match(badService.data.error, /service name/);
+  assert.equal((await f.request('notify-policies', 'PUT', {policies: ['updates']})).status, 400, 'policies must be an object');
+  assert.deepEqual((await f.request('notify-policies')).data.policies, put.data.policies, 'rejected saves persist nothing');
+
+  const cleared = await f.request('notify-policies', 'PUT', {policies: {jellyfin: 'all'}});
+  assert.equal(cleared.status, 200);
+  assert.deepEqual(cleared.data.policies, {backup: 'never', updates: 'errors'}, 'all removes the stored entry');
+});
+
+test('wave10: audit anchors list shape and checkpoint export canned response', async t => {
+  const f = await fixture(t);
+  const anchors = await f.request('mcp/audit/checkpoint/anchors');
+  assert.equal(anchors.status, 200);
+  assert.ok(Array.isArray(anchors.data.anchors) && anchors.data.anchors.length >= 1, 'seeded anchor listed');
+  assert.equal(anchors.data.retained, anchors.data.anchors.length);
+  assert.deepEqual(anchors.data.latest, anchors.data.anchors.at(-1));
+  for (const a of anchors.data.anchors) {
+    assert.match(a.root, /^[0-9a-f]{64}$/);
+    assert.match(a.head, /^[0-9a-f]{64}$/);
+    assert.equal(typeof a.entries, 'number');
+    assert.equal(typeof a.at, 'number');
+    assert.equal(a.signed, false);
+    assert.equal(a.signing, 'none');
+    assert.equal(a.source, 'local');
+  }
+  assert.equal(anchors.data.latestVerdict.code, 'OK_EXTENSION');
+  assert.equal(anchors.data.latestVerdict.ok, true);
+
+  const before = (await f.request('mcp/audit?limit=100')).data.entries.length;
+  const exported = await f.request('mcp/audit/checkpoint/export', 'POST', {});
+  assert.equal(exported.status, 200);
+  assert.equal(exported.data.stored, true);
+  assert.ok(Array.isArray(exported.data.exportedTo));
+  assert.equal(typeof exported.data.peerErrors, 'object');
+  assert.match(exported.data.anchor.root, /^[0-9a-f]{64}$/);
+  assert.equal(exported.data.anchor.entries, before);
+  assert.equal(exported.data.anchor.source, 'local');
+  const after = await f.request('mcp/audit/checkpoint/anchors');
+  assert.equal(after.data.retained, exported.data.retained);
+  assert.deepEqual(after.data.latest, exported.data.anchor);
+  assert.equal(after.data.latestVerdict.code, 'OK_EXTENSION', 'exported anchor verifies against the current log');
+
+  const unknownPeer = await f.request('mcp/audit/checkpoint/export', 'POST', {peerId: 'no-such-phone'});
+  assert.equal(unknownPeer.status, 200, 'peer problems never fail the export');
+  assert.match(unknownPeer.data.peerErrors['no-such-phone'], /No cluster peer called/);
+});

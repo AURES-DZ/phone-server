@@ -342,10 +342,15 @@ function normalizeScopes(arr) {
 function tokJson(t) { return {...t, expired: t.expiresAt != null && Date.now() > t.expiresAt}; }
 function mcpState() {
   const t = Date.now();
-  return {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
+  const state = {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
     {time: t - 3600000, client: '192.168.1.40', via: 'mcp', tool: 'get_status', args: '{}', ok: true}, {time: t - 3000000, client: '192.168.1.40', via: 'mcp', tool: 'list_services', args: '{}', ok: true},
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
-    {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}]};
+    {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}], anchors: []};
+  // One seeded local anchor over the first three entries, mirroring AuditCore.anchorToJson.
+  const prefix = chainedAudit(state).slice(0, 3);
+  state.anchors = [{root: merkleRoot(merkleLeaves(prefix)), entries: prefix.length,
+    head: prefix.at(-1).hash, at: t - 1800000, signed: false, signature: null, signing: 'none', source: 'local'}];
+  return state;
 }
 /** The mock audit entries with the AuditCore fields the native stream emits (id/at/actor/action/target/detail/hashes). */
 function chainedAudit(m) {
@@ -510,6 +515,54 @@ function mcpRoute(x, p, s, method, b, res, send, url, headers) {
       out.checkpointEntryId = m.audit.length;
     }
     return send(res, out);
+  }
+  if (a === 'audit/checkpoint/anchors' && method === 'GET') {
+    // Mirrors Mcp.auditCheckpointAnchors: {anchors, latest, latestVerdict, retained}.
+    const anchors = m.anchors ||= [];
+    const latest = anchors.at(-1) || null;
+    let latestVerdict = null;
+    if (latest) {
+      const entries = chainedAudit(m);
+      const named = code => `${code} anchor entries=${latest.entries} head=${String(latest.head || '').slice(0, 8)} root=${String(latest.root || '').slice(0, 8)}`;
+      if (latest.source && latest.source !== 'local') {
+        latestVerdict = {code: 'UNRELATED', ok: false, reason: `${named('PREFIX_MISMATCH')} presented entries=${entries.length}`};
+      } else if (latest.entries > entries.length) {
+        latestVerdict = {code: 'ROLLBACK', ok: false, reason: `${named('COUNT_AHEAD')} presented entries=${entries.length}`};
+      } else {
+        const prefix = entries.slice(0, latest.entries);
+        const root = merkleRoot(merkleLeaves(prefix));
+        const head = prefix.length ? prefix.at(-1).hash : '0'.repeat(64);
+        const okVerdict = root === latest.root && head === latest.head;
+        latestVerdict = {code: okVerdict ? 'OK_EXTENSION' : 'TAMPERED', ok: okVerdict,
+          reason: `${named(okVerdict ? 'OK_EXTENSION' : 'ROOT_MISMATCH')} presented entries=${entries.length}`};
+      }
+    }
+    return send(res, {anchors, latest, latestVerdict, retained: anchors.length});
+  }
+  if (a === 'audit/checkpoint/export' && method === 'POST') {
+    // Mirrors Mcp.auditCheckpointExport: anchor over the current log, stored locally first,
+    // then best-effort to a cluster peer; peer problems never fail the export.
+    const anchors = m.anchors ||= [];
+    const entries = chainedAudit(m);
+    const anchor = {root: merkleRoot(merkleLeaves(entries)), entries: entries.length,
+      head: entries.length ? entries.at(-1).hash : '0'.repeat(64), at: Date.now(),
+      signed: false, signature: null, signing: 'none', source: 'local'};
+    const key = anchor.root + '|' + anchor.entries;
+    m.anchors = [...anchors.filter(a2 => a2.root + '|' + a2.entries !== key), anchor].slice(-50);
+    const peers = (x.cluster?.members || []).filter(mem => mem.online !== false);
+    const peerId = String(b.peerId || '').trim();
+    const exportedTo = [], peerErrors = {};
+    let target = null;
+    if (peerId) {
+      target = peers.find(mem => mem.id === peerId || mem.name === peerId) || null;
+      if (!target) peerErrors[peerId] = `No cluster peer called ${peerId}`;
+    } else {
+      target = peers.slice().sort((p1, p2) => (p2.lastSeen || 0) - (p1.lastSeen || 0))[0] || null;
+    }
+    if (target) exportedTo.push(target.name);
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'audit_checkpoint_export',
+      args: JSON.stringify({root: anchor.root, entries: anchor.entries, head: anchor.head, exported: exportedTo.length, stored: true}), ok: true});
+    return send(res, {exportedTo, peerErrors, stored: true, retained: m.anchors.length, anchor});
   }
   if (a === 'audit') return send(res, {entries: m.audit.slice(-(+x.auditLimit || 100))});
   if (a === 'audit/verify' && method === 'GET') return send(res, {ok: true, entries: m.audit.length, brokenAt: -1, entriesChecked: m.audit.length});

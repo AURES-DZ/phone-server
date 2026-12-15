@@ -114,6 +114,9 @@ object ShizukuBridge {
     }
 
     private fun notifyOpen(ctx: Context, intent: Intent) {
+        // One silent/policy decision for every notifier (NotifyPolicyCore wave 10); channel kept.
+        val decision = Notify.decideFor(ctx, "shizuku", NotifyPolicyCore.Category.SERVICE, NotifyPolicyCore.Severity.WARNING)
+        if (!decision.notify) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.shizuku_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val pi = PendingIntent.getActivity(ctx, 4, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

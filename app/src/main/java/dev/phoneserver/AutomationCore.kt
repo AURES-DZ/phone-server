@@ -424,6 +424,9 @@ object AutomationCore {
     }
 
     private fun sendNotification(ctx: Context, title: String, message: String, ruleId: String) {
+        // One silent/policy decision for every notifier (NotifyPolicyCore wave 10); channel kept.
+        val decision = Notify.decideFor(ctx, "automation", NotifyPolicyCore.Category.SERVICE, NotifyPolicyCore.Severity.WARNING)
+        if (!decision.notify) return
         val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
         val channelId = "automation"
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {

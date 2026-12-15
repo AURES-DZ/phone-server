@@ -386,8 +386,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
      * After a scheduled backup succeeds: seal it (SHA-256 sidecar + read-only), copy it to
      * one cluster peer over the mTLS channel with a hash check (the off-phone copy of the
      * 3-2-1 rule), copy the latest audit anchor beside it (see [writeAuditAnchorSidecar]),
-     * then prune by retention. Every step is best-effort and reported in Jobs —
-     * a peer failure never deletes or blocks the local copy.
+     * trigger a periodic audit-checkpoint export when the latest anchor is stale (see
+     * [maybeExportAuditCheckpoint]), then prune by retention. Every step is best-effort
+     * and reported in Jobs — a peer failure never deletes or blocks the local copy.
      */
     private fun finishScheduledBackup(cfg: Config, dir: java.io.File, dest: java.io.File) {
         val hash = runCatching { sha256File(dest) }.getOrNull()
@@ -399,6 +400,10 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         if (cfg.backupPeerCopy) runCatching { copyBackupToPeer(cfg, dest, hash) }
         runCatching { dest.setReadOnly() }
         writeAuditAnchorSidecar(dir)
+        // Periodic audit-checkpoint export (its own background thread, inside): after the
+        // sidecar write, so the sidecar describes the anchor stored before this export and
+        // the fresh anchor the export stores becomes the next backup's sidecar.
+        maybeExportAuditCheckpoint(cfg)
         pruneBackups(dir)
     }
 
@@ -414,9 +419,7 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
      */
     private fun writeAuditAnchorSidecar(dir: java.io.File) {
         try {
-            val raw = getSharedPreferences(AuditCore.ANCHOR_PREFS, Context.MODE_PRIVATE)
-                .getString(AuditCore.ANCHOR_PREFS_KEY, null) ?: return
-            val latest = AuditCore.anchorsFromJsonText(raw).lastOrNull() ?: return
+            val latest = latestStoredAuditAnchor() ?: return
             if (latest.root.length < 8) return
             val name = "audit-anchor-${latest.entries}-${latest.root.take(8)}.json"
             java.io.File(dir, name).writeText(AuditCore.anchorToJson(latest).toString() + "\n")
@@ -426,12 +429,79 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         }
     }
 
+    /**
+     * The latest anchor in the "audit_anchors" preferences Mcp maintains (stored oldest
+     * first, so the last), read read-only here; null when nothing is stored or the store
+     * is unreadable. Shared by the sidecar above and the periodic-export staleness gate.
+     */
+    private fun latestStoredAuditAnchor(): AuditCore.Anchor? = runCatching {
+        val raw = getSharedPreferences(AuditCore.ANCHOR_PREFS, Context.MODE_PRIVATE)
+            .getString(AuditCore.ANCHOR_PREFS_KEY, null)
+        AuditCore.anchorsFromJsonText(raw).lastOrNull()
+    }.getOrNull()
+
+    /**
+     * Periodic audit-checkpoint export, triggered after a scheduled backup's anchor
+     * sidecar is written: when the latest stored anchor is stale (see
+     * [Mcp.periodicExportDue] — older than [Mcp.PERIODIC_EXPORT_MAX_AGE_MS], or the log
+     * grew by at least [Mcp.PERIODIC_EXPORT_MIN_GROWTH] entries since it), export a fresh
+     * checkpoint to the most recently seen online peer on its own background thread, so
+     * backup finishing (and pruning) never waits on the peer. The manual POST export
+     * remains the on-demand path; this re-anchors off-phone only when due, instead of on
+     * every (possibly hourly) backup. Best-effort throughout: any failure leaves the
+     * anchor in this phone's own store and is reported as one Jobs line. Ordering: this
+     * runs after [writeAuditAnchorSidecar], so the sidecar describes the previously
+     * stored anchor, while the anchor computed at export time may include entries appended
+     * since — Mcp records its own `audit_checkpoint_export` entry only after taking the
+     * anchor, so that entry is covered by the next export, not this one.
+     */
+    private fun maybeExportAuditCheckpoint(cfg: Config) {
+        runCatching {
+            Thread({
+                runCatching { exportAuditCheckpointPeriodic(cfg) }
+                    .onFailure { Jobs.line("Audit checkpoint stays on this phone") }
+            }, "audit-checkpoint-export").apply { isDaemon = true; start() }
+        }
+    }
+
+    private fun exportAuditCheckpointPeriodic(cfg: Config) {
+        val mcp = Mcp.instance
+        if (mcp == null) {
+            Jobs.line("Audit checkpoint stays on this phone")
+            return
+        }
+        val latest = latestStoredAuditAnchor()
+        val due = Mcp.periodicExportDue(latest?.at, latest?.entries,
+            System.currentTimeMillis(), mcp.auditEntryCount())
+        if (!due) return
+        val peer = mostRecentOnlinePeer(cfg)
+        if (peer == null) {
+            Jobs.line("Audit checkpoint stays on this phone")
+            return
+        }
+        val result = mcp.exportCheckpoint(peer.id, "server", "scheduled-backup")
+        val exported = result.optJSONArray("exportedTo")?.length() ?: 0
+        Jobs.line(if (exported > 0) "Audit checkpoint exported to ${peer.name}"
+            else "Audit checkpoint stays on this phone")
+    }
+
+    /**
+     * The most recently seen cluster peer inside the backup window — seen within the
+     * last backup-interval hours, at least an hour — or null when no peer qualifies.
+     * The peer-selection pattern [copyBackupToPeer] uses, shared with the periodic
+     * audit-checkpoint export.
+     */
+    private fun mostRecentOnlinePeer(cfg: Config): Peer? {
+        val cluster = Cluster.instance ?: return null
+        val now = System.currentTimeMillis()
+        return cluster.state.peers()
+            .filter { it.lastSeen > 0 && now - it.lastSeen <= cfg.backupIntervalHours * 3_600_000L.coerceAtLeast(3_600_000L) }
+            .maxByOrNull { it.lastSeen }
+    }
+
     private fun copyBackupToPeer(cfg: Config, dest: java.io.File, expectedHash: String?) {
         val cluster = Cluster.instance ?: return
-        val now = System.currentTimeMillis()
-        val peer = cluster.state.peers()
-            .filter { it.lastSeen > 0 && now - it.lastSeen <= cfg.backupIntervalHours * 3_600_000L.coerceAtLeast(3_600_000L) }
-            .maxByOrNull { it.lastSeen } ?: return
+        val peer = mostRecentOnlinePeer(cfg) ?: return
         val path = "/api/files/home?path=backups/${dest.name}&overwrite=1"
         for (host in peer.candidates()) {
             try {

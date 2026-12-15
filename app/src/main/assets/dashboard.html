@@ -2057,6 +2057,14 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
           <div class="hint" id="svcProtStatus" role="status"></div>
           <div id="svcProtError" role="alert"></div>
         </div>
+        <div class="card pad ipcam-stack" id="notifyPoliciesCard">
+          <h2 data-i18n="notify.policy.title">Notification policies</h2>
+          <div class="hint" data-i18n="notify.policy.hint">How much each service may interrupt you. All shows every notification, Errors only hides routine info, and Never mutes that service. Global silent mode in the phone app still suppresses everything, while the record stays visible here.</div>
+          <div id="notifyPolicyList"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          <div class="row ipcam-actions"><button class="btn primary" id="saveNotifyPolicies" type="button" disabled data-i18n="notify.policy.save">Save policies</button></div>
+          <div class="hint" id="notifyPolicyStatus" role="status"></div>
+          <div id="notifyPolicyError" role="alert"></div>
+        </div>
         <h2>This server</h2>
         <p class="hint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
         <div class="card pad" id="settingsConnections"><div class="hint">Loading connections…</div></div>
@@ -2453,6 +2461,12 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" aria-label="Filter audit log" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditVerify">Verify chain</button><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button><span class="row" style="gap:8px;align-items:center"><span data-i18n="mcp.audit.live">Live</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Live audit tail" id="mcpAuditLiveBtn" data-act="mcpAuditLive"></button></span></div>
         <div class="hint" style="margin-top:6px" data-i18n="mcp.audit.liveHint">New audit entries appear here as they are written. Leaving this tab stops the tail.</div>
         <div class="card" id="mcpAudit" style="margin-top:10px"></div>
+        <div class="card pad ipcam-stack" id="mcpAnchors" style="margin-top:10px">
+          <div class="row" style="flex-wrap:wrap"><h2 class="grow" style="margin:0" data-i18n="mcp.audit.anchors.title">Audit anchors</h2><button class="btn ghost sm" type="button" data-act="mcpAnchorExport" data-i18n="mcp.audit.anchors.export">Export checkpoint</button></div>
+          <div class="hint" data-i18n="mcp.audit.anchors.hint">Signed Merkle checkpoints of the audit log, kept on this phone and copied to a cluster peer on export. The verdict checks the latest anchor against the current log.</div>
+          <div id="mcpAnchorList"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          <div id="mcpAnchorVerdict" role="status"></div>
+        </div>
       </div>
     </section>
 
@@ -8990,7 +9004,7 @@ registerPage('firewall', renderFirewall, 0);
 
 // ---- MCP -------------------------------------------------------------------------------
 // Lets AI assistants use the phone through the Model Context Protocol, and chat with an agent that uses the same tools.
-const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: '', auditLive: false, auditLiveTimer: 0, auditLiveGen: 0, auditLastId: 0, auditLiveErr: false, auditSource: null, auditMode: '', auditSseErrs: 0};
+const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: '', auditLive: false, auditLiveTimer: 0, auditLiveGen: 0, auditLastId: 0, auditLiveErr: false, auditSource: null, auditMode: '', auditSseErrs: 0, anchors: [], latestAnchor: null, latestVerdict: null};
 let mcpSubTab = stored('ps.mcp.tab') || 'server';
 const MCP_TABS = ['server', 'clients', 'tools', 'agent', 'audit'];
 function showMcpTab(id) {
@@ -9001,6 +9015,7 @@ function showMcpTab(id) {
   syncTabHash('mcp', mcpSubTab);
   $$('#mcpTabs [data-mcp-tab]').forEach(b => { const on = b.dataset.mcpTab === mcpSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-mcp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.mcpPane !== mcpSubTab));
+  if (mcpSubTab === 'audit') loadMcpAnchors();
 }
 $('#mcpTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-mcp-tab]'); if (b) showMcpTab(b.dataset.mcpTab); });
 $('#mcpTabs')?.addEventListener('keydown', e => { const order = ['server', 'clients', 'tools', 'agent', 'audit']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(mcpSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showMcpTab(order[next]); $(`#mcpTabs [data-mcp-tab="${order[next]}"]`)?.focus(); });
@@ -9251,6 +9266,38 @@ function drawMcpAudit() {
     <td>${a.ok ? '<span class="badge running">OK</span>' : `<span class="badge failed" title="${esc(a.error || '')}">${esc(clip(a.error || 'Failed', 40))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
     : `<div class="empty">${icon('logs')}<div>${q ? 'No audit entries match the filter.' : 'No tool calls yet.'}</div></div>`);
 }
+/**
+ * Audit anchors (MCP → Audit): GET mcp/audit/checkpoint/anchors answers
+ * {anchors: [{root, entries, head, at, signed, source}], latest, latestVerdict, retained}.
+ * drawMcpAnchors shows count, root prefix, time, source and signed state per anchor, plus
+ * the latest verdict badge; loadMcpAnchors refreshes on audit-tab show (showMcpTab) and
+ * after an export, and renders an inline error instead of throwing.
+ */
+function drawMcpAnchors() {
+  const listEl = $('#mcpAnchorList'); if (!listEl) return;
+  const anchors = mcpx.anchors || [];
+  const ent = notifyPolicyText('mcp.audit.anchors.entries', 'Entries'), rootT = notifyPolicyText('mcp.audit.anchors.root', 'Root'), atT = notifyPolicyText('mcp.audit.anchors.at', 'At'), srcT = notifyPolicyText('mcp.audit.anchors.source', 'Source'), signT = notifyPolicyText('mcp.audit.anchors.signed', 'signed'), unsignT = notifyPolicyText('mcp.audit.anchors.unsigned', 'unsigned');
+  setHTML(listEl, anchors.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(ent)}</th><th scope="col">${esc(rootT)}</th><th scope="col">${esc(atT)}</th><th scope="col">${esc(srcT)}</th><th scope="col">${esc(signT)}</th></tr></thead><tbody>${anchors.map(a => `<tr><td class="oc-num">${a.entries ?? 0}</td><td class="mono" title="${esc(a.root || '')}">${esc(String(a.root || '').slice(0, 8))}</td><td class="nowrap">${a.at ? esc(dateFmt.format(a.at)) : '—'}</td><td>${esc(a.source || '—')}</td><td><span class="badge ${a.signed ? 'running' : 'plain'}">${esc(a.signed ? signT : unsignT)}</span></td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="hint">${esc(notifyPolicyText('mcp.audit.anchors.none', 'No anchors yet. Export a checkpoint to store the first one.'))}</div>`);
+  const verdictEl = $('#mcpAnchorVerdict');
+  if (verdictEl) {
+    const v = mcpx.latestVerdict;
+    setHTML(verdictEl, v?.code ? `<span class="badge ${v.ok ? 'running' : 'failed'}" title="${esc(v.reason || '')}">${esc(v.code)}</span> <span class="hint">${esc(clip(v.reason || notifyPolicyText('mcp.audit.anchors.noVerdict', 'No verdict yet.'), 120))}</span>` : `<span class="hint">${esc(notifyPolicyText('mcp.audit.anchors.noVerdict', 'No verdict yet.'))}</span>`);
+  }
+}
+async function loadMcpAnchors() {
+  try {
+    const r = await api('mcp/audit/checkpoint/anchors');
+    mcpx.anchors = Array.isArray(r.anchors) ? r.anchors : [];
+    mcpx.latestAnchor = r.latest || mcpx.anchors.at(-1) || null;
+    mcpx.latestVerdict = r.latestVerdict || null;
+  } catch (e) {
+    mcpx.anchors = []; mcpx.latestAnchor = null; mcpx.latestVerdict = null;
+    const verdictEl = $('#mcpAnchorVerdict');
+    if (verdictEl) setHTML(verdictEl, `<span class="hint">${esc(e.message)}</span>`);
+  }
+  drawMcpAnchors();
+}
 // The agent
 const modelOptions = () => { const groups = {}; mcpx.models.forEach(m => (groups[m.local ? 'On this phone' : 'Cloud · ' + m.label] ||= []).push(m)); return Object.entries(groups).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}" ${m.id === mcpx.model ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join(''); };
 function drawMcpModels() {
@@ -9377,6 +9424,21 @@ Object.assign(ACT, {
       if (r.ok) toast(`Audit chain OK (${r.entries} entries)`);
       else toast(`BROKEN at entry ${r.brokenAt}`, true);
     } catch (e) { toast(e.message, true); }
+  },
+  async mcpAnchorExport(b) {
+    b.disabled = true;
+    try {
+      const r = await api('mcp/audit/checkpoint/export', {method: 'POST', body: {}});
+      const to = Array.isArray(r.exportedTo) ? r.exportedTo : [];
+      const errs = r.peerErrors && typeof r.peerErrors === 'object' ? Object.entries(r.peerErrors) : [];
+      let msg = to.length
+        ? notifyPolicyText('mcp.audit.anchors.exportedTo', 'Checkpoint exported to ${where}').replace('${where}', to.join(', '))
+        : notifyPolicyText('mcp.audit.anchors.exportLocal', 'Checkpoint stored on this phone');
+      if (errs.length) msg += ' ' + notifyPolicyText('mcp.audit.anchors.peerErrors', 'Peer errors: ${errors}').replace('${errors}', clip(errs.map(([k, v]) => `${k}: ${v}`).join('; '), 200));
+      toast(msg, errs.length > 0 && !to.length);
+      await loadMcpAnchors();
+    } catch (e) { toast(e.message, true); }
+    finally { b.disabled = false; }
   },
   notifyHistory: () => { notifyHistoryOpen = !notifyHistoryOpen; renderNotify(); },
   shellRun: async () => {
@@ -10854,6 +10916,59 @@ async function saveSvcProtection() {
   }
 }
 
+/** Catalogue text for the notification-policy card, safe where the full script's tx is not loaded. */
+function notifyPolicyText(k, fallback) { return typeof tx === 'function' ? tx(k, fallback) : fallback; }
+const NOTIFY_POLICY_LABELS = {updates: ['notify.policy.svc.updates', 'Updates'], backup: ['notify.policy.svc.backup', 'Backup'], cluster: ['notify.policy.svc.cluster', 'Cluster'], power: ['notify.policy.svc.power', 'Power'], battery: ['notify.policy.svc.battery', 'Battery'], camera: ['notify.policy.svc.camera', 'Camera'], service: ['notify.policy.svc.service', 'Service'], job: ['notify.policy.svc.job', 'Jobs'], test: ['notify.policy.svc.test', 'Test']};
+/**
+ * Settings → Server → Notification policies: one select per known service (GET
+ * notify-policies: {policies: {service: wire}, services: [{key, label}] or [key]}).
+ * Save stays disabled until the list loads; saving PUTs every shown service (all clears
+ * its stored entry server-side) and server 400s are shown inline, like svcProt.
+ */
+async function renderNotifyPolicies() {
+  const listEl = $('#notifyPolicyList'); if (!listEl) return;
+  const saveBtn = $('#saveNotifyPolicies'); if (saveBtn) saveBtn.onclick = saveNotifyPolicies;
+  const statusEl = $('#notifyPolicyStatus'), errEl = $('#notifyPolicyError');
+  if (statusEl) statusEl.textContent = '';
+  if (errEl) { errEl.textContent = ''; errEl.className = ''; }
+  let data;
+  try {
+    data = await api('notify-policies');
+  } catch (e) {
+    if (errEl) { errEl.className = 'notice bad wrap'; errEl.textContent = e.message; }
+    if (saveBtn) saveBtn.disabled = true;
+    setHTML(listEl, `<div class="hint">${esc(notifyPolicyText('notify.policy.none', 'No services listed yet.'))}</div>`);
+    return;
+  }
+  if (saveBtn) saveBtn.disabled = false;
+  const policies = data.policies || {};
+  const services = (Array.isArray(data.services) ? data.services : []).map(s => typeof s === 'string' ? {key: s, label: s} : {key: s.key || '', label: s.label || s.key || ''}).filter(s => s.key);
+  const options = [['all', notifyPolicyText('notify.policy.all', 'All')], ['errors', notifyPolicyText('notify.policy.errors', 'Errors only')], ['never', notifyPolicyText('notify.policy.never', 'Never')]];
+  setHTML(listEl, services.length ? services.map(s => {
+    const known = NOTIFY_POLICY_LABELS[s.key];
+    const label = known ? notifyPolicyText(known[0], known[1]) : (s.label || s.key);
+    const cur = ['all', 'errors', 'never'].includes(policies[s.key]) ? policies[s.key] : 'all';
+    return `<label class="field"><span>${esc(label)}</span><select data-notify-policy="${esc(s.key)}" aria-label="${esc(label)}">${options.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  }).join('') : `<div class="hint">${esc(notifyPolicyText('notify.policy.none', 'No services listed yet.'))}</div>`);
+}
+async function saveNotifyPolicies() {
+  const errEl = $('#notifyPolicyError'), statusEl = $('#notifyPolicyStatus');
+  const policies = {};
+  $$('select[data-notify-policy]', $('#notifyPolicyList')).forEach(x => { policies[x.dataset.notifyPolicy] = x.value; });
+  if (errEl) { errEl.textContent = ''; errEl.className = ''; }
+  if (statusEl) statusEl.textContent = '';
+  const saveBtn = $('#saveNotifyPolicies'); if (saveBtn) saveBtn.disabled = true;
+  try {
+    await api('notify-policies', {method: 'PUT', body: {policies}});
+    await renderNotifyPolicies();
+    const st = $('#notifyPolicyStatus'); if (st) st.textContent = notifyPolicyText('notify.policy.saved', 'Notification policies saved');
+  } catch (e) {
+    const er = $('#notifyPolicyError'); if (er) { er.className = 'notice bad wrap'; er.textContent = e.message; }
+  } finally {
+    const b = $('#saveNotifyPolicies'); if (b) b.disabled = false;
+  }
+}
+
 /** Phone control → Battery: the four profiles and the server's real lock state. */
 /** Keeps the server alive with the screen off: Android's exemption plus the OEM's own switches. */
 async function renderBattery() {
@@ -11811,6 +11926,7 @@ async function renderSettings() {
     settingsLoaded = true;
     renderConnections(data);
     renderSvcProtection();
+    renderNotifyPolicies();
     setHTML($('#aboutBox'), `${authorSignature()}
       <div class="hint">Phone Server is open source. <a href="https://github.com/mecheri-abdellatif-dz/phone-server" target="_blank" rel="noopener">Source code and releases</a> · <a href="#updates">What's new</a></div>`);
   } catch (e) { $('#settingsMessage').textContent = e.message; }

@@ -93,4 +93,62 @@ class NotifyWireTest {
         ))
         assertEquals("backup", UpdateNotifications.channelFor(backup, sound = false))
     }
+
+    // ===== policy store writing (pure seams behind Notify.setServicePolicy) ===================
+
+    @Test fun policiesToJsonRoundTripsThroughPoliciesFromJson() {
+        val stored = mapOf(
+            "jellyfin" to NotifyPolicyCore.Policy.NEVER,
+            "adguard" to NotifyPolicyCore.Policy.ERRORS_ONLY,
+            "tailscale" to NotifyPolicyCore.Policy.ALL,
+        )
+        assertEquals(stored, Notify.policiesFromJson(Notify.policiesToJson(stored)))
+        assertEquals(emptyMap<String, NotifyPolicyCore.Policy>(), Notify.policiesFromJson(Notify.policiesToJson(emptyMap())))
+        assertEquals("{}", Notify.policiesToJson(emptyMap()))
+        for (p in NotifyPolicyCore.Policy.entries) {
+            assertEquals(p, Notify.policiesFromJson(Notify.policiesToJson(mapOf("svc" to p)))["svc"])
+        }
+    }
+
+    @Test fun policiesToJsonNormalisesLikeTheReader() {
+        // Same normalisation policiesFromJson applies (trim/lowercase keys, drop blanks,
+        // unknown spellings to ALL), so writing never stores a shape the reader would miss.
+        val json = Notify.policiesToJson(
+            mapOf(" Jellyfin " to NotifyPolicyCore.Policy.NEVER, "" to NotifyPolicyCore.Policy.NEVER),
+        )
+        assertEquals("""{"jellyfin":"never"}""", json)
+        assertEquals(NotifyPolicyCore.Policy.NEVER, Notify.policiesFromJson(json)["jellyfin"])
+    }
+
+    @Test fun mergeServicePolicySetsOverridesAndRemoves() {
+        val empty = emptyMap<String, NotifyPolicyCore.Policy>()
+        val one = Notify.mergeServicePolicy(empty, "jellyfin", NotifyPolicyCore.Policy.NEVER)
+        assertEquals(mapOf("jellyfin" to NotifyPolicyCore.Policy.NEVER), one)
+        // Setting again (any case/spacing) replaces rather than duplicates the entry.
+        val overridden = Notify.mergeServicePolicy(one, " Jellyfin ", NotifyPolicyCore.Policy.ERRORS_ONLY)
+        assertEquals(mapOf("jellyfin" to NotifyPolicyCore.Policy.ERRORS_ONLY), overridden)
+        // ALL is the default and is never stored: it removes the entry...
+        assertEquals(empty, Notify.mergeServicePolicy(overridden, "jellyfin", NotifyPolicyCore.Policy.ALL))
+        // ...and removing the last entry yields the empty map setServicePolicy turns into a
+        // removed policies_json key.
+        val two = Notify.mergeServicePolicy(overridden, "adguard", NotifyPolicyCore.Policy.NEVER)
+        assertEquals(
+            mapOf("jellyfin" to NotifyPolicyCore.Policy.ERRORS_ONLY, "adguard" to NotifyPolicyCore.Policy.NEVER),
+            Notify.mergeServicePolicy(two, "adguard", NotifyPolicyCore.Policy.ALL),
+        )
+    }
+
+    @Test fun mergeServicePolicyIgnoresBlankServiceAndOtherServices() {
+        val current = mapOf("jellyfin" to NotifyPolicyCore.Policy.NEVER)
+        assertEquals(current, Notify.mergeServicePolicy(current, "", NotifyPolicyCore.Policy.ERRORS_ONLY))
+        assertEquals(current, Notify.mergeServicePolicy(current, "  ", NotifyPolicyCore.Policy.ALL))
+        // Touching one service leaves the others' policies intact (silence is per-service).
+        val merged = Notify.mergeServicePolicy(current, "camera", NotifyPolicyCore.Policy.NEVER)
+        assertEquals(
+            mapOf("camera" to NotifyPolicyCore.Policy.NEVER, "jellyfin" to NotifyPolicyCore.Policy.NEVER),
+            merged,
+        )
+        assertEquals(NotifyPolicyCore.Policy.NEVER, NotifyPolicyCore.policyFor("camera", merged))
+        assertEquals(NotifyPolicyCore.Policy.ALL, NotifyPolicyCore.policyFor("cluster", merged))
+    }
 }

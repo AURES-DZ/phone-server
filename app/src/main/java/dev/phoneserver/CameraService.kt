@@ -125,6 +125,9 @@ class CameraService : Service() {
                 setSound(null, null)
                 enableVibration(false)
             })
+            // The foreground-service notification Android requires while IPCam is armed; it is
+            // not gated by the alert policy (notifyState below is) — without it the service
+            // may not run at all.
             val notification = notification("Camera ready for remote controls")
             if (Build.VERSION.SDK_INT >= 30) startForeground(2, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(2, notification)
@@ -147,16 +150,29 @@ class CameraService : Service() {
         return START_NOT_STICKY // Camera access must be armed again on the phone after a restart.
     }
 
-    private fun notification(text: String): Notification {
+    private fun notification(text: String, channelId: String = CHANNEL): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 0, Intent(this, CameraService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat)
+        return Notification.Builder(this, channelId).setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("Phone Server IPCam").setContentText(text).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true)
             .addAction(Notification.Action.Builder(null, "Stop IPCam", stop).build()).build()
     }
 
-    private fun notifyState(text: String) = getSystemService(NotificationManager::class.java).notify(2, notification(text))
+    private fun notifyState(text: String) {
+        // INFO matches this channel's IMPORTANCE_LOW (the core table maps INFO to LOW, and
+        // UpdateNotifications.ensureChannels creates "camera" the same way, soundless and
+        // vibration-free), so with silent mode off and no "camera" policy configured this
+        // posts exactly as before. Every caller does its real work (capture, microphone,
+        // monitoring) before this call and status() stays the in-app record, so suppressing
+        // the post changes nothing else; the startForeground notification in onCreate stays
+        // ungated because Android requires it while the camera is armed.
+        val decision = Notify.decideFor(
+            this, "camera", NotifyPolicyCore.Category.CAMERA, NotifyPolicyCore.Severity.INFO,
+        )
+        if (!decision.notify) return
+        getSystemService(NotificationManager::class.java).notify(2, notification(text, decision.channelId))
+    }
 
     /** Short commands are serialized; asynchronous camera callbacks report completion via status. */
     fun request(action: String, body: JSONObject = JSONObject()): Response {

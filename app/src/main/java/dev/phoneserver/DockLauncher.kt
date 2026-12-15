@@ -53,6 +53,9 @@ object DockLauncher {
     /** Offers Dock mode if the user turned on "Open when charging" and it isn't already showing. */
     fun onPowerConnected(ctx: Context) {
         if (!DockPrefs(ctx).openOnCharge || DockActivity.visible) return
+        // One silent/policy decision for every notifier (NotifyPolicyCore wave 10); channel kept.
+        val decision = Notify.decideFor(ctx, "power", NotifyPolicyCore.Category.POWER, NotifyPolicyCore.Severity.INFO)
+        if (!decision.notify) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Dock mode", NotificationManager.IMPORTANCE_HIGH).apply {

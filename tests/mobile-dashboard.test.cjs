@@ -504,3 +504,118 @@ test('wave9: route.settings.unknownPane exists in all dashboard catalogues with 
     assert.deepEqual(ph(en.get(key)), ['name', 'pane']);
   }
 });
+
+test('wave10: notification-policies card sits in Settings Server pane and saves through the PUT contract', async () => {
+  const svcAt = html.indexOf('id="svcProtectionCard"'), cardAt = html.indexOf('id="notifyPoliciesCard"'), connAt = html.indexOf('id="settingsConnections"');
+  assert.ok(svcAt > 0 && cardAt > svcAt && connAt > cardAt, 'card follows Protected services and precedes Connections');
+  for (const id of ['notifyPolicyList', 'saveNotifyPolicies', 'notifyPolicyStatus', 'notifyPolicyError'])
+    assert.ok(html.includes(`id="${id}"`), `static id ${id}`);
+  assert.match(html, /id="saveNotifyPolicies"[^>]*disabled/, 'save starts disabled until loaded');
+  assert.match(html, /renderNotifyPolicies\(\);/, 'Settings render loads the policies');
+  const i18n10 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['notify.policy.title', 'notify.policy.hint', 'notify.policy.save', 'notify.policy.saved', 'notify.policy.none', 'notify.policy.all', 'notify.policy.errors', 'notify.policy.never', 'notify.policy.svc.updates', 'notify.policy.svc.backup', 'notify.policy.svc.cluster', 'notify.policy.svc.power', 'notify.policy.svc.battery', 'notify.policy.svc.camera', 'notify.policy.svc.service', 'notify.policy.svc.job', 'notify.policy.svc.test', 'mcp.audit.anchors.title', 'mcp.audit.anchors.hint', 'mcp.audit.anchors.export', 'mcp.audit.anchors.none', 'mcp.audit.anchors.entries', 'mcp.audit.anchors.root', 'mcp.audit.anchors.at', 'mcp.audit.anchors.source', 'mcp.audit.anchors.signed', 'mcp.audit.anchors.unsigned', 'mcp.audit.anchors.noVerdict', 'mcp.audit.anchors.exportedTo', 'mcp.audit.anchors.exportLocal', 'mcp.audit.anchors.peerErrors'])
+    assert.ok(i18n10.split(`'${key}'`).length - 1 >= 3, `${key} translated in en/ar/pt-BR`);
+
+  const allScript = html.split('<script>')[2].split('</script>')[0];
+  const start = allScript.indexOf('function notifyPolicyText');
+  const slice = allScript.slice(start, allScript.indexOf('\n/** Phone control', start));
+  assert.ok(start > 0 && slice.length > 0, 'policy editor slice found');
+  assert.match(slice, /api\('notify-policies'\)/);
+  assert.match(slice, /method: 'PUT'/);
+
+  const els = {}, el = sel => els[sel] ||= {innerHTML: '', textContent: '', value: '', disabled: false, className: '', onclick: null};
+  let state = {updates: 'errors', jellyfin: 'never'}, failPut = false, selects = [];
+  const calls = [];
+  const ctx = vm.createContext({
+    $: sel => el(sel), $$: () => selects,
+    setHTML: (node, h) => { node.innerHTML = h; return true; },
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    tx: (k, f) => f,
+    api: async (path, opts) => {
+      calls.push({path, opts});
+      if (path === 'notify-policies' && opts?.method === 'PUT') {
+        if (failPut) throw Object.assign(new Error('Policy for updates must be one of: all, errors, never'), {status: 400});
+        state = {...opts.body.policies};
+        for (const k of Object.keys(state)) if (state[k] === 'all') delete state[k];
+        return {policies: state, services: [], valid: ['all', 'errors', 'never']};
+      }
+      if (path === 'notify-policies') return {policies: state, services: [{key: 'updates', label: 'updates'}, {key: 'jellyfin', label: 'Jellyfin'}, 'backup'], valid: ['all', 'errors', 'never']};
+      throw new Error('unexpected ' + path);
+    },
+  });
+  vm.runInContext(slice + '\nthis.renderNotifyPolicies = renderNotifyPolicies;', ctx);
+  await ctx.renderNotifyPolicies();
+  assert.match(el('#notifyPolicyList').innerHTML, /data-notify-policy="updates"/);
+  assert.match(el('#notifyPolicyList').innerHTML, /value="errors" selected/, 'stored errors policy preselected');
+  assert.match(el('#notifyPolicyList').innerHTML, /data-notify-policy="jellyfin"/);
+  assert.match(el('#notifyPolicyList').innerHTML, /Jellyfin/, 'module service label shown');
+  assert.match(el('#notifyPolicyList').innerHTML, /data-notify-policy="backup"/, 'string service entries accepted');
+  assert.equal(typeof el('#saveNotifyPolicies').onclick, 'function');
+  assert.equal(el('#saveNotifyPolicies').disabled, false, 'save enabled after load');
+
+  selects = [{dataset: {notifyPolicy: 'updates'}, value: 'never'}, {dataset: {notifyPolicy: 'jellyfin'}, value: 'all'}];
+  await el('#saveNotifyPolicies').onclick();
+  const put = calls.find(c => c.path === 'notify-policies' && c.opts?.method === 'PUT');
+  assert.ok(put, 'PUT sent');
+  assert.deepEqual(JSON.parse(JSON.stringify(put.opts.body)), {policies: {updates: 'never', jellyfin: 'all'}});
+  assert.match(el('#notifyPolicyStatus').textContent, /Notification policies saved/);
+  assert.match(el('#notifyPolicyList').innerHTML, /data-notify-policy="updates"[^>]*aria-label="Updates"><option value="all">All<\/option><option value="errors">Errors only<\/option><option value="never" selected>/, 'list re-read with the saved choice selected');
+
+  failPut = true;
+  await el('#saveNotifyPolicies').onclick();
+  assert.match(el('#notifyPolicyError').textContent, /must be one of: all, errors, never/, 'PUT failure shown inline');
+  assert.match(el('#notifyPolicyError').className, /notice bad/);
+});
+
+test('wave10: audit anchors card renders canned anchors and the latest verdict, and export posts{}', async () => {
+  const auditAt = html.indexOf('id="mcpAudit"'), anchorsAt = html.indexOf('id="mcpAnchors"'), desktopAt = html.indexOf('data-view="desktop"');
+  assert.ok(auditAt > 0 && anchorsAt > auditAt && desktopAt > anchorsAt, 'anchors card sits in the audit pane after the log');
+  for (const id of ['mcpAnchorList', 'mcpAnchorVerdict'])
+    assert.ok(html.includes(`id="${id}"`), `static id ${id}`);
+  assert.match(html, /data-act="mcpAnchorExport"/);
+
+  const allScript = html.split('<script>')[2].split('</script>')[0];
+  const start = allScript.indexOf('function drawMcpAnchors()');
+  const slice = allScript.slice(start, allScript.indexOf('\n// The agent', start));
+  assert.ok(start > 0 && slice.length > 0, 'anchors slice found');
+  assert.match(slice, /mcp\/audit\/checkpoint\/anchors/);
+  const actAt = allScript.indexOf('async mcpAnchorExport(b)');
+  const actSlice = allScript.slice(actAt, allScript.indexOf('\n  notifyHistory:', actAt));
+  assert.match(actSlice, /mcp\/audit\/checkpoint\/export', \{method: 'POST', body: \{\}\}/);
+  assert.match(actSlice, /exportedTo/);
+  assert.match(actSlice, /peerErrors/);
+
+  const canned = [
+    {entries: 3, root: 'abc12345' + '0'.repeat(56), head: '1'.repeat(64), at: 1700000000000, signed: true, signing: 'hmac-sha256', source: 'local'},
+    {entries: 5, root: 'def67890' + '0'.repeat(56), head: '2'.repeat(64), at: 0, signed: false, signing: 'none', source: 'kitchen'},
+  ];
+  const longReason = 'OK_EXTENSION anchor entries=5 ' + 'x'.repeat(200) + 'TAILMARKER';
+  const els = {}, el = sel => els[sel] ||= {innerHTML: '', textContent: '', className: ''};
+  const calls = [];
+  const ctx = vm.createContext({
+    mcpx: {},
+    $: sel => el(sel),
+    setHTML: (node, h) => { node.innerHTML = h; return true; },
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    notifyPolicyText: (k, f) => f,
+    dateFmt: {format: v => 'T' + v},
+    clip: (s, n) => String(s).slice(0, n),
+    api: async path => { calls.push(path); return {anchors: canned, latest: canned.at(-1), latestVerdict: {code: 'OK_EXTENSION', ok: true, reason: longReason}, retained: canned.length}; },
+  });
+  vm.runInContext(slice + '\nthis.load = loadMcpAnchors; this.draw = drawMcpAnchors;', ctx);
+  await ctx.load();
+  assert.deepEqual(calls, ['mcp/audit/checkpoint/anchors']);
+  const list = el('#mcpAnchorList').innerHTML;
+  assert.match(list, /<td class="oc-num">3<\/td>/, 'entry count shown');
+  assert.match(list, /title="abc12345/, 'full root in the title');
+  assert.match(list, />abc12345</, 'root prefix shown');
+  assert.match(list, /T1700000000000/, 'anchor time formatted');
+  assert.match(list, /kitchen/, 'source shown');
+  assert.match(list, /badge running">signed/, 'signed badge');
+  assert.match(list, /badge plain">unsigned/, 'unsigned badge');
+  const verdict = el('#mcpAnchorVerdict').innerHTML;
+  assert.match(verdict, /badge running" title="/);
+  assert.match(verdict, /OK_EXTENSION/);
+  assert.match(verdict, new RegExp(`title="${longReason}"`), 'full reason kept in the badge title');
+  assert.doesNotMatch(verdict.split('</span>').slice(1).join(''), /TAILMARKER/, 'reason truncated in the visible text');
+});

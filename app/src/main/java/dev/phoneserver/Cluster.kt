@@ -725,6 +725,15 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     // --- notifications on the phone being added ------------------------------------------
 
     private fun notifyRequest(peer: Peer, code: String) {
+        // CRITICAL matches this channel's IMPORTANCE_HIGH (the core table maps CRITICAL to
+        // HIGH, and UpdateNotifications.ensureChannels creates "cluster" the same way), so
+        // with silent mode off and no "cluster" policy configured this posts exactly as
+        // before. The pending request is already recorded in cluster state by pairRequest,
+        // so a suppressed post still leaves the pairing visible in the dashboard.
+        val decision = Notify.decideFor(
+            ctx, "cluster", NotifyPolicyCore.Category.CLUSTER, NotifyPolicyCore.Severity.CRITICAL,
+        )
+        if (!decision.notify) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Cluster pairing", NotificationManager.IMPORTANCE_HIGH))
         fun action(what: String) = PendingIntent.getBroadcast(
@@ -732,7 +741,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             Intent(ctx, ClusterReceiver::class.java).setAction(what).putExtra("id", peer.id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val n = Notification.Builder(ctx, CHANNEL)
+        val n = Notification.Builder(ctx, decision.channelId)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("Add ${peer.name} to your cluster?")
             .setStyle(Notification.BigTextStyle().bigText(

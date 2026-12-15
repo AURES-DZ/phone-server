@@ -578,12 +578,22 @@ object Updater {
                 ctx.startActivity(confirm)
             } catch (_: Exception) {
             }
+            // CRITICAL matches this notifier's own IMPORTANCE_HIGH channel creation below
+            // (the core table maps CRITICAL to HIGH), so with silent mode off and no
+            // "updates" policy configured the confirm notification posts exactly as before.
+            // Only the shade post is gated: the direct startActivity attempt above and the
+            // confirm state the caller already recorded are existing non-notification
+            // behaviour and stay unconditional.
+            val decision = Notify.decideFor(
+                ctx, "updates", NotifyPolicyCore.Category.UPDATES, NotifyPolicyCore.Severity.CRITICAL,
+            )
+            if (!decision.notify) return
             val nm = ctx.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Updates", NotificationManager.IMPORTANCE_HIGH))
             val tap = PendingIntent.getActivity(ctx, 0, confirm, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nm.notify(
                 NOTIFICATION_ID,
-                Notification.Builder(ctx, CHANNEL)
+                Notification.Builder(ctx, decision.channelId)
                     .setSmallIcon(R.drawable.ic_stat)
                     .setContentTitle(ctx.getString(R.string.update_ready_title))
                     .setContentText(ctx.getString(R.string.update_ready_text))

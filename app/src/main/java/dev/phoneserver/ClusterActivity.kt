@@ -179,8 +179,13 @@ class ClusterActivity : MobileActivity() {
         membersGroup.item(box)
     }
 
-    private fun memberServiceOn(serviceState: String) =
-        serviceState == "running" || serviceState == "starting" || serviceState == "backoff"
+    // Core switch state: the member payload carries only name+state, so module-off and
+    // user-stopped keep their false defaults (see memberServiceDecision).
+    private fun memberServiceOn(serviceState: String) = ServiceControlCore.switchOn(
+        ServiceControlCore.parseState(serviceState),
+        moduleOff = false,
+        stoppedByUser = false,
+    )
 
     /** Where one of the member's processes stands; same words as AppsActivity's Manage sheet. */
     private fun memberServiceSupporting(serviceState: String) = getString(when (serviceState) {
@@ -314,11 +319,14 @@ class ClusterActivity : MobileActivity() {
      * is checked first (cached 30 s, fetched when stale or never read); a protected service
      * prompts for that phone's service password and is acted on with X-Service-Password
      * through the proxy — never silently. Anything else is POSTed straight away.
+     *
+     * This function only establishes that the protection set is known (fresh cache, or a
+     * fetch first, failing closed while stale, as before); [dispatchMemberServiceOn] then
+     * routes the toggle through [ServiceControlCore].
      */
     private fun setMemberServiceOn(id: String, name: String, row: MobileUi.SwitchRow, on: Boolean) {
         if (protectionFresh(id)) {
-            if (name in protectedSet(id)) promptMemberServicePassword(id, name, row, on)
-            else performSetMemberServiceOn(id, name, row, on)
+            dispatchMemberServiceOn(id, name, row, on, protectedService = name in protectedSet(id))
             return
         }
         // Not verified yet: fetch first, then decide. Failing closed here (revert the switch,
@@ -331,9 +339,94 @@ class ClusterActivity : MobileActivity() {
                     row.row.setSupporting(msg)
                     design.snackbar(msg, long = true)
                 }
-                services != null && name in services -> promptMemberServicePassword(id, name, row, on)
-                else -> performSetMemberServiceOn(id, name, row, on)
+                else -> dispatchMemberServiceOn(id, name, row, on,
+                    protectedService = services != null && name in services)
             }
+        }
+    }
+
+    /**
+     * The core [ServiceControlCore.Input] for one toggle, from the signals already read in
+     * this file: the state [memberServiceState] finds for [name] in the cached services
+     * list, and whether the member is currently unreachable ([memberServerOff]). The member
+     * payload carries only name+state, so installed/module-off/user-stopped keep the core
+     * defaults (listed rows exist only for a reported service, and no module-off or
+     * user-stopped signal crosses the proxy; daemon presence likewise stays at its default,
+     * as it only selects the in-app transport). Protection is known by construction
+     * ([dispatchMemberServiceOn] is only reached with a fresh or just-fetched set, rechecked
+     * via [protectionFresh]) and no password has been given yet, so a protected service
+     * comes back NEEDS_PASSWORD.
+     */
+    private fun memberServiceDecision(id: String, name: String, on: Boolean, protectedService: Boolean): ServiceControlCore.Decision =
+        ServiceControlCore.decide(ServiceControlCore.Input(
+            service = name,
+            state = ServiceControlCore.parseState(memberServiceState(id, name)),
+            action = if (on) ServiceControlCore.Action.START else ServiceControlCore.Action.STOP,
+            surface = ServiceControlCore.Surface.CLUSTER,
+            protectedService = protectedService,
+            hasPassword = false,
+            protectionKnown = protectionFresh(id),
+            moduleOff = false,
+            stoppedByUser = false,
+            serverOff = memberServerOff(id),
+        ))
+
+    /** The cached reported state for one service on one member, or null (parses as UNKNOWN). */
+    private fun memberServiceState(id: String, name: String): String? {
+        val services = memberServices[id]?.services ?: return null
+        for (i in 0 until services.length()) {
+            val s = services.optJSONObject(i) ?: continue
+            if (s.optString("name") == name) return s.optString("state")
+        }
+        return null
+    }
+
+    /**
+     * Whether the member currently reads as unreachable: its last services read failed, or
+     * the last cluster snapshot has it offline — the same `online` flag (default true) that
+     * [drawMembers] derives, so a member absent from that snapshot keeps the optimistic
+     * default and the toggle falls through to perform's existing failure handling.
+     */
+    private fun memberServerOff(id: String): Boolean {
+        if (memberServices[id]?.failed == true) return true
+        val members = lastCluster?.optJSONArray("members") ?: return false
+        for (i in 0 until members.length()) {
+            val m = members.optJSONObject(i) ?: continue
+            if (m.optString("id") == id) return !m.optBoolean("online", true)
+        }
+        return false
+    }
+
+    /**
+     * Routes one toggle whose protection set is known by its [ServiceControlCore] decision:
+     * NEEDS_PASSWORD -> [promptMemberServicePassword] (its submission is the ALLOW+API call,
+     * POSTing through the proxy with X-Service-Password); ALLOW -> [performSetMemberServiceOn]
+     * (the proxy POST, as today); any other DENY reverts the switch with the existing failure
+     * text. The already-running/stopped and unknown-state denies fall through to perform too:
+     * a switch flip never asks for them absent a stale-row race, and perform answers those
+     * exactly as before (the proxy/member's idempotent start/stop). Transport is not branched
+     * on: on this surface every allowed action is API through the cluster proxy, which the
+     * existing executions already encode. No pending/settle feedback is wired here — perform
+     * and the password prompt already show starting/stopping, revert on failure or cancel,
+     * and settle with their snackbars, as before. Nor is a services reload forced on a deny
+     * (perform's failures likewise leave their text on the row until the next read).
+     */
+    private fun dispatchMemberServiceOn(id: String, name: String, row: MobileUi.SwitchRow, on: Boolean, protectedService: Boolean) {
+        val decision = memberServiceDecision(id, name, on, protectedService)
+        val compatDeny = decision.reason in setOf(
+            ServiceControlCore.REASON_ALREADY_RUNNING,
+            ServiceControlCore.REASON_ALREADY_STOPPED,
+            ServiceControlCore.REASON_UNKNOWN_STATE,
+        )
+        when {
+            decision.needsPassword -> promptMemberServicePassword(id, name, row, on)
+            decision.kind == ServiceControlCore.Kind.DENY && !compatDeny -> {
+                row.set(!on)
+                val msg = getString(R.string.apps_service_failed, name, decision.reason)
+                row.row.setSupporting(msg)
+                design.snackbar(msg, long = true)
+            }
+            else -> performSetMemberServiceOn(id, name, row, on)
         }
     }
 

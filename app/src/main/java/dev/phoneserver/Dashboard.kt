@@ -874,6 +874,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" -> moduleAction(seg[1], seg[2], r)
             r.method == "GET" && seg == listOf("services-protection") -> Response.json(servicesProtectionJson())
             r.method == "PUT" && seg == listOf("services-protection") -> saveServicesProtection(r)
+            r.method == "GET" && seg == listOf("notify-policies") -> Response.json(notifyPoliciesJson())
+            r.method == "PUT" && seg == listOf("notify-policies") -> saveNotifyPolicies(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "services" && seg[2] == "logs" -> logs(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "restart" ->
                 protectedServiceAction(r, seg[1], "restart") { restart(it) }
@@ -1450,6 +1452,79 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         cfg.setProtectedServicePassword(password)
         mcp.auditEvent(r.client, "dashboard", "services.protection_set", args, null)
         return Response.json(servicesProtectionJson())
+    }
+
+    /**
+     * Per-service notification policies: `GET /api/notify-policies` returns
+     * `{policies: {service: wire}, services: [{key, label}], valid: [all, errors, never]}`.
+     * Behind the same session gate as every `/api` route here (see [handle]), so dashboard
+     * scripts with the password bearer token work exactly as for services-protection.
+     * Known services are the policy families in use (updates, backup, cluster, power,
+     * battery, camera, service, job, test), then running daemon names from the supervisor,
+     * then any service already configured in the store, so a custom key never vanishes.
+     */
+    private fun notifyPoliciesJson(): JSONObject {
+        val snapshot = Notify.policiesSnapshot(ctx)
+        val policies = JSONObject()
+        for ((service, policy) in snapshot.toSortedMap()) {
+            policies.put(service.trim().lowercase(), policy.wireName)
+        }
+        val services = JSONArray()
+        for ((key, label) in notifyPolicyServices(snapshot.keys)) {
+            services.put(JSONObject().put("key", key).put("label", label))
+        }
+        return JSONObject()
+            .put("policies", policies)
+            .put("services", services)
+            .put("valid", jsonArray(NotifyPolicyCore.Policy.entries.map { it.wireName }))
+    }
+
+    private fun notifyPolicyServices(configured: Set<String>): List<Pair<String, String>> {
+        val known = LinkedHashMap<String, String>()
+        for (key in listOf("updates", "backup", "cluster", "power", "battery", "camera", "service", "job", "test")) {
+            known[key] = key
+        }
+        val nameRule = Regex("^[A-Za-z0-9._-]{1,64}$")
+        for (name in ServerService.supervisor?.daemons.orEmpty().map { it.spec.name }.sorted()) {
+            val key = name.trim().lowercase()
+            if (nameRule.matches(key) && key !in known) known[key] = name.trim()
+        }
+        for (key in configured.map { it.trim().lowercase() }.sorted()) {
+            if (key.isNotEmpty() && key !in known) known[key] = key
+        }
+        return known.entries.map { it.key to it.value }
+    }
+
+    /**
+     * `PUT /api/notify-policies {policies: {service: wire}}` replaces the named entries.
+     * Stricter at the edge than the tolerant core parser: only the exact wire names
+     * all/errors/never are accepted (case/space-insensitive), anything else is a 400
+     * naming the valid values, and every entry is validated before any is persisted.
+     * Service keys follow the scoped-token label rule, lowercased. `all` clears the
+     * stored entry (via [Notify.setServicePolicy], which removes ALL policies).
+     */
+    private fun saveNotifyPolicies(r: Request): Response {
+        val body = r.json()
+        val raw = body.optJSONObject("policies")
+            ?: return Response.error(400, "policies must be an object mapping service names to all, errors or never")
+        val validWires = NotifyPolicyCore.Policy.entries.map { it.wireName }.toSet()
+        val parsed = LinkedHashMap<String, NotifyPolicyCore.Policy>()
+        for (key in raw.keys()) {
+            val service = key.trim().lowercase()
+            if (!Regex("^[A-Za-z0-9._-]{1,64}$").matches(service)) {
+                return Response.error(400,
+                    "Each notification policy service must be a non-empty service name (letters, digits, '.', '_' or '-')")
+            }
+            val wire = (raw.opt(key) as? String)?.trim()?.lowercase().orEmpty()
+            if (wire !in validWires) {
+                return Response.error(400, "Policy for $service must be one of: all, errors, never")
+            }
+            parsed[service] = NotifyPolicyCore.parsePolicy(wire)
+        }
+        for ((service, policy) in parsed) Notify.setServicePolicy(ctx, service, policy)
+        mcp.auditEvent(r.client, "dashboard", "notify.policies_set",
+            JSONObject().put("services", jsonArray(parsed.keys.sorted())), null)
+        return Response.json(notifyPoliciesJson())
     }
 
     /**
