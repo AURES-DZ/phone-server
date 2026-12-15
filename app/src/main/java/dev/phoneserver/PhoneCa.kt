@@ -524,7 +524,7 @@ private class GatewayKeyManager(
     override fun getServerAliases(keyType: String?, issuers: Array<out java.security.Principal>?) = arrayOf(ALIAS)
     override fun chooseServerAlias(keyType: String?, issuers: Array<out java.security.Principal>?, socket: Socket?) = ALIAS
     override fun chooseEngineClientAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = ALIAS
-    override fun chooseEngineServerAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = ALIAS
+    override fun chooseEngineServerAlias(keyType: String?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = ALIAS
     override fun getCertificateChain(alias: String?) = arrayOf(cert)
     override fun getPrivateKey(alias: String?) = key
 
@@ -544,15 +544,18 @@ private class GatewayTrustManager(
     private val revokedFingerprints: () -> Collection<String>,
     private val rateAllow: (fingerprint: String?, clientIp: String?) -> Boolean,
     private val onDenied: (verdict: String, fingerprint: String?, client: String) -> Unit,
-) : X509ExtendedTrustManager {
+) : X509ExtendedTrustManager() {
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String?) =
-        checkClientTrusted(chain, authType, null as SSLSocket?)
+        verifyClient(chain, authType, null)
+
+    override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String?, socket: Socket?) =
+        verifyClient(chain, authType, socket)
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String?, engine: SSLEngine?) =
-        checkClientTrusted(chain, authType, null as SSLSocket?)
+        verifyClient(chain, authType, null)
 
-    override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String?, socket: SSLSocket?) {
+    private fun verifyClient(chain: Array<out X509Certificate>, authType: String?, socket: Socket?) {
         val ip = socket?.inetAddress?.hostAddress
         val client = ip ?: "unknown"
         val leaf = chain.firstOrNull()
@@ -583,11 +586,15 @@ private class GatewayTrustManager(
         throw CertificateException("the MCP gateway listener never acts as a TLS client")
     }
 
-    override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?, socket: SSLSocket?) {
+    fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?, socket: SSLSocket?) {
         throw CertificateException("the MCP gateway listener never acts as a TLS client")
     }
 
     override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?, engine: SSLEngine?) {
+        throw CertificateException("the MCP gateway listener never acts as a TLS client")
+    }
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?, socket: Socket?) {
         throw CertificateException("the MCP gateway listener never acts as a TLS client")
     }
 
