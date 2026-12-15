@@ -12,6 +12,7 @@ import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The built-in MCP server, so AI assistants (Claude, Cursor, VS Code…) can check on and manage
@@ -313,6 +314,7 @@ class Mcp(
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))
             seg == listOf("audit", "verify") && r.method == "GET" -> Response.json(verifyAudit())
+            seg == listOf("audit", "stream") && r.method == "GET" -> auditStream(r)
             // The dashboard's test console: read-only tools really run; changing tools are only validated.
             seg == listOf("test") && r.method == "POST" -> {
                 if (fromPeer) return Response.error(403, "Only this phone's dashboard can test tools")
@@ -718,6 +720,85 @@ class Mcp(
         lines.takeLast(limit).forEach { l -> try { put(JSONObject(l)) } catch (_: Exception) {} }
     }
 
+    /** A consistent snapshot of the audit file lines, taken under the same lock as [record]. */
+    @Synchronized private fun auditSnapshot(): List<String> =
+        try { audit.readLines() } catch (_: Exception) { emptyList() }
+
+    /** Open audit streams, capped so a held-open stream cannot exhaust the HTTP thread pool. */
+    private val auditStreams = AtomicInteger(0)
+
+    /**
+     * The live audit stream behind the same dashboard authorized() check as /api/mcp/audit
+     * (this runs inside [api], after that check). The HTTP stack genuinely streams —
+     * [Response.stream] is what /mcp/sse already uses — so this is a real text/event-stream:
+     * each event carries the audit id as its SSE id and the full audit line as data, starting
+     * with a replay of entries after ?after=<id> (or the Last-Event-ID header; with neither,
+     * the newest ?limit entries), then new entries as they are written, with a keep-alive
+     * comment every 15s idle. Clients that cannot hold a stream open can long-poll instead:
+     * ?after=<id>&wait=<seconds, up to 25> answers JSON ({entries, after, next}) as soon as a
+     * new entry lands or the wait expires.
+     */
+    private fun auditStream(r: Request): Response {
+        val limit = (r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000)
+        val afterId = (r.query["after"]?.toLongOrNull()
+            ?: r.headers["last-event-id"]?.toLongOrNull() ?: 0L).coerceAtLeast(0L)
+        val wait = r.query["wait"]?.toIntOrNull()?.coerceIn(0, 25)
+        if (wait != null) return auditLongPoll(afterId, limit, wait)
+        if (auditStreams.get() >= MAX_AUDIT_STREAMS) return Response.error(429, "Too many open audit streams")
+        auditStreams.incrementAndGet()
+        return Response(200, ByteArray(0), "text/event-stream",
+            mapOf("Cache-Control" to "no-cache", "X-Accel-Buffering" to "no"),
+            stream = { out ->
+                var lastSent = afterId
+                var lastWrite = System.currentTimeMillis()
+                try {
+                    for (e in auditEntriesAfter(auditSnapshot(), afterId, limit)) {
+                        out.write(auditSse(e)); out.flush()
+                        lastSent = e.optLong("id", lastSent); lastWrite = System.currentTimeMillis()
+                    }
+                    while (true) {
+                        val fresh = auditEntriesAfter(auditSnapshot(), lastSent, 1000)
+                        if (fresh.isNotEmpty()) {
+                            for (e in fresh) {
+                                out.write(auditSse(e)); out.flush()
+                                lastSent = e.optLong("id", lastSent); lastWrite = System.currentTimeMillis()
+                            }
+                        } else {
+                            val now = System.currentTimeMillis()
+                            if (now - lastWrite >= 15_000) {
+                                out.write(": keep-alive\n\n".toByteArray()); out.flush(); lastWrite = now
+                            }
+                            try { Thread.sleep(250) } catch (e: InterruptedException) {
+                                Thread.currentThread().interrupt(); break
+                            }
+                        }
+                    }
+                } catch (_: java.io.IOException) {
+                    // The client went away; the stream simply ends.
+                }
+            },
+            onClose = { auditStreams.decrementAndGet() })
+    }
+
+    /** One audit entry as an SSE event: the entry id is the event id, the full line is the data. */
+    private fun auditSse(e: JSONObject): ByteArray =
+        "id: ${e.optLong("id")}\ndata: ${e.toString()}\n\n".toByteArray(Charsets.UTF_8)
+
+    /** Long-poll form of [auditStream] for clients that cannot hold an event stream open. */
+    private fun auditLongPoll(afterId: Long, limit: Int, waitSec: Int): Response {
+        val deadline = System.currentTimeMillis() + waitSec * 1000L
+        var entries = auditEntriesAfter(auditSnapshot(), afterId, limit)
+        while (entries.isEmpty() && System.currentTimeMillis() < deadline) {
+            try { Thread.sleep(200) } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt(); break
+            }
+            entries = auditEntriesAfter(auditSnapshot(), afterId, limit)
+        }
+        val next = entries.lastOrNull()?.optLong("id", afterId) ?: afterId
+        return Response.json(JSONObject().put("entries", JSONArray(entries))
+            .put("after", afterId).put("next", next))
+    }
+
     // --- the agent --------------------------------------------------------------------------
 
     private fun agent(body: JSONObject, remote: String): Response {
@@ -774,6 +855,27 @@ class Mcp(
     }
 
     companion object {
+        /**
+         * The chained entries in [lines] a stream client still needs: with [after] <= 0 the
+         * newest [limit]; otherwise the oldest [limit] entries with id > [after] (so a client
+         * catching up walks forward poll by poll). Lines without an id are not chained entries
+         * and are skipped. When the log has rotated (ids restarted below [after]) the fresh
+         * tail is handed back once instead of stalling the client forever.
+         */
+        fun auditEntriesAfter(lines: List<String>, after: Long, limit: Int): List<JSONObject> {
+            val parsed = lines.mapNotNull { line ->
+                if (line.isBlank()) null else try {
+                    JSONObject(line).takeIf { it.has("id") }
+                } catch (_: Exception) { null }
+            }
+            if (after <= 0L) return parsed.takeLast(limit)
+            val newer = parsed.filter { it.optLong("id", 0L) > after }
+            if (newer.isNotEmpty()) return newer.take(limit)
+            val maxId = parsed.maxOfOrNull { it.optLong("id", 0L) } ?: 0L
+            return if (parsed.isNotEmpty() && maxId < after) parsed.takeLast(limit) else emptyList()
+        }
+
+        private const val MAX_AUDIT_STREAMS = 8
         private const val MAX_STREAMS = 4
         private const val MAX_PENDING = 20
         private const val PENDING_MS = 3600_000L

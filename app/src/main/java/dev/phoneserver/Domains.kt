@@ -125,56 +125,18 @@ object DomainsCore {
     /** A Caddyfile string token. Values are validated to contain no quotes or backslashes. */
     fun quote(s: String) = "\"" + s.replace("\"", "") + "\""
 
-    private fun StringBuilder.upstream(u: Upstream, indent: String) {
-        when (u) {
-            is Upstream.Proxy -> append(indent).append("reverse_proxy 127.0.0.1:").append(u.port).append('\n')
-            is Upstream.Static -> append(indent).append("root * ").append(quote(u.dir)).append('\n')
-                .append(indent).append("file_server\n")
-            is Upstream.Missing -> append(indent).append("respond ").append(quote(u.why)).append(" 502\n")
-        }
-    }
-
     /**
      * The managed file (Caddyfile.d/ps-domains.caddy): snippets for the access log and
      * the "web" firewall, then one site per domain on the existing :[port] listener, plain
      * HTTP since TLS ends at the tunnel or Tailscale. Everything sits in a `route` so it runs
      * in the order written: verification first, then the firewall, headers, longest path first.
+     *
+     * Generation lives in [IngressCore] (the unified-ingress core) and is byte-compatible
+     * with the output this function produced directly; this delegate is kept so existing
+     * callers and tests keep their shape.
      */
-    fun caddyConfig(sites: List<Site>, firewall: String?, logFile: String, port: Int = 8080): String = buildString {
-        append("# Managed by Phone Server; changes here are overwritten. Edit domains in the dashboard.\n\n")
-        append("(ps-log) {\n\tlog {\n\t\toutput file ").append(quote(logFile)).append(" {\n")
-        append("\t\t\troll_size 5MiB\n\t\t\troll_keep 3\n\t\t}\n\t\tformat json\n\t}\n}\n\n")
-        if (firewall != null) append("(ps-firewall) {\n").append(firewall).append("}\n\n")
-        // For the default :8080 site in the user's Caddyfile.
-        append("(ps-site) {\n\timport ps-log\n")
-        if (firewall != null) append("\troute {\n\t\timport ps-firewall\n\t}\n")
-        append("}\n")
-        for (s in sites.sortedBy { it.host }) {
-            append("\nhttp://").append(s.host).append(':').append(port).append(" {\n\timport ps-log\n\troute {\n")
-            append("\t\thandle ").append(VERIFY_PATH).append(s.token).append(" {\n")
-            append("\t\t\trespond ").append(quote(s.token)).append(" 200\n\t\t}\n")
-            if (firewall != null) append("\t\timport ps-firewall\n")
-            if (s.headers.isNotEmpty()) {
-                append("\t\theader {\n\t\t\tdefer\n")
-                for ((k, v) in s.headers) {
-                    append("\t\t\t").append(k)
-                    if (!k.startsWith('-')) append(' ').append(quote(v))
-                    append('\n')
-                }
-                append("\t\t}\n")
-            }
-            s.routes.sortedByDescending { it.first.length }.forEachIndexed { i, (path, strip, u) ->
-                append("\t\t@route").append(i).append(" path ").append(path).append(' ').append(path).append("/*\n")
-                append("\t\thandle @route").append(i).append(" {\n")
-                if (strip) append("\t\t\turi strip_prefix ").append(path).append('\n')
-                upstream(u, "\t\t\t")
-                append("\t\t}\n")
-            }
-            append("\t\thandle {\n")
-            upstream(s.target, "\t\t\t")
-            append("\t\t}\n\t}\n}\n")
-        }
-    }
+    fun caddyConfig(sites: List<Site>, firewall: String?, logFile: String, port: Int = 8080): String =
+        IngressCore.caddyConfig(sites, firewall, logFile, port)
 
     private val TRUSTED = listOf(
         "\t# Added by Phone Server: the tunnel connects from this phone and names the visitor in a header.",

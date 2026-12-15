@@ -141,3 +141,51 @@ test('poll refresh never rebuilds under the user and preserves scroll', () => {
   assert.match(html, /html, body \{ overscroll-behavior: none; \}/, 'pull-to-refresh cannot reload the page');
   assert.match(html, /<script src="\/dashboard-i18n\.js" defer>/, 'i18n bundle must not block first paint');
 });
+
+test('accessibility pass: icon-only buttons always carry an accessible name', () => {
+  // Buttons whose whole content is one icon (static svg, a JS icon() call, or empty
+  // like the guide dots / switches) have no text to name them, so aria-label must exist.
+  let iconOnly = 0;
+  for (const m of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
+    const text = m[2].replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/\$\{icon\([^}]*\)\}/g, '').replace(/<[^>]+>/g, '').trim();
+    if (text) continue; // a text label (or a ${...} label) names the button
+    iconOnly++;
+    assert.match(m[1], /aria-label=/, `icon-only button without a name: ${m[0].slice(0, 140)}`);
+  }
+  assert.ok(iconOnly >= 20, `audit stopped matching real templates (${iconOnly})`);
+  assert.match(html, /data-act="removeNode"[^>]*aria-label="[^"]*common\.remove/, 'the cluster member remove button is named (with the member name)');
+});
+
+test('accessibility pass: every static table header is scoped and every dialog is named', () => {
+  const staticHtml = html.slice(0, html.indexOf('// ----'));
+  const ths = [...staticHtml.matchAll(/<th\b[^>]*>/g)];
+  assert.ok(ths.length >= 20, `expected the static AI-usage/network/files/transfer headers, got ${ths.length}`);
+  for (const m of ths) assert.match(m[0], /scope="col"/, `static table header without scope: ${m[0]}`);
+  const dialogs = [...html.matchAll(/<dialog\b[^>]*>/g)];
+  assert.ok(dialogs.length >= 8, `expected every dialog in the shell, got ${dialogs.length}`);
+  for (const m of dialogs) assert.match(m[0], /aria-(labelledby|label)=/, `dialog without an accessible name: ${m[0]}`);
+});
+
+test('accessibility pass: tab strips sync roving tabindex with aria-selected', () => {
+  for (const fn of ['showAiTab', 'showMcpTab']) {
+    const body = html.match(new RegExp(`function ${fn}[\\s\\S]*?\\n}`))[0];
+    assert.match(body, /b\.tabIndex = on \? 0 : -1/, `${fn} must move roving tabindex with the selected tab`);
+  }
+  for (const strip of ['aiTabs', 'mcpTabs']) {
+    assert.match(html, new RegExp(`\\$\\('#${strip}'\\)\\?\\.addEventListener\\('keydown'`), `${strip} needs arrow/Home/End keys like the phone strip`);
+  }
+  assert.match(html, /data-ssh-tab[\s\S]{0,200}t\.tabIndex = on \? 0 : -1/, 'sshTab handler must sync roving tabindex');
+  assert.match(html, /id="sshTab-terminal" aria-controls="sshTerminalTab" tabindex="0"/);
+  assert.match(html, /id="sshTab-ssh" aria-controls="sshSshTab" tabindex="-1"/);
+  assert.match(html, /id="sshTerminalTab" role="tabpanel" aria-labelledby="sshTab-terminal"/);
+  assert.match(html, /id="sshSshTab" role="tabpanel" aria-labelledby="sshTab-ssh"/);
+  assert.match(html, /id="stab-server"[^>]*tabindex="0"/, 'settings first tab starts in the tab order like the other strips');
+});
+
+test('accessibility pass: menus are named and phone tab chips meet the 44px target', () => {
+  assert.match(html, /menuEl\.setAttribute\('role', 'menu'\);\s*\n\s*const menuName = /, 'openMenu derives a name for role=menu');
+  assert.match(html, /menuEl\.setAttribute\('aria-label', menuName\)/);
+  const iconRule = html.indexOf('.btn.icon, .btn.sm.icon { min-width: 44px; }');
+  const chipRule = html.indexOf('.fchips button, .dash-tabs button { min-height: 44px; }');
+  assert.ok(iconRule > 0 && chipRule > iconRule, 'tab-chip 44px rule must sit in the mobile block after the icon-button rule');
+});

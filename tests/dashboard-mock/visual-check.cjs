@@ -30,34 +30,64 @@ const output = path.resolve(__dirname, '../../docs/design/screens');
         recorder.stop(); const data = await done; stream.getTracks().forEach(t => t.stop()); return data;
       }); fs.writeFileSync(sample, Buffer.from(data));
     }
-    const pages = ['overview', 'modules', 'deploys', 'files', 'network', 'wol', 'camera', 'cameras', 'cluster', 'ai', 'ssh', 'settings'];
-    for (const mobile of [false, true]) {
-      await page.setViewportSize(mobile ? {width: 390, height: 844} : {width: 1440, height: 1000});
+    // Every routable view in the page, in markup order — a new section joins the matrix for free.
+    // Routable = has a hash route: a POLL key, a registerPage() call, or a POLL.<id> assignment
+    // (route() falls back to overview for anything else, e.g. the unregistered vault section).
+    const dashHtml = fs.readFileSync(path.resolve(__dirname, '../../app/src/main/assets/dashboard.html'), 'utf8');
+    const routable = new Set([
+      ...dashHtml.match(/const POLL = \{([^}]*)\}/)[1].matchAll(/([A-Za-z][\w-]*)\s*:/g),
+      ...dashHtml.matchAll(/registerPage\('([^']+)'/g),
+      ...dashHtml.matchAll(/POLL\.([A-Za-z][\w-]*) =/g),
+    ].map(m => m[1]));
+    const sections = [...new Set([...dashHtml.matchAll(/<section data-view="([^"]+)"/g)].map(m => m[1]))];
+    const pages = sections.filter(s => routable.has(s));
+    const skipped = sections.filter(s => !routable.has(s));
+    if (skipped.length) console.log(`views without a hash route, skipped: ${skipped.join(', ')}`);
+    assert.ok(pages.length >= 12, `expected the full routable view list from dashboard.html, got ${pages.length}`);
+    const viewports = [
+      {name: 'desktop', shot: 'desktop', width: 1440, height: 1000},
+      {name: 'mobile', shot: 'mobile', width: 390, height: 844},
+      {name: 'mobile320', shot: null, width: 320, height: 568},
+    ];
+    for (const vp of viewports) {
+      await page.setViewportSize({width: vp.width, height: vp.height});
       for (const theme of ['dark', 'light']) {
         await page.evaluate(t => setThemeMode(t), theme);
         for (const tab of pages) {
           await page.evaluate(t => { location.hash = t; }, tab);
-          await page.waitForTimeout(tab === 'cameras' ? 900 : 220);
+          await page.waitForTimeout(tab === 'cameras' || tab === 'camera' ? 900 : 220);
           await page.locator(`[data-view="${tab}"]`).waitFor({state: 'visible'});
           const measure = await page.evaluate(() => ({width: innerWidth, scrollWidth: document.documentElement.scrollWidth, error: document.querySelector('#loadStatus').textContent}));
-          measurements.push({tab, mobile, theme, ...measure});
-          if (measure.scrollWidth > measure.width || measure.error) issues.push(JSON.stringify({tab, mobile, theme, ...measure}));
-          // Representative screens; all pages still receive overflow/runtime checks above.
-          if (['overview', 'modules', 'files', 'cluster', 'settings', 'ai', 'ssh'].includes(tab)) await page.screenshot({path: path.join(output, `${tab}-${mobile ? 'mobile' : 'desktop'}-${theme}.png`)});
+          measurements.push({tab, mobile: vp.width < 861, viewport: vp.name, theme, ...measure});
+          if (measure.scrollWidth > measure.width || measure.error) issues.push(JSON.stringify({tab, viewport: vp.name, theme, ...measure}));
+          // Representative screens (desktop + 390px); every view still receives overflow/runtime checks above at all viewports.
+          if (vp.shot && ['overview', 'modules', 'files', 'cluster', 'settings', 'ai', 'ssh'].includes(tab)) await page.screenshot({path: path.join(output, `${tab}-${vp.shot}-${theme}.png`)});
         }
       }
     }
-    await page.evaluate(() => { location.hash = 'overview'; setThemeMode('dark'); });
+    // Drawer scenario: scroll the page down first, then open the sidebar and prove it
+    // lands inside the viewport with its first link usable (the scroll-reset wave).
+    await page.setViewportSize({width: 390, height: 844});
+    await page.evaluate(() => { location.hash = 'overview'; setThemeMode('dark'); window.scrollTo(0, 600); });
+    await page.waitForTimeout(300);
     await page.locator('#navToggle').click();
     assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'), 'true');
+    const sidebarBox = await page.locator('#sidebar').boundingBox();
+    assert.ok(sidebarBox, 'sidebar has no bounding box while the drawer is open');
+    assert.ok(sidebarBox.x >= -1 && sidebarBox.x + sidebarBox.width <= 390 + 1, `sidebar escapes the viewport: ${JSON.stringify(sidebarBox)}`);
+    const firstLink = page.locator('#sidebar .nav a').first();
+    await firstLink.waitFor({state: 'visible'});
+    assert.ok(await firstLink.isVisible(), 'first nav link is not visible in the open drawer');
+    const linkBox = await firstLink.boundingBox();
+    assert.ok(linkBox && linkBox.x >= -1 && linkBox.x + linkBox.width <= 390 + 1, `first nav link escapes the viewport: ${JSON.stringify(linkBox)}`);
     await page.screenshot({path: path.join(output, 'navigation-mobile-dark.png')});
     await page.keyboard.press('Escape');
     await page.setViewportSize({width: 1440, height: 1000});
     await page.keyboard.press('Control+k'); await page.locator('#commandInput').fill('settings'); await page.screenshot({path: path.join(output, 'command-palette-dark.png')});
     await page.keyboard.press('Enter'); await page.waitForURL('**/#settings');
     await page.locator('#settingsSshPort').fill('2222'); await page.locator('#settingsAppsDns').fill('1.1.1.1, 9.9.9.9'); await page.locator('#saveSettings').click(); await page.locator('#settingsMessage').filter({hasText: 'Settings saved'}).waitFor();
-    await page.evaluate(() => { location.hash = 'ssh'; }); await page.locator('#sshCmd').filter({hasText: '2222'}).waitFor();
-    await page.locator('#termStart').click(); await page.locator('#termState').filter({hasText: 'Connected to the phone shell'}).waitFor(); await page.keyboard.type('whoami'); await page.keyboard.press('Enter');
+    await page.evaluate(() => { location.hash = 'ssh'; }); await page.locator('[data-ssh-tab="ssh"]').click(); await page.locator('#sshCmd').filter({hasText: '2222'}).waitFor();
+    await page.locator('[data-ssh-tab="terminal"]').click(); await page.locator('#termStart').click(); await page.locator('#termState').filter({hasText: 'Connected to the phone shell'}).waitFor(); await page.keyboard.type('whoami'); await page.keyboard.press('Enter');
     await page.screenshot({path: path.join(output, 'terminal-connected-dark.png')}); await page.locator('#termStop').click();
     await page.evaluate(() => { location.hash = 'modules'; }); await page.locator('[data-act=updateMod]').first().click(); await page.locator('#jobBox').filter({hasText: 'Updating'}).waitFor();
     await page.screenshot({path: path.join(output, 'module-update-dark.png')});

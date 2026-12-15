@@ -448,7 +448,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (method !== 'GET') fail(404, 'Not found');
       const rel = ['/', '/index.html', '/dashboard.html'].includes(url.pathname) ? 'dashboard.html' : decodeURIComponent(url.pathname.slice(1));
       const moduleIcon = /^module-icons\/[a-z0-9-]+\.png$/.test(rel);
-      if (rel !== 'dashboard.html' && rel !== 'favicon.svg' && rel !== 'dashboard-i18n.js' && !moduleIcon && !/^(vendor|guides)\/[\w.-]+$/.test(rel)) fail(404, 'Not found');
+      if (rel !== 'dashboard.html' && rel !== 'favicon.svg' && rel !== 'dashboard-i18n.js' && rel !== 'shares.js' && rel !== 'shares.html' && !moduleIcon && !/^(vendor|guides)\/[\w.-]+$/.test(rel)) fail(404, 'Not found');
       const filename = path.join(F.ASSETS, rel); if (!fs.existsSync(filename)) fail(404, 'Not found');
       const stat = fs.statSync(filename), key = stat.mtimeMs + ':' + stat.size;
       let entry = assets.get(filename);
@@ -478,6 +478,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }
       if (method === 'DELETE') { cluster.uiPrefs = null; return send(res, {}); }
       return unknown(req, res);
+    }
+    if (action === 'developer/folder' && method === 'GET') {
+      // Mirrors Dashboard's developer-folder status shape (path/access/exists/resolved/guest/default).
+      return send(res, {path: '/storage/emulated/0/Projects', access: true, exists: true,
+        resolved: '/storage/emulated/0/Projects', guest: 'phone/', default: '/storage/emulated/0/Projects'});
     }
     if (s[0] === 'cluster') {
       if (method === 'GET' && s.length === 1) return send(res, clusterJson());
@@ -586,7 +591,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     }
     // Console pages: databases, documents, domains, logs, DDNS, firewall, MCP, deployment settings and hooks, MacroPads, desktop.
     if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
-      const handled = await X.route(extras, p, s, method, b, raw, url, res, send, {later, stepMs: jobStepMs});
+      const handled = await X.route(extras, p, s, method, b, raw, url, res, send, {later, stepMs: jobStepMs, headers: req.headers});
       if (handled !== false) return;
     }
     if (s[0] === 'deploys') {

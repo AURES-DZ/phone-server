@@ -65,7 +65,7 @@
     <string name="home_service_logs_body">Atividade recente de todos os serviços</string>
     <string name="home_quick_actions">Ações rápidas</string>
     <string name="home_control_panel">Painel de controle</string>
-    <string name="home_control_panel_body">Todas as configurações e módulos</string>
+    <string name="home_control_panel_body">Todas as configurações e módulos neste telefone</string>
     <string name="home_files">Arquivos</string>
     <string name="home_files_body">Navegar e enviar</string>
     <string name="home_ai">IA e rotinas</string>
@@ -79,7 +79,7 @@
     <string name="cluster_subtitle">Telefones no cluster, a edição e ações rápidas neste telefone</string>
     <string name="cluster_self">Este telefone</string>
     <string name="cluster_members">Telefones no cluster</string>
-    <string name="cluster_actions">Ações rápidas</string>
+    <string name="cluster_actions">Ações rápidas neste telefone</string>
     <string name="cluster_loading">Carregando…</string>
     <string name="cluster_empty_members">Ainda não há outros telefones. Adicione um pelo painel.</string>
     <string name="cluster_offline">offline</string>
@@ -89,6 +89,7 @@
     <string name="cluster_confirm_body">Risco %1$s. Vai fazer exatamente: %2$s</string>
     <string name="cluster_done">Concluído: %1$s</string>
     <string name="cluster_failed">Falhou: %1$s</string>
+    <string name="cluster_member_status_only">Somente status aqui — as ações rápidas abaixo rodam somente no seu próprio telefone</string>
     <string name="home_camera">Câmera</string>
     <string name="home_camera_body">Visualização ao vivo e gravações</string>
     <string name="home_camera_toggle">Acesso à câmera e ao microfone</string>
@@ -400,6 +401,7 @@
     <string name="settings_keys_saved">Chaves SSH salvas</string>
     <string name="apps_search">Buscar apps</string>
     <string name="apps_no_matches">Nenhum app encontrado</string>
+    <string name="apps_installed">Instalados</string>
     <string name="apps_category_media">Mídia</string>
     <string name="apps_category_home">Casa e automação</string>
     <string name="apps_category_files">Arquivos, notas e fotos</string>

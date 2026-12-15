@@ -1,0 +1,1355 @@
+{
+  "issues": [],
+  "measurements": [
+    {
+      "tab": "phone",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "cluster",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "wol",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "ai",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "cameras",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "overview",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "network",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "modules",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "updates",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "settings",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "camera",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "deploys",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "files",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "shares",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "ssh",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "databases",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "documents",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "domains",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "request-logs",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "ddns",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "firewall",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "mcp",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "desktop",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "mail",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "repeater",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "phone",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "cluster",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "wol",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "ai",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "cameras",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "overview",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "network",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "modules",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "updates",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "settings",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "camera",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "deploys",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "files",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "shares",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "ssh",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "databases",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "documents",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "domains",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "request-logs",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "ddns",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "firewall",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "mcp",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "desktop",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "mail",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "repeater",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": ""
+    },
+    {
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": ""
+    },
+    {
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    },
+    {
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": ""
+    }
+  ]
+}

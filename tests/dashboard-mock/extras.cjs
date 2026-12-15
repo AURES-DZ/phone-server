@@ -237,8 +237,44 @@ function fwAllowsServer(rules, scope, ip) {
   const allow = cidrList(rules, scope, 'allow');
   return !allow.length || blockOf(allow.map(r => r.cidr)).check(ip, fam);
 }
+// Mirrors FirewallPresetCore: the named-preset catalog over the ordinary rule model.
+// "custom" carries the current manual rules; active detection ignores rule notes.
+const fwRule = (action, cidr, note) => ({action, cidr, scope: 'all', note});
+const fwHome = () => ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'].map(c => fwRule('allow', c, 'Home network'));
+const fwTailnet = () => [fwRule('allow', '100.64.0.0/10', 'Tailscale')];
+function fwPresets(current) {
+  return [
+    {id: 'lockdown', name: 'Lockdown', note: 'Deny every address except this phone itself. The cluster link (mutual TLS on its own port) is not filtered by these rules. Undo it from the phone itself.', rules: [fwRule('deny', '0.0.0.0/0', 'Lockdown'), fwRule('deny', '::/0', 'Lockdown')]},
+    {id: 'home', name: 'Home network only', note: 'Only home/LAN networks can reach the phone; phones on mobile data use Tailscale.', rules: fwHome()},
+    {id: 'tailnet-only', name: 'Tailscale only', note: 'Only devices signed in to your tailnet get in. Useful when the phone is on an untrusted Wi-Fi.', rules: fwTailnet()},
+    {id: 'home-tailnet', name: 'Home network + Tailscale', note: 'Both at once, so LAN devices and your tailnet work even if one address changes.', rules: [...fwHome(), ...fwTailnet()]},
+    {id: 'custom', name: 'Custom (your current rules)', note: 'Your current manual rules. Applying this changes nothing.', rules: current.map(r => ({...r}))},
+  ];
+}
+const fwKey = rules => [...new Set(rules.map(r => `${r.action}|${r.cidr}|${r.scope || 'all'}`))].sort().join('\n');
+function fwActive(rules) {
+  const key = fwKey(rules);
+  return fwPresets(rules).find(p => p.id !== 'custom' && fwKey(p.rules) === key)?.id || 'custom';
+}
 function firewallRoute(x, s, method, b, res, send) {
   const you = '192.168.1.23';
+  if (s[0] === 'presets') {
+    const active = fwActive(x.firewall);
+    if (method === 'GET' && s.length === 1) return send(res, {presets: fwPresets(x.firewall).map(p => ({...p, active: p.id === active})), active, you});
+    if (method === 'POST' && s.length === 2 && s[1] === 'apply') {
+      const name = String(b.name || b.id || '').trim().toLowerCase();
+      if (!name) fail(400, 'Choose a preset: lockdown, home, tailnet-only, home-tailnet, custom');
+      const preset = fwPresets(x.firewall).find(p => p.id === name);
+      if (!preset) fail(400, `Unknown preset "${name.slice(0, 40)}"; use lockdown, home, tailnet-only, home-tailnet, custom`);
+      if (preset.id !== 'custom') {
+        const out = preset.rules.map(r => ({...r}));
+        if (!fwAllowsServer(out, 'dashboard', you)) fail(409, `These rules would block your own address (${you}) from the dashboard`);
+        x.firewall = out;
+      }
+      return send(res, {rules: x.firewall, you, applied: preset.id, active: fwActive(x.firewall)});
+    }
+    return false;
+  }
   if (method === 'GET') return send(res, {rules: x.firewall, you});
   if (method !== 'POST') return false;
   const rules = b.rules || [];
@@ -311,7 +347,51 @@ function mcpState() {
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
     {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}]};
 }
-function mcpRoute(x, p, s, method, b, res, send) {
+/** The mock audit entries with the AuditCore fields the native stream emits (id/at/actor/action/target/detail/hashes). */
+function chainedAudit(m) {
+  return m.audit.map((e, i) => {
+    const id = e.id ?? i + 1;
+    return {...e, id, at: e.at ?? e.time, actor: e.actor ?? e.client, action: e.action ?? e.tool, target: e.target ?? e.via,
+      detail: e.detail ?? `${e.args || ''}${e.error ? ` ERROR: ${e.error}` : ''}`,
+      prevHash: e.prevHash ?? '0'.repeat(64), hash: e.hash ?? String(id).padStart(64, '0')};
+  });
+}
+/** Mirrors Mcp.auditEntriesAfter: tail when after<=0, else the oldest newer entries (fresh tail once after a rotation). */
+function auditAfter(entries, after, limit) {
+  if (!after || after < 0) return entries.slice(-limit);
+  const newer = entries.filter(e => e.id > after);
+  if (newer.length) return newer.slice(0, limit);
+  const max = entries.length ? entries.at(-1).id : 0;
+  return entries.length && max < after ? entries.slice(-limit) : [];
+}
+/** GET /api/mcp/audit/stream: a real event stream (replay, then live entries), or ?wait=<s> long-poll JSON. */
+async function auditStreamRoute(m, url, headers, res, send) {
+  const limit = Math.min(1000, Math.max(1, +url.searchParams.get('limit') || 100));
+  const after = Math.max(0, +(url.searchParams.get('after') || headers?.['last-event-id'] || 0) || 0);
+  const waitParam = url.searchParams.get('wait');
+  if (waitParam !== null) {
+    const wait = Math.min(25, Math.max(0, +waitParam || 0));
+    const deadline = Date.now() + wait * 1000;
+    let entries = auditAfter(chainedAudit(m), after, limit);
+    while (!entries.length && Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, 100));
+      entries = auditAfter(chainedAudit(m), after, limit);
+    }
+    return send(res, {entries, after, next: entries.length ? entries.at(-1).id : after});
+  }
+  res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'});
+  let lastSent = after, lastWrite = Date.now();
+  const writeEntry = e => { res.write(`id: ${e.id}\ndata: ${JSON.stringify(e)}\n\n`); lastSent = e.id; lastWrite = Date.now(); };
+  for (const e of auditAfter(chainedAudit(m), after, limit)) writeEntry(e);
+  const timer = setInterval(() => {
+    if (res.destroyed || res.writableEnded) { clearInterval(timer); return; }
+    const fresh = auditAfter(chainedAudit(m), lastSent, 1000);
+    if (fresh.length) fresh.forEach(writeEntry);
+    else if (Date.now() - lastWrite >= 15000) { res.write(': keep-alive\n\n'); lastWrite = Date.now(); }
+  }, 250);
+  if (res.on) res.on('close', () => clearInterval(timer));
+}
+function mcpRoute(x, p, s, method, b, res, send, url, headers) {
   const m = x.mcp, a = s.join('/');
   const settings = () => ({
     enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'],
@@ -385,6 +465,7 @@ function mcpRoute(x, p, s, method, b, res, send) {
     m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.revoke', args: JSON.stringify({label: b.label}), ok: true});
     return send(res, {ok: true});
   }
+  if (a === 'audit/stream' && method === 'GET') return auditStreamRoute(m, url, headers, res, send);
   if (a === 'audit') return send(res, {entries: m.audit.slice(-(+x.auditLimit || 100))});
   if (a === 'audit/verify' && method === 'GET') return send(res, {ok: true, entries: m.audit.length, brokenAt: -1, entriesChecked: m.audit.length});
   if (a === 'agent/pending') return send(res, {pending: m.pending});
@@ -840,7 +921,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     return false;
   }
   if (area === 'firewall') return firewallRoute(x, rest, method, b, res, send);
-  if (area === 'mcp') { x.auditLimit = url.searchParams.get('limit'); return mcpRoute(x, p, rest, method, b, res, send); }
+  if (area === 'mcp') { x.auditLimit = url.searchParams.get('limit'); return mcpRoute(x, p, rest, method, b, res, send, url, ctx.headers); }
   if (area === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2])) return deployExtras(x, p, s, method, b, raw, url, res, send, ctx.later, ctx.stepMs);
   if (area === 'mail') return mailRoute(x, p, rest, method, b, res, send, {...ctx, url});
   if (area === 'repeater') return repeaterRoute(x, rest, method, b, res, send, ctx);

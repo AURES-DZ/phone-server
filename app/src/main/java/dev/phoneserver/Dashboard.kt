@@ -41,7 +41,10 @@ class Dashboard(private val ctx: Context) {
     private val notify = Notify(ctx)
     private val databases = Databases(paths, files, apps, deploys, alpine)
     private val mcp = Mcp(ctx, cfg, files, ai) { route(it) }
-    private val firewall: Firewall = Firewall(ctx) { domains.apply() }
+    private val firewall: Firewall = Firewall(ctx, { domains.apply() }) { client, presetId, ruleCount ->
+        mcp.auditEvent(client, "dashboard", "firewall.preset_apply",
+            JSONObject().put("preset", presetId).put("rules", ruleCount))
+    }
     private val domains: Domains = Domains(ctx, paths, deploys, apps) { firewall.rules }
     private val ddns = Ddns(ctx)
     private val uiPrefs = UiPrefs(java.io.File(paths.root, "ui-prefs.json"))

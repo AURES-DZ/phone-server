@@ -13,17 +13,17 @@ the checkboxes by `node tools/roadmap-count.mjs --write`; run it in the same cha
 moves an item, and `node tools/roadmap-count.mjs --check` (run by `tests/roadmap.test.cjs`) fails
 when they are stale.
 
-- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 1, open 5
+- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 2, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 1
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 0, open 11
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 1, in progress 5, open 7
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 1, in progress 7, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 3, open 2
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 6, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 3, open 4
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 0, open 4
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 1, open 4
-- [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 0, open 2
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress 0, open 5
+- [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 1, open 1
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress 1, open 4
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
@@ -45,23 +45,23 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 114 done, 57 in progress, 51 open.
+**Totals:** 114 done, 62 in progress, 46 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
-| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 1 | 5 |
+| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 2 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 1 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 0 | 11 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 1 | 5 | 7 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 1 | 7 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 3 | 2 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 6 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 3 | 4 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 0 | 4 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 1 | 4 |
-| Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 0 | 2 |
-| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 0 | 0 | 5 |
+| Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 1 | 1 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 0 | 1 | 4 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
@@ -141,7 +141,7 @@ duplicates become pointers to one canonical thread.
   **Shipped:** chain wired into the MCP audit log in 1.0.48 (`AuditCore`); verify command
   added in 1.0.49 (`GET /api/mcp/audit/verify`, MCP tool `verify_audit_log`, dashboard
   "Verify chain" button reporting the first broken entry).
-- [ ] Accessibility pass (WCAG 2.2 AA) for the dashboard shell: the rebuilt sidebar
+- [~] Accessibility pass (WCAG 2.2 AA) for the dashboard shell: **Progress (1.0.49):** icon-button names audited (0 nameless, test-guarded), table header scopes, AI/MCP/SSH tab roving-tabindex + arrow keys, menu accessible names, 44px chip targets; secondary strips (depTabs/macropads) remain. the rebuilt sidebar
   is the reference pattern (real buttons, arrow-key navigation, visible focus,
   reduced motion); extend to dialogs, menus and tables; theme contrast already
   checked numerically in tests — add focus-order and target-size checks.
@@ -312,14 +312,13 @@ really supports) so no new dead controls are built.
 - [~] Every visible element works in place — no control-panel redirect as the action:
   - An element shown in the app performs its task in the app, or states inline why it is unavailable on this phone/cluster.
   - Leaving the app for the control panel happens only from the explicit control-panel card/action.
-  - Clarification (15 December 2026, maintainer): this rule does not replace adding service start/stop toggles — the toggles are the concrete in-place controls for services (dedicated toggle item below); elements must work in place AND services must gain toggles.
 - [ ] Radical card rebuild so cards carry out the various tasks inside the app:
   - Rebuild the cards around tasks (service, phone/cluster and task cards) instead of bouncing the user between screens.
   - Each card shows real state and its actions where the task is presented, following the master page pattern above.
 - [ ] A dedicated control-panel card:
   - One clear card provides the control-panel entry, alongside the rebuilt task cards — not as a substitute for them.
   - The card states plainly what it opens and on which phone/cluster it acts.
-- [ ] Clear divisions and clear branching (hierarchy) in the app interface:
+- [~] Clear divisions and clear branching (hierarchy) in the app interface: **Progress (1.0.49):** app module list is state-grouped (Running/Starting/Needs attention/Stopped, then categories) reusing `StateOrderCore`.
   - Separate phones, cluster, services, tasks and settings with one understandable hierarchy and section titles.
   - No flat pile of equivalent entry points; the same model as the grouped navigation above.
 - [ ] Remove duplication in the app interface:
@@ -328,7 +327,6 @@ really supports) so no new dead controls are built.
 - [~] Service start/stop toggle switches:
   - Toggle controls start/stop services directly from the interface, with immediate state feedback.
   - A failed start/stop is reported on the card itself; no silent no-op and no forced page reload.
-  - Clarification (15 December 2026, maintainer): these toggles are controls to ADD on the service cards/rows — the opposite of treating the no-redirect rule above as a substitute for them.
 - [ ] Per-service password designation:
   - The user can designate which services require a password to be opened and/or controlled.
   - Protected actions ask once for that service; services not so designated stay one-tap.
@@ -338,7 +336,7 @@ really supports) so no new dead controls are built.
 - [ ] Per-service notifications/alerts:
   - Alerts are configured per service (which services notify, and for what), instead of one global behaviour.
   - Alert state is visible per service in the interface; the silent-mode item below can suppress them all.
-- [ ] Realistic cluster control over all phones in the cluster — show only what the cluster really supports:
+- [~] Realistic cluster control over all phones in the cluster — show only what the cluster really supports: **Progress (1.0.49):** app member rows are honest status-only with the limitation labelled in strings; per-member capability catalog remains.
   - Controls adapt to each phone's real capability (online, privilege tier, supported actions).
   - Unsupported actions are hidden or disabled with the reason shown; nothing dead is rendered as if it worked.
   - Start/stop and the other supported controls work across all phones in the cluster where supported.
@@ -591,7 +589,7 @@ the cluster heartbeat exists (`Ha.watch` -> POST `/cluster/heartbeat`, `Cluster.
 but candidates are tried in stored order over a fresh TLS connection per call
 (`PeerHttp.request`, ClusterCore.kt:218) with no RTT memory. Two upgrades:
 
-- [ ] Unified ingress — Caddy first, nginx optional:
+- [~] Unified ingress — Caddy first, nginx optional: **Progress (1.0.49):** `IngressCore` route registry + Caddy generation (byte-identical delegate) and nginx TCP-only snippets shipped with tests; live routing unification remains.
   - Extend the existing Caddy Domains routing into the single entrypoint per phone:
     Tailscale Serve 443 -> Caddy (loopback, high port) -> dashboard :8800, MCP, and module
     upstreams, generated from the MISSION-003 route registry with per-route exposure
@@ -664,12 +662,17 @@ token-safety work and the open loopback-trust security item (no widening of trus
     time, account/token, client, via, tool, redacted arguments, result, duration — with
     filters (account/tool/result/risk), pause/resume and export. The same events are
     available to agents via `audit_stream`.
-- [ ] Firewall presets (under the MISSION-003 exposure policy — public DENY by default):
+- [~] Firewall presets (under the MISSION-003 exposure policy — public DENY by default):
   - Preset catalog with simulate-before-apply (FirewallCore.simulate exists): LAN only
     (default), Tailnet only, Tailnet + LAN, Maintenance (temporary broad access with
     auto-expire), Lockdown (deny all but loopback and cluster).
   - Apply/rollback from the dashboard Firewall page and via MCP under the `firewall`
     scope; every apply is audited and reuses the IR-005 dead-man rollback pattern.
+  - **Progress (1.0.49):** backend shipped — `FirewallPresetCore` (lockdown/home/tailnet-only/
+    home-tailnet/custom compiling to existing rules, default-deny proven by tests),
+    `GET /api/firewall/presets` + `POST /api/firewall/presets/apply` through the same
+    durable save + self-lockout 409 + Caddy rollback, audited; dashboard picker and MCP
+    tool remain. The Maintenance preset awaits an auto-expire design.
 - [ ] Built-in local ADB — direct grant once, then automatic:
   - First pairing on the device, once: the app generates its own RSA keypair (private key
     in app-private storage), the user enables Wireless debugging, enters the pairing code

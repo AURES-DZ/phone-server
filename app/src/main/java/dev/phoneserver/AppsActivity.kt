@@ -24,7 +24,10 @@ class AppsActivity : MobileActivity() {
     // A location picked before storage access was granted, applied once it is.
     private var pending: Pair<AppDef, File>? = null
     private val cards = mutableListOf<Card>()
-    private val sections = mutableListOf<Section>()
+    private lateinit var pageView: LinearLayout
+    private var installedHead: View? = null
+    private val stateHeads = linkedMapOf<Int, View>()
+    private val categoryHeads = linkedMapOf<String, View>()
     private var query = ""
     private lateinit var noMatches: TextView
     private var filter = 0
@@ -61,10 +64,8 @@ class AppsActivity : MobileActivity() {
         val manage: UiButton,
         var installed: Boolean = false,
         var updateVisualKey: String = "",
+        var rank: Int = StateOrderCore.NOT_INSTALLED,
     )
-
-    /** A category heading and the cards under it; both hide together when a search has no match. */
-    private class Section(val head: View, val cards: List<Card>)
 
     private fun categoryTitle(category: String) = getString(when (category) {
         "media" -> R.string.apps_category_media
@@ -78,6 +79,48 @@ class AppsActivity : MobileActivity() {
         "ai" -> R.string.apps_category_ai
         else -> R.string.apps_category_other
     })
+
+    private fun stateTitle(rank: Int) = getString(when (rank) {
+        StateOrderCore.RUNNING -> R.string.state_running
+        StateOrderCore.STARTING -> R.string.state_starting
+        StateOrderCore.FAILING -> R.string.home_needs_attention
+        else -> R.string.state_stopped
+    })
+
+    /** A library section heading; hides with its cards when a search or filter leaves none visible. */
+    private fun sectionHead(title: String) = design.text(title, TypeStyle.TitleSmall, p.primary).apply {
+        isAccessibilityHeading = true
+        visibility = View.GONE
+        setPadding(0, design.dp(Space.LG), 0, design.dp(Space.XS))
+    }
+
+    private fun headFor(c: Card): View? = if (c.installed) {
+        stateHeads[c.rank] ?: stateHeads[StateOrderCore.STOPPED]
+    } else {
+        categoryHeads[AppLibraryCore.categoryKey(c.app.category)]
+    }
+
+    private fun sameLibraryGroup(a: Card, b: Card): Boolean =
+        if (a.installed || b.installed) a.installed && b.installed && a.rank == b.rank
+        else AppLibraryCore.categoryKey(a.app.category) == AppLibraryCore.categoryKey(b.app.category)
+
+    /** Places [c]'s card under its current heading, in name order among the cards already placed there. */
+    private fun insertCard(c: Card) {
+        val peers = cards.filter {
+            it !== c && it.view.parent === pageView && sameLibraryGroup(it, c)
+        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.app.name })
+        val successor = peers.firstOrNull {
+            String.CASE_INSENSITIVE_ORDER.compare(c.app.name, it.app.name) < 0
+        }
+        val head = headFor(c)
+        val at = when {
+            successor != null -> pageView.indexOfChild(successor.view)
+            peers.isNotEmpty() -> pageView.indexOfChild(peers.last().view) + 1
+            head != null -> pageView.indexOfChild(head) + 1
+            else -> pageView.childCount
+        }
+        pageView.addView(c.view, at.coerceIn(0, pageView.childCount))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -128,25 +171,62 @@ class AppsActivity : MobileActivity() {
         emptyInstalled = design.state(Icon.Apps, "No apps installed yet", "Pick one from the library to get started. Installs run in the background.",
             "Show all apps") { seg.select(0, notify = true) }
         page.addView(emptyInstalled)
+        pageView = page
         var index = 0
-        apps.catalog
-            .groupBy { AppLibraryCore.categoryKey(it.category) }
-            .toList()
-            .sortedWith(compareBy({ AppLibraryCore.categoryRank(it.first) }, { it.first }))
-            .forEach { (category, list) ->
-                val head = design.text(categoryTitle(category), TypeStyle.TitleSmall, p.primary).apply {
-                    isAccessibilityHeading = true
-                    setPadding(0, design.dp(Space.LG), 0, design.dp(Space.XS))
-                }
-                page.addView(head)
-                val sectionCards = list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
-                    .map { app ->
-                        val view = card(app, index++)
-                        page.addView(view)
-                        cards.last()
-                    }
-                sections += Section(head, sectionCards)
+        // Installed apps first, grouped by state in StateOrderCore's order (the same order the
+        // dashboard sorts by): Running, Starting, Needs attention, Stopped. Not-installed apps
+        // come last under their category headings, as before, so search/filter behaviour is
+        // unchanged; refresh() re-places a card when its rank changes (start/stop/install/
+        // uninstall) instead of leaving it under a stale heading.
+        installedHead = sectionHead(getString(R.string.apps_installed))
+        page.addView(installedHead)
+        for (rank in listOf(
+            StateOrderCore.RUNNING, StateOrderCore.STARTING,
+            StateOrderCore.FAILING, StateOrderCore.STOPPED,
+        )) {
+            val head = sectionHead(stateTitle(rank))
+            stateHeads[rank] = head
+            page.addView(head)
+        }
+        // Every catalog category gets a heading up front, even one whose apps are all installed
+        // today, so an app uninstalled later has a placed heading to move under.
+        val categories = apps.catalog.map { AppLibraryCore.categoryKey(it.category) }.distinct()
+            .sortedWith(compareBy({ AppLibraryCore.categoryRank(it) }, { it }))
+        for (category in categories) {
+            val head = sectionHead(categoryTitle(category))
+            categoryHeads[category] = head
+            page.addView(head)
+        }
+        val initialRunning = ServerService.supervisor?.daemons.orEmpty().associateBy { it.spec.name }
+        val (installedApps, availableApps) = apps.catalog.partition { apps.isInstalled(it) }
+        val orderedInstalled = StateOrderCore.sort(
+            installedApps,
+            state = { worstDaemon(it, initialRunning)?.state?.name?.lowercase() },
+            name = { it.name },
+            installed = { true },
+            enabled = { !cfg.isDisabled(it.id) },
+        )
+        for (app in orderedInstalled) {
+            card(app, index++)
+            cards.last().apply {
+                installed = true
+                rank = StateOrderCore.rank(
+                    worstDaemon(app, initialRunning)?.state?.name?.lowercase(), true, !cfg.isDisabled(app.id),
+                )
             }
+            insertCard(cards.last())
+        }
+        for ((category, list) in availableApps.groupBy { AppLibraryCore.categoryKey(it.category) }.toList()
+            .sortedWith(compareBy({ AppLibraryCore.categoryRank(it.first) }, { it.first }))) {
+            for (app in list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })) {
+                card(app, index++)
+                cards.last().apply {
+                    installed = false
+                    rank = StateOrderCore.NOT_INSTALLED
+                }
+                insertCard(cards.last())
+            }
+        }
         if (savedInstanceState == null) design.enter(page)
     }
 
@@ -264,7 +344,20 @@ class AppsActivity : MobileActivity() {
             val visible = AppLibraryCore.matches(c.app.name, c.app.id, query, c.installed, filter)
             c.view.setVisibleIfChanged(visible)
         }
-        for (s in sections) s.head.setVisibleIfChanged(s.cards.any { it.view.visibility == View.VISIBLE })
+        installedHead?.let {
+            it.setVisibleIfChanged(cards.any { c -> c.installed && c.view.visibility == View.VISIBLE })
+        }
+        for ((rank, head) in stateHeads) {
+            head.setVisibleIfChanged(cards.any { c ->
+                c.installed && c.rank == rank && c.view.visibility == View.VISIBLE
+            })
+        }
+        for ((category, head) in categoryHeads) {
+            head.setVisibleIfChanged(cards.any { c ->
+                !c.installed && AppLibraryCore.categoryKey(c.app.category) == category &&
+                    c.view.visibility == View.VISIBLE
+            })
+        }
         emptyInstalled.setVisibleIfChanged(query.isEmpty() && filter == 1 && cards.none { it.installed })
         noMatches.setVisibleIfChanged(query.isNotEmpty() && cards.none { it.view.visibility == View.VISIBLE })
     }
@@ -274,14 +367,14 @@ class AppsActivity : MobileActivity() {
         val running = ServerService.supervisor?.daemons.orEmpty().associateBy { it.spec.name }
         var installedCount = 0
         val eligible = mutableListOf<AppDef>()
+        val reposition = mutableListOf<Card>()
         for (c in cards) {
             val app = c.app
             val installed = apps.isInstalled(app)
             if (installed) installedCount++
             val off = cfg.isDisabled(app.id)
             // A multi-service app is as healthy as its least healthy process.
-            val d = app.serviceNames.mapNotNull { running[it] }.maxByOrNull { it.state.severity() }
-                ?.takeIf { app.serviceNames.all { n -> running.containsKey(n) } }
+            val d = worstDaemon(app, running)
             val mine = busy && Jobs.title?.endsWith(app.name) == true
             val upd = if (installed) AppUpdates.statusFor(this, apps, alpine, app) else null
             if (installed && upd?.eligible == true) eligible += app
@@ -328,6 +421,17 @@ class AppsActivity : MobileActivity() {
             if (installed) applyUpdateButton(c, app, upd, busy)
             for (b in listOf(c.install, c.turnOn, c.manage)) if (b.isEnabled == busy) b.isEnabled = !busy
             c.installed = installed
+            val rank = StateOrderCore.rank(d?.state?.name?.lowercase(), installed, !off)
+            if (rank != c.rank) {
+                c.rank = rank
+                reposition += c
+            }
+        }
+        // Only cards whose state group changed move, and only once per tick at most; a card
+        // staying in its group keeps its place under the reader's eye.
+        for (c in reposition) {
+            pageView.removeView(c.view)
+            insertCard(c)
         }
         applyFilter()
         val checkingSuffix = if (AppUpdates.checking) " · Checking for updates…" else ""
@@ -698,6 +802,11 @@ class AppsActivity : MobileActivity() {
         val sharing = apps.sharing(app).joinToString { it.name }
         return "Also delete everything in the $label" + if (sharing.isEmpty()) "" else " (also used by $sharing)"
     }
+
+    /** An app's least healthy process, or null while any of its processes has no daemon yet. */
+    private fun worstDaemon(app: AppDef, running: Map<String, Supervisor.Daemon>): Supervisor.Daemon? =
+        app.serviceNames.mapNotNull { running[it] }.maxByOrNull { it.state.severity() }
+            ?.takeIf { app.serviceNames.all { n -> running.containsKey(n) } }
 
     private fun Supervisor.State.severity() = when (this) {
         Supervisor.State.RUNNING -> 0

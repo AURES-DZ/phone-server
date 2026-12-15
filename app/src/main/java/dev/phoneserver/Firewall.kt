@@ -243,10 +243,98 @@ object FirewallCore {
 }
 
 /**
+ * Named firewall presets (MISSION-003 exposure policy: public exposure denied by default).
+ * Every preset compiles down to ordinary [FirewallCore.Rule]s over the existing model — no new
+ * rule engine — and is applied by replacing the whole rule set through the same durable save as
+ * manual rules. Applying a preset never widens access to the public internet: home/tailnet
+ * presets are allow lists over private ranges (anything else is refused once an allow rule
+ * exists), and lockdown denies every non-loopback address. Loopback always passes in
+ * [FirewallCore.allows], so the phone itself is never locked out by any preset.
+ *
+ * The catalog is deliberately separate from the guided starting points in
+ * [FirewallCore.presets] (kept for the dashboard page): ids here are [LOCKDOWN], [HOME],
+ * [TAILNET_ONLY], [HOME_TAILNET] and [CUSTOM]. "custom" is whatever rule set the user saved by
+ * hand; applying it changes nothing. A temporary "maintenance" preset is intentionally absent:
+ * it would need an auto-expire mechanism this model does not have.
+ */
+object FirewallPresetCore {
+    const val LOCKDOWN = "lockdown"
+    const val HOME = "home"
+    const val TAILNET_ONLY = "tailnet-only"
+    const val HOME_TAILNET = "home-tailnet"
+    const val CUSTOM = "custom"
+
+    val IDS = listOf(LOCKDOWN, HOME, TAILNET_ONLY, HOME_TAILNET, CUSTOM)
+
+    private const val TAILNET = "100.64.0.0/10"
+    private val HOME_RANGES = listOf("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+
+    private fun allow(cidr: String, note: String) =
+        FirewallCore.parseCidr(cidr)?.let { FirewallCore.Rule("allow", it, "all", note) }
+
+    private fun deny(cidr: String, note: String) =
+        FirewallCore.parseCidr(cidr)?.let { FirewallCore.Rule("deny", it, "all", note) }
+
+    private fun homeRules() = HOME_RANGES.mapNotNull { allow(it, "Home network") }
+    private fun tailnetRules() = allow(TAILNET, "Tailscale")?.let(::listOf).orEmpty()
+
+    /** The preset with [id] (case-insensitive), or a failure naming the known ids. [current] backs [CUSTOM]. */
+    fun plan(id: String, current: List<FirewallCore.Rule>): Result<FirewallCore.Preset> {
+        val key = id.trim().lowercase()
+        fun preset(name: String, note: String, rules: List<FirewallCore.Rule>) =
+            FirewallCore.Preset(key, name, note, rules)
+        return when (key) {
+            LOCKDOWN -> Result.success(preset("Lockdown",
+                "Deny every address except this phone itself. The cluster link (mutual TLS on its own port) is not filtered by these rules. Undo it from the phone itself.",
+                listOfNotNull(deny("0.0.0.0/0", "Lockdown"), deny("::/0", "Lockdown"))))
+            HOME -> Result.success(preset("Home network only",
+                "Only home/LAN networks can reach the phone; phones on mobile data use Tailscale.", homeRules()))
+            TAILNET_ONLY -> Result.success(preset("Tailscale only",
+                "Only devices signed in to your tailnet get in. Useful when the phone is on an untrusted Wi-Fi.", tailnetRules()))
+            HOME_TAILNET -> Result.success(preset("Home network + Tailscale",
+                "Both at once, so LAN devices and your tailnet work even if one address changes.", homeRules() + tailnetRules()))
+            CUSTOM -> Result.success(preset("Custom (your current rules)",
+                "Your current manual rules. Applying this changes nothing.", current.toList()))
+            else -> Result.failure(IllegalArgumentException(
+                "Unknown preset \"${id.trim().take(40)}\"; use ${IDS.joinToString(", ")}"))
+        }
+    }
+
+    /** Every preset in catalog order; [CUSTOM] carries [current] verbatim. */
+    fun catalog(current: List<FirewallCore.Rule>): List<FirewallCore.Preset> =
+        IDS.map { plan(it, current).getOrThrow() }
+
+    /** [rules] as (action, cidr, scope) triples: notes are labels, not part of a preset's identity. */
+    private fun canonical(rules: List<FirewallCore.Rule>): Set<Triple<String, String, String>> =
+        rules.map { Triple(it.action, it.cidr.toString(), it.scope) }.toSet()
+
+    /** The fixed preset [rules] matches, or [CUSTOM] when it matches none of them. */
+    fun activeId(rules: List<FirewallCore.Rule>): String {
+        val wanted = canonical(rules)
+        return catalog(rules).firstOrNull { it.id != CUSTOM && canonical(it.rules) == wanted }?.id ?: CUSTOM
+    }
+
+    /** The catalog as JSON for the dashboard, each entry flagged when it is the active one. */
+    fun catalogJson(current: List<FirewallCore.Rule>): JSONArray {
+        val active = activeId(current)
+        return JSONArray(catalog(current).map { p ->
+            JSONObject().put("id", p.id).put("name", p.name).put("note", p.note)
+                .put("active", p.id == active)
+                .put("rules", JSONArray(p.rules.map { it.toJson() }))
+        })
+    }
+}
+
+/**
  * IP allow and deny rules (firewall.json). "dashboard" rules are enforced by the dashboard's
  * own HTTP server; "web" rules go into the Phone Server-managed Caddy config via [onWebChange].
  */
-class Firewall(private val ctx: Context, private val onWebChange: () -> String?) {
+class Firewall(
+    private val ctx: Context,
+    private val onWebChange: () -> String?,
+    /** Notified after a preset is applied and saved: (client, preset id, rule count). */
+    private val onPresetApplied: ((client: String, presetId: String, ruleCount: Int) -> Unit)? = null,
+) {
     private val file = File(ctx.filesDir, "firewall.json")
     @Volatile var rules: List<FirewallCore.Rule> = load()
         private set
@@ -282,12 +370,47 @@ class Firewall(private val ctx: Context, private val onWebChange: () -> String?)
                     .put("ip", ip.let(FirewallCore::format)).put("scope", scope))
             }
             r.method == "POST" && (seg.isEmpty() || seg == listOf("rules")) -> save(r)
+            r.method == "GET" && seg == listOf("presets") -> Response.json(presetsJson(r))
+            r.method == "POST" && seg == listOf("presets", "apply") -> applyPreset(r)
             else -> Response.error(404, "No such firewall endpoint")
         }
     }
 
+    /** The named-preset catalog for [FirewallPresetCore], with the active preset detected. */
+    private fun presetsJson(r: Request): JSONObject {
+        val you = FirewallCore.clientIp(r.remote, r.headers)
+        return JSONObject()
+            .put("presets", FirewallPresetCore.catalogJson(rules))
+            .put("active", FirewallPresetCore.activeId(rules))
+            .put("you", you?.let(FirewallCore::format) ?: JSONObject.NULL)
+    }
+
+    /**
+     * Applies the preset named by {"name"} ({"id"} is accepted as an alias) by replacing the
+     * rule set through [saveRules] — the same durable write, self-lockout refusal and Caddy
+     * rollback as saving manual rules. "custom" re-saves the current rules unchanged.
+     */
+    private fun applyPreset(r: Request): Response {
+        val body = r.json()
+        val id = body.optString("name").ifEmpty { body.optString("id") }.trim()
+        if (id.isEmpty()) {
+            return Response.error(400, "Choose a preset: ${FirewallPresetCore.IDS.joinToString(", ")}")
+        }
+        val plan = FirewallPresetCore.plan(id, rules)
+            .getOrElse { return Response.error(400, it.message ?: "Unknown preset") }
+        val out = saveRules(plan.rules, r)
+        if (out.status != 200) return out
+        onPresetApplied?.invoke(r.client, plan.id, plan.rules.size)
+        return Response.json(json(r).put("applied", plan.id).put("active", FirewallPresetCore.activeId(rules)))
+    }
+
     @Synchronized private fun save(r: Request): Response {
         val next = FirewallCore.rules(r.json()).getOrElse { return Response.error(400, it.message ?: "Invalid rules") }
+        return saveRules(next, r)
+    }
+
+    /** Persists [next] as the rule set: refuses a self-lockout, writes durably, rolls back if Caddy rejects the web rules. */
+    @Synchronized private fun saveRules(next: List<FirewallCore.Rule>, r: Request): Response {
         val you = FirewallCore.clientIp(r.remote, r.headers)
         if (!FirewallCore.allows(next, "dashboard", you)) {
             return Response.error(409, "These rules would block your own address (${you?.let(FirewallCore::format) ?: r.remote}) from the dashboard")

@@ -155,6 +155,7 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); min-width: 0; }
 .pad { padding: 16px; }
 .row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row.wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -273,6 +274,7 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .mod-res .lvl.medium { color: var(--warn, #d97706); }
 .mod-res .lvl.high { color: var(--bad, #dc2626); }
 .mod-res small { flex-basis: 100%; color: var(--muted); font-size: calc(11.5px * var(--fs)); line-height: 1.45; }
+@media (max-width: 860px) { .mod-res > span { white-space: normal; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; font-size: calc(12px * var(--fs)); color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; max-width: 100%; }
 .chip svg.i { width: 13px; height: 13px; }
@@ -666,6 +668,7 @@ dialog { border-radius: var(--radius-lg); }
   .pad, .mod, .stat { padding: 20px; }
   .btn, .btn.sm, .btn.icon, .btn.sm.icon, .seg button, .menu button, input, select { min-height: 44px; }
   .btn.icon, .btn.sm.icon { min-width: 44px; }
+  .fchips button, .dash-tabs button { min-height: 44px; }
   input, select, textarea { font-size: calc(16px * var(--fs)); }
   input[type="checkbox"] { min-height: 20px; width: 20px; height: 20px; }
   .switch { width: 44px; height: 44px; background: none !important; box-shadow: none; }
@@ -1096,7 +1099,8 @@ details > summary { cursor: pointer; }
 .doxcol:hover { background: var(--hover); text-decoration: none; }
 .doxcol[aria-current] { background: var(--accent-soft); color: var(--accent); }
 .dox { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 760px) { .dox { grid-template-columns: 1fr; } .doxcols { flex-direction: row; overflow-x: auto; } .doxcol { white-space: nowrap; } }
+.dox > * { min-width: 0; }
+@media (max-width: 760px) { .dox { grid-template-columns: minmax(0, 1fr); } .doxcols { flex-direction: row; overflow-x: auto; max-width: 100%; } .doxcol { white-space: nowrap; flex: none; } }
 .doc { margin-bottom: 10px; overflow: hidden; }
 .doc-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 .docjson { border-radius: 0; max-height: 260px; background: none; white-space: pre; overflow: auto; }
@@ -1862,13 +1866,13 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <table class="ftable" id="aiUsageTable">
           <thead>
             <tr>
-              <th>Provider</th>
-              <th>Model</th>
-              <th>Requests</th>
-              <th>Tokens (in/out)</th>
-              <th>Cost (USD)</th>
-              <th>Avg Latency</th>
-              <th>Errors</th>
+              <th scope="col">Provider</th>
+              <th scope="col">Model</th>
+              <th scope="col">Requests</th>
+              <th scope="col">Tokens (in/out)</th>
+              <th scope="col">Cost (USD)</th>
+              <th scope="col">Avg Latency</th>
+              <th scope="col">Errors</th>
             </tr>
           </thead>
           <tbody id="aiUsageBody"></tbody>
@@ -1904,7 +1908,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       <div class="card pad" style="margin-top:16px">
         <div class="job-head"><h2 class="grow">Devices on this network</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
         <p class="hint" data-i18n-html="network.discoveryHint">mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class="mono">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.</p>
-        <div style="overflow:auto"><table class="ftable" style="min-width:600px"><thead><tr><th>IP / name</th><th>Found by</th><th>Open TCP ports</th><th>Last seen</th></tr></thead><tbody id="netDevices"></tbody></table></div>
+        <div style="overflow:auto"><table class="ftable" style="min-width:600px"><thead><tr><th scope="col">IP / name</th><th scope="col">Found by</th><th scope="col">Open TCP ports</th><th scope="col">Last seen</th></tr></thead><tbody id="netDevices"></tbody></table></div>
       </div>
       <h2>Tools</h2><div class="grid" id="netTools"></div>
       <div class="card pad" style="margin-top:16px"><div class="job-head"><h3 class="grow">iperf3 server :5201</h3><button class="switch" role="switch" aria-checked="false" aria-label="Run iperf3 server" data-act="netServer" id="netServer"></button></div><p class="hint">Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.</p><pre class="mono" id="netServerOutput" style="max-height:160px;overflow:auto;white-space:pre-wrap"></pre></div>
@@ -1963,7 +1967,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
     <section data-view="settings" class="hidden">
       <div class="page-head"><div><h1>Settings</h1><div class="sub">Four clear sections instead of one long page: server, appearance, backup and recovery.</div></div></div>
       <div class="tabs" id="settingsTabs" role="tablist" aria-label="Settings sections">
-        <button type="button" role="tab" id="stab-server" aria-controls="spanel-server" aria-selected="true" data-settings-tab="server">Server</button>
+        <button type="button" role="tab" id="stab-server" aria-controls="spanel-server" aria-selected="true" tabindex="0" data-settings-tab="server">Server</button>
         <button type="button" role="tab" id="stab-appearance" aria-controls="spanel-appearance" aria-selected="false" tabindex="-1" data-settings-tab="appearance">Appearance</button>
         <button type="button" role="tab" id="stab-backup" aria-controls="spanel-backup" aria-selected="false" tabindex="-1" data-settings-tab="backup">Backup</button>
         <button type="button" role="tab" id="stab-recovery" aria-controls="spanel-recovery" aria-selected="false" tabindex="-1" data-settings-tab="recovery">Recovery</button>
@@ -2123,7 +2127,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <div class="crumbs" id="fCrumbs"></div>
         <table class="ftable">
           <thead><tr>
-            <th tabindex="0" data-sort="name">Name</th><th class="c-size" tabindex="0" data-sort="size">Size</th><th class="c-date" tabindex="0" data-sort="modified">Modified</th><th class="c-acts"><span class="sr">Actions</span></th>
+            <th scope="col" tabindex="0" data-sort="name">Name</th><th scope="col" class="c-size" tabindex="0" data-sort="size">Size</th><th scope="col" class="c-date" tabindex="0" data-sort="modified">Modified</th><th scope="col" class="c-acts"><span class="sr">Actions</span></th>
           </tr></thead>
           <tbody id="fRows"></tbody>
         </table>
@@ -2205,7 +2209,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
             <div class="progress-text" id="progressText"></div>
             <div style="overflow-x:auto">
             <table class="transfer-table" id="transferTable" hidden>
-              <thead><tr><th data-i18n="share.step3.file">File</th><th data-i18n="share.step3.size">Size</th><th data-i18n="share.step3.progress">Progress</th><th data-i18n="share.step3.speed">Speed</th><th data-i18n="share.step3.actions">Actions</th></tr></thead>
+              <thead><tr><th scope="col" data-i18n="share.step3.file">File</th><th scope="col" data-i18n="share.step3.size">Size</th><th scope="col" data-i18n="share.step3.progress">Progress</th><th scope="col" data-i18n="share.step3.speed">Speed</th><th scope="col" data-i18n="share.step3.actions">Actions</th></tr></thead>
               <tbody id="transferBody"></tbody>
             </table>
             </div>
@@ -2222,10 +2226,10 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
     <section data-view="ssh" class="hidden">
       <div class="page-head"><div><h1>Terminal &amp; SSH</h1><div class="sub">A shell on the phone in your browser, SSH keys, and session history.</div></div></div>
       <div class="seg" role="tablist" aria-label="Terminal & SSH" style="margin-bottom:12px">
-        <button role="tab" data-act="sshTab" data-ssh-tab="terminal" aria-selected="true" data-i18n="ssh.tab.terminal">Terminal</button>
-        <button role="tab" data-act="sshTab" data-ssh-tab="ssh" aria-selected="false" data-i18n="ssh.tab.ssh">SSH</button>
+        <button role="tab" id="sshTab-terminal" aria-controls="sshTerminalTab" tabindex="0" data-act="sshTab" data-ssh-tab="terminal" aria-selected="true" data-i18n="ssh.tab.terminal">Terminal</button>
+        <button role="tab" id="sshTab-ssh" aria-controls="sshSshTab" tabindex="-1" data-act="sshTab" data-ssh-tab="ssh" aria-selected="false" data-i18n="ssh.tab.ssh">SSH</button>
       </div>
-      <div id="sshTerminalTab" role="tabpanel">
+      <div id="sshTerminalTab" role="tabpanel" aria-labelledby="sshTab-terminal">
         <div class="card" style="overflow:hidden">
           <div class="job-head" style="flex-wrap:wrap">
             <div class="seg" role="group" aria-label="Shell">
@@ -2240,7 +2244,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
           <div class="term-wrap" id="termBox"><div class="term-idle"><div>Connect to open a shell on the phone.<br><span style="opacity:.75">Type <span class="mono">alpine</span> in the phone shell for Linux, or pick Alpine above.</span></div></div></div>
         </div>
       </div>
-      <div id="sshSshTab" role="tabpanel" hidden>
+      <div id="sshSshTab" role="tabpanel" aria-labelledby="sshTab-ssh" hidden>
         <div class="two">
           <div>
             <h2 data-i18n="ssh.keys">SSH keys</h2>
@@ -2631,6 +2635,8 @@ function openMenu(anchor, items) {
   menuAnchor = anchor;
   menuEl = document.createElement('div');
   menuEl.className = 'menu'; menuEl.setAttribute('role', 'menu');
+  const menuName = (anchor.getAttribute('aria-label') || anchor.textContent || '').trim().replace(/\s+/g, ' ');
+  if (menuName) menuEl.setAttribute('aria-label', menuName);
   menuEl.innerHTML = items.map((it, i) => `<button role="menuitem" data-i="${i}" class="${it.danger ? 'danger' : ''}">${icon(it.icon)}${esc(it.label)}</button>`).join('');
   document.body.append(menuEl);
   const r = anchor.getBoundingClientRect(), w = menuEl.offsetWidth, h = menuEl.offsetHeight;
@@ -3173,7 +3179,7 @@ function updateBreadcrumbs() {
   existing.innerHTML = parts.map((p, i) => {
     const isLast = i === parts.length - 1;
     return (i > 0 ? '<span class="sep" aria-hidden="true">/</span>' : '') +
-      (p.href ? `<a href="${p.href}">${i18n(p.label)}</a>` : `<span class="${isLast ? 'current' : ''}">${i18n(p.label)}</span>`);
+      (p.href ? `<a href="${p.href}">${tx(p.label, p.label)}</a>` : `<span class="${isLast ? 'current' : ''}">${tx(p.label, p.label)}</span>`);
   }).join('');
 }
 function renderRecentPages() {
@@ -5131,7 +5137,7 @@ function memberCard(m, hb) {
     <div class="mod-head"><div class="avatar" style="background:${h.state === 'online' ? '#137035' : h.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
       <div class="grow"><div class="title ellipsis">${esc(m.name)}</div>
         <span class="badge ${h.state}">${h.label}</span></div></div>
-      <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}">${icon('trash')}</button></div>
+      <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(m.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(m.name)}">${icon('trash')}</button></div>
     <div class="hint">${esc(m.model)} · <span class="mono">${esc(m.address || 'address unknown')}</span>${s ? ` · Phone Server ${esc(s.version)}` : ''}</div>
     <div class="mini facts">${facts.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
     ${stats}
@@ -5429,7 +5435,7 @@ async function renderPlacement(c) {
   const deployIds = [...new Map(phones.flatMap(p => p.deploys || []).map(d => [d.id, d])).values()];
   const rows = catalog.map(a => ({kind: 'app', id: a.id, name: a.name, cell: appCell(a.id), library: a.storageLabel}))
     .concat(deployIds.map(d => ({kind: 'deploy', id: d.id, name: d.name, cell: depCell(d.id)})));
-  setHTML($('#clPlacement'), `<thead><tr><th>App</th>${phones.map(p => `<th>${esc(p.name)}</th>`).join('')}<th></th></tr></thead><tbody>`
+  setHTML($('#clPlacement'), `<thead><tr><th scope="col">App</th>${phones.map(p => `<th scope="col">${esc(p.name)}</th>`).join('')}<th></th></tr></thead><tbody>`
     + rows.map(r => {
       const has = phones.some(p => p.online && r.cell(p));
       return `<tr><td><div class="name">${esc(r.name)}</div><div class="hint">${r.kind === 'app' ? 'App' : 'Deployment'}</div></td>
@@ -5669,10 +5675,11 @@ let aiSubTab = stored('ps.ai.tab') || 'chat';
 function showAiTab(id) {
   aiSubTab = ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage'].includes(id) ? id : 'chat';
   store('ps.ai.tab', aiSubTab);
-  $$('#aiTabs [data-ai-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.aiTab === aiSubTab)));
+  $$('#aiTabs [data-ai-tab]').forEach(b => { const on = b.dataset.aiTab === aiSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-ai-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.aiPane !== aiSubTab));
 }
 $('#aiTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-ai-tab]'); if (b) showAiTab(b.dataset.aiTab); });
+$('#aiTabs')?.addEventListener('keydown', e => { const order = ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
 async function renderAi() {
   aiLoad();
   showAiTab(aiSubTab);
@@ -6439,7 +6446,7 @@ const ACT = {
   termStart, termStop,
   termKind(b) { setSeg(b); term.kind = b.dataset.kind; if (term.ws) { termStop(); termStart(); } },
   histKind(b) { setSeg(b); term.histKind = b.dataset.kind; $('#histList')._html = null; refresh(); },
-  sshTab(b) { const tab = b.dataset.sshTab; $$('#sshTerminalTab, #sshSshTab').forEach(p => p.hidden = true); $('#ssh' + tab.charAt(0).toUpperCase() + tab.slice(1) + 'Tab').hidden = false; $$('[data-ssh-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.sshTab === tab)); },
+  sshTab(b) { const tab = b.dataset.sshTab; $$('#sshTerminalTab, #sshSshTab').forEach(p => p.hidden = true); $('#ssh' + tab.charAt(0).toUpperCase() + tab.slice(1) + 'Tab').hidden = false; $$('[data-ssh-tab]').forEach(t => { const on = t.dataset.sshTab === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }); },
   async removeKey(b) {
     const r = await ask({title: `Remove ${b.dataset.name}?`, text: 'It can no longer log in over SSH. Sessions already open stay open.', confirm: 'Remove', danger: true});
     if (r) run(api(`ssh/keys?fingerprint=${encodeURIComponent(b.dataset.fp)}`, {method: 'DELETE'}), 'Key removed');
@@ -7289,7 +7296,7 @@ function drawDashTools() {
     ? `<button class="btn sm" data-act="wAdd">${icon('plus')}Add widget</button><button class="btn ghost sm" data-act="dashReset">Reset</button><button class="btn primary sm" data-act="wDone">${icon('check')}Done</button>`
     : `<button class="btn ghost sm" data-act="wEdit" title="Rearrange, resize and add widgets">${icon('grip')}Edit layout</button>`);
   tabs.hidden = list.length < 2 && !editing;
-  setHTML(tabs, list.map(d => `<button type="button" role="tab" data-act="dashSwitch" data-id="${esc(d.id)}" aria-selected="${d.id === activeDash().id}">${esc(d.name)}</button>`).join('') + (editing && list.length < 8 ? `<button type="button" class="btn ghost sm" data-act="dashNew">${icon('plus')}New</button>` : ''));
+  setHTML(tabs, list.map(d => `<button type="button" role="tab" data-act="dashSwitch" data-id="${esc(d.id)}" aria-selected="${d.id === activeDash().id}" tabindex="${d.id === activeDash().id ? 0 : -1}">${esc(d.name)}</button>`).join('') + (editing && list.length < 8 ? `<button type="button" class="btn ghost sm" data-act="dashNew">${icon('plus')}New</button>` : ''));
 }
 function renderDash(force = false) {
   const grid = $('#ovGrid'); if (!grid) return;
@@ -8226,7 +8233,7 @@ function dbSchemaHtml() {
     const fks = t.foreignKeys || [], idx = t.indexes || [];
     return `<details class="card dbtable"><summary><span class="ficon">${icon('db')}</span><span class="grow"><b>${esc(t.name)}</b> <span class="badge plain">${esc(t.type)}</span></span>
       <span class="hint">${t.error ? 'unreadable' : (t.rows == null ? '' : (t.rows.toLocaleString() + (t.rowsCapped ? '+' : '') + ' rows · ')) + (t.columns?.length ?? 0) + ' columns'}</span></summary>
-      <div class="pad dbtable-body">${t.error ? notice('bad', esc(t.error)) : `<div style="overflow-x:auto"><table class="dtable"><thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Default</th></tr></thead><tbody>${(t.columns || []).map(c => `<tr>
+      <div class="pad dbtable-body">${t.error ? notice('bad', esc(t.error)) : `<div style="overflow-x:auto"><table class="dtable"><thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Constraints</th><th scope="col">Default</th></tr></thead><tbody>${(t.columns || []).map(c => `<tr>
         <td class="mono">${esc(c.name)}</td><td class="mono muted">${esc(c.type || '—')}</td>
         <td>${c.pk ? '<span class="chip">primary key</span> ' : ''}${c.notnull ? '<span class="chip">not null</span>' : ''}</td><td class="mono muted">${c.default == null ? '' : esc(c.default)}</td></tr>`).join('')}</tbody></table></div>
         ${idx.length ? `<h4>Indexes</h4><div class="chips">${idx.map(i => `<span class="chip" title="${esc(i.origin)}">${i.unique ? 'unique ' : ''}${esc(i.name)} (${esc((i.columns || []).join(', '))})${i.partial ? ' partial' : ''}</span>`).join('')}</div>` : ''}
@@ -8280,9 +8287,9 @@ function dbGrid(columns, types, rows, src, offset = 0, sortable = false) {
     if (x.kind === 'long') return `<td class="c-text"><button type="button" class="cellbtn" data-act="dbCell" data-src="${src}" data-r="${ri}" data-c="${ci}" title="Show all ${x.size.toLocaleString()} characters">${esc(clip(x.text.replace(/\s+/g, ' '), 80))} <i>more (${x.size.toLocaleString()})</i></button></td>`;
     return `<td class="c-text" title="${esc(clip(x.text, 400))}">${x.text.length > 200 ? `<button type="button" class="cellbtn" data-act="dbCell" data-src="${src}" data-r="${ri}" data-c="${ci}">${esc(clip(x.text.replace(/\s+/g, ' '), 80))}</button>` : esc(x.text)}</td>`;
   };
-  return `<div class="gridwrap"><table class="dtable dgrid"><thead><tr><th class="rn">#</th>${columns.map((c, i) => {
+  return `<div class="gridwrap"><table class="dtable dgrid"><thead><tr><th scope="col" class="rn">#</th>${columns.map((c, i) => {
     const sort = sortable ? ` data-act="dbSort" data-col="${esc(c)}" tabindex="0" role="button" aria-label="Sort by ${esc(c)}"` : '', on = sortable && dbx.order === c;
-    return `<th${sort}${on ? ` aria-sort="${dbx.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${esc(c)}${on ? ` <span class="sortmark">${dbx.dir === 'asc' ? '▲' : '▼'}</span>` : ''}${types?.[i] ? `<small>${esc(types[i])}</small>` : ''}</th>`;
+    return `<th scope="col"${sort}${on ? ` aria-sort="${dbx.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${esc(c)}${on ? ` <span class="sortmark">${dbx.dir === 'asc' ? '▲' : '▼'}</span>` : ''}${types?.[i] ? `<small>${esc(types[i])}</small>` : ''}</th>`;
   }).join('')}</tr></thead><tbody>${rows.map((r, ri) => `<tr><td class="rn">${(offset + ri + 1).toLocaleString()}</td>${r.map((c, ci) => td(c, ri, ci)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 // SQL console
@@ -8410,7 +8417,7 @@ function drawDocs() {
   if (dox.error) { el.innerHTML = `<div class="card pad">${notice('bad', esc(dox.error))}</div>`; return; }
   if (!d) return;
   const last = Math.min(d.total, d.offset + d.items.length);
-  setHTML(el, `<div class="row" style="margin-bottom:10px"><span class="hint grow">${d.total ? `${(d.offset + 1).toLocaleString()}–${last.toLocaleString()} of ${d.total.toLocaleString()} in <b class="mono">${esc(d.collection)}</b>` : 'No documents match.'}</span>
+  setHTML(el, `<div class="row wrap" style="margin-bottom:10px"><span class="hint grow">${d.total ? `${(d.offset + 1).toLocaleString()}–${last.toLocaleString()} of ${d.total.toLocaleString()} in <b class="mono">${esc(d.collection)}</b>` : 'No documents match.'}</span>
       <button class="btn sm" data-act="docPage" data-d="-1" ${d.offset <= 0 ? 'disabled' : ''}>${icon('back')}Previous</button>
       <button class="btn sm" data-act="docPage" data-d="1" ${last >= d.total ? 'disabled' : ''}>Next${icon('chev-right')}</button>
       <button class="btn primary sm" data-act="docNew">${icon('plus')}New document</button></div>
@@ -8603,7 +8610,7 @@ async function renderRequestLogs() {
   const entries = r.entries, groups = {};
   entries.forEach(e => { const c = statusClass(e.status); groups[c] = (groups[c] || 0) + 1; });
   $('#rlSummary').textContent = entries.length ? `${entries.length} newest requests · ${['2xx', '3xx', '4xx', '5xx'].filter(c => groups[c]).map(c => `${groups[c]} ${c}`).join(' · ')}` : '';
-  setHTML($('#rlTable'), entries.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>Time</th><th>Host</th><th>Request</th><th>Status</th><th class="r">Time taken</th><th class="r">Size</th><th>From</th></tr></thead><tbody>${entries.map(e => `<tr>
+  setHTML($('#rlTable'), entries.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">Time</th><th scope="col">Host</th><th scope="col">Request</th><th scope="col">Status</th><th scope="col" class="r">Time taken</th><th scope="col" class="r">Size</th><th scope="col">From</th></tr></thead><tbody>${entries.map(e => `<tr>
     <td class="nowrap" title="${esc(dateFmt.format(e.time))}">${esc(clock(e.time))}</td><td class="ellipsis" style="max-width:180px" title="${esc(e.host)}">${esc(e.host)}</td>
     <td class="mono reqcell" title="${esc(e.method + ' ' + e.uri)}"><b>${esc(e.method)}</b> ${esc(clip(e.uri, 70))}</td>
     <td><span class="badge s${statusClass(e.status)[0]}">${e.status}</span></td><td class="r nowrap">${fmtMs(e.duration)}</td><td class="r nowrap">${e.size ? bytes(e.size) : '—'}</td><td class="mono muted">${esc(e.remote)}</td></tr>`).join('')}</tbody></table></div>`
@@ -8771,10 +8778,11 @@ let mcpSubTab = stored('ps.mcp.tab') || 'server';
 function showMcpTab(id) {
   mcpSubTab = ['server', 'clients', 'tools', 'agent', 'audit'].includes(id) ? id : 'server';
   store('ps.mcp.tab', mcpSubTab);
-  $$('#mcpTabs [data-mcp-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mcpTab === mcpSubTab)));
+  $$('#mcpTabs [data-mcp-tab]').forEach(b => { const on = b.dataset.mcpTab === mcpSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-mcp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.mcpPane !== mcpSubTab));
 }
 $('#mcpTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-mcp-tab]'); if (b) showMcpTab(b.dataset.mcpTab); });
+$('#mcpTabs')?.addEventListener('keydown', e => { const order = ['server', 'clients', 'tools', 'agent', 'audit']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(mcpSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showMcpTab(order[next]); $(`#mcpTabs [data-mcp-tab="${order[next]}"]`)?.focus(); });
 async function renderMcp() {
   const [s, audit, pending, ai] = await Promise.all([api('mcp/settings'), api('mcp/audit?limit=60').catch(() => ({entries: []})), api('mcp/agent/pending').catch(() => ({pending: []})), api('ai').catch(() => ({models: []}))]);
   mcpx.s = s; mcpx.audit = audit.entries.slice().reverse(); mcpx.pending = pending.pending || []; mcpx.models = ai.models || [];
@@ -8844,7 +8852,7 @@ function drawMcpProjectTokens() {
   const expText = t => t.expired ? esc(dt('mcp.tok.expired', 'expired')) : (t.expiresAt ? esc(dateFmt.format(t.expiresAt)) : esc(dt('mcp.tok.never', 'never')));
   setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
     <div class="hint">${esc(dt('mcp.tok.body', 'A token opens only the tools its scopes allow: “read” for lookups, and “write” plus a group (files, shell, git, services, network, device, cluster) for changes. A project limits the developer tools to that one project; empty means the whole server. The secret is shown once at creation; only a hash is kept.'))}</div>
-    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.projects.project', 'Project'))}</th><th>${esc(dt('mcp.tok.scopes', 'Scopes'))}</th><th>${esc(dt('mcp.tok.lastUsed', 'Last used'))}</th><th>${esc(dt('mcp.tok.expires', 'Expires'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project || dt('mcp.tok.anyProject', 'whole server'))}</td><td>${scopeBadges(t)}</td><td class="nowrap">${t.lastUsed ? esc(dateFmt.format(t.lastUsed)) : '—'}</td><td class="nowrap">${expText(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td class="nowrap"><button class="btn ghost sm" data-act="mcpEditToken" data-label="${esc(t.label)}">${esc(dt('mcp.tok.edit', 'Edit'))}</button> <button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No tokens yet.'))}</div>`}
+    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(dt('mcp.projects.name', 'Name'))}</th><th scope="col">${esc(dt('mcp.projects.project', 'Project'))}</th><th scope="col">${esc(dt('mcp.tok.scopes', 'Scopes'))}</th><th scope="col">${esc(dt('mcp.tok.lastUsed', 'Last used'))}</th><th scope="col">${esc(dt('mcp.tok.expires', 'Expires'))}</th><th scope="col">${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project || dt('mcp.tok.anyProject', 'whole server'))}</td><td>${scopeBadges(t)}</td><td class="nowrap">${t.lastUsed ? esc(dateFmt.format(t.lastUsed)) : '—'}</td><td class="nowrap">${expText(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td class="nowrap"><button class="btn ghost sm" data-act="mcpEditToken" data-label="${esc(t.label)}">${esc(dt('mcp.tok.edit', 'Edit'))}</button> <button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No tokens yet.'))}</div>`}
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
       <button class="btn primary sm" data-act="mcpTokNew">${icon('plus')}${esc(dt('mcp.tok.new', 'New token'))}</button>
       <span class="hint grow">${esc(dt('mcp.tok.newHint', 'Pick scopes and expiry; copy the secret when it is shown — only a hash is kept.'))}</span>
@@ -8929,7 +8937,7 @@ function drawMcpTest() {
 function drawMcpAudit() {
   const q = (mcpx.auditFilter || '').trim().toLowerCase();
   const rows = q ? mcpx.audit.filter(a => [a.client, a.via, a.tool, a.ok ? 'ok' : (a.error || '')].join(' ').toLowerCase().includes(q)) : mcpx.audit;
-  setHTML($('#mcpAudit'), rows.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>Time</th><th>Client</th><th>Via</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody>${rows.map(a => `<tr>
+  setHTML($('#mcpAudit'), rows.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">Time</th><th scope="col">Client</th><th scope="col">Via</th><th scope="col">Tool</th><th scope="col">Arguments</th><th scope="col">Result</th></tr></thead><tbody>${rows.map(a => `<tr>
     <td class="nowrap" title="${esc(dateFmt.format(a.time))}">${esc(clock(a.time))}</td><td class="mono muted">${esc(a.client)}</td><td>${esc(a.via)}</td><td class="mono">${esc(a.tool)}</td>
     <td class="mono muted reqcell" title="${esc(typeof a.args === 'string' ? a.args : JSON.stringify(a.args))}">${esc(clip(typeof a.args === 'string' ? a.args : JSON.stringify(a.args || {}), 60))}</td>
     <td>${a.ok ? '<span class="badge running">OK</span>' : `<span class="badge failed" title="${esc(a.error || '')}">${esc(clip(a.error || 'Failed', 40))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
@@ -10313,7 +10321,7 @@ function rpClientsHtml(s, running) {
   const c = s.clients, t = s.traffic, tile = (k, v, sub) => `<div class="mini"><div class="mini-k">${k}</div><div class="mini-v">${v}</div><div class="hint">${sub}</div></div>`;
   return `<div class="card pad stack"><div><h3 style="margin:0 0 2px">Devices and traffic</h3><div class="hint">${running ? 'Updates every few seconds.' : 'Shown while the network is running.'}</div></div>
     <div class="minis">${tile('Sent to devices', bytes(t.bytesDown), running ? fmtRate(rp.rates.down) : '–')}${tile('Received from devices', bytes(t.bytesUp), running ? fmtRate(rp.rates.up) : '–')}${tile('Open connections', String(t.connections), `${t.totalConnections} since it started`)}</div>
-    ${c.devices.length ? `<div class="gridwrap" style="max-height:none"><table class="dtable"><thead><tr><th>Device</th><th>Address</th></tr></thead><tbody>${c.devices.map(d => `<tr><td>${esc(d.name)}</td><td class="mono">${esc(d.mac)}</td></tr>`).join('')}</tbody></table></div>`
+    ${c.devices.length ? `<div class="gridwrap" style="max-height:none"><table class="dtable"><thead><tr><th scope="col">Device</th><th scope="col">Address</th></tr></thead><tbody>${c.devices.map(d => `<tr><td>${esc(d.name)}</td><td class="mono">${esc(d.mac)}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hint">${running ? 'No device has joined yet. Join the network from another device, then set its proxy.' : 'No devices.'}</div>`}</div>`;
 }
 async function rpPost(body, done) {

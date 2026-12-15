@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T04:01:31.797Z",
+  "generatedAt": "2026-12-15T04:10:49.451Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 51,
-    "roadmapPartial": 57,
+    "roadmapOpen": 46,
+    "roadmapPartial": 62,
     "notesNeedingCheck": 74
   },
   "missions": [
@@ -154,8 +154,8 @@
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "Accessibility pass (WCAG 2.2 AA) for the dashboard shell: the rebuilt sidebar"
+      "state": "partial",
+      "text": "Accessibility pass (WCAG 2.2 AA) for the dashboard shell: **Progress (1.0.49):** icon-button names audited (0 nameless, test-guarded), table header scopes, AI/MCP/SSH tab roving-tabindex + arrow keys, menu accessible names, 44px chip targets; secondary strips "
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
@@ -259,8 +259,8 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "Clear divisions and clear branching (hierarchy) in the app interface:"
+      "state": "partial",
+      "text": "Clear divisions and clear branching (hierarchy) in the app interface: **Progress (1.0.49):** app module list is state-grouped (Running/Starting/Needs attention/Stopped, then categories) reusing `StateOrderCore`."
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -284,8 +284,8 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "Realistic cluster control over all phones in the cluster — show only what the cluster really supports:"
+      "state": "partial",
+      "text": "Realistic cluster control over all phones in the cluster — show only what the cluster really supports: **Progress (1.0.49):** app member rows are honest status-only with the limitation labelled in strings; per-member capability catalog remains."
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -434,8 +434,8 @@
     },
     {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
-      "state": "open",
-      "text": "Unified ingress — Caddy first, nginx optional:"
+      "state": "partial",
+      "text": "Unified ingress — Caddy first, nginx optional: **Progress (1.0.49):** `IngressCore` route registry + Caddy generation (byte-identical delegate) and nginx TCP-only snippets shipped with tests; live routing unification remains."
     },
     {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
@@ -454,7 +454,7 @@
     },
     {
       "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
-      "state": "open",
+      "state": "partial",
       "text": "Firewall presets (under the MISSION-003 exposure policy — public DENY by default):"
     },
     {
@@ -691,11 +691,6 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
-      "title": "«هل فهم الامر اني لا أريد toggles» — تصحيح: إضافة toggles لتشغيل وإيقاف الخدمات مطلوبة، وقاعدة منع الـ redirect لا تحل محلها",
-      "status": "Open — clarification recorded (15 December 2026); toggle feature remains partial [~] in ROADMAP, no completion/device claim in this change."
-    },
-    {
-      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "«صفحة control panel مازلت بحيرة جدا عند فتحها» + «عند التوجه إلى اسفل صفحة يتم تحديث الصفحة ويرجع المستخدم إلى نقطة البداية»",
       "status": "Fixed — needs device check: الزمن الفعلي للفتح والتمرير الطويل على الهاتف يحتاجان تأكيداً بصرياً؛ الاختبارات الآلية خضراء (Node ‏294، وCI للـ JVM)."
     },
@@ -740,9 +735,14 @@
       "status": "Fixed — needs device check: بنود الموجة برمجياً مكتملة ومؤكدة آلياً؛ يبقى التحقق على الجهاز (تسليم tun، حقول KeyExpiry، سلوك dead-man فعلياً، فتح OpenCode داخل التطبيق) وبنود البرامج الكاملة في الـ roadmap تُستكمل في موج"
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 الثانية: نقل التحديث الصامت، واجهة جولة الصلاحيات، واجهة التطبيق (toggles/صامت)، حصر run_command، جدولة النسخ",
       "status": "Fixed — needs device check: مستويات النقل الصامت على جهاز فعلي، وسلوك الجولة والتبديلات والوضع الصامت في التطبيق، وحصر الأوامر فعلياً — كلها تحتاج هاتفاً؛ البرامج الكاملة المتبقية (قاعدة PR#24، نقل اللوحة لوحدات، محاكاة "
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 الثالثة: إمكانية الوصول ومصفوفة بصرية، presets جدار ناري وبث تدقيق حي، IngressCore، تجميع حالة التطبيق",
+      "status": "Fixed — needs device check: الفحص البصري بمتصفح آلي أخضر لكن اللمس والأسهم على هاتف فعلي لم تُجرّب؛ بث SSE عبر مكدس HTTP الحقيقي وعملية rebind على vivo تحتاج جهازاً؛ وبنود البرامج الكاملة المتبقية في الـroadmap تُستكمل ف"
     },
     {
       "release": "1.0.48 — 14 December 2026",

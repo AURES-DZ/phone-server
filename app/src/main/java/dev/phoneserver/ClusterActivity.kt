@@ -92,7 +92,12 @@ class ClusterActivity : MobileActivity() {
         for (i in 0 until members.length()) {
             val m = members.optJSONObject(i) ?: continue
             val online = m.optBoolean("online", true)
-            val row = design.listRow(Icon.Nodes, m.optString("name"), m.optString("model"),
+            // Display-only on purpose: the quick-action catalog runs on this phone only
+            // (target=self in runAction), so a remote member's row offers no action. The
+            // supporting line says so instead of letting the row imply per-member control.
+            val supporting = listOf(m.optString("model"), getString(R.string.cluster_member_status_only))
+                .filter { it.isNotEmpty() }.joinToString(" · ")
+            val row = design.listRow(Icon.Nodes, m.optString("name"), supporting,
                 trailing = Trailing.None, value = if (online) "" else getString(R.string.cluster_offline))
             row.setEnabled(online)
             membersGroup.item(row.view)
