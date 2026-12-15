@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T04:38:18.166Z",
+  "generatedAt": "2026-12-15T04:41:34.286Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 49,
-    "roadmapPartial": 72,
+    "roadmapOpen": 28,
+    "roadmapPartial": 78,
     "notesNeedingCheck": 76
   },
   "missions": [
@@ -178,29 +178,9 @@
       "text": "Hygiene rules for this file: any `[~]` item older than two releases is"
     },
     {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "WCAG 2.2 target-size and focus-appearance measurement in the shots matrix:"
-    },
-    {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "RED-method metrics with a cardinality budget:"
-    },
-    {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "Fuzz corpus hygiene: committed minimised seeds + nightly coverage-guided Jazzer runs:"
-    },
-    {
       "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
       "state": "open",
       "text": "**Record where the release key lives and how to recover it**: the keystore exists only as a"
-    },
-    {
-      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
-      "state": "open",
-      "text": "Release artifact attestations (SLSA provenance) beyond the signer pin:"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -258,11 +238,6 @@
       "text": "Migration slices with rollback: land in the order foundation -> tokens -> shell ->"
     },
     {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails:"
-    },
-    {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "partial",
       "text": "YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:"
@@ -274,7 +249,7 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
+      "state": "partial",
       "text": "Radical card rebuild so cards carry out the various tasks inside the app:"
     },
     {
@@ -286,16 +261,6 @@
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "partial",
       "text": "Clear divisions and clear branching (hierarchy) in the app interface: **Progress (1.0.49):** app module list is state-grouped (Running/Starting/Needs attention/Stopped, then categories) reusing `StateOrderCore`."
-    },
-    {
-      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "Remove duplication in the app interface:"
-    },
-    {
-      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "partial",
-      "text": "Service start/stop toggle switches:"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -321,11 +286,6 @@
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "partial",
       "text": "Extended Arabic localization of the phones/services interface:"
-    },
-    {
-      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "Silent mode via notification channels (per-service importance):"
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
@@ -383,11 +343,6 @@
       "text": "Tests & drills: tour-core unit tests (ordering, delta, skip, resume); intent"
     },
     {
-      "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
-      "text": "Permission priming inside the tour (rationale before the system dialog):"
-    },
-    {
       "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
       "state": "partial",
       "text": "Privilege ladder (detected live, shown on the update card):"
@@ -409,7 +364,7 @@
     },
     {
       "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
-      "state": "open",
+      "state": "partial",
       "text": "Post-install verification & rollback: version readback + self-check (dashboard and"
     },
     {
@@ -421,11 +376,6 @@
       "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
       "state": "partial",
       "text": "Tests: transport-selection decision as pure core logic (tier detection inputs ->"
-    },
-    {
-      "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
-      "state": "open",
-      "text": "Constraint-aware update/download scheduling (WorkManager model, no new dependency):"
     },
     {
       "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
@@ -449,17 +399,17 @@
     },
     {
       "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
+      "state": "partial",
       "text": "Automatic address failover (finish the Stable HA endpoint item):"
     },
     {
       "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
+      "state": "partial",
       "text": "Per-service HA policies (complete the hot-migration policy list):"
     },
     {
       "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
+      "state": "partial",
       "text": "Load balancing where it fits:"
     },
     {
@@ -469,13 +419,8 @@
     },
     {
       "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
+      "state": "partial",
       "text": "Tests & drills: policy/placement decision tests (pure core), endpoint publish/switch"
-    },
-    {
-      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
-      "text": "Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification:"
     },
     {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
@@ -488,18 +433,13 @@
       "text": "Cluster keep-alive to the fastest live endpoint:"
     },
     {
-      "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
-      "state": "open",
-      "text": "Happy-Eyeballs-style staggered peer connection attempts (RFC 8305):"
-    },
-    {
       "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
       "state": "open",
       "text": "Accounts & permissions model (1.1):"
     },
     {
       "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
-      "state": "open",
+      "state": "partial",
       "text": "MCP interface rebuild — supports everything:"
     },
     {
@@ -518,11 +458,6 @@
       "text": "Tests & gates: scope-matrix tests (listing == runtime), account-migration test"
     },
     {
-      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
-      "state": "open",
-      "text": "SSE audit stream resumption via Last-Event-ID replay:"
-    },
-    {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
       "state": "partial",
       "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface"
@@ -536,11 +471,6 @@
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
       "text": "Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade):"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
@@ -648,11 +578,6 @@
       "text": "AdGuard Home DHCP guidance and control: show the DHCP settings (range, gateway, DNS handed to clients), let the user enable it from"
     },
     {
-      "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
-      "state": "open",
-      "text": "URL-as-state deep links: shareable, back-button-safe dashboard state:"
-    },
-    {
       "section": "Next major release — radical identity and editions (requested 10 December 2026)",
       "state": "partial",
       "text": "Explain the editions on the site, README and release page: the README download table, the site's Android paragraph and the release"
@@ -756,11 +681,6 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
-      "title": "تنبيه جلسة التنفيذ: ترقيات موثقة بالويب لكل دفعة منجزة (13 بند roadmap جديد)",
-      "status": "Open — planned (roadmap only, 15 December 2026); لا ادعاء تنفيذ أي ترقية في هذا التغيير."
-    },
-    {
-      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "«صفحة control panel مازلت بحيرة جدا عند فتحها» + «عند التوجه إلى اسفل صفحة يتم تحديث الصفحة ويرجع المستخدم إلى نقطة البداية»",
       "status": "Fixed — needs device check: الزمن الفعلي للفتح والتمرير الطويل على الهاتف يحتاجان تأكيداً بصرياً؛ الاختبارات الآلية خضراء (Node ‏294، وCI للـ JVM)."
     },
@@ -813,6 +733,11 @@
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 الثالثة: إمكانية الوصول ومصفوفة بصرية، presets جدار ناري وبث تدقيق حي، IngressCore، تجميع حالة التطبيق",
       "status": "Fixed — needs device check: الفحص البصري بمتصفح آلي أخضر لكن اللمس والأسهم على هاتف فعلي لم تُجرّب؛ بث SSE عبر مكدس HTTP الحقيقي وعملية rebind على vivo تحتاج جهازاً؛ وبنود البرامج الكاملة المتبقية في الـroadmap تُستكمل ف"
+    },
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "موجة 1.0.49 الخامسة: مفاتيح تبديل الخدمات في مكانها (بند ملزم)، سياسات Failover، حماية خدمات في الواجهة والكلاستر",
+      "status": "Fixed — needs device check: تبديل خدمة عضو كلاستر من التطبيق ومن اللوحة على هاتفين فعليين، ومطالبة كلمة السر والحث، واسترجاع بعد تثبيت فاشل — كلها تحتاج أجهزة؛ وبنود البرامج الكاملة المتبقية تُستكمل في موجات تالية دون إس"
     },
     {
       "release": "1.0.48 — 14 December 2026",

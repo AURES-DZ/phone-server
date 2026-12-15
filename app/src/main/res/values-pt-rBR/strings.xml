@@ -90,6 +90,10 @@
     <string name="cluster_done">Concluído: %1$s</string>
     <string name="cluster_failed">Falhou: %1$s</string>
     <string name="cluster_member_status_only">Somente status aqui — as ações rápidas abaixo rodam somente no seu próprio telefone</string>
+    <string name="cluster_member_services_hint">Toque para ver e controlar os serviços deste telefone</string>
+    <string name="cluster_services_loading">Carregando serviços…</string>
+    <string name="cluster_services_unavailable">Não foi possível ler os serviços deste telefone</string>
+    <string name="cluster_services_empty">Nenhum serviço neste telefone</string>
     <string name="home_camera">Câmera</string>
     <string name="home_camera_body">Visualização ao vivo e gravações</string>
     <string name="home_camera_toggle">Acesso à câmera e ao microfone</string>

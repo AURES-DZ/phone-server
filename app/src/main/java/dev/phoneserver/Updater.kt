@@ -290,6 +290,61 @@ object Updater {
         runCatching { File(ctx.cacheDir, "update.version").writeText(version) }
     }
 
+    /**
+     * The version of the retained previous staged APK (`update-prev.apk`, see
+     * [retainPreviousStaged]), or null when nothing was retained. Pair with the installed
+     * version in [UpdateTransportCore.shouldRollback] to decide on a rollback.
+     */
+    fun previousStagedVersion(ctx: Context): String? =
+        File(ctx.cacheDir, "update-prev.version").takeIf { it.exists() }?.readText()?.trim()?.ifEmpty { null }
+
+    /**
+     * Retains the currently staged APK as the rollback copy before a new download
+     * overwrites it: when `update.apk` holds a completed download at a different version
+     * than the one about to be fetched, copy it to `update-prev.apk` (with its version in
+     * `update-prev.version`, read by [previousStagedVersion]). Same-version re-downloads
+     * and uploads (no known target version, [version] null) retain nothing. Called only
+     * from the download path in [startJob], before the staged files are deleted.
+     */
+    private fun retainPreviousStaged(ctx: Context, version: String?) {
+        if (version.isNullOrBlank()) return
+        val previousVersion = downloadedVersion(ctx) ?: return
+        if (previousVersion == version) return
+        val staged = File(ctx.cacheDir, "update.apk")
+        if (staged.length() <= 0L) return
+        runCatching {
+            staged.copyTo(File(ctx.cacheDir, "update-prev.apk"), overwrite = true)
+            File(ctx.cacheDir, "update-prev.version").writeText(previousVersion)
+        }
+    }
+
+    /**
+     * Installs the retained previous staged APK (`update-prev.apk`) through the exact same
+     * [install] path a normal update takes — same signer/package checks, same transport
+     * selection, so a downgrade goes through the Shizuku `pm install -d` path when Shizuku
+     * is ready and otherwise the PackageInstaller session (which Android may refuse, as
+     * for any in-app downgrade; [install] already copies such an APK for `adb install -d`).
+     * The caller gates this on post-install health via [UpdateTransportCore.shouldRollback]
+     * with [previousStagedVersion]. Returns false when there is nothing retained or an
+     * update is already busy; true once the install has been handed off in the background.
+     */
+    fun rollbackStaged(ctx: Context): Boolean {
+        val apk = File(ctx.cacheDir, "update-prev.apk")
+        if (apk.length() <= 0L) return false
+        synchronized(this) {
+            if (busy) return false
+            state = "installing"; error = null
+        }
+        Thread({
+            try {
+                install(ctx, apk)
+            } catch (e: Exception) {
+                fail(e.message ?: e.toString())
+            }
+        }, "updater-rollback").apply { isDaemon = true; start() }
+        return true
+    }
+
     /** Installs the APK that was already downloaded by a "download only" run. */
     fun applyDownloaded(ctx: Context): String? {
         val apk = File(ctx.cacheDir, "update.apk")
@@ -349,6 +404,10 @@ object Updater {
         }
         val work = {
             try {
+                // Download path only ([version] is the target being fetched; the upload
+                // path passes none): keep the previous staged APK for rollback before
+                // this job overwrites/deletes it.
+                retainPreviousStaged(ctx, version)
                 val apk = File(ctx.cacheDir, "update.apk").also { it.delete() }
                 File(ctx.cacheDir, "update.version").delete()
                 fetch(apk)

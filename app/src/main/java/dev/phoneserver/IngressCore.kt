@@ -38,9 +38,47 @@ object IngressCore {
         val listenPort: Int = 0,
     )
 
-    private fun StringBuilder.upstream(u: Upstream, indent: String) {
+    /**
+     * Weight for one pooled upstream port in [lbWeights]: the full emitted address
+     * (`127.0.0.1:4000`) wins over the bare port (`4000`), and an unlisted upstream
+     * defaults to 1 — so callers only name the upstreams they mean to weight or exclude.
+     */
+    private fun lbWeight(lbWeights: Map<String, Int>, port: Int): Int =
+        lbWeights["127.0.0.1:$port"] ?: lbWeights[port.toString()] ?: 1
+
+    private fun StringBuilder.upstream(u: Upstream, indent: String, lbWeights: Map<String, Int> = emptyMap()) {
         when (u) {
             is Upstream.Proxy -> append(indent).append("reverse_proxy 127.0.0.1:").append(u.port).append('\n')
+            is Upstream.Pool -> {
+                // Usable ports, in declared order, duplicates collapsed.
+                val ports = u.ports.filter { it in 1..65535 }.distinct()
+                // Weighted only when the caller actually weighted this pool: some listed
+                // port has an explicit weight. Weights <= 0 exclude their upstream.
+                val weighted = lbWeights.isNotEmpty() && ports.any {
+                    "127.0.0.1:$it" in lbWeights || it.toString() in lbWeights
+                }
+                val kept = if (weighted) {
+                    ports.mapNotNull { p -> lbWeight(lbWeights, p).takeIf { w -> w > 0 }?.let { w -> p to w } }
+                } else {
+                    ports.map { it to 1 }
+                }
+                when {
+                    kept.isEmpty() ->
+                        append(indent).append("respond ").append(DomainsCore.quote("no healthy upstream")).append(" 502\n")
+                    kept.size == 1 ->
+                        append(indent).append("reverse_proxy 127.0.0.1:").append(kept[0].first).append('\n')
+                    weighted -> {
+                        append(indent).append("reverse_proxy ")
+                            .append(kept.joinToString(" ") { "127.0.0.1:${it.first}" }).append(" {\n")
+                        append(indent).append("\tlb_policy weighted_round_robin ")
+                            .append(kept.joinToString(" ") { it.second.toString() }).append('\n')
+                        append(indent).append("}\n")
+                    }
+                    else ->
+                        append(indent).append("reverse_proxy ")
+                            .append(kept.joinToString(" ") { "127.0.0.1:${it.first}" }).append('\n')
+                }
+            }
             is Upstream.Static -> append(indent).append("root * ").append(DomainsCore.quote(u.dir)).append('\n')
                 .append(indent).append("file_server\n")
             is Upstream.Missing -> append(indent).append("respond ").append(DomainsCore.quote(u.why)).append(" 502\n")
@@ -52,8 +90,21 @@ object IngressCore {
      * the "web" firewall, then one site per domain on the existing :[port] listener, plain
      * HTTP since TLS ends at the tunnel or Tailscale. Everything sits in a `route` so it runs
      * in the order written: verification first, then the firewall, headers, longest path first.
+     *
+     * [lbWeights] (default empty, output byte-identical to before) weights the upstreams
+     * of an [Upstream.Pool] route: keys are upstream addresses as emitted (`127.0.0.1:4000`,
+     * bare `4000` also accepted), unlisted upstreams weigh 1, and a weight <= 0 excludes
+     * its upstream. With more than one upstream left the pool gets
+     * `lb_policy weighted_round_robin <w1> <w2>...` in upstream order; single-upstream
+     * (stateful, single-owner) routes are always emitted exactly as before.
      */
-    fun caddyConfig(sites: List<Site>, firewall: String?, logFile: String, port: Int = 8080): String = buildString {
+    fun caddyConfig(
+        sites: List<Site>,
+        firewall: String?,
+        logFile: String,
+        port: Int = 8080,
+        lbWeights: Map<String, Int> = emptyMap(),
+    ): String = buildString {
         append("# Managed by Phone Server; changes here are overwritten. Edit domains in the dashboard.\n\n")
         append("(ps-log) {\n\tlog {\n\t\toutput file ").append(DomainsCore.quote(logFile)).append(" {\n")
         append("\t\t\troll_size 5MiB\n\t\t\troll_keep 3\n\t\t}\n\t\tformat json\n\t}\n}\n\n")
@@ -80,11 +131,11 @@ object IngressCore {
                 append("\t\t@route").append(i).append(" path ").append(path).append(' ').append(path).append("/*\n")
                 append("\t\thandle @route").append(i).append(" {\n")
                 if (strip) append("\t\t\turi strip_prefix ").append(path).append('\n')
-                upstream(u, "\t\t\t")
+                upstream(u, "\t\t\t", lbWeights)
                 append("\t\t}\n")
             }
             append("\t\thandle {\n")
-            upstream(s.target, "\t\t\t")
+            upstream(s.target, "\t\t\t", lbWeights)
             append("\t\t}\n\t}\n}\n")
         }
     }
@@ -98,11 +149,24 @@ object IngressCore {
     fun routesFromSites(sites: List<Site>): List<Route> = sites.flatMap { s ->
         val out = mutableListOf<Route>()
         fun proxy(path: String, u: Upstream) {
-            if (u is Upstream.Proxy) out += Route(
-                id = s.host + path, host = s.host, path = path,
-                upstreamHost = "127.0.0.1", upstreamPort = u.port,
-                protocol = PROTOCOL_HTTP, exposure = "private", tls = "off",
-            )
+            when (u) {
+                is Upstream.Proxy -> out += Route(
+                    id = s.host + path, host = s.host, path = path,
+                    upstreamHost = "127.0.0.1", upstreamPort = u.port,
+                    protocol = PROTOCOL_HTTP, exposure = "private", tls = "off",
+                )
+                // One registry row per pooled replica, in pool order.
+                is Upstream.Pool -> u.ports.filter { it in 1..65535 }.distinct()
+                    .forEachIndexed { i, port ->
+                        out += Route(
+                            id = if (i == 0) s.host + path else s.host + path + "#" + port,
+                            host = s.host, path = path,
+                            upstreamHost = "127.0.0.1", upstreamPort = port,
+                            protocol = PROTOCOL_HTTP, exposure = "private", tls = "off",
+                        )
+                    }
+                else -> Unit
+            }
         }
         proxy("", s.target)
         s.routes.forEach { (path, _, u) -> proxy(path, u) }

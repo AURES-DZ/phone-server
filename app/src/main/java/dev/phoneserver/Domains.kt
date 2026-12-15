@@ -13,6 +13,15 @@ import java.util.concurrent.TimeUnit
 /** Where a domain (or one of its paths) sends requests, once its target is looked up. */
 sealed class Upstream {
     class Proxy(val port: Int) : Upstream()
+
+    /**
+     * More than one local upstream port, in order, for a stateless route that may run on
+     * several replicas behind one name (roadmap: load balancing where it fits). Generation
+     * only: [IngressCore] emits one multi-address `reverse_proxy`, weighted when callers
+     * pass `lbWeights`. Stateful services stay single-owner on [Proxy]; [Pool] is never
+     * produced by [Domains.resolve] today.
+     */
+    class Pool(val ports: List<Int>) : Upstream()
     class Static(val dir: String) : Upstream()
     class Missing(val why: String) : Upstream()
 }
@@ -135,8 +144,14 @@ object DomainsCore {
      * with the output this function produced directly; this delegate is kept so existing
      * callers and tests keep their shape.
      */
-    fun caddyConfig(sites: List<Site>, firewall: String?, logFile: String, port: Int = 8080): String =
-        IngressCore.caddyConfig(sites, firewall, logFile, port)
+    fun caddyConfig(
+        sites: List<Site>,
+        firewall: String?,
+        logFile: String,
+        port: Int = 8080,
+        lbWeights: Map<String, Int> = emptyMap(),
+    ): String =
+        IngressCore.caddyConfig(sites, firewall, logFile, port, lbWeights)
 
     private val TRUSTED = listOf(
         "\t# Added by Phone Server: the tunnel connects from this phone and names the visitor in a header.",

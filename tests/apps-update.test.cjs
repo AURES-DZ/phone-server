@@ -78,6 +78,31 @@ test('npm apps declare a package and an absolute version stamp written by the in
   }
 });
 
+test('install and update scripts never prompt (silent-by-default catalog contract)', () => {
+  // Module installs/updates run unattended: a script that waits for a human answer
+  // would hang the single-threaded installer. `while IFS= read -r` loops that consume
+  // program output are fine; interactive prompts are not.
+  const prompts = [
+    /(^|[;\n])\s*read\s+-[a-z]*p\b/,
+    /(^|[;\n])\s*read\s+[A-Za-z_][A-Za-z0-9_]*\s*(;|#|$)/,
+    /\[y\/n\]/i,
+    /Press (Enter|any key)/i,
+    /\bapt-get install\b(?!.*\s-y\b)/,
+    /(^|[;\n])\s*pause\b/,
+  ];
+  const scriptsOf = v => typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter(x => typeof x === 'string')
+    : v && typeof v === 'object' ? Object.values(v).filter(x => typeof x === 'string') : [];
+  for (const app of catalog) {
+    for (const field of ['install', 'update']) {
+      for (const script of scriptsOf(app[field])) {
+        for (const pat of prompts) {
+          assert.doesNotMatch(script, pat, `${app.id} ${field} script must never prompt (${pat}): ${script.match(pat)?.[0]}`);
+        }
+      }
+    }
+  }
+});
+
 test('pypi apps declare package and venv matching install script', () => {
   for (const app of catalog.filter(a => a.update.kind === 'pypi')) {
     assert.ok(app.update.package && /^[a-zA-Z0-9._-]+$/.test(app.update.package), `${app.id} invalid pypi package`);

@@ -96,6 +96,10 @@
     <string name="cluster_done">تم: %1$s</string>
     <string name="cluster_failed">فشل: %1$s</string>
     <string name="cluster_member_status_only">الحالة فقط هنا — الإجراءات السريعة أدناه تعمل على هاتفك فقط</string>
+    <string name="cluster_member_services_hint">اضغط لعرض خدمات هذا الهاتف والتحكم فيها</string>
+    <string name="cluster_services_loading">جارٍ تحميل الخدمات…</string>
+    <string name="cluster_services_unavailable">تعذّر قراءة خدمات هذا الهاتف</string>
+    <string name="cluster_services_empty">لا توجد خدمات على هذا الهاتف</string>
     <string name="home_camera">الكاميرا</string>
     <string name="home_camera_body">بثّ مباشر وتسجيلات</string>
     <string name="home_camera_toggle">وصول الكاميرا والميكروفون</string>

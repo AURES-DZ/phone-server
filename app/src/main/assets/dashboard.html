@@ -1991,6 +1991,18 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
           <div class="row ipcam-actions"><button class="btn primary" id="saveSettings" type="submit">Save settings</button></div>
           <div id="settingsMessage" role="status"></div>
         </form>
+        <div class="card pad ipcam-stack" id="svcProtectionCard">
+          <h2 data-i18n="svcprot.title">Protected services</h2>
+          <div class="hint" data-i18n="svcprot.hint">Services you designate here need the service password before they can be started, stopped or restarted from the dashboard.</div>
+          <div class="hint" id="svcProtCurrent" role="status"></div>
+          <div id="svcProtList"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          <label class="field"><span data-i18n="svcprot.passwordLabel">Service password</span><input id="svcProtPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <label class="field"><span data-i18n="svcprot.currentPassword">Current service password</span><input id="svcProtCurrentPassword" type="password" autocomplete="current-password"></label>
+          <span class="hint" data-i18n="svcprot.passwordHint">12–128 characters. Required on every save while any service is protected; enter the current password to change the set, rotate it, or clear protection.</span>
+          <div class="row ipcam-actions"><button class="btn primary" id="saveSvcProtection" type="button" data-i18n="svcprot.save">Save protection</button></div>
+          <div class="hint" id="svcProtStatus" role="status"></div>
+          <div id="svcProtError" role="alert"></div>
+        </div>
         <h2>This server</h2>
         <p class="hint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
         <div class="card pad" id="settingsConnections"><div class="hint">Loading connections…</div></div>
@@ -6401,6 +6413,49 @@ const ACT = {
     if (!x) { toast('Module not found', true); return; }
     run(api(`modules/${x.id}/${x.enabled ? 'disable' : 'enable'}`, {method: 'POST', body: {}}), `Turning ${x.enabled ? 'off' : 'on'} ${x.name}`);
   },
+  // Overview per-service switch: persisted on/off for this one process (start removes it from
+  // servicesStopped, stop adds it), unlike the module switch above and the icon buttons, which
+  // are immediate process actions. No optimistic flip: aria-checked changes only after the
+  // server confirms, failures land in the row's own error span, and protected services retry
+  // once with X-Service-Password after ask(). Direct fetch (api() cannot set that header);
+  // apiBase() keeps this on the selected cluster phone.
+  async svcToggle(b) {
+    const name = b.dataset.svc, label = b.dataset.name || name;
+    const wasOn = b.getAttribute('aria-checked') === 'true';
+    const action = wasOn ? 'stop' : 'start';
+    const errEl = b.closest?.('.item')?.querySelector?.('[data-svc-err]');
+    if (errEl) errEl.textContent = '';
+    const revert = msg => {
+      b.setAttribute('aria-checked', String(wasOn));
+      if (errEl && msg) errEl.textContent = msg;
+      b.disabled = false;
+    };
+    const call = async password => {
+      const res = await fetch(apiBase() + `services/${encodeURIComponent(name)}/${action}`, {
+        method: 'POST',
+        headers: {'X-PhoneServer-Request': '1', ...(password ? {'X-Service-Password': password} : {})},
+      });
+      return {res, data: await res.json().catch(() => ({}))};
+    };
+    b.disabled = true;
+    try {
+      let {res, data} = await call();
+      if ((res.status === 401 || res.status === 403) && /protected|X-Service-Password|service password/i.test(data.error || '')) {
+        const r = await ask({
+          title: tx('svcprot.passwordTitle', 'Protected service: ${name}').replace('${name}', label),
+          text: tx('svcprot.passwordText', '${name} is protected. Enter the service password to continue.').replace('${name}', label),
+          confirm: tx('svcprot.passwordConfirm', 'Continue with ${name}').replace('${name}', label),
+          input: {label: tx('svcprot.passwordLabel', 'Service password'), type: 'password'},
+        });
+        if (!r?.value) { revert(); return; }
+        ({res, data} = await call(r.value));
+      }
+      if (!res.ok) throw new Error(data.error || res.statusText || `HTTP ${res.status}`);
+      b.setAttribute('aria-checked', String(action === 'start'));
+      b.disabled = false;
+      refresh();
+    } catch (e) { revert(e.message); }
+  },
   toggleJob(b) { const el = b.closest('#jobBox, #depJob'); el._open = !el.querySelector('pre'); el._html = null; refresh(); },
   install(b) { const x = findMod(b.dataset.id); run(api(`modules/${x.id}/install`, {method: 'POST'}), `Installing ${x.name}`); },
   modConnection: b => showModuleConnection(b.dataset.id),
@@ -7227,12 +7282,15 @@ function paintServices(el, d) {
     .sort((a, b) => (STATE_RANK[a.state] ?? 3) - (STATE_RANK[b.state] ?? 3) || a.name.localeCompare(b.name))
     .map(v => {
     const o = owner[v.name] || {name: v.name, port: 0};
+    const svcOn = v.state === 'running', svcBusy = v.state === 'starting' || v.state === 'backoff';
     return `<div class="item">
       <span class="dot ${esc(v.state)}" title="${esc(v.state)}"></span>
       <div class="grow"><div class="name ellipsis">${esc(o.name)}</div>
-        <div class="hint">${esc(v.state)}${v.restarts ? ` · ${v.restarts} restart${v.restarts > 1 ? 's' : ''}` : ''}</div></div>
+        <div class="hint">${esc(v.state)}${v.restarts ? ` · ${v.restarts} restart${v.restarts > 1 ? 's' : ''}` : ''}</div>
+        <span class="hint" data-svc-err></span></div>
       <div class="acts">
         ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${esc(o.id ? modOpenUrl({...o}) : appUrl(o.port, o.open))}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
+        <button class="switch" role="switch" aria-checked="${svcOn}" aria-label="${esc(o.name)}${v.name !== o.name ? ` (${esc(v.name)})` : ''} ${svcOn ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(svcOn ? tx('svcprot.stopHint', 'Stop this service; it stays stopped after a server restart') : tx('svcprot.startHint', 'Start this service; it stays on after a server restart'))}" data-act="svcToggle" data-svc="${esc(v.name)}" data-name="${esc(o.name)}"${svcBusy ? ' disabled' : ''}></button>
         ${o.id ? `<button class="switch" role="switch" aria-checked="${!!o.enabled}" aria-label="${esc(o.name)} ${o.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(o.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleSvcMod" data-id="${esc(o.id)}"></button>` : ''}
         <button class="btn ghost sm icon" data-act="logs" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Logs" aria-label="Logs">${icon('logs')}</button>
         ${v.state === 'stopped'
@@ -10593,6 +10651,67 @@ async function renderConnections(known) {
   box.querySelectorAll('[data-conn-copy]').forEach(b => b.onclick = () => copyText(b.dataset.connCopy, 'Copied'));
 }
 
+/** Catalogue text for the protection card, safe where the full script's tx is not loaded. */
+function svcProtText(k, fallback) { return typeof tx === 'function' ? tx(k, fallback) : fallback; }
+/**
+ * Settings → Server → Protected services: the designated set (GET services-protection:
+ * {services, required}) ticked against every service from GET services, which answers a
+ * bare [{name, state, restarts}] list. Both calls go through api(), so they follow the
+ * selected cluster phone. Saving PUTs {services, password?, currentPassword?}; the server
+ * requires password (12–128) on every non-empty save and currentPassword once one is set,
+ * and its 400/403 message is shown inline here rather than only as a toast.
+ */
+async function renderSvcProtection() {
+  const listEl = $('#svcProtList'); if (!listEl) return;
+  const saveBtn = $('#saveSvcProtection'); if (saveBtn) saveBtn.onclick = saveSvcProtection;
+  const currentEl = $('#svcProtCurrent'), statusEl = $('#svcProtStatus'), errEl = $('#svcProtError');
+  if (statusEl) statusEl.textContent = '';
+  if (errEl) { errEl.textContent = ''; errEl.className = ''; }
+  let prot, listRaw;
+  try {
+    [prot, listRaw] = await Promise.all([api('services-protection'), api('services')]);
+  } catch (e) {
+    if (errEl) { errEl.className = 'notice bad wrap'; errEl.textContent = e.message; }
+    if (saveBtn) saveBtn.disabled = true;
+    setHTML(listEl, `<div class="hint">${esc(svcProtText('svcprot.none', 'No services listed yet.'))}</div>`);
+    return;
+  }
+  if (saveBtn) saveBtn.disabled = false;
+  const svcList = Array.isArray(listRaw) ? listRaw : (listRaw?.services || []);
+  const current = Array.isArray(prot?.services) ? prot.services : [];
+  if (currentEl) currentEl.textContent = current.length
+    ? svcProtText('svcprot.currentSome', 'Protected now: ${services}').replace('${services}', current.join(', '))
+    : svcProtText('svcprot.currentNone', 'No services are password-protected.');
+  setHTML(listEl, svcList.length ? svcList.map(s => {
+    const nm = typeof s === 'string' ? s : s.name, st = typeof s === 'string' ? '' : (s.state || '');
+    return `<label class="check slim"><input type="checkbox" data-svcprot="${esc(nm)}" value="${esc(nm)}"${current.includes(nm) ? ' checked' : ''} style="width:auto"><span>${esc(nm)}${st ? ` <span class="hint">${esc(st)}</span>` : ''}</span></label>`;
+  }).join('') : `<div class="hint">${esc(svcProtText('svcprot.none', 'No services listed yet.'))}</div>`);
+}
+async function saveSvcProtection() {
+  const errEl = $('#svcProtError'), statusEl = $('#svcProtStatus');
+  const services = $$('input[data-svcprot]', $('#svcProtList')).filter(x => x.checked).map(x => x.value);
+  const password = $('#svcProtPassword')?.value || '';
+  const currentPassword = $('#svcProtCurrentPassword')?.value || '';
+  const body = {services};
+  if (password) body.password = password;
+  if (currentPassword) body.currentPassword = currentPassword;
+  if (errEl) { errEl.textContent = ''; errEl.className = ''; }
+  if (statusEl) statusEl.textContent = '';
+  const saveBtn = $('#saveSvcProtection'); if (saveBtn) saveBtn.disabled = true;
+  try {
+    await api('services-protection', {method: 'PUT', body});
+    const pw = $('#svcProtPassword'), cpw = $('#svcProtCurrentPassword');
+    if (pw) pw.value = '';
+    if (cpw) cpw.value = '';
+    await renderSvcProtection();
+    const st = $('#svcProtStatus'); if (st) st.textContent = svcProtText('svcprot.saved', 'Service protection saved');
+  } catch (e) {
+    const er = $('#svcProtError'); if (er) { er.className = 'notice bad wrap'; er.textContent = e.message; }
+  } finally {
+    const b = $('#saveSvcProtection'); if (b) b.disabled = false;
+  }
+}
+
 /** Phone control → Battery: the four profiles and the server's real lock state. */
 /** Keeps the server alive with the screen off: Android's exemption plus the OEM's own switches. */
 async function renderBattery() {
@@ -11463,6 +11582,7 @@ async function renderSettings() {
     if (!settingsDirty.has('settingsSessionHours') && data.sessionTimeoutHours) $('#settingsSessionHours').value = String(data.sessionTimeoutHours);
     settingsLoaded = true;
     renderConnections(data);
+    renderSvcProtection();
     setHTML($('#aboutBox'), `${authorSignature()}
       <div class="hint">Phone Server is open source. <a href="https://github.com/mecheri-abdellatif-dz/phone-server" target="_blank" rel="noopener">Source code and releases</a> · <a href="#updates">What's new</a></div>`);
   } catch (e) { $('#settingsMessage').textContent = e.message; }

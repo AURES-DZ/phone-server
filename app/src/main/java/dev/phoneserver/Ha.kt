@@ -175,6 +175,17 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             })
     }
 
+    /**
+     * Snapshot of what the stable service names must follow: the current leader plus every
+     * HA app's lease term. Compared at the tail of [watch] against the snapshot seen at the
+     * start of this run and at the end of the previous one; any difference republishes the
+     * service names/addresses through the same `ServiceNames.publish` the name-sync
+     * scheduler uses, so the names move with ownership/terms.
+     */
+    private fun leaderTermsSnapshot(healthy: List<String>, ha: Set<String>): String =
+        (HaCore.leader(healthy) ?: "-") + "|" +
+            ha.sorted().joinToString(",") { "$it=${cfg.haTerm(it)}" }
+
     /** Runs on the server's scheduler: heartbeats, then promotes or stops this phone's copies. */
     fun watch() {
         val ha = cfg.haApps
@@ -182,6 +193,12 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
         val c = cluster() ?: return restoreStopped(ha)
         // No other phone has ever been paired: a single phone keeps running everything.
         if (c.state.peers().isEmpty()) return restoreStopped(ha)
+
+        // Leader+terms before this run's heartbeat exchange/decisions; the tail compares
+        // against it (and against the previous run's tail snapshot) to republish names.
+        val beforeLeaderTerms = memberList(probe = false)?.let { snap ->
+            leaderTermsSnapshot(snap.second.filter { it.healthy }.map { it.id }, ha)
+        }
 
         exchangeTerms(c)
         val (selfId, members) = memberList(probe = true) ?: return
@@ -225,6 +242,24 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             }
         }
         if (endpointChanged) runCatching { HaEndpoint.publish(ctx, cfg) }
+        // Stable service names follow ownership: when the leader or any app term changed
+        // during this run, or since the previous run's tail snapshot, republish through
+        // the same ServiceNames.publish the scheduler's name-sync task uses. The snapshot
+        // lives in the companion (see below): the scheduler builds a fresh Ha per tick,
+        // so an instance field would reset before it could ever compare. First run after
+        // a process start only sets the baseline, unless this run itself changed things.
+        val afterLeaderTerms = leaderTermsSnapshot(members.filter { it.healthy }.map { it.id }, ha)
+        val changedSinceLastWatch = synchronized(leaderTermsLock) {
+            val changed = lastLeaderTermsSnapshot != null && lastLeaderTermsSnapshot != afterLeaderTerms
+            lastLeaderTermsSnapshot = afterLeaderTerms
+            changed
+        }
+        if (changedSinceLastWatch || (beforeLeaderTerms != null && beforeLeaderTerms != afterLeaderTerms)) {
+            runCatching {
+                val paths = Paths(ctx)
+                ServiceNames.publish(ctx, paths, apps, cfg, Deploys(ctx, paths))
+            }
+        }
         // The owner takes one resumable snapshot per due interval; the battery rule is inside.
         val due = HaReplication.shouldSyncNow(ctx)
         if (due.sync) owned.firstOrNull()?.let { runCatching { HaReplication.snapshotWithHooks(ctx, it) } }
@@ -414,6 +449,14 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
     }
 
     companion object {
+        /**
+         * Leader+terms snapshot at the previous [watch] tail, for change-triggered name
+         * republication. Process-wide on purpose: ServerService constructs a new Ha on
+         * every scheduler tick, so instance state would never survive to be compared.
+         */
+        @Volatile private var lastLeaderTermsSnapshot: String? = null
+        private val leaderTermsLock = Any()
+
         /** A bounded, newest-first log of lease and failover events for the dashboard timeline. */
         private const val TIMELINE_MAX = 50
         private val timeline = ArrayDeque<JSONObject>()

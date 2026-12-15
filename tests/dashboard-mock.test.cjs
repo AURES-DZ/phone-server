@@ -696,3 +696,197 @@ test('mock serves Prometheus metrics and verifies the audit chain', async t => {
   assert.equal(ran.status, 200);
   assert.equal(ran.data.ok, true);
 });
+
+// ---- Overview per-service switch + protected-services settings (appended) -------------------
+const fsSvcToggle = require('node:fs');
+const vmSvcToggle = require('node:vm');
+const dashHtmlSvc = fsSvcToggle.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+const dashScriptSvc = dashHtmlSvc.split('<script>')[2].split('</script>')[0];
+const escSvcToggle = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+test('overview service rows render a per-service switch from running state, keeping icons and the module switch', () => {
+  const start = dashScriptSvc.indexOf('function paintServices(el, d)');
+  const fn = dashScriptSvc.slice(start, dashScriptSvc.indexOf('\nfunction metricOf(d, m)', start));
+  assert.ok(start > 0 && fn.length > 0, 'paintServices slice found');
+  const els = {}, el = sel => els[sel] ||= {innerHTML: ''};
+  const ctx = vmSvcToggle.createContext({
+    STATE_RANK: {running: 0, starting: 1, backoff: 2, error: 2, stopped: 3},
+    $: sel => el(sel), setHTML: (node, html) => { node.innerHTML = html; },
+    esc: escSvcToggle, tx: (k, f) => f, icon: () => '', modOpenUrl: x => '/mod/' + x.id, appUrl: p => 'http://h:' + p,
+  });
+  vmSvcToggle.runInContext(fn + '\nthis.paintServices = paintServices;', ctx);
+  ctx.paintServices({}, {
+    modules: {core: [{id: 'ssh', name: 'SSH', port: 8022, enabled: true}, {id: 'web', name: 'Web server', port: 8800, enabled: true}], apps: []},
+    deploys: [],
+    services: [
+      {name: 'sshd', state: 'running', restarts: 0},
+      {name: 'caddy', state: 'stopped', restarts: 0},
+      {name: 'cloudflared', state: 'starting', restarts: 0},
+      {name: 'tailscaled', state: 'backoff', restarts: 3},
+    ],
+  });
+  const rows = els['#ovServices'].innerHTML;
+  assert.match(rows, /aria-checked="true" aria-label="SSH \(sshd\) on"[^>]*data-act="svcToggle" data-svc="sshd"/);
+  assert.match(rows, /aria-checked="false" aria-label="Web server \(caddy\) off"[^>]*data-act="svcToggle" data-svc="caddy"/);
+  assert.match(rows, /data-act="svcToggle" data-svc="cloudflared"[^>]* disabled>/, 'starting switch is disabled');
+  assert.match(rows, /data-act="svcToggle" data-svc="tailscaled"[^>]* disabled>/, 'backoff switch is disabled');
+  assert.equal((rows.match(/<span class="hint" data-svc-err><\/span>/g) || []).length, 4, 'one empty per-row error span per service');
+  assert.match(rows, /data-act="toggleSvcMod" data-id="ssh"/, 'module switch remains alongside the service switch');
+  assert.match(rows, /data-act="stopSvc" data-svc="sshd"/, 'immediate stop icon remains');
+  assert.match(rows, /data-act="startSvc" data-svc="caddy"/, 'immediate start icon remains');
+  assert.match(rows, /data-act="restartSvc" data-svc="sshd"/, 'restart icon remains');
+});
+
+function svcToggleHarness({fetchImpl, askImpl}) {
+  const start = dashScriptSvc.indexOf('  async svcToggle(b)');
+  const method = dashScriptSvc.slice(start, dashScriptSvc.indexOf('\n  toggleJob', start));
+  assert.ok(start > 0 && method.length > 0, 'svcToggle slice found');
+  const fetches = [], asks = [], errEl = {textContent: ''}, attrs = {'aria-checked': 'true'};
+  let refreshed = 0, checkedDuringAsk = null;
+  const button = {
+    dataset: {svc: 'sshd', name: 'SSH'}, disabled: false,
+    getAttribute: k => attrs[k], setAttribute: (k, v) => { attrs[k] = v; },
+    closest: () => ({querySelector: () => errEl}),
+  };
+  const ctx = vmSvcToggle.createContext({
+    button,
+    fetch: async (url, opts) => { fetches.push({url, opts}); return fetchImpl(url, opts, fetches.length); },
+    apiBase: () => '/api/nodes/den/',
+    ask: async q => { asks.push(q); checkedDuringAsk = attrs['aria-checked']; return askImpl(q); },
+    refresh: () => { refreshed++; }, tx: (k, f) => f,
+  });
+  vmSvcToggle.runInContext(`const ACT = {${method}}; this.ACT = ACT;`, ctx);
+  return {ACT: ctx.ACT, button, attrs, errEl, fetches, asks, refreshed: () => refreshed, checkedDuringAsk: () => checkedDuringAsk};
+}
+
+test('svcToggle retries a protected service once with X-Service-Password on the selected phone, without an optimistic flip', async () => {
+  const h = svcToggleHarness({
+    fetchImpl: (url, opts, n) => n === 1
+      ? {status: 401, ok: false, json: async () => ({error: 'Service sshd is protected; send its password in the X-Service-Password header'})}
+      : {status: 200, ok: true, json: async () => ({ok: true})},
+    askImpl: () => ({value: 'correct-horse-12'}),
+  });
+  await h.ACT.svcToggle(h.button);
+  assert.equal(h.fetches[0].url, '/api/nodes/den/services/sshd/stop', 'first attempt is a direct fetch via node-aware apiBase()');
+  assert.equal(h.fetches[0].opts.method, 'POST');
+  assert.equal(h.fetches[0].opts.headers['X-PhoneServer-Request'], '1');
+  assert.ok(!('X-Service-Password' in h.fetches[0].opts.headers), 'first attempt passes no service password');
+  assert.equal(h.asks.length, 1);
+  assert.equal(h.asks[0].input.type, 'password');
+  assert.match(h.asks[0].title, /SSH/, 'dialog names the service');
+  assert.match(h.asks[0].confirm, /SSH/, 'confirm names the service');
+  assert.equal(h.checkedDuringAsk(), 'true', 'aria-checked is not flipped optimistically');
+  assert.equal(h.fetches[1].url, '/api/nodes/den/services/sshd/stop');
+  assert.equal(h.fetches[1].opts.headers['X-Service-Password'], 'correct-horse-12', 'retry carries the entered password');
+  assert.equal(h.attrs['aria-checked'], 'false', 'checked is set from the server-confirmed result');
+  assert.equal(h.errEl.textContent, '');
+  assert.equal(h.refreshed(), 1, 'success refreshes');
+  assert.equal(h.button.disabled, false);
+});
+
+test('svcToggle failure reverts the switch and writes the server message into the row error span', async () => {
+  const h = svcToggleHarness({
+    fetchImpl: () => ({status: 500, ok: false, json: async () => ({error: 'sshd exploded'})}),
+    askImpl: () => null,
+  });
+  await h.ACT.svcToggle(h.button);
+  assert.equal(h.fetches.length, 1, 'undesignated failure does not prompt or retry');
+  assert.equal(h.asks.length, 0);
+  assert.equal(h.attrs['aria-checked'], 'true', 'switch reverted to the pre-toggle state');
+  assert.equal(h.errEl.textContent, 'sshd exploded', 'failure appears on the row itself');
+  assert.equal(h.refreshed(), 0, 'failure does not repaint away the row error');
+  assert.equal(h.button.disabled, false);
+
+  const cancelled = svcToggleHarness({
+    fetchImpl: () => ({status: 401, ok: false, json: async () => ({error: 'Service sshd is protected; send its password in the X-Service-Password header'})}),
+    askImpl: () => null,
+  });
+  await cancelled.ACT.svcToggle(cancelled.button);
+  assert.equal(cancelled.fetches.length, 1, 'cancel makes no second attempt');
+  assert.equal(cancelled.attrs['aria-checked'], 'true', 'cancel leaves the switch unchanged');
+  assert.equal(cancelled.errEl.textContent, '');
+  assert.equal(cancelled.refreshed(), 0);
+});
+
+test('protected-services settings card sits in the Server pane and saves through the PUT contract', async () => {
+  const formAt = dashHtmlSvc.indexOf('id="settingsForm"'), cardAt = dashHtmlSvc.indexOf('id="svcProtectionCard"'), connAt = dashHtmlSvc.indexOf('id="settingsConnections"');
+  assert.ok(formAt > 0 && cardAt > formAt && connAt > cardAt, 'card is after #settingsForm and before Connections');
+  for (const id of ['svcProtCurrent', 'svcProtList', 'svcProtPassword', 'svcProtCurrentPassword', 'saveSvcProtection', 'svcProtStatus', 'svcProtError'])
+    assert.ok(dashHtmlSvc.includes(`id="${id}"`), `static id ${id}`);
+  const i18n = fsSvcToggle.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['svcprot.startHint', 'svcprot.stopHint', 'svcprot.passwordTitle', 'svcprot.passwordText', 'svcprot.passwordLabel', 'svcprot.passwordConfirm', 'svcprot.title', 'svcprot.hint', 'svcprot.currentNone', 'svcprot.currentSome', 'svcprot.currentPassword', 'svcprot.passwordHint', 'svcprot.save', 'svcprot.saved', 'svcprot.none'])
+    assert.ok(i18n.split(`'${key}'`).length - 1 >= 3, `${key} translated in en/ar/pt-BR`);
+
+  const start = dashScriptSvc.indexOf('function svcProtText');
+  const slice = dashScriptSvc.slice(start, dashScriptSvc.indexOf('\n/** Phone control', start));
+  assert.ok(start > 0 && slice.length > 0, 'protection settings slice found');
+  assert.match(slice, /api\('services-protection'\)/, 'GET shape read');
+  assert.match(slice, /api\('services'\)/, 'service list read');
+  assert.match(slice, /method: 'PUT'/, 'save uses PUT');
+
+  const els = {}, el = sel => els[sel] ||= {innerHTML: '', textContent: '', value: '', disabled: false, className: '', onclick: null};
+  let prot = {services: ['sshd'], required: true}, failPut = false, checkedInputs = [];
+  const calls = [];
+  const ctx = vmSvcToggle.createContext({
+    $: sel => el(sel), $$: () => checkedInputs,
+    setHTML: (node, html) => { node.innerHTML = html; return true; },
+    esc: escSvcToggle, tx: (k, f) => f,
+    api: async (path, opts) => {
+      calls.push({path, opts});
+      if (path === 'services-protection' && opts?.method === 'PUT') {
+        if (failPut) throw Object.assign(new Error('Current service password is incorrect'), {status: 403});
+        prot = {services: opts.body.services, required: opts.body.services.length > 0};
+        return prot;
+      }
+      if (path === 'services-protection') return prot;
+      if (path === 'services') return [{name: 'sshd', state: 'running', restarts: 0}, {name: 'caddy', state: 'stopped', restarts: 0}];
+      throw new Error('unexpected ' + path);
+    },
+  });
+  vmSvcToggle.runInContext(slice + '\nthis.renderSvcProtection = renderSvcProtection;', ctx);
+  await ctx.renderSvcProtection();
+  assert.match(el('#svcProtCurrent').textContent, /sshd/, 'current protected list shown');
+  assert.match(el('#svcProtList').innerHTML, /data-svcprot="sshd" value="sshd" checked/, 'designated service ticked');
+  assert.match(el('#svcProtList').innerHTML, /data-svcprot="caddy" value="caddy" style=/, 'undesignated service unticked');
+  assert.equal(typeof el('#saveSvcProtection').onclick, 'function');
+
+  checkedInputs = [{value: 'caddy', checked: true}, {value: 'sshd', checked: false}];
+  el('#svcProtPassword').value = 'new-service-pass-12';
+  el('#svcProtCurrentPassword').value = 'old-service-pass-12';
+  await el('#saveSvcProtection').onclick();
+  const put = calls.find(c => c.path === 'services-protection' && c.opts?.method === 'PUT');
+  assert.ok(put, 'PUT sent');
+  assert.deepEqual(JSON.parse(JSON.stringify(put.opts.body)), {services: ['caddy'], password: 'new-service-pass-12', currentPassword: 'old-service-pass-12'});
+  assert.equal(el('#svcProtPassword').value, '', 'password cleared after save');
+  assert.equal(el('#svcProtCurrentPassword').value, '', 'current password cleared after save');
+  assert.match(el('#svcProtStatus').textContent, /Service protection saved/, 'status line reports the save');
+  assert.match(el('#svcProtCurrent').textContent, /caddy/, 'list re-read after save');
+
+  failPut = true;
+  el('#svcProtPassword').value = 'another-service-12';
+  el('#svcProtCurrentPassword').value = 'wrong-password-12';
+  await el('#saveSvcProtection').onclick();
+  assert.match(el('#svcProtError').textContent, /Current service password is incorrect/, 'PUT failure is shown inline');
+  assert.match(el('#svcProtError').className, /notice bad/);
+});
+
+test('svcToggle sits in the safe ACT zone and the module-update slices stay intact', () => {
+  const svcAt = dashScriptSvc.indexOf('  async svcToggle(b)');
+  const stopAt = dashScriptSvc.indexOf('  async stopSvc(b)');
+  const modAt = dashScriptSvc.indexOf('  async toggleSvcMod(b)');
+  const updateAt = dashScriptSvc.indexOf('  async updateMod(b)');
+  assert.ok(stopAt > 0 && modAt > stopAt && svcAt > modAt && svcAt < updateAt, 'svcToggle is after toggleSvcMod, never inside updateMod');
+  const svcSlice = dashScriptSvc.slice(svcAt, dashScriptSvc.indexOf('\n  toggleJob', svcAt));
+  assert.match(svcSlice, /fetch\(apiBase\(\)/, 'direct fetch keeps the cluster-node base');
+  assert.match(svcSlice, /X-PhoneServer-Request/);
+  assert.match(svcSlice, /X-Service-Password/);
+  assert.match(svcSlice, /data-svc-err/);
+  const updateSlice = dashScriptSvc.slice(updateAt, dashScriptSvc.indexOf('\n  retry:', updateAt));
+  assert.match(updateSlice, /modules\/\$\{x\.id\}\/update/);
+  assert.doesNotMatch(updateSlice, /svcToggle/);
+  const chkStart = dashScriptSvc.indexOf('  async checkModUpdates(b)');
+  const chkSlice = dashScriptSvc.slice(chkStart, dashScriptSvc.indexOf('\n  toggleMod,', chkStart));
+  assert.match(chkSlice, /modules\/check-updates/);
+  assert.match(chkSlice, /modules\/update-all/);
+  assert.doesNotMatch(chkSlice, /svcToggle/);
+});

@@ -570,6 +570,22 @@
       'ha.node.this': 'this phone', 'ha.empty': 'No apps installed on this phone.',
       // Network naming
       'network.discoveryHint': "mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class=\"mono\">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.",
+      // Overview service switch + protected-services settings
+      'svcprot.startHint': 'Start this service; it stays on after a server restart',
+      'svcprot.stopHint': 'Stop this service; it stays stopped after a server restart',
+      'svcprot.passwordTitle': 'Protected service: ${name}',
+      'svcprot.passwordText': '${name} is protected. Enter the service password to continue.',
+      'svcprot.passwordLabel': 'Service password',
+      'svcprot.passwordConfirm': 'Continue with ${name}',
+      'svcprot.title': 'Protected services',
+      'svcprot.hint': 'Services you designate here need the service password before they can be started, stopped or restarted from the dashboard.',
+      'svcprot.currentNone': 'No services are password-protected.',
+      'svcprot.currentSome': 'Protected now: ${services}',
+      'svcprot.currentPassword': 'Current service password',
+      'svcprot.passwordHint': '12–128 characters. Required on every save while any service is protected; enter the current password to change the set, rotate it, or clear protection.',
+      'svcprot.save': 'Save protection',
+      'svcprot.saved': 'Service protection saved',
+      'svcprot.none': 'No services listed yet.',
     },
     ar: {
       // Navigation & chrome
@@ -1136,6 +1152,22 @@
       'ha.node.this': 'هذا الهاتف', 'ha.empty': 'لا توجد تطبيقات مثبتة على هذا الهاتف.',
       // Network naming
       'network.discoveryHint': 'فحوص mDNS وSSDP وTCP لشبكة الهاتف المحلية /24 أو أصغر، مع الموجه نفسه. قد لا تُكتشف الأجهزة الصامتة. تُنشر الأجهزة المسماة كـ<span class="mono">&lt;name&gt;.home.arpa</span> في AdGuard Home عند تشغيله.',
+      // Overview service switch + protected-services settings
+      'svcprot.startHint': 'ابدأ هذه الخدمة؛ ستبقى تعمل بعد إعادة تشغيل الخادم',
+      'svcprot.stopHint': 'أوقف هذه الخدمة؛ ستبقى متوقفة بعد إعادة تشغيل الخادم',
+      'svcprot.passwordTitle': 'خدمة محمية: ${name}',
+      'svcprot.passwordText': '${name} محمية. أدخل كلمة مرور الخدمة للمتابعة.',
+      'svcprot.passwordLabel': 'كلمة مرور الخدمة',
+      'svcprot.passwordConfirm': 'المتابعة مع ${name}',
+      'svcprot.title': 'الخدمات المحمية',
+      'svcprot.hint': 'تحتاج الخدمات التي تحددها هنا إلى كلمة مرور الخدمة قبل بدئها أو إيقافها أو إعادة تشغيلها من لوحة التحكم.',
+      'svcprot.currentNone': 'لا توجد خدمات محمية بكلمة مرور.',
+      'svcprot.currentSome': 'المحمي الآن: ${services}',
+      'svcprot.currentPassword': 'كلمة مرور الخدمة الحالية',
+      'svcprot.passwordHint': '12–128 حرفًا. مطلوبة في كل حفظ طالما توجد خدمة محمية؛ أدخل كلمة المرور الحالية لتغيير المجموعة أو تدويرها أو إزالة الحماية.',
+      'svcprot.save': 'حفظ الحماية',
+      'svcprot.saved': 'حُفظت حماية الخدمات',
+      'svcprot.none': 'لا توجد خدمات مدرجة بعد.',
     },
     'pt-BR': {
       // Navigation & chrome
@@ -1702,6 +1734,22 @@
       'ha.node.this': 'este celular', 'ha.empty': 'Nenhum app instalado neste celular.',
       // Network naming
       'network.discoveryHint': 'Verificações mDNS, SSDP e TCP da rede local /24 ou menor do celular, mais o próprio roteador. Aparelhos silenciosos podem não ser encontrados. Aparelhos nomeados são publicados como <span class="mono">&lt;name&gt;.home.arpa</span> no AdGuard Home quando ele está rodando.',
+      // Overview service switch + protected-services settings
+      'svcprot.startHint': 'Iniciar este serviço; ele permanece ligado após a reinicialização do servidor',
+      'svcprot.stopHint': 'Parar este serviço; ele permanece parado após a reinicialização do servidor',
+      'svcprot.passwordTitle': 'Serviço protegido: ${name}',
+      'svcprot.passwordText': '${name} está protegido. Digite a senha do serviço para continuar.',
+      'svcprot.passwordLabel': 'Senha do serviço',
+      'svcprot.passwordConfirm': 'Continuar com ${name}',
+      'svcprot.title': 'Serviços protegidos',
+      'svcprot.hint': 'Os serviços que você designar aqui precisam da senha do serviço antes de serem iniciados, parados ou reiniciados no painel.',
+      'svcprot.currentNone': 'Nenhum serviço está protegido por senha.',
+      'svcprot.currentSome': 'Protegidos agora: ${services}',
+      'svcprot.currentPassword': 'Senha atual do serviço',
+      'svcprot.passwordHint': '12–128 caracteres. Obrigatória em cada salvamento enquanto houver um serviço protegido; digite a senha atual para alterar o conjunto, trocá-la ou remover a proteção.',
+      'svcprot.save': 'Salvar proteção',
+      'svcprot.saved': 'Proteção de serviços salva',
+      'svcprot.none': 'Nenhum serviço listado ainda.',
     },
   };
 

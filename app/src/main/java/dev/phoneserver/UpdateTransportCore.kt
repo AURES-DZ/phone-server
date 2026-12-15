@@ -188,6 +188,27 @@ object UpdateTransportCore {
     fun normalizeFingerprint(fingerprint: String): String =
         fingerprint.filter { it.isLetterOrDigit() }.uppercase()
 
+    // ===== post-install rollback ===========================================================
+
+    /**
+     * Whether a just-installed update should be rolled back to the retained previous
+     * staged APK: the install is not [healthy] (post-install verification failed — version
+     * readback/self-check, or a crash loop), a previous staged version exists, and it
+     * differs from what is now [installedVersion]. A healthy install is never rolled back,
+     * and with nothing retained there is nothing to restore. A leading `v` is formatting,
+     * not a different version. The caller ([Updater.rollbackStaged]) performs the install
+     * through the same transport selection as a normal update.
+     */
+    fun shouldRollback(installedVersion: String, previousStagedVersion: String?, healthy: Boolean): Boolean {
+        if (healthy) return false
+        val previous = previousStagedVersion?.trim().orEmpty()
+        if (previous.isEmpty()) return false
+        return versionKey(previous) != versionKey(installedVersion)
+    }
+
+    private fun versionKey(version: String): String =
+        version.trim().removePrefix("v").removePrefix("V")
+
     private fun inStagingDir(path: String, dir: String): Boolean {
         val cleanDir = dir.replace('\\', '/').trimEnd('/')
         if (cleanDir.isEmpty()) return false

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -11,17 +13,21 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.concurrent.Executors
 
 /**
- * Native cluster screen: the phones in the cluster, the cluster-wide edition, and the allowlisted
- * quick actions (GET /api/cluster/commands) run on this phone through the local dashboard's own
- * session over loopback. It mirrors the dashboard's Control center without a WebView; running an
- * action on another phone goes from the web dashboard through /api/nodes/<id>/cluster/exec.
- * The client only ever picks an id from the catalog — never a command.
+ * Native cluster screen: the phones in the cluster, the cluster-wide edition, per-member service
+ * start/stop through the local dashboard's cluster proxy (/api/nodes/<id>/services…), and the
+ * allowlisted quick actions (GET /api/cluster/commands) run on this phone only through the local
+ * dashboard's own session over loopback. It mirrors the dashboard's Control center without a
+ * WebView; a quick action never runs on another phone from here. The client only ever picks an
+ * id from the catalog — never a command.
  */
 class ClusterActivity : MobileActivity() {
     companion object {
+        private const val PROTECTION_TTL_MS = 30_000L
+
         fun open(activity: Activity) = activity.startActivity(Intent(activity, ClusterActivity::class.java))
     }
 
@@ -31,6 +37,27 @@ class ClusterActivity : MobileActivity() {
     private lateinit var membersGroup: MobileUi.GroupLayout
     private lateinit var actionsGroup: MobileUi.GroupLayout
     private var catalog = JSONArray()
+    private val ui = Handler(Looper.getMainLooper())
+    private var lastCluster: JSONObject? = null
+    // Members whose row is expanded to show that phone's services, and the last services read
+    // per member (null while loading or after a failed read — never an empty list passed off
+    // as success).
+    private val expandedMembers = mutableSetOf<String>()
+    private val memberServices = mutableMapOf<String, MemberServicesState>()
+
+    // Per-member designated protected services (GET /api/nodes/<id>/services-protection), cached
+    // 30 s like AppsActivity so repeated toggles do not hammer the proxy.
+    private val protectionLock = Any()
+    private val protectedByNode = mutableMapOf<String, Set<String>>()
+    private val protectionFetchedAt = mutableMapOf<String, Long>()
+    private val protectionFetching = mutableSetOf<String>()
+    private val protectionCallbacks = mutableMapOf<String, MutableList<(Set<String>?, String?) -> Unit>>()
+
+    private class MemberServicesState {
+        @Volatile var services: JSONArray? = null
+        @Volatile var loading = false
+        @Volatile var failed = false
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,6 +92,10 @@ class ClusterActivity : MobileActivity() {
                 result.onSuccess { (cluster, commands, edition) ->
                     catalog = commands.optJSONArray("actions") ?: JSONArray()
                     status.visibility = View.GONE
+                    lastCluster = cluster
+                    // Expanded members re-read their services so a refresh never shows stale
+                    // toggles as current; the cached rows stay until the fresh read lands.
+                    expandedMembers.toList().forEach { loadMemberServices(it) }
                     drawSelf(cluster, edition)
                     drawMembers(cluster)
                     drawActions()
@@ -92,15 +123,105 @@ class ClusterActivity : MobileActivity() {
         for (i in 0 until members.length()) {
             val m = members.optJSONObject(i) ?: continue
             val online = m.optBoolean("online", true)
-            // Display-only on purpose: the quick-action catalog runs on this phone only
-            // (target=self in runAction), so a remote member's row offers no action. The
-            // supporting line says so instead of letting the row imply per-member control.
-            val supporting = listOf(m.optString("model"), getString(R.string.cluster_member_status_only))
-                .filter { it.isNotEmpty() }.joinToString(" · ")
-            val row = design.listRow(Icon.Nodes, m.optString("name"), supporting,
-                trailing = Trailing.None, value = if (online) "" else getString(R.string.cluster_offline))
-            row.setEnabled(online)
+            val id = m.optString("id")
+            val model = m.optString("model")
+            if (!online || id.isEmpty()) {
+                // Offline (or a member we cannot address): disabled, with the status-only line.
+                // The quick-action catalog below still runs on this phone only (target=self in
+                // runAction); service toggles exist only where the proxy actually answers.
+                val supporting = listOf(model, getString(R.string.cluster_member_status_only))
+                    .filter { it.isNotEmpty() }.joinToString(" · ")
+                val row = design.listRow(Icon.Nodes, m.optString("name"), supporting,
+                    trailing = Trailing.None, value = if (online) "" else getString(R.string.cluster_offline))
+                row.setEnabled(false)
+                membersGroup.item(row.view)
+                continue
+            }
+            val expanded = id in expandedMembers
+            val state = memberServices[id]
+            val supporting = when {
+                !expanded -> listOf(model, getString(R.string.cluster_member_services_hint))
+                state != null && state.loading && state.services == null ->
+                    listOf(model, getString(R.string.cluster_services_loading))
+                state?.failed == true -> listOf(model, getString(R.string.cluster_services_unavailable))
+                // Expanded and read: the service rows below carry the state, not this line.
+                else -> listOf(model)
+            }.filter { it.isNotEmpty() }.joinToString(" · ").takeIf { it.isNotEmpty() }
+            val row = design.listRow(Icon.Nodes, m.optString("name"), supporting) {
+                toggleMemberExpanded(id)
+            }
             membersGroup.item(row.view)
+            if (expanded) drawMemberServices(id, state)
+        }
+    }
+
+    /** The expanded block under a member row: one switch row per service that phone reported. */
+    private fun drawMemberServices(id: String, state: MemberServicesState?) {
+        val services = state?.services ?: return
+        if (state?.failed == true) return
+        val entries = mutableListOf<Pair<String, String>>()
+        for (i in 0 until services.length()) {
+            val s = services.optJSONObject(i) ?: continue
+            val name = s.optString("name")
+            if (name.isNotEmpty()) entries += (name to s.optString("state"))
+        }
+        val box = design.column()
+        if (entries.isEmpty()) {
+            box.addView(design.listRow(Icon.Info, getString(R.string.cluster_services_empty),
+                trailing = Trailing.None).view, design.lp())
+        }
+        for ((name, serviceState) in entries) {
+            val row = design.switchRow(Icon.Play, name, memberServiceSupporting(serviceState),
+                memberServiceOn(serviceState)) { }
+            row.onChange { on -> setMemberServiceOn(id, name, row, on) }
+            box.addView(row.view, design.lp())
+        }
+        membersGroup.item(box)
+    }
+
+    private fun memberServiceOn(serviceState: String) =
+        serviceState == "running" || serviceState == "starting" || serviceState == "backoff"
+
+    /** Where one of the member's processes stands; same words as AppsActivity's Manage sheet. */
+    private fun memberServiceSupporting(serviceState: String) = getString(when (serviceState) {
+        "running" -> R.string.apps_service_running
+        "starting" -> R.string.apps_service_starting
+        "backoff" -> R.string.apps_service_restarting
+        else -> R.string.apps_service_not_running
+    })
+
+    private fun toggleMemberExpanded(id: String) {
+        if (!expandedMembers.remove(id)) {
+            expandedMembers.add(id)
+            loadMemberServices(id)
+        }
+        lastCluster?.let { drawMembers(it) }
+    }
+
+    /**
+     * Reads one member's services through the local dashboard's cluster proxy
+     * (GET /api/nodes/<id>/services, forwarded to that phone's GET /api/services). A failed
+     * read clears any cached list and marks the member failed, so its row says so plainly.
+     */
+    private fun loadMemberServices(id: String) {
+        val state = memberServices.getOrPut(id) { MemberServicesState() }
+        if (state.loading) return
+        state.loading = true
+        state.failed = false
+        worker.execute {
+            val result = runCatching { apiArray("GET", "/api/nodes/${enc(id)}/services") }
+            runOnUiThread {
+                state.loading = false
+                result.onSuccess {
+                    state.services = it
+                    state.failed = false
+                }
+                result.onFailure {
+                    state.services = null
+                    state.failed = true
+                }
+                lastCluster?.let { drawMembers(it) }
+            }
         }
     }
 
@@ -144,8 +265,202 @@ class ClusterActivity : MobileActivity() {
         }
     }
 
-    /** One call to the phone's own API over loopback, with the app's own dashboard session. */
-    private fun api(method: String, path: String, body: JSONObject? = null): JSONObject {
+    private fun protectionFresh(id: String): Boolean = synchronized(protectionLock) {
+        val fetchedAt = protectionFetchedAt[id] ?: 0L
+        fetchedAt != 0L && System.currentTimeMillis() - fetchedAt <= PROTECTION_TTL_MS
+    }
+
+    private fun protectedSet(id: String): Set<String> =
+        synchronized(protectionLock) { protectedByNode[id].orEmpty() }
+
+    /**
+     * Fetches GET /api/nodes/<id>/services-protection (forwarded to that phone's
+     * GET /api/services-protection) off the UI thread and hands the designated set (or the
+     * failure message) to every queued callback on the UI thread. Single-flight per member:
+     * toggles made while a fetch is running queue behind it instead of starting parallels.
+     */
+    private fun fetchProtection(id: String, callback: (Set<String>?, String?) -> Unit) {
+        val start = synchronized(protectionLock) {
+            val queue = protectionCallbacks.getOrPut(id) { mutableListOf() }
+            queue += callback
+            if (id in protectionFetching) false else { protectionFetching += id; true }
+        }
+        if (!start) return
+        Thread({
+            val result = runCatching {
+                parseProtection(api("GET", "/api/nodes/${enc(id)}/services-protection"))
+            }
+            val services = result.getOrNull()
+            val callbacks = synchronized(protectionLock) {
+                protectionFetching -= id
+                if (services != null) {
+                    protectedByNode[id] = services
+                    protectionFetchedAt[id] = System.currentTimeMillis()
+                }
+                protectionCallbacks.remove(id)?.toList().orEmpty()
+            }
+            val error = result.exceptionOrNull()?.message
+            ui.post { callbacks.forEach { it(services, error) } }
+        }, "cluster-service-protection").apply { isDaemon = true }.start()
+    }
+
+    private fun parseProtection(o: JSONObject): Set<String> {
+        val arr = o.optJSONArray("services") ?: JSONArray()
+        return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }.toSet()
+    }
+
+    /**
+     * Starts or stops one service on one member phone. The member's designated protected set
+     * is checked first (cached 30 s, fetched when stale or never read); a protected service
+     * prompts for that phone's service password and is acted on with X-Service-Password
+     * through the proxy — never silently. Anything else is POSTed straight away.
+     */
+    private fun setMemberServiceOn(id: String, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+        if (protectionFresh(id)) {
+            if (name in protectedSet(id)) promptMemberServicePassword(id, name, row, on)
+            else performSetMemberServiceOn(id, name, row, on)
+            return
+        }
+        // Not verified yet: fetch first, then decide. Failing closed here (revert the switch,
+        // change nothing) keeps a stale cache from bypassing protection.
+        fetchProtection(id) { services, error ->
+            when {
+                error != null -> {
+                    row.set(!on)
+                    val msg = getString(R.string.apps_service_password_unavailable)
+                    row.row.setSupporting(msg)
+                    design.snackbar(msg, long = true)
+                }
+                services != null && name in services -> promptMemberServicePassword(id, name, row, on)
+                else -> performSetMemberServiceOn(id, name, row, on)
+            }
+        }
+    }
+
+    /**
+     * The password prompt for a protected service on another phone: the same sheet + secret
+     * field pattern as AppsActivity. Cancelling (or closing without success) reverts the
+     * switch, which the row has already flipped to the requested state, so the member row's
+     * supporting text still describes the pre-toggle state.
+     */
+    private fun promptMemberServicePassword(id: String, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+        val s = design.sheet(getString(R.string.apps_service_password_title, name),
+            getString(R.string.apps_service_password_body))
+        val field = design.field(s.body, getString(R.string.apps_service_password_field), "", secret = true)
+        var done = false
+        var busy = false
+        s.onClosed = { if (!done) row.set(!on) }
+        s.actions(getString(if (on) R.string.apps_service_start_action else R.string.apps_service_stop_action)) {
+            field.error(null)
+            val password = field.value
+            when {
+                password.isEmpty() -> { field.error(getString(R.string.apps_service_password_required)); false }
+                busy -> false
+                else -> {
+                    busy = true
+                    startProtectedMemberServiceAction(id, name, on, password,
+                        onError = { message ->
+                            busy = false
+                            field.error(message)
+                            row.set(!on)
+                            row.row.setSupporting(getString(R.string.apps_service_failed, name, message))
+                            s.snackbar(message)
+                        },
+                        onDone = {
+                            busy = false
+                            done = true
+                            s.close()
+                            row.set(on)
+                            if (on) {
+                                row.row.setSupporting(getString(R.string.apps_service_starting))
+                                design.snackbar(getString(R.string.apps_service_started, name))
+                            } else {
+                                row.row.setSupporting(getString(R.string.apps_service_stopping))
+                                design.snackbar(getString(R.string.apps_service_stopped_done, name))
+                            }
+                            loadMemberServices(id)
+                        })
+                    false // keep the sheet open until the member phone answers
+                }
+            }
+        }
+        s.show()
+    }
+
+    /** POSTs start/stop for a protected service on a member through the proxy, password header included. */
+    private fun startProtectedMemberServiceAction(id: String, name: String, on: Boolean, password: String,
+                                                  onError: (String) -> Unit, onDone: () -> Unit) {
+        val action = if (on) "start" else "stop"
+        val path = "/api/nodes/${enc(id)}/services/${enc(name)}/$action"
+        Thread({
+            val result = runCatching {
+                api("POST", path, JSONObject(), mapOf("X-Service-Password" to password))
+            }
+            ui.post {
+                result.onFailure { e -> onError(e.message ?: e.javaClass.simpleName) }
+                result.onSuccess { onDone() }
+            }
+        }, "cluster-protected-$name").apply { isDaemon = true }.start()
+    }
+
+    /**
+     * POSTs start/stop for an undesignated service on a member through the proxy
+     * (POST /api/nodes/<id>/services/<name>/start|stop). Any failure — refused, unreachable,
+     * wrong phone — reverts the switch and puts the reason on the row itself.
+     */
+    private fun performSetMemberServiceOn(id: String, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+        val action = if (on) "start" else "stop"
+        val path = "/api/nodes/${enc(id)}/services/${enc(name)}/$action"
+        worker.execute {
+            val result = runCatching { api("POST", path, JSONObject()) }
+            runOnUiThread {
+                result.onFailure { e ->
+                    row.set(!on)
+                    val msg = e.message ?: e.javaClass.simpleName
+                    val text = getString(R.string.apps_service_failed, name, msg)
+                    row.row.setSupporting(text)
+                    design.snackbar(text, long = true)
+                }
+                result.onSuccess {
+                    row.row.setSupporting(getString(if (on) R.string.apps_service_starting else R.string.apps_service_stopping))
+                    design.snackbar(getString(if (on) R.string.apps_service_started else R.string.apps_service_stopped_done, name))
+                    loadMemberServices(id)
+                }
+            }
+        }
+    }
+
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    /**
+     * One call to the phone's own API over loopback, with the app's own dashboard session.
+     * Paths under /api/nodes/<id>/… ride the dashboard's cluster proxy to that member (see
+     * Dashboard's nodes dispatch and Cluster.proxy, which also forwards X-Service-Password).
+     * A non-2xx answer throws with the server's error message.
+     */
+    private fun api(method: String, path: String, body: JSONObject? = null,
+                    headers: Map<String, String> = emptyMap()): JSONObject {
+        val (code, text) = request(method, path, body, headers)
+        val obj = runCatching { JSONObject(text) }.getOrNull()
+            ?: throw IllegalStateException("HTTP $code")
+        if (code !in 200..299) throw IllegalStateException(obj.optString("error").ifEmpty { "HTTP $code" })
+        return obj
+    }
+
+    /** Like [api] for endpoints that answer a bare JSON array (GET /api/services does). */
+    private fun apiArray(method: String, path: String): JSONArray {
+        val (code, text) = request(method, path, null, emptyMap())
+        if (code !in 200..299) {
+            val msg = runCatching { JSONObject(text).optString("error") }.getOrNull()
+                .orEmpty().ifEmpty { "HTTP $code" }
+            throw IllegalStateException(msg)
+        }
+        return runCatching { JSONArray(text) }.getOrNull()
+            ?: throw IllegalStateException("HTTP $code")
+    }
+
+    private fun request(method: String, path: String, body: JSONObject?,
+                        headers: Map<String, String>): Pair<Int, String> {
         val port = Config(this).dashboardPort
         val conn = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
         try {
@@ -153,6 +468,7 @@ class ClusterActivity : MobileActivity() {
             conn.connectTimeout = 8000
             conn.readTimeout = 30000
             Dashboard.sessionForPhone()?.let { conn.setRequestProperty("Cookie", it) }
+            headers.forEach { (key, value) -> conn.setRequestProperty(key, value) }
             if (body != null) {
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")
@@ -161,10 +477,7 @@ class ClusterActivity : MobileActivity() {
             val code = conn.responseCode
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
                 ?.bufferedReader()?.readText().orEmpty()
-            val obj = runCatching { JSONObject(text) }.getOrNull()
-                ?: throw IllegalStateException("HTTP $code")
-            if (code !in 200..299) throw IllegalStateException(obj.optString("error").ifEmpty { "HTTP $code" })
-            return obj
+            return code to text
         } finally {
             conn.disconnect()
         }
