@@ -339,8 +339,8 @@ class DnsForwardCoreTest {
         assertEquals(false, partial)
         assertEquals(DnsForwardCore.BucketState(0.5, 0L), partialState)
         // Defaults the bridge uses.
-        assertEquals(20.0, DnsForwardCore.RATE_CAPACITY)
-        assertEquals(10.0, DnsForwardCore.RATE_REFILL_PER_SEC)
+        assertEquals(20.0, DnsForwardCore.RATE_CAPACITY, 0.0)
+        assertEquals(10.0, DnsForwardCore.RATE_REFILL_PER_SEC, 0.0)
     }
 
     // ===== bind plan matrix (privilege honesty) ======================================================
