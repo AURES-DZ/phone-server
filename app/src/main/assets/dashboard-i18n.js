@@ -41,15 +41,6 @@
       'ai.chain.up': 'Move up', 'ai.chain.down': 'Move down', 'ai.chain.saved': 'Routing chain saved',
       'ai.chain.task.default': 'Any request', 'ai.chain.task.chat': 'Dashboard chat',
       'ai.chain.task.brief': 'Routine briefs', 'ai.chain.task.coding': 'Coding agents',
-      'ai.routing.mode': 'Routing Mode',
-      'ai.routing.manual': 'Manual Chain',
-      'ai.routing.manual.desc': 'Use the routing chain below. OmniRoute is just another provider.',
-      'ai.routing.omniOnly': 'OmniRoute Only',
-      'ai.routing.omniOnly.desc': 'OmniRoute replaces the chain. It decides which upstream provider to use.',
-      'ai.routing.omniFirst': 'OmniRoute First',
-      'ai.routing.omniFirst.desc': 'Try OmniRoute first, then fall back to the manual chain.',
-      'ai.omniroute.desc': 'OmniRoute is a self-hosted router that automatically falls back across multiple providers.',
-      'ai.omniroute.router': 'Router',
       'ai.preset.omniroute': 'Self-hosted router that falls back across many providers; use the key from its dashboard',
       'ai.preset.openai': 'GPT and reasoning models', 'ai.preset.gemini': 'Gemini models; a free API key is available',
       'ai.preset.openrouter': 'One key for hundreds of models from many companies', 'ai.preset.groq': 'Very fast open models',
@@ -711,15 +702,6 @@
       'ai.chain.up': 'نقل لأعلى', 'ai.chain.down': 'نقل لأسفل', 'ai.chain.saved': 'حُفظت سلسلة التوجيه',
       'ai.chain.task.default': 'أي طلب', 'ai.chain.task.chat': 'محادثة لوحة التحكم',
       'ai.chain.task.brief': 'ملخصات المهام', 'ai.chain.task.coding': 'وكلاء البرمجة',
-      'ai.routing.mode': 'وضع التوجيه',
-      'ai.routing.manual': 'سلسلة يدوية',
-      'ai.routing.manual.desc': 'استخدم سلسلة التوجيه أدناه. OmniRoute مجرد مزوّد آخر.',
-      'ai.routing.omniOnly': 'OmniRoute فقط',
-      'ai.routing.omniOnly.desc': 'يحل OmniRoute محل السلسلة. يقرر أي مزوّد أساسي يستخدم.',
-      'ai.routing.omniFirst': 'OmniRoute أولاً',
-      'ai.routing.omniFirst.desc': 'جرب OmniRoute أولاً، ثم عد للسلسلة اليدوية.',
-      'ai.omniroute.desc': 'OmniRoute موجّه ذاتي الاستضافة ينتقل تلقائياً بين عدة مزوّدين.',
-      'ai.omniroute.router': 'الموجّه',
       'ai.preset.omniroute': 'موجّه مستضاف ذاتيًا يبدّل بين مزوّدين كثيرين عند الفشل؛ استخدم المفتاح من لوحته',
       'ai.preset.openai': 'نماذج GPT والاستدلال', 'ai.preset.gemini': 'نماذج Gemini؛ يتوفر مفتاح API مجاني',
       'ai.preset.openrouter': 'مفتاح واحد لمئات النماذج من شركات كثيرة', 'ai.preset.groq': 'نماذج مفتوحة سريعة جداً',
@@ -1393,15 +1375,6 @@
       'ai.chain.up': 'Mover para cima', 'ai.chain.down': 'Mover para baixo', 'ai.chain.saved': 'Cadeia de roteamento salva',
       'ai.chain.task.default': 'Qualquer requisição', 'ai.chain.task.chat': 'Conversa do painel',
       'ai.chain.task.brief': 'Resumos de rotinas', 'ai.chain.task.coding': 'Agentes de código',
-      'ai.routing.mode': 'Modo de Roteamento',
-      'ai.routing.manual': 'Cadeia Manual',
-      'ai.routing.manual.desc': 'Use a cadeia de roteamento abaixo. OmniRoute é apenas outro provedor.',
-      'ai.routing.omniOnly': 'Apenas OmniRoute',
-      'ai.routing.omniOnly.desc': 'OmniRoute substitui a cadeia. Ele decide qual provedor upstream usar.',
-      'ai.routing.omniFirst': 'OmniRoute Primeiro',
-      'ai.routing.omniFirst.desc': 'Tente OmniRoute primeiro, depois volte para a cadeia manual.',
-      'ai.omniroute.desc': 'OmniRoute é um roteador auto-hospedado que faz fallback automático entre vários provedores.',
-      'ai.omniroute.router': 'Roteador',
       'ai.preset.omniroute': 'Roteador auto-hospedado que alterna entre vários provedores; use a chave do painel dele',
       'ai.preset.openai': 'Modelos GPT e de raciocínio', 'ai.preset.gemini': 'Modelos Gemini; há uma chave de API gratuita',
       'ai.preset.openrouter': 'Uma chave para centenas de modelos de várias empresas', 'ai.preset.groq': 'Modelos abertos muito rápidos',
@@ -2010,28 +1983,22 @@
       'mcp.audit.anchors.peerErrors': 'Erros de pares: ${errors}',
     },
   };
-
   // RTL languages
   const RTL = new Set(['ar']);
-
   // Current language (set by init)
   let currentLang = 'en';
-
   // Translate a key; falls back to English, then the key itself
   function t(key) {
     return catalogs[currentLang]?.[key] || catalogs.en[key] || key;
   }
-
   // Check if current language is RTL
   function isRTL() {
     return RTL.has(currentLang);
   }
-
   // Get text direction
   function dir() {
     return isRTL() ? 'rtl' : 'ltr';
   }
-
   // Apply a language: set the document direction and remember it for the next load.
   function applyLanguage(lang) {
     if (!catalogs[lang]) lang = 'en';
@@ -2043,7 +2010,6 @@
     // Dispatch event for dynamic content
     document.dispatchEvent(new CustomEvent('langchange', {detail: {lang, dir: dir()}}));
   }
-
   // Initialize from storage or browser
   function init() {
     let lang = 'en';
@@ -2056,7 +2022,6 @@
     else if (catalogs[base]) applyLanguage(base);
     else applyLanguage('en');
   }
-
   // Initialize language selector dropdown
   function initLanguageSelector() {
     const sel = document.getElementById('langSelect');
@@ -2076,7 +2041,6 @@
     sel.value = currentLang;
     sel.onchange = () => setLanguage(sel.value);
   }
-
   // Translate all elements with data-i18n or data-i18n-html
   function translatePage() {
     // data-i18n: set textContent
@@ -2093,7 +2057,6 @@
     const sel = document.getElementById('langSelect');
     if (sel) sel.value = currentLang;
   }
-
   // Change the language and retranslate everything already on the page.
   function setLanguage(lang) {
     applyLanguage(lang);
@@ -2101,10 +2064,8 @@
     const sel = document.getElementById('langSelect');
     if (sel) sel.value = currentLang;
   }
-
   // Export
   window.DashboardI18n = {t, isRTL, dir, setLanguage, init, initLanguageSelector, translatePage, catalogs, currentLang: () => currentLang};
-
   // Loaded with defer, so by the time this runs parsing is done and lang/dir are
   // already set by the head's early script: resolve the catalogue and translate
   // the static page now rather than waiting for the dashboard's login/boot path
@@ -2117,4 +2078,3 @@
     }
   } catch {}
 })();
-
