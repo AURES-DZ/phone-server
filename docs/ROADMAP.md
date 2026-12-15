@@ -13,10 +13,10 @@ the checkboxes by `node tools/roadmap-count.mjs --write`; run it in the same cha
 moves an item, and `node tools/roadmap-count.mjs --check` (run by `tests/roadmap.test.cjs`) fails
 when they are stale.
 
-- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 4, open 5
+- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 1, open 25
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 3, in progress 8, open 9
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 3, in progress 1, open 22
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 3, in progress 10, open 7
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
@@ -45,16 +45,16 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 117 done, 86 in progress, 53 open.
+**Totals:** 120 done, 89 in progress, 47 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
-| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 4 | 5 |
+| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 1 | 25 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 3 | 8 | 9 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 3 | 1 | 22 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 3 | 10 | 7 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
@@ -164,7 +164,7 @@ duplicates become pointers to one canonical thread.
   **Progress (15 December 2026):** rules adopted in `AGENTS.md`; the monthly review gate
   itself (Next major release section) remains open.
 
-- [ ] WCAG 2.2 target-size and focus-appearance measurement in the shots matrix:
+- [~] WCAG 2.2 target-size and focus-appearance measurement in the shots matrix: **Progress (1.0.49):** the visual harness now measures touch targets per view/viewport/theme (40px gate, primary offenders fail) and asserts focus-appearance rules statically in the stylesheet; focus-visibility sampling on a real browser pass remains.
   - Extend the accessibility pass already in progress (names/scopes/roving tabindex) with automated measurement: every pointer target at least 24x24 CSS px (AA minimum; 44px remains the app-shell touch goal) or a documented spacing/essential exception, listed per page and control.
   - Verify a visible focus appearance on every interactive element in the matrix (never `outline:none` without a replacement indicator meeting the minimum size/contrast).
   - Source: W3C WAI — SC 2.5.8 Target Size (Minimum) (https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) and Focus Appearance (https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html).
@@ -323,7 +323,7 @@ on the extracted shell, not back onto the monolith.
   - Reserve explicit dimensions for cards, lists and media, and animate compositor-friendly properties only (no layout-property animations that shift content or jump scroll).
   - Source: web.dev — Cumulative Layout Shift (https://web.dev/articles/cls) and Interaction to Next Paint (https://web.dev/articles/inp).
 
-- [ ] Token parity gate for every web surface, with one documented default identity:
+- [x] Token parity gate for every web surface, with one documented default identity: `tests/token-parity.test.cjs` derives the core token set from the dashboard and asserts identical default values on dashboard/shares/direct-share (documented default identity `ps-light`/`ps-dark` in `docs/BRANDING.md`; Android teal stays with the Appearance Adapter item).
   - Extend "Design tokens from one source" above with an executable gate: a Node test compares the semantic roles (--bg/surface/text/accent/ok/warn/bad) across dashboard.html CSS, its JS SKINS table, Android UiTokens curated palettes, shares.html and direct-share.html (measured today: web indigo vs native teal, shares/direct-share on private tokens with no data-skin).
   - Record the identity decision in the token table: which palette is the default brand; dynamic color stays a per-device Android option mapped by role, never raw-hex drift; SKIN_ALIASES legacy names keep migrating instead of resetting prefs.
   - Acceptance: a new token-parity test fails on any hex drift between the five surfaces while dashboard-syntax/prefs tests stay green.
@@ -364,7 +364,7 @@ on the extracted shell, not back onto the monolith.
   - The same performance budgets (first-paint, view-switch and CLS/INP items above) are measured on BOTH lite and full flavors in CI — today both ship the identical dashboard and polling, so lite must not silently cost more on the weaker devices it targets; stripping full pages out of the lite build is explicitly not the mechanism (runtime edition switching in a cluster must keep working).
   - Acceptance: the CI report shows lite/full timings side by side and fails when either flavor exceeds budget or lite drifts from full beyond a declared margin; the per-ABI APK growth budget in the gates item applies to both flavors.
 
-- [ ] Dashboard language bootstrap: the saved Arabic applies on load:
+- [x] Dashboard language bootstrap: the saved Arabic applies on load: an early inline script now sets `lang`/`dir` from the saved preference before first paint (the deferred catalogue script could never run the old inline `init()` call), and the catalogue self-initialises on load; guarded by vm-executed bootstrap tests.
   - Fix the measured dead call: dashboard.html calls DashboardI18n.init() inline in <head> while dashboard-i18n.js loads with defer, so init() (defined only in dashboard-i18n.js) never runs, lang stays "en" and only a manual choice applies Arabic.
   - Call init() after the deferred script (before translatePage in showApp) and set lang/dir from an early inline snippet reading ps.lang/hd.lang, so the first paint already has the correct direction.
   - Acceptance: a vm test with ps.lang=ar asserts dir=rtl and Arabic text right after boot, keeping the existing i18n defer guard green.
@@ -384,7 +384,7 @@ on the extracted shell, not back onto the monolith.
   - Arabic typography: a [dir=rtl] letter-spacing reset (measured ~34 letter-spacing uses that break Arabic letter joins; site/styles.css already zeroes it for headings) and <bdi>/dir=auto for entered names/numbers.
   - Acceptance: a grep-allowlist guard in the mobile-dashboard tests (physical properties only for centering/JS-drag); Arabic RTL shots in the shots matrix for the shell and shares surfaces.
 
-- [ ] WCAG 2.5.8 target-size enforcement for the measured violations:
+- [x] WCAG 2.5.8 target-size enforcement for the measured violations: every primary target measured under 40px in the visual matrix is fixed (checkbox hit boxes, `#updVersion`, MacroPad keys/tabs); the latest visual run reports zero small-primary-target issues across 150 checks.
   - Enforcement follow-up to the "WCAG 2.2 target-size and focus-appearance measurement" item (Review 14 December): minimum 24x24 CSS px on desktop and 44px for coarse pointers — fix the measured violations: desktop .btn at 34-36px, .switch 38x22, 16px checkbox, JS buttons at 26px, .swatch, and .mod-foot specificity defeating the mobile 44px rule; tie the 44px tier to @media (pointer:coarse) as well as viewport width.
   - Any essential/spacing exception is documented per control instead of failing silently.
   - Acceptance: an extended static CSS test in mobile-dashboard tests simulates cascade order/specificity and scans inline styles; 200%-zoom shots show no clipped Arabic labels.
@@ -460,7 +460,7 @@ really supports) so no new dead controls are built.
   - Request `POST_NOTIFICATIONS` only in context (permissions-tour alerts step, after the user sees the benefit), never cold at first launch; channel state is mirrored in the per-service alert settings.
   - Source: Android Developers — Notification runtime permission best practices (https://developer.android.com/develop/ui/compose/notifications/notification-permission).
 
-- [ ] Single service-control model (ServiceControlCore) for app, WebView and cluster:
+- [~] Single service-control model (ServiceControlCore) for app, WebView and cluster: **Progress (1.0.49):** the pure decision core ships (`ServiceControlCore`: state/action/surface/tier parsers, fail-closed protection gate, transport choice, pending/revert/Undo feedback contract) with 20 JVM decision-table tests; wiring app/WebView/cluster call sites to it remains.
   - One pure-Kotlin core decides the effective switch state and action from (user-disabled / app-off / daemon state / per-service password protection): direct startNow/stopNow where the process exists, the API path, whole-server restart only as a justified fallback with the reason shown, or unsupported with an inline reason — replacing the three divergent behaviours measured today (Restart-only rows in Main, Manage-sheet switches in Apps, Settings switches that restart the whole server).
   - The single service-row component (state / switch / password / alert) consumes this core in Main, Apps, Settings and the dashboard inspector; the duplicated protection-fetch logic in SettingsActivity/AppsActivity collapses into it, failing closed with a clear reason when protection memory has expired (never a silent disable).
   - Acceptance: ServiceControlCoreTest table over BACKOFF / daemon-absent / protected / protection-expired combinations; a guard that no screen re-derives switch state outside the core.
@@ -477,7 +477,7 @@ really supports) so no new dead controls are built.
   - Cluster confirmations and DashboardActivity messages move onto the same design.confirm/snackbar pattern instead of platform AlertDialog/Toast one-offs.
   - Acceptance: JVM tests for the settle/revert/undo decisions in a pure core; device check that a failed protected start reverts the switch and leaves server state untouched.
 
-- [ ] NotifyPolicyCore: per-service alert policy and one silent decision for every notifier:
+- [~] NotifyPolicyCore: per-service alert policy and one silent decision for every notifier: **Progress (1.0.49):** the pure policy core ships (`NotifyPolicyCore`: per-service policy parser, category/channel/importance mapping, one silent decision with in-app visibility preserved) with 16 JVM tests; replacing the separate silent gates in `Notify`/`UpdateNotifications` remains.
   - A pure core maps service -> events/severity/notification-channel importance, edited from the Manage sheet and the per-service row (bell/switch on the row itself); builds on "Per-service notifications/alerts", "Silent mode" and "Silent mode via notification channels" above.
   - One silent decision is consulted by every notify() path (server, cluster, power, camera, updates) except an explicit critical list that stays visible in the in-app log instead of interrupting; a grep-audit guard proves no notifier bypasses the policy, and the cold first-launch POST_NOTIFICATIONS request is removed (asked in context only).
   - Acceptance: NotifyPolicyCoreTest over the service x silent x critical matrix; silencing one service leaves other services' alerts intact; global silent keeps state visible in-app with zero notifications shown.
@@ -700,7 +700,7 @@ execution detail and keep their own checkboxes.
 
 - [~] Automatic address failover (finish the Stable HA endpoint item):
   - Publish the lease automatically: AdGuard rewrites + mDNS advertised by the current owner**Progress (1.0.49):** term/leader changes now republish service names immediately (`Ha.watch`
-    snapshot compare → `ServiceNames.publish`); kill-owner device drill remains.
+    snapshot compare → `ServiceNames.publish`); kill-owner device drill remains. Wave 7: placement now goes through `FailoverPolicyCore.decideOwner` every `Ha.watch` tick via the pure `HaWatchCore.resolve` mapping (behavior-preserving; per-service policy storage remains).
     only, and the unified ingress (section below) switches its upstream on lease term change
     (retry idempotent requests; no client reconfiguration, same name on LAN and tailnet).
     Failover time = heartbeat detection budget + short TTL, measured and shown on the

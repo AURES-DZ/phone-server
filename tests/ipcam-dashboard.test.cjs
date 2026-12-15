@@ -179,9 +179,13 @@ test('saved rotation combines with sensor orientation', async () => {
   const t = setup(); t.state({cameras: [{id: '0', rotation: 90, settings: {rotation: 180}}]});
   await t.run('renderCamera()');
   const canvas = t.element('#liveImg'); canvas.width = 640; canvas.height = 480;
-  t.run("live.id = '0'; fitLive()");
+  // Wave 7: the box shape is reserved up front from the combined rotation (90+180=270 -> side -> 3/4),
+  // and fitLive() letterboxes inside it without resizing the box (no cold CLS on frame arrival).
+  t.run("live.id = '0'; reserveLiveBox(cameraState.cameras[0])");
+  assert.equal(t.element('#liveFrame').style.aspectRatio, '3 / 4');
+  t.run("fitLive()");
   assert.match(canvas.style.transform, /rotate\(270deg\)/);
-  assert.equal(t.element('#liveFrame').style.aspectRatio, '480 / 640');
+  assert.equal(t.element('#liveFrame').style.aspectRatio, '3 / 4');
 });
 
 test('live canvas keeps the current frame visible until decoding completes', async () => {

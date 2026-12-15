@@ -1790,9 +1790,11 @@
   function init() {
     let lang = 'en';
     try { lang = localStorage.getItem('ps.lang') || localStorage.getItem('hd.lang') || navigator.language || 'en'; } catch {}
-    // Normalize to available catalog
-    const base = lang.split('-')[0];
+    // Normalize to available catalog (case-insensitive pt-BR; the head's early
+    // lang-init script resolves the same way before first paint)
+    const base = String(lang).split('-')[0].toLowerCase();
     if (catalogs[lang]) applyLanguage(lang);
+    else if (String(lang).toLowerCase() === 'pt-br') applyLanguage('pt-BR');
     else if (catalogs[base]) applyLanguage(base);
     else applyLanguage('en');
   }
@@ -1844,4 +1846,16 @@
 
   // Export
   window.DashboardI18n = {t, isRTL, dir, setLanguage, init, initLanguageSelector, translatePage, catalogs, currentLang: () => currentLang};
+
+  // Loaded with defer, so by the time this runs parsing is done and lang/dir are
+  // already set by the head's early script: resolve the catalogue and translate
+  // the static page now rather than waiting for the dashboard's login/boot path
+  // (which also re-translates via initLanguageSelector/translatePage, idempotently).
+  try {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => { init(); translatePage(); });
+    } else {
+      init(); translatePage();
+    }
+  } catch {}
 })();

@@ -234,3 +234,57 @@ test('accessibility pass: focus appearance is defined in CSS for every control (
   const menuFocus = html.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
   assert.ok(menuFocus > menuNone, 'menu buttons regain a visible outline under :focus-visible after the hover removal');
 });
+
+// ---- Wave 7: language bootstrap, primary touch targets, cold CLS (append-only) ----
+test('wave7: early lang-init script runs before the deferred catalogue and sets rtl for saved Arabic', () => {
+  const earlyAt = html.indexOf('<script data-lang-init>');
+  const deferredAt = html.indexOf('<script src="/dashboard-i18n.js" defer></script>');
+  assert.ok(earlyAt > 0 && deferredAt > earlyAt, 'the inline lang/dir script must come before the deferred i18n load');
+  const code = html.slice(earlyAt, html.indexOf('</script>', earlyAt)).replace(/<script[^>]*>/, '');
+  assert.match(code, /hd\.lang/, 'early script reads the saved hd.lang');
+  assert.match(code, /navigator\.language/, 'early script falls back to navigator');
+  const run = (stored, nav) => {
+    const documentElement = {};
+    const context = vm.createContext({document: {documentElement},
+      localStorage: {getItem: k => (k in stored ? stored[k] : null)}, navigator: {language: nav}});
+    vm.runInContext(code, context);
+    return documentElement;
+  };
+  assert.deepEqual(run({'hd.lang': 'ar'}, 'en-US'), {lang: 'ar', dir: 'rtl'}, 'saved Arabic from hd.lang is rtl on first paint');
+  assert.equal(run({'ps.lang': 'ar'}, 'en-US').dir, 'rtl', 'ps.lang (written by applyLanguage) also applies');
+  assert.deepEqual(run({'hd.lang': 'pt-BR'}, 'en-US'), {lang: 'pt-BR', dir: 'ltr'});
+  assert.deepEqual(run({}, 'ar-EG'), {lang: 'ar', dir: 'rtl'}, 'navigator Arabic activates rtl');
+  assert.deepEqual(run({}, 'en-US'), {lang: 'en', dir: 'ltr'}, 'default stays English ltr');
+});
+
+test('wave7: remaining primary touch targets keep a 44px hit box on mobile', () => {
+  // Settings/camera checkboxes that carry inline width:auto rendered 13x44: the mobile
+  // checkbox rule must beat the inline style and resist flex shrinking.
+  assert.match(html, /input\[type="checkbox"\], input\[type="radio"\] \{ width: 44px !important; min-width: 44px; height: 44px; min-height: 44px; padding: 14px; margin: -14px; flex: none; \}/,
+    'checkbox hit box survives inline width:auto');
+  // #updVersion collapsed to 26px wide at 320px inside its flex row.
+  assert.match(html, /label\.field:has\(> #updVersion\) \{ flex-basis: 100%; \}/, 'version label takes the full row so the select cannot collapse');
+  assert.match(html, /#updVersion \{ min-width: 44px; \}/, 'version select keeps a 44px floor');
+  // MacroPad keys squeezed to 38x44 by the configured column count.
+  assert.match(html, /\.mpgrid \{ grid-template-columns: repeat\(var\(--cols\), minmax\(44px, 1fr\)\); overflow-x: auto; \}/,
+    'macropad tracks floor at 44px and scroll instead of squeezing');
+  assert.match(html, /\.mpkey, \.mpempty \{ min-width: 44px; min-height: 44px; \}/, 'macropad keys meet the 44px goal both ways');
+});
+
+test('wave7: camera tiles/media reserve their shape so arriving frames do not resize the grid', () => {
+  assert.match(html, /\.vf \{ position: relative;[^}]*aspect-ratio: 4 \/ 3;/, 'live box reserves 4/3 before frames');
+  assert.match(html, /\.wall \.vf \{ aspect-ratio: 4 \/ 3; \}/, 'wall tiles reserve 4/3');
+  assert.match(html, /#preview \.media img, #preview \.media video \{[^}]*aspect-ratio: 4 \/ 3;/, 'capture preview media reserves its box');
+  assert.match(html, /\.capture \.thumb \{ width: 56px; height: 42px; aspect-ratio: 4 \/ 3;/, 'capture thumbs reserve 4/3');
+  const fit = html.slice(html.indexOf('function fitLive()'), html.indexOf('function renderLive(state)'));
+  assert.doesNotMatch(fit, /\.style\.aspectRatio/, 'fitLive must not resize the live box when a frame lands');
+  assert.doesNotMatch(fit, /\.style\.maxWidth/, 'fitLive must not resize the live box width when a frame lands');
+  assert.match(fit, /fitCanvas\(img, \$\('#liveFrame'\), r\)/, 'frames letterbox inside the reserved box');
+  const reserve = html.slice(html.indexOf('function reserveLiveBox'), html.indexOf('function fitLive()'));
+  assert.match(reserve, /side \? '3 \/ 4' : '4 \/ 3'/, 'the reserved shape follows the camera rotation up front');
+  const open = html.slice(html.indexOf('function openLive(id)'), html.indexOf('async function liveLoop'));
+  assert.ok(open.indexOf('reserveLiveBox(') > -1 && open.indexOf('reserveLiveBox(') < open.indexOf("$('#liveBox').classList.remove('hidden')"),
+    'openLive reserves the box shape before showing it');
+  const render = html.slice(html.indexOf('function renderLive(state)'), html.indexOf('// ---- All cameras'));
+  assert.match(render, /reserveLiveBox\(cam\)/, 'renderLive re-reserves from the live camera metadata');
+});

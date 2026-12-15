@@ -203,6 +203,38 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
         exchangeTerms(c)
         val (selfId, members) = memberList(probe = true) ?: return
         val mode = mode(members.size)
+        // Placement inputs for FailoverPolicyCore, built once per tick from the same liveness
+        // snapshot the lease uses: a member is online when it answered within haFailAfter
+        // (memberList), the leader flag is HaCore.leader over the healthy ids, this phone's
+        // battery/charging come from Device, and peers' from the /api/status payload
+        // membersJson already fetched for the probe above (StatusWidget reads the same fields);
+        // absent readings stay -1/false rather than inventing telemetry. No existing cluster
+        // signal carries metered-ness, so it stays false (the core ignores it today).
+        val healthyIds = members.filter { it.healthy }.map { it.id }
+        val leaderId = HaCore.leader(healthyIds)
+        val peerBattery: Map<String, Pair<Int, Boolean>> = runCatching {
+            val byId = HashMap<String, Pair<Int, Boolean>>()
+            val arr = c.membersJson()
+            for (i in 0 until arr.length()) {
+                val m = arr.optJSONObject(i) ?: continue
+                val s = m.optJSONObject("status") ?: continue
+                byId[m.optString("id")] = s.optInt("battery", -1) to s.optBoolean("charging", false)
+            }
+            byId
+        }.getOrNull() ?: emptyMap()
+        val selfDevice = runCatching { Device(ctx) }.getOrNull()
+        val nodes = members.map { m ->
+            val isSelf = m.id == selfId
+            val peer = peerBattery[m.id]
+            FailoverPolicyCore.NodeInput(
+                id = m.id,
+                online = m.healthy,
+                leader = leaderId != null && m.id == leaderId,
+                batteryPercent = if (isSelf) selfDevice?.batteryPercent ?: -1 else peer?.first ?: -1,
+                charging = if (isSelf) selfDevice?.charging ?: false else peer?.second ?: false,
+                metered = false,
+            )
+        }
         val stopped = cfg.haStopped.toMutableSet()
         var changed = false
         var endpointChanged = false
@@ -213,17 +245,40 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             val previousOwner = cfg.haOwner(id)
             val previousTerm = cfg.haTerm(id)
             val d = decision(id, members, mode, single = false, selfId = selfId)
-            if (d.term > cfg.haTerm(id)) cfg.setHaTerm(id, d.term)
-            if (previousOwner != d.owner) {
-                cfg.setHaOwner(id, d.owner)
+            // Placement goes through FailoverPolicyCore; HaWatchCore.resolve maps its decision
+            // together with the lease decision to the owner/term applied below (see its KDoc
+            // for the cases where the lease choice is kept instead, and why). No per-app policy
+            // is persisted today — Config stores haApps/haPrimary/haTerms/haOwners/haFailover
+            // only, with no per-app policy key — so every service takes the core default,
+            // CONFIG_DATA (the same value parsePolicy(null) yields); per-service policy storage
+            // is a future Config change, after which this line is the only mapping to revisit.
+            val policy = FailoverPolicyCore.Policy.CONFIG_DATA
+            val primaryNode = cfg.haPrimary[id]
+            val placed = HaWatchCore.resolve(
+                leaseOwner = d.owner,
+                leaseTerm = d.term,
+                leaseRole = d.role,
+                leaseReason = d.reason,
+                leaseQuorum = d.quorum,
+                mode = mode,
+                selfId = selfId,
+                primaryHealthy = primaryNode != null && primaryNode in healthyIds,
+                primaryReady = primaryReady(id),
+                currentOwner = previousOwner,
+                heldTerm = previousTerm,
+                placement = FailoverPolicyCore.decideOwner(id, policy, nodes, previousOwner, d.quorum),
+            )
+            if (placed.term > cfg.haTerm(id)) cfg.setHaTerm(id, placed.term)
+            if (previousOwner != placed.owner) {
+                cfg.setHaOwner(id, placed.owner)
                 endpointChanged = true
                 recordEvent(System.currentTimeMillis(), id, app.name,
-                    if (d.owner == null) "released" else "promote", previousOwner, d.owner, d.term, d.reason)
-            } else if (d.term > previousTerm) {
-                recordEvent(System.currentTimeMillis(), id, app.name, "term", previousOwner, d.owner, d.term, d.reason)
+                    if (placed.owner == null) "released" else "promote", previousOwner, placed.owner, placed.term, placed.reason)
+            } else if (placed.term > previousTerm) {
+                recordEvent(System.currentTimeMillis(), id, app.name, "term", previousOwner, placed.owner, placed.term, placed.reason)
             }
 
-            val isOwner = d.owner == selfId
+            val isOwner = placed.owner == selfId
             if (isOwner && apps.isInstalled(app)) owned.add(id)
             val installed = apps.isInstalled(app)
             val enabled = !cfg.isDisabled(id)
@@ -474,6 +529,104 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
 
         fun timelineJson(): JSONArray = synchronized(timelineLock) {
             JSONArray().apply { for (e in timeline) put(JSONObject(e.toString())) }
+        }
+    }
+}
+
+/**
+ * Maps a [HaLeaseCore] lease decision plus a [FailoverPolicyCore] placement decision to the
+ * owner/term [Ha.watch] actually applies. Pure, like the other cores, and kept in Ha.kt beside
+ * its only caller (the `Cluster.attemptsToStart` precedent) so it is unit-tested on the JVM.
+ *
+ * Order matters — lease safety cases first, then the core's fence/manual outcomes, then the
+ * lease's deterministic choice:
+ *
+ * 1. Lease says nobody may serve (no majority, manual mode waiting for the primary, no healthy
+ *    phone, or a catching-up primary with nobody else): fence exactly as today. This covers the
+ *    core's NO_OWNER_QUORUM in the ordinary no-majority case, and it outranks a manual-policy
+ *    hold, which the core would otherwise never fence.
+ * 2. Cluster manual mode, a witness grant without a majority, and a catching-up primary's
+ *    keeper: keep the lease owner/term. The core cannot see these — it would fence the witness
+ *    grant, anti-flap-keep a non-primary current owner in manual mode, or promote the
+ *    not-yet-ready primary — so each is a documented gap, preserved deliberately.
+ * 3. Core MANUAL_HOLD (per-service manual policy, once policy storage exists): never auto-move.
+ *    The stored owner keeps the service at the held term; with no stored owner nobody is
+ *    assigned. Today every service uses the default CONFIG_DATA policy (no per-app policy is
+ *    persisted), so this branch is unreachable from watch until that storage lands.
+ * 4. Core NO_OWNER_QUORUM while the lease granted an owner outside cases 1–2: fence (nobody
+ *    serves, held term). Defensive: with the inputs watch builds (quorum = lease quorum, leader
+ *    flagged over the healthy ids) a granted lease always leaves an eligible core node, so this
+ *    only fires on inconsistent/future inputs — stopping is the safe direction.
+ * 5. KEEP_CURRENT / MOVE_TO: the lease owner/term stands. Where the core agrees (the common
+ *    promotion when the primary is down: leader = smallest healthy = lease owner) this is the
+ *    same choice. Where it differs — anti-flap keeping the stored owner instead of returning
+ *    the service to a healthy ready primary, or instead of the deterministic smallest-healthy
+ *    promotion — the lease wins on purpose: the primary is the user's pin, and the smallest
+ *    healthy id is the one choice every phone computes identically from liveness alone, while
+ *    stored-owner anti-flap trusts each phone's local owner record. Health ordering (charging,
+ *    then battery) likewise never overrides the flagged leader on watch's inputs.
+ *
+ * Term/role/reason always come from the lease decision except in cases 3–4, so terms move
+ * exactly when HaLeaseCore moves them today. The read-only lease view in [Ha.status] therefore
+ * still matches what watch applies, because cases 3–4 are unreachable under today's inputs.
+ */
+object HaWatchCore {
+    /** The owner/term/role/reason [Ha.watch] applies for one HA app this tick. */
+    data class Placement(
+        /** The phone that may run the app, or null when nobody may (fenced / manual hold). */
+        val owner: String?,
+        /** The term the owner holds; moves exactly as the lease decision moves it. */
+        val term: Long,
+        /** primary, promoted, follower or none (the lease vocabulary). */
+        val role: String,
+        /** Why, in words the dashboard can show. */
+        val reason: String,
+    )
+
+    fun resolve(
+        leaseOwner: String?,
+        leaseTerm: Long,
+        leaseRole: String,
+        leaseReason: String,
+        leaseQuorum: Boolean,
+        mode: HaLeaseCore.Mode,
+        selfId: String,
+        /** Whether the configured primary is among the healthy members this tick. */
+        primaryHealthy: Boolean,
+        /** Whether a healthy primary already holds the current term (see Ha.primaryReady). */
+        primaryReady: Boolean,
+        /** The owner this phone last stored for the service. */
+        currentOwner: String?,
+        /** The term this phone last stored for the service. */
+        heldTerm: Long,
+        placement: FailoverPolicyCore.Decision,
+    ): Placement {
+        val lease = Placement(leaseOwner, leaseTerm, leaseRole, leaseReason)
+        // 1. Fencing: the lease grants nobody, so nobody serves (existing semantics, unchanged).
+        if (leaseOwner == null) return lease
+        // 2a. Cluster manual mode pins the primary; the core would anti-flap-keep another owner.
+        if (mode == HaLeaseCore.Mode.MANUAL) return lease
+        // 2b. A witness grant promotes without a majority; the core would fence it.
+        if (mode == HaLeaseCore.Mode.WITNESS && !leaseQuorum) return lease
+        // 2c. A catching-up primary keeps its keeper at the held term; the core cannot see readiness.
+        if (!primaryReady && primaryHealthy) return lease
+        return when (placement) {
+            // 3. Manual policy: hold the stored placement, move nothing, bump no term.
+            FailoverPolicyCore.Decision.MANUAL_HOLD -> Placement(
+                currentOwner, heldTerm,
+                when {
+                    currentOwner == null -> "none"
+                    currentOwner == selfId -> "primary"
+                    else -> "follower"
+                },
+                "manual policy: waiting for the user",
+            )
+            // 4. Defensive fence: the core says nobody may serve.
+            FailoverPolicyCore.Decision.NO_OWNER_QUORUM -> Placement(
+                null, heldTerm, "none", "no majority: failover policy fences this service",
+            )
+            // 5. Keep/move: the lease choice stands (see KDoc).
+            else -> lease
         }
     }
 }

@@ -856,3 +856,55 @@ test('live audit ingest dedupes by id, caps at 200 and redraws only on the audit
   assert.equal(ctx.mcpx.audit.length, 200, 'the list is capped');
   assert.equal(ctx.mcpx.auditLastId, 399);
 });
+
+// ---- Wave 7: deferred i18n self-init applies the saved language (append-only) ----
+test('wave7: the deferred i18n catalogue self-inits and resolves the saved language', () => {
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  assert.match(i18n, /document\.readyState === 'loading'/, 'deferred load self-inits on DOMContentLoaded');
+  assert.match(i18n, /init\(\); translatePage\(\);/, 'self-init applies translations, not just lang/dir');
+  assert.match(i18n, /toLowerCase\(\) === 'pt-br'/, 'init normalization matches the early head script for pt-BR');
+  // The login/boot wiring stays: showApp still (re)populates the selector and translates.
+  assert.match(html, /initLanguageSelector\?\.\(\)/);
+  assert.match(html, /translatePage\?\.\(\)/);
+
+  const load = ({stored, nav, readyState}) => {
+    const documentElement = {}, listeners = {}, writes = {};
+    const context = vm.createContext({
+      window: {},
+      document: {
+        documentElement, readyState,
+        addEventListener: (name, handler) => { listeners[name] = handler; },
+        dispatchEvent: () => true,
+        querySelectorAll: () => [],
+        getElementById: () => null,
+      },
+      localStorage: {getItem: k => (k in stored ? stored[k] : null), setItem: (k, v) => { writes[k] = v; }},
+      navigator: {language: nav},
+      CustomEvent: class { constructor(type, opts) { this.type = type; this.detail = opts && opts.detail; } },
+    });
+    vm.runInContext(i18n, context);
+    return {context, documentElement, listeners, writes};
+  };
+
+  // Deferred (readyState interactive/complete): applies immediately on load.
+  const saved = load({stored: {'hd.lang': 'ar'}, nav: 'en-US', readyState: 'complete'});
+  assert.equal(saved.context.window.DashboardI18n.currentLang(), 'ar', 'saved Arabic from hd.lang resolves');
+  assert.equal(saved.documentElement.lang, 'ar');
+  assert.equal(saved.documentElement.dir, 'rtl');
+  assert.equal(saved.context.window.DashboardI18n.t('nav.overview'), saved.context.window.DashboardI18n.catalogs.ar['nav.overview'],
+    'translations come from the resolved catalogue');
+  assert.notEqual(saved.context.window.DashboardI18n.t('nav.overview'), 'Overview');
+  assert.equal(saved.writes['ps.lang'], 'ar', 'resolution is remembered as before');
+
+  // Still parsing: waits for DOMContentLoaded, then applies the same way.
+  const pending = load({stored: {'ps.lang': 'pt-BR'}, nav: 'en-US', readyState: 'loading'});
+  assert.equal(pending.context.window.DashboardI18n.currentLang(), 'en', 'nothing applied before DOMContentLoaded');
+  assert.equal(typeof pending.listeners.DOMContentLoaded, 'function', 'a DOMContentLoaded handler is registered');
+  pending.listeners.DOMContentLoaded();
+  assert.equal(pending.context.window.DashboardI18n.currentLang(), 'pt-BR');
+  assert.equal(pending.documentElement.dir, 'ltr');
+
+  // Navigator pt-BR (canonical case) resolves to the pt-BR catalogue, not English.
+  const navPt = load({stored: {}, nav: 'pt-BR', readyState: 'complete'});
+  assert.equal(navPt.context.window.DashboardI18n.currentLang(), 'pt-BR');
+});

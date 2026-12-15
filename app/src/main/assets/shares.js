@@ -340,7 +340,7 @@
   async function generateQR(text) {
     // Simple QR using a tiny library or API — here we use a placeholder SVG
     // In production, use a proper QR library. For now, return a placeholder.
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><rect width="200" height="200" fill="white"/><text x="100" y="100" text-anchor="middle" font-size="12" fill="#999">QR: ${esc(text)}</text></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><rect width="200" height="200" style="fill:var(--surface)"/><text x="100" y="100" text-anchor="middle" font-size="12" style="fill:var(--muted)">QR: ${esc(text)}</text></svg>`;
   }
 
   copyCodeBtn.onclick = async () => { await navigator.clipboard.writeText(room.code); toast(dt('share.copied', 'Copied')); };

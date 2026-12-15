@@ -15,9 +15,21 @@ try {
   d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'ps-dark' : 'ps-light';
   if (p.layout && /^[a-z]{3,8}$/.test(p.layout.shell || '')) d.dataset.layout = p.layout.shell;
 } catch (_) {}</script>
+<script data-lang-init>/* Set the saved language's lang/dir before first paint (the deferred catalogue below
+   applies the words when it loads). Mirrors DashboardI18n.init()'s resolution:
+   ps.lang, then hd.lang, then navigator; ar is the only RTL catalogue. */
+try {
+  const d = document.documentElement;
+  let saved = ''; try { saved = localStorage.getItem('ps.lang') || localStorage.getItem('hd.lang') || ''; } catch (e) {}
+  const raw = String(saved || navigator.language || 'en');
+  const lower = raw.toLowerCase(), base = lower.split('-')[0];
+  const lang = lower === 'pt-br' ? 'pt-BR' : base === 'ar' ? 'ar' : 'en';
+  d.lang = lang;
+  d.dir = lang === 'ar' ? 'rtl' : 'ltr';
+} catch (_) {}</script>
 <script src="/dashboard-i18n.js" defer></script>
-<script>/* i18n: init language before first paint (localStorage 'hd.lang' or navigator) */
-try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}
+<script>/* i18n: the deferred catalogue self-inits on DOMContentLoaded; nothing to init here,
+   this inline script runs during parsing, before any deferred script has executed. */
 /* Boot probe: start the auth/status round-trip NOW, in parallel with parsing the rest of
    this file, instead of issuing it after ~9k lines execute. Consumed at the end. */
 window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '1'}})
@@ -461,18 +473,21 @@ dialog[open] { animation: pop .14s var(--ease); }
 .sig.sm .sig-mono { width: 28px; height: 28px; border-radius: 9px; font-size: 12px; }
 @media (prefers-reduced-motion: no-preference) { .sig-mono { animation: sigglow 7s ease-in-out infinite; } }
 @keyframes sigglow { 0%, 100% { filter: none; } 50% { filter: saturate(1.25) brightness(1.07); } }
-/* IPCam live view and capture previews */
-.live { overflow: hidden; margin-bottom: 16px; }
-.vf { position: relative; background: #000; overflow: hidden; margin: 0 auto; width: 100%; aspect-ratio: 4 / 3; }
+/* IPCam live view and capture previews. The .vf box reserves a 4/3 shape before any
+   frame arrives (reserveLiveBox() may switch the single live view to 3/4 up front for
+   a rotated sensor, still before the first frame); frames then letterbox inside it
+   instead of resizing the tile/grid below. */
+.live { overflow: hidden; margin-bottom: 16px; min-width: 0; }
+.vf { position: relative; background: #000; overflow: hidden; margin: 0 auto; width: 100%; aspect-ratio: 4 / 3; min-height: 0; }
 .vf canvas { position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; object-fit: contain; transform: translate(-50%, -50%); }
 .vf .vf-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #b4bac6; font-size: calc(13px * var(--fs)); }
 .live-badge { background: var(--bad); color: #fff; }
 .live-badge::before { animation: pulse 1.2s ease-in-out infinite; }
 .capture { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.capture .thumb { width: 56px; height: 42px; border-radius: 6px; object-fit: cover; background: var(--code); flex: none; display: grid; place-items: center; color: var(--muted); }
+.capture .thumb { width: 56px; height: 42px; aspect-ratio: 4 / 3; border-radius: 6px; object-fit: cover; background: var(--code); flex: none; display: grid; place-items: center; color: var(--muted); }
 .capture .grow { min-width: 0; }
 #preview .media { padding: 0 18px 18px; }
-#preview .media img, #preview .media video { display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #000; border-radius: var(--r-sm); }
+#preview .media img, #preview .media video { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 72vh; object-fit: contain; background: #000; border-radius: var(--r-sm); }
 #preview .media audio { width: 100%; }
 /* Cluster: the phone being managed, and the Cluster page */
 .nodesel { padding: 0 4px 12px; }
@@ -676,7 +691,15 @@ dialog { border-radius: var(--radius-lg); }
      (border-box: 44px box, 14px padding, negative margin so layout does not move). */
   .btn { min-width: 44px; }
   .wall .job-head select { min-height: 44px; }
-  input[type="checkbox"], input[type="radio"] { width: 44px; height: 44px; min-height: 44px; padding: 14px; margin: -14px; }
+  /* !important + min-width: several checkboxes carry an inline width:auto (settings
+     autostart, camera flash, widget/service lists), which would otherwise shrink the
+     hit box to ~13px wide; flex:none stops a flex row squeezing it below 44px. */
+  input[type="checkbox"], input[type="radio"] { width: 44px !important; min-width: 44px; height: 44px; min-height: 44px; padding: 14px; margin: -14px; flex: none; }
+  /* The version picker shares its row with a wide Install button; at 320px the label
+     (flex:1 1 0%) collapsed to ~26px. Give the label the full row (button wraps below)
+     and keep a 44px floor on the select itself. */
+  label.field:has(> #updVersion) { flex-basis: 100%; }
+  #updVersion { min-width: 44px; }
   .switch { width: 44px; height: 44px; background: none !important; box-shadow: none; }
   .switch::before { content: ''; position: absolute; inset: 11px 0; border-radius: 99px; background: transparent; box-shadow: inset 0 0 0 2px var(--line-2); }
   .switch[aria-checked="true"]::before { background: var(--accent); box-shadow: none; }
@@ -1169,7 +1192,13 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .recorder { padding: 14px; text-align: center; border: 2px dashed var(--accent); border-radius: var(--r-sm); background: var(--accent-soft); font-weight: 650; outline: none; }
 .seqsteps { display: flex; flex-direction: column; gap: 10px; }
 .seqstep { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
-@media (max-width: 860px) { .tabs button, .tabs a { min-height: 44px; } .mpkey svg.i { width: 22px; height: 22px; } }
+@media (max-width: 860px) { .tabs button, .tabs a { min-height: 44px; } .mpkey svg.i { width: 22px; height: 22px; }
+  /* MacroPad keys are the primary touch targets of the deck: on a phone the configured
+     columns squeezed them to ~38px wide. Floor each track at 44px and let the deck
+     scroll horizontally (preserving its rows x cols layout) when they do not fit. */
+  .mpgrid { grid-template-columns: repeat(var(--cols), minmax(44px, 1fr)); overflow-x: auto; }
+  .mpkey, .mpempty { min-width: 44px; min-height: 44px; }
+  .tabs .tabadd { min-width: 44px; } }
 .fwhead, .fwrule { display: grid; grid-template-columns: 110px minmax(0, 1.4fr) 140px minmax(0, 1.2fr) 40px; gap: 10px; align-items: start; }
 .fwhead { padding: 10px 16px; font-size: var(--text-xs); font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r) var(--r) 0 0; }
 .fwrule { padding: 6px 0; }
@@ -12073,6 +12102,8 @@ function openLive(id) {
     cameraState = {...cameraState, ...s}; renderCamera(); if (fresh) liveLoop(gen);
   }).catch(e => { if (live.gen === gen) { toast(e.message, true); closeLive(false); } });
   if (fresh) $('#liveWait').classList.remove('hidden');
+  // Reserve the live box shape before it is shown, so the first frame cannot resize it.
+  reserveLiveBox((cameraState.cameras || []).find(c => c.id === id) || {});
   $('#liveBox').classList.remove('hidden');
   renderLive(cameraState);
   $('#liveBox').scrollIntoView({behavior: 'auto', block: 'nearest'});
@@ -12112,16 +12143,24 @@ function closeLive(tell = true) {
 }
 /** Frames pause while the page is hidden, and the phone turns the camera off; ask again on return. */
 document.addEventListener('visibilitychange', () => { if (live.id && !document.hidden && tab === 'camera') openLive(live.id); });
+/** Reserve the live box's shape from the camera's rotation before frames arrive.
+ * Sensor frames are landscape; a rotated (portrait) camera shows upright in a 3/4 box,
+ * capped like before. Frames letterbox inside this reserved box (fitCanvas), so a
+ * frame landing larger/different-shaped never resizes the page below (cold CLS). */
+function reserveLiveBox(cam) {
+  const box = $('#liveFrame');
+  if (!box) return;
+  const side = (((cam?.rotation || 0) + (cam?.settings?.rotation || 0)) % 360) % 180 !== 0;
+  box.style.aspectRatio = side ? '3 / 4' : '4 / 3';
+  box.style.maxWidth = side ? 'calc(60vh * 0.75)' : '';
+}
 function fitLive() {
-  const img = $('#liveImg'), w = img.width, h = img.height;
-  if (!w || !h) return;
-  const cam = (cameraState.cameras || []).find(c => c.id === live.id) || {}, r = ((cam.rotation || 0) + (cam.settings?.rotation || 0)) % 360, side = r % 180 !== 0;
-  const [dw, dh] = side ? [h, w] : [w, h], box = $('#liveFrame');
-  box.style.aspectRatio = `${dw} / ${dh}`;
-  box.style.maxWidth = `calc(60vh * ${(dw / dh).toFixed(4)})`;
-  img.style.width = side ? `${(w / h * 100).toFixed(3)}%` : '100%';
-  img.style.height = side ? `${(h / w * 100).toFixed(3)}%` : '100%';
+  const img = $('#liveImg');
+  if (!img.width || !img.height) return;
+  const cam = (cameraState.cameras || []).find(c => c.id === live.id) || {}, r = ((cam.rotation || 0) + (cam.settings?.rotation || 0)) % 360;
+  // Rotation applies even before the box has layout size (fitCanvas would early-return).
   img.style.transform = `translate(-50%, -50%) rotate(${r}deg)`;
+  fitCanvas(img, $('#liveFrame'), r);
 }
 function renderLive(state) {
   if (!live.id) return;
@@ -12132,6 +12171,7 @@ function renderLive(state) {
   }
   if (state.live && state.live !== live.id) live.id = state.live;
   const cam = (state.cameras || []).find(c => c.id === live.id) || {id: live.id, name: 'Camera'};
+  reserveLiveBox(cam);
   $('#liveName').textContent = cam.name;
   const rec = (state.recording || state.monitor?.recording) && (state.selected == null || state.selected === cam.id);
   $('#liveBadge').textContent = rec ? 'Recording' : state.busy ? 'Taking photo' : 'Live';

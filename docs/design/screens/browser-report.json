@@ -1,14 +1,5 @@
 {
-  "issues": [
-    "{\"tab\":\"settings\",\"viewport\":\"mobile\",\"theme\":\"dark\",\"smallPrimaryTargets\":12,\"worst\":[{\"tag\":\"input\",\"id\":\"settingsAutostart\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
-    "{\"tab\":\"camera\",\"viewport\":\"mobile\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
-    "{\"tab\":\"desktop\",\"viewport\":\"mobile\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a profile\",\"w\":38,\"h\":44,\"primary\":true},{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a page\",\"w\":38,\"h\":44,\"primary\":true}]}",
-    "{\"tab\":\"updates\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":1,\"worst\":[{\"tag\":\"select\",\"id\":\"updVersion\",\"label\":\"1.0.16 · 12/8/2026 · installed1.0.14 · 1\",\"w\":26,\"h\":44,\"primary\":true}]}",
-    "{\"tab\":\"settings\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":12,\"worst\":[{\"tag\":\"input\",\"id\":\"settingsAutostart\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
-    "{\"tab\":\"camera\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
-    "{\"tab\":\"desktop\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a profile\",\"w\":38,\"h\":44,\"primary\":true},{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a page\",\"w\":38,\"h\":44,\"primary\":true}]}",
-    "{\"inp\":{\"supported\":true,\"samples\":16,\"maxMs\":224,\"p95Ms\":224,\"budgetMs\":200},\"budget\":\"INP p95 < 200ms (scripted interactions)\"}"
-  ],
+  "issues": [],
   "measurements": [
     {
       "tab": "phone",
@@ -765,50 +756,9 @@
       "clsSupported": true,
       "cls": 0,
       "targets": {
-        "count": 12,
-        "primaryCount": 12,
-        "worst": [
-          {
-            "tag": "input",
-            "id": "settingsAutostart",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          }
-        ]
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
       }
     },
     {
@@ -822,26 +772,9 @@
       "clsSupported": true,
       "cls": 0,
       "targets": {
-        "count": 2,
-        "primaryCount": 2,
-        "worst": [
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          }
-        ]
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
       }
     },
     {
@@ -1097,26 +1030,9 @@
       "clsSupported": true,
       "cls": 0,
       "targets": {
-        "count": 2,
-        "primaryCount": 2,
-        "worst": [
-          {
-            "tag": "button",
-            "id": "",
-            "label": "Add a profile",
-            "w": 38,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "button",
-            "id": "",
-            "label": "Add a page",
-            "w": 38,
-            "h": 44,
-            "primary": true
-          }
-        ]
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
       }
     },
     {
@@ -1615,18 +1531,9 @@
       "clsSupported": true,
       "cls": 0,
       "targets": {
-        "count": 1,
-        "primaryCount": 1,
-        "worst": [
-          {
-            "tag": "select",
-            "id": "updVersion",
-            "label": "1.0.16 · 12/8/2026 · installed1.0.14 · 1",
-            "w": 26,
-            "h": 44,
-            "primary": true
-          }
-        ]
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
       }
     },
     {
@@ -1640,50 +1547,9 @@
       "clsSupported": true,
       "cls": 0,
       "targets": {
-        "count": 12,
-        "primaryCount": 12,
-        "worst": [
-          {
-            "tag": "input",
-            "id": "settingsAutostart",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          }
-        ]
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
       }
     },
     {
@@ -1697,26 +1563,9 @@
       "clsSupported": true,
       "cls": 0,
       "targets": {
-        "count": 2,
-        "primaryCount": 2,
-        "worst": [
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "input",
-            "id": "",
-            "label": "",
-            "w": 13,
-            "h": 44,
-            "primary": true
-          }
-        ]
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
       }
     },
     {
@@ -1972,26 +1821,9 @@
       "clsSupported": true,
       "cls": 0,
       "targets": {
-        "count": 2,
-        "primaryCount": 2,
-        "worst": [
-          {
-            "tag": "button",
-            "id": "",
-            "label": "Add a profile",
-            "w": 38,
-            "h": 44,
-            "primary": true
-          },
-          {
-            "tag": "button",
-            "id": "",
-            "label": "Add a page",
-            "w": 38,
-            "h": 44,
-            "primary": true
-          }
-        ]
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
       }
     },
     {
@@ -2319,7 +2151,7 @@
         },
         {
           "tab": "cluster",
-          "cls": 0.2398
+          "cls": 0
         },
         {
           "tab": "wol",
@@ -2327,7 +2159,7 @@
         },
         {
           "tab": "ai",
-          "cls": 0.0155
+          "cls": 0.0164
         },
         {
           "tab": "cameras",
@@ -2347,7 +2179,7 @@
         },
         {
           "tab": "updates",
-          "cls": 0.2034
+          "cls": 0.1115
         },
         {
           "tab": "settings",
@@ -2417,9 +2249,9 @@
     },
     "inp": {
       "supported": true,
-      "samples": 16,
-      "maxMs": 224,
-      "p95Ms": 224,
+      "samples": 14,
+      "maxMs": 128,
+      "p95Ms": 128,
       "budgetMs": 200
     },
     "targets": {
@@ -2540,74 +2372,16 @@
         {
           "tab": "settings",
           "viewport": "mobile",
-          "count": 12,
-          "primaryCount": 12,
-          "worst": [
-            {
-              "tag": "input",
-              "id": "settingsAutostart",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            }
-          ]
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
         },
         {
           "tab": "camera",
           "viewport": "mobile",
-          "count": 2,
-          "primaryCount": 2,
-          "worst": [
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            }
-          ]
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
         },
         {
           "tab": "deploys",
@@ -2755,26 +2529,9 @@
         {
           "tab": "desktop",
           "viewport": "mobile",
-          "count": 2,
-          "primaryCount": 2,
-          "worst": [
-            {
-              "tag": "button",
-              "id": "",
-              "label": "Add a profile",
-              "w": 38,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "button",
-              "id": "",
-              "label": "Add a page",
-              "w": 38,
-              "h": 44,
-              "primary": true
-            }
-          ]
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
         },
         {
           "tab": "mail",
@@ -2899,90 +2656,23 @@
         {
           "tab": "updates",
           "viewport": "mobile320",
-          "count": 1,
-          "primaryCount": 1,
-          "worst": [
-            {
-              "tag": "select",
-              "id": "updVersion",
-              "label": "1.0.16 · 12/8/2026 · installed1.0.14 · 1",
-              "w": 26,
-              "h": 44,
-              "primary": true
-            }
-          ]
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
         },
         {
           "tab": "settings",
           "viewport": "mobile320",
-          "count": 12,
-          "primaryCount": 12,
-          "worst": [
-            {
-              "tag": "input",
-              "id": "settingsAutostart",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            }
-          ]
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
         },
         {
           "tab": "camera",
           "viewport": "mobile320",
-          "count": 2,
-          "primaryCount": 2,
-          "worst": [
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "input",
-              "id": "",
-              "label": "",
-              "w": 13,
-              "h": 44,
-              "primary": true
-            }
-          ]
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
         },
         {
           "tab": "deploys",
@@ -3130,26 +2820,9 @@
         {
           "tab": "desktop",
           "viewport": "mobile320",
-          "count": 2,
-          "primaryCount": 2,
-          "worst": [
-            {
-              "tag": "button",
-              "id": "",
-              "label": "Add a profile",
-              "w": 38,
-              "h": 44,
-              "primary": true
-            },
-            {
-              "tag": "button",
-              "id": "",
-              "label": "Add a page",
-              "w": 38,
-              "h": 44,
-              "primary": true
-            }
-          ]
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
         },
         {
           "tab": "mail",
@@ -3166,108 +2839,7 @@
           "worst": []
         }
       ],
-      "primaryOffenders": [
-        {
-          "tab": "settings",
-          "viewport": "mobile",
-          "tag": "input",
-          "id": "settingsAutostart",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "settings",
-          "viewport": "mobile",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "settings",
-          "viewport": "mobile",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "settings",
-          "viewport": "mobile",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "settings",
-          "viewport": "mobile",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "camera",
-          "viewport": "mobile",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "camera",
-          "viewport": "mobile",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "settings",
-          "viewport": "mobile320",
-          "tag": "input",
-          "id": "settingsAutostart",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "settings",
-          "viewport": "mobile320",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        },
-        {
-          "tab": "settings",
-          "viewport": "mobile320",
-          "tag": "input",
-          "id": "",
-          "label": "",
-          "w": 13,
-          "h": 44,
-          "primary": true
-        }
-      ]
+      "primaryOffenders": []
     }
   }
 }

@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T05:25:07.510Z",
+  "generatedAt": "2026-12-15T05:35:13.384Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 53,
-    "roadmapPartial": 86,
-    "notesNeedingCheck": 80
+    "roadmapOpen": 47,
+    "roadmapPartial": 89,
+    "notesNeedingCheck": 81
   },
   "missions": [
     {
@@ -179,8 +179,8 @@
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "WCAG 2.2 target-size and focus-appearance measurement in the shots matrix:"
+      "state": "partial",
+      "text": "WCAG 2.2 target-size and focus-appearance measurement in the shots matrix: **Progress (1.0.49):** the visual harness now measures touch targets per view/viewport/theme (40px gate, primary offenders fail) and asserts focus-appearance rules statically in the sty"
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
@@ -265,11 +265,6 @@
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "open",
-      "text": "Token parity gate for every web surface, with one documented default identity:"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
       "text": "Android Appearance Adapter over UiTokens (native follows the chosen skin):"
     },
     {
@@ -305,11 +300,6 @@
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "open",
-      "text": "Dashboard language bootstrap: the saved Arabic applies on load:"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
       "text": "Full dashboard catalogue parity and Arabic plural guard:"
     },
     {
@@ -321,11 +311,6 @@
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "open",
       "text": "RTL completion beyond shell CSS: JS positions, shares page, Arabic typography:"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "WCAG 2.5.8 target-size enforcement for the measured violations:"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -389,8 +374,8 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "Single service-control model (ServiceControlCore) for app, WebView and cluster:"
+      "state": "partial",
+      "text": "Single service-control model (ServiceControlCore) for app, WebView and cluster: **Progress (1.0.49):** the pure decision core ships (`ServiceControlCore`: state/action/surface/tier parsers, fail-closed protection gate, transport choice, pending/revert/Undo fee"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -404,8 +389,8 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "NotifyPolicyCore: per-service alert policy and one silent decision for every notifier:"
+      "state": "partial",
+      "text": "NotifyPolicyCore: per-service alert policy and one silent decision for every notifier: **Progress (1.0.49):** the pure policy core ships (`NotifyPolicyCore`: per-service policy parser, category/channel/importance mapping, one silent decision with in-app visibi"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -925,9 +910,14 @@
       "status": "Fixed — needs device check: SSE عبر المكدس الحقيقي، حماية الخدمات من التطبيق واللوحة، طرح الكلاستر عبر هواتف فعلية، وملء presets في نماذج النشر — كلها تحتاج جهازاً؛ وبنود البرامج الكاملة المتبقية تُستكمل في موجات تالية د"
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 السادسة: ترقيات التنسيق الـ13 (URL-as-state، SSE، ميزانيات بصرية، RED/Merkle/Happy Eyeballs، priming، 3-2-1، fuzz ليلي)",
       "status": "Fixed — needs device check: automated verification green (Node 336 ناجح/1 متخطى، بصري بلا مشاكل تجاوز؛ بقايا أهداف لمس/INP في Run2 موثقة أعلاه)؛ فحوص الجهاز المتبقية: إعادة اتصال SSE حي، حوار إذن وقناة progress، توقيت سب"
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 السابعة: إقلاع العربية، أهداف لمس صفرية المخالفات، بوابة توكينز، نوى تحكم/إشعارات، استهلاك FailoverPolicyCore",
+      "status": "Fixed — needs device check: فحوص الجهاز الثلاثة الصريحة: إعادة اتصال SSE الحي، توقيت سباق Happy Eyeballs على كلاستر حقيقي، استرداد/تحقق 3-2-1 على هاتفين؛ إضافة: الرسم الأول بالعربية على جهاز حقيقي وتبديلات النوى بعد توصي"
     },
     {
       "release": "1.0.48 — 14 December 2026",

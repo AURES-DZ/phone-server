@@ -85,3 +85,13 @@ phones already running**, which is why a few persisted identifiers wait for a mi
 No user-visible string, identifier, header, cookie, file name or log line may introduce "HomeDroid",
 "homedroid" or a bare "HD". Use "Phone Server", `ps_`/`ps-`/`PHONE_SERVER_*`. When a persisted name
 must change, ship a fallback that reads the old one, and remove the fallback only in a later release.
+
+## Default web identity (token parity gate reference)
+
+The one documented default identity for every web surface is the dashboard's indigo pair: `ps-light`
+(the `:root` / no-explicit-skin default, accent `#4f46e5`, background `#f6f7f9`, text `#15171c`) with
+`ps-dark` as its dark counterpart (accent `#a6a2ff`, background `#101114`, text `#f0f1f5`).
+`tests/token-parity.test.cjs` enforces identical default accent/background/text (and the other core
+roles) across `dashboard.html`, `shares.html` and `direct-share.html`, and fails on hex drift.
+The Android native `UiTokens` curated teal palette is a separate surface until the roadmap's Android
+Appearance Adapter maps skins onto it by role; dynamic colour likewise stays a per-device option.
