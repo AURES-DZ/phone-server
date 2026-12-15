@@ -473,7 +473,7 @@ object Spake2Core {
      */
     fun hkdfSha256(ikm: ByteArray, salt: ByteArray?, info: ByteArray, length: Int): ByteArray? {
         if (ikm.isEmpty() || length < 1 || length > 255 * 32) return null
-        val saltBytes = if (salt.isNullOrEmpty()) ByteArray(32) else salt
+        val saltBytes = if (salt == null || salt.isEmpty()) ByteArray(32) else salt
         val prk = hmacSha256(saltBytes, ikm) ?: return null
         val out = ByteArray(length)
         var previous = ByteArray(0)
