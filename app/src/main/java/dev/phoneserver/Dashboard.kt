@@ -159,6 +159,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }.getOrDefault(emptyList())
 
     private fun handle(r: Request): Response {
+        // Any non-GET entering over HTTP may write state this phone's status/overview
+        // aggregates describe (including the branches below that bypass route(): login,
+        // cluster, the nodes proxy, shares/desktop/mcp/hooks), so drop the 3s aggregate
+        // cache first. route() repeats this for in-process calls that never reach handle().
+        if (r.method != "GET") invalidateAggregates()
         // Loopback (the phone itself) is never blocked; see FirewallCore.allows.
         if (!firewall.allows(r)) return Response.error(403, "This address is blocked by the dashboard firewall")
         if (r.path == DirectShare.API || r.path.startsWith("${DirectShare.API}/")) {
@@ -180,9 +185,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         // round-trip used to block first paint before parsing continued).
         if (r.method == "GET" && r.path == "/dashboard-i18n.js") return i18nScriptResponse(r)
         if (r.method == "GET" && r.path.startsWith("/vendor/")) return vendor(r)
-        if (r.method == "GET" && r.path.startsWith("/guides/")) return pngAsset("guides", r.path.removePrefix("/guides/"))
+        if (r.method == "GET" && r.path.startsWith("/guides/")) return pngAsset(r, "guides", r.path.removePrefix("/guides/"))
         if (r.method == "GET" && r.path.startsWith("/module-icons/")) {
-            return pngAsset("module-icons", r.path.removePrefix("/module-icons/"))
+            return pngAsset(r, "module-icons", r.path.removePrefix("/module-icons/"))
         }
         if (r.path.startsWith("/desktop/v1/")) return DesktopLink.get(ctx).handle(r)
         // MCP clients use their own token, not a dashboard session.
@@ -487,6 +492,21 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return Response(200, bytes, "application/json", headers)
     }
 
+    /**
+     * Conditional GET over already-serialized (frozen) bytes — same weak content-hash
+     * contract as [jsonWithEtag]. For status/overview the bytes change every cache window
+     * (uptime/metrics), so a 304 is only expected when polls land inside one freeze; the
+     * tag is still correct because it is hashed from the exact bytes served this call.
+     */
+    private fun bytesWithEtag(r: Request, bytes: ByteArray): Response {
+        val etag = etagFor(bytes)
+        val headers = mapOf("ETag" to etag, "Cache-Control" to "no-cache")
+        if (r.method == "GET" && etagMatches(r.headers["if-none-match"], etag)) {
+            return Response(304, ByteArray(0), "application/json", headers)
+        }
+        return Response(200, bytes, "application/json", headers)
+    }
+
     /** Third-party files (xterm.js), gzipped once; the page asks for them with a version, so cache them long. */
     private val vendorCache = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
 
@@ -504,15 +524,35 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         else Response(200, ctx.assets.open("vendor/$name").use { it.readBytes() }, type, headers)
     }
 
-    /** Bundled guide screenshots and module logos change only with the app. */
-    private fun pngAsset(directory: String, name: String): Response {
+    /**
+     * Bundled guide screenshots and module logos change only with the app, so each gets a
+     * persistent content-hash ETag (cached per asset: the bytes are immutable inside one
+     * APK, so the hash never needs recomputing) next to the day-long max-age. A matching
+     * If-None-Match answers 304 without re-reading the asset. This route stays ahead of
+     * the authorized() gate in handle(), exactly as before (like page()/vendor()): the
+     * assets are public app content, so a 304 here leaks nothing a 200 would not.
+     */
+    private val pngEtagCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun pngAsset(r: Request, directory: String, name: String): Response {
         if (!Regex("[a-z0-9-]+\\.png").matches(name)) return Response.error(404, "not found")
+        val key = "$directory/$name"
+        val headers = mapOf("Cache-Control" to "max-age=86400")
+        pngEtagCache[key]?.let { etag ->
+            if (etagMatches(r.headers["if-none-match"], etag)) {
+                return Response(304, ByteArray(0), "image/png", headers + ("ETag" to etag))
+            }
+        }
         val bytes = try {
             ctx.assets.open("$directory/$name").use { it.readBytes() }
         } catch (_: java.io.IOException) {
             return Response.error(404, "not found")
         }
-        return Response(200, bytes, "image/png", mapOf("Cache-Control" to "max-age=86400"))
+        val etag = pngEtagCache.getOrPut(key) { etagFor(bytes) }
+        if (etagMatches(r.headers["if-none-match"], etag)) {
+            return Response(304, ByteArray(0), "image/png", headers + ("ETag" to etag))
+        }
+        return Response(200, bytes, "image/png", headers + ("ETag" to etag))
     }
 
     private val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
@@ -542,6 +582,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** The API itself; [peer] is set when another phone in the cluster sent the request. */
     private fun route(r: Request, peer: Peer? = null): Response {
+        // The write choke point for every caller that reaches the API without handle():
+        // cluster peers (Cluster.handle -> route(r, peer)), MCP dispatch and cluster quick
+        // actions (both ({ route(it) })). Clearing here, before any handler runs, means a
+        // GET right after a writing POST rebuilds status/overview/modules instead of
+        // serving the pre-write freeze. Clearing again when handle() already did is a no-op.
+        if (r.method != "GET") invalidateAggregates()
         if (r.path.startsWith("/api/desktop/")) return DesktopLink.get(ctx).api(r)
         if (r.path == "/api/macropads" || r.path.startsWith("/api/macropads/")) return MacroPads.get(ctx).api(r)
         val seg = r.path.removePrefix("/api/").split('/')
@@ -579,17 +625,15 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "firewall" -> firewall.handle(r, seg.drop(1))
             seg.firstOrNull() == "ui" && seg.getOrNull(1) == "prefs" -> uiPrefs.handle(r, seg.drop(2))
             seg.firstOrNull() == "vault" -> vaultRoute(r, seg.drop(1))
-            // No ETag on status/overview yet: status() carries per-second volatile fields
-            // (uptime, battery, RAM, metrics) and its "version" is the app version, not a
-            // payload revision, so a validator would never 304 (or worse, stale-304). Add
-            // jsonWithEtag here once the 3s server cache (see modules()) freezes the
-            // aggregate body; the hash of the cached bytes then 304s correctly.
-            r.method == "GET" && seg == listOf("status") -> Response.json(status())
+            // Status/overview bytes are frozen for AGGREGATE_CACHE_WINDOW_MS (see the cache
+            // fields by modules()): overlapping polls collapse into one Device/package
+            // rebuild per window, and any writing POST clears the freeze first. The frozen
+            // bytes also carry a content-hash ETag (bytesWithEtag): a poll landing inside
+            // the same freeze can 304; across windows volatile fields change the tag.
+            r.method == "GET" && seg == listOf("status") -> bytesWithEtag(r, cachedStatusBytes())
             r.method == "GET" && seg == listOf("metrics") -> prometheusMetrics()
             // Everything the overview shows, in one request instead of four.
-            r.method == "GET" && seg == listOf("overview") -> Response.json(
-                JSONObject().put("status", status()).put("modules", modules()).put("deploys", deploysJson()).put("services", servicesJson())
-            )
+            r.method == "GET" && seg == listOf("overview") -> bytesWithEtag(r, cachedOverviewBytes())
             r.method == "GET" && seg == listOf("settings") -> jsonWithEtag(r, settings())
             r.method == "POST" && seg == listOf("settings") -> saveSettings(r)
             r.method == "GET" && seg == listOf("settings", "all") -> jsonWithEtag(r, allSettings())
@@ -1275,6 +1319,34 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val order = listOf("running", "starting", "stopped", "backoff")
         val worst = ds.filterNotNull().maxByOrNull { order.indexOf(it.state.name.lowercase()) }!!
         return o.put("state", worst.state.name.lowercase()).put("restarts", ds.sumOf { it!!.restarts })
+    }
+
+    // /api/status and /api/overview are polled every few seconds (often several overlapping
+    // polls: overview page, dock strip, cluster peers). status() rebuilds Device and
+    // package info per call, so the assembled bytes are frozen for the same 3s window as
+    // modules() below (like Metrics). The cache is this phone process's own: a write on
+    // another phone reaches this phone, when it matters, as a request through route()/
+    // handle() here, which clears it — no cross-phone invalidation is needed or attempted.
+    private val statusCache = AggregateCache<ByteArray>(AGGREGATE_CACHE_WINDOW_MS)
+    private val overviewCache = AggregateCache<ByteArray>(AGGREGATE_CACHE_WINDOW_MS)
+
+    /** Drop every aggregate freeze (status, overview and the modules JSONObject below). */
+    private fun invalidateAggregates() {
+        statusCache.invalidate()
+        overviewCache.invalidate()
+        synchronized(modulesLock) {
+            modulesCache = null
+            modulesCacheAt = 0L
+        }
+    }
+
+    private fun cachedStatusBytes(): ByteArray =
+        statusCache.getOrBuild { status().toString().toByteArray(Charsets.UTF_8) }
+
+    private fun cachedOverviewBytes(): ByteArray = overviewCache.getOrBuild {
+        JSONObject()
+            .put("status", status()).put("modules", modules()).put("deploys", deploysJson()).put("services", servicesJson())
+            .toString().toByteArray(Charsets.UTF_8)
     }
 
     // /api/modules is polled every few seconds by overview, modules, dock strip and HA
@@ -2744,6 +2816,45 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         /** Cluster rollout: version poll interval and the per-member wait bound (see [clusterUpdateRollout]). */
         private const val ROLLOUT_POLL_MS = 10_000L
         private const val ROLLOUT_MEMBER_TIMEOUT_MS = 10 * 60_000L
+
+        /** Freeze window for the status/overview aggregate caches (see cachedStatusBytes). */
+        const val AGGREGATE_CACHE_WINDOW_MS = 3_000L
+
+        /**
+         * A 3s-freeze value cache mirroring the modulesCache pattern (volatile value +
+         * timestamp, double-checked under one lock so concurrent callers build once),
+         * with an injectable clock so the window edges are JVM-testable without Android
+         * (the Cluster.attemptsToStart precedent). Kept in this companion, not a *Core
+         * file, because only Dashboard's aggregate builders use it. A builder exception
+         * propagates and caches nothing, so the next call retries the build.
+         */
+        class AggregateCache<T>(
+            private val windowMs: Long,
+            private val clock: () -> Long = { System.currentTimeMillis() },
+        ) {
+            @Volatile private var value: T? = null
+            @Volatile private var builtAt = 0L
+            private val lock = Any()
+
+            fun getOrBuild(builder: () -> T): T {
+                value?.let { if (clock() - builtAt in 0 until windowMs) return it }
+                synchronized(lock) {
+                    val now = clock()
+                    value?.let { if (now - builtAt in 0 until windowMs) return it }
+                    val built = builder()
+                    value = built
+                    builtAt = now
+                    return built
+                }
+            }
+
+            fun invalidate() {
+                synchronized(lock) {
+                    value = null
+                    builtAt = 0L
+                }
+            }
+        }
 
         /** Weak validator for jsonWithEtag: quoted SHA-256 hex of the exact body bytes. */
         internal fun etagFor(body: ByteArray): String {

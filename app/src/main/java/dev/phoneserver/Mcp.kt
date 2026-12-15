@@ -621,6 +621,7 @@ class Mcp(
             call("POST", "/api/shizuku/grant")
             "Shizuku permission dialog requested on the phone"
         }
+        "adb_shell" -> adbShell(a)
         "device_admin" -> {
             val action = a.getString("action")
             if (action == "status") call("GET", "/api/phone/admin")
@@ -663,6 +664,40 @@ class Mcp(
             a.getString("project"), a.getString("action"), a.optString("args"), confined = confined,
         ).toString()
         else -> throw McpCore.ToolError("Unknown tool ${tool.name}")
+    }
+
+    /**
+     * adb_shell: one shell command over the paired local ADB connection, fail-closed and
+     * honest about what the bridge can claim today (see LocalAdbBridge): not ready (the
+     * device-local enable pref off, or not paired) runs nothing and says so, ready but a
+     * null bridge result (disconnected/backing off) says so too, and a returned result's
+     * ok is the bridge's own — exit is unknown (-1) over the shell-v1 stream, so ok is
+     * false and exitKnown is false until exit semantics land with pairing. Enablement is
+     * device-local only: [LocalAdbBridge.ready] reads the on-phone pref + stored pairing,
+     * nothing remote can set it. Audit: flows through [runTool]'s record() exactly like
+     * run_command — the command is logged summarized (at most 80 chars per value, 300
+     * total, AuditCore.redact); no new field is written here.
+     */
+    private fun adbShell(a: JSONObject): String {
+        val command = a.optString("command")
+        McpCore.adbShellCommandError(command)?.let { throw McpCore.ToolError(it) }
+        val timeoutMs = McpCore.adbShellTimeoutMs(
+            a.optLong("timeoutMs", McpCore.ADB_SHELL_DEFAULT_TIMEOUT_MS))
+        if (!LocalAdbBridge.ready(ctx)) {
+            return JSONObject()
+                .put("ok", false)
+                .put("ready", false)
+                .put("error", "Local ADB is not paired/enabled on this phone")
+                .toString()
+        }
+        val result = LocalAdbBridge.exec(ctx, command, timeoutMs)
+            ?: return JSONObject()
+                .put("ok", false)
+                .put("ready", true)
+                .put("exitKnown", false)
+                .put("error", "Local ADB is paired and enabled but not connected right now; the command did not run")
+                .toString()
+        return McpCore.adbShellResult(result.ok, result.exit, result.output).toString()
     }
 
     /** The native binaries and the exact tailscaled command/env, for debugging a regression. */

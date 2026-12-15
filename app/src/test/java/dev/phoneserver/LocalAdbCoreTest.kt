@@ -814,4 +814,113 @@ class LocalAdbCoreTest {
             assertEquals(LocalAdbCore.Transport.LOCAL_ADB, owned.transport)
         }
     }
+
+    // ===== pairing discovery (wave 14: _adb-tls-pairing candidates) ===========================
+
+    @Test fun pairingCandidateNamesAcceptPairingSuffixAndBareAdbLabelsOnly() {
+        assertTrue(LocalAdbCore.isValidPairingServiceName("adb-1234abcd._adb-tls-pairing._tcp"))
+        assertTrue(LocalAdbCore.isValidPairingServiceName("adb-1234abcd._adb-tls-pairing._tcp."))
+        assertTrue(LocalAdbCore.isValidPairingServiceName(" adb-1234abcd "))
+        assertTrue(LocalAdbCore.isValidPairingServiceName("adb-1234abcd"))
+
+        assertFalse(LocalAdbCore.isValidPairingServiceName(null))
+        assertFalse(LocalAdbCore.isValidPairingServiceName(""))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("_adb-tls-pairing._tcp"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("._adb-tls-pairing._tcp"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb-1234abcd._adb-tls-connect._tcp"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb-1234abcd._other._tcp"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("random-host"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb-"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb-12 34"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb-12\t34"))
+    }
+
+    @Test fun parsePairingCandidatesValidatesPortsDedupesAndOrdersDeterministically() {
+        val services = listOf(
+            LocalAdbCore.DiscoveredService("adb-b._adb-tls-pairing._tcp", 42_000),
+            LocalAdbCore.DiscoveredService("adb-a._adb-tls-pairing._tcp", 43_000),
+            LocalAdbCore.DiscoveredService("adb-b._adb-tls-pairing._tcp", 42_000),
+            LocalAdbCore.DiscoveredService("adb-a._adb-tls-pairing._tcp", 41_000),
+            LocalAdbCore.DiscoveredService("adb-b", 44_000, mapOf("junk" to "not-a-port")),
+            LocalAdbCore.DiscoveredService("adb-z._adb-tls-pairing._tcp", 0),
+            LocalAdbCore.DiscoveredService("adb-z._adb-tls-pairing._tcp", 65_536),
+            LocalAdbCore.DiscoveredService("adb-z._adb-tls-pairing._tcp", -1),
+            // The connect type must never leak into pairing candidates (and vice versa
+            // is already pinned for connect candidates above).
+            LocalAdbCore.DiscoveredService("adb-z._adb-tls-connect._tcp", 40_000),
+            LocalAdbCore.DiscoveredService("some-other-service", 40_000),
+        )
+        assertEquals(
+            listOf(
+                LocalAdbCore.Candidate("adb-a._adb-tls-pairing._tcp", 41_000),
+                LocalAdbCore.Candidate("adb-a._adb-tls-pairing._tcp", 43_000),
+                LocalAdbCore.Candidate("adb-b", 44_000),
+                LocalAdbCore.Candidate("adb-b._adb-tls-pairing._tcp", 42_000),
+            ),
+            LocalAdbCore.parsePairingCandidates(services),
+        )
+        assertEquals(emptyList<LocalAdbCore.Candidate>(), LocalAdbCore.parsePairingCandidates(null))
+        assertEquals(emptyList<LocalAdbCore.Candidate>(), LocalAdbCore.parsePairingCandidates(emptyList()))
+
+        assertEquals(
+            LocalAdbCore.Candidate("adb-x", 37_123),
+            LocalAdbCore.pairingCandidateFor("adb-x.", 37_123),
+        )
+        assertEquals("127.0.0.1:37123", LocalAdbCore.pairingCandidateFor("adb-x", 37_123)?.target)
+        assertNull(LocalAdbCore.pairingCandidateFor(null, 37_123))
+        assertNull(LocalAdbCore.pairingCandidateFor("adb-x", 65_536))
+        assertNull(LocalAdbCore.pairingCandidateFor("adb-x._adb-tls-connect._tcp", 37_123))
+        assertEquals("_adb-tls-pairing._tcp", LocalAdbCore.PAIRING_SERVICE_TYPE)
+    }
+
+    @Test fun pairingCandidateEdgeCasesMirrorTheConnectRules() {
+        // Inclusive port bounds (the rejection side is pinned above).
+        assertEquals(LocalAdbCore.Candidate("adb-x", 1), LocalAdbCore.pairingCandidateFor("adb-x", 1))
+        assertEquals(
+            LocalAdbCore.Candidate("adb-x", 65_535),
+            LocalAdbCore.pairingCandidateFor("adb-x", 65_535),
+        )
+
+        // 255 chars is the longest accepted name; 256 is rejected, bare or suffixed.
+        // The suffixed form is instance + "." + the 21-char type, so a 233-char
+        // instance ("adb-" + 229 a's) hits 255 exactly.
+        assertTrue(LocalAdbCore.isValidPairingServiceName("adb-" + "a".repeat(251)))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb-" + "a".repeat(252)))
+        assertTrue(LocalAdbCore.isValidPairingServiceName("adb-" + "a".repeat(229) + "._adb-tls-pairing._tcp"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb-" + "a".repeat(230) + "._adb-tls-pairing._tcp"))
+
+        // Matching is case-insensitive on the adb-/_adb-tls-pairing parts; the stored
+        // name keeps its original case (same rule as connect candidates).
+        assertTrue(LocalAdbCore.isValidPairingServiceName("ADB-XYZ123"))
+        assertTrue(LocalAdbCore.isValidPairingServiceName("ADB-X._ADB-TLS-PAIRING._TCP"))
+        assertFalse(LocalAdbCore.isValidPairingServiceName("adb_x")) // separator must be '-'
+        assertEquals("adb-x", LocalAdbCore.pairingCandidateFor("adb-x...", 37_123)?.name)
+
+        // Trailing-dot and bare spellings of one endpoint de-duplicate to a single
+        // candidate, and ordering stays the deterministic name-then-port order.
+        val deduped = LocalAdbCore.parsePairingCandidates(
+            listOf(
+                LocalAdbCore.DiscoveredService("adb-x.", 37_123),
+                LocalAdbCore.DiscoveredService("adb-x", 37_123),
+            ),
+        )
+        assertEquals(listOf(LocalAdbCore.Candidate("adb-x", 37_123)), deduped)
+
+        val ordered = LocalAdbCore.parsePairingCandidates(
+            listOf(
+                LocalAdbCore.DiscoveredService("adb-b", 100),
+                LocalAdbCore.DiscoveredService("adb-A", 200),
+            ),
+        )
+        assertEquals(
+            listOf(LocalAdbCore.Candidate("adb-A", 200), LocalAdbCore.Candidate("adb-b", 100)),
+            ordered,
+        )
+
+        // TXT attributes never supply the port: the resolved port field is authoritative.
+        val attributed = LocalAdbCore.parsePairingCandidates(
+            listOf(LocalAdbCore.DiscoveredService("adb-x", 37_123, mapOf("port" to "9999"))),
+        )
+        assertEquals(listOf(LocalAdbCore.Candidate("adb-x", 37_123)), attributed)
+    }
 }

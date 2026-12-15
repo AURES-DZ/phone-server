@@ -231,5 +231,95 @@ class McpCoreTest {
         assertEquals("function", a.getJSONObject(0).getString("type"))
         assertEquals("object", f.getJSONObject("parameters").getString("type"))
     }
+
+    @Test fun adbShellNeedsWriteAndShellScopeAtListingAndRuntime() {
+        val tool = McpCore.TOOLS.first { it.name == "adb_shell" }
+        assertTrue(tool.write)
+        assertEquals("shell", tool.group)
+        // Listing (toolsFor / tools): hidden without write, hidden without the shell group.
+        assertFalse(McpCore.toolsFor(setOf("read"), null).any { it.name == "adb_shell" })
+        assertFalse(McpCore.toolsFor(setOf("read", "write"), null).any { it.name == "adb_shell" })
+        assertFalse(McpCore.toolsFor(setOf("read", "shell"), null).any { it.name == "adb_shell" })
+        assertTrue(McpCore.toolsFor(setOf("read", "write", "shell"), null).any { it.name == "adb_shell" })
+        assertTrue(McpCore.toolsFor(McpCore.ALL_SCOPES, null).any { it.name == "adb_shell" })
+        assertFalse(McpCore.tools(false).any { it.name == "adb_shell" })
+        assertTrue(McpCore.tools(true).any { it.name == "adb_shell" })
+        // Runtime (toolAllowed): the identical gate, so listing can never promise a call
+        // the runner would refuse, nor refuse one it would accept.
+        assertFalse(McpCore.toolAllowed(tool, setOf("read"), null))
+        assertFalse(McpCore.toolAllowed(tool, setOf("read", "write"), null))
+        assertFalse(McpCore.toolAllowed(tool, setOf("read", "shell"), null))
+        assertTrue(McpCore.toolAllowed(tool, setOf("read", "write", "shell"), null))
+        assertTrue(McpCore.toolAllowed(tool, McpCore.ALL_SCOPES, null))
+        // The refusal names exactly the missing scope.
+        assertEquals("shell", McpCore.missingScope(tool, setOf("read", "write")))
+        assertEquals("write", McpCore.missingScope(tool, setOf("read", "shell")))
+    }
+
+    @Test fun adbShellIsNeverAProjectTool() {
+        val tool = McpCore.TOOLS.first { it.name == "adb_shell" }
+        assertFalse(McpCore.PROJECT_TOOLS.contains("adb_shell"))
+        assertEquals(7, McpCore.PROJECT_TOOLS.size)
+        // The project pin is checked before scopes, so no scope set unlocks adb_shell
+        // for a project token: it stays with the dashboard's main (server-wide) token.
+        assertFalse(McpCore.toolAllowed(tool, McpCore.ALL_SCOPES, "site"))
+        assertFalse(McpCore.toolAllowed(tool, McpCore.ScopedToken.PROJECT_SCOPES.toSet(), "site"))
+        assertFalse(McpCore.toolsFor(McpCore.ALL_SCOPES, "site").any { it.name == "adb_shell" })
+        assertFalse(McpCore.tools(true, "site").any { it.name == "adb_shell" })
+    }
+
+    @Test fun adbShellSchemaAndParamCaps() {
+        val schema = McpCore.TOOLS.first { it.name == "adb_shell" }.schema
+        assertNull(McpCore.validate(schema, JSONObject().put("command", "id")))
+        assertNull(McpCore.validate(schema, JSONObject().put("command", "id").put("timeoutMs", 120_000)))
+        assertNull(McpCore.validate(schema, JSONObject().put("command", "x".repeat(4096))))
+        assertNotNull(McpCore.validate(schema, JSONObject()))
+        assertNotNull(McpCore.validate(schema, JSONObject().put("command", "x".repeat(4097))))
+        assertNotNull(McpCore.validate(schema, JSONObject().put("command", "id").put("timeoutMs", 120_001)))
+        assertNotNull(McpCore.validate(schema, JSONObject().put("command", "id").put("timeoutMs", 0)))
+        assertNotNull(McpCore.validate(schema, JSONObject().put("command", "id").put("extra", true)))
+        // The executor-side seams: the schema cannot forbid a blank string on its own.
+        assertNotNull(McpCore.adbShellCommandError(null))
+        assertNotNull(McpCore.adbShellCommandError(""))
+        assertNotNull(McpCore.adbShellCommandError("   "))
+        assertNotNull(McpCore.adbShellCommandError("x".repeat(McpCore.ADB_SHELL_MAX_COMMAND + 1)))
+        assertNull(McpCore.adbShellCommandError("pm list packages"))
+        assertNull(McpCore.adbShellCommandError("x".repeat(McpCore.ADB_SHELL_MAX_COMMAND)))
+        assertEquals(1L, McpCore.adbShellTimeoutMs(0L))
+        assertEquals(5_000L, McpCore.adbShellTimeoutMs(5_000L))
+        assertEquals(120_000L, McpCore.adbShellTimeoutMs(999_999_999L))
+        assertEquals(120_000L, McpCore.ADB_SHELL_MAX_TIMEOUT_MS)
+    }
+
+    @Test fun adbShellResultNeverClaimsOkWithoutAKnownExit() {
+        // Today's bridge: exit is always -1 (unknown over shell-v1) -> ok false,
+        // exitKnown false, output still returned.
+        val unknown = McpCore.adbShellResult(false, -1, "some output")
+        assertFalse(unknown.getBoolean("ok"))
+        assertFalse(unknown.getBoolean("exitKnown"))
+        assertEquals(-1, unknown.getInt("exit"))
+        assertEquals("some output", unknown.getString("output"))
+        assertFalse(unknown.getBoolean("truncated"))
+        // Once real exit codes land, ok/exitKnown follow them — derived, not hardcoded.
+        val ok = McpCore.adbShellResult(true, 0, "")
+        assertTrue(ok.getBoolean("ok"))
+        assertTrue(ok.getBoolean("exitKnown"))
+        assertEquals(0, ok.getInt("exit"))
+        val failed = McpCore.adbShellResult(false, 3, "boom")
+        assertFalse(failed.getBoolean("ok"))
+        assertTrue(failed.getBoolean("exitKnown"))
+        assertEquals(3, failed.getInt("exit"))
+        assertEquals("boom", failed.getString("output"))
+        // Output is clamped far below the bridge's 1 MiB, with an explicit marker field.
+        val big = McpCore.adbShellResult(false, -1, "x".repeat(200_000))
+        assertTrue(big.getBoolean("truncated"))
+        assertTrue(big.getString("output").length > McpCore.ADB_SHELL_MAX_OUTPUT_CHARS)
+        assertTrue(big.getString("output").startsWith("x".repeat(1024)))
+        assertTrue(big.getString("output").contains("truncated"))
+        // Exactly at the cap is kept whole.
+        val atCap = McpCore.adbShellResult(false, -1, "y".repeat(McpCore.ADB_SHELL_MAX_OUTPUT_CHARS))
+        assertFalse(atCap.getBoolean("truncated"))
+        assertEquals(McpCore.ADB_SHELL_MAX_OUTPUT_CHARS, atCap.getString("output").length)
+    }
 }
 

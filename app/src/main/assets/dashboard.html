@@ -2633,6 +2633,78 @@ function setHTML(el, html) {
 function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function stored(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
+// ---- Boot snapshot (stale-while-revalidate first paint) -------------------------------
+// Last overview + whitelisted GET /api/settings subset (booleans/ports/names/edition —
+// tunnelEnabled is a boolean, never a token; settings/all is never stored), keyed by
+// node + edition under ps.bootSnap.v1, 10-min TTL. Only first-paint fields are kept (no
+// job logs/descriptions); paints via paintOverview(), then the fetch revalidates.
+const BOOT_SNAP_KEY = 'ps.bootSnap.v1', BOOT_SNAP_TTL = 10 * 60 * 1000, BOOT_SNAP_MAX = 65536;
+let bootStatusData = null, bootEdition = null, bootSnapOverview = null, bootSnapSettings = null;
+let bootPaintDone = false, bootFreshPainted = false, bootPaintToken = 0;
+const bootNodeKey = ov => node ? 'node:' + node : 'self:' + (ov?.status?.node?.id || bootStatusData?.node?.id || 'local');
+const bootPick = (o, ks) => { const r = {}; for (const k of ks) if (o && k in o) r[k] = o[k]; return r; };
+function bootSettingsSubset(s) {
+  if (!s || typeof s !== 'object') return null;
+  return bootPick(s, ['autostart', 'sessionTimeoutHours', 'cameraEnabled', 'wolEnabled', 'dashboardPort', 'sshPort', 'webPort', 'appsDns', 'sshEnabled', 'webEnabled', 'tunnelEnabled', 'tailscaleEnabled', 'mcpEnabled', 'mcpAllowWrite', 'clusterName', 'nodeName', 'edition']);
+}
+function bootModuleSubset(m) {
+  const o = bootPick(m, ['id', 'name', 'port', 'kind', 'installed', 'enabled', 'state', 'restarts', 'open', 'openable', 'hasConnection', 'services']);
+  const ts = m?.tailscale?.status;
+  if (ts) o.tailscale = {status: bootPick(ts, ['state', 'dnsName', 'ips'])};
+  return o;
+}
+function bootOverviewSubset(d) {
+  if (!d?.status || !d.modules) return null;
+  const s = d.status;
+  return {
+    status: {...bootPick(s, ['model', 'android', 'battery', 'batteryTemp', 'charging', 'hot', 'ramFreeMb', 'ramTotalMb', 'storageFreeMb', 'storageTotalMb', 'ips', 'uptime', 'running', 'version']), node: bootPick(s.node, ['id', 'name']), metrics: bootPick(s.metrics, ['cpu', 'rxBps', 'txBps', 'cpuTemp', 'cores', 'thermal'])},
+    modules: {core: (d.modules.core || []).map(bootModuleSubset), apps: (d.modules.apps || []).map(bootModuleSubset), job: bootPick(d.modules.job, ['title', 'running', 'error']), updateChecking: !!d.modules.updateChecking},
+    deploys: (d.deploys || []).map(x => bootPick(x, ['id', 'name', 'port', 'open', 'state'])),
+    services: (d.services || []).map(x => bootPick(x, ['name', 'state', 'restarts'])),
+  };
+}
+function bootSnapshotOverview(rec) {
+  const o = rec?.overview; if (!o?.status) return null;
+  const st = {model: '', android: '', ips: [], uptime: 0, battery: 0, batteryTemp: 0, ramFreeMb: 0, ramTotalMb: 1, storageFreeMb: 0, storageTotalMb: 1, ...o.status};
+  st.metrics = {cpu: 0, rxBps: 0, txBps: 0, cores: 1, ...o.status.metrics};
+  return {...o, status: st, modules: {core: [], apps: [], updateChecking: false, ...o.modules, job: {title: null, running: false, error: null, log: [], ...o.modules?.job}}, deploys: o.deploys || [], services: o.services || []};
+}
+function clearBootSnapshot() { bootPaintToken++; store(BOOT_SNAP_KEY, null); }
+function persistBootSnapshot() {
+  try {
+    if (!bootSnapOverview) return;
+    const edition = bootSnapSettings?.edition || bootEdition || stored('ps.bootEdition') || '';
+    const mk = ov => JSON.stringify({v: 1, at: Date.now(), nodeKey: bootNodeKey(ov), edition, overview: ov, settings: bootSnapSettings || undefined});
+    let text = mk(bootSnapOverview);
+    if (text.length > BOOT_SNAP_MAX) text = mk({...bootSnapOverview, modules: {...bootSnapOverview.modules, core: bootSnapOverview.modules.core.filter(m => m.installed && m.enabled), apps: bootSnapOverview.modules.apps.filter(m => m.installed && m.enabled)}});
+    if (text.length > BOOT_SNAP_MAX) return;
+    store(BOOT_SNAP_KEY, text);
+    if (edition) store('ps.bootEdition', edition);
+  } catch (e) {}
+}
+function readBootSnapshot(edition, now = Date.now()) {
+  let rec = null;
+  try { rec = JSON.parse(stored(BOOT_SNAP_KEY) || 'null'); } catch (e) {}
+  const want = edition ?? bootEdition ?? stored('ps.bootEdition') ?? null;
+  if (!rec || rec.v !== 1 || !rec.overview || rec.nodeKey !== bootNodeKey(null) || !(rec.at > 0) || now - rec.at > BOOT_SNAP_TTL || rec.at > now || (want && rec.edition !== want)) { if (rec) clearBootSnapshot(); return null; }
+  return rec;
+}
+function saveBootOverview(d) { try { const sub = bootOverviewSubset(d); if (sub) { bootSnapOverview = sub; persistBootSnapshot(); } } catch (e) {} }
+function noteBootSettings(s) { try { const sub = bootSettingsSubset(s); if (!sub) return; bootSnapSettings = sub; if (sub.edition) bootEdition = sub.edition; persistBootSnapshot(); } catch (e) {} }
+async function paintBootSnapshot(settingsP) {
+  const token = ++bootPaintToken;
+  let settings = null;
+  try { settings = settingsP ? await settingsP : null; } catch (e) {}
+  if (token !== bootPaintToken || bootFreshPainted) return;
+  const sub = bootSettingsSubset(settings);
+  const rec = readBootSnapshot(sub?.edition || null);
+  const d = rec && bootSnapshotOverview(rec);
+  if (!d) return;
+  const ssh = sub?.sshPort || rec.settings?.sshPort;
+  if (ssh) connectionSettings = {...connectionSettings, sshPort: ssh};
+  try { paintOverview(d); } catch (e) {}
+}
+
 /**
  * One scheduler for every dashboard timer (ROADMAP: visibility-aware polling).
  * Polls.register(name, ms, fn, {exempt, editAware, when}): ms may be a function
@@ -3488,13 +3560,14 @@ async function refresh() {
       else if (tab === 'wol') await renderWol();
       else if (tab === 'settings') await renderSettings();
       else if (tab === 'updates') await renderUpdate();
-      else if (tab === 'overview') await renderOverview();
+      else if (tab === 'overview') await renderOverview(settingsP);
       else if (tab === 'modules') await renderModules();
       else if (tab === 'deploys') await renderDeploys();
       else if (tab === 'files') await renderFiles();
       else await renderSsh();
       const settings = await settingsP;
       if (my !== seq || !authed) return;
+      noteBootSettings(settings);
       if (settings && !syncCameraNavigation(settings)) return;
     }
     if (my === seq) noteNodeError(null);
@@ -3525,7 +3598,8 @@ function showLogin() {
   $('#appView').classList.add('hidden'); $('#loginView').classList.remove('hidden');
   $('#password').focus();
 }
-function showApp() {
+function showApp(bootStatus) {
+  if (bootStatus && typeof bootStatus === 'object') bootStatusData = bootStatus; // <head> probe payload: local node id for snapshot keying
   authed = true;
   api('update', {local: true}).then(showUpdatePill).catch(() => {});
   syncPrefs();
@@ -5297,6 +5371,7 @@ function setNode(id) {
   if (id === node) return;
   stopListening(); closeLive(); if (term.ws) termStop();
   node = id; store('node', node);
+  clearBootSnapshot(); bootSnapOverview = null; bootSnapSettings = null; bootPaintDone = false; bootFreshPainted = false;
   connectionSettings = {}; settingsDirty.clear();
   modules = null; modCheckedNode = Symbol(); settingsLoaded = false; knownCaptures = null; files.root = null; files.path = '';
   Object.values(hist).forEach(a => a.length = 0);
@@ -6719,6 +6794,7 @@ const ACT = {
     const mode = b.dataset.mode;
     try {
       const r = await api('cluster/edition', {method: 'POST', body: {mode}, local: true});
+      bootEdition = r.mode || mode; clearBootSnapshot(); bootSnapOverview = null; bootSnapSettings = null;
       toast(dt('ed.done', 'Edition switched to ${mode}').replace('${mode}', r.mode || mode) +
         (r.applied ? ' · ' + dt('ed.applied', 'applied to ${n} other phone(s)').replace('${n}', r.applied) : ''));
       renderCluster();
@@ -7583,8 +7659,7 @@ async function paintWidgets() {
     try { await p.paint(el, w); } catch (e) { setHTML(el, `<div class="hint" style="color:var(--bad)">${esc(e.message)}</div>`); }
   }));
 }
-async function renderOverview() {
-  const d = await api('overview');
+function paintOverview(d) {
   ovData = d; noteJob(d.modules.job);
   const s = d.status, mt = s.metrics;
   $('#sideDevice').textContent = `${s.model} · Android ${s.android}`;
@@ -7592,6 +7667,14 @@ async function renderOverview() {
   push('cpu', mt.cpu); push('rx', mt.rxBps); push('tx', mt.txBps);
   paintInspector(d); renderDash();
   paintWidgets(); // widgets settle on their own; the refresh cycle must not wait behind them
+}
+async function renderOverview(settingsP) {
+  const ovP = api('overview'); // started now, in parallel with the settings fetch above
+  if (!bootPaintDone) { bootPaintDone = true; paintBootSnapshot(settingsP); }
+  const d = await ovP;
+  bootFreshPainted = true; bootPaintToken++;
+  paintOverview(d);
+  saveBootOverview(d);
 }
 
 // ---- Edit mode: add, resize, remove, reorder (drag or keyboard) ----

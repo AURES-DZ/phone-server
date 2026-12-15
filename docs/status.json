@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T07:58:43.994Z",
+  "generatedAt": "2026-12-15T08:04:09.715Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 41,
-    "roadmapPartial": 95,
+    "roadmapOpen": 37,
+    "roadmapPartial": 97,
     "notesNeedingCheck": 95
   },
   "missions": [
@@ -274,18 +274,13 @@
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "Paint before boot finishes: stale-while-revalidate first screen:"
+      "state": "partial",
+      "text": "Paint before boot finishes: stale-while-revalidate first screen: **Progress (1.0.49):** a secret-free boot snapshot (node+edition keyed, 10-min TTL, 64KB-capped subset — overview summary + settings whitelist, never settings/all) paints the overview immediately"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "partial",
-      "text": "One visibility-aware polling coordinator for every dashboard timer: **Progress (1.0.49):** all surface pollers folded into one `Polls` coordinator (hidden/editing silence, surface gates, named exemptions for job-fast/camera/audit/terminal, in-flight GET dedupe"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "Server payload and compression cache for status/overview/i18n/images:"
+      "text": "Server payload and compression cache for status/overview/i18n/images: **Progress (1.0.49):** status/overview aggregates freeze for 3s behind one invalidate-on-any-write choke point (both HTTP and in-process route entries) with a JVM-tested `AggregateCache`; i1"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -548,11 +543,6 @@
       "text": "Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification: **Progress (1.0.49):** scheduled backups are sealed (SHA-256 sidecar + read-only), copied to one online cluster peer over the mTLS channel with a hash-verified round-"
     },
     {
-      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
-      "text": "Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO):"
-    },
-    {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
       "state": "partial",
       "text": "Unified ingress — Caddy first, nginx optional: **Progress (1.0.49):** `IngressCore` route registry + Caddy generation (byte-identical delegate) and nginx TCP-only snippets shipped with tests; live routing unification remains."
@@ -599,8 +589,8 @@
     },
     {
       "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
-      "state": "open",
-      "text": "SPAKE2 pairing completion: TLS exporter binding and ready() gating:"
+      "state": "partial",
+      "text": "SPAKE2 pairing completion: TLS exporter binding and ready() gating: **Progress (1.0.49):** pairing-socket client implemented over a manual SSLEngine TLS channel to `_adb-tls-pairing` candidates (core-validated), exporter via `SSLEngines.exportKeyingMaterial` ("
     },
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
@@ -831,11 +821,6 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
-      "title": "طلب الـmaintainer عبر المراقبة: Cloud Backup Targets (نسخ سحابي مجدول مشفّر)",
-      "status": "Open — planned (roadmap only, 15 December 2026); لا تنفيذ برمجي في هذا التغيير ولا مساس بالعمل الجاري."
-    },
-    {
-      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحقق بحثي من إغلاق الموجة الثالثة عشرة + ترشيح رأس الموجة الخامسة عشرة (U8)",
       "status": "Open — planned (roadmap only, 15 December 2026); تحقق الموجة الثالثة عشرة بحثياً مكتمل، والتنفيذ يواصل الرابعة عشرة."
     },
@@ -985,9 +970,14 @@
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً وCI (Kotlin الـSPAKE2 أول ترجمة له في CI)؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 الثالثة عشرة: مرآة محرر السياسات بالتطبيق، ETag/304، بوابة استطلاع 60 ثانية، إصلاح dock",
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 الرابعة عشرة: إكمال اقتران SPAKE2 بالمقبس، رسم SWR الأول، كاش 3s، أداة MCP adb_shell",
+      "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
       "release": "1.0.48 — 14 December 2026",

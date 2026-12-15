@@ -413,6 +413,47 @@ object LocalAdbCore {
             .sortedWith(compareBy<Candidate> { it.name }.thenBy { it.port })
     }
 
+    /**
+     * Whether [raw] plausibly names an adbd pairing service: the pairing analogue of
+     * [isValidConnectServiceName] (appended for wave 14; the connect rules above are
+     * unchanged). Either the full form ending in [PAIRING_SERVICE_TYPE] with a non-empty
+     * instance before it (an optional trailing dot is allowed), or the bare instance
+     * label `NsdServiceInfo.getServiceName()` returns, which Android names `adb-…`.
+     * The bare type alone, the connect type, other dotted names, whitespace/control
+     * characters and over-long names are rejected. TXT attributes play no part.
+     */
+    fun isValidPairingServiceName(raw: String?): Boolean {
+        val clean = raw?.trim()?.trimEnd('.').orEmpty()
+        if (clean.isEmpty() || clean.length > 255) return false
+        if (clean.any { it.isWhitespace() || it.code < 0x20 || it.code == 0x7F }) return false
+        val lower = clean.lowercase()
+        return when {
+            lower.endsWith(PAIRING_SERVICE_TYPE) ->
+                clean.dropLast(PAIRING_SERVICE_TYPE.length).trimEnd('.').isNotEmpty()
+            '.' in clean -> false
+            else -> lower.startsWith("adb-") && clean.length > 4
+        }
+    }
+
+    /** Validates one pairing record into a loopback [Candidate], or null when unusable. */
+    fun pairingCandidateFor(name: String?, port: Int): Candidate? {
+        if (port !in 1..65535 || !isValidPairingServiceName(name)) return null
+        return Candidate(name = name!!.trim().trimEnd('.'), port = port)
+    }
+
+    /**
+     * All pairing candidates from [services]: the pairing analogue of [parseCandidates]
+     * with the same validation (port range, name rules above), exact (name, port)
+     * de-duplication, and name-then-port ordering. Null/empty input is an empty list.
+     * Hosts stay loopback-only via [Candidate.target]; attributes are ignored.
+     */
+    fun parsePairingCandidates(services: List<DiscoveredService>?): List<Candidate> {
+        if (services.isNullOrEmpty()) return emptyList()
+        return services.mapNotNull { pairingCandidateFor(it.name, it.port) }
+            .distinct()
+            .sortedWith(compareBy<Candidate> { it.name }.thenBy { it.port })
+    }
+
     // --- exec routing -----------------------------------------------------------------------
 
     /**

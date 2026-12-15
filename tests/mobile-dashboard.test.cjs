@@ -948,3 +948,215 @@ test('wave13: conditional GETs send If-None-Match after an ETag 200 and replay t
   assert.equal(calls13.filter(c => c.path.endsWith('/legacy')).length, 2, 'json-only responses are fetched every time');
   assert.equal(last13().opts.headers['If-None-Match'], undefined, 'json-only responses stay unconditional');
 });
+
+// ---- Wave 14: boot snapshot stale-while-revalidate first paint (append-only) ----
+const w14SnapAt = full.indexOf('// ---- Boot snapshot');
+const w14Snap = full.slice(w14SnapAt, full.indexOf('const Polls =', w14SnapAt));
+const w14PaintAt = full.indexOf('function paintOverview(d)');
+const w14Paint = full.slice(w14PaintAt, full.indexOf('\n// ---- Edit mode', w14PaintAt));
+function wave14Overview(model, extra = {}) {
+  return {
+    status: {model, android: '15', battery: 88, batteryTemp: 31, charging: true, hot: false, ramFreeMb: 4000, ramTotalMb: 8000,
+      storageFreeMb: 60000, storageTotalMb: 128000, ips: ['192.168.1.50'], uptime: 3600, running: true, version: '1.0.49',
+      rootSu: '/su/bin', node: {id: 'phone-1', name: 'Kitchen'},
+      metrics: {cpu: 12, rxBps: 100, txBps: 50, cpuTemp: 34, cores: 8, thermal: 'normal', secretMetric: 'drop-me-marker'}},
+    modules: {core: [{id: 'web', name: 'Web', description: 'heavy-desc-marker', port: 8800, kind: 'core', installed: true, enabled: true,
+        state: 'running', restarts: 0, open: {scheme: 'https', port: 8800}, hasConnection: false},
+      {id: 'tailscale', name: 'Tailscale', description: 'heavy-ts-desc', port: 0, kind: 'core', installed: true, enabled: true,
+        state: 'running', restarts: 1, tailscale: {status: {state: 'Running', dnsName: 'kitchen.tail.ts.net', ips: ['100.64.1.2'], authKey: 'drop-me-ts'}} }],
+      apps: [{id: 'jellyfin', name: 'Jellyfin', description: 'heavy-app-desc', port: 8096, kind: 'app', installed: true, enabled: true,
+        state: 'running', restarts: 0, open: null, openable: true, hasConnection: false, services: ['jellyfin'],
+        update: {status: 'outdated'}, notice: 'notice-marker'}],
+      job: {title: 'Installing', running: false, error: null, log: ['log-line-marker-1', 'log-line-marker-2']},
+      updateChecking: true},
+    deploys: [{id: 'd1', name: 'Site', port: 9000, open: null, state: 'running', domain: 'drop-me-domain', path: '/drop/me'}],
+    services: [{name: 'caddy', state: 'running', restarts: 2, pid: 4242}],
+    ...extra,
+  };
+}
+function wave14Ctx(storeMap, {throwStore = false} = {}) {
+  assert.ok(w14Snap.includes('BOOT_SNAP_KEY') && w14Paint.includes('paintBootSnapshot(settingsP)'), 'wave14 slices must be found');
+  const store = throwStore
+    ? () => { throw new Error('QuotaExceeded'); }
+    : (k, v) => { v == null ? storeMap.delete(k) : storeMap.set(k, v); };
+  const stored = throwStore ? () => { throw new Error('denied'); } : k => storeMap.get(k) ?? null;
+  const els = {};
+  const paints = [];
+  let ovPromise = null, ovResolve = null;
+  const sandbox = {
+    store, stored, node: null, connectionSettings: {}, console,
+    $: sel => els[sel] ||= {textContent: ''},
+    setHTML: () => {}, esc: s => String(s ?? ''), ago: () => '1 h', push: () => {}, noteJob: () => {},
+    paintInspector: d => paints.push(`${d.status.model}`), renderDash: () => {}, paintWidgets: () => {},
+    api: path => { assert.equal(path, 'overview'); return ovPromise; },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(w14Snap + '\n' + w14Paint + '\nthis.__snap = {BOOT_SNAP_TTL, BOOT_SNAP_MAX, bootSettingsSubset, bootOverviewSubset, '
+    + 'bootSnapshotOverview, readBootSnapshot, saveBootOverview, noteBootSettings, paintBootSnapshot, renderOverview, '
+    + 'bootNodeKey: () => bootNodeKey(null), setBoot: v => { bootStatusData = v; }, setNodeKey: v => { node = v; }, '
+    + 'setEdition: v => { bootEdition = v; }, snapOverview: () => bootSnapOverview };', ctx);
+  return {snap: ctx.__snap, sandbox, paints, els, storeMap,
+    deferOverview: () => { ovPromise = new Promise(r => { ovResolve = r; }); return v => ovResolve(v); },
+    flush: async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); await new Promise(r => setImmediate(r)); }};
+}
+const w14Settings = {autostart: true, sessionTimeoutHours: 24, cameraEnabled: true, wolEnabled: false, dashboardPort: 8800,
+  sshPort: 2222, webPort: 8080, appsDns: '', sshEnabled: true, webEnabled: true, tunnelEnabled: true, tailscaleEnabled: true,
+  mcpEnabled: false, mcpAllowWrite: false, clusterName: 'Kitchen', nodeName: 'Kitchen', edition: 'full',
+  tunnelToken: 'SECRET-TOKEN-MARKER', apiKey: 'SECRET-KEY-MARKER', tailscaleAuthKey: 'SECRET-TS-MARKER', password: 'SECRET-PW-MARKER'};
+
+test('wave14: snapshot round-trips a reduced overview + whitelisted settings, secrets and heavy fields dropped', () => {
+  const map = new Map();
+  const t = wave14Ctx(map);
+  const sub = t.snap.bootSettingsSubset(w14Settings);
+  assert.deepEqual(Object.keys(sub).sort(), ['appsDns', 'autostart', 'cameraEnabled', 'clusterName', 'dashboardPort', 'edition',
+    'mcpAllowWrite', 'mcpEnabled', 'nodeName', 'sessionTimeoutHours', 'sshEnabled', 'sshPort', 'tailscaleEnabled',
+    'tunnelEnabled', 'webEnabled', 'webPort', 'wolEnabled'], 'settings subset is the explicit secret-free whitelist');
+  assert.equal(sub.tunnelEnabled, true, 'tunnelEnabled stays the boolean the server sends, not the token');
+  t.snap.setBoot({node: {id: 'phone-1'}});
+  t.snap.noteBootSettings(w14Settings);
+  t.snap.saveBootOverview(wave14Overview('Pixel 9'));
+  const text = map.get('ps.bootSnap.v1');
+  assert.ok(text, 'snapshot persisted under ps.bootSnap.v1');
+  for (const marker of ['SECRET-TOKEN-MARKER', 'SECRET-KEY-MARKER', 'SECRET-TS-MARKER', 'SECRET-PW-MARKER',
+    'log-line-marker', 'heavy-desc-marker', 'heavy-app-desc', 'heavy-ts-desc', 'drop-me-marker', 'drop-me-domain',
+    'drop-me-ts', 'notice-marker', '/su/bin', '4242'])
+    assert.ok(!text.includes(marker), `snapshot must not contain ${marker}`);
+  const rec = JSON.parse(text);
+  assert.equal(rec.v, 1);
+  assert.equal(rec.nodeKey, 'self:phone-1', 'keyed by the local phone id from status.node');
+  assert.equal(rec.edition, 'full');
+  assert.ok(Math.abs(Date.now() - rec.at) < 5000, 'snapshot stamped at save time');
+  assert.deepEqual(rec.settings, JSON.parse(JSON.stringify(sub)), 'stored settings are exactly the whitelist subset');
+  assert.deepEqual(rec.overview.modules.job, {title: 'Installing', running: false, error: null}, 'job log lines dropped, job flags kept');
+  assert.deepEqual(Object.keys(rec.overview.modules.apps[0]).sort(),
+    ['enabled', 'hasConnection', 'id', 'installed', 'kind', 'name', 'open', 'openable', 'port', 'restarts', 'services', 'state'],
+    'module rows keep only first-paint fields (no description/update/notice)');
+  assert.deepEqual(rec.overview.modules.core[1].tailscale, {status: {state: 'Running', dnsName: 'kitchen.tail.ts.net', ips: ['100.64.1.2']}},
+    'tailscale status reduced to what Reach renders');
+  assert.deepEqual(rec.overview.deploys[0], {id: 'd1', name: 'Site', port: 9000, open: null, state: 'running'});
+  assert.equal(map.get('ps.bootEdition'), 'full', 'last-known edition hint stored beside the snapshot');
+  assert.equal(t.snap.BOOT_SNAP_TTL, 600000, '10-minute TTL');
+
+  const read = t.snap.readBootSnapshot('full');
+  assert.ok(read, 'same node + edition reads back');
+  const rebuilt = t.snap.bootSnapshotOverview(read);
+  assert.equal(rebuilt.status.model, 'Pixel 9');
+  assert.deepEqual(JSON.parse(JSON.stringify(rebuilt.modules.job.log)), [], 'rebuilt job carries an empty log for renderJob-shaped consumers');
+  assert.deepEqual(JSON.parse(JSON.stringify(rebuilt.status.metrics)), {cpu: 12, rxBps: 100, txBps: 50, cpuTemp: 34, cores: 8, thermal: 'normal'});
+});
+
+test('wave14: node mismatch, edition mismatch and expiry are ignored and cleared', () => {
+  const map = new Map();
+  const t = wave14Ctx(map);
+  t.snap.setBoot({node: {id: 'phone-1'}});
+  const save = () => { t.snap.noteBootSettings(w14Settings); t.snap.saveBootOverview(wave14Overview('Pixel 9')); assert.ok(map.has('ps.bootSnap.v1')); };
+
+  save();
+  t.snap.setBoot({node: {id: 'other-phone'}}); // a different local phone now answers this origin
+  assert.equal(t.snap.readBootSnapshot('full'), null, 'another node\'s snapshot never paints');
+  assert.equal(map.has('ps.bootSnap.v1'), false, 'mismatched snapshot cleared');
+
+  t.snap.setBoot({node: {id: 'phone-1'}});
+  save();
+  assert.equal(t.snap.readBootSnapshot('lite'), null, 'edition mismatch never paints');
+  assert.equal(map.has('ps.bootSnap.v1'), false, 'edition-mismatched snapshot cleared');
+
+  save();
+  const rec = JSON.parse(map.get('ps.bootSnap.v1'));
+  const now = Date.now();
+  assert.ok(t.snap.readBootSnapshot('full', rec.at + t.snap.BOOT_SNAP_TTL), 'exactly at the TTL boundary still reads');
+  map.set('ps.bootSnap.v1', JSON.stringify({...rec, at: now - t.snap.BOOT_SNAP_TTL - 1}));
+  assert.equal(t.snap.readBootSnapshot('full', now), null, 'expired snapshot ignored');
+  assert.equal(map.has('ps.bootSnap.v1'), false, 'expired snapshot cleared');
+});
+
+test('wave14: first paint renders the snapshot before the overview fetch resolves, then revalidates', async () => {
+  const map = new Map();
+  const seed = wave14Ctx(map);
+  seed.snap.setBoot({node: {id: 'phone-1'}});
+  seed.snap.noteBootSettings(w14Settings);
+  seed.snap.saveBootOverview(wave14Overview('SnapshotModel'));
+
+  const t = wave14Ctx(map); // cold page load: fresh JS state, same localStorage
+  t.snap.setBoot({node: {id: 'phone-1'}});
+  const resolveOv = t.deferOverview();
+  const settingsP = Promise.resolve(w14Settings);
+  const pending = t.snap.renderOverview(settingsP);
+  await t.flush();
+  assert.deepEqual(t.paints, ['SnapshotModel'], 'snapshot painted through paintOverview while the fetch is still pending');
+  assert.equal(t.sandbox.connectionSettings.sshPort, 2222, 'snapshot settings give the right SSH port for Reach on first paint');
+  resolveOv(wave14Overview('FreshModel'));
+  await pending;
+  assert.deepEqual(t.paints, ['SnapshotModel', 'FreshModel'], 'fresh fetch repaints over the snapshot');
+  const rec = JSON.parse(map.get('ps.bootSnap.v1'));
+  assert.equal(rec.overview.status.model, 'FreshModel', 'revalidated snapshot replaces the stored one');
+  assert.equal(rec.edition, 'full', 'revalidated snapshot carries the fetched edition');
+});
+
+test('wave14: a snapshot resolving after fresh data never overwrites it', async () => {
+  const map = new Map();
+  const seed = wave14Ctx(map);
+  seed.snap.setBoot({node: {id: 'phone-1'}});
+  seed.snap.noteBootSettings(w14Settings);
+  seed.snap.saveBootOverview(wave14Overview('SnapshotModel'));
+
+  const t = wave14Ctx(map);
+  t.snap.setBoot({node: {id: 'phone-1'}});
+  const resolveOv = t.deferOverview();
+  let settingsResolve;
+  const settingsP = new Promise(r => { settingsResolve = r; });
+  const pending = t.snap.renderOverview(settingsP);
+  resolveOv(wave14Overview('FreshModel')); // overview beats the slow settings fetch
+  await pending;
+  assert.deepEqual(t.paints, ['FreshModel'], 'fresh data paints first when it wins the race');
+  settingsResolve(w14Settings);
+  await t.flush();
+  assert.deepEqual(t.paints, ['FreshModel'], 'late snapshot paint is token-guarded off');
+});
+
+test('wave14: quota/private-mode storage failures stay silent and oversized snapshots are dropped', () => {
+  const blocked = wave14Ctx(new Map(), {throwStore: true});
+  assert.doesNotThrow(() => {
+    blocked.snap.noteBootSettings(w14Settings);
+    blocked.snap.saveBootOverview(wave14Overview('Pixel 9'));
+    blocked.snap.readBootSnapshot('full');
+  }, 'throwing storage (quota/private mode) never breaks boot');
+
+  const map = new Map();
+  const t = wave14Ctx(map);
+  t.snap.setBoot({node: {id: 'phone-1'}});
+  const huge = wave14Overview('Pixel 9');
+  huge.modules.apps = Array.from({length: 120}, (_, i) => ({id: 'app' + i, name: 'App' + i + 'x'.repeat(900), port: 1,
+    kind: 'app', installed: true, enabled: true, state: 'running', restarts: 0, open: null, hasConnection: false}));
+  t.snap.saveBootOverview(huge);
+  assert.equal(map.has('ps.bootSnap.v1'), false, 'a subset still over the cap after reduction is not stored');
+});
+
+test('wave14: wiring keeps one /api/status probe, passes settings into the first overview paint, settings/all untouched', () => {
+  assert.equal((html.match(/fetch\('\/api\/status'/g) || []).length, 1, 'exactly one boot status fetch, in <head>');
+  assert.ok(html.includes("(typeof window !== 'undefined' && window.__bootStatus || api('status', {local: true})).then(showApp).catch(showLogin);"),
+    'the single __bootStatus consumption line is unchanged');
+  assert.match(html, /function showApp\(bootStatus\) \{[^}]*bootStatusData = bootStatus;/, 'showApp captures the probe payload for node keying, no second request');
+  assert.match(w14Snap, /bootStatusData\?\.node\?\.id/, 'local node key comes from the boot status payload');
+  assert.doesNotMatch(w14Snap, /api\('settings\/all'\)/, 'snapshot code never fetches settings/all');
+  assert.doesNotMatch(w14Snap, /tunnelToken|tailscaleAuthKey|apiKey/, 'boot snapshot names no secret fields');
+  assert.doesNotMatch(html, /api\('settings\/all'\)/, 'the dashboard never reads settings/all into local state');
+
+  const refreshAt = full.indexOf('async function refresh()');
+  const refreshBody = full.slice(refreshAt, full.indexOf('\nfunction showLogin', refreshAt));
+  assert.match(refreshBody, /const settingsP = api\('settings'\)\.catch\(\(\) => null\);/, 'settings fetch still starts in parallel');
+  assert.match(refreshBody, /await renderOverview\(settingsP\)/, 'first overview paint receives the settings promise for edition checks');
+  assert.match(refreshBody, /noteBootSettings\(settings\);/, 'fetched settings refresh the snapshot after the seq guard');
+  assert.match(refreshBody, /Polls\.register\('page'/, 'page poll registration intact');
+
+  assert.ok(w14Paint.indexOf("api('overview')") < w14Paint.indexOf('paintBootSnapshot(settingsP)'),
+    'overview fetch starts before the snapshot paint awaits settings (parallel, not serialized)');
+  assert.match(w14Paint, /bootFreshPainted = true; bootPaintToken\+\+;/, 'fresh paint invalidates a pending snapshot paint');
+  assert.match(w14Paint, /saveBootOverview\(d\);/, 'successful overview fetch saves the next snapshot');
+
+  const setNodeAt = full.indexOf('function setNode(id)');
+  const setNodeBody = full.slice(setNodeAt, full.indexOf("$$('[data-nodesel]')", setNodeAt));
+  assert.match(setNodeBody, /clearBootSnapshot\(\);/, 'switching node clears the snapshot');
+  const edBody = full.slice(full.indexOf('async editionSet(b)'), full.indexOf('\n  pairFound:', full.indexOf('async editionSet(b)')));
+  assert.match(edBody, /bootEdition = r\.mode \|\| mode; clearBootSnapshot\(\);/, 'edition switch clears the snapshot and records the new edition');
+});

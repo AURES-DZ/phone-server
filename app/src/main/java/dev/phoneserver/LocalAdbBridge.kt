@@ -3,6 +3,7 @@ package dev.phoneserver
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.ssl.SSLEngines
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
@@ -16,6 +17,7 @@ import java.io.OutputStream
 import java.math.BigInteger
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.nio.ByteBuffer
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.Principal
@@ -30,6 +32,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
+import javax.net.ssl.SSLEngineResult
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509TrustManager
@@ -50,40 +53,55 @@ import javax.net.ssl.X509TrustManager
  *   (`SecretStore`, `CredentialVault`), never for an asymmetric key, so the RSA key follows
  *   the proven per-device-key precedent instead. Regenerating a lost key resets the stored
  *   pairing record: a new key is new trust, adbd paired the old one.
- * - Discovery: [NsdManager] browse/resolve for `_adb-tls-connect._tcp`, mirroring
- *   `NetworkDiscovery` (serialized resolves, multicast lock), feeding
- *   [LocalAdbCore.parseCandidates]. Only `127.0.0.1:<port>` ([LocalAdbCore.Candidate.target])
- *   is ever dialled; mDNS hosts are never trusted as targets.
- * - TLS: client-certificate `SSLSocket` to loopback, mirroring `ClusterTls` (extended key
- *   manager, TLS 1.3/1.2 filter). The adbd certificate is unpinned (loopback only) and its
- *   fingerprint recorded for status.
+ * - Discovery: [NsdManager] browse/resolve for `_adb-tls-connect._tcp` (connect) and
+ *   `_adb-tls-pairing._tcp` (pairing), mirroring `NetworkDiscovery` (serialized resolves,
+ *   multicast lock), feeding [LocalAdbCore.parseCandidates] /
+ *   [LocalAdbCore.parsePairingCandidates]. Only `127.0.0.1:<port>`
+ *   ([LocalAdbCore.Candidate.target]) is ever dialled; mDNS hosts are never trusted.
+ * - TLS (connect): client-certificate `SSLSocket` to loopback, mirroring `ClusterTls`
+ *   (extended key manager, TLS 1.3/1.2 filter). The adbd certificate is unpinned
+ *   (loopback only) and its fingerprint recorded for status.
+ * - TLS (pairing, wave 14): a manual `SSLEngine` handshake over a plain loopback socket
+ *   (same SSLContext/KeyManager/Trust pattern as the connect path, so the engine can
+ *   present the stored key if adbd asks and accepts adbd's self-signed cert unpinned),
+ *   because only an engine exposes the exporter: `SSLEngines.exportKeyingMaterial`
+ *   (Android 12/API 31+; minSdk here is 29, so below that pairing fails closed). The
+ *   exporter is taken under [Spake2Core.TLS_EXPORTER_LABEL] with a null context, exactly
+ *   64 bytes, and only then is [Spake2Core.passwordMaterialForCode] formed.
+ * - Pairing exchange (wave 14): over that exporter-backed TLS stream only — SPAKE2_MSG
+ *   both ways (client ephemeral seed from [SecureRandom] through [Spake2Core]), then
+ *   PeerInfo both ways under the HKDF/GCM keys from [Spake2Core]. The client PeerInfo
+ *   carries the stored cert's public key as SubjectPublicKeyInfo DER (see
+ *   [pairWithCode] for the encoding uncertainty). `pairedAt` is persisted only after
+ *   adbd's type-1 GUID PeerInfo decrypts and parses; every failure feeds
+ *   [LocalAdbCore.Event.PAIRING_FAILED] and persists nothing.
  * - ADB framing: the public 24-byte message header (little-endian command/args, byte-sum
  *   checksum, magic = command XOR 0xFFFFFFFF) is encoded and verified on every message, and
  *   a connection counts as live only when adbd answers CNXN with a well-formed reply.
  *
  * Where the wire stops (honest limits — never dressed up as success):
  *
- * - SPAKE2 pairing core IS implemented and vector-tested ([Spake2Core]: BoringSSL SPAKE25519
- *   over Edwards25519, HKDF peer-info key, pairing-packet/PeerInfo framing), but the bridge
- *   still cannot complete a pairing in this build: there is no pairing-code entry path (no
- *   code is accepted or stored here) and the pairing-socket client (TLS exporter bytes +
- *   PeerInfo exchange over `_adb-tls-pairing`) is not wired, so the password material the
- *   core needs cannot be formed here. [startPairing] therefore still generates/keeps the
- *   keypair, then feeds [LocalAdbCore.Event.PAIRING_FAILED] back through the state machine:
- *   the bridge stays UNPAIRED and [ready] stays false. First pairing remains an on-device
- *   check; adbd interoperability of the core is not claimed from JVM vectors alone.
+ * - The pairing-socket client above is implemented but UNVERIFIED against a real adbd:
+ *   first pairing on an actual phone (API 31+ exporter label semantics — the label
+ *   String carries a terminating NUL that `SSLEngines` may or may not pass through as
+ *   the 10 label bytes BoringSSL/adbd uses — and the SPKI-DER PeerInfo key encoding)
+ *   remains the device check. Nothing here claims pairing works until that check
+ *   passes; JVM tests prove only the pure decisions/label bytes ([Spake2BridgeTest]).
+ *   There is still no code-entry UI: [pairWithCode] is the seam a future device-local
+ *   UI calls, and [startPairing] (no code) still fails honestly.
  * - Shell exit status is unavailable over the v1 `shell:` service, and the v2 exit-packet
  *   semantics are not device-verified here, so [exec] never reports `ok` (exit is always -1,
- *   "unknown"). Callers must fall through to the next tier; resolving exit semantics must
- *   land together with the pairing-socket client, before any phone can report paired.
+ *   "unknown"). Callers must fall through to the next tier; exit semantics remain a
+ *   separate device-verification item (they are not settled by pairing succeeding).
  * - The CNXN property payload format adbd expects is sent well-formed but is unverified
  *   against a real adbd; a bad reply simply fails the connect (backoff), never a false
  *   CONNECTED.
  *
- * Threading: [exec]/[requestConnect] perform blocking discovery and socket I/O and must not
- * be called on the main thread (discovery callbacks are posted to the main handler; a main-
- * thread call would wait out the bounded discovery timeout and fail closed). One shell
- * stream at a time; there is no ADB multiplexing.
+ * Threading: [exec]/[requestConnect]/[pairWithCode] perform blocking discovery and
+ * socket I/O and must not be called on the main thread (discovery callbacks are posted
+ * to the main handler; a main-thread call would wait out the bounded discovery timeout
+ * and fail closed). One shell stream and one pairing attempt at a time; there is no
+ * ADB multiplexing.
  */
 object LocalAdbBridge {
 
@@ -104,9 +122,31 @@ object LocalAdbBridge {
     private const val ADB_VERSION = 0x01000001
     private const val ADB_MAXDATA = 256 * 1024
 
+    /** TCP connect budget for one pairing candidate (the connect path uses 4 s). */
+    private const val PAIRING_CONNECT_TIMEOUT_MS = 6_000
+
+    /** Read budget per TLS read during pairing (handshake + SPAKE2/PeerInfo packets). */
+    private const val PAIRING_IO_TIMEOUT_MS = 15_000
+
+    /** Upper bound on SSLEngine steps per handshake/packet, so a stuck engine cannot spin. */
+    private const val MAX_TLS_STEPS = 1_000
+
+    /**
+     * First API level exposing the TLS exporter (`SSLEngines.exportKeyingMaterial`,
+     * API 31 / Android 12). Kept as a literal so the pure [exporterAvailableForSdk]
+     * check stays unit-testable without touching `Build` on the JVM.
+     */
+    const val EXPORTER_MIN_SDK_INT = 31
+
     private val PROTOCOLS = arrayOf("TLSv1.3", "TLSv1.2")
 
     @Volatile var lastError: String? = null
+
+    /** Last pairing ceremony outcome this process (status `pairing`; not persisted). */
+    @Volatile private var lastPairingFailed = false
+
+    private val pairingLock = Any()
+    private var pairingInProgress = false
 
     data class Result(val exit: Int, val output: String) {
         val ok get() = exit == 0
@@ -174,6 +214,66 @@ object LocalAdbBridge {
         val current = currentSsid(ctx) ?: return false
         return current in trusted
     }
+
+    // --- ready()/exporter gates (pure decisions; the `Cluster.attemptsToStart` precedent) ----
+
+    /**
+     * Pure `ready()` truth table (wave 14): all three gates must hold together — the
+     * device-local enable pref, a completed pairing (`pairedAt > 0`), and a build whose
+     * TLS exporter is available. Trusted-SSID is deliberately NOT an input here: it is
+     * checked where auto-connect decides ([attemptConnect]'s existing SSID gate), so
+     * `ready()` means "paired and allowed to try", never a claim about this network.
+     * Unit-tested over all 8 rows in `Spake2BridgeTest`.
+     */
+    fun readyDecision(enabled: Boolean, paired: Boolean, exporterAvailable: Boolean): Boolean =
+        enabled && paired && exporterAvailable
+
+    /** Pure exporter-availability rule for an OS [sdkInt]: API 31+ (`SSLEngines`). */
+    fun exporterAvailableForSdk(sdkInt: Int): Boolean = sdkInt >= EXPORTER_MIN_SDK_INT
+
+    /**
+     * Whether this build can obtain TLS exporter material at all: API 31+ (the
+     * `SSLEngines` exporter level). This is a build gate, not a probe-once latch —
+     * an already-paired phone need not re-pair to connect with its stored key — so
+     * [ready] includes exactly this. Pairing itself additionally requires a live
+     * exporter result (exactly 64 bytes) from the pairing session's own handshake;
+     * a probe that returns nothing fails that attempt closed, never a fallback secret.
+     */
+    fun exporterAvailable(): Boolean = exporterAvailableForSdk(Build.VERSION.SDK_INT)
+
+    /**
+     * The exporter label handed to `SSLEngines.exportKeyingMaterial`, derived from
+     * [Spake2Core.TLS_EXPORTER_LABEL] (the single source: "adb-label" + terminating
+     * NUL, 10 bytes as AOSP passes `sizeof` of the C string). Whether Android's
+     * String-based exporter passes the embedded NUL through as that 10th byte on a
+     * real device is UNVERIFIED (status `exporterLabelNul`); a throw/null/wrong-size
+     * result there fails that pairing attempt closed. Never copied as a literal here.
+     */
+    fun exporterLabel(): String = String(Spake2Core.TLS_EXPORTER_LABEL, Charsets.UTF_8)
+
+    /**
+     * Pure status pairing name: a stored pairing wins over a later failed re-pair
+     * attempt (the old trust is still on disk), then the process-local failure flag,
+     * else never-paired. Values: `paired` | `pairing-failed` | `not-paired`.
+     */
+    fun pairingStatus(paired: Boolean, pairingFailed: Boolean): String = when {
+        paired -> "paired"
+        pairingFailed -> "pairing-failed"
+        else -> "not-paired"
+    }
+
+    private fun tryBeginPairingAttempt(): Boolean = synchronized(pairingLock) {
+        if (pairingInProgress) false else {
+            pairingInProgress = true
+            true
+        }
+    }
+
+    private fun endPairingAttempt() {
+        synchronized(pairingLock) { pairingInProgress = false }
+    }
+
+    private fun pairingAttemptInProgress(): Boolean = synchronized(pairingLock) { pairingInProgress }
 
     // --- keypair storage (ClusterIdentity pattern: app-private files, durable writes) --------
 
@@ -269,6 +369,13 @@ object LocalAdbBridge {
                 LocalAdbCore.Event.DISCONNECTED -> failures++
                 else -> {}
             }
+            when (event) {
+                LocalAdbCore.Event.PAIRING_FAILED -> lastPairingFailed = true
+                LocalAdbCore.Event.START_PAIRING,
+                LocalAdbCore.Event.PAIRING_APPROVED,
+                LocalAdbCore.Event.REVOKE -> lastPairingFailed = false
+                else -> {}
+            }
             decided
         }
         if (event == LocalAdbCore.Event.CONNECT_SUCCEEDED) lastError = null
@@ -284,7 +391,11 @@ object LocalAdbBridge {
         for (effect in transition.effects) {
             when (effect) {
                 is LocalAdbCore.Effect.GenerateKeypair -> ensureIdentity(ctx)
-                is LocalAdbCore.Effect.OpenPairing -> failPairing(ctx)
+                // No-op here by design (wave 14): entering PAIRING_CODE_WAITING is the
+                // "open"; the exchange itself needs a code, which only pairWithCode
+                // supplies (driven explicitly after START_PAIRING). startPairing()
+                // (no code) fails the ceremony explicitly instead of waiting forever.
+                is LocalAdbCore.Effect.OpenPairing -> {}
                 is LocalAdbCore.Effect.Connect -> attemptConnect(ctx)
                 is LocalAdbCore.Effect.DeleteKeypair -> {
                     closeSocket()
@@ -297,24 +408,22 @@ object LocalAdbBridge {
     }
 
     /**
-     * SPAKE2 stop boundary: the [Spake2Core] PAKE, HKDF peer-info key, and pairing-packet/
-     * PeerInfo framing are implemented and JVM-vector-tested, but this bridge still cannot
-     * run the exchange — there is no pairing-code entry path supplying a code, and the
-     * pairing-socket client (pairing-port discovery, TLS exporter bytes for
-     * [Spake2Core.passwordMaterialForCode], PeerInfo exchange) is not wired in this build.
-     * Opening the pairing service therefore fails the ceremony through the core
-     * (PAIRING_CODE_WAITING -> UNPAIRED) instead of pretending to wait for a code. The future
-     * socket client replaces this body only: behind the same default-off enable pref it must
-     * form the password material from the entered code + TLS exporter, run the exchange via
-     * [Spake2Core], persist `pairedAt` in the metadata ONLY on a successful PeerInfo
-     * exchange, and feed [LocalAdbCore.Event.PAIRING_APPROVED]; on a wrong code or timeout it
-     * feeds [LocalAdbCore.Event.PAIRING_FAILED]. No pairing code is accepted or stored here.
+     * Honest no-code failure used by [startPairing] only: the keypair is generated/kept
+     * and the ceremony fails through the core (PAIRING_CODE_WAITING -> UNPAIRED ->
+     * status `pairing-failed`) instead of pretending to wait for a code nobody can
+     * enter. The socket exchange itself lives in [pairWithCode]/[runPairingExchange];
+     * this path supplies it no code, so it never touches the wire. The exporter variant
+     * keeps the status reason honest on API < 31 builds.
      */
     private fun failPairing(ctx: Context) {
-        lastError = "Local ADB pairing (SPAKE2) cannot complete in this build; nothing was paired. " +
-            "The SPAKE2 core is implemented and tested, but this build has no pairing-code entry " +
-            "and the pairing-socket client (TLS exporter + PeerInfo exchange) is not wired yet. " +
-            "First pairing is an on-device check that remains to be done."
+        lastError = if (!exporterAvailableForSdk(Build.VERSION.SDK_INT)) {
+            "Local ADB pairing unavailable: the TLS exporter this phone needs for SPAKE2 " +
+                "pairing requires Android 12 (API 31) or newer; nothing was paired."
+        } else {
+            "Local ADB pairing needs the 6-digit code shown by Wireless debugging on this " +
+                "phone. No code-entry screen exists in this build yet, so nothing was paired. " +
+                "First pairing is an on-device check that remains to be done."
+        }
         feed(ctx, LocalAdbCore.Event.PAIRING_FAILED)
     }
 
@@ -347,21 +456,127 @@ object LocalAdbBridge {
     // --- public pairing/connect controls (for the future device-local UI) --------------------
 
     /**
-     * Starts the pairing ceremony through the core. Today this honestly fails: the keypair
-     * is generated/kept, then the SPAKE2 stop boundary ([failPairing] — no code-entry path
-     * and no pairing-socket client wired yet, see its KDoc) returns the bridge to UNPAIRED.
+     * Starts the pairing ceremony through the core without a code. This honestly fails
+     * (code entry still has no UI in this build): the keypair is generated/kept, then
+     * [failPairing] returns the bridge to UNPAIRED with the reason in `lastError`.
+     * A future device-local UI calls [pairWithCode] instead; this entry point is kept
+     * so no caller can mistake "started" for "waiting" when nothing can be entered.
      */
     fun startPairing(ctx: Context): Pair<Boolean, String> {
         val app = ctx.applicationContext
         if (!enabled(app)) return false to "Turn on Local ADB on this phone first."
+        if (pairingAttemptInProgress()) return false to "Pairing is already in progress."
         if (currentState(app) == LocalAdbCore.State.PAIRING_CODE_WAITING) {
             return false to "Pairing is already waiting for a code."
         }
         val transition = feed(app, LocalAdbCore.Event.START_PAIRING)
         return if (transition.reason == LocalAdbCore.REASON_PAIRING_STARTED) {
+            failPairing(app)
             false to (lastError ?: "Pairing failed")
         } else {
             false to "Can't start pairing now (state: ${currentState(app).wireName})."
+        }
+    }
+
+    /**
+     * Pairing seam for a future device-local UI: completes the SPAKE2 ceremony with
+     * the user-entered [code] against adbd's `_adb-tls-pairing` port on loopback.
+     *
+     * Blocking: discovery + TLS + PAKE math + the auto-connect the core orders on
+     * approval all run on the caller's thread — callers must NOT call this on the main
+     * thread (the future UI calls it off-main and reports the returned pair). Returns
+     * `true` once pairing itself succeeded (`pairedAt` persisted, PAIRING_APPROVED fed);
+     * the immediate connect may still be retrying, and the message says so honestly.
+     *
+     * Fail-closed throughout: a malformed code (via [Spake2Core.normalizePairingCode]),
+     * a disabled bridge, a busy/revoked state, an unavailable TLS exporter (API < 31
+     * or a failed probe — never a non-exporter fallback secret), a missing pairing
+     * service, a wrong code (GCM tag failure), a timeout, or a malformed reply all
+     * return `false`, persist no `pairedAt`, and (once the ceremony has started) feed
+     * [LocalAdbCore.Event.PAIRING_FAILED] through the core. The code itself is never
+     * stored in fields, logs, metadata, or `lastError`; the derived password/exporter/
+     * seed/key byte arrays are zeroed after each attempt (the caller's `String` and
+     * the normalized local copy cannot be wiped — best effort ends there).
+     *
+     * PeerInfo key encoding (DEVICE-UNVERIFIED): the client PeerInfo payload is the
+     * stored cert's public key as SubjectPublicKeyInfo DER (`cert.publicKey.encoded`,
+     * ~294 bytes for RSA-2048). adbd may instead expect an OpenSSH-style key string;
+     * that is exactly what the first on-device pairing must settle — a rejection there
+     * surfaces as a pairing failure here, never as a false success, and `status`
+     * flags it (`peerInfoKeyEncoding`). Success also requires adbd's type-1 GUID
+     * PeerInfo to decrypt under the derived key and parse non-empty.
+     */
+    fun pairWithCode(ctx: Context, code: String): Pair<Boolean, String> {
+        val app = ctx.applicationContext
+        if (!enabled(app)) return false to "Turn on Local ADB on this phone first."
+        val normalized = Spake2Core.normalizePairingCode(code)
+            ?: return false to "Enter the 6-digit pairing code shown by Wireless debugging."
+        if (!tryBeginPairingAttempt()) return false to "Pairing is already in progress."
+        try {
+            val state = currentState(app)
+            if (state == LocalAdbCore.State.PAIRING_CODE_WAITING ||
+                state == LocalAdbCore.State.CONNECTING ||
+                state == LocalAdbCore.State.CONNECTED
+            ) {
+                return false to "Finish or cancel the current Local ADB operation first."
+            }
+            val transition = feed(app, LocalAdbCore.Event.START_PAIRING)
+            if (transition.reason != LocalAdbCore.REASON_PAIRING_STARTED) {
+                return false to "Can't start pairing now (state: ${currentState(app).wireName})."
+            }
+            // PAIRING_CODE_WAITING now: drive() generated/kept the keypair. From here a
+            // failure feeds PAIRING_FAILED (status reason exporter-unavailable etc.).
+            if (!exporterAvailable()) {
+                lastError = if (!exporterAvailableForSdk(Build.VERSION.SDK_INT)) {
+                    "Local ADB pairing unavailable: the TLS exporter for SPAKE2 requires " +
+                        "Android 12 (API 31) or newer; nothing was paired."
+                } else {
+                    "Local ADB pairing unavailable: the TLS exporter returned no material " +
+                        "on this connection; nothing was paired."
+                }
+                feed(app, LocalAdbCore.Event.PAIRING_FAILED)
+                return false to (lastError ?: "Pairing failed")
+            }
+            val identity = ensureIdentity(app)
+            if (identity == null) {
+                lastError = lastError ?: "Local ADB keypair unavailable; nothing was paired."
+                feed(app, LocalAdbCore.Event.PAIRING_FAILED)
+                return false to (lastError ?: "Pairing failed")
+            }
+            if (!runPairingExchange(app, normalized, identity)) {
+                val message = lastError ?: "Local ADB pairing failed; nothing was paired."
+                // A concurrent revoke/disable already moved the state; only a still-
+                // WAITING ceremony is failed through the core (never resurrect it).
+                if (currentState(app) == LocalAdbCore.State.PAIRING_CODE_WAITING) {
+                    feed(app, LocalAdbCore.Event.PAIRING_FAILED)
+                }
+                return false to message
+            }
+            if (currentState(app) != LocalAdbCore.State.PAIRING_CODE_WAITING) {
+                lastError = "Local ADB pairing was cancelled or forgotten before it finished; " +
+                    "nothing was paired."
+                return false to (lastError ?: "Pairing failed")
+            }
+            val metadata = loadMetadata(app)
+            if (metadata == null) {
+                lastError = "Local ADB paired key metadata unavailable; nothing was recorded."
+                feed(app, LocalAdbCore.Event.PAIRING_FAILED)
+                return false to (lastError ?: "Pairing failed")
+            }
+            // The ONLY place pairedAt is persisted: after the full PeerInfo exchange.
+            saveMetadata(app, metadata.copy(pairedAtMs = System.currentTimeMillis()))
+            lastError = null
+            val approved = feed(app, LocalAdbCore.Event.PAIRING_APPROVED)
+            if (approved.reason != LocalAdbCore.REASON_PAIRED) {
+                return false to "Local ADB pairing was cancelled or forgotten before it finished."
+            }
+            return true to if (liveSocket() != null) {
+                "Paired with adbd on this phone and connected."
+            } else {
+                "Paired with adbd on this phone. The connection will keep retrying automatically."
+            }
+        } finally {
+            endPairingAttempt()
         }
     }
 
@@ -525,6 +740,391 @@ object LocalAdbBridge {
         }
     }
 
+    // --- pairing socket client (wave 14: SSLEngine handshake + exporter + SPAKE2 exchange) --
+
+    /** One pairing candidate's outcome: success, try the next port, or stop (definitive). */
+    private enum class PairingAttempt { SUCCESS, NEXT_CANDIDATE, DEFINITIVE_FAILURE }
+
+    /**
+     * Blocking `SSLEngine` channel over a plain loopback socket. A manual engine is
+     * required here (unlike the `SSLSocket` connect path) because only an engine
+     * exposes the TLS exporter pairing is bound to. Buffers are fixed generous sizes
+     * (network 64 KiB covers TLS records/cert flights; plaintext 32 KiB covers the
+     * 8192-byte PeerInfo), all steps are bounded by [MAX_TLS_STEPS], and every read
+     * is governed by the socket timeout set at connect. Not thread-safe: one pairing
+     * attempt owns one channel.
+     */
+    private class PairingTlsChannel(
+        private val engine: SSLEngine,
+        private val raw: Socket,
+    ) {
+        private val netIn = ByteBuffer.allocate(64 * 1024)
+        private val netOut = ByteBuffer.allocate(64 * 1024)
+        private val appIn = ByteBuffer.allocate(32 * 1024)
+
+        init {
+            netIn.flip()
+            appIn.flip()
+        }
+
+        /** Drives wrap/unwrap until the handshake finishes; throws on EOF/stall. */
+        fun finishHandshake() {
+            engine.beginHandshake()
+            var steps = 0
+            while (steps++ < MAX_TLS_STEPS) {
+                when (engine.handshakeStatus) {
+                    SSLEngineResult.HandshakeStatus.FINISHED,
+                    SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING -> return
+                    SSLEngineResult.HandshakeStatus.NEED_WRAP -> wrapIntoNet(ByteBuffer.wrap(ByteArray(0)))
+                    SSLEngineResult.HandshakeStatus.NEED_UNWRAP_DATA -> {
+                        if (!netIn.hasRemaining() && !fillNetIn()) {
+                            throw IOException("pairing TLS handshake closed by peer")
+                        }
+                        unwrapStep()
+                    }
+                    SSLEngineResult.HandshakeStatus.NEED_UNWRAP_AGAIN -> unwrapStep()
+                }
+            }
+            throw IOException("pairing TLS handshake did not complete")
+        }
+
+        /**
+         * The TLS exporter for this (finished) handshake, or null when the platform
+         * engine is unsupported / the export itself yields nothing. Callers must have
+         * checked the API level ([exporterAvailable]); the lint suppression covers
+         * only that compiler-side gate — the runtime gate above it stays authoritative.
+         */
+        @android.annotation.SuppressLint("NewApi")
+        fun exportKeyingMaterial(label: String, length: Int): ByteArray? {
+            if (!SSLEngines.isSupportedEngine(engine)) return null
+            return SSLEngines.exportKeyingMaterial(engine, label, null, length)
+        }
+
+        /** Wraps and flushes all of [data] as TLS application data. */
+        fun send(data: ByteArray) {
+            val src = ByteBuffer.wrap(data)
+            var steps = 0
+            while (src.hasRemaining()) {
+                if (steps++ >= MAX_TLS_STEPS) throw IOException("pairing TLS send did not progress")
+                val before = src.position()
+                val result = wrapIntoNet(src)
+                if (result.status == SSLEngineResult.Status.BUFFER_OVERFLOW) continue
+                if (src.position() == before && result.bytesProduced == 0) {
+                    throw IOException("pairing TLS send stalled")
+                }
+            }
+        }
+
+        /** Reads exactly [count] plaintext bytes; throws IOException on EOF/stall. */
+        fun readExact(count: Int): ByteArray {
+            val out = ByteArray(count)
+            var offset = 0
+            var steps = 0
+            while (offset < count) {
+                if (appIn.hasRemaining()) {
+                    val taken = minOf(appIn.remaining(), count - offset)
+                    appIn.get(out, offset, taken)
+                    offset += taken
+                    continue
+                }
+                if (steps++ >= MAX_TLS_STEPS) throw IOException("pairing TLS read did not progress")
+                unwrapStep()
+            }
+            return out
+        }
+
+        /**
+         * Reads one pairing packet (6-byte header + payload) for
+         * [Spake2Core.decodePairingPacket]. Null only for an out-of-range length field
+         * (never allocates on an untrusted length); transport failures throw.
+         */
+        fun readPacket(): ByteArray? {
+            val header = readExact(6)
+            val length = ((header[2].toInt() and 0xff) shl 24) or ((header[3].toInt() and 0xff) shl 16) or
+                ((header[4].toInt() and 0xff) shl 8) or (header[5].toInt() and 0xff)
+            if (length < 1 || length > Spake2Core.MAX_PAIRING_PAYLOAD) return null
+            return header + readExact(length)
+        }
+
+        fun close() {
+            try { raw.close() } catch (_: IOException) {}
+        }
+
+        private fun fillNetIn(): Boolean {
+            netIn.compact()
+            if (!netIn.hasRemaining()) throw IOException("pairing TLS network buffer full")
+            val read = raw.inputStream.read(
+                netIn.array(), netIn.arrayOffset() + netIn.position(), netIn.remaining(),
+            )
+            if (read < 0) {
+                netIn.flip()
+                return false
+            }
+            netIn.position(netIn.position() + read)
+            netIn.flip()
+            return true
+        }
+
+        private fun flushNetOut() {
+            netOut.flip()
+            val out = raw.outputStream
+            while (netOut.hasRemaining()) {
+                out.write(netOut.array(), netOut.arrayOffset() + netOut.position(), netOut.remaining())
+                netOut.position(netOut.limit())
+            }
+            netOut.clear()
+        }
+
+        private fun wrapIntoNet(src: ByteBuffer): SSLEngineResult {
+            val result = engine.wrap(src, netOut)
+            flushNetOut()
+            if (result.status == SSLEngineResult.Status.CLOSED) {
+                throw IOException("pairing TLS stream closed during wrap")
+            }
+            return result
+        }
+
+        /** One unwrap (filling from the socket on underflow); plaintext lands in [appIn]. */
+        private fun unwrapStep() {
+            var fills = 0
+            while (true) {
+                appIn.compact()
+                val result = engine.unwrap(netIn, appIn)
+                appIn.flip()
+                when (result.status) {
+                    SSLEngineResult.Status.OK -> {
+                        if (result.handshakeStatus == SSLEngineResult.HandshakeStatus.NEED_WRAP) {
+                            wrapIntoNet(ByteBuffer.wrap(ByteArray(0)))
+                        }
+                        return
+                    }
+                    SSLEngineResult.Status.BUFFER_UNDERFLOW -> {
+                        if (!fillNetIn()) throw IOException("pairing TLS stream closed by peer")
+                        if (++fills > MAX_TLS_STEPS) throw IOException("pairing TLS read did not progress")
+                    }
+                    SSLEngineResult.Status.BUFFER_OVERFLOW -> throw IOException("pairing TLS plaintext overflow")
+                    SSLEngineResult.Status.CLOSED -> throw IOException("pairing TLS stream closed by peer")
+                }
+            }
+        }
+    }
+
+    /**
+     * Pairing TLS to loopback [port]: same SSLContext pattern as [tlsConnect]
+     * (KeyManager presenting the stored keypair if adbd asks, unpinned Trust recording
+     * adbd's fingerprint) but over a manual [SSLEngine] so the exporter is reachable.
+     * adbd's pairing server presents its own self-signed cert; presenting ours is the
+     * maximum the connect-path factory offers and is harmless if adbd requests no
+     * client certificate (anonymous pairing TLS) — device-unverified either way.
+     * Throws before touching SSLEngines classes' runtime path when the exporter gate
+     * is closed, so API < 31 never reaches the export call.
+     */
+    private fun pairingTlsConnect(identity: LocalIdentity, port: Int): PairingTlsChannel {
+        if (!exporterAvailable()) throw IOException("TLS exporter unavailable on this build")
+        val sslContext = SSLContext.getInstance("TLS").apply {
+            init(arrayOf(KeyManager(identity.cert, identity.key)), arrayOf(Trust { peerFingerprint = it }), SecureRandom())
+        }
+        val engine = sslContext.createSSLEngine(LocalAdbCore.LOOPBACK_HOST, port).apply {
+            useClientMode = true
+            enabledProtocols = PROTOCOLS.filter { it in supportedProtocols }.toTypedArray()
+        }
+        val raw = Socket().apply {
+            connect(InetSocketAddress(LocalAdbCore.LOOPBACK_HOST, port), PAIRING_CONNECT_TIMEOUT_MS)
+            soTimeout = PAIRING_IO_TIMEOUT_MS
+        }
+        return try {
+            PairingTlsChannel(engine, raw).apply { finishHandshake() }
+        } catch (e: Throwable) {
+            try { raw.close() } catch (_: IOException) {}
+            throw e
+        }
+    }
+
+    /**
+     * Discovers pairing candidates through the core and tries each in order. Returns
+     * true only on a [PairingAttempt.SUCCESS]; the caller persists `pairedAt` and
+     * feeds PAIRING_APPROVED only then. Definitive failures (exporter, malformed or
+     * rejected peer data from a live adbd) stop the loop; transport failures move to
+     * the next candidate port. [normalizedCode] is used only inside this call tree.
+     */
+    private fun runPairingExchange(ctx: Context, normalizedCode: String, identity: LocalIdentity): Boolean {
+        val candidates = LocalAdbCore.parsePairingCandidates(
+            discover(ctx, LocalAdbCore.PAIRING_SERVICE_TYPE, DISCOVERY_TIMEOUT_MS),
+        ).take(MAX_CANDIDATES_TRIED)
+        if (candidates.isEmpty()) {
+            lastError = "Local ADB pairing: no Wireless debugging pairing service found " +
+                "on this network. Open Android Settings, then Wireless debugging, then " +
+                "\"Pair device with pairing code\" first, then try again; nothing was paired."
+            return false
+        }
+        for (candidate in candidates) {
+            when (tryPairCandidate(normalizedCode, identity, candidate)) {
+                PairingAttempt.SUCCESS -> return true
+                PairingAttempt.DEFINITIVE_FAILURE -> return false
+                PairingAttempt.NEXT_CANDIDATE -> continue
+            }
+        }
+        return false
+    }
+
+    /**
+     * One candidate: TLS handshake -> exporter -> SPAKE2_MSG exchange -> PeerInfo
+     * exchange, all over that one TLS stream, in the order adbd's pairing state
+     * machine expects (client SPAKE2 message first; each side derives the key from
+     * both messages, then client PeerInfo, then server GUID PeerInfo; GCM counters
+     * run from 0 per direction per [Spake2Core]). Secret byte arrays are zeroed in
+     * `finally`; the code and exporter are never logged or stored.
+     */
+    private fun tryPairCandidate(
+        normalizedCode: String,
+        identity: LocalIdentity,
+        candidate: LocalAdbCore.Candidate,
+    ): PairingAttempt {
+        var channel: PairingTlsChannel? = null
+        var exporterMaterial: ByteArray? = null
+        var passwordMaterial: ByteArray? = null
+        var ephemeralSeed: ByteArray? = null
+        var keyMaterial: ByteArray? = null
+        var peerInfoKey: ByteArray? = null
+        try {
+            val tls = pairingTlsConnect(identity, candidate.port)
+            channel = tls
+
+            exporterMaterial = try {
+                tls.exportKeyingMaterial(exporterLabel(), Spake2Core.TLS_EXPORTER_LENGTH)
+            } catch (e: Throwable) {
+                null
+            }
+            val exporter = exporterMaterial
+            if (exporter == null || exporter.size != Spake2Core.TLS_EXPORTER_LENGTH) {
+                lastError = "Local ADB pairing failed: TLS exporter unavailable on this " +
+                    "connection (Android 12+ exporter returned no usable material); " +
+                    "nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+
+            passwordMaterial = Spake2Core.passwordMaterialForCode(normalizedCode, exporter)
+            val password = passwordMaterial
+            if (password == null) {
+                lastError = "Local ADB pairing failed: invalid pairing code; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+
+            ephemeralSeed = ByteArray(Spake2Core.EPHEMERAL_SEED_SIZE).also(SecureRandom()::nextBytes)
+            val seed = ephemeralSeed!!
+            val myMessage = Spake2Core.generateMessage(
+                Spake2Core.Role.ALICE, Spake2Core.CLIENT_NAME, Spake2Core.SERVER_NAME, password, seed,
+            )
+            if (myMessage == null) {
+                lastError = "Local ADB pairing failed: could not start SPAKE2; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            val myPacket = Spake2Core.encodePairingPacket(Spake2Core.PACKET_TYPE_SPAKE2_MSG, myMessage)
+            if (myPacket == null) {
+                lastError = "Local ADB pairing failed: could not start SPAKE2; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            tls.send(myPacket)
+
+            val serverPacketBytes = tls.readPacket()
+            if (serverPacketBytes == null) {
+                lastError = "Local ADB pairing failed: adbd sent a malformed reply; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            val serverPacket = Spake2Core.decodePairingPacket(serverPacketBytes)
+            if (serverPacket == null ||
+                serverPacket.type != Spake2Core.PACKET_TYPE_SPAKE2_MSG ||
+                serverPacket.payload.size != Spake2Core.MSG_SIZE
+            ) {
+                lastError = "Local ADB pairing failed: adbd sent a malformed reply; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+
+            keyMaterial = Spake2Core.processMessage(
+                Spake2Core.Role.ALICE, Spake2Core.CLIENT_NAME, Spake2Core.SERVER_NAME,
+                myMessage, password, seed, serverPacket.payload,
+            )
+            val key = keyMaterial
+            if (key == null) {
+                lastError = "Local ADB pairing failed: adbd's SPAKE2 reply was invalid; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            peerInfoKey = Spake2Core.peerInfoKey(key)
+            val peerKey = peerInfoKey
+            if (peerKey == null) {
+                lastError = "Local ADB pairing failed: could not derive the pairing key; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+
+            // SPKI DER from the stored cert's public key (device-unverified encoding:
+            // adbd may want an OpenSSH-style string instead — see pairWithCode KDoc).
+            val publicKeyBytes = identity.cert.publicKey.encoded
+            if (publicKeyBytes == null || publicKeyBytes.isEmpty()) {
+                lastError = "Local ADB pairing failed: stored public key unavailable; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            val peerInfoPlain = Spake2Core.buildPeerInfo(
+                Spake2Core.PEER_INFO_TYPE_RSA_PUBLIC_KEY, publicKeyBytes,
+            )
+            if (peerInfoPlain == null) {
+                lastError = "Local ADB pairing failed: could not encode the public key; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            val encryptedPeerInfo = Spake2Core.aesGcmEncrypt(peerKey, 0L, peerInfoPlain)
+            if (encryptedPeerInfo == null) {
+                lastError = "Local ADB pairing failed: could not seal the public key; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            val peerInfoPacket = Spake2Core.encodePairingPacket(
+                Spake2Core.PACKET_TYPE_PEER_INFO, encryptedPeerInfo,
+            )
+            if (peerInfoPacket == null) {
+                lastError = "Local ADB pairing failed: could not seal the public key; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            tls.send(peerInfoPacket)
+
+            val guidPacketBytes = tls.readPacket()
+            if (guidPacketBytes == null) {
+                lastError = "Local ADB pairing failed: adbd sent a malformed reply; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            val guidPacket = Spake2Core.decodePairingPacket(guidPacketBytes)
+            if (guidPacket == null || guidPacket.type != Spake2Core.PACKET_TYPE_PEER_INFO) {
+                lastError = "Local ADB pairing failed: adbd sent a malformed reply; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            // The GCM tag is adbd's confirmation the SPAKE2 key matched: a wrong code
+            // (or an exporter mismatch) decrypts to null here. Fail closed, no retry
+            // of the same code against this adbd.
+            val guidPlain = Spake2Core.aesGcmDecrypt(peerKey, 0L, guidPacket.payload)
+            if (guidPlain == null) {
+                lastError = "Local ADB pairing failed: adbd rejected the pairing data " +
+                    "(check the 6-digit code and that Wireless debugging is still " +
+                    "waiting for pairing); nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            val guid = Spake2Core.parsePeerInfo(guidPlain)
+            if (guid == null || guid.type != Spake2Core.PEER_INFO_TYPE_DEVICE_GUID || guid.data.isEmpty()) {
+                lastError = "Local ADB pairing failed: adbd sent a malformed reply; nothing was paired."
+                return PairingAttempt.DEFINITIVE_FAILURE
+            }
+            return PairingAttempt.SUCCESS
+        } catch (e: Throwable) {
+            if (e is InterruptedException) Thread.currentThread().interrupt()
+            lastError = "Local ADB pairing to 127.0.0.1:${candidate.port} failed: " +
+                "${e.message ?: e.javaClass.simpleName}; nothing was paired."
+            return PairingAttempt.NEXT_CANDIDATE
+        } finally {
+            channel?.close()
+            exporterMaterial?.fill(0)
+            passwordMaterial?.fill(0)
+            ephemeralSeed?.fill(0)
+            keyMaterial?.fill(0)
+            peerInfoKey?.fill(0)
+        }
+    }
+
     /** One connect attempt for the CONNECTING transition; feeds the outcome back to the core. */
     private fun attemptConnect(ctx: Context): Boolean {
         cancelRetry()
@@ -649,10 +1249,15 @@ object LocalAdbBridge {
 
     // --- ShizukuBridge-shaped surface ------------------------------------------------------------
 
-    /** Paired + enabled. Deliberately NOT "connected": [exec] auto-connects or falls through. */
+    /**
+     * Enabled + paired (`pairedAt > 0`) + exporter available on this build — see
+     * [readyDecision] for the truth table and why SSID is not part of it (the SSID
+     * gate fires in [attemptConnect] when auto-connect actually decides).
+     * Deliberately NOT "connected": [exec] auto-connects or falls through.
+     */
     fun ready(ctx: Context): Boolean {
         val app = ctx.applicationContext
-        return enabled(app) && loadMetadata(app)?.paired == true
+        return readyDecision(enabled(app), loadMetadata(app)?.paired == true, exporterAvailable())
     }
 
     /** True when a live ADB connection exists (the [LocalAdbCore.route] tier signal). */
@@ -675,7 +1280,19 @@ object LocalAdbBridge {
             .put("deviceName", metadata?.deviceName ?: JSONObject.NULL)
             .put("peerFingerprint", peerFingerprint ?: JSONObject.NULL)
             .put("trustedSsids", trustedSsids(app).size)
-            .put("pairing", "spake2-core-not-wired")
+            // Honest wave-14 fields: pairing outcome, exporter availability for this
+            // build, whether the auto-connect SSID gate would pass right now (true
+            // also when no SSID restriction is configured), the unverified
+            // exporter-label NUL question, and the unverified PeerInfo public-key
+            // encoding. None of these claim a device-verified pairing.
+            .put("pairing", pairingStatus(metadata?.paired == true, lastPairingFailed))
+            .put(
+                "exporter",
+                if (exporterAvailableForSdk(Build.VERSION.SDK_INT)) "available" else "unavailable-api",
+            )
+            .put("ssidTrusted", autoConnectAllowed(app))
+            .put("exporterLabelNul", "unverified-on-device")
+            .put("peerInfoKeyEncoding", "spki-der-device-unverified")
             .put("error", lastError ?: JSONObject.NULL)
     }
 

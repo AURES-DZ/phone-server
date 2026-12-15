@@ -188,6 +188,46 @@ object McpCore {
 
     private const val NAME = "^[A-Za-z0-9._-]{1,64}$"
 
+    // --- adb_shell caps -------------------------------------------------------------------
+    //
+    // The tool is tighter than both layers below it: run_command's schema caps (command
+    // at most 4096 characters) and LocalAdbBridge's own ceilings (shell output at most
+    // 1 MiB, socket timeout at most 120 s, 20 s default). Mcp.adb_shell clamps through
+    // these so the pure decisions are unit-testable without Android (McpCoreTest).
+    const val ADB_SHELL_MAX_COMMAND = 4096
+    const val ADB_SHELL_DEFAULT_TIMEOUT_MS = 20_000L
+    const val ADB_SHELL_MAX_TIMEOUT_MS = 120_000L
+    const val ADB_SHELL_MAX_OUTPUT_CHARS = 64 * 1024
+
+    /** The timeout the adb_shell tool actually runs with: the caller's, clamped to the cap. */
+    fun adbShellTimeoutMs(requestedMs: Long): Long =
+        requestedMs.coerceIn(1L, ADB_SHELL_MAX_TIMEOUT_MS)
+
+    /** Why [command] cannot run, or null when it fits the caps (the schema cannot forbid blank). */
+    fun adbShellCommandError(command: String?): String? {
+        if (command.isNullOrBlank()) return "command must not be blank"
+        if (command.length > ADB_SHELL_MAX_COMMAND) return "command is too long (max $ADB_SHELL_MAX_COMMAND characters)"
+        return null
+    }
+
+    /**
+     * The honest adb_shell result payload: [ok] is the bridge result's own ok (today the
+     * local-ADB bridge never reports ok — its shell-v1 stream carries no exit status, so
+     * exit is -1, "unknown"), [exitKnown] is derived from [exit] rather than hardcoded so
+     * it turns true the moment real exit codes land, and [output] is clamped far below
+     * the bridge's 1 MiB ceiling with a truncation marker.
+     */
+    fun adbShellResult(ok: Boolean, exit: Int, output: String): JSONObject {
+        val truncated = output.length > ADB_SHELL_MAX_OUTPUT_CHARS
+        return JSONObject()
+            .put("ok", ok)
+            .put("exitKnown", exit >= 0)
+            .put("exit", exit)
+            .put("output", if (truncated) output.take(ADB_SHELL_MAX_OUTPUT_CHARS) +
+                "\n[output truncated at $ADB_SHELL_MAX_OUTPUT_CHARS characters]" else output)
+            .put("truncated", truncated)
+    }
+
     val TOOLS = listOf(
         Tool("get_status", "Phone status", "Battery, temperature, memory, storage, CPU load, uptime and addresses of the Phone Server phone.", schema()),
         Tool("list_services", "List services", "Every service the supervisor runs, with its state and restart count.", schema()),
@@ -251,6 +291,10 @@ object McpCore {
             required = listOf("package", "action")), write = true, group = "device"),
         Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Phone Server can use shell-level control.", schema()),
         Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true, group = "device"),
+        Tool("adb_shell", "ADB shell", "Runs one shell command on this phone over the paired local ADB connection, as the shell user. Local ADB must be enabled and paired on the phone itself (default off); until then it reports ready:false and runs nothing. Local ADB carries no exit status today, so the result is always ok:false with exitKnown:false — the output is still returned. Output is capped at 64 KiB.", schema(
+            "command" to string("Shell command line to run as the shell user", maxLength = ADB_SHELL_MAX_COMMAND),
+            "timeoutMs" to integer("Timeout in milliseconds", 1, 120_000, 20_000),
+            required = listOf("command")), write = true, group = "shell"),
         Tool("device_admin", "Device administrator", "Status of the optional Android device administrator, or lock the phone, reset its lock-screen password, or erase it. Erasing needs confirm=ERASE.", schema(
             "action" to string("status, lock, password or wipe", "^(status|lock|password|wipe)$", 16),
             "password" to string("New lock-screen password, for action=password", maxLength = 64),
