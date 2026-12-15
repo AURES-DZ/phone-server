@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T07:51:44.936Z",
+  "generatedAt": "2026-12-15T07:58:43.994Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 40,
+    "roadmapOpen": 41,
     "roadmapPartial": 95,
-    "notesNeedingCheck": 94
+    "notesNeedingCheck": 95
   },
   "missions": [
     {
@@ -548,6 +548,11 @@
       "text": "Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification: **Progress (1.0.49):** scheduled backups are sealed (SHA-256 sidecar + read-only), copied to one online cluster peer over the mTLS channel with a hash-verified round-"
     },
     {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO):"
+    },
+    {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
       "state": "partial",
       "text": "Unified ingress — Caddy first, nginx optional: **Progress (1.0.49):** `IngressCore` route registry + Caddy generation (byte-identical delegate) and nginx TCP-only snippets shipped with tests; live routing unification remains."
@@ -824,6 +829,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer عبر المراقبة: Cloud Backup Targets (نسخ سحابي مجدول مشفّر)",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا تنفيذ برمجي في هذا التغيير ولا مساس بالعمل الجاري."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحقق بحثي من إغلاق الموجة الثالثة عشرة + ترشيح رأس الموجة الخامسة عشرة (U8)",

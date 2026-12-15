@@ -21,7 +21,7 @@ when they are stale.
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
-- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 0
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 1
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
 - [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 5, open 2
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 126 done, 95 in progress, 40 open.
+**Totals:** 126 done, 95 in progress, 41 open.
 
 ### Status snapshot
 
@@ -59,7 +59,7 @@ when they are stale.
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
-| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 0 |
+| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 1 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
 | Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 5 | 2 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
@@ -764,6 +764,14 @@ execution detail and keep their own checkboxes.
   - Extends the scheduled-backup item (GFS rotation + restore drill already recorded): keep at least one copy off the phone (second cluster phone or an exported file on other media), retention-locked/read-only until expiry so a compromised phone cannot rewrite history.
   - Every restore drill records verified/error counts (in audit and metrics); a drill with any recovery error fails visibly instead of passing silently.
   - Source: CISA — Back Up Business Data, the 3-2-1 rule (https://www.cisa.gov/audiences/small-and-medium-businesses/secure-your-business/back-up-business-data), extended by the immutable/air-gapped copy and zero-error verification of 3-2-1-1-0 (https://www.veeam.com/blog/321-backup-rule.html).
+
+- [ ] Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO):
+  - Completes the "off-phone destinations" remaining tail of "Scheduled backup engine" above (local sealed GFS backups and the cluster-peer copy from "Backup topology to 3-2-1-1-0" already ship): sealed scheduled backups — Forgejo/Gitea databases and repositories plus config files within the existing scope presets — upload to cloud destinations behind one rclone-style provider abstraction (pure core remote config per destination: Drive / WebDAV / S3 / MinIO, endpoint or bucket, schedule, retention generations), Google Drive first (OAuth token only in SecretStore, never logged), then WebDAV/S3/MinIO endpoints. A cloud copy is never the only copy: destination failure never loses the local sealed backup.
+  - End-to-end encryption with the user's key: objects are encrypted before upload with the chunk-store AES-GCM under a key derived from a user-held secret that never leaves the device (the cloud stores ciphertext and manifest hashes only); each generation's manifest records its key version, a wrong key or tampered object fails restore closed with the named error, and rotating the key re-encrypts new generations only.
+  - Retention, integrity and restore drill: per-destination GFS/keep-N retention prunes expired generations only and never the last good copy; a SHA-256 manifest per generation is verified on upload and on drill; the scheduled restore drill downloads the latest cloud generation to staging, decrypts it, checksum-verifies every object, and trial-restores databases/repositories/configs into a sandbox profile (never overwriting live data), recording verified/error counts per the 3-2-1-1-0 item — any recovery error fails the drill visibly.
+  - Scheduling, log and failure detection: uploads ride the leader scheduler (respecting power/network constraints when the constraint-aware scheduling item lands) with backoff retries; every attempt lands in the audit log, and per-destination health (last success/failure and error class — auth-expired / unreachable / quota / checksum-mismatch) is shown on the dashboard backup card and routed through the existing notification routines, never a silent skip.
+  - Acceptance: JVM core tests for encryption round-trip and tamper rejection, retention pruning that can never remove the last good generation, manifest mismatch detection, and provider-secret redaction in logs/audit; dashboard vm/mock states for ok / auth-expired / quota / checksum-failed destinations; a sandbox restore-drill test in the mock harness; heavy verification only in GitHub CI. Device check listed explicitly: a real Google Drive round-trip (and one WebDAV or S3 endpoint) plus a drill restore onto a spare profile/second phone — never claimed from CI or remotely.
+  - Sequencing (research record, 15 December 2026, at the maintainer's request via the monitoring session): recorded now, executed in a later batch after wave 15 and the 1.1 platform priorities under the freeze rule (95 items in progress), unless the maintainer reprioritizes; completing this started backup line outranks new 1.2 starts.
 
 ## Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint
 
