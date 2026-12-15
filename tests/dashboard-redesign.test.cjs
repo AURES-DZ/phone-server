@@ -620,6 +620,8 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
 test('settings tabs switch panes, keep one tab in the tab order and support arrow keys', () => {
   const start = script.indexOf('const SETTINGS_TABS');
   const slice = script.slice(start, script.indexOf('async function renderSettings', start));
+  const syncStart = script.indexOf('function syncTabHash');
+  const syncSlice = script.slice(syncStart, script.indexOf('\nfunction route()', syncStart));
   const tabs = ['server', 'appearance', 'backup', 'recovery'].map(id => ({
     dataset: {settingsTab: id}, attributes: {}, tabIndex: 0,
     setAttribute(k, v) { this.attributes[k] = v; }, focus() { focused = this; },
@@ -628,17 +630,24 @@ test('settings tabs switch panes, keep one tab in the tab order and support arro
     dataset: {settingsPane: id}, classList: {hidden: false, toggle(k, on) { this.hidden = on; }},
   }));
   let focused = null;
-  const hash = [];
+  let hashVal = '#settings/server', hashAssigns = 0, refreshCalls = 0;
+  const replaced = [];
   const tabsEl = {focus() {}};
+  const noteEl = {textContent: ''};
   const ctx = vm.createContext({
     $$: sel => sel.startsWith('#settingsTabs') ? tabs : panes,
     $: sel => {
+      if (sel === '#settingsRouteNote') return noteEl;
       const m = /data-settings-tab="([^"]+)"/.exec(sel);
       return m ? tabs.find(t => t.dataset.settingsTab === m[1]) : tabsEl;
     },
-    location: {set hash(v) { hash.push(v); }},
+    location: {get hash() { return hashVal; }, set hash(v) { hashAssigns++; hashVal = v; }},
+    history: {replaceState(s, t, u) { replaced.push(u); hashVal = u; }},
+    tab: 'settings',
+    tx: (k, f) => f,
+    refresh: () => { refreshCalls++; },
   });
-  vm.runInContext(slice + '\nthis.exports = {showSettingsTab, current: () => settingsTab};', ctx);
+  vm.runInContext(syncSlice + '\n' + slice + '\nthis.exports = {showSettingsTab, current: () => settingsTab};', ctx);
   ctx.exports.showSettingsTab('backup');
   assert.equal(ctx.exports.current(), 'backup');
   assert.equal(tabs.find(t => t.dataset.settingsTab === 'backup').attributes['aria-selected'], 'true');
@@ -646,11 +655,25 @@ test('settings tabs switch panes, keep one tab in the tab order and support arro
   assert.equal(tabs.find(t => t.dataset.settingsTab === 'backup').tabIndex, 0);
   assert.equal(tabs.find(t => t.dataset.settingsTab === 'server').tabIndex, -1);
   assert.equal(panes.filter(p => !p.classList.hidden).map(p => p.dataset.settingsPane).join(','), 'backup');
+  assert.equal(replaced.at(-1), '#settings/backup', 'pane switch syncs #settings/<pane> via replaceState');
+  assert.equal(hashAssigns, 0, 'canonical settings path never assigns location.hash');
   tabsEl.onkeydown({key: 'ArrowRight', preventDefault() {}});
-  assert.equal(hash.at(-1), 'settings/recovery');
+  assert.equal(ctx.exports.current(), 'recovery', 'arrow key flows through showSettingsTab');
+  assert.equal(replaced.at(-1), '#settings/recovery', 'arrow key syncs the hash via replaceState');
+  assert.equal(hashAssigns, 0, 'arrow key never assigns location.hash');
+  assert.ok(refreshCalls >= 1, 'arrow key refreshes pane content like the old route() round-trip');
   assert.equal(focused, tabs.find(t => t.dataset.settingsTab === 'recovery'));
   ctx.exports.showSettingsTab('nope');
   assert.equal(ctx.exports.current(), 'server', 'unknown pane falls back to server');
+  assert.match(noteEl.textContent, /nope/, 'unknown pane shows the inline route note naming the bogus value');
+  assert.match(noteEl.textContent, /server/i, 'the note names the fallback pane');
+  assert.equal(replaced.at(-1), '#settings/server', 'fallback syncs the default pane into the hash');
+  ctx.exports.showSettingsTab('backup');
+  assert.equal(noteEl.textContent, '', 'a known pane clears the route note');
+  ctx.exports.showSettingsTab(undefined);
+  assert.equal(ctx.exports.current(), 'backup', 'no subpath keeps the in-memory pane');
+  ctx.exports.showSettingsTab('');
+  assert.equal(ctx.exports.current(), 'backup', 'an empty subpath also keeps the in-memory pane');
 });
 
 test('the dock strip shows update, download, backup, cluster and HA state with a coloured dot', async () => {

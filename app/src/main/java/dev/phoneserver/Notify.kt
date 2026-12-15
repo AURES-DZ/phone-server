@@ -106,11 +106,18 @@ class Notify(private val context: Context) {
 
     // --- events ---------------------------------------------------------------------------
 
-    /** Queues a push; the caller never waits for the network. Silent mode suppresses every automatic push. */
+    /**
+     * Queues a push; the caller never waits for the network. The one policy+silent gate
+     * ([NotifyPolicyCore] via [decideFor]) runs first and suppresses every automatic push in
+     * silent mode (or under that family's per-service policy): on suppression this returns with
+     * no push queued and no history entry, exactly as the old silent-mode return did. The
+     * [NotifyCore.shouldSend] rules (enabled, event on/off, min severity, quiet hours,
+     * cooldown) still run after it, in [decide].
+     */
     fun event(id: String, title: String, body: String, severity: NotifyCore.Severity? = null) {
-        if (Config(ctx).silentMode) return
         val def = NotifyCore.event(id)
         val sev = severity ?: def?.severity ?: NotifyCore.Severity.INFO
+        if (!decideFor(ctx, serviceForEvent(id), id, sev).notify) return
         val tag = id
         val decision = decide(id, LocalTime.now().toSecondOfDay() / 60, tag)
         if (!decision.send) return
@@ -146,9 +153,21 @@ class Notify(private val context: Context) {
         tag: String,
         force: Boolean = false,
     ): JSONObject {
-        // Non-forced deliveries include the daily digest; the explicit test button (force) still sends.
-        if (!force && Config(ctx).silentMode) {
-            return JSONObject().put("ok", false).put("results", JSONObject().put("none", "silent mode"))
+        // The same policy+silent gate as event() guards every non-forced delivery (pushes and
+        // the daily digest alike): on suppression this returns before any attempt and before
+        // appendHistory, exactly as the old silent-mode branch did — including its result JSON
+        // for silent mode. The explicit test button (force) bypasses policy and silent mode,
+        // as it bypassed silent mode before, and still records its history below.
+        if (!force) {
+            val policyDecision = decideFor(ctx, serviceForEvent(id), id, severity)
+            if (!policyDecision.notify) {
+                val reason = if (policyDecision.outcome == NotifyPolicyCore.Outcome.SUPPRESS_SILENT) {
+                    "silent mode"
+                } else {
+                    policyDecision.reason
+                }
+                return JSONObject().put("ok", false).put("results", JSONObject().put("none", reason))
+            }
         }
         val results = JSONObject()
         var attempted = false
@@ -389,6 +408,94 @@ class Notify(private val context: Context) {
 
         /** Events that stay true for hours and only need a reminder every six hours. */
         private val SETTLED_EVENTS = setOf("battery.low", "disk.low", "module.down")
+
+        /** SharedPreferences holding the interim per-service alert policies (see [policyForService]). */
+        private const val POLICIES_PREFS = "notify_policies"
+
+        /** Key of the policies JSON object (service -> policy wire name) in [POLICIES_PREFS]. */
+        private const val POLICIES_KEY = "policies_json"
+
+        /**
+         * Parses a per-service policies JSON object (`{"jellyfin":"never"}`) into normalised
+         * policies via [NotifyPolicyCore.policiesFrom]. Null, blank, malformed or non-object
+         * input yields an empty map, which [NotifyPolicyCore.policyFor] reads as
+         * [NotifyPolicyCore.Policy.ALL] for every service — exactly the behaviour before any
+         * per-service policy existed. This pure seam is what NotifyWireTest covers; the Android
+         * SharedPreferences read itself is [policyForService].
+         */
+        fun policiesFromJson(raw: String?): Map<String, NotifyPolicyCore.Policy> {
+            val rawMap = runCatching {
+                val o = JSONObject(raw ?: "{}")
+                o.keys().asSequence().associateWith { key -> o.optString(key) }
+            }.getOrDefault(emptyMap())
+            return NotifyPolicyCore.policiesFrom(rawMap)
+        }
+
+        /**
+         * The stored policy for [service], from the interim `notify_policies` prefs
+         * (`policies_json`, a JSON object mapping service -> policy wire name). Nothing stored
+         * yet (the policy UI/storage in Config is a later wave) means no policies, i.e. ALL.
+         */
+        fun policyForService(ctx: Context, service: String?): NotifyPolicyCore.Policy {
+            val raw = ctx.applicationContext
+                .getSharedPreferences(POLICIES_PREFS, Context.MODE_PRIVATE)
+                .getString(POLICIES_KEY, null)
+            return NotifyPolicyCore.policyFor(service, policiesFromJson(raw))
+        }
+
+        /** Maps a [NotifyCore.Severity] onto the identical-ranked [NotifyPolicyCore.Severity]. */
+        fun policySeverity(severity: NotifyCore.Severity): NotifyPolicyCore.Severity = when (severity) {
+            NotifyCore.Severity.INFO -> NotifyPolicyCore.Severity.INFO
+            NotifyCore.Severity.WARNING -> NotifyPolicyCore.Severity.WARNING
+            NotifyCore.Severity.CRITICAL -> NotifyPolicyCore.Severity.CRITICAL
+        }
+
+        /**
+         * The service key an event id answers to for policy lookup: the id's family prefix
+         * (`battery.low` -> `battery`, `job.failed` -> `job`, `test` -> `test`); blank ids have
+         * none. [event] carries no daemon name (a stopped module's name is only in its title),
+         * so this family prefix is the finest key the push wire has today — per-daemon policy
+         * keys need a service parameter on the event API, deferred with the policy UI.
+         */
+        fun serviceForEvent(eventId: String?): String? =
+            eventId?.trim()?.lowercase()?.substringBefore('.')?.takeIf { it.isNotEmpty() }
+
+        /**
+         * The one push gate, wrapping silent mode and per-service policy in a single
+         * [NotifyPolicyCore.decide]: the global switch comes from [Config.silentMode], the
+         * policy from [policyForService]. With no policies stored, unconfigured services are
+         * [NotifyPolicyCore.Policy.ALL] and this reproduces the old silent-mode gate. Callers
+         * that suppress must keep their old silent side effects (here: no attempt, no history).
+         */
+        fun decideFor(
+            ctx: Context,
+            service: String?,
+            eventId: String?,
+            severity: NotifyCore.Severity,
+            critical: Boolean = false,
+        ): NotifyPolicyCore.Decision = NotifyPolicyCore.decide(
+            service, eventId, policySeverity(severity), policyForService(ctx, service),
+            Config(ctx.applicationContext).silentMode, critical,
+        )
+
+        /**
+         * Category variant of [decideFor] for Android-channel notifiers, which know their
+         * family directly instead of deriving it from an event id (see UpdateNotifications).
+         */
+        fun decideFor(
+            ctx: Context,
+            service: String?,
+            category: NotifyPolicyCore.Category,
+            severity: NotifyPolicyCore.Severity,
+            critical: Boolean = false,
+        ): NotifyPolicyCore.Decision = NotifyPolicyCore.decide(NotifyPolicyCore.Input(
+            service = service,
+            category = category,
+            severity = severity,
+            policy = policyForService(ctx, service),
+            silentMode = Config(ctx.applicationContext).silentMode,
+            critical = critical,
+        ))
 
         /** Calls from the service layer use these so every pushed message reads the same. */
         fun jobFinished(notify: Notify, title: String, error: String?) {

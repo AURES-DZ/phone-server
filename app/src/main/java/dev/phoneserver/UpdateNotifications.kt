@@ -22,8 +22,9 @@ import android.text.format.Formatter
  * the quiet variant of those uses [CHANNEL_SILENT] (low), and download progress uses
  * [CHANNEL_PROGRESS] (low). Android ignores importance and name changes on a channel that
  * already exists, so channels are never deleted or recreated to retune them — that would
- * reset the user's own choices. Silent mode is therefore enforced in code (the
- * `Config.silentMode` gate at every post below), not by an IMPORTANCE_NONE channel.
+ * reset the user's own choices. Silent mode and per-service policy are therefore enforced in
+ * code at every post below, through the one [NotifyPolicyCore] decision ([Notify.decideFor]),
+ * not by an IMPORTANCE_NONE channel.
  */
 object UpdateNotifications {
     private const val CHANNEL = "updates"
@@ -37,10 +38,15 @@ object UpdateNotifications {
 
     /** The download finished and the user asked to install it themselves (download-only mode). */
     fun notifyReady(ctx: Context) {
-        if (Config(ctx).silentMode) return
+        // WARNING is the ready alert's core severity: its mapped importance is DEFAULT, the
+        // importance CHANNEL was created with, and its channelId is CHANNEL itself.
+        val decision = Notify.decideFor(
+            ctx, "updates", NotifyPolicyCore.Category.UPDATES, NotifyPolicyCore.Severity.WARNING,
+        )
+        if (!decision.notify) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         ensureChannels(ctx)
-        val b = Notification.Builder(ctx, CHANNEL)
+        val b = Notification.Builder(ctx, decision.channelId)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(ctx.getString(R.string.update_ready_title))
             .setContentText(ctx.getString(R.string.update_ready_text))
@@ -51,7 +57,14 @@ object UpdateNotifications {
     }
 
     fun notifyAvailable(ctx: Context, version: String, notes: String, size: Long, sound: Boolean) {
-        if (Config(ctx).silentMode) return
+        // `sound` keeps its old meaning through the core severity table: a sounding update is
+        // a WARNING (DEFAULT importance, CHANNEL), a quiet one INFO (LOW importance, posted to
+        // the legacy CHANNEL_SILENT by channelFor). On suppression nothing is posted.
+        val decision = Notify.decideFor(
+            ctx, "updates", NotifyPolicyCore.Category.UPDATES,
+            if (sound) NotifyPolicyCore.Severity.WARNING else NotifyPolicyCore.Severity.INFO,
+        )
+        if (!decision.notify) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         ensureChannels(ctx)
         val text = ctx.getString(
@@ -59,7 +72,7 @@ object UpdateNotifications {
             version,
             Formatter.formatShortFileSize(ctx, size.coerceAtLeast(0)),
         )
-        val b = Notification.Builder(ctx, if (sound) CHANNEL else CHANNEL_SILENT)
+        val b = Notification.Builder(ctx, channelFor(decision, sound))
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(ctx.getString(R.string.update_available_title, version))
             .setContentText(text)
@@ -72,11 +85,16 @@ object UpdateNotifications {
     }
 
     fun progress(ctx: Context, done: Long, total: Long) {
-        if (Config(ctx).silentMode) return
+        // Progress is INFO in the core table (always LOW importance there); its channelId is
+        // the existing CHANNEL_PROGRESS.
+        val decision = Notify.decideFor(
+            ctx, "updates", NotifyPolicyCore.Category.PROGRESS, NotifyPolicyCore.Severity.INFO,
+        )
+        if (!decision.notify) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         ensureChannels(ctx)
         val pct = if (total > 0) ((100 * done) / total).toInt() else 0
-        val b = Notification.Builder(ctx, CHANNEL_PROGRESS)
+        val b = Notification.Builder(ctx, decision.channelId)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(ctx.getString(R.string.update_downloading_title))
             .setContentText(
@@ -91,6 +109,15 @@ object UpdateNotifications {
             .setOnlyAlertOnce(true)
         nm.notify(ID_PROGRESS, b.build())
     }
+
+    /**
+     * The channel an updates decision posts to. The core maps every update alert to [CHANNEL];
+     * the pre-core quiet variant (`sound=false`) posted to the legacy [CHANNEL_SILENT] instead,
+     * and that split is preserved here so existing installs keep the exact channels — and the
+     * user's own retuning of them. Decisions for any other channel pass through unchanged.
+     */
+    fun channelFor(decision: NotifyPolicyCore.Decision, sound: Boolean): String =
+        if (!sound && decision.channelId == CHANNEL) CHANNEL_SILENT else decision.channelId
 
     fun clear(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -168,6 +195,78 @@ object UpdateNotifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_PROGRESS, ctx.getString(R.string.update_notif_channel_progress), NotificationManager.IMPORTANCE_LOW),
         )
+        // Category channels for the other NotifyPolicyCore families, created at the core's
+        // importance for the baseline severity that family's existing notifier already uses:
+        // cluster/power/camera reuse the exact name and importance their owners create them
+        // with (Cluster, Power, CameraService — camera including its silent, vibration-free
+        // flags), so whichever runs first creates the identical channel. Backup/service/other
+        // have no existing channel-name string, so they use the category wire name (strings.xml
+        // is not edited here). Per-service channels use the daemon's own name. Android ignores
+        // name/importance changes on an existing channel id, so these create calls never
+        // delete, recreate or retune a channel — the user's choices on it are preserved.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                NotifyPolicyCore.channelId(NotifyPolicyCore.Category.BACKUP), "backup",
+                androidImportance(NotifyPolicyCore.importance(
+                    NotifyPolicyCore.Category.BACKUP, NotifyPolicyCore.Severity.WARNING)),
+            ),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                NotifyPolicyCore.channelId(NotifyPolicyCore.Category.CLUSTER), "Cluster pairing",
+                androidImportance(NotifyPolicyCore.importance(
+                    NotifyPolicyCore.Category.CLUSTER, NotifyPolicyCore.Severity.CRITICAL)),
+            ),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                NotifyPolicyCore.channelId(NotifyPolicyCore.Category.POWER), "Power and app use",
+                androidImportance(NotifyPolicyCore.importance(
+                    NotifyPolicyCore.Category.POWER, NotifyPolicyCore.Severity.WARNING)),
+            ),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                NotifyPolicyCore.channelId(NotifyPolicyCore.Category.CAMERA), "IPCam",
+                androidImportance(NotifyPolicyCore.importance(
+                    NotifyPolicyCore.Category.CAMERA, NotifyPolicyCore.Severity.INFO)),
+            ).apply {
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                NotifyPolicyCore.channelId(NotifyPolicyCore.Category.SERVICE), "service",
+                androidImportance(NotifyPolicyCore.importance(
+                    NotifyPolicyCore.Category.SERVICE, NotifyPolicyCore.Severity.INFO)),
+            ),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                NotifyPolicyCore.channelId(NotifyPolicyCore.Category.OTHER), "other",
+                androidImportance(NotifyPolicyCore.importance(
+                    NotifyPolicyCore.Category.OTHER, NotifyPolicyCore.Severity.INFO)),
+            ),
+        )
+        ServerService.supervisor?.daemons?.forEach { daemon ->
+            val name = daemon.spec.name
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    NotifyPolicyCore.channelId(NotifyPolicyCore.Category.SERVICE, name), name,
+                    androidImportance(NotifyPolicyCore.importance(
+                        NotifyPolicyCore.Category.SERVICE, NotifyPolicyCore.Severity.INFO)),
+                ),
+            )
+        }
+    }
+
+    /** Maps a core [NotifyPolicyCore.Importance] to the Android channel importance constant. */
+    private fun androidImportance(importance: NotifyPolicyCore.Importance): Int = when (importance) {
+        NotifyPolicyCore.Importance.NONE -> NotificationManager.IMPORTANCE_NONE
+        NotifyPolicyCore.Importance.LOW -> NotificationManager.IMPORTANCE_LOW
+        NotifyPolicyCore.Importance.DEFAULT -> NotificationManager.IMPORTANCE_DEFAULT
+        NotifyPolicyCore.Importance.HIGH -> NotificationManager.IMPORTANCE_HIGH
     }
 }
 

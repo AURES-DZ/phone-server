@@ -1456,11 +1456,67 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
      * straight through; a designated one needs the service password in `X-Service-Password`
      * (checked constant-time against the stored hash by [Config.protectedServicePasswordMatches]).
      * Every protected attempt, allowed or denied, lands in the MCP audit log.
+     *
+     * [ServiceControlCore] decides first (WEBVIEW surface; this phone's own store is
+     * authoritative, so protection is always known). Compat: its denies for
+     * already-running/stopped, restart-of-stopped and unknown/not-installed services fall
+     * through to the executions, which answer exactly as before (idempotent 200s, today's
+     * 404/409 for unknown services); the legacy gate below still runs for protected
+     * services, so unauthenticated (401) and wrong-password (403) precedence is unchanged
+     * even where the core checks installed-ness before the password.
      */
     private fun protectedServiceAction(r: Request, name: String, action: String, run: (String) -> Response): Response {
-        if (name !in cfg.protectedServices) return run(name)
-        val args = JSONObject().put("service", name).put("action", action).put("protected", true)
+        val protectedService = name in cfg.protectedServices
         val given = r.headers["x-service-password"]
+        val serviceDaemon = daemon(name)
+        // Read-only mirror of the executions' own existence checks (the catalog lookup in
+        // startService; daemon presence for stop/restart), so the core sees the same set.
+        val installed = when {
+            serviceDaemon != null -> true
+            action == "start" -> {
+                val app = apps.catalog.firstOrNull { it.id == name }
+                    ?: apps.catalog.firstOrNull { name in it.serviceNames }
+                app != null && apps.isInstalled(app)
+            }
+            else -> false
+        }
+        val decision = ServiceControlCore.decideRaw(
+            service = name,
+            rawState = serviceDaemon?.state?.name?.lowercase(),
+            rawAction = action,
+            rawSurface = ServiceControlCore.Surface.WEBVIEW.wireName,
+            protectedService = protectedService,
+            hasPassword = !given.isNullOrEmpty(),
+            protectionKnown = true,
+            daemonPresent = serviceDaemon != null,
+            installed = installed,
+        )
+        if (decision.needsPassword) {
+            val args = JSONObject().put("service", name).put("action", action).put("protected", true)
+            val msg = "Service $name is protected; send its password in the X-Service-Password header"
+            mcp.auditEvent(r.client, "dashboard", "service.$action", args, msg)
+            return Response.error(401, msg)
+        }
+        val compatDeny = decision.reason in setOf(
+            ServiceControlCore.REASON_INVALID_SERVICE,
+            ServiceControlCore.REASON_NOT_INSTALLED,
+            ServiceControlCore.REASON_UNKNOWN_STATE,
+            ServiceControlCore.REASON_ALREADY_RUNNING,
+            ServiceControlCore.REASON_ALREADY_STOPPED,
+            ServiceControlCore.REASON_NOT_RUNNING,
+        )
+        if (decision.kind == ServiceControlCore.Kind.DENY && !compatDeny) {
+            // Unreachable with the inputs above (protection known, plain tier, this server
+            // answering, literal route actions); fail closed rather than guess a transport.
+            val msg = "Service $name: ${decision.reason}"
+            if (protectedService) {
+                mcp.auditEvent(r.client, "dashboard", "service.$action",
+                    JSONObject().put("service", name).put("action", action).put("protected", true), msg)
+            }
+            return Response.error(409, msg)
+        }
+        if (!protectedService) return run(name)
+        val args = JSONObject().put("service", name).put("action", action).put("protected", true)
         if (given.isNullOrEmpty()) {
             val msg = "Service $name is protected; send its password in the X-Service-Password header"
             mcp.auditEvent(r.client, "dashboard", "service.$action", args, msg)

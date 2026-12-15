@@ -41,6 +41,8 @@ class Mcp(
     private val guard = AuthSecurity()
     private val audit = File(Paths(ctx).logs, "mcp-audit.jsonl")
     private val sessions = ConcurrentHashMap<String, Session>()
+    /** Serializes account read-modify-write cycles, so a create cannot overwrite a disable. */
+    private val accountsLock = Any()
     private val pending = LinkedHashMap<String, Pending>()
     private val rnd = SecureRandom()
     private val projects by lazy { Projects(ctx, Paths(ctx)) }
@@ -63,15 +65,30 @@ class Mcp(
         // The origin checks alone (GET needs no custom header): stops DNS rebinding and other sites.
         if (!AuthSecurity.browserAllowed("GET", r.headers)) return Response.error(403, "Cross-origin requests are not allowed")
         val given = AuthSecurity.bearer(r.headers) ?: return unauthorized("Send the MCP token as: Authorization: Bearer <token>")
+        // Account credentials (account:<name>:<password>) have a distinct prefix and never
+        // fall through to scoped/main tokens. PBKDF2 runs inside the guard lambda, so an
+        // address in cooldown is refused without paying for password hashing.
+        val isAccount = given.startsWith(AccountsCore.ACCOUNT_PREFIX)
+        var accountScoped: McpCore.ScopedToken? = null
         // Expired tokens never authenticate (they stay listed in the dashboard for revocation).
-        val scoped = McpCore.scopedMatch(given, cfg.scopedTokens)
-        scoped?.let { touchScoped(it.label) }
-        val result = guard.password(r.client) { scoped != null || McpCore.tokenMatches(given, cfg.mcpToken) }
+        val scoped = if (isAccount) null else McpCore.scopedMatch(given, cfg.scopedTokens)
+        val result = guard.password(r.client) {
+            if (isAccount) {
+                accountScoped = accountScopedToken(given)
+                accountScoped != null
+            } else {
+                scoped != null || McpCore.tokenMatches(given, cfg.mcpToken)
+            }
+        }
         if (!result.accepted) {
             return if (result.retrySeconds > 0) Response.json(JSONObject().put("error", "Too many wrong tokens; try again in ${result.retrySeconds} seconds"),
                 429, mapOf("Retry-After" to result.retrySeconds.toString()))
             else unauthorized("Wrong MCP token")
         }
+        // The synthesized account token (if any) takes the scoped-token path below unchanged;
+        // only stored scoped tokens get a last-used stamp (accounts have none).
+        val effectiveScoped = accountScoped ?: scoped
+        if (accountScoped == null) scoped?.let { touchScoped(it.label) }
         val limit = cfg.mcpRateLimit
         if (limit > 0) {
             val now = System.currentTimeMillis()
@@ -86,13 +103,13 @@ class Mcp(
         }
         r.headers["mcp-protocol-version"]?.let { if (it !in McpCore.VERSIONS) return Response.error(400, "Unsupported MCP protocol version $it") }
         return when {
-            r.path == "/mcp" && r.method == "POST" -> reply(server(r.client, scoped).handle(String(r.body, Charsets.UTF_8)))
+            r.path == "/mcp" && r.method == "POST" -> reply(server(r.client, effectiveScoped).handle(String(r.body, Charsets.UTF_8)))
             r.path == "/mcp" -> Response(405, ByteArray(0), headers = mapOf("Allow" to "POST"))
             r.path == "/mcp/sse" && r.method == "GET" -> openStream(given)
             r.path == "/mcp/messages" && r.method == "POST" -> {
                 val s = sessions[r.query["sessionId"].orEmpty()]?.takeIf { McpCore.tokenMatches(given, it.token) }
                     ?: return Response.error(404, "No such session; open /mcp/sse again")
-                server(r.client, scoped).handle(String(r.body, Charsets.UTF_8))?.let {
+                server(r.client, effectiveScoped).handle(String(r.body, Charsets.UTF_8))?.let {
                     if (!s.queue.offer(it, 5, TimeUnit.SECONDS)) return Response.error(503, "The event stream isn't being read")
                 }
                 Response(202, ByteArray(0), "text/plain")
@@ -105,6 +122,35 @@ class Mcp(
         Response.json(JSONObject().put("error", message), 401, mapOf("WWW-Authenticate" to "Bearer realm=\"phone-server-mcp\""))
 
     private fun reply(text: String?) = if (text == null) Response(202, ByteArray(0), "text/plain") else Response(200, text.toByteArray())
+
+    /**
+     * The scoped-token view of an authenticated account credential, or null when it is
+     * malformed or the account is unknown, disabled or the password is wrong (all refused
+     * with the same 401 as a wrong token). Synthesized per request — never persisted and
+     * never part of the stored scoped tokens — with server-wide project ("") and scopes
+     * from [AccountsCore.roleScopes], so the existing gate in [server] and [runTool]
+     * applies unchanged. The hash stays empty: stored tokens are only ever compared via
+     * [McpCore.scopedMatch] against [Config.scopedTokens], which never contains this.
+     */
+    private fun accountScopedToken(given: String): McpCore.ScopedToken? {
+        val (name, password) = AccountsCore.parseAccountCredential(given) ?: return null
+        val account = AccountsCore.authenticate(AccountsCore.parseAccounts(cfg.accountsJson), name, password)
+            ?: return null
+        return McpCore.ScopedToken(
+            label = "account:${account.name}",
+            project = "",
+            hash = "",
+            created = account.created,
+            scopes = AccountsCore.roleScopes(account.role),
+            ownerAccountId = account.id,
+        )
+    }
+
+    /** Re-checks an SSE session's account credential (full PBKDF2 verify, as at open). */
+    private fun accountStillValid(token: String): Boolean {
+        val (name, password) = AccountsCore.parseAccountCredential(token) ?: return false
+        return AccountsCore.authenticate(AccountsCore.parseAccounts(cfg.accountsJson), name, password) != null
+    }
 
     private fun server(client: String, scoped: McpCore.ScopedToken? = null) = McpCore.Server(
         version(),
@@ -216,9 +262,11 @@ class Mcp(
             try {
                 out.write("event: endpoint\ndata: /mcp/messages?sessionId=$id\n\n".toByteArray())
                 out.flush()
-                // Ends when the client goes away (a write fails), MCP is turned off or the token changes.
+                // Ends when the client goes away (a write fails), MCP is turned off, the token
+                // changes or the account behind the credential is disabled.
                 while (cfg.mcpEnabled && (McpCore.tokenMatches(session.token, cfg.mcpToken) ||
-                        McpCore.scopedMatch(session.token, cfg.scopedTokens) != null)) {
+                        McpCore.scopedMatch(session.token, cfg.scopedTokens) != null ||
+                        accountStillValid(session.token))) {
                     val message = session.queue.poll(15, TimeUnit.SECONDS)
                     out.write((if (message != null) "event: message\ndata: $message\n\n" else ": keep-alive\n\n").toByteArray())
                     out.flush()
@@ -310,6 +358,57 @@ class Mcp(
                 if (!cfg.removeScopedToken(label)) return Response.error(404, "No such token")
                 auditEvent(r.client, "dashboard", "token.revoke", JSONObject().put("label", label), null)
                 Response.ok()
+            }
+            // MCP accounts: same gate as tokens (Dashboard's authorized() session check, plus
+            // the fromPeer refusal here). Passwords are hashed by AccountsCore and never
+            // stored, returned or audited in plaintext.
+            seg == listOf("accounts") && fromPeer -> Response.error(403, "Only this phone's dashboard can manage accounts")
+            seg == listOf("accounts", "disable") && fromPeer -> Response.error(403, "Only this phone's dashboard can manage accounts")
+            seg == listOf("accounts") && r.method == "GET" -> Response.json(JSONObject()
+                .put("accounts", JSONArray().apply { AccountsCore.parseAccounts(cfg.accountsJson).forEach { put(it.json()) } })
+                .put("roles", JSONArray(AccountsCore.ROLES)))
+            seg == listOf("accounts") && r.method == "POST" -> {
+                val name = body.optString("name").trim()
+                val role = body.optString("role").trim()
+                val password = body.optString("password")
+                if (!Regex("^[A-Za-z0-9._-]{1,32}$").matches(name)) return Response.error(400, "Give the account a short name (letters, digits, . _ -)")
+                if (role !in AccountsCore.ROLES) return Response.error(400, "Role must be one of: ${AccountsCore.ROLES.joinToString()}")
+                if (password.length !in 12..128 || password.any { it.isISOControl() })
+                    return Response.error(400, "Use 12–128 characters without control characters")
+                // The bearer cap (AuthSecurity.bearer) is 128 characters for the whole credential.
+                if ((AccountsCore.ACCOUNT_PREFIX + name + ":" + password).length > 128)
+                    return Response.error(400, "That name and password are too long for an MCP bearer token (128 characters at most)")
+                synchronized(accountsLock) {
+                    val accounts = AccountsCore.parseAccounts(cfg.accountsJson)
+                    if (accounts.any { it.name.equals(name, ignoreCase = true) })
+                        Response.error(400, "An account with that name already exists")
+                    else {
+                        var id = "acct-" + ByteArray(16).also(rnd::nextBytes).joinToString("") { "%02x".format(it) }
+                        while (accounts.any { it.id == id })
+                            id = "acct-" + ByteArray(16).also(rnd::nextBytes).joinToString("") { "%02x".format(it) }
+                        val account = AccountsCore.newAccount(id, name, password, role)
+                        cfg.accountsJson = AccountsCore.accountsToJson(accounts + account)
+                        auditEvent(r.client, "dashboard", "account.create",
+                            JSONObject().put("name", account.name).put("role", account.role).put("id", account.id), null)
+                        Response.json(account.json())
+                    }
+                }
+            }
+            seg == listOf("accounts", "disable") && r.method == "POST" -> {
+                val name = body.optString("name").trim()
+                synchronized(accountsLock) {
+                    val accounts = AccountsCore.parseAccounts(cfg.accountsJson)
+                    val idx = accounts.indexOfFirst { it.name.equals(name, ignoreCase = true) }
+                    if (idx < 0) Response.error(404, "No such account")
+                    else {
+                        val updated = accounts[idx].copy(disabled = true, version = accounts[idx].version + 1)
+                        cfg.accountsJson = AccountsCore.accountsToJson(
+                            accounts.toMutableList().also { it[idx] = updated })
+                        auditEvent(r.client, "dashboard", "account.disable",
+                            JSONObject().put("name", updated.name), null)
+                        Response.json(updated.json())
+                    }
+                }
             }
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))

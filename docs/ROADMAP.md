@@ -23,12 +23,12 @@ when they are stale.
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 0
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 2, open 3
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 3, open 2
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 1, open 1
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 20, open 3
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 20, open 2
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 120 done, 89 in progress, 48 open.
+**Totals:** 121 done, 90 in progress, 46 open.
 
 ### Status snapshot
 
@@ -61,12 +61,12 @@ when they are stale.
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 0 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
-| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 2 | 3 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 3 | 2 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 6 | 1 | 1 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 20 | 3 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 20 | 2 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 0 |
@@ -460,7 +460,7 @@ really supports) so no new dead controls are built.
   - Request `POST_NOTIFICATIONS` only in context (permissions-tour alerts step, after the user sees the benefit), never cold at first launch; channel state is mirrored in the per-service alert settings.
   - Source: Android Developers — Notification runtime permission best practices (https://developer.android.com/develop/ui/compose/notifications/notification-permission).
 
-- [~] Single service-control model (ServiceControlCore) for app, WebView and cluster: **Progress (1.0.49):** the pure decision core ships (`ServiceControlCore`: state/action/surface/tier parsers, fail-closed protection gate, transport choice, pending/revert/Undo feedback contract) with 20 JVM decision-table tests; wiring app/WebView/cluster call sites to it remains.
+- [~] Single service-control model (ServiceControlCore) for app, WebView and cluster: **Progress (1.0.49):** the pure decision core ships (`ServiceControlCore`: state/action/surface/tier parsers, fail-closed protection gate, transport choice, pending/revert/Undo feedback contract) with 20 JVM decision-table tests. Wave 8: wired server-side (`Dashboard.protectedServiceAction`, protection gate precedence unchanged) and in-app (`AppsActivity` switch dispatch + row state); cluster-member and service-sheet sites remain.
   - One pure-Kotlin core decides the effective switch state and action from (user-disabled / app-off / daemon state / per-service password protection): direct startNow/stopNow where the process exists, the API path, whole-server restart only as a justified fallback with the reason shown, or unsupported with an inline reason — replacing the three divergent behaviours measured today (Restart-only rows in Main, Manage-sheet switches in Apps, Settings switches that restart the whole server).
   - The single service-row component (state / switch / password / alert) consumes this core in Main, Apps, Settings and the dashboard inspector; the duplicated protection-fetch logic in SettingsActivity/AppsActivity collapses into it, failing closed with a clear reason when protection memory has expired (never a silent disable).
   - Acceptance: ServiceControlCoreTest table over BACKOFF / daemon-absent / protected / protection-expired combinations; a guard that no screen re-derives switch state outside the core.
@@ -477,7 +477,7 @@ really supports) so no new dead controls are built.
   - Cluster confirmations and DashboardActivity messages move onto the same design.confirm/snackbar pattern instead of platform AlertDialog/Toast one-offs.
   - Acceptance: JVM tests for the settle/revert/undo decisions in a pure core; device check that a failed protected start reverts the switch and leaves server state untouched.
 
-- [~] NotifyPolicyCore: per-service alert policy and one silent decision for every notifier: **Progress (1.0.49):** the pure policy core ships (`NotifyPolicyCore`: per-service policy parser, category/channel/importance mapping, one silent decision with in-app visibility preserved) with 16 JVM tests; replacing the separate silent gates in `Notify`/`UpdateNotifications` remains.
+- [~] NotifyPolicyCore: per-service alert policy and one silent decision for every notifier: **Progress (1.0.49):** the pure policy core ships (`NotifyPolicyCore`: per-service policy parser, category/channel/importance mapping, one silent decision with in-app visibility preserved) with 16 JVM tests. Wave 8: both notifiers now consult the one decision (silent gates replaced, behavior-preserving with no policies configured; per-service channels created); policy editor UI and writing the policy store remain.
   - A pure core maps service -> events/severity/notification-channel importance, edited from the Manage sheet and the per-service row (bell/switch on the row itself); builds on "Per-service notifications/alerts", "Silent mode" and "Silent mode via notification channels" above.
   - One silent decision is consulted by every notify() path (server, cluster, power, camera, updates) except an explicit critical list that stays visible in the in-app log instead of interrupting; a grep-audit guard proves no notifier bypasses the policy, and the cold first-launch POST_NOTIFICATIONS request is removed (asked in context only).
   - Acceptance: NotifyPolicyCoreTest over the service x silent x critical matrix; silencing one service leaves other services' alerts intact; global silent keeps state visible in-app with zero notifications shown.
@@ -806,7 +806,7 @@ account, every token belongs to an account, and the dashboard shows a live, filt
 audit of everything every account does. Builds on — and stays gated by — the IR-005
 token-safety work and the open loopback-trust security item (no widening of trust).
 
-- [ ] Accounts & permissions model (1.1):
+- [~] Accounts & permissions model (1.1): **Progress (1.0.49):** phone-local tier wired — accounts stored as PBKDF2 hashes (`Config.accountsJson`), `account:<name>:<password>` Bearer credentials authenticate on MCP with `AccountsCore.roleScopes` through the existing scope gate (existing tokens unchanged), and admin routes list/create/disable accounts behind the same dashboard gate as token management; cluster replication, dashboard account UI, and break-glass enrolment remain.
   - Two-tier accounts: phone-local accounts (this device only) and cluster accounts (one
     identity everywhere). Cluster accounts are created on the leader and replicated to all
     members as signed, per-record-versioned entries (passwords and tokens only as hashes):
@@ -1170,12 +1170,12 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   the switch is left off on purpose; the guide gives the working router-DHCP + AdGuard-DNS alternative. Still to do (only on a rooted
   phone): a real DHCP server, which is what "working" would require.
 
-- [~] URL-as-state deep links: shareable, back-button-safe dashboard state: **Progress (1.0.49):** hash subpaths now carry the tab strips — `#phone/<pane>`, `#ai/<tab>`, `#mcp/<tab>`, `#ssh/<terminal|ssh>` — synced via `history.replaceState` (no hashchange loop, no scroll jump) with validated in-memory/localStorage fallbacks for stale state, guarded by dashboard tests. Settings-pane and tour-step encoding remain.
+- [~] URL-as-state deep links: shareable, back-button-safe dashboard state: **Progress (1.0.49):** hash subpaths now carry the tab strips — `#phone/<pane>`, `#ai/<tab>`, `#mcp/<tab>`, `#ssh/<terminal|ssh>` — synced via `history.replaceState` (no hashchange loop, no scroll jump) with validated in-memory/localStorage fallbacks for stale state, guarded by dashboard tests. Settings-pane and tour-step encoding shipped via the URL-as-state completion item below.
   - Encode every card/page state (phone, tab, module, settings pane, tour step) in the hash route so browser back/forward restores it and a copied link opens the same view (building on the deep card links already shipped).
   - Unknown or stale state falls back to Overview with an inline note instead of a blank page; route/state round-trips are covered by dashboard tests.
   - Source: MDN — History API / URL state with pushState and popstate (https://developer.mozilla.org/en-US/docs/Web/API/History_API).
 
-- [ ] URL-as-state completion: settings pane and tour step in the hash route:
+- [x] URL-as-state completion: settings pane and tour step in the hash route: `#settings/<pane>` syncs on every pane switch (absent keeps memory, invalid falls back to Server with an inline note) and `#phone/permissions/tour[/<STEP>]` round-trips the permissions tour (open/step/close, stale step resolves to the snapshot next step with a note) — all via replaceState, guarded by vm/mock tests. Legacy `#settings-<pane>` redirects now re-route instead of stopping.
   - Completes the remaining tail of "URL-as-state deep links" above (phone/ai/mcp/ssh hash subpaths shipped in 1.0.49 via replaceState): encode the active Settings pane (and its sub-tabs) and the permissions-tour step in the hash route with the same sync discipline — no hashchange loop, no scroll jump, no focus loss.
   - Browser back/forward and a copied link restore the exact pane/step; an unknown or stale settings/tour value falls back to the section default with the inline note, never a blank page (the same fallback contract as the shipped subpaths).
   - Acceptance: dashboard vm/mock tests round-trip every settings pane and tour step (write hash -> reload -> same view, focus retained), stale-value cases show the fallback plus note, and the existing phone/ai/mcp/ssh route tests stay green.

@@ -570,6 +570,15 @@ class Config(ctx: Context) {
         prefs.edit().putString("mcp_scoped", arr.toString()).apply()
     }
 
+    /**
+     * Stored MCP accounts (see [AccountsCore]): a storage-form JSON array of PBKDF2 password
+     * hashes ([AccountsCore.accountsToJson]/[AccountsCore.parseAccounts]), never plaintext
+     * passwords; "" means no accounts. Plain prefs, like the scoped-token hashes above.
+     */
+    var accountsJson: String
+        get() = prefs.getString("mcp_accounts", "").orEmpty()
+        set(v) = prefs.edit().putString("mcp_accounts", v).apply()
+
     val dashboardPort: Int get() = 8800
 
     /** DNS servers for Alpine and apps, comma-separated; empty uses the network's (see [DnsConfig]). */

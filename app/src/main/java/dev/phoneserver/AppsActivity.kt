@@ -555,11 +555,14 @@ class AppsActivity : MobileActivity() {
      * direct supervisor seam (it carries no credential), so it prompts for the service password
      * and goes through POST /api/services/<name>/start|stop with X-Service-Password instead;
      * everything else keeps the previous direct behavior unchanged.
+     *
+     * This function only establishes that the protection set is known (fresh cache, or a
+     * fetch first, failing closed while stale, as before); [dispatchServiceOn] then routes
+     * the toggle through [ServiceControlCore].
      */
     private fun setServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
         if (protectionFresh()) {
-            if (name in protectedServices) promptServicePassword(app, name, row, on)
-            else performSetServiceOn(app, name, row, on)
+            dispatchServiceOn(app, name, row, on, protectedService = name in protectedServices)
             return
         }
         // Not verified yet: fetch first, then decide. Failing closed here (revert the switch,
@@ -571,9 +574,64 @@ class AppsActivity : MobileActivity() {
                     design.snackbar(getString(R.string.apps_service_password_unavailable), long = true)
                     refresh()
                 }
-                services != null && name in services -> promptServicePassword(app, name, row, on)
-                else -> performSetServiceOn(app, name, row, on)
+                else -> dispatchServiceOn(app, name, row, on,
+                    protectedService = services != null && name in services)
             }
+        }
+    }
+
+    /**
+     * The core [ServiceControlCore.Input] for one toggle, from the signals already read in
+     * this file: the daemon's state, the module-off and user-stopped switches, and whether
+     * the supervisor is up at all. Protection is known by construction ([dispatchServiceOn]
+     * is only reached with a fresh or just-fetched set) and no password has been given yet,
+     * so a protected service comes back NEEDS_PASSWORD. Installed defaults true: these rows
+     * exist only for an installed app's processes ([manageSheet] is reachable only then),
+     * including a user-stopped service whose daemon is absent until the server restarts.
+     */
+    private fun serviceControlDecision(app: AppDef, name: String, on: Boolean, protectedService: Boolean): ServiceControlCore.Decision {
+        val daemon = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
+        return ServiceControlCore.decide(ServiceControlCore.Input(
+            service = name,
+            state = ServiceControlCore.parseState(daemon?.state?.name),
+            action = if (on) ServiceControlCore.Action.START else ServiceControlCore.Action.STOP,
+            surface = ServiceControlCore.Surface.APP,
+            protectedService = protectedService,
+            daemonPresent = daemon != null,
+            moduleOff = cfg.isDisabled(app.id),
+            stoppedByUser = name in cfg.servicesStopped,
+            serverOff = !ServerService.running,
+        ))
+    }
+
+    /**
+     * Routes one toggle whose protection set is known by its [ServiceControlCore] decision:
+     * NEEDS_PASSWORD -> [promptServicePassword] (its submission is the ALLOW+API call);
+     * ALLOW -> [performSetServiceOn] (DIRECT with a daemon present; SERVER_RESTART through
+     * its ServerService.restart branch for START with none, reason text as today; STOP with
+     * none settles in its local already-stopped branch, as today); any
+     * other DENY reverts the switch with the existing failure text. The
+     * already-running/stopped and unknown-state denies fall through to perform too: a
+     * switch flip never asks for them absent a stale-sheet race, and perform answers
+     * those exactly as before (including remembering a user stop).
+     */
+    private fun dispatchServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean, protectedService: Boolean) {
+        val decision = serviceControlDecision(app, name, on, protectedService)
+        val compatDeny = decision.reason in setOf(
+            ServiceControlCore.REASON_ALREADY_RUNNING,
+            ServiceControlCore.REASON_ALREADY_STOPPED,
+            ServiceControlCore.REASON_UNKNOWN_STATE,
+        )
+        when {
+            decision.needsPassword -> promptServicePassword(app, name, row, on)
+            decision.kind == ServiceControlCore.Kind.DENY && !compatDeny -> {
+                row.set(!on)
+                val msg = getString(R.string.apps_service_failed, serviceLabel(app, name), decision.reason)
+                row.row.setSupporting(msg)
+                design.snackbar(msg, long = true)
+                refresh()
+            }
+            else -> performSetServiceOn(app, name, row, on)
         }
     }
 
@@ -836,7 +894,13 @@ class AppsActivity : MobileActivity() {
         for (name in app.serviceNames) {
             val daemon = daemons[name]
             val stoppedByUser = name in cfg.servicesStopped
-            val on = !moduleOff && !stoppedByUser && daemon != null && daemon.state != Supervisor.State.STOPPED
+            // Core switch state: module-off / user-stopped render off whatever the daemon
+            // last reported (daemon null parses as UNKNOWN, also off).
+            val on = ServiceControlCore.switchOn(
+                ServiceControlCore.parseState(daemon?.state?.name),
+                moduleOff = moduleOff,
+                stoppedByUser = stoppedByUser,
+            )
             val row = design.switchRow(Icon.Play, serviceLabel(app, name), serviceSupporting(app, daemon, stoppedByUser), on) { }
             row.onChange { onService -> setServiceOn(app, name, row, onService) }
             row.setEnabled(!moduleOff)

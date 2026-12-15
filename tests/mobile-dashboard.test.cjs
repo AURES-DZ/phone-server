@@ -288,3 +288,157 @@ test('wave7: camera tiles/media reserve their shape so arriving frames do not re
   const render = html.slice(html.indexOf('function renderLive(state)'), html.indexOf('// ---- All cameras'));
   assert.match(render, /reserveLiveBox\(cam\)/, 'renderLive re-reserves from the live camera metadata');
 });
+
+// ---- Wave 8: settings pane + permissions-tour step in the hash route (append-only) ----
+const w8Sync = html.slice(html.indexOf('function syncTabHash'), html.indexOf('\nfunction route()'));
+const w8Settings = html.slice(html.indexOf('const SETTINGS_TABS'), html.indexOf('async function renderSettings'));
+const w8TourText = html.slice(html.indexOf('const TOUR_STEP_TEXT'), html.indexOf('\n};', html.indexOf('const TOUR_STEP_TEXT')) + 3);
+const w8TourHelpers = html.slice(html.indexOf('function tourKnownStep'), html.indexOf('function tourResultRow'));
+const w8PhonePanes = html.slice(html.indexOf('const PHONE_PANES'), html.indexOf('\n', html.indexOf('const PHONE_PANES')));
+const w8ShowPhone = html.slice(html.indexOf('function showPhoneTab'), html.indexOf("$('#phoneTabs').onclick"));
+function wave8Ctx(initialHash) {
+  assert.ok(w8Sync.includes('replaceState') && w8Settings.includes('showSettingsTab') && w8TourHelpers.includes('showTourHash'), 'wave8 slices must be found');
+  const tabs = ['server', 'appearance', 'backup', 'recovery'].map(id => ({
+    dataset: {settingsTab: id}, attributes: {}, tabIndex: 0,
+    setAttribute(k, v) { this.attributes[k] = v; }, focus() { this._focused = true; },
+  }));
+  const panes = ['server', 'appearance', 'backup', 'recovery'].map(id => ({
+    dataset: {settingsPane: id}, classList: {hidden: false, toggle(k, on) { this.hidden = on; }},
+  }));
+  const noteEl = {textContent: ''};
+  const tabsEl = {onclick: null, onkeydown: null, focus() {}};
+  const stripEl = {scrollTo() {}, clientWidth: 400};
+  const els = new Map();
+  let hashVal = initialHash, assigns = 0, refreshCalls = 0;
+  const replaced = [];
+  const $ = sel => {
+    if (sel === '#settingsRouteNote') return noteEl;
+    if (sel === '#settingsTabs') return tabsEl;
+    if (sel === '#phoneTabs') return stripEl;
+    const m = /data-settings-tab="([^"]+)"/.exec(sel);
+    if (m) return tabs.find(t => t.dataset.settingsTab === m[1]);
+    if (/data-phone-tab=/.test(sel)) return {offsetLeft: 0, clientWidth: 40};
+    if (!els.has(sel)) els.set(sel, {textContent: '', style: {}, dataset: {}, scrollTo() {}, focus() {}, setAttribute() {}, removeAttribute() {}, classList: {toggle() {}, add() {}, remove() {}}});
+    return els.get(sel);
+  };
+  const $$ = sel => sel.startsWith('#settingsTabs') ? tabs : (sel.includes('data-settings-pane') ? panes : []);
+  const ctx = vm.createContext({$, $$, console,
+    location: {get hash() { return hashVal; }, set hash(v) { assigns++; hashVal = v.startsWith('#') ? v : '#' + v; }},
+    history: {replaceState(s, t, u) { replaced.push(u); hashVal = u; }},
+    tx: (k, f) => f, esc: s => String(s ?? ''), refresh: () => { refreshCalls++; },
+    stored: () => null, store: () => {}});
+  const code = w8Sync + "\nlet tab = 'overview';\nlet tourSnapshot = null;\nlet tourOpen = false, tourFocusStep = '', tourRouteNote = '';\n"
+    + w8TourText + '\n' + w8PhonePanes + "\nlet phoneSubTab = 'overview';\n"
+    + w8TourHelpers + '\n' + w8ShowPhone + '\n' + w8Settings
+    + '\nthis.exports = {showSettingsTab, showPhoneTab, showTourHash, syncTourHash, syncTabHash, tourOpenAt, tourClose,'
+    + ' get state() { return {settingsTab, tourOpen, tourFocusStep, tourRouteNote, phoneSubTab}; },'
+    + ' setTab: t => { tab = t; },'
+    + " dispatch: h => { const [raw, ...rest] = h.slice(1).split('/').map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } }); tab = raw;"
+    + " if (raw === 'settings') showSettingsTab(rest[0]);"
+    + " if (raw === 'phone') { showPhoneTab(rest[0]); showTourHash(rest[1], rest[2]); } }};";
+  vm.runInContext(code, ctx);
+  const go = h => { hashVal = h; ctx.exports.dispatch(hashVal); return hashVal; };
+  return {exports: ctx.exports, go, noteEl, tabsEl, tabs, panes, replaced,
+    hash: () => hashVal, assigns: () => assigns, refreshCalls: () => refreshCalls};
+}
+
+test('wave8: route() wires settings pane and tour step subpaths into their show* helpers', () => {
+  const routeBody = html.slice(html.indexOf('function route()'), html.indexOf("addEventListener('hashchange', route)"));
+  assert.match(routeBody, /showSettingsTab\(rest\[0\]\)/, '#settings/<pane> drives the settings pane');
+  assert.match(routeBody, /showTourHash\(rest\[1\], rest\[2\]\)/, '#phone/permissions/tour/<STEP> drives the tour state');
+  assert.match(routeBody, /showPhoneTab\(rest\[0\]\)/, '#phone/<pane> still drives the phone pane');
+  const handlers = html.slice(html.indexOf("$('#settingsTabs').onclick"), html.indexOf('async function renderSettings'));
+  assert.match(handlers, /showSettingsTab\(b\.dataset\.settingsTab\)/, 'settings clicks flow through showSettingsTab');
+  assert.match(handlers, /showSettingsTab\(SETTINGS_TABS\[next\]\)/, 'settings arrow keys flow through showSettingsTab');
+  assert.doesNotMatch(handlers, /location\.hash\s*=/, 'settings handlers never assign location.hash');
+  const show = html.slice(html.indexOf('function showSettingsTab'), html.indexOf("$('#settingsTabs').onclick"));
+  assert.match(show, /syncTabHash\('settings', settingsTab\)/, 'showSettingsTab syncs #settings/<pane> itself');
+});
+
+test('wave8: every settings pane round-trips hash -> route dispatch -> same hash (reload-safe)', () => {
+  for (const pane of ['server', 'appearance', 'backup', 'recovery']) {
+    const t = wave8Ctx('#settings');
+    t.go('#settings/' + pane);
+    assert.equal(t.exports.state.settingsTab, pane, `#settings/${pane} restores the ${pane} pane`);
+    assert.equal(t.hash(), '#settings/' + pane, `#settings/${pane} syncs back unchanged`);
+    assert.equal(t.assigns(), 0, 'settings sync is replaceState-only');
+    const reloaded = wave8Ctx(t.hash());
+    reloaded.go(t.hash());
+    assert.equal(reloaded.exports.state.settingsTab, pane, `copied link #settings/${pane} reopens the same pane`);
+    assert.equal(reloaded.hash(), '#settings/' + pane);
+  }
+});
+
+test('wave8: stale settings pane falls back to Server with inline note; absent subpath keeps memory', () => {
+  const t = wave8Ctx('#settings');
+  t.go('#settings/nope');
+  assert.equal(t.exports.state.settingsTab, 'server', 'unknown pane falls back to the section default');
+  assert.match(t.noteEl.textContent, /nope/, 'note names the bogus pane');
+  assert.match(t.noteEl.textContent, /server/i, 'note names the fallback pane');
+  assert.equal(t.hash(), '#settings/server', 'hash is cleaned to the default pane');
+  t.go('#settings/backup');
+  assert.equal(t.noteEl.textContent, '', 'a known pane clears the note');
+  t.go('#settings');
+  assert.equal(t.exports.state.settingsTab, 'backup', 'no subpath keeps the in-memory pane');
+  assert.equal(t.hash(), '#settings/backup', 'absent subpath re-syncs the remembered pane');
+  assert.equal(t.assigns(), 0);
+});
+
+test('wave8: tour subpath round-trips through route dispatch (valid, bare, stale, absent, pane-switch)', () => {
+  const t = wave8Ctx('#phone');
+  t.go('#phone/permissions/tour/SHIZUKU');
+  assert.equal(t.exports.state.tourOpen, true);
+  assert.equal(t.exports.state.tourFocusStep, 'SHIZUKU', 'known step restores exactly');
+  assert.equal(t.hash(), '#phone/permissions/tour/SHIZUKU');
+  assert.equal(t.assigns(), 0, 'tour sync is replaceState-only');
+  const reloaded = wave8Ctx(t.hash());
+  reloaded.go(t.hash());
+  assert.equal(reloaded.exports.state.tourFocusStep, 'SHIZUKU', 'copied tour link reopens the same step');
+  t.go('#phone/permissions/tour');
+  assert.deepEqual([t.exports.state.tourOpen, t.exports.state.tourFocusStep], [true, ''], 'bare tour opens unresolved (renderTour picks the current step)');
+  assert.equal(t.hash(), '#phone/permissions/tour');
+  t.go('#phone/permissions/tour/BOGUS_STEP');
+  assert.deepEqual([t.exports.state.tourOpen, t.exports.state.tourFocusStep, t.exports.state.tourRouteNote], [true, '', 'BOGUS_STEP'], 'stale step opens bare with the bogus id kept as a note');
+  assert.equal(t.hash(), '#phone/permissions/tour', 'stale step hash falls back to bare tour until renderTour resolves it');
+  t.go('#phone/permissions/notatour');
+  assert.deepEqual([t.exports.state.tourOpen, t.exports.state.tourRouteNote], [false, 'notatour'], 'unknown permissions sub-segment closes the tour with a note');
+  assert.equal(t.hash(), '#phone/permissions');
+  t.go('#phone/permissions/tour/SHIZUKU');
+  t.go('#phone/permissions');
+  assert.equal(t.exports.state.tourFocusStep, 'SHIZUKU', 'absent tour segment keeps the in-memory focused step');
+  assert.equal(t.hash(), '#phone/permissions/tour/SHIZUKU');
+  t.go('#phone/apps');
+  assert.equal(t.exports.state.tourOpen, false, 'leaving the permissions pane closes the tour');
+  assert.equal(t.hash(), '#phone/apps');
+  assert.equal(t.assigns(), 0);
+});
+
+test('wave8: syncTabHash accepts segment arrays, no-ops when current, and respects the page guard', () => {
+  const t = wave8Ctx('#overview');
+  t.exports.setTab('phone');
+  t.exports.syncTabHash('phone', ['permissions', 'tour', 'SHIZUKU']);
+  assert.equal(t.hash(), '#phone/permissions/tour/SHIZUKU', 'array segments join into the tour subpath');
+  const replacedCount = t.replaced.length;
+  t.exports.syncTabHash('phone', ['permissions', 'tour', 'SHIZUKU']);
+  assert.equal(t.replaced.length, replacedCount, 'matching hash is a no-op (cheap on poll re-renders)');
+  t.exports.syncTabHash('phone', 'apps');
+  assert.equal(t.hash(), '#phone/apps', 'single-segment form still works (wave 6 callers)');
+  t.exports.setTab('ai');
+  t.exports.syncTabHash('phone', 'permissions');
+  assert.equal(t.hash(), '#phone/apps', 'sync for another page is ignored');
+  assert.equal(t.assigns(), 0, 'syncTabHash never assigns location.hash');
+});
+
+test('wave8: settings click and arrow-key handlers switch, sync and keep focus without hash assignment', () => {
+  const t = wave8Ctx('#settings/server');
+  t.go('#settings/server');
+  t.tabsEl.onclick({target: {closest: () => ({dataset: {settingsTab: 'backup'}})}});
+  assert.equal(t.exports.state.settingsTab, 'backup', 'click flows through showSettingsTab');
+  assert.equal(t.hash(), '#settings/backup');
+  assert.ok(t.refreshCalls() >= 1, 'click refreshes pane content');
+  t.tabsEl.onkeydown({key: 'ArrowRight', preventDefault() {}});
+  assert.equal(t.exports.state.settingsTab, 'recovery');
+  assert.equal(t.hash(), '#settings/recovery');
+  assert.equal(t.tabs.find(x => x.dataset.settingsTab === 'recovery')._focused, true, 'arrow key keeps focus on the newly selected tab');
+  assert.equal(t.assigns(), 0, 'handlers never assign location.hash');
+});

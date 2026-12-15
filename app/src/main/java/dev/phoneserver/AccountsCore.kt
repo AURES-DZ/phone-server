@@ -117,4 +117,42 @@ object AccountsCore {
         }
         return out
     }
+
+    /** Prefix of an MCP bearer credential that carries an account name and password. */
+    const val ACCOUNT_PREFIX = "account:"
+
+    /** Mirrors the 128-character cap in AuthSecurity.bearer: longer credentials never reach here. */
+    private const val MAX_CREDENTIAL_LENGTH = 128
+
+    /**
+     * Parses an MCP account credential `account:<name>:<password>`: the name runs to the
+     * next colon and the password is the remainder (it may itself contain colons, and is
+     * never trimmed; [authenticate] trims the name). Null for other tokens, malformed
+     * forms and over-long credentials.
+     */
+    fun parseAccountCredential(token: String?): Pair<String, String>? {
+        if (token.isNullOrEmpty() || token.length > MAX_CREDENTIAL_LENGTH) return null
+        if (!token.startsWith(ACCOUNT_PREFIX)) return null
+        val rest = token.substring(ACCOUNT_PREFIX.length)
+        val sep = rest.indexOf(':')
+        if (sep < 0) return null
+        val name = rest.substring(0, sep)
+        val password = rest.substring(sep + 1)
+        if (name.isBlank() || password.isEmpty()) return null
+        return name to password
+    }
+
+    /**
+     * Parses the stored accounts JSON ([accountsToJson] form); blank or malformed input
+     * yields no accounts and malformed entries are skipped — fail closed.
+     */
+    fun parseAccounts(json: String): List<Account> {
+        if (json.isBlank()) return emptyList()
+        val arr = try { org.json.JSONArray(json) } catch (_: Exception) { return emptyList() }
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::fromStorageJson) }
+    }
+
+    /** The storage form of [accounts]: a JSON array of [Account.toStorageJson] (hashes included; never expose directly). */
+    fun accountsToJson(accounts: List<Account>): String =
+        org.json.JSONArray().apply { accounts.forEach { put(it.toStorageJson()) } }.toString()
 }
