@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.PowerManager
-import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
 import java.net.DatagramPacket
@@ -67,8 +66,7 @@ class WakeListenerService : Service() {
             if (!enabled(ctx.applicationContext)) return
             if (peerFingerprints(ctx.applicationContext).isEmpty()) return
             runCatching {
-                ContextCompat.startForegroundService(
-                    ctx.applicationContext,
+                ctx.applicationContext.startForegroundService(
                     Intent(ctx.applicationContext, WakeListenerService::class.java))
             }
         }
@@ -143,7 +141,7 @@ class WakeListenerService : Service() {
             for (iface in NetworkInterface.getNetworkInterfaces()) {
                 if (!iface.isUp || iface.isLoopback) continue
                 for (addr in iface.interfaceAddresses) {
-                    val bytes = addr.address
+                    val bytes = addr.address.address
                     if (bytes.size != 4) continue
                     val prefix = addr.networkPrefixLength.toInt().coerceIn(0, 32)
                     val mask = ByteArray(4) { i ->
@@ -253,8 +251,7 @@ class WakeListenerService : Service() {
         // Verified signed wake from a paired phone: start the server service
         // (no-op if already running) and ack with our own signature.
         runCatching {
-            ContextCompat.startForegroundService(
-                applicationContext, Intent(applicationContext, ServerService::class.java))
+            applicationContext.startForegroundService(Intent(applicationContext, ServerService::class.java))
         }
         val ackExp = now + 60_000L
         val ackSig = WakeProtocolCore.signAck(identity.key, req.nonce, "started", ackExp)
