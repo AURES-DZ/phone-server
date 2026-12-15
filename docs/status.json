@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T04:43:22.082Z",
+  "generatedAt": "2026-12-15T04:48:02.802Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 41,
+    "roadmapOpen": 61,
     "roadmapPartial": 78,
-    "notesNeedingCheck": 77
+    "notesNeedingCheck": 78
   },
   "missions": [
     {
@@ -263,6 +263,76 @@
       "text": "Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails:"
     },
     {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Token parity gate for every web surface, with one documented default identity:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Android Appearance Adapter over UiTokens (native follows the chosen skin):"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Lite as an IA mode with one effective-edition rule everywhere:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Shrink the single-file parse path without splitting the file:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Paint before boot finishes: stale-while-revalidate first screen:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "One visibility-aware polling coordinator for every dashboard timer:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Server payload and compression cache for status/overview/i18n/images:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Lite/full performance parity gate and edition-aware lazy init:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Dashboard language bootstrap: the saved Arabic applies on load:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Full dashboard catalogue parity and Arabic plural guard:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Localize attribute strings: aria-label, title, placeholder:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "RTL completion beyond shell CSS: JS positions, shares page, Arabic typography:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "WCAG 2.5.8 target-size enforcement for the measured violations:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "open",
+      "text": "Focus appearance, non-obscured focus and forced-colors support:"
+    },
+    {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "partial",
       "text": "YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:"
@@ -316,6 +386,36 @@
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "open",
       "text": "Silent mode via notification channels (per-service importance):"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Single service-control model (ServiceControlCore) for app, WebView and cluster:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Service toggle on the app card face, one guarded control-panel exit (completes the tails above):"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Material feedback contract for app toggles: pending, revert-on-failure, Undo:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "NotifyPolicyCore: per-service alert policy and one silent decision for every notifier:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Capability-gated cluster actions from the per-member capability catalog:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "App lock completion: password-or-PIN choice with a never-stranding recovery:"
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
@@ -744,6 +844,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer: حلٌّ متعدد الوكلاء لتحسين تجربة مستخدم phone-server (توحيد مظهر، تبسيط، سرعة full/lite) + ردّ جلسة التنفيذ على ترقيات 2bebd94",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا ادعاء تنفيذ أي بند في هذا التغيير، وبناء fad7b8a (#168) pending عند التسجيل."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تنبيه جلسة التنفيذ: ترقيات موثقة بالويب لكل دفعة منجزة (13 بند roadmap جديد)",
