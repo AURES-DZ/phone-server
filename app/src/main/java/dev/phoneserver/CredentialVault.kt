@@ -27,16 +27,18 @@ import javax.crypto.spec.GCMParameterSpec
  *   delete(id)         -> remove an entry
  */
 class CredentialVault(private val ctx: Context) {
-    private val keyAlias = "homedroid_vault_aes"
+    private val keyAlias = "phoneserver_vault_aes"
+    /** Pre-rename alias; existing entries keep decrypting through it. */
+    private val legacyAlias = "homedroid_vault_aes"
     private val keyStoreType = "AndroidKeyStore"
     private val transformation = "AES/GCM/NoPadding"
 
     private val keyStore = KeyStore.getInstance(keyStoreType).apply { load(null) }
     private val prefs = ctx.getSharedPreferences("vault_meta", Context.MODE_PRIVATE)
 
-    /** Create the Keystore AES key once (non-exportable). */
+    /** Create the Keystore AES key once (non-exportable); reuse the legacy key when present. */
     private fun ensureKey() {
-        if (keyStore.containsAlias(keyAlias)) return
+        if (keyStore.containsAlias(keyAlias) || keyStore.containsAlias(legacyAlias)) return
         val spec = KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -51,7 +53,7 @@ class CredentialVault(private val ctx: Context) {
 
     private fun secretKey(): SecretKey {
         ensureKey()
-        return keyStore.getKey(keyAlias, null) as SecretKey
+        return (keyStore.getKey(keyAlias, null) ?: keyStore.getKey(legacyAlias, null)) as SecretKey
     }
 
     /** Encrypt plaintext to Base64 ciphertext. */
@@ -63,14 +65,21 @@ class CredentialVault(private val ctx: Context) {
         return android.util.Base64.encodeToString(iv + ct, android.util.Base64.NO_WRAP)
     }
 
-    /** Decrypt Base64 ciphertext back to plaintext. */
+    /** Decrypt Base64 ciphertext back to plaintext, trying the legacy key for old entries. */
     private fun decrypt(b64: String): String {
         val raw = android.util.Base64.decode(b64, android.util.Base64.NO_WRAP)
         val iv = raw.copyOfRange(0, 12)
         val ct = raw.copyOfRange(12, raw.size)
-        val cipher = Cipher.getInstance(transformation)
-        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-        return String(cipher.doFinal(ct), Charsets.UTF_8)
+        var last: Exception? = null
+        for (alias in listOf(keyAlias, legacyAlias)) {
+            val k = keyStore.getKey(alias, null) as? SecretKey ?: continue
+            try {
+                val cipher = Cipher.getInstance(transformation)
+                cipher.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, iv))
+                return String(cipher.doFinal(ct), Charsets.UTF_8)
+            } catch (e: Exception) { last = e }
+        }
+        throw last ?: IllegalStateException("no keystore key available")
     }
 
     /** List metadata for every stored credential (passwords never returned). */

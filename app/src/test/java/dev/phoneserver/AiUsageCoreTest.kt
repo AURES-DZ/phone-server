@@ -81,4 +81,22 @@ class AiUsageCoreTest {
         assertEquals(listOf("a", "b"), AiUsageCore.chainOrder("a", listOf("b", "c"), "", max = 2))
         assertEquals(listOf("a"), AiUsageCore.chainOrder("a", emptyList(), ""))
     }
+
+    @Test fun throughProviderKeepsTheUpstreamModelWithoutDuplicatingPrefixes() {
+        val providers = listOf("omniroute", "openrouter", "local")
+        assertEquals("omniroute/auto", AiUsageCore.throughProvider("omniroute/auto", "omniroute", providers))
+        assertEquals("omniroute/openai/gpt-4o", AiUsageCore.throughProvider("openrouter/openai/gpt-4o", "omniroute", providers))
+        assertEquals("omniroute/qwen-local", AiUsageCore.throughProvider("local/qwen-local", "omniroute", providers))
+        assertEquals("", AiUsageCore.throughProvider("", "omniroute", providers))
+    }
+
+    @Test fun omniRouteFirstCanPrecedeTheWholeManualChain() {
+        val providers = listOf("omniroute", "openrouter")
+        val requested = "openrouter/openai/gpt-4o"
+        val routed = AiUsageCore.throughProvider(requested, "omniroute", providers)
+        assertEquals(
+            listOf("omniroute/openai/gpt-4o", requested, "local/qwen", "openrouter/fallback"),
+            AiUsageCore.chainOrder(routed, listOf(requested, "local/qwen"), "openrouter/fallback"),
+        )
+    }
 }

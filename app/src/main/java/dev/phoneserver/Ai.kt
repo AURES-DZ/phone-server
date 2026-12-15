@@ -18,6 +18,13 @@ import java.security.SecureRandom
 class AiConfig(ctx: Context) {
     private val prefs = ctx.getSharedPreferences("ai", Context.MODE_PRIVATE)
 
+    /** Routing mode: MANUAL (chain only), OMNIROUTE_ONLY (OmniRoute replaces chain), OMNIROUTE_FIRST (OmniRoute then chain). */
+    enum class RoutingMode { MANUAL, OMNIROUTE_ONLY, OMNIROUTE_FIRST }
+
+    var routingMode: RoutingMode
+        get() = runCatching { RoutingMode.valueOf(prefs.getString("routing_mode", "MANUAL") ?: "MANUAL") }.getOrDefault(RoutingMode.MANUAL)
+        set(v) = prefs.edit().putString("routing_mode", v.name).apply()
+
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", false)
         set(v) = prefs.edit().putBoolean("enabled", v).apply()
@@ -220,7 +227,22 @@ class Ai(context: Context) {
      */
     fun proxyChat(body: JSONObject, task: String = "chat"): Response {
         val requested = body.optString("model")
-        val candidates = AiUsageCore.chainOrder(requested, cfg.chainFor(task), cfg.fallback)
+        val chain = cfg.chainFor(task)
+        val omniRoute = cfg.providers.firstOrNull { it.id.contains("omniroute", ignoreCase = true) }
+        val candidates = when (cfg.routingMode) {
+            AiConfig.RoutingMode.MANUAL -> AiUsageCore.chainOrder(requested, chain, cfg.fallback)
+            AiConfig.RoutingMode.OMNIROUTE_ONLY -> {
+                if (omniRoute == null) return Response.error(400, "Connect an OmniRoute provider before selecting OmniRoute Only")
+                listOf(AiUsageCore.throughProvider(requested, omniRoute.id, cfg.providers.map { it.id })).filter { it.isNotBlank() }
+            }
+            AiConfig.RoutingMode.OMNIROUTE_FIRST -> {
+                if (omniRoute == null) AiUsageCore.chainOrder(requested, chain, cfg.fallback)
+                else {
+                    val routed = AiUsageCore.throughProvider(requested, omniRoute.id, cfg.providers.map { it.id })
+                    AiUsageCore.chainOrder(routed, listOf(requested) + chain, cfg.fallback)
+                }
+            }
+        }
         if (candidates.isEmpty()) return Response.error(400, "Pick a model")
         var last: Response? = null
         for ((i, model) in candidates.withIndex()) {
@@ -404,6 +426,7 @@ class Ai(context: Context) {
             .put("providers", JSONArray().apply { cfg.providers.forEach { put(it.toPublic()) } })
             .put("providerPresets", JSONArray().apply { AiCore.PRESETS.forEach { put(it.json()) } })
             .put("chain", cfg.chain)
+            .put("routingMode", cfg.routingMode.name)
             .put("tasks", JSONArray(AiUsageCore.TASKS))
             .put("models", models())
     }
@@ -530,6 +553,17 @@ class Ai(context: Context) {
                 if (download?.state == "running") return Response.error(409, "Wait for the download to finish")
                 cfg.modelsDir = d
                 cfg.localModel = cfg.localModel?.takeIf { File(dir(ctx), it).isFile }
+                restart = true
+            }
+        }
+        if (body.has("routingMode")) {
+            val mode = body.optString("routingMode")
+            if (mode !in setOf("MANUAL", "OMNIROUTE_ONLY", "OMNIROUTE_FIRST")) {
+                return Response.error(400, "Invalid routing mode")
+            }
+            val newMode = AiConfig.RoutingMode.valueOf(mode)
+            if (newMode != cfg.routingMode) {
+                cfg.routingMode = newMode
                 restart = true
             }
         }

@@ -143,6 +143,17 @@ object AiUsageCore {
     fun chainOrder(requested: String, chain: List<String>, fallback: String = "", max: Int = 4): List<String> =
         (listOf(requested) + chain + listOf(fallback)).filter { it.isNotBlank() }.distinct().take(max.coerceAtLeast(1))
 
+    /**
+     * Sends the requested upstream model through [targetProvider] without duplicating its prefix.
+     * Model ids are "<provider>/<model>"; the model part itself may contain slashes.
+     */
+    fun throughProvider(requested: String, targetProvider: String, knownProviders: List<String>): String {
+        if (requested.startsWith("$targetProvider/")) return requested
+        val source = knownProviders.firstOrNull { requested.startsWith("$it/") }
+        val model = if (source != null) requested.removePrefix("$source/") else requested.removePrefix("local/")
+        return if (model.isBlank()) "" else "$targetProvider/$model"
+    }
+
     /** Tasks the routing chain can override, in the order the dashboard offers them. */
     val TASKS = listOf("default", "chat", "brief", "coding")
 }

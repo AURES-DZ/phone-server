@@ -86,7 +86,7 @@ class AppsTest {
         assertEquals(4096, opencode.port)
         assertEquals(listOf("arm64", "amd64"), opencode.arches)
         assertEquals("npm", opencode.update.kind)
-        assertEquals("opencode-ai", opencode.update.packageName)
+        assertEquals("@opencode/cli", opencode.update.packageName)
         assertEquals("/opt/opencode/version", opencode.update.file)
         assertEquals("opencode", opencode.connection?.username)
         assertEquals("basic", opencode.open?.auth)
@@ -94,7 +94,7 @@ class AppsTest {
         assertTrue(opencode.install.contains("/var/lib/opencode-credentials/password"))
         assertTrue(opencode.install.contains("cp /var/lib/opencode/password"))
         assertTrue(opencode.run.any { "P=/var/lib/opencode-credentials/password" in it })
-        assertTrue(opencode.run.any { "OPENCODE_SERVER_PASSWORD=\$(cat \"\$P\")" in it })
+        assertTrue(opencode.run.any { "OPENCODE_PASSWORD=\$(cat \"\$P\")" in it })
         assertTrue(opencode.run.any { "/mnt/phoneserver/projects" in it })
 
         val vw = byId.getValue("vaultwarden")

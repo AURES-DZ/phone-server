@@ -211,30 +211,30 @@ class AppUpdatesCoreTest {
     }
 
     @Test fun npmChecksLatestVersionAndReadsItsStamp() {
-        val json = """{"name":"opencode-ai","version":"1.19.6","dist":{"tarball":"https://registry.npmjs.org/opencode-ai/-/opencode-ai-1.19.6.tgz"}}"""
-        assertEquals("1.19.6", AppUpdatesCore.latestNpmVersion(json))
+        val json = """{"name":"@opencode/cli","version":"2.5.1","dist":{"tarball":"https://registry.npmjs.org/@opencode%2fcli/-/cli-2.5.1.tgz"}}"""
+        assertEquals("2.5.1", AppUpdatesCore.latestNpmVersion(json))
         assertNull(AppUpdatesCore.latestNpmVersion("not json"))
         assertNull(AppUpdatesCore.latestNpmVersion("""{"version":""}"""))
 
-        val current = AppUpdatesCore.checkNpm("1.19.6\n", json, 42)
+        val current = AppUpdatesCore.checkNpm("2.5.1\n", json, 42)
         assertEquals(AppUpdatesCore.STATUS_CURRENT, current.status)
-        assertEquals("1.19.6", current.installedVersion)
-        assertEquals("1.19.6", current.availableVersion)
+        assertEquals("2.5.1", current.installedVersion)
+        assertEquals("2.5.1", current.availableVersion)
         assertEquals(42, current.checkedAt)
 
-        val outdated = AppUpdatesCore.checkNpm("1.19.5", json, 42)
+        val outdated = AppUpdatesCore.checkNpm("2.5.0", json, 42)
         assertEquals(AppUpdatesCore.STATUS_OUTDATED, outdated.status)
-        assertEquals("1.19.6", outdated.availableVersion)
+        assertEquals("2.5.1", outdated.availableVersion)
 
         val missing = AppUpdatesCore.checkNpm(null, json, 42)
         assertEquals(AppUpdatesCore.STATUS_UNKNOWN, missing.status)
-        assertEquals("1.19.6", missing.availableVersion)
+        assertEquals("2.5.1", missing.availableVersion)
 
-        val brokenRegistry = AppUpdatesCore.checkNpm("1.19.6", "<html>", 42)
+        val brokenRegistry = AppUpdatesCore.checkNpm("2.5.1", "<html>", 42)
         assertEquals(AppUpdatesCore.STATUS_UNKNOWN, brokenRegistry.status)
-        assertEquals("1.19.6", brokenRegistry.installedVersion)
+        assertEquals("2.5.1", brokenRegistry.installedVersion)
 
-        assertEquals("opencode-ai", AppUpdatesCore.npmRegistryPath("opencode-ai"))
+        assertEquals("@opencode%2Fcli", AppUpdatesCore.npmRegistryPath("@opencode/cli"))
         assertEquals("@scope%2Fname", AppUpdatesCore.npmRegistryPath("@scope/name"))
 
         val alpine = tmp.newFolder("npm-alpine")
