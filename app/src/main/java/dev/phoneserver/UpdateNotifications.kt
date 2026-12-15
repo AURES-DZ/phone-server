@@ -8,6 +8,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.net.Uri
+import android.provider.Settings
 import android.text.format.Formatter
 
 /**
@@ -15,10 +17,18 @@ import android.text.format.Formatter
  *
  * The notification carries a Download action, so the update can be started from the phone's
  * shade without opening the dashboard. Nothing installs by itself unless the user asked for it.
+ *
+ * Channels are per category: updates that need a decision use [CHANNEL] (default importance),
+ * the quiet variant of those uses [CHANNEL_SILENT] (low), and download progress uses
+ * [CHANNEL_PROGRESS] (low). Android ignores importance and name changes on a channel that
+ * already exists, so channels are never deleted or recreated to retune them — that would
+ * reset the user's own choices. Silent mode is therefore enforced in code (the
+ * `Config.silentMode` gate at every post below), not by an IMPORTANCE_NONE channel.
  */
 object UpdateNotifications {
     private const val CHANNEL = "updates"
     private const val CHANNEL_SILENT = "updates_silent"
+    private const val CHANNEL_PROGRESS = "updates_progress"
     const val ID_AVAILABLE = 3
     const val ID_PROGRESS = 4
     const val ACTION_DOWNLOAD = "dev.phoneserver.action.UPDATE_DOWNLOAD"
@@ -66,7 +76,7 @@ object UpdateNotifications {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         ensureChannels(ctx)
         val pct = if (total > 0) ((100 * done) / total).toInt() else 0
-        val b = Notification.Builder(ctx, CHANNEL)
+        val b = Notification.Builder(ctx, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(ctx.getString(R.string.update_downloading_title))
             .setContentText(
@@ -107,6 +117,46 @@ object UpdateNotifications {
             ),
         ).build()
 
+    /**
+     * Opens Android's per-channel screen for the updates channel, so the user can retune its
+     * importance/sound there; falls back to the app-wide notification settings (the same
+     * fallback as `PhoneControl.openAppNotifications`), then to app info. Channels are
+     * created first because the channel screen needs [CHANNEL] to exist. Returns true when
+     * a settings screen was opened.
+     */
+    fun openChannelSettings(ctx: Context): Boolean {
+        ensureChannels(ctx)
+        val pkg = ctx.packageName
+        val channelIntent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+            putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            ctx.startActivity(channelIntent)
+            return true
+        } catch (_: Exception) {
+        }
+        val appIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            ctx.startActivity(appIntent)
+            return true
+        } catch (_: Exception) {
+        }
+        val infoIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            ctx.startActivity(infoIntent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun ensureChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
@@ -114,6 +164,9 @@ object UpdateNotifications {
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_SILENT, ctx.getString(R.string.update_notif_channel_silent), NotificationManager.IMPORTANCE_LOW),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PROGRESS, ctx.getString(R.string.update_notif_channel_progress), NotificationManager.IMPORTANCE_LOW),
         )
     }
 }

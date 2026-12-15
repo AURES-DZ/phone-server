@@ -383,26 +383,102 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         }
     }
 
+    /**
+     * Happy-Eyeballs-style staggered race over [hosts] (best first, RFC 8305): candidate 0
+     * starts at once, candidate i starts [STAGGER_MS] after candidate i-1 (see
+     * [attemptsToStart]) until one attempt succeeds; the first success wins. Attempts are
+     * blocking PeerHttp calls on [pool]: cancel(true) only interrupts a losing thread, and a
+     * socket connect/read in progress generally ignores interrupts, so a superseded attempt
+     * may linger until its own connect/read timeout. That is safe by construction here: the
+     * race is already decided, a streamed loser closes its own response as soon as it observes
+     * the race decided (and the winner path closes any loser that finished in the meantime),
+     * and every started attempt still records its liveness sample (RTT on success, a miss on
+     * failure) from its own thread. Only the winner updates seen/last-error. Total failure
+     * throws the last candidate's error, exactly as the sequential loop did. Callers must not
+     * be [pool] threads themselves (the attempts would queue behind their own waiters); no
+     * current call site is one — peerJson/peerStream run on HTTP/service/job threads.
+     */
+    private fun <T> staggeredRace(p: Peer, hosts: List<String>, onDiscarded: (T) -> Unit = {}, attempt: (String) -> T): T {
+        val decided = java.util.concurrent.atomic.AtomicBoolean(false)
+        val startedAt = System.nanoTime()
+        val futures = arrayOfNulls<java.util.concurrent.Future<T?>>(hosts.size)
+        val failures = arrayOfNulls<Exception>(hosts.size)
+        var started = 0
+        var completed = 0
+        try {
+            while (true) {
+                val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000L
+                val due = attemptsToStart(elapsedMs, hosts.size)
+                while (started < due) {
+                    val host = hosts[started]
+                    futures[started] = pool.submit<T?> {
+                        val attemptStarted = System.nanoTime()
+                        try {
+                            val value = attempt(host)
+                            livenessSample(p.id, host, (System.nanoTime() - attemptStarted) / 1_000_000.0)
+                            if (decided.get()) { onDiscarded(value); null } else value
+                        } catch (e: Exception) {
+                            livenessSample(p.id, host, null)
+                            throw e
+                        }
+                    }
+                    started++
+                }
+                for (i in 0 until started) {
+                    val f = futures[i] ?: continue
+                    if (!f.isDone) continue
+                    futures[i] = null
+                    completed++
+                    val value = try {
+                        f.get()
+                    } catch (e: java.util.concurrent.ExecutionException) {
+                        val cause = e.cause as? Exception ?: e
+                        failures[i] = cause
+                        notePeerError(p, cause)
+                        null
+                    }
+                    if (value != null) {
+                        decided.set(true)
+                        for (j in 0 until started) {
+                            val other = futures[j] ?: continue
+                            futures[j] = null
+                            if (other.isDone) runCatching { other.get() }?.let { if (it != null) onDiscarded(it) }
+                            else other.cancel(true)
+                        }
+                        state.seen(p, hosts[i])
+                        notePeerOk(p.id)
+                        return value
+                    }
+                }
+                if (started == hosts.size && completed >= started) break
+                Thread.sleep(10)
+            }
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            decided.set(true)
+            for (f in futures) {
+                if (f == null) continue
+                if (f.isDone) runCatching { f.get() }?.let { if (it != null) onDiscarded(it) } else f.cancel(true)
+            }
+            throw IOException("Interrupted while contacting ${p.name}")
+        }
+        val error = (hosts.indices.lastOrNull()?.let { failures[it] })
+            ?: failures.filterNotNull().lastOrNull()
+            ?: IOException("${p.name}'s address isn't known yet")
+        throw error
+    }
+
     /** A JSON call to member [p]'s API, made by this phone. */
     fun peerJson(p: Peer, method: String, path: String, body: JSONObject? = null, readTimeoutMs: Int = 30_000): Pair<Int, JSONObject> {
         if (method == "GET" || method == "HEAD") {
-            var last: Exception? = null
-            for (host in orderedCandidates(p)) {
-                val started = System.nanoTime()
-                try {
-                    val reply = PeerHttp.json(identity, host, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
-                    livenessSample(p.id, host, (System.nanoTime() - started) / 1_000_000.0)
-                    state.seen(p, host)
-                    notePeerOk(p.id)
-                    return reply
-                } catch (e: Exception) {
-                    livenessSample(p.id, host, null)
-                    notePeerError(p, e)
-                    last = e
+            try {
+                return staggeredRace<Pair<Int, JSONObject>>(p, orderedCandidates(p)) { host ->
+                    PeerHttp.json(identity, host, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
                 }
+            } catch (e: Exception) {
+                recoverAsync(p)
+                throw e
             }
-            recoverAsync(p)
-            throw last ?: IOException("${p.name}'s address isn't known yet")
         }
         val started = System.nanoTime()
         try {
@@ -420,23 +496,14 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
 
     /** A streamed GET from member [p], such as an app's data; close it when done. */
     fun peerStream(p: Peer, path: String): PeerResponse {
-        var last: Exception? = null
-        for (host in orderedCandidates(p)) {
-            val started = System.nanoTime()
-            try {
-                val reply = PeerHttp.request(identity, host, p.port, p.fingerprint, "GET", path, readTimeoutMs = 120_000)
-                livenessSample(p.id, host, (System.nanoTime() - started) / 1_000_000.0)
-                state.seen(p, host)
-                notePeerOk(p.id)
-                return reply
-            } catch (e: Exception) {
-                livenessSample(p.id, host, null)
-                notePeerError(p, e)
-                last = e
+        try {
+            return staggeredRace<PeerResponse>(p, orderedCandidates(p), onDiscarded = { reply -> reply.close() }) { host ->
+                PeerHttp.request(identity, host, p.port, p.fingerprint, "GET", path, readTimeoutMs = 120_000)
             }
+        } catch (e: Exception) {
+            recoverAsync(p)
+            throw e
         }
-        recoverAsync(p)
-        throw last ?: IOException("${p.name}'s address isn't known yet")
     }
 
     /** Runs [block] against [p]; on a connection error, looks the phone up again on the network. */
@@ -686,6 +753,22 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
 
     companion object {
         private const val CHANNEL = "cluster"
+
+        /** Delay between staggered peer connection attempts (RFC 8305 happy eyeballs). */
+        const val STAGGER_MS = 250L
+
+        /**
+         * How many of [candidateCount] staggered attempts should have started after
+         * [elapsedMs]: the first immediately, then one more every [staggerMs]. Pure timing
+         * policy, kept here (not LivenessCore, which is outside this change's file scope) so
+         * it is unit-testable without sockets or Android.
+         */
+        fun attemptsToStart(elapsedMs: Long, candidateCount: Int, staggerMs: Long = STAGGER_MS): Int {
+            if (candidateCount <= 0) return 0
+            if (staggerMs <= 0) return candidateCount
+            val due = (if (elapsedMs < 0) 0 else elapsedMs) / staggerMs + 1
+            return if (due >= candidateCount) candidateCount else due.toInt()
+        }
 
         // Holds only the application context (see ctx), so nothing short-lived leaks.
         @android.annotation.SuppressLint("StaticFieldLeak")

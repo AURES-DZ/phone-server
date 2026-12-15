@@ -311,6 +311,8 @@
     <string name="settings_permissions_body">Camera, microphone and notifications</string>
     <string name="settings_silent_mode">Silent mode</string>
     <string name="settings_silent_mode_body">Run in the background without notifications or popups; results stay in the app</string>
+    <string name="settings_notif_channel">Notification channels</string>
+    <string name="settings_notif_channel_body">Choose how update notifications appear</string>
     <string name="settings_storage">Shared storage access</string>
     <string name="settings_storage_body">Phone storage, SD cards and USB drives</string>
     <string name="settings_phantom">Keep services reliable</string>
@@ -468,6 +470,7 @@
     <string name="apps_service_stop_action">Stop service</string>
     <string name="update_notif_channel">App updates</string>
     <string name="update_notif_channel_silent">App updates (silent)</string>
+    <string name="update_notif_channel_progress">Update downloads</string>
     <string name="update_available_title">Phone Server %1$s is available</string>
     <string name="update_available_text">Tap Download to get %1$s (%2$s). Settings, apps and data are kept.</string>
     <string name="update_download_action">Download</string>
@@ -476,6 +479,10 @@
     <string name="update_progress">%1$s of %2$s</string>
     <string name="update_ready_title">Phone Server update ready</string>
     <string name="update_ready_text">Tap to install it</string>
+    <string name="notif_priming_title">Allow notifications?</string>
+    <string name="notif_priming_body">Phone Server uses notifications only for things that need you: an update is ready to install, a backup finished or failed, or another phone in your cluster needs attention. You can change each kind later in Android\'s notification settings, and silent mode stops them all.</string>
+    <string name="notif_priming_not_now">Not now</string>
+    <string name="notif_priming_continue">Continue</string>
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">Open Shizuku</string>
     <string name="shizuku_open_text">Tap to start Shizuku or review Phone Server\'s permission.</string>

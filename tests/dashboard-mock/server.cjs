@@ -579,13 +579,21 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (method === 'GET' && action === 'metrics') {
       // Mirror Dashboard.prometheusMetrics(): Prometheus text, families in name order.
       const esc = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
-      const fam = (name, help, samples) => [`# HELP ${name} ${help}`, `# TYPE ${name} gauge`, ...samples];
+      const fam = (name, help, samples, type = 'gauge') => [`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`, ...samples];
       const lines = [];
       const backupAt = extras.backup?.done ? (extras.backup.createdAt || 0) : 0;
       if (backupAt) lines.push(...fam('phoneserver_backup_last_run_age_seconds', 'Seconds since the last finished backup.', [`phoneserver_backup_last_run_age_seconds ${Math.max(0, Math.floor((Date.now() - backupAt) / 1000))}`]));
       lines.push(...fam('phoneserver_build_info', 'Phone Server build information.', [`phoneserver_build_info{version="${esc(F.status(p).version)}"} 1`]));
       const online = [cluster.self, ...cluster.members].filter(m => m.online !== false).length;
       lines.push(...fam('phoneserver_cluster_members_online', 'Cluster members online now, including this phone.', [`phoneserver_cluster_members_online ${online}`]));
+      // RED families mirroring MetricsCore.histogramFamilies (route classes/counts are
+      // illustrative in the mock; the real ones come from HttpMetrics, budget <= 144 series).
+      const redBuckets = [[0.005, 1], [0.01, 1], [0.025, 2], [0.05, 2], [0.1, 3], [0.25, 3], [0.5, 3], [1, 3], [2.5, 3], [5, 3], [10, 3], ['+Inf', 3]];
+      lines.push(...fam('phoneserver_http_request_duration_seconds', 'HTTP request duration in seconds by route class.',
+        [...redBuckets.map(([le, v]) => `phoneserver_http_request_duration_seconds_bucket{le="${le}",route="api"} ${v}`),
+         'phoneserver_http_request_duration_seconds_sum{route="api"} 0.123', 'phoneserver_http_request_duration_seconds_count{route="api"} 3'], 'histogram'));
+      lines.push(...fam('phoneserver_http_requests_total', 'HTTP requests served by route class and status class.',
+        ['phoneserver_http_requests_total{code="2xx",route="api"} 3'], 'counter'));
       lines.push(...fam('phoneserver_job_running', '1 while a background job is running.', [`phoneserver_job_running ${p.job?.running ? 1 : 0}`]));
       const svcs = F.services(p).map(d => `phoneserver_service_up{service="${esc(d.name)}"} ${d.state === 'running' ? 1 : d.state === 'starting' ? 0.5 : 0}`);
       if (svcs.length) lines.push(...fam('phoneserver_service_up', '1 when the service is running, 0.5 while it is starting, 0 otherwise.', svcs));

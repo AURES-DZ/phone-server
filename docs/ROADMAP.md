@@ -13,22 +13,22 @@ the checkboxes by `node tools/roadmap-count.mjs --write`; run it in the same cha
 moves an item, and `node tools/roadmap-count.mjs --check` (run by `tests/roadmap.test.cjs`) fails
 when they are stale.
 
-- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 2, open 7
+- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 4, open 5
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 0, open 26
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 1, open 25
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 3, in progress 8, open 9
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
-- [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 6, open 1
+- [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
-- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 5, open 1
-- [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 1, open 2
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress 2, open 4
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 0
+- [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 2, open 3
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
-- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 0, open 1
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 19, open 3
+- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 1, open 0
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 20, open 2
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
@@ -45,28 +45,28 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 116 done, 78 in progress, 61 open.
+**Totals:** 117 done, 86 in progress, 52 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
-| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 2 | 7 |
+| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 4 | 5 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 0 | 26 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 1 | 25 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 3 | 8 | 9 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
-| Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 6 | 1 |
+| Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
-| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 5 | 1 |
-| Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 1 | 2 |
-| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 0 | 2 | 4 |
+| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 0 |
+| Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 2 | 3 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
-| Security fixes — defensive audit of 12 December 2026 | 6 | 0 | 1 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 19 | 3 |
+| Security fixes — defensive audit of 12 December 2026 | 6 | 1 | 0 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 20 | 2 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 0 |
@@ -148,9 +148,12 @@ duplicates become pointers to one canonical thread.
 - [ ] Upgrade-path tests: install-over-previous-version drills in CI
   (data migration across 1.0.46 -> 1.0.48 -> 1.1), since 1.0.13 already forced one
   breaking package change. Backup/restore is the safety net, not the migration plan.
-- [ ] Isolated fuzzing in CI for parsers (manifests, cluster hello/heartbeat, backup
+- [~] Isolated fuzzing in CI for parsers (manifests, cluster hello/heartbeat, backup
   archives, config import) with a seed corpus from existing fixtures — never against
-  a live phone (MISSION-002 protection rules still outrank this).
+  a live phone (MISSION-002 protection rules still outrank this). **Progress (1.0.49):**
+  seed corpus committed as `ParserCorpusTest` plus a weekly nightly workflow
+  (`.github/workflows/fuzz-nightly.yml`) running the corpus classes; a Jazzer-style
+  mutating fuzzer remains (its dependency is CI-only by design, per the no-new-deps rule).
 - [ ] Privacy & account lifecycle: per-account data export and deletion, retention
   settings for audit/query logs, and a visible "what leaves this phone" summary per
   module (feeds the MISSION-004 threat model).
@@ -166,7 +169,7 @@ duplicates become pointers to one canonical thread.
   - Verify a visible focus appearance on every interactive element in the matrix (never `outline:none` without a replacement indicator meeting the minimum size/contrast).
   - Source: W3C WAI — SC 2.5.8 Target Size (Minimum) (https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) and Focus Appearance (https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html).
 
-- [ ] RED-method metrics with a cardinality budget:
+- [~] RED-method metrics with a cardinality budget: **Progress (1.0.49):** HTTP RED shipped — `phoneserver_http_requests_total{code,route}` + duration histogram from a single choke point in `Http.serve()`; routes clamped to 8 fixed classes and codes to 2xx/3xx/4xx/5xx, so emitted series are hard-capped at 144 regardless of traffic (`MetricsCore`, `HttpMetrics`; JVM tests pin the cap). Per-service series beyond the route families remain.
   - Cover each service with RED (rate, errors, duration histograms) plus USE for phone resources (utilization/saturation/errors), measured from user-visible behaviour first.
   - Hard label budget: only small fixed label sets (service, method, status class) — never user/request ids, URLs or paths; counters named `_total`, durations `_seconds`, sizes `_bytes`; a CI test caps the series count emitted by `/api/metrics` so cardinality cannot silently explode.
   - Source: Prometheus — The Zen of Prometheus: cardinality matters, counters rule, RED/USE and the golden signals (https://prometheus.io/docs/practices/the_zen/).
@@ -315,7 +318,7 @@ on the extracted shell, not back onto the monolith.
   Settings first). Each slice keeps old ids/classes/hashes working behind the existing
   tests and legacy hash redirects; a slice that regresses is reverted whole, not patched.
 
-- [ ] Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails:
+- [~] Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails: **Progress (1.0.49):** the visual harness now measures CLS (budget < 0.1), INP p95 (< 200 ms) and 40px touch targets per view/viewport and a weekly `visual.yml` workflow runs it in CI with screenshot artifacts; measured CLS max 0.0124 locally, INP passed one run (136 ms) and flaked once (224 ms, n≈16). Remaining primary-target fixes and cold-render CLS (camera grid) are tracked in the harness report (`perf.coldCls`, `targets.primaryOffenders`).
   - Measure layout shift and interaction-to-next-paint in the mock shots harness for every migrated page and fail regressions beyond budget (good CLS is 0.1 or less); keep budgets as CI artifacts, not committed binaries.
   - Reserve explicit dimensions for cards, lists and media, and animate compositor-friendly properties only (no layout-property animations that shift content or jump scroll).
   - Source: web.dev — Cumulative Layout Shift (https://web.dev/articles/cls) and Interaction to Next Paint (https://web.dev/articles/inp).
@@ -588,7 +591,7 @@ dependency order, maximising auto-grants through whatever privilege tier is alre
   fallback tests per OEM screen; device drills on OnePlus + vivo from factory-reset
   state and from restored backup, recorded in the ledger.
 
-- [ ] Permission priming inside the tour (rationale before the system dialog):
+- [~] Permission priming inside the tour (rationale before the system dialog): **Progress (1.0.49):** the cold first-launch notification request is gone; a rationale sheet (benefit, silent-mode note, Not now/Continue, deferred per app version) now precedes the system dialog, shown only after the app-lock gate. Per-category channels added (`updates_progress` LOW beside the existing ids) with a channel-settings deep link. Folding the sheet into the guided tour itself and device dialog checks remain.
   - Each tour step primes first (what the permission does, why this phone needs it, current detected state) and only then triggers the system prompt from the user's own tap; no permission is requested cold at first launch.
   - The notification permission is asked late and in context, after the user has seen the benefit (tour/alerts step), with the system rationale shown when the platform requires it; denial keeps the step visibly skipped/blocked with a recovery path.
   - Source: Android Developers — Notification runtime permission best practices / wait until the user is familiar with the app (https://developer.android.com/develop/ui/compose/notifications/notification-permission).
@@ -745,7 +748,7 @@ execution detail and keep their own checkboxes.
   watch the address move with data loss bounded by the measured RPO, partition the cluster
   and prove no dual owner (fencing), restore a scheduled backup onto a spare profile.
 
-- [ ] Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification:
+- [~] Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification: **Progress (1.0.49):** scheduled backups are sealed (SHA-256 sidecar + read-only), copied to one online cluster peer over the mTLS channel with a hash-verified round-trip, and pruned by GFS retention (`backupPeerCopy` pref, default on); restore-drill error counting remains.
   - Extends the scheduled-backup item (GFS rotation + restore drill already recorded): keep at least one copy off the phone (second cluster phone or an exported file on other media), retention-locked/read-only until expiry so a compromised phone cannot rewrite history.
   - Every restore drill records verified/error counts (in audit and metrics); a drill with any recovery error fails visibly instead of passing silently.
   - Source: CISA — Back Up Business Data, the 3-2-1 rule (https://www.cisa.gov/audiences/small-and-medium-businesses/secure-your-business/back-up-business-data), extended by the immutable/air-gapped copy and zero-error verification of 3-2-1-1-0 (https://www.veeam.com/blog/321-backup-rule.html).
@@ -791,7 +794,7 @@ but candidates are tried in stored order over a fresh TLS connection per call
     tests; device check: drop a member's network and watch demotion, then recovery onto
     its fastest candidate.
 
-- [ ] Happy-Eyeballs-style staggered peer connection attempts (RFC 8305):
+- [~] Happy-Eyeballs-style staggered peer connection attempts (RFC 8305): **Progress (1.0.49):** `peerJson`/`peerStream` race candidates staggered 250 ms apart (best-EWMA first, first success cancels losers, winner cached via the existing liveness ordering); the pure stagger schedule is unit-tested without sockets (`ClusterStaggerTest`). Device timing on a live cluster remains unverified.
   - In cluster peer calls, start the attempt to the best-EWMA endpoint first and stagger the next candidate after a short delay (~250 ms, bounded by measured RTT) instead of strictly sequential failover; first success cancels the rest and caches the winner for minutes (already aligned with LivenessCore anti-flap).
   - Keep the stagger and cancellation logic in the pure LivenessCore so the timing policy is unit-testable without network or Android.
   - Source: RFC 8305 Happy Eyeballs Version 2 — staggered connection attempts, cancel losers on first success (https://www.rfc-editor.org/info/rfc8305/).
@@ -865,7 +868,7 @@ token-safety work and the open loopback-trust security item (no widening of trus
   preset simulate/apply/rollback tests, ADB decision-logic tests (no live pairing in CI);
   device checks: pairing, reconnect after reboot, preset apply from a second phone.
 
-- [ ] SSE audit stream resumption via Last-Event-ID replay:
+- [x] SSE audit stream resumption via Last-Event-ID replay: server replays from `?after=` or the `Last-Event-ID` header with 15 s keep-alive comments; the dashboard now uses `EventSource` as the primary transport (native reconnect + replay) and falls back to the long-poll loop when EventSource is missing, closed or repeatedly failing. Guarded by mock/vm tests; live reconnect on a real phone remains a device check.
   - Give every audit event a monotonic id; on reconnect the client sends `Last-Event-ID` and the server replays the missed range from a retained buffer, or sends an explicit resync/snapshot event when the gap is no longer retained.
   - Heartbeat comment frames keep the stream alive through proxies and cluster paths; disconnect/replay/gap behaviour is tested in the dashboard-mock harness.
   - Source: MDN — Using server-sent events, automatic reconnection and Last-Event-ID (https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
@@ -1007,7 +1010,7 @@ the findings below are what needs fixing. Each item names its evidence.
   minified vendor bundle allowlisted by path, everything else still fails). Verified locally with Gitleaks 8.30.1 over the current history:
   *no leaks found*.
 
-- [ ] Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade):
+- [~] Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade): **Progress (1.0.49):** RFC 6962-style Merkle tree over the audit chain (root + inclusion proofs, consistency proofs in the pure core) with HMAC-signed checkpoints via `GET|POST /api/mcp/audit/checkpoint` (signing key in SecretStore, unsigned ships as `signed:false` rather than plaintext fallback). Off-phone checkpoint export/anchoring remains.
   - Add periodic signed checkpoints over the AuditCore chain (tree size + head hash + time, signed with the device key) and export each checkpoint off-phone (cluster peer or backup manifest) so regenerating the tail after a checkpoint is detectable, not just editing one entry.
   - Extend `verify_audit_log` with logarithmic inclusion proofs (was entry X logged?) and consistency proofs (is this history an append-only extension of that checkpoint?), pure Kotlin in AuditCore.
   - Source: RFC 6962 Certificate Transparency — Signed Tree Heads and Merkle consistency proofs (https://www.rfc-editor.org/info/rfc6962/).
@@ -1161,7 +1164,7 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   the switch is left off on purpose; the guide gives the working router-DHCP + AdGuard-DNS alternative. Still to do (only on a rooted
   phone): a real DHCP server, which is what "working" would require.
 
-- [ ] URL-as-state deep links: shareable, back-button-safe dashboard state:
+- [~] URL-as-state deep links: shareable, back-button-safe dashboard state: **Progress (1.0.49):** hash subpaths now carry the tab strips — `#phone/<pane>`, `#ai/<tab>`, `#mcp/<tab>`, `#ssh/<terminal|ssh>` — synced via `history.replaceState` (no hashchange loop, no scroll jump) with validated in-memory/localStorage fallbacks for stale state, guarded by dashboard tests. Settings-pane and tour-step encoding remain.
   - Encode every card/page state (phone, tab, module, settings pane, tour step) in the hash route so browser back/forward restores it and a copied link opens the same view (building on the deep card links already shipped).
   - Unknown or stale state falls back to Overview with an inline note instead of a blank page; route/state round-trips are covered by dashboard tests.
   - Source: MDN — History API / URL state with pushState and popstate (https://developer.mozilla.org/en-US/docs/Web/API/History_API).

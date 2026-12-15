@@ -302,6 +302,8 @@
     <string name="settings_permissions_body">Câmera, microfone e notificações</string>
     <string name="settings_silent_mode">Modo silencioso</string>
     <string name="settings_silent_mode_body">Executar em segundo plano sem notificações ou popups; os resultados ficam no app</string>
+    <string name="settings_notif_channel">Canais de notificação</string>
+    <string name="settings_notif_channel_body">Escolha como as notificações de atualização aparecem</string>
     <string name="settings_storage">Acesso ao armazenamento compartilhado</string>
     <string name="settings_storage_body">Armazenamento do celular, cartões SD e unidades USB</string>
     <string name="settings_phantom">Mantenha os serviços confiáveis</string>
@@ -459,6 +461,7 @@
     <string name="apps_service_stop_action">Parar serviço</string>
     <string name="update_notif_channel">Atualizações do app</string>
     <string name="update_notif_channel_silent">Atualizações do app (silencioso)</string>
+    <string name="update_notif_channel_progress">Downloads de atualizações</string>
     <string name="update_available_title">Phone Server %1$s está disponível</string>
     <string name="update_available_text">Toque em Baixar para obter %1$s (%2$s). Configurações, apps e dados são mantidos.</string>
     <string name="update_download_action">Baixar</string>
@@ -467,6 +470,10 @@
     <string name="update_progress">%1$s de %2$s</string>
     <string name="update_ready_title">Atualização do Phone Server pronta</string>
     <string name="update_ready_text">Toque para instalar</string>
+    <string name="notif_priming_title">Permitir notificações?</string>
+    <string name="notif_priming_body">O Phone Server usa notificações apenas para coisas que precisam de você: uma atualização pronta para instalar, um backup concluído ou com falha, ou outro telefone no seu cluster precisando de atenção. Você pode mudar cada tipo depois nas configurações de notificação do Android, e o modo silencioso interrompe todas elas.</string>
+    <string name="notif_priming_not_now">Agora não</string>
+    <string name="notif_priming_continue">Continuar</string>
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">Abrir o Shizuku</string>
     <string name="shizuku_open_text">Toque para iniciar o Shizuku ou revisar a permissão do Phone Server.</string>

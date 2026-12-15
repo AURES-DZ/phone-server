@@ -314,6 +314,8 @@ class Mcp(
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))
             seg == listOf("audit", "verify") && r.method == "GET" -> Response.json(verifyAudit())
+            seg == listOf("audit", "checkpoint") && r.method == "GET" -> auditCheckpoint(r, append = false, fromPeer = fromPeer)
+            seg == listOf("audit", "checkpoint") && r.method == "POST" -> auditCheckpoint(r, append = true, fromPeer = fromPeer)
             seg == listOf("audit", "stream") && r.method == "GET" -> auditStream(r)
             // The dashboard's test console: read-only tools really run; changing tools are only validated.
             seg == listOf("test") && r.method == "POST" -> {
@@ -651,6 +653,9 @@ class Mcp(
     private var auditNextId = 1L
     private var auditChainReady = false
 
+    /** Cached checkpoint signing key (see [checkpointKeyBytes]); filled under the audit lock. */
+    @Volatile private var checkpointKey: ByteArray? = null
+
     /** Recovers [auditPrevHash]/[auditNextId] from the last chained line already in the log. */
     private fun initAuditChain() {
         if (auditChainReady) return
@@ -713,6 +718,115 @@ class Mcp(
             .put("brokenAt", v.brokenAt)
             .put("entriesChecked", v.entriesChecked)
             .put("legacySkipped", v.legacySkipped)
+    }
+
+    /** The chained [AuditCore.Entry]s in the current log file, in order; pre-chain legacy lines are skipped. */
+    @Synchronized private fun auditEntries(): List<AuditCore.Entry> {
+        val lines = try { audit.readLines() } catch (_: Exception) { emptyList() }
+        val out = mutableListOf<AuditCore.Entry>()
+        for (line in lines) {
+            if (line.isBlank()) continue
+            val obj = try { JSONObject(line) } catch (_: Exception) { null } ?: continue
+            if (!obj.has("hash")) continue
+            val entry = try { AuditCore.fromJson(obj) } catch (_: Exception) { null } ?: continue
+            out += entry
+        }
+        return out
+    }
+
+    /**
+     * The device key signing audit checkpoints: 32 random bytes generated once and kept in a
+     * [SecretStore] (AndroidKeyStore-encrypted at rest, the same storage Config uses for the
+     * dashboard password and tokens). Null when the secret cannot be read or created (keystore
+     * unreadable): checkpoints then ship unsigned (`signed:false`) rather than falling back to
+     * plaintext storage. Only called under the audit lock, so generation is serialized. The
+     * key never leaves the phone: a signature proves a checkpoint was produced with this
+     * device's key, it is not verifiable by a third party without the key, and rotating or
+     * deleting the stored secret invalidates signatures made with the old key.
+     */
+    private fun checkpointKeyBytes(): ByteArray? {
+        checkpointKey?.let { return it }
+        return try {
+            val prefs = ctx.getSharedPreferences("config", Context.MODE_PRIVATE)
+            val store = SecretStore(prefs)
+            if (store.unreadable(AUDIT_CHECKPOINT_KEY)) return null
+            val stored = store.get(AUDIT_CHECKPOINT_KEY)
+            // SecretStore falls back to plaintext when the keystore cannot seal; a signing key
+            // must never rest in plaintext, so refuse (and drop any plaintext copy) instead.
+            if (prefs.getString(AUDIT_CHECKPOINT_KEY, null) != null) {
+                store.remove(AUDIT_CHECKPOINT_KEY)
+                return null
+            }
+            val existing = stored
+                ?.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F' } }
+                ?.let { hex -> ByteArray(32) { i ->
+                    ((Character.digit(hex[2 * i], 16) shl 4) + Character.digit(hex[2 * i + 1], 16)).toByte()
+                } }
+            val key = existing ?: ByteArray(32).also { rnd.nextBytes(it) }
+            if (existing == null) {
+                store.put(AUDIT_CHECKPOINT_KEY, key.joinToString("") { "%02x".format(it) })
+                if (prefs.getString("$AUDIT_CHECKPOINT_KEY.enc", null) == null) {
+                    store.remove(AUDIT_CHECKPOINT_KEY)
+                    return null
+                }
+            }
+            checkpointKey = key
+            key
+        } catch (_: Exception) { null }
+    }
+
+    /**
+     * `GET|POST /api/mcp/audit/checkpoint`: a signed checkpoint over the audit chain —
+     * `{entries, root, head, at, signed, signature, signing, index, entryId, leafHash,
+     * inclusionProof}`, where root is the RFC 6962-style [AuditCore.merkleRoot] over the
+     * chained entries currently in the log file and head is the last entry's hash ([AuditCore.GENESIS]
+     * when empty). The inclusion proof covers the entry at `?index=` (0-based, default the last).
+     * POST first computes the same checkpoint, then appends it to the log as an
+     * `audit_checkpoint` entry whose detail carries that root + count + head — so the
+     * checkpoint entry itself extends the chain, the returned root covers only entries before
+     * it, and the next GET returns a different root that includes the checkpoint entry; the
+     * response adds `checkpointEntryId` for the appended entry. Signing is HMAC-SHA256 over
+     * `root|count|head` with the device key from [checkpointKeyBytes] (`signed:false`,
+     * `signature:null` when no key is available). Covers the current log file only: after the
+     * log rotates to a fresh chain (see [record]) earlier entries are no longer under the root,
+     * so checkpoints must be exported off-phone before rotation to anchor them (roadmap item).
+     */
+    @Synchronized private fun auditCheckpoint(r: Request, append: Boolean, fromPeer: Boolean): Response {
+        val entries = auditEntries()
+        val requested = r.query["index"]
+        val index = if (requested == null) entries.lastIndex else requested.toIntOrNull()
+            ?: return Response.error(400, "index must be a whole number")
+        if (entries.isEmpty() && requested != null) return Response.error(400, "the audit log is empty")
+        if (entries.isNotEmpty() && index !in entries.indices) return Response.error(400, "index is outside the audit log")
+        val root = AuditCore.merkleRoot(entries)
+        val head = entries.lastOrNull()?.hash ?: AuditCore.GENESIS
+        val signature = checkpointKeyBytes()?.let { AuditCore.checkpointSignature(it, root, entries.size, head) }
+        val out = JSONObject()
+            .put("entries", entries.size)
+            .put("root", root)
+            .put("head", head)
+            .put("at", System.currentTimeMillis())
+            .put("signed", signature != null)
+            .put("signature", signature ?: JSONObject.NULL)
+            .put("signing", if (signature != null) "hmac-sha256" else "none")
+        if (entries.isEmpty()) {
+            out.put("index", -1).put("entryId", JSONObject.NULL)
+                .put("leafHash", JSONObject.NULL).put("inclusionProof", JSONArray())
+        } else {
+            val entry = entries[index]
+            out.put("index", index)
+                .put("entryId", entry.id)
+                .put("leafHash", AuditCore.leafHash(entry))
+                .put("inclusionProof", JSONArray(AuditCore.inclusionProof(entries, index)))
+        }
+        if (append) {
+            record(r.client, if (fromPeer) "cluster" else "dashboard", "audit_checkpoint",
+                JSONObject().put("root", root).put("entries", entries.size).put("head", head), null)
+            val written = auditEntries().lastOrNull()
+            out.put("checkpointEntryId",
+                if (written != null && written.action == "audit_checkpoint") written.id else JSONObject.NULL)
+        }
+        return Response.json(out)
     }
 
     @Synchronized private fun auditTail(limit: Int): JSONArray = JSONArray().apply {
@@ -876,6 +990,8 @@ class Mcp(
         }
 
         private const val MAX_AUDIT_STREAMS = 8
+        /** SecretStore name of the audit-checkpoint HMAC key (see checkpointKeyBytes). */
+        private const val AUDIT_CHECKPOINT_KEY = "audit_checkpoint_hmac_key"
         private const val MAX_STREAMS = 4
         private const val MAX_PENDING = 20
         private const val PENDING_MS = 3600_000L

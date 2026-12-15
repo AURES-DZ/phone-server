@@ -670,7 +670,13 @@ dialog { border-radius: var(--radius-lg); }
   .btn.icon, .btn.sm.icon { min-width: 44px; }
   .fchips button, .dash-tabs button { min-height: 44px; }
   input, select, textarea { font-size: calc(16px * var(--fs)); }
-  input[type="checkbox"] { min-height: 20px; width: 20px; height: 20px; }
+  /* Touch targets (WCAG 2.2 SC 2.5.8; measured by tests/dashboard-mock/visual-check.cjs):
+     every .btn meets the 44px goal in both dimensions, the camera-wall selects match the
+     generic input rule above, and checkboxes keep a 20px glyph inside a >=40px hit box
+     (border-box: 44px box, 14px padding, negative margin so layout does not move). */
+  .btn { min-width: 44px; }
+  .wall .job-head select { min-height: 44px; }
+  input[type="checkbox"], input[type="radio"] { width: 44px; height: 44px; min-height: 44px; padding: 14px; margin: -14px; }
   .switch { width: 44px; height: 44px; background: none !important; box-shadow: none; }
   .switch::before { content: ''; position: absolute; inset: 11px 0; border-radius: 99px; background: transparent; box-shadow: inset 0 0 0 2px var(--line-2); }
   .switch[aria-checked="true"]::before { background: var(--accent); box-shadow: none; }
@@ -3235,6 +3241,18 @@ const REDIRECTS = {
   'settings-backup': 'settings/backup',
   'settings-about': 'settings/about',
 };
+/** Keeps the hash subpath in step with a tab strip (URL-as-state deep links: #phone/apps,
+ * #mcp/audit, #ai/models, #ssh/terminal). replaceState only rewrites the current history
+ * entry — no hashchange, so no refresh, no scroll jump and no loop; back/forward between
+ * pages still land here through hashchange -> route(). A no-op when the hash already
+ * matches, which is what makes the per-poll re-renders cheap. */
+function syncTabHash(page, sub) {
+  try {
+    if (typeof tab !== 'undefined' && tab !== page) return;
+    const want = '#' + page + (sub ? '/' + encodeURIComponent(sub) : '');
+    if (location.hash !== want) history.replaceState(null, '', want);
+  } catch (e) {}
+}
 function route() {
   setSidebar(false);
   const [raw, ...rest] = location.hash.slice(1).split('/').map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
@@ -3250,6 +3268,16 @@ function route() {
   if (tab === 'settings') {
     showSettingsTab(rest[0]);
     settingsLoaded = false; settingsDirty.clear(); $('#settingsMessage').textContent = '';
+  }
+  // URL-as-state subpaths (the settings/files rest[] pattern): #phone/<pane>, #mcp/<tab>,
+  // #ai/<tab>, #ssh/<terminal|ssh>. With no subpath each show*Tab keeps its remembered pane
+  // (in-memory for phone, localStorage for mcp/ai), so plain #phone links still restore
+  // where the user left off while copied links open the exact pane.
+  if (tab === 'phone' && typeof showPhoneTab === 'function') showPhoneTab(rest[0]);
+  if (tab === 'ai' && typeof showAiTab === 'function') showAiTab(rest[0]);
+  if (tab === 'mcp' && typeof showMcpTab === 'function') showMcpTab(rest[0]);
+  if (tab === 'ssh' && ['terminal', 'ssh'].includes(rest[0]) && typeof ACT !== 'undefined') {
+    const b = $(`[data-ssh-tab="${rest[0]}"]`); if (b) ACT.sshTab(b);
   }
   $$('[data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   scrollNavTo($('.nav a[aria-current="page"]'));
@@ -5708,9 +5736,12 @@ $('#aiSession').onchange = e => aiSelectSession(e.target.value);
 const FIT = {fits: ['plain', 'Fits'], tight: ['starting', 'Tight on memory'], 'too-big': ['backoff', 'Too big for this phone'], 'no-space': ['backoff', 'Not enough space']};
 const fits = (ramMb, total) => ramMb < total * 0.55 ? ['running', 'Fits this phone'] : ramMb < total * 0.75 ? ['starting', 'Tight on memory'] : ['backoff', 'Too big for this phone'];
 let aiSubTab = stored('ps.ai.tab') || 'chat';
+const AI_TABS = ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage'];
 function showAiTab(id) {
-  aiSubTab = ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage'].includes(id) ? id : 'chat';
+  // No/invalid subpath keeps the remembered tab (localStorage), then falls back to first.
+  aiSubTab = AI_TABS.includes(id) ? id : (AI_TABS.includes(aiSubTab) ? aiSubTab : 'chat');
   store('ps.ai.tab', aiSubTab);
+  syncTabHash('ai', aiSubTab);
   $$('#aiTabs [data-ai-tab]').forEach(b => { const on = b.dataset.aiTab === aiSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-ai-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.aiPane !== aiSubTab));
 }
@@ -6525,7 +6556,7 @@ const ACT = {
   termStart, termStop,
   termKind(b) { setSeg(b); term.kind = b.dataset.kind; if (term.ws) { termStop(); termStart(); } },
   histKind(b) { setSeg(b); term.histKind = b.dataset.kind; $('#histList')._html = null; refresh(); },
-  sshTab(b) { const tab = b.dataset.sshTab; $$('#sshTerminalTab, #sshSshTab').forEach(p => p.hidden = true); $('#ssh' + tab.charAt(0).toUpperCase() + tab.slice(1) + 'Tab').hidden = false; $$('[data-ssh-tab]').forEach(t => { const on = t.dataset.sshTab === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }); },
+  sshTab(b) { const tab = b.dataset.sshTab; $$('#sshTerminalTab, #sshSshTab').forEach(p => p.hidden = true); $('#ssh' + tab.charAt(0).toUpperCase() + tab.slice(1) + 'Tab').hidden = false; $$('[data-ssh-tab]').forEach(t => { const on = t.dataset.sshTab === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }); syncTabHash('ssh', tab); },
   async removeKey(b) {
     const r = await ask({title: `Remove ${b.dataset.name}?`, text: 'It can no longer log in over SSH. Sessions already open stay open.', confirm: 'Remove', danger: true});
     if (r) run(api(`ssh/keys?fingerprint=${encodeURIComponent(b.dataset.fp)}`, {method: 'DELETE'}), 'Key removed');
@@ -8897,12 +8928,15 @@ registerPage('firewall', renderFirewall, 0);
 
 // ---- MCP -------------------------------------------------------------------------------
 // Lets AI assistants use the phone through the Model Context Protocol, and chat with an agent that uses the same tools.
-const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: '', auditLive: false, auditLiveTimer: 0, auditLiveGen: 0, auditLastId: 0, auditLiveErr: false};
+const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: '', auditLive: false, auditLiveTimer: 0, auditLiveGen: 0, auditLastId: 0, auditLiveErr: false, auditSource: null, auditMode: '', auditSseErrs: 0};
 let mcpSubTab = stored('ps.mcp.tab') || 'server';
+const MCP_TABS = ['server', 'clients', 'tools', 'agent', 'audit'];
 function showMcpTab(id) {
-  mcpSubTab = ['server', 'clients', 'tools', 'agent', 'audit'].includes(id) ? id : 'server';
+  // No/invalid subpath keeps the remembered tab (localStorage), then falls back to first.
+  mcpSubTab = MCP_TABS.includes(id) ? id : (MCP_TABS.includes(mcpSubTab) ? mcpSubTab : 'server');
   if (mcpSubTab !== 'audit') stopMcpAuditLive();
   store('ps.mcp.tab', mcpSubTab);
+  syncTabHash('mcp', mcpSubTab);
   $$('#mcpTabs [data-mcp-tab]').forEach(b => { const on = b.dataset.mcpTab === mcpSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-mcp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.mcpPane !== mcpSubTab));
 }
@@ -9064,13 +9098,64 @@ function drawMcpTest() {
 function stopMcpAuditLive() {
   mcpx.auditLive = false; mcpx.auditLiveGen++;
   if (mcpx.auditLiveTimer) { clearTimeout(mcpx.auditLiveTimer); mcpx.auditLiveTimer = 0; }
+  if (mcpx.auditSource) { try { mcpx.auditSource.close(); } catch (e) {} mcpx.auditSource = null; }
+  mcpx.auditMode = ''; mcpx.auditSseErrs = 0;
   const b = $('#mcpAuditLiveBtn'); if (b) setSwitch(b, false);
 }
 /**
- * Live audit tail: long-poll GET /api/mcp/audit/stream?after=<lastId>&wait=25 (JSON
- * {entries, after, next}; the server answers as soon as an entry lands). Rows are deduped
- * by id, prepended newest-first like the initial fetch, capped at 200, and the existing
- * audit filter applies because drawMcpAudit re-filters mcpx.audit on every draw.
+ * Merges live audit entries into the list: deduped by id, prepended newest-first like the
+ * initial fetch, capped at 200. The existing audit filter applies because drawMcpAudit
+ * re-filters mcpx.audit on every draw, whichever transport delivered the rows.
+ */
+function mcpAuditIngest(entries) {
+  if (!entries || !entries.length) return;
+  const seen = new Set(mcpx.audit.map(a => a.id).filter(id => id != null));
+  const fresh = entries.filter(a => a.id == null || !seen.has(a.id));
+  if (fresh.length) mcpx.audit = [...fresh].reverse().concat(mcpx.audit).slice(0, 200);
+  mcpx.auditLastId = entries.reduce((m, a) => Math.max(m, a.id || 0), Math.max(mcpx.auditLastId || 0));
+  if (fresh.length && mcpSubTab === 'audit') drawMcpAudit();
+}
+/**
+ * Live audit tail, primary transport: server-sent events from
+ * GET /api/mcp/audit/stream?after=<lastId>&limit=100 (same-origin, so the session cookie
+ * authenticates it; the server honors ?after= and, on reconnect, the browser-sent
+ * Last-Event-ID header, replaying the missed range). Each event's data is one audit
+ * entry JSON and its SSE id is the entry id. Returns false when EventSource is
+ * unavailable (some webviews) so the caller falls back to the long-poll loop below.
+ */
+function mcpAuditLiveSse(gen) {
+  if (typeof EventSource === 'undefined') return false;
+  let es;
+  try { es = new EventSource(`${apiBase()}mcp/audit/stream?after=${mcpx.auditLastId || 0}&limit=100`); }
+  catch (e) { return false; }
+  mcpx.auditSource = es; mcpx.auditMode = 'sse'; mcpx.auditSseErrs = 0;
+  const fallback = () => {
+    if (!mcpx.auditLive || gen !== mcpx.auditLiveGen || mcpx.auditSource !== es) return;
+    try { es.close(); } catch (e) {}
+    mcpx.auditSource = null; mcpx.auditMode = 'poll';
+    mcpAuditLiveLoop(gen);
+  };
+  es.onopen = () => { mcpx.auditSseErrs = 0; };
+  es.onmessage = ev => {
+    if (!mcpx.auditLive || gen !== mcpx.auditLiveGen) return;
+    mcpx.auditSseErrs = 0;
+    try { mcpAuditIngest([JSON.parse(ev.data)]); } catch (e) {}
+    const id = +ev.lastEventId; if (id) mcpx.auditLastId = Math.max(mcpx.auditLastId || 0, id);
+  };
+  es.onerror = () => {
+    if (!mcpx.auditLive || gen !== mcpx.auditLiveGen || mcpx.auditSource !== es) return;
+    // readyState CLOSED (2): the browser will not retry (auth lost, server gone, stream
+    // cap), so hand over to the long-poll loop, which toasts once and backs off. While
+    // CONNECTING (0) the browser reconnects itself and the server replays what was
+    // missed from Last-Event-ID; only after repeated failures do we downgrade to polling.
+    if (es.readyState === 2 || ++mcpx.auditSseErrs >= 5) fallback();
+  };
+  return true;
+}
+/**
+ * Live audit tail, fallback transport: long-poll GET /api/mcp/audit/stream?after=<lastId>&wait=25
+ * (JSON {entries, after, next}; the server answers as soon as an entry lands). Used when
+ * EventSource is missing, and automatically when the event stream dies for good.
  */
 async function mcpAuditLiveLoop(gen) {
   while (mcpx.auditLive && gen === mcpx.auditLiveGen) {
@@ -9078,13 +9163,8 @@ async function mcpAuditLiveLoop(gen) {
       const r = await api(`mcp/audit/stream?after=${mcpx.auditLastId || 0}&wait=25&limit=100`);
       if (!mcpx.auditLive || gen !== mcpx.auditLiveGen) return;
       const entries = r.entries || [];
-      if (entries.length) {
-        const seen = new Set(mcpx.audit.map(a => a.id).filter(id => id != null));
-        const fresh = entries.filter(a => a.id == null || !seen.has(a.id));
-        mcpx.audit = [...fresh].reverse().concat(mcpx.audit).slice(0, 200);
-        mcpx.auditLastId = entries.reduce((m, a) => Math.max(m, a.id || 0), Math.max(mcpx.auditLastId || 0, r.next || 0));
-        if (mcpSubTab === 'audit') drawMcpAudit();
-      } else if (r.next) mcpx.auditLastId = Math.max(mcpx.auditLastId || 0, r.next);
+      if (entries.length) mcpAuditIngest(entries);
+      else if (r.next) mcpx.auditLastId = Math.max(mcpx.auditLastId || 0, r.next);
     } catch (e) {
       if (!mcpx.auditLive || gen !== mcpx.auditLiveGen) return;
       if (e.message === 'Log in first') { stopMcpAuditLive(); return; }
@@ -9098,7 +9178,7 @@ function startMcpAuditLive() {
   mcpx.auditLive = true; mcpx.auditLiveErr = false;
   const gen = ++mcpx.auditLiveGen;
   const b = $('#mcpAuditLiveBtn'); if (b) setSwitch(b, true);
-  mcpAuditLiveLoop(gen);
+  if (!mcpAuditLiveSse(gen)) { mcpx.auditMode = 'poll'; mcpAuditLiveLoop(gen); }
 }
 function drawMcpAudit() {
   const q = (mcpx.auditFilter || '').trim().toLowerCase();
@@ -11133,7 +11213,9 @@ const PHONE_DND = [[0, 'phone.dnd.off', 'Off'], [1, 'phone.dnd.total', 'Total si
 let phoneSubTab = 'overview';
 const PHONE_PANES = ['overview', 'apps', 'permissions', 'device', 'automation', 'advanced'];
 function showPhoneTab(id, scrollStrip = true) {
-  phoneSubTab = PHONE_PANES.includes(id) ? id : 'overview';
+  // No/invalid subpath keeps the current pane (in-memory, like before URL-as-state).
+  phoneSubTab = PHONE_PANES.includes(id) ? id : phoneSubTab;
+  syncTabHash('phone', phoneSubTab);
   $$('#phoneTabs [data-phone-tab]').forEach(b => {
     const on = b.dataset.phoneTab === phoneSubTab;
     b.setAttribute('aria-selected', String(on));

@@ -2,6 +2,7 @@
 
 import android.Manifest
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -66,6 +67,7 @@ class MainActivity : MobileActivity() {
     private var standbyStep = -1L
     private var lastBattery = ""
     private var swallowGesture = false
+    private var notifPrimingChecked = false
 
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var sampling = false
@@ -130,6 +132,12 @@ class MainActivity : MobileActivity() {
             design.actionTile(Icon.Dock, getString(R.string.home_dock), getString(R.string.home_dock_body), tone = Tone.Primary, action = { DockActivity.open(this) }),
             design.actionTile(Icon.Keypad, getString(R.string.home_macropads), getString(R.string.home_macropads_body), tone = Tone.Primary, action = { MacroPadActivity.open(this) }),
         ))
+        val notifChannel = design.group(page)
+        notifChannel.item(design.listRow(Icon.Bell, getString(R.string.settings_notif_channel),
+            getString(R.string.settings_notif_channel_body), Trailing.External) {
+            UpdateNotifications.openChannelSettings(this)
+        }.view)
+        (notifChannel.layoutParams as LinearLayout.LayoutParams).topMargin = design.dp(Space.SM)
 
         // The maintainer's credit, visible without opening About: an unsigned app has no profile otherwise.
         page.addView(design.text(getString(R.string.home_credit, getString(R.string.settings_maintainer)),
@@ -139,8 +147,6 @@ class MainActivity : MobileActivity() {
         })
 
         if (savedInstanceState == null) design.enter(page)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         refresh()
     }
 
@@ -294,6 +300,57 @@ class MainActivity : MobileActivity() {
         s.show()
     }
 
+    // --- notification permission priming ----------------------------------------------------
+
+    /**
+     * Asks for POST_NOTIFICATIONS only after the priming sheet explains why. Granted needs
+     * nothing; a permanent denial (asked before, and the system no longer offers a rationale)
+     * keeps the old cold behaviour exactly — the platform answers at once without a dialog.
+     * A "Not now" (or any dismissal of the sheet without Continue) is remembered per
+     * versionCode, so the sheet does not nag on every launch; the next version asks again.
+     * State elsewhere still comes only from real detection — tapping Continue never fakes a grant.
+     */
+    private fun maybeRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences(NOTIF_PRIMING_PREFS, MODE_PRIVATE)
+        val permanentlyDenied = prefs.getBoolean(NOTIF_PRIMING_REQUESTED, false) &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+        if (permanentlyDenied) {
+            requestNotificationPermissionNow(prefs)
+            return
+        }
+        val versionCode = currentVersionCode()
+        if (prefs.getInt(NOTIF_PRIMING_DISMISSED_VERSION, -1) == versionCode) return
+        showNotificationPriming(prefs, versionCode)
+    }
+
+    /** Fires the system request; records that we asked, so a permanent denial is detectable later. */
+    private fun requestNotificationPermissionNow(prefs: SharedPreferences) {
+        prefs.edit().putBoolean(NOTIF_PRIMING_REQUESTED, true).apply()
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    private fun showNotificationPriming(prefs: SharedPreferences, versionCode: Int) {
+        var proceeded = false
+        val s = design.sheet(getString(R.string.notif_priming_title), getString(R.string.notif_priming_body))
+        // Any dismissal without Continue (Not now, scrim, back, drag) defers for this version;
+        // Continue clears the flag first, and a denial there is remembered in the result handler.
+        s.onClosed = {
+            if (!proceeded) prefs.edit().putInt(NOTIF_PRIMING_DISMISSED_VERSION, versionCode).apply()
+        }
+        s.actions(getString(R.string.notif_priming_continue), ButtonKind.Filled, getString(R.string.notif_priming_not_now)) {
+            proceeded = true
+            requestNotificationPermissionNow(prefs)
+            true
+        }
+        s.show()
+    }
+
+    private fun currentVersionCode(): Int = runCatching {
+        packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
+    }.getOrDefault(0)
+
     private fun toggleCamera() {
         if (CameraService.instance != null) CameraService.stop(this)
         else if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) armCamera()
@@ -315,6 +372,15 @@ class MainActivity : MobileActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
+            1 -> {
+                // POST_NOTIFICATIONS, asked for from the priming sheet. A denial is remembered
+                // for this version so the sheet does not nag on every launch; a later version
+                // asks again. Nothing here fakes a grant — detection stays the only truth.
+                if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
+                    getSharedPreferences(NOTIF_PRIMING_PREFS, MODE_PRIVATE).edit()
+                        .putInt(NOTIF_PRIMING_DISMISSED_VERSION, currentVersionCode()).apply()
+                }
+            }
             2 -> {
                 if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) armCamera()
                 else design.snackbar(getString(R.string.home_camera_permission), getString(R.string.common_settings), long = true) {
@@ -328,6 +394,12 @@ class MainActivity : MobileActivity() {
     }
 
     override fun onResumeUnlocked() {
+        // Notification priming runs here, after the app lock, once per instance: the sheet
+        // must never flash behind the lock screen or stack on every resume.
+        if (!notifPrimingChecked) {
+            notifPrimingChecked = true
+            maybeRequestNotificationPermission()
+        }
         // A quick check for a new release whenever the app comes to the foreground.
         runCatching { Updater.triggerCheck(this, "start") }
         // Holding the screen on is opt-in (Settings → Display); otherwise it times out as usual.
@@ -611,6 +683,12 @@ class MainActivity : MobileActivity() {
         }
         if (name.startsWith("deploy-")) return getString(R.string.home_service_site, name.removePrefix("deploy-"))
         return name.replaceFirstChar { it.uppercase() }
+    }
+
+    private companion object {
+        const val NOTIF_PRIMING_PREFS = "notif_priming"
+        const val NOTIF_PRIMING_DISMISSED_VERSION = "notifPrimingDismissedVersion"
+        const val NOTIF_PRIMING_REQUESTED = "notifRequestedBefore"
     }
 }
 

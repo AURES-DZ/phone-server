@@ -1,0 +1,33 @@
+name: Fuzz corpus (nightly)
+
+# Isolated parser robustness (ROADMAP Review 14 Dec: isolated fuzzing in CI).
+# Runs ONLY the seed-corpus JVM tests for the pure parsers — never against a live
+# phone (MISSION-002 protection rules outrank this). New crashers found with other
+# fuzzers are committed as cases in ParserCorpusTest.kt first, then this stays green.
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+      - name: Parser seed corpus
+        run: >
+          ./gradlew :app:testFullDebugUnitTest
+          --tests "dev.phoneserver.ParserCorpusTest"
+          --tests "dev.phoneserver.AuditCoreTest"
+          --tests "dev.phoneserver.ModuleOpenCoreTest"
+          --tests "dev.phoneserver.AdGuardEndpointCoreTest"
+          --tests "dev.phoneserver.UpgradePathTest"

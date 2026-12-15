@@ -323,6 +323,8 @@
     <string name="settings_permissions_body">الكاميرا والميكروفون والإشعارات</string>
     <string name="settings_silent_mode">الوضع الصامت</string>
     <string name="settings_silent_mode_body">العمل في الخلفية دون إشعارات أو نوافذ منبثقة؛ تبقى النتائج في التطبيق</string>
+    <string name="settings_notif_channel">قنوات الإشعارات</string>
+    <string name="settings_notif_channel_body">اختر كيفية ظهور إشعارات التحديثات</string>
     <string name="settings_storage">الوصول إلى التخزين المشترك</string>
     <string name="settings_storage_body">تخزين الهاتف وبطاقات SD وأقراص USB</string>
     <string name="settings_phantom">حافظ على موثوقية الخدمات</string>
@@ -474,6 +476,7 @@
     <string name="apps_service_stop_action">إيقاف الخدمة</string>
     <string name="update_notif_channel">تحديثات التطبيق</string>
     <string name="update_notif_channel_silent">تحديثات التطبيق (صامت)</string>
+    <string name="update_notif_channel_progress">تنزيلات التحديثات</string>
     <string name="update_available_title">Phone Server %1$s متاح</string>
     <string name="update_available_text">اضغط «تنزيل» للحصول على %1$s (%2$s). تُحفظ الإعدادات والتطبيقات والبيانات.</string>
     <string name="update_download_action">تنزيل</string>
@@ -482,6 +485,10 @@
     <string name="update_progress">%1$s من %2$s</string>
     <string name="update_ready_title">تحديث Phone Server جاهز</string>
     <string name="update_ready_text">اضغط لتثبيته</string>
+    <string name="notif_priming_title">السماح بالإشعارات؟</string>
+    <string name="notif_priming_body">يستخدم Phone Server الإشعارات فقط للأشياء التي تحتاج إليك: تحديث جاهز للتثبيت، أو نسخة احتياطية اكتملت أو فشلت، أو هاتف آخر في الكلستر يحتاج إلى انتباه. يمكنك تغيير كل نوع لاحقًا في إعدادات إشعارات Android، ويوقف الوضع الصامت كلها.</string>
+    <string name="notif_priming_not_now">ليس الآن</string>
+    <string name="notif_priming_continue">متابعة</string>
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">فتح Shizuku</string>
     <string name="shizuku_open_text">اضغط لبدء Shizuku أو مراجعة إذن Phone Server.</string>

@@ -189,3 +189,48 @@ test('accessibility pass: menus are named and phone tab chips meet the 44px targ
   const chipRule = html.indexOf('.fchips button, .dash-tabs button { min-height: 44px; }');
   assert.ok(iconRule > 0 && chipRule > iconRule, 'tab-chip 44px rule must sit in the mobile block after the icon-button rule');
 });
+
+test('URL-as-state: route() parses phone/mcp/ai/ssh subpaths like settings', () => {
+  const routeBody = html.slice(html.indexOf('function route()'), html.indexOf("addEventListener('hashchange', route)"));
+  assert.match(routeBody, /showPhoneTab\(rest\[0\]\)/, '#phone/<pane> must drive the phone pane');
+  assert.match(routeBody, /showAiTab\(rest\[0\]\)/, '#ai/<tab> must drive the AI tab');
+  assert.match(routeBody, /showMcpTab\(rest\[0\]\)/, '#mcp/<tab> must drive the MCP tab');
+  assert.match(routeBody, /\['terminal', 'ssh'\]\.includes\(rest\[0\]\)/, '#ssh/<terminal|ssh> must be validated before use');
+  assert.match(routeBody, /ACT\.sshTab\(b\)/, '#ssh subpath reuses the existing sshTab handling');
+  assert.match(html, /addEventListener\('hashchange', route\)/, 'back/forward restores pane state through hashchange -> route');
+});
+
+test('URL-as-state: tab strips sync the hash with replaceState only (no hashchange loop)', () => {
+  const sync = html.slice(html.indexOf('function syncTabHash'), html.indexOf('\nfunction route()'));
+  assert.match(sync, /history\.replaceState\(null, '', want\)/, 'tab clicks rewrite the current history entry in place');
+  assert.match(sync, /location\.hash !== want/, 'sync is a no-op when the hash already matches (per-poll renders)');
+  assert.doesNotMatch(sync, /location\.hash\s*=/, 'assigning location.hash would fire hashchange and loop/scroll');
+  for (const [fn, page] of [['showPhoneTab', 'phone'], ['showAiTab', 'ai'], ['showMcpTab', 'mcp']]) {
+    const body = html.match(new RegExp(`function ${fn}[\\s\\S]*?\\n}`))[0];
+    assert.ok(body.includes(`syncTabHash('${page}',`), `${fn} must keep the #${page}/ subpath in step`);
+  }
+  assert.match(html, /syncTabHash\('ssh', tab\)/, 'sshTab keeps #ssh/<tab> in step');
+  // localStorage stays the fallback when the hash has no subpath (mcp/ai), in-memory for phone.
+  assert.match(html, /store\('ps\.ai\.tab', aiSubTab\)/);
+  assert.match(html, /store\('ps\.mcp\.tab', mcpSubTab\)/);
+  assert.match(html, /AI_TABS\.includes\(aiSubTab\)/, 'a missing/invalid #ai subpath keeps the remembered AI tab');
+  assert.match(html, /MCP_TABS\.includes\(mcpSubTab\)/, 'a missing/invalid #mcp subpath keeps the remembered MCP tab');
+  assert.match(html, /PHONE_PANES\.includes\(id\) \? id : phoneSubTab/, 'a missing/invalid #phone subpath keeps the current phone pane');
+});
+
+test('accessibility pass: focus appearance is defined in CSS for every control (static check)', () => {
+  // Static rather than a runtime keyboard-focus sample: :focus-visible matches by input
+  // modality heuristics, and programmatic focus in automation often does not trigger it,
+  // so a runtime probe would be flaky and could pass vacuously. The stylesheet rules below
+  // are the contract every interactive element inherits.
+  assert.match(html, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px;/, 'global keyboard focus indicator');
+  assert.doesNotMatch(html, /outline:\s*none\s*!important/, 'a focus outline must never be removed with !important');
+  assert.doesNotMatch(html, /(?:^|\n)\s*:focus \{ outline: none; \}/, 'a bare :focus outline removal would hide focus on every control');
+  const lang = html.match(/#langSelect:focus \{[^}]*\}/)[0];
+  assert.match(lang, /outline: none;/);
+  assert.match(lang, /box-shadow:/, 'the one :focus outline removal carries a replacement shadow');
+  const menuNone = html.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
+  assert.ok(menuNone > 0, 'menu hover rule found');
+  const menuFocus = html.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
+  assert.ok(menuFocus > menuNone, 'menu buttons regain a visible outline under :focus-visible after the hover removal');
+});

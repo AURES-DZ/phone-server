@@ -813,3 +813,46 @@ test('MCP tool matrix lists tools and the test console picks an enabled tool', (
   assert.match(nodes['#mcpTest'].innerHTML, /Arguments this tool accepts/);
   assert.equal(nodes['#mcpTestArgs'].value, '{}');
 });
+
+test('live audit tail: EventSource primary with Last-Event-ID resumption, long-poll fallback', () => {
+  const sse = script.slice(script.indexOf('function mcpAuditLiveSse'), script.indexOf('\n/**\n * Live audit tail, fallback transport'));
+  assert.match(sse, /typeof EventSource === 'undefined'/, 'webviews without EventSource use the long-poll loop only');
+  assert.match(sse, /new EventSource\(`\$\{apiBase\(\)\}mcp\/audit\/stream\?after=\$\{mcpx\.auditLastId \|\| 0\}&limit=100`\)/,
+    'first connect seeds the replay position with ?after= (same-origin cookie auth)');
+  assert.match(sse, /es\.onmessage/, 'each SSE event carries one audit entry');
+  assert.match(sse, /JSON\.parse\(ev\.data\)/);
+  assert.match(sse, /ev\.lastEventId/, 'the last event id tracks resumption across reconnects');
+  assert.match(sse, /es\.onerror/);
+  assert.match(sse, /readyState === 2/, 'a stream the browser will not retry (CLOSED) falls back at once');
+  assert.match(sse, /mcpAuditLiveLoop\(gen\)/, 'SSE failure hands over to the long-poll loop');
+  const start = script.slice(script.indexOf('function startMcpAuditLive'), script.indexOf('\nfunction drawMcpAudit'));
+  assert.match(start, /mcpAuditLiveSse\(gen\)/, 'start tries the event stream first');
+  assert.match(start, /mcpAuditLiveLoop\(gen\)/, 'start falls back to long-poll when SSE is unavailable');
+  const stopStart = script.indexOf('function stopMcpAuditLive');
+  const stop = script.slice(stopStart, script.indexOf('function mcpAuditIngest', stopStart));
+  assert.match(stop, /auditSource\.close\(\)/, 'stop closes the EventSource (tab leave / route change / logout all land here)');
+  assert.ok(script.includes('mcp/audit/stream?after=${mcpx.auditLastId || 0}&wait=25&limit=100'), 'the long-poll fallback loop stays wired');
+});
+
+test('live audit ingest dedupes by id, caps at 200 and redraws only on the audit tab', () => {
+  const fn = script.slice(script.indexOf('function mcpAuditIngest'), script.indexOf('\n/**\n * Live audit tail, primary transport'));
+  assert.ok(fn.length > 100, 'ingest helper found');
+  let draws = 0;
+  const ctx = vm.createContext({mcpx: {audit: [{id: 3, tool: 'c'}, {id: 2, tool: 'b'}], auditLastId: 3},
+    mcpSubTab: 'audit', drawMcpAudit: () => { draws++; }});
+  vm.runInContext(fn + '\nthis.ingest = mcpAuditIngest;', ctx);
+  ctx.ingest([{id: 3, tool: 'c'}, {id: 4, tool: 'd'}, {id: 5, tool: 'e'}]);
+  assert.equal(JSON.stringify(Array.from(ctx.mcpx.audit, a => a.id)), '[5,4,3,2]', 'replayed ids are deduped, newest first');
+  assert.equal(ctx.mcpx.auditLastId, 5);
+  assert.equal(draws, 1);
+  ctx.ingest([{id: 5, tool: 'e'}]);
+  assert.equal(JSON.stringify(Array.from(ctx.mcpx.audit, a => a.id)), '[5,4,3,2]', 'a reconnect replay adds nothing');
+  assert.equal(draws, 1, 'no change, no redraw');
+  ctx.mcpSubTab = 'server';
+  ctx.ingest([{id: 6, tool: 'f'}]);
+  assert.equal(ctx.mcpx.audit[0].id, 6);
+  assert.equal(draws, 1, 'entries still land off-tab but are not drawn');
+  ctx.ingest(Array.from({length: 300}, (_, i) => ({id: 100 + i})));
+  assert.equal(ctx.mcpx.audit.length, 200, 'the list is capped');
+  assert.equal(ctx.mcpx.auditLastId, 399);
+});

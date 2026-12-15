@@ -374,12 +374,78 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             while (BackupJob.running) Thread.sleep(5_000)
             if (BackupJob.done) {
                 cfg.backupLastRunAt = BackupJob.finishedAt
-                runCatching { pruneBackups(dir) }
+                runCatching { finishScheduledBackup(cfg, dir, dest) }
                 Jobs.line("Scheduled backup finished: ${dest.name}")
             } else {
                 Jobs.line("Scheduled backup failed: ${BackupJob.error}")
             }
         }, "backup-schedule").apply { isDaemon = true; start() }
+    }
+
+    /**
+     * After a scheduled backup succeeds: seal it (SHA-256 sidecar + read-only), copy it to
+     * one cluster peer over the mTLS channel with a hash check (the off-phone copy of the
+     * 3-2-1 rule), then prune by retention. Every step is best-effort and reported in Jobs —
+     * a peer failure never deletes or blocks the local copy.
+     */
+    private fun finishScheduledBackup(cfg: Config, dir: java.io.File, dest: java.io.File) {
+        val hash = runCatching { sha256File(dest) }.getOrNull()
+        if (hash != null) {
+            runCatching {
+                java.io.File(dir, dest.name + ".sha256").writeText("$hash  ${dest.name}\n")
+            }
+        }
+        if (cfg.backupPeerCopy) runCatching { copyBackupToPeer(cfg, dest, hash) }
+        runCatching { dest.setReadOnly() }
+        pruneBackups(dir)
+    }
+
+    private fun copyBackupToPeer(cfg: Config, dest: java.io.File, expectedHash: String?) {
+        val cluster = Cluster.instance ?: return
+        val now = System.currentTimeMillis()
+        val peer = cluster.state.peers()
+            .filter { it.lastSeen > 0 && now - it.lastSeen <= cfg.backupIntervalHours * 3_600_000L.coerceAtLeast(3_600_000L) }
+            .maxByOrNull { it.lastSeen } ?: return
+        val path = "/api/files/home?path=backups/${dest.name}&overwrite=1"
+        for (host in peer.candidates()) {
+            try {
+                val status = PeerHttp.request(
+                    cluster.identity, host, peer.port, peer.fingerprint, "PUT", path,
+                    length = dest.length(),
+                    body = { out -> dest.inputStream().use { it.copyTo(out) } },
+                    timeoutMs = 10_000, readTimeoutMs = 120_000,
+                ).use { it.status }
+                if (status !in 200..299) continue
+                if (expectedHash != null) {
+                    val got = PeerHttp.request(
+                        cluster.identity, host, peer.port, peer.fingerprint, "GET",
+                        "/api/files/home/download?path=backups/${dest.name}", readTimeoutMs = 120_000,
+                    ).use { r -> if (r.status in 200..299) sha256Stream(r.body) else null }
+                    if (got != null && got != expectedHash) {
+                        Jobs.line("Scheduled backup copy to ${peer.name} failed verification (hash mismatch)")
+                        return
+                    }
+                }
+                Jobs.line("Scheduled backup copied to ${peer.name}")
+                return
+            } catch (_: Exception) {
+                // try the next candidate address
+            }
+        }
+        Jobs.line("Scheduled backup could not be copied to any cluster phone (${peer.name})")
+    }
+
+    private fun sha256File(f: java.io.File): String = f.inputStream().use { sha256Stream(it) }
+
+    private fun sha256Stream(input: java.io.InputStream): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n <= 0) break
+            digest.update(buf, 0, n)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     /** Deletes scheduled backups outside the GFS retention plan (BackupScheduleCore). */

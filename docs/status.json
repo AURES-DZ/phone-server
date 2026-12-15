@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T04:48:02.802Z",
+  "generatedAt": "2026-12-15T04:58:47.348Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 61,
-    "roadmapPartial": 78,
+    "roadmapOpen": 52,
+    "roadmapPartial": 86,
     "notesNeedingCheck": 78
   },
   "missions": [
@@ -164,7 +164,7 @@
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
+      "state": "partial",
       "text": "Isolated fuzzing in CI for parsers (manifests, cluster hello/heartbeat, backup"
     },
     {
@@ -184,8 +184,8 @@
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "RED-method metrics with a cardinality budget:"
+      "state": "partial",
+      "text": "RED-method metrics with a cardinality budget: **Progress (1.0.49):** HTTP RED shipped — `phoneserver_http_requests_total{code,route}` + duration histogram from a single choke point in `Http.serve()`; routes clamped to 8 fixed classes and codes to 2xx/3xx/4xx/5"
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
@@ -259,8 +259,8 @@
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails:"
+      "state": "partial",
+      "text": "Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails: **Progress (1.0.49):** the visual harness now measures CLS (budget < 0.1), INP p95 (< 200 ms) and 40px touch targets per view/viewport and a weekly `visual.yml` workflow runs i"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -474,8 +474,8 @@
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
-      "text": "Permission priming inside the tour (rationale before the system dialog):"
+      "state": "partial",
+      "text": "Permission priming inside the tour (rationale before the system dialog): **Progress (1.0.49):** the cold first-launch notification request is gone; a rationale sheet (benefit, silent-mode note, Not now/Continue, deferred per app version) now precedes the syste"
     },
     {
       "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
@@ -564,8 +564,8 @@
     },
     {
       "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
-      "text": "Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification:"
+      "state": "partial",
+      "text": "Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification: **Progress (1.0.49):** scheduled backups are sealed (SHA-256 sidecar + read-only), copied to one online cluster peer over the mTLS channel with a hash-verified round-"
     },
     {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
@@ -579,8 +579,8 @@
     },
     {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
-      "state": "open",
-      "text": "Happy-Eyeballs-style staggered peer connection attempts (RFC 8305):"
+      "state": "partial",
+      "text": "Happy-Eyeballs-style staggered peer connection attempts (RFC 8305): **Progress (1.0.49):** `peerJson`/`peerStream` race candidates staggered 250 ms apart (best-EWMA first, first success cancels losers, winner cached via the existing liveness ordering); the pur"
     },
     {
       "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
@@ -608,11 +608,6 @@
       "text": "Tests & gates: scope-matrix tests (listing == runtime), account-migration test"
     },
     {
-      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
-      "state": "open",
-      "text": "SSE audit stream resumption via Last-Event-ID replay:"
-    },
-    {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
       "state": "partial",
       "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface"
@@ -629,8 +624,8 @@
     },
     {
       "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "open",
-      "text": "Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade):"
+      "state": "partial",
+      "text": "Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade): **Progress (1.0.49):** RFC 6962-style Merkle tree over the audit chain (root + inclusion proofs, consistency proofs in the pure core) with HMAC-signed checkpoints via `GET|POST /a"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
@@ -739,8 +734,8 @@
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
-      "state": "open",
-      "text": "URL-as-state deep links: shareable, back-button-safe dashboard state:"
+      "state": "partial",
+      "text": "URL-as-state deep links: shareable, back-button-safe dashboard state: **Progress (1.0.49):** hash subpaths now carry the tab strips — `#phone/<pane>`, `#ai/<tab>`, `#mcp/<tab>`, `#ssh/<terminal|ssh>` — synced via `history.replaceState` (no hashchange loop, no "
     },
     {
       "section": "Next major release — radical identity and editions (requested 10 December 2026)",
@@ -915,7 +910,7 @@
       "status": "Fixed — needs device check: تبديل خدمة عضو كلاستر من التطبيق ومن اللوحة على هاتفين فعليين، ومطالبة كلمة السر والحث، واسترجاع بعد تثبيت فاشل — كلها تحتاج أجهزة؛ وبنود البرامج الكاملة المتبقية تُستكمل في موجات تالية دون إس"
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 الرابعة: presets جدار ناري وبث تدقيق حي وواجهة، حماية خدمات بكلمة سر، طرح كلاستر، تجميع حالة التطبيق، مسح منطقي RTL",
       "status": "Fixed — needs device check: SSE عبر المكدس الحقيقي، حماية الخدمات من التطبيق واللوحة، طرح الكلاستر عبر هواتف فعلية، وملء presets في نماذج النشر — كلها تحتاج جهازاً؛ وبنود البرامج الكاملة المتبقية تُستكمل في موجات تالية د"
     },

@@ -143,6 +143,10 @@ class Config(ctx: Context) {
     var backupLastRunAt: Long
         get() = prefs.getLong("backup_last_run_at", 0L)
         set(v) = prefs.edit().putLong("backup_last_run_at", v).apply()
+    /** Copy each scheduled backup to one cluster peer (off-phone copy, 3-2-1). Default on when clustered. */
+    var backupPeerCopy: Boolean
+        get() = prefs.getBoolean("backup_peer_copy", true)
+        set(v) = prefs.edit().putBoolean("backup_peer_copy", v).apply()
 
     /** Silent mode: background work posts no notifications or popups; results stay in the app. */
     var silentMode: Boolean

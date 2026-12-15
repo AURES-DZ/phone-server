@@ -1207,6 +1207,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         families += MetricsCore.Family("phoneserver_job_running", "1 while a background job is running.",
             samples = listOf(MetricsCore.Sample("phoneserver_job_running", value = if (Jobs.running) 1.0 else 0.0)))
+        // RED metrics for the HTTP layer (all Http servers share HttpMetrics; see MetricsCore
+        // for the cardinality budget). Pure rendering of a snapshot, so it cannot fail a scrape.
+        families += MetricsCore.histogramFamilies(HttpMetrics.snapshot())
         return Response(200, MetricsCore.format(families).toByteArray(Charsets.UTF_8), MetricsCore.CONTENT_TYPE)
     }
 
@@ -2157,6 +2160,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             .put("autoBackup", cfg.backupScheduleEnabled)
             .put("intervalHours", cfg.backupIntervalHours)
             .put("scopePreset", cfg.backupScopePreset)
+            .put("peerCopy", cfg.backupPeerCopy)
             .put("lastRunAt", cfg.backupLastRunAt))
             .put("security", JSONObject()
                 .put("sessionTimeoutHours", cfg.sessionTimeoutHours))
@@ -2283,6 +2287,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             if (preset !in BackupScheduleCore.PRESETS) return Response.error(400, "Unknown backup scope preset")
             cfg.backupScopePreset = preset
         }
+        if (values.has("peerCopy")) cfg.backupPeerCopy = values.optBoolean("peerCopy")
         Response.ok()
     }
 

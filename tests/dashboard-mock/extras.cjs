@@ -356,6 +356,25 @@ function chainedAudit(m) {
       prevHash: e.prevHash ?? '0'.repeat(64), hash: e.hash ?? String(id).padStart(64, '0')};
   });
 }
+/** Mirrors AuditCore's RFC 6962-style Merkle scheme over the mock's chained entries (leaf = sha256(0x00||hashBytes), node = sha256(0x01||l||r), split at the largest power of two below n). */
+function merkleLeaves(entries) {
+  return entries.map(e => crypto.createHash('sha256').update(Buffer.from([0])).update(Buffer.from(String(e.hash), 'hex')).digest());
+}
+function merkleRootBytes(leaves) {
+  if (!leaves.length) return crypto.createHash('sha256').digest();
+  if (leaves.length === 1) return leaves[0];
+  let k = 1; while (k * 2 < leaves.length) k *= 2;
+  const node = (l, r) => crypto.createHash('sha256').update(Buffer.from([1])).update(l).update(r).digest();
+  return node(merkleRootBytes(leaves.slice(0, k)), merkleRootBytes(leaves.slice(k)));
+}
+function merkleRoot(leaves) { return merkleRootBytes(leaves).toString('hex'); }
+function merkleInclusionProof(leaves, index) {
+  if (leaves.length <= 1) return [];
+  let k = 1; while (k * 2 < leaves.length) k *= 2;
+  return index < k
+    ? [...merkleInclusionProof(leaves.slice(0, k), index), merkleRoot(leaves.slice(k))]
+    : [...merkleInclusionProof(leaves.slice(k), index - k), merkleRoot(leaves.slice(0, k))];
+}
 /** Mirrors Mcp.auditEntriesAfter: tail when after<=0, else the oldest newer entries (fresh tail once after a rotation). */
 function auditAfter(entries, after, limit) {
   if (!after || after < 0) return entries.slice(-limit);
@@ -466,6 +485,32 @@ function mcpRoute(x, p, s, method, b, res, send, url, headers) {
     return send(res, {ok: true});
   }
   if (a === 'audit/stream' && method === 'GET') return auditStreamRoute(m, url, headers, res, send);
+  if (a === 'audit/checkpoint') {
+    // Mirrors Mcp.auditCheckpoint: GET reports the live checkpoint (proof for ?index=, default
+    // the last entry); POST computes it over the entries before it, then appends the
+    // audit_checkpoint entry carrying root+count+head. The mock has no device key: unsigned.
+    const entries = chainedAudit(m);
+    const param = url.searchParams.get('index');
+    let index = entries.length - 1;
+    if (param !== null) {
+      index = Number(param);
+      if (!Number.isInteger(index)) fail(400, 'index must be a whole number');
+      if (!entries.length) fail(400, 'the audit log is empty');
+      if (index < 0 || index >= entries.length) fail(400, 'index is outside the audit log');
+    }
+    const leaves = merkleLeaves(entries);
+    const root = merkleRoot(leaves);
+    const head = entries.length ? entries.at(-1).hash : '0'.repeat(64);
+    const out = {entries: entries.length, root, head, at: Date.now(), signed: false, signature: null, signing: 'none',
+      index: entries.length ? index : -1, entryId: entries.length ? entries[index].id : null,
+      leafHash: entries.length ? leaves[index].toString('hex') : null,
+      inclusionProof: entries.length ? merkleInclusionProof(leaves, index) : []};
+    if (method === 'POST') {
+      m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'audit_checkpoint', args: JSON.stringify({root, entries: entries.length, head}), ok: true});
+      out.checkpointEntryId = m.audit.length;
+    }
+    return send(res, out);
+  }
   if (a === 'audit') return send(res, {entries: m.audit.slice(-(+x.auditLimit || 100))});
   if (a === 'audit/verify' && method === 'GET') return send(res, {ok: true, entries: m.audit.length, brokenAt: -1, entriesChecked: m.audit.length});
   if (a === 'agent/pending') return send(res, {pending: m.pending});

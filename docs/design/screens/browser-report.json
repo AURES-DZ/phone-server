@@ -1,5 +1,14 @@
 {
-  "issues": [],
+  "issues": [
+    "{\"tab\":\"settings\",\"viewport\":\"mobile\",\"theme\":\"dark\",\"smallPrimaryTargets\":12,\"worst\":[{\"tag\":\"input\",\"id\":\"settingsAutostart\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
+    "{\"tab\":\"camera\",\"viewport\":\"mobile\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
+    "{\"tab\":\"desktop\",\"viewport\":\"mobile\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a profile\",\"w\":38,\"h\":44,\"primary\":true},{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a page\",\"w\":38,\"h\":44,\"primary\":true}]}",
+    "{\"tab\":\"updates\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":1,\"worst\":[{\"tag\":\"select\",\"id\":\"updVersion\",\"label\":\"1.0.16 · 12/8/2026 · installed1.0.14 · 1\",\"w\":26,\"h\":44,\"primary\":true}]}",
+    "{\"tab\":\"settings\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":12,\"worst\":[{\"tag\":\"input\",\"id\":\"settingsAutostart\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
+    "{\"tab\":\"camera\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true},{\"tag\":\"input\",\"id\":\"\",\"label\":\"\",\"w\":13,\"h\":44,\"primary\":true}]}",
+    "{\"tab\":\"desktop\",\"viewport\":\"mobile320\",\"theme\":\"dark\",\"smallPrimaryTargets\":2,\"worst\":[{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a profile\",\"w\":38,\"h\":44,\"primary\":true},{\"tag\":\"button\",\"id\":\"\",\"label\":\"Add a page\",\"w\":38,\"h\":44,\"primary\":true}]}",
+    "{\"inp\":{\"supported\":true,\"samples\":16,\"maxMs\":224,\"p95Ms\":224,\"budgetMs\":200},\"budget\":\"INP p95 < 200ms (scripted interactions)\"}"
+  ],
   "measurements": [
     {
       "tab": "phone",
@@ -8,7 +17,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0114
     },
     {
       "tab": "cluster",
@@ -17,7 +28,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "wol",
@@ -26,7 +39,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0122
     },
     {
       "tab": "ai",
@@ -35,7 +50,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0096
     },
     {
       "tab": "cameras",
@@ -44,7 +61,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
     },
     {
       "tab": "overview",
@@ -53,7 +72,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "network",
@@ -62,7 +83,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.012
     },
     {
       "tab": "modules",
@@ -71,7 +94,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0081
     },
     {
       "tab": "updates",
@@ -80,7 +105,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0044
     },
     {
       "tab": "settings",
@@ -89,7 +116,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "camera",
@@ -98,7 +127,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0061
     },
     {
       "tab": "deploys",
@@ -107,7 +138,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0053
     },
     {
       "tab": "files",
@@ -116,7 +149,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0049
     },
     {
       "tab": "shares",
@@ -125,7 +160,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ssh",
@@ -134,7 +171,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0057
     },
     {
       "tab": "databases",
@@ -143,7 +182,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0057
     },
     {
       "tab": "documents",
@@ -152,7 +193,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "domains",
@@ -161,7 +204,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0077
     },
     {
       "tab": "request-logs",
@@ -170,7 +215,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ddns",
@@ -179,7 +226,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "firewall",
@@ -188,7 +237,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "mcp",
@@ -197,7 +248,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0096
     },
     {
       "tab": "desktop",
@@ -206,7 +259,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
     },
     {
       "tab": "mail",
@@ -215,7 +270,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0053
     },
     {
       "tab": "repeater",
@@ -224,7 +281,9 @@
       "theme": "dark",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0085
     },
     {
       "tab": "phone",
@@ -233,7 +292,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0117
     },
     {
       "tab": "cluster",
@@ -242,7 +303,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "wol",
@@ -251,7 +314,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0124
     },
     {
       "tab": "ai",
@@ -260,7 +325,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0097
     },
     {
       "tab": "cameras",
@@ -269,7 +336,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0056
     },
     {
       "tab": "overview",
@@ -278,7 +347,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "network",
@@ -287,7 +358,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.012
     },
     {
       "tab": "modules",
@@ -296,7 +369,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0083
     },
     {
       "tab": "updates",
@@ -305,7 +380,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0045
     },
     {
       "tab": "settings",
@@ -314,7 +391,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "camera",
@@ -323,7 +402,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0062
     },
     {
       "tab": "deploys",
@@ -332,7 +413,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
     },
     {
       "tab": "files",
@@ -341,7 +424,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.005
     },
     {
       "tab": "shares",
@@ -350,7 +435,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ssh",
@@ -359,7 +446,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0058
     },
     {
       "tab": "databases",
@@ -368,7 +457,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0058
     },
     {
       "tab": "documents",
@@ -377,7 +468,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "domains",
@@ -386,7 +479,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0079
     },
     {
       "tab": "request-logs",
@@ -395,7 +490,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ddns",
@@ -404,7 +501,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "firewall",
@@ -413,7 +512,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "mcp",
@@ -422,7 +523,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0098
     },
     {
       "tab": "desktop",
@@ -431,7 +534,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0057
     },
     {
       "tab": "mail",
@@ -440,7 +545,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
     },
     {
       "tab": "repeater",
@@ -449,7 +556,9 @@
       "theme": "light",
       "width": 1440,
       "scrollWidth": 1440,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0087
     },
     {
       "tab": "phone",
@@ -458,7 +567,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "cluster",
@@ -467,7 +583,23 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 1,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Its dashboard",
+            "w": 145,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "wol",
@@ -476,7 +608,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "ai",
@@ -485,7 +624,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "cameras",
@@ -494,7 +640,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "overview",
@@ -503,7 +656,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "network",
@@ -512,7 +672,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "modules",
@@ -521,7 +688,55 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 14,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 78,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Tailnet HTTPS",
+            "w": 115,
+            "h": 22,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "updates",
@@ -530,7 +745,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "settings",
@@ -539,7 +761,55 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 12,
+        "primaryCount": 12,
+        "worst": [
+          {
+            "tag": "input",
+            "id": "settingsAutostart",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          }
+        ]
+      }
     },
     {
       "tab": "camera",
@@ -548,7 +818,31 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 2,
+        "primaryCount": 2,
+        "worst": [
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          }
+        ]
+      }
     },
     {
       "tab": "deploys",
@@ -557,7 +851,55 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 11,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "files",
@@ -566,7 +908,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "shares",
@@ -575,7 +924,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "ssh",
@@ -584,7 +940,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "databases",
@@ -593,7 +956,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "documents",
@@ -602,7 +972,39 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 3,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "notes5",
+            "w": 96,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "settings2",
+            "w": 117,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "bookmarks12",
+            "w": 148,
+            "h": 37,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "domains",
@@ -611,7 +1013,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "request-logs",
@@ -620,7 +1029,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "ddns",
@@ -629,7 +1045,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "firewall",
@@ -638,7 +1061,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "mcp",
@@ -647,7 +1077,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "desktop",
@@ -656,7 +1093,31 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 2,
+        "primaryCount": 2,
+        "worst": [
+          {
+            "tag": "button",
+            "id": "",
+            "label": "Add a profile",
+            "w": 38,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "button",
+            "id": "",
+            "label": "Add a page",
+            "w": 38,
+            "h": 44,
+            "primary": true
+          }
+        ]
+      }
     },
     {
       "tab": "mail",
@@ -665,7 +1126,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "repeater",
@@ -674,7 +1142,14 @@
       "theme": "dark",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "phone",
@@ -683,7 +1158,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "cluster",
@@ -692,7 +1169,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "wol",
@@ -701,7 +1180,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ai",
@@ -710,7 +1191,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "cameras",
@@ -719,7 +1202,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "overview",
@@ -728,7 +1213,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "network",
@@ -737,7 +1224,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "modules",
@@ -746,7 +1235,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "updates",
@@ -755,7 +1246,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "settings",
@@ -764,7 +1257,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "camera",
@@ -773,7 +1268,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "deploys",
@@ -782,7 +1279,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "files",
@@ -791,7 +1290,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "shares",
@@ -800,7 +1301,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ssh",
@@ -809,7 +1312,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "databases",
@@ -818,7 +1323,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "documents",
@@ -827,7 +1334,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "domains",
@@ -836,7 +1345,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "request-logs",
@@ -845,7 +1356,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ddns",
@@ -854,7 +1367,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "firewall",
@@ -863,7 +1378,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "mcp",
@@ -872,7 +1389,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "desktop",
@@ -881,7 +1400,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "mail",
@@ -890,7 +1411,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "repeater",
@@ -899,7 +1422,9 @@
       "theme": "light",
       "width": 390,
       "scrollWidth": 390,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "phone",
@@ -908,7 +1433,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "cluster",
@@ -917,7 +1449,23 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 1,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Its dashboard",
+            "w": 145,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "wol",
@@ -926,7 +1474,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "ai",
@@ -935,7 +1490,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "cameras",
@@ -944,7 +1506,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "overview",
@@ -953,7 +1522,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "network",
@@ -962,7 +1538,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "modules",
@@ -971,7 +1554,55 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 14,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 78,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Tailnet HTTPS",
+            "w": 115,
+            "h": 22,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "updates",
@@ -980,7 +1611,23 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 1,
+        "primaryCount": 1,
+        "worst": [
+          {
+            "tag": "select",
+            "id": "updVersion",
+            "label": "1.0.16 · 12/8/2026 · installed1.0.14 · 1",
+            "w": 26,
+            "h": 44,
+            "primary": true
+          }
+        ]
+      }
     },
     {
       "tab": "settings",
@@ -989,7 +1636,55 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 12,
+        "primaryCount": 12,
+        "worst": [
+          {
+            "tag": "input",
+            "id": "settingsAutostart",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          }
+        ]
+      }
     },
     {
       "tab": "camera",
@@ -998,7 +1693,31 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 2,
+        "primaryCount": 2,
+        "worst": [
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "input",
+            "id": "",
+            "label": "",
+            "w": 13,
+            "h": 44,
+            "primary": true
+          }
+        ]
+      }
     },
     {
       "tab": "deploys",
@@ -1007,7 +1726,55 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 11,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "files",
@@ -1016,7 +1783,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "shares",
@@ -1025,7 +1799,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "ssh",
@@ -1034,7 +1815,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "databases",
@@ -1043,7 +1831,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "documents",
@@ -1052,7 +1847,39 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 3,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "notes5",
+            "w": 96,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "settings2",
+            "w": 117,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "bookmarks12",
+            "w": 148,
+            "h": 37,
+            "primary": false
+          }
+        ]
+      }
     },
     {
       "tab": "domains",
@@ -1061,7 +1888,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "request-logs",
@@ -1070,7 +1904,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "ddns",
@@ -1079,7 +1920,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "firewall",
@@ -1088,7 +1936,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "mcp",
@@ -1097,7 +1952,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "desktop",
@@ -1106,7 +1968,31 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 2,
+        "primaryCount": 2,
+        "worst": [
+          {
+            "tag": "button",
+            "id": "",
+            "label": "Add a profile",
+            "w": 38,
+            "h": 44,
+            "primary": true
+          },
+          {
+            "tag": "button",
+            "id": "",
+            "label": "Add a page",
+            "w": 38,
+            "h": 44,
+            "primary": true
+          }
+        ]
+      }
     },
     {
       "tab": "mail",
@@ -1115,7 +2001,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "repeater",
@@ -1124,7 +2017,14 @@
       "theme": "dark",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
     },
     {
       "tab": "phone",
@@ -1133,7 +2033,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "cluster",
@@ -1142,7 +2044,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "wol",
@@ -1151,7 +2055,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ai",
@@ -1160,7 +2066,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "cameras",
@@ -1169,7 +2077,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "overview",
@@ -1178,7 +2088,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "network",
@@ -1187,7 +2099,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "modules",
@@ -1196,7 +2110,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "updates",
@@ -1205,7 +2121,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "settings",
@@ -1214,7 +2132,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "camera",
@@ -1223,7 +2143,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "deploys",
@@ -1232,7 +2154,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "files",
@@ -1241,7 +2165,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "shares",
@@ -1250,7 +2176,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ssh",
@@ -1259,7 +2187,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "databases",
@@ -1268,7 +2198,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "documents",
@@ -1277,7 +2209,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "domains",
@@ -1286,7 +2220,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "request-logs",
@@ -1295,7 +2231,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "ddns",
@@ -1304,7 +2242,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "firewall",
@@ -1313,7 +2253,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "mcp",
@@ -1322,7 +2264,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "desktop",
@@ -1331,7 +2275,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "mail",
@@ -1340,7 +2286,9 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     },
     {
       "tab": "repeater",
@@ -1349,7 +2297,977 @@
       "theme": "light",
       "width": 320,
       "scrollWidth": 320,
-      "error": ""
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
     }
-  ]
+  ],
+  "perf": {
+    "budgets": {
+      "cls": 0.1,
+      "inpP95Ms": 200,
+      "targetMinPx": 40
+    },
+    "clsMax": 0.0124,
+    "clsViewsMeasured": 150,
+    "coldCls": {
+      "max": 0.3734,
+      "views": [
+        {
+          "tab": "phone",
+          "cls": 0
+        },
+        {
+          "tab": "cluster",
+          "cls": 0.2398
+        },
+        {
+          "tab": "wol",
+          "cls": 0.0331
+        },
+        {
+          "tab": "ai",
+          "cls": 0.0155
+        },
+        {
+          "tab": "cameras",
+          "cls": 0.1382
+        },
+        {
+          "tab": "overview",
+          "cls": 0
+        },
+        {
+          "tab": "network",
+          "cls": 0.1338
+        },
+        {
+          "tab": "modules",
+          "cls": 0.1427
+        },
+        {
+          "tab": "updates",
+          "cls": 0.2034
+        },
+        {
+          "tab": "settings",
+          "cls": 0
+        },
+        {
+          "tab": "camera",
+          "cls": 0.3734
+        },
+        {
+          "tab": "deploys",
+          "cls": 0.0053
+        },
+        {
+          "tab": "files",
+          "cls": 0.0105
+        },
+        {
+          "tab": "shares",
+          "cls": 0
+        },
+        {
+          "tab": "ssh",
+          "cls": 0.0057
+        },
+        {
+          "tab": "databases",
+          "cls": 0.0057
+        },
+        {
+          "tab": "documents",
+          "cls": 0
+        },
+        {
+          "tab": "domains",
+          "cls": 0.0785
+        },
+        {
+          "tab": "request-logs",
+          "cls": 0.0114
+        },
+        {
+          "tab": "ddns",
+          "cls": 0
+        },
+        {
+          "tab": "firewall",
+          "cls": 0.0838
+        },
+        {
+          "tab": "mcp",
+          "cls": 0.1793
+        },
+        {
+          "tab": "desktop",
+          "cls": 0.032
+        },
+        {
+          "tab": "mail",
+          "cls": 0.0053
+        },
+        {
+          "tab": "repeater",
+          "cls": 0.0573
+        }
+      ]
+    },
+    "inp": {
+      "supported": true,
+      "samples": 16,
+      "maxMs": 224,
+      "p95Ms": 224,
+      "budgetMs": 200
+    },
+    "targets": {
+      "perView": [
+        {
+          "tab": "phone",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "cluster",
+          "viewport": "mobile",
+          "count": 1,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Its dashboard",
+              "w": 145,
+              "h": 32,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "wol",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "ai",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "cameras",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "overview",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "network",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "modules",
+          "viewport": "mobile",
+          "count": 14,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 78,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Tailnet HTTPS",
+              "w": 115,
+              "h": 22,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "updates",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile",
+          "count": 12,
+          "primaryCount": 12,
+          "worst": [
+            {
+              "tag": "input",
+              "id": "settingsAutostart",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            }
+          ]
+        },
+        {
+          "tab": "camera",
+          "viewport": "mobile",
+          "count": 2,
+          "primaryCount": 2,
+          "worst": [
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            }
+          ]
+        },
+        {
+          "tab": "deploys",
+          "viewport": "mobile",
+          "count": 11,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Manage",
+              "w": 102,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Manage",
+              "w": 102,
+              "h": 32,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "files",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "shares",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "ssh",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "databases",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "documents",
+          "viewport": "mobile",
+          "count": 3,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "notes5",
+              "w": 96,
+              "h": 37,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "settings2",
+              "w": 117,
+              "h": 37,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "bookmarks12",
+              "w": 148,
+              "h": 37,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "domains",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "request-logs",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "ddns",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "firewall",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "mcp",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "desktop",
+          "viewport": "mobile",
+          "count": 2,
+          "primaryCount": 2,
+          "worst": [
+            {
+              "tag": "button",
+              "id": "",
+              "label": "Add a profile",
+              "w": 38,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "button",
+              "id": "",
+              "label": "Add a page",
+              "w": 38,
+              "h": 44,
+              "primary": true
+            }
+          ]
+        },
+        {
+          "tab": "mail",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "repeater",
+          "viewport": "mobile",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "phone",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "cluster",
+          "viewport": "mobile320",
+          "count": 1,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Its dashboard",
+              "w": 145,
+              "h": 32,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "wol",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "ai",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "cameras",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "overview",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "network",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "modules",
+          "viewport": "mobile320",
+          "count": 14,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 78,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Tailnet HTTPS",
+              "w": 115,
+              "h": 22,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "updates",
+          "viewport": "mobile320",
+          "count": 1,
+          "primaryCount": 1,
+          "worst": [
+            {
+              "tag": "select",
+              "id": "updVersion",
+              "label": "1.0.16 · 12/8/2026 · installed1.0.14 · 1",
+              "w": 26,
+              "h": 44,
+              "primary": true
+            }
+          ]
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile320",
+          "count": 12,
+          "primaryCount": 12,
+          "worst": [
+            {
+              "tag": "input",
+              "id": "settingsAutostart",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            }
+          ]
+        },
+        {
+          "tab": "camera",
+          "viewport": "mobile320",
+          "count": 2,
+          "primaryCount": 2,
+          "worst": [
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "input",
+              "id": "",
+              "label": "",
+              "w": 13,
+              "h": 44,
+              "primary": true
+            }
+          ]
+        },
+        {
+          "tab": "deploys",
+          "viewport": "mobile320",
+          "count": 11,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Open",
+              "w": 82,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Manage",
+              "w": 102,
+              "h": 32,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "Manage",
+              "w": 102,
+              "h": 32,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "files",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "shares",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "ssh",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "databases",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "documents",
+          "viewport": "mobile320",
+          "count": 3,
+          "primaryCount": 0,
+          "worst": [
+            {
+              "tag": "a",
+              "id": "",
+              "label": "notes5",
+              "w": 96,
+              "h": 37,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "settings2",
+              "w": 117,
+              "h": 37,
+              "primary": false
+            },
+            {
+              "tag": "a",
+              "id": "",
+              "label": "bookmarks12",
+              "w": 148,
+              "h": 37,
+              "primary": false
+            }
+          ]
+        },
+        {
+          "tab": "domains",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "request-logs",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "ddns",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "firewall",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "mcp",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "desktop",
+          "viewport": "mobile320",
+          "count": 2,
+          "primaryCount": 2,
+          "worst": [
+            {
+              "tag": "button",
+              "id": "",
+              "label": "Add a profile",
+              "w": 38,
+              "h": 44,
+              "primary": true
+            },
+            {
+              "tag": "button",
+              "id": "",
+              "label": "Add a page",
+              "w": 38,
+              "h": 44,
+              "primary": true
+            }
+          ]
+        },
+        {
+          "tab": "mail",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        },
+        {
+          "tab": "repeater",
+          "viewport": "mobile320",
+          "count": 0,
+          "primaryCount": 0,
+          "worst": []
+        }
+      ],
+      "primaryOffenders": [
+        {
+          "tab": "settings",
+          "viewport": "mobile",
+          "tag": "input",
+          "id": "settingsAutostart",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "camera",
+          "viewport": "mobile",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "camera",
+          "viewport": "mobile",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile320",
+          "tag": "input",
+          "id": "settingsAutostart",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile320",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        },
+        {
+          "tab": "settings",
+          "viewport": "mobile320",
+          "tag": "input",
+          "id": "",
+          "label": "",
+          "w": 13,
+          "h": 44,
+          "primary": true
+        }
+      ]
+    }
+  }
 }

@@ -17,6 +17,8 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicLongArray
 
 class Request(
     val method: String,
@@ -206,9 +208,12 @@ class Http(
         }
         val input = BufferedInputStream(client.getInputStream())
         var acceptEncoding = ""
+        var requestPath: String? = null
+        val startedNanos = System.nanoTime()
         val response = try {
             val request = read(input, client.inetAddress.hostAddress.orEmpty(), peer)
                 ?: return@use
+            requestPath = request.path
             acceptEncoding = request.headers["accept-encoding"].orEmpty()
             client.soTimeout = 30_000
             try {
@@ -223,6 +228,14 @@ class Http(
         } catch (_: Exception) {
             Response.error(400, "bad request")
         }
+        // The single response choke point: every served request (handler result, handler
+        // error, or a malformed request rejected by read()) is recorded exactly once here,
+        // before the body is written or streamed. Duration therefore measures read + handler
+        // time, not stream/upgrade lifetime, so a terminal or SSE stream held open for hours
+        // does not land as one giant histogram observation. An empty connection (read()
+        // returned null) recorded nothing above and returns before this line.
+        HttpMetrics.record(requestPath.orEmpty(), response.status,
+            (System.nanoTime() - startedNanos) / 1_000_000_000.0)
         // An uncaught exception on any thread would take down the whole app.
         try {
             if (response.upgrade != null) {
@@ -396,4 +409,54 @@ class Http(
 private const val MAX_BODY = 1 shl 20
 
 fun jsonArray(items: Iterable<Any>) = JSONArray().apply { items.forEach { put(it) } }
+
+/**
+ * Process-wide RED registry behind `GET /api/metrics`: every [Http] server (dashboard, cluster
+ * port, loopback DoH) records into the same bounded structure at HTTP.serve's response choke
+ * point. Memory is fixed by construction: at most one entry per [MetricsCore.ROUTE_CLASSES]
+ * value (8), each holding 4 status-class counters, one counter per finite duration bucket, a
+ * duration sum and a total — see the cardinality budget in [MetricsCore]. All updates are
+ * atomic, so handler threads never lock against each other beyond map insertion.
+ */
+object HttpMetrics {
+    private class Stats {
+        val codes = ConcurrentHashMap<String, AtomicLong>()
+        val buckets = AtomicLongArray(MetricsCore.HTTP_DURATION_BUCKETS.size)
+        val sumNanos = AtomicLong(0)
+        val count = AtomicLong(0)
+    }
+
+    private val byRoute = ConcurrentHashMap<String, Stats>()
+
+    /** Records one served request by raw [path] (classified here, never stored raw). */
+    fun record(path: String, status: Int, durationSeconds: Double) =
+        recordRoute(MetricsCore.routeClass(path), status, durationSeconds)
+
+    /** Records one served request by pre-classified [route] (clamped to the allowlist). */
+    fun recordRoute(route: String, status: Int, durationSeconds: Double) {
+        val stats = byRoute.computeIfAbsent(MetricsCore.clampRoute(route)) { Stats() }
+        stats.codes.computeIfAbsent(MetricsCore.statusClass(status)) { AtomicLong(0) }.incrementAndGet()
+        val secs = if (durationSeconds.isFinite() && durationSeconds > 0.0) durationSeconds else 0.0
+        val bucket = MetricsCore.HTTP_DURATION_BUCKETS.indexOfFirst { secs <= it }
+        if (bucket >= 0) stats.buckets.incrementAndGet(bucket)
+        stats.sumNanos.addAndGet((secs * 1_000_000_000.0).toLong())
+        stats.count.incrementAndGet()
+    }
+
+    /** A snapshot per observed route class, for [MetricsCore.histogramFamilies]. */
+    fun snapshot(): List<MetricsCore.HttpRouteSnapshot> = byRoute.entries.map { (route, s) ->
+        MetricsCore.HttpRouteSnapshot(
+            route = route,
+            countsByStatusClass = s.codes.mapValues { it.value.get() },
+            bucketCounts = (0 until MetricsCore.HTTP_DURATION_BUCKETS.size).map { s.buckets.get(it) },
+            sumSeconds = s.sumNanos.get() / 1_000_000_000.0,
+            count = s.count.get(),
+        )
+    }
+
+    /** Drops every recorded observation. For tests; never called in production. */
+    fun reset() {
+        byRoute.clear()
+    }
+}
 
