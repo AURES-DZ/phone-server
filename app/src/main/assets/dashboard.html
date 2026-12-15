@@ -1846,6 +1846,17 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <div class="grid" id="notifyEvents"></div>
         <div class="row" style="flex-wrap:wrap"><button class="btn" data-act="notifySave" data-i18n="notify.save">Save</button><span class="hint" id="notifyMsg"></span><div class="grow"></div><button class="btn ghost sm" data-act="notifyRead" data-i18n="notify.read">Mark read</button><button class="btn ghost sm" data-act="notifyClear" data-i18n="notify.clear">Clear history</button></div>
         <div id="notifyHistory"></div>
+        <h3 style="margin:18px 0 4px" data-i18n="alerts.title">External alerts inbox</h3>
+        <p class="hint" data-i18n="alerts.intro">Signed sources can POST alerts to /api/alerts. Every alert is filed here first; delivery follows the rules above.</p>
+        <div class="row" style="flex-wrap:wrap;align-items:flex-end">
+          <label class="field"><span data-i18n="alerts.source">Source</span><select id="alertSource"></select></label>
+          <button class="btn ghost sm" type="button" data-act="alertSource" data-i18n="alerts.makeSecret">Make source secret</button>
+          <button class="btn ghost sm" type="button" data-act="alertTest" data-i18n="alerts.test">Send test alert</button>
+          <span class="hint" id="alertSourceMsg"></span>
+        </div>
+        <div id="alertSecret" class="hidden" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:10px"><b data-i18n="alerts.inbox">Inbox</b><div class="grow"></div><button class="btn ghost sm" type="button" data-act="alertClear" data-i18n="alerts.clearRead">Clear read</button></div>
+        <div id="alertsInbox"><div class="hint">…</div></div>
         </div>
       </details>
 
@@ -6406,6 +6417,16 @@ async function renderNotify() {
   setHTML($('#notifyHistory'), rows.length
     ? `<div class="hint" style="margin-top:8px">${tx('notify.recent', 'Recent notifications')}</div>` + shown.map(h => `<div class="item"><div class="grow"><div class="name">${esc(h.title)}</div><div class="hint">${esc(h.body)}</div><div class="hint">${new Date(h.at).toLocaleString()} · ${esc(notifyResults(h.results))}</div></div>${h.read ? '' : `<span class="badge starting">${tx('notify.new', 'New')}</span>`}</div>`).join('') + more
     : `<div class="hint">${tx('notify.empty', 'Nothing has been sent yet. Press Send test to check the channel.')}</div>`);
+  alertsPaint();
+}
+async function alertsPaint(){
+  const box=$('#alertsInbox'); if(!box) return;
+  let srcs=[], items=[];
+  try{ srcs=(await api('alerts/sources')).sources||[] }catch(e){}
+  try{ items=(await api('alerts/inbox')).alerts||[] }catch(e){}
+  const sel=$('#alertSource');
+  if(sel && !sel.options.length) setHTML(sel, srcs.map(s=>`<option value="${esc(s.source)}">${esc(s.source)}${s.configured?' ✓':''}</option>`).join(''));
+  setHTML(box, items.length ? items.slice(0,20).map(a=>`<div class="item"><div class="grow"><div class="name">${esc(a.title)}</div><div class="hint">${esc(a.source)} · ${esc(a.severity)} · ${esc(a.decision)}${a.reason&&a.reason!=='ok'?' ('+esc(a.reason)+')':''}${a.repeats?' · ×'+(a.repeats+1):''} · ${new Date(a.at).toLocaleString()}${a.results?' · '+esc(notifyResults(a.results)):''}</div>${a.body?`<div class="hint">${esc(a.body)}</div>`:''}</div>${a.read?'':`<button class="btn ghost sm" type="button" data-act="alertAck" data-id="${esc(a.id)}">${tx('alerts.ack','Ack')}</button>`}</div>`).join('') : `<div class="hint">${tx('alerts.empty','No external alerts yet.')}</div>`);
 }
 /** Phone ids to names, for "speak on": "self" is the phone being managed. */
 function phoneName() {
@@ -6964,6 +6985,10 @@ const ACT = {
       await renderNotify();
     } catch (e) { toast(e.message, true); }
   },
+  async alertAck(b){try{await api('alerts/inbox/ack',{method:'POST',body:{id:b.dataset.id}})}catch(e){toast(e.message||e,true)}alertsPaint()},
+  async alertClear(){try{await api('alerts/inbox/clear',{method:'POST',body:{}})}catch(e){toast(e.message||e,true)}alertsPaint()},
+  async alertTest(b){b.disabled=true;try{const r=await api('alerts/test',{method:'POST',body:{}});toast(tx('alerts.testSent','Test alert filed')+': '+(r.decision||''))}catch(e){toast(e.message||e,true)}b.disabled=false;alertsPaint()},
+  async alertSource(b){const so=$('#alertSource'),s=so.value;if(!s)return;b.disabled=true;try{const r=await api('alerts/sources',{method:'POST',body:{source:s}}),x=$('#alertSecret');x.classList.remove('hidden');setHTML(x,secretBox(tx('alerts.secretOnce','Source secret — shown once'),r.secret,tx('alerts.copied','Secret copied')));$('#alertSourceMsg').textContent=tx('alerts.made','Secret made for')+' '+s;so.options.length=0}catch(e){toast(e.message||e,true)}b.disabled=false;alertsPaint()},
   async notifyRead() { await api('notify/read', {method: 'POST'}); await renderNotify(); },
   async notifyClear() {
     if (await ask({title: tx('notify.clearTitle', 'Clear the notification history?'), confirm: tx('notify.clear', 'Clear history'), danger: true})) {

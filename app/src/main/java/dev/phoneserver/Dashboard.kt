@@ -81,6 +81,7 @@ class Dashboard(private val ctx: Context) {
     private val routinesLazy = lazy { Routines(ctx, ai).also { it.start() } }
     private val routines by routinesLazy
     private val notify = Notify(ctx)
+    private val alerts = Alerts(ctx, notify)
     private val databasesLazy = lazy { Databases(paths, files, apps, deploys, alpine) }
     private val databases by databasesLazy
     private val mcpLazy = lazy { Mcp(ctx, cfg, files, ai) { route(it) } }
@@ -267,6 +268,9 @@ class Dashboard(private val ctx: Context) {
         if (r.path == "/mcp" || r.path.startsWith("/mcp/")) return mcp.handle(r)
         // Deploy hooks for CI: authenticated by their own token or signature, not a session.
         if (r.path.startsWith("/hooks/")) return deployApi.hook(r)
+        // Alerts ingest: signed sources authenticate by per-source HMAC, not a session
+        // (management routes under /api/alerts/inbox|sources|test keep the session gate).
+        if (r.method == "POST" && r.path == "/api/alerts") return alerts.ingest(r)
         if (!r.path.startsWith("/api/")) return Response.error(404, "not found")
         val terminal = r.path == "/api/terminal" || r.path.startsWith("/api/nodes/") && r.path.endsWith("/terminal")
         if (!AuthSecurity.browserAllowed(r.method, r.headers, terminal)) {
@@ -771,6 +775,7 @@ class Dashboard(private val ctx: Context) {
             seg.firstOrNull() == "ai" && seg.getOrNull(1) in setOf("routines", "briefs", "speak") -> routines.handle(r, seg.drop(1))
             seg.firstOrNull() == "ai" -> ai.handle(r, seg.drop(1))
             seg.firstOrNull() == "notify" -> notify.api(r, seg.drop(1))
+            seg.firstOrNull() == "alerts" -> alerts.api(r, seg.drop(1))
             seg.firstOrNull() == "wol" -> wol.handle(r, seg.drop(1))
             seg.firstOrNull() == "mail" -> mail.handle(r, seg.drop(1))
             seg.firstOrNull() == "repeater" -> repeater.handle(r, seg.drop(1))

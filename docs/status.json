@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T20:14:45.759Z",
+  "generatedAt": "2026-12-15T20:32:28.387Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 45,
-    "roadmapPartial": 108,
+    "roadmapOpen": 44,
+    "roadmapPartial": 109,
     "notesNeedingCheck": 129
   },
   "missions": [
@@ -664,7 +664,7 @@
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
-      "state": "open",
+      "state": "partial",
       "text": "Alerts & notifications service on the phone: central signed alert inbox with routed delivery:"
     },
     {

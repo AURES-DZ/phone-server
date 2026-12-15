@@ -987,6 +987,39 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (s[0] === 'camera' && await cameraRoute(p, s.slice(1), method, b, req, res, url) !== false) return;
     if (s[0] === 'ai' && aiRoute(p, s.slice(1), method, b, req, res) !== false) return;
     if (s[0] === 'notify' && notifyRoute(p, s.slice(1), method, b, res) !== false) return;
+    if (s[0] === 'alerts') {
+      // Mirrors Alerts.api: inbox list/ack/clear, source secrets (shown once), test alert.
+      const inbox = p.alertInbox ||= [];
+      const sources = p.alertSources ||= {};
+      if (method === 'GET' && s[1] === 'inbox') return send(res, {alerts: inbox});
+      if (method === 'POST' && s[1] === 'inbox' && s[2] === 'ack') {
+        const hit = inbox.find(a => a.id === b.id);
+        if (!hit) fail(404, 'unknown alert id');
+        hit.read = true;
+        return send(res, {ok: true});
+      }
+      if (method === 'POST' && s[1] === 'inbox' && s[2] === 'clear') {
+        p.alertInbox = inbox.filter(a => !a.read);
+        return send(res, {ok: true});
+      }
+      if (method === 'GET' && s[1] === 'sources')
+        return send(res, {sources: ['aures', 'ci', 'modem', 'monitor', 'phone', 'sanad', 'wasl'].map(source => ({source, configured: source in sources}))});
+      if (method === 'POST' && s[1] === 'sources') {
+        if (!['monitor', 'phone', 'sanad', 'aures', 'wasl', 'modem', 'ci'].includes(b.source)) fail(400, 'unknown source');
+        sources[b.source] = 'mock-secret-for-' + b.source;
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'alerts', tool: 'alert.ingest:' + b.source, args: JSON.stringify({provisioned: true}), ok: true});
+        return send(res, {source: b.source, secret: sources[b.source], note: 'Shown once'});
+      }
+      if (method === 'POST' && s[1] === 'test') {
+        const entry = {id: 'mock-test-' + Date.now(), at: Date.now(), source: 'phone', severity: 'info', title: 'Test alert', body: 'mock', dedupKey: 'selftest', decision: 'filed', reason: 'ok', read: false, repeats: 0};
+        inbox.unshift(entry);
+        return send(res, {ok: true, decision: 'filed', reason: 'ok', id: entry.id});
+      }
+    }
+    if (method === 'POST' && s[0] === 'alerts' && s.length === 1) {
+      // Signed ingest (mock accepts any provisioned source; signature detail is JVM-tested).
+      fail(401, 'unauthorized');
+    }
     if (s[0] === 'network' && networkRoute(p, s.slice(1), method, b, res) !== false) return;
     if (action === 'terminal' && method === 'GET') return send(res, {error: 'WebSocket upgrade required'}, 426);
     unknown(req, res);

@@ -145,6 +145,20 @@ class Notify(private val context: Context) {
         return decision
     }
 
+    /** Current settings for the alerts gate ([AlertCore.decide] reads the same fields). */
+    fun alertSettings(): NotifyCore.Settings = settings()
+
+    /**
+     * Delivers one external alert (Alerts v1): the same channels and policy gate as
+     * [deliver], but the policy service key is the alert's [source] instead of the
+     * event-id family, so a per-source policy (never / errors-only / silent) applies
+     * to signed external sources exactly as it does to module families. The caller
+     * (Alerts) has already run the routing decision; this gate is the same one
+     * deliver() always runs, so a suppression here stops the push a second time.
+     */
+    fun externalAlert(source: String, title: String, body: String, severity: NotifyCore.Severity, dedupKey: String): JSONObject =
+        deliver("alert.$source", severity, title, body, NotifyCore.tag(dedupKey), service = source)
+
     private fun deliver(
         id: String,
         severity: NotifyCore.Severity,
@@ -152,6 +166,7 @@ class Notify(private val context: Context) {
         body: String,
         tag: String,
         force: Boolean = false,
+        service: String? = null,
     ): JSONObject {
         // The same policy+silent gate as event() guards every non-forced delivery (pushes and
         // the daily digest alike): on suppression this returns before any attempt and before
@@ -159,7 +174,7 @@ class Notify(private val context: Context) {
         // for silent mode. The explicit test button (force) bypasses policy and silent mode,
         // as it bypassed silent mode before, and still records its history below.
         if (!force) {
-            val policyDecision = decideFor(ctx, serviceForEvent(id), id, severity)
+            val policyDecision = decideFor(ctx, service ?: serviceForEvent(id), id, severity)
             if (!policyDecision.notify) {
                 val reason = if (policyDecision.outcome == NotifyPolicyCore.Outcome.SUPPRESS_SILENT) {
                     "silent mode"
