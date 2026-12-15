@@ -7,18 +7,58 @@ import android.system.OsConstants.SIGKILL
 import android.system.OsConstants.SIGTERM
 import java.io.File
 import java.io.FileWriter
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.URL
+import java.util.concurrent.TimeUnit
 
 /**
- * Runs each [Spec] on its own thread and restarts it with exponential backoff when it exits.
+ * Runs each [Spec] on its own thread and restarts it with exponential backoff (+ jitter) when it
+ * exits or fails its health check.
  *
  * Every daemon starts in its own session (setsid), and stops are sent to that whole process
  * group. Signalling only the direct child isn't enough: proot ignores SIGTERM, and killing it
  * orphans the program it was tracing.
+ *
+ * Health (wave 20, ported from PR #24 decision (1) — the maintainer split the watchdog/Supervisor
+ * slice into its own PR, which approves touching this file for this slice; AGENTS.md otherwise
+ * keeps it untouched unless Option 3B): a daemon that never answers its startup probe is left
+ * up but [Daemon.healthState] reads `"degraded"`, and a crash loop that [SupervisorCore] gives
+ * up on reads `"failed"` — both surfaced only through [Daemon.wireState] strings. The [State]
+ * enum deliberately keeps its four values (same reasoning as the hibernation `sleeping`
+ * substate) so every exhaustive `when` over it in the Activities keeps compiling untouched.
  */
-class Supervisor(private val paths: Paths, specs: List<Spec>) {
+class Supervisor(
+    private val paths: Paths,
+    specs: List<Spec>,
+    /** Startup order edges by daemon name; empty (the default) preserves the given order. */
+    private val dependsOn: Map<String, List<String>> = emptyMap(),
+) {
     enum class State { STARTING, RUNNING, BACKOFF, STOPPED }
 
-    val daemons = specs.map { Daemon(it) }
+    /** Daemons ordered so dependencies start before the services that need them. */
+    val daemons = ordered(specs.map { Daemon(it) })
+
+    /** Topological order: a daemon starts only after the daemons it [dependsOn] are running. */
+    private fun ordered(all: List<Daemon>): List<Daemon> {
+        if (dependsOn.isEmpty()) return all
+        val byName = all.associateBy { it.spec.name }
+        val result = ArrayList<Daemon>()
+        val done = HashSet<String>()
+        fun visit(d: Daemon, stack: MutableSet<String>) {
+            if (d !in result && d.spec.name !in done) {
+                if (d.spec.name in stack) return // dependency cycle: break it, do not deadlock
+                stack.add(d.spec.name)
+                for (dep in dependsOn[d.spec.name].orEmpty()) byName[dep]?.let { visit(it, stack) }
+                stack.remove(d.spec.name)
+                result.add(d)
+                done.add(d.spec.name)
+            }
+        }
+        for (d in all) visit(d, HashSet())
+        return result
+    }
 
     fun start() = daemons.forEach { it.start() }
 
@@ -31,6 +71,28 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
     inner class Daemon(val spec: Spec) {
         @Volatile var state = State.STARTING; private set
         @Volatile var restarts = 0; private set
+
+        /** True when the user stopped this daemon; false when it crashed or failed a health check. */
+        @Volatile var stoppedByUser = false; private set
+
+        /**
+         * Health substate, surfaced only through [wireState]: `""` when answering (or unknown),
+         * `"degraded"` when the process is up but never passed its startup probe, `"failed"`
+         * when [SupervisorCore] gave up on a crash loop. Deliberately not [State] values, so
+         * the Activities' exhaustive `when`s keep compiling.
+         */
+        @Volatile var healthState = ""; private set
+
+        /**
+         * Optional startup health probe. Null (the default) means "alive is enough". Wiring a
+         * probe per daemon lives in Services.enabled (the AdGuard TCP probe); that file is
+         * outside this slice, so nothing sets this yet and the probe path stays dormant.
+         */
+        @Volatile var healthCheck: HealthCheck? = null
+
+        /** How long to wait for [healthCheck] to pass at startup before calling it degraded. */
+        @Volatile var readyTimeoutMs: Long = 30_000
+
         val log = LogRing(200)
 
         /**
@@ -57,9 +119,18 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
          */
         @Volatile var wakeFailureReason = ""; private set
 
-        /** Wire state: `"sleeping"` for a policy-slept daemon, else the [state] name. */
+        /**
+         * Wire state: `"sleeping"` for a policy-slept daemon (always wins, so a sleeping daemon
+         * is never read as failed/degraded), then `"failed"`/`"degraded"` from [healthState],
+         * else the [state] name.
+         */
         val wireState: String
-            get() = if (sleeping && state == State.STOPPED) "sleeping" else state.name.lowercase()
+            get() = when {
+                sleeping && state == State.STOPPED -> "sleeping"
+                healthState == "failed" -> "failed"
+                healthState == "degraded" -> "degraded"
+                else -> state.name.lowercase()
+            }
 
         /** Records a wake failure for display; the daemon stays [sleeping]. */
         fun noteWakeFailure(reason: String) {
@@ -71,6 +142,7 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             sleepStartedAtMs = 0L
             sleepReason = ""
             wakeFailureReason = ""
+            healthState = ""
         }
 
         @Volatile private var process: Process? = null
@@ -98,6 +170,7 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                 return
             }
             restartRequested = true
+            stoppedByUser = false
             log.add("! restart requested")
             if (!killGroup(SIGTERM)) process?.destroy()
         }
@@ -109,6 +182,7 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
          */
         fun stopNow() {
             clearSleep()
+            stoppedByUser = true
             signalStop()
             awaitStop(GRACE_MS)
         }
@@ -142,6 +216,7 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             clearSleep()
             stopping = false
             restartRequested = false
+            stoppedByUser = false
             if (thread?.isAlive != true) {
                 state = State.STARTING
                 start()
@@ -168,6 +243,7 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
         private fun loop() {
             var backoff = MIN_BACKOFF_MS
             var fastCrashes = 0
+            val random = java.util.Random()
             while (!stopping) {
                 val t0 = SystemClock.elapsedRealtime()
                 val rc = try {
@@ -180,6 +256,8 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                 if (stopping) break
                 if (restartRequested) {
                     restartRequested = false
+                    stoppedByUser = false
+                    healthState = ""
                     backoff = MIN_BACKOFF_MS
                     fastCrashes = 0
                     continue
@@ -188,7 +266,10 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                 if (SupervisorCore.gaveUp(fastCrashes)) {
                     // A crash loop (a driver llama.cpp cannot use, a bad model) must not spin the
                     // phone forever: leave it stopped and say why, so the cause can be fixed.
+                    // State stays STOPPED (no new enum value); healthState marks it "failed".
                     state = State.STOPPED
+                    healthState = "failed"
+                    stoppedByUser = false
                     log.add("! gave up after ${fastCrashes} quick exits (last exit $rc); fix the cause and start it again")
                     return
                 }
@@ -197,7 +278,10 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                 state = State.BACKOFF
                 log.add("! exited with $rc, restarting in ${backoff / 1000}s")
                 try {
-                    Thread.sleep(backoff)
+                    // Jitter spreads simultaneous restarts (e.g. after a server restart) so the
+                    // phone is not hit by every daemon at the same instant. nextInt, not the
+                    // Java-17 Random.nextLong(bound), for Android API reach.
+                    Thread.sleep(backoff + random.nextInt(JITTER_MS.toInt()))
                 } catch (_: InterruptedException) {
                     break
                 }
@@ -215,7 +299,28 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             // setsid either execs in place or (Android 11/12 toybox) forks; see Setsid.
             pgid = Setsid.groupOf(pidOf(p))
             if (stopping) signalStop()
-            state = State.RUNNING
+
+            // When a health check is configured the daemon is not healthy until it answers; a
+            // daemon that never becomes healthy is left up but marked degraded (via
+            // healthState/wireState, not a new State), so the cause stays visible. A sleeping
+            // daemon never reaches here: sleepNow stops its loop instead of re-entering runOnce.
+            val hc = healthCheck
+            if (hc != null && !stopping) {
+                val deadline = SystemClock.elapsedRealtime() + readyTimeoutMs
+                var healthy = false
+                while (SystemClock.elapsedRealtime() < deadline && !stopping && !restartRequested && p.isAlive) {
+                    if (checkHealth(hc)) { healthy = true; break }
+                    try { Thread.sleep(HEALTH_POLL_MS) } catch (_: InterruptedException) { break }
+                }
+                state = State.RUNNING
+                healthState = if (healthy) "" else "degraded"
+                if (!healthy) {
+                    log.add("! health check ${hc.kind} ${hc.path} did not become healthy within ${readyTimeoutMs / 1000}s; running degraded")
+                }
+            } else {
+                state = State.RUNNING
+                healthState = ""
+            }
             p.outputStream.close()
 
             val file = File(paths.logs, "${spec.name}.log")
@@ -244,6 +349,27 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             pgid = 0
             return rc
         }
+
+        /** One health probe: true when the daemon is answering. */
+        private fun checkHealth(hc: HealthCheck): Boolean = when (hc.kind) {
+            "http" -> {
+                val c = try { URL(hc.path).openConnection() as HttpURLConnection } catch (_: Exception) { return false }
+                c.connectTimeout = hc.timeoutMs.toInt()
+                c.readTimeout = hc.timeoutMs.toInt()
+                try { c.responseCode in 200..299 } catch (_: Exception) { false } finally { c.disconnect() }
+            }
+            "tcp" -> {
+                // use{} closes the socket (the PR leaked one socket per probe).
+                try {
+                    Socket().use { it.connect(InetSocketAddress(hc.host, hc.port), hc.timeoutMs.toInt()) }
+                    true
+                } catch (_: Exception) { false }
+            }
+            "cmd" -> {
+                try { ProcessBuilder(hc.command).redirectErrorStream(true).start().waitFor(hc.timeoutMs, TimeUnit.MILLISECONDS) } catch (_: Exception) { false }
+            }
+            else -> false
+        }
     }
 
     companion object {
@@ -257,8 +383,29 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
         private const val STABLE_MS = 60_000L
         private const val GRACE_MS = 3_000L
         private const val MAX_LOG_BYTES = 512 * 1024L
+        private const val JITTER_MS = 1_000L
+        private const val HEALTH_POLL_MS = 1_000L
     }
 }
+
+/** How the supervisor checks a daemon is actually answering, not just alive. */
+data class HealthCheck(
+    /** "http" (GET [path]), "tcp" ([host]:[port]) or "cmd" ([command]). */
+    val kind: String,
+    /** HTTP path, "host:port" for tcp, or the command line for cmd. */
+    val path: String,
+    /** How long to wait for one probe. */
+    val timeoutMs: Long = 5_000,
+)
+
+/** tcp host / port parsed from [HealthCheck.path]. */
+private val HealthCheck.host: String
+    get() = path.substringBefore(':')
+private val HealthCheck.port: Int
+    get() = path.substringAfter(':').toIntOrNull() ?: -1
+/** The command line for a "cmd" health check. */
+private val HealthCheck.command: List<String>
+    get() = path.split(" ", limit = -1)
 
 /** Fixed-size in-memory tail of a daemon's output, for the UI. */
 class LogRing(private val capacity: Int) {

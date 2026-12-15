@@ -62,7 +62,10 @@ object AdGuardClients {
             when (action) {
                 is AdGuardClientsCore.ClientAction.Skip -> {}
                 is AdGuardClientsCore.ClientAction.Add -> {
-                    val body = JSONObject().put("name", action.name).put("ids", JSONArray().put(action.id)).toString()
+                    // AdGuard defaults a new client to its own (empty) settings; opt it into the
+                    // global blocklists or this device would bypass every filter.
+                    val body = JSONObject().put("name", action.name).put("ids", JSONArray().put(action.id))
+                        .put("use_global_settings", true).put("use_global_blocked_services", true).toString()
                     val (code, why) = runCatching { post(ep, "/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
                     if (code in 200..299) added++ else { failed++; lastCode = code; lastWhy = why }
                 }
@@ -149,6 +152,74 @@ object AdGuardClients {
             c.optString("name") to ids
         }
     }.getOrDefault(emptyList())
+
+    /**
+     * Repairs every registered loopback client (the per-device addresses tailscaled uses) that does
+     * not follow AdGuard's global settings. Runs even when no Tailscale peer is currently listed, so
+     * a device registered earlier is fixed after an AdGuard update or a config reset. Returns the
+     * number of clients switched; never throws.
+     */
+    fun ensureGlobalClients(paths: Paths): Int {
+        val password = password(paths) ?: return 0
+        val auth = auth(password)
+        val ep = endpoint(paths)
+        var fixed = 0
+        for ((id, client) in existingClientObjects(ep, auth)) {
+            if (!id.startsWith("127.")) continue
+            if (!AdGuardClientsCore.needsGlobalSettings(
+                    client.optBoolean("use_global_settings", false),
+                    client.optBoolean("use_global_blocked_services", false)
+                )) continue
+            val clientName = client.optString("name").ifBlank { id }
+            val ids = client.optJSONArray("ids") ?: JSONArray().put(id)
+            val body = JSONObject()
+                .put("name", clientName)
+                .put("data", JSONObject()
+                    .put("name", clientName)
+                    .put("ids", ids)
+                    .put("use_global_settings", true)
+                    .put("use_global_blocked_services", true))
+                .toString()
+            val (code, _) = runCatching { post(ep, "/control/clients/update", auth, body) }.getOrElse { -1 to "" }
+            if (code in 200..299) fixed++
+        }
+        return fixed
+    }
+
+    /** Reads a JSON object from AdGuard's API with the generated admin password; null when unreachable. */
+    internal fun authedGet(paths: Paths, path: String): JSONObject? {
+        val password = password(paths) ?: return null
+        val ep = endpoint(paths)
+        return runCatching { get(ep, path, auth(password)) }?.getOrNull()?.let(::JSONObject)
+    }
+
+    /** POSTs to AdGuard's API with the generated admin password; returns HTTP code and body. */
+    internal fun authedPost(paths: Paths, path: String, body: JSONObject? = null): Pair<Int, String> {
+        val password = password(paths) ?: return -1 to "no admin password"
+        val ep = endpoint(paths)
+        val text = body?.toString() ?: ""
+        return runCatching { post(ep, path, auth(password), text) }.getOrElse { -1 to (it.message ?: "request failed") }
+    }
+
+    private fun password(paths: Paths): String? =
+        File(paths.root, "alpine/var/lib/adguardhome/.initial-password")
+            .takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun auth(password: String): String =
+        "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
+
+    /** Every configured client id mapped to its client object, so a repeat run can repair settings. */
+    private fun existingClientObjects(ep: AdGuardEndpointCore.Endpoint, auth: String): Map<String, JSONObject> = runCatching {
+        val text = get(ep, "/control/clients", auth) ?: return emptyMap()
+        val clients = JSONObject(text).optJSONArray("clients") ?: return emptyMap()
+        val out = HashMap<String, JSONObject>()
+        for (i in 0 until clients.length()) {
+            val client = clients.optJSONObject(i) ?: continue
+            val ids = client.optJSONArray("ids") ?: continue
+            for (j in 0 until ids.length()) out[ids.optString(j)] = client
+        }
+        out
+    }.getOrDefault(emptyMap())
 
     private fun open(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String): HttpURLConnection =
         (URL("${ep.baseUrl}$path").openConnection() as HttpURLConnection).apply {
