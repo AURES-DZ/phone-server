@@ -154,6 +154,46 @@ class Config(ctx: Context) {
         get() = prefs.getStringSet("services_stopped", emptySet())!!.toSet()
         set(v) = prefs.edit().putStringSet("services_stopped", v).apply()
 
+    /**
+     * Daemon (supervisor spec) names the user designated as protected: the dashboard asks for
+     * the service password before it will start/stop/restart one of them. Stored sorted,
+     * comma-joined, like [haApps].
+     */
+    var protectedServices: Set<String>
+        get() = prefs.getString("protected_services", "").orEmpty().split(',')
+            .map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        set(v) = prefs.edit().putString("protected_services",
+            v.map { it.trim() }.filter { it.isNotEmpty() }.sorted().joinToString(",")).apply()
+
+    /**
+     * PBKDF2 hash of the password protecting [protectedServices], in [AccountsCore] storage
+     * form (`pbkdf2:<iterations>:<saltHex>:<hashHex>`, salt included); empty when protection
+     * is off. The password itself is never stored.
+     */
+    var protectedServicePasswordHash: String
+        get() = prefs.getString("protected_service_password_hash", "").orEmpty()
+        set(v) = prefs.edit().putString("protected_service_password_hash", v).apply()
+
+    /** Sets a new service password with a fresh salt; the plaintext is never stored. */
+    fun setProtectedServicePassword(password: String) {
+        val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+        protectedServicePasswordHash = AccountsCore.hashPassword(password, salt)
+    }
+
+    /** Constant-time check of [given] against the stored hash; false when no password is set. */
+    fun protectedServicePasswordMatches(given: String?): Boolean {
+        val stored = protectedServicePasswordHash
+        if (given.isNullOrEmpty() || stored.isEmpty()) return false
+        val account = AccountsCore.Account("", "", AccountsCore.ROLE_VIEWER, stored)
+        return AccountsCore.verify(account, given)
+    }
+
+    /** Clears the designated set and its password (protection off). */
+    fun clearProtectedServices() {
+        prefs.edit().putString("protected_services", "")
+            .putString("protected_service_password_hash", "").apply()
+    }
+
     /** How app updates are checked, downloaded and offered. See [UpdatePrefsCore]. */
     var updatePrefs: UpdatePrefs
         get() = UpdatePrefsCore.normalize(
@@ -168,6 +208,7 @@ class Config(ctx: Context) {
                 wifiOnly = prefs.getBoolean("update_wifi_only", true),
                 keepApk = prefs.getBoolean("update_keep_apk", true),
                 sound = prefs.getBoolean("update_sound", true),
+                allowMeteredDownload = prefs.getBoolean("update_allow_metered", false),
             ),
         )
         set(v) = prefs.edit()
@@ -181,6 +222,7 @@ class Config(ctx: Context) {
             .putBoolean("update_wifi_only", v.wifiOnly)
             .putBoolean("update_keep_apk", v.keepApk)
             .putBoolean("update_sound", v.sound)
+            .putBoolean("update_allow_metered", v.allowMeteredDownload)
             .apply()
 
     var sshEnabled: Boolean

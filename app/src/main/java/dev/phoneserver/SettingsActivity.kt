@@ -1,6 +1,7 @@
 ﻿package dev.phoneserver
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -9,7 +10,12 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
+import android.widget.CheckBox
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 /** Phone settings, grouped by topic; edits happen in bottom sheets and apply when saved. */
@@ -40,6 +46,14 @@ class SettingsActivity : MobileActivity() {
     private lateinit var lockAfter: MobileUi.ListRow
     private lateinit var background: MobileUi.ListRow
     private lateinit var backgroundPill: MobileUi.Pill
+    private lateinit var serviceProtection: MobileUi.ListRow
+    private lateinit var silentInstalls: MobileUi.ListRow
+
+    // Last known GET /api/services-protection answer, shown on the protection row.
+    @Volatile private var protectedServicesCache: Set<String> = emptySet()
+    @Volatile private var servicePasswordRequired = false
+    @Volatile private var protectionLoaded = false
+    @Volatile private var protectionFetching = false
 
     /** Seconds before the app lock asks for the PIN again, in the order the sheet shows them. */
     private val lockTimes = listOf(0, 60, 300, 900)
@@ -175,6 +189,12 @@ class SettingsActivity : MobileActivity() {
             DashboardActivity.open(this, "modules")
         }.view)
 
+        // Services protection: designated daemons need the service password to start or stop
+        val protection = design.group(page, getString(R.string.settings_service_protection))
+        serviceProtection = design.listRow(Icon.Lock, getString(R.string.settings_service_protection),
+            getString(R.string.settings_service_protection_body)) { serviceProtectionSheet() }
+        protection.item(serviceProtection.view)
+
         // MCP server
         val ai = design.group(page, getString(R.string.settings_mcp), getString(R.string.settings_mcp_body))
         mcp = design.switchRow(Icon.Sparkle, getString(R.string.settings_mcp), "", cfg.mcpEnabled) { on ->
@@ -235,6 +255,9 @@ class SettingsActivity : MobileActivity() {
             if (PhoneAdmin.active(this)) systemSettings(Intent(Settings.ACTION_SECURITY_SETTINGS))
             else startActivity(PhoneAdmin.activation(this))
         }.view)
+        silentInstalls = design.listRow(Icon.Download, getString(R.string.settings_silent_installs),
+            getString(R.string.settings_silent_installs_body)) { silentInstallsSheet() }
+        phone.item(silentInstalls.view)
         phone.item(design.listRow(Icon.Folder, getString(R.string.settings_storage), getString(R.string.settings_storage_body), Trailing.External) { Storage.requestAccess(this) }.view)
         if (Build.VERSION.SDK_INT >= 31) phone.item(design.listRow(Icon.Info, getString(R.string.settings_phantom), getString(R.string.settings_phantom_body)) {
             val s = design.sheet(getString(R.string.settings_phantom), getString(R.string.settings_phantom_sheet_body))
@@ -259,7 +282,10 @@ class SettingsActivity : MobileActivity() {
         if (savedInstanceState == null) design.enter(page)
     }
 
-    override fun onResumeUnlocked() = bind()
+    override fun onResumeUnlocked() {
+        bind()
+        refreshProtectionState()
+    }
 
     /** Shows the current values; settings can also change from the web dashboard. */
     private fun bind() {
@@ -305,6 +331,15 @@ class SettingsActivity : MobileActivity() {
         val allowed = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         background.setSupporting(if (allowed) getString(R.string.settings_battery_ok) else getString(R.string.settings_battery_action))
         backgroundPill.set(if (allowed) getString(R.string.settings_allowed) else getString(R.string.settings_action_needed), if (allowed) Tone.Success else Tone.Warning)
+
+        serviceProtection.setValue(when {
+            !protectionLoaded -> ""
+            protectedServicesCache.isEmpty() -> getString(R.string.settings_tunnel_off)
+            else -> resources.getQuantityString(R.plurals.settings_service_protection_count,
+                protectedServicesCache.size, protectedServicesCache.size)
+        })
+        silentInstalls.setSupporting(if (PhoneAdmin.owner(this)) getString(R.string.settings_admin_owner)
+            else getString(R.string.settings_silent_installs_body))
     }
 
     /** A language preference as the label shown in Settings. */
@@ -553,6 +588,220 @@ class SettingsActivity : MobileActivity() {
             true
         }
         save
+    }
+
+    // --- services protection ------------------------------------------------------------------
+
+    /**
+     * The daemon names offered in the protection sheet: the main daemons [Services] supervises,
+     * whatever the supervisor is running now, services the user stopped, the currently protected
+     * set, and the processes of installed modules (the same names the app lists services by).
+     */
+    private fun knownServiceNames(extra: Set<String>): List<String> {
+        val main = listOf("sshd", "caddy", "cloudflared", "tailscaled", "ai-llama")
+        val names = linkedSetOf<String>()
+        names += main
+        ServerService.supervisor?.daemons?.forEach { names += it.spec.name }
+        names += cfg.servicesStopped
+        names += extra
+        runCatching {
+            val paths = Paths(this)
+            val installed = Apps(this, paths)
+            installed.catalog.filter { installed.isInstalled(it) }.forEach { names += it.serviceNames }
+        }
+        return main.filter { it in names } + names.filter { it !in main }.sorted()
+    }
+
+    private fun parseProtection(o: JSONObject): Set<String> {
+        val arr = o.optJSONArray("services") ?: JSONArray()
+        return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }.toSet()
+    }
+
+    /** Refreshes the protection row's cached state from the server (best effort, off the UI thread). */
+    private fun refreshProtectionState() {
+        if (protectionFetching) return
+        protectionFetching = true
+        Thread({
+            val result = runCatching { api("GET", "/api/services-protection") }
+            protectionFetching = false
+            result.onSuccess { o ->
+                protectedServicesCache = parseProtection(o)
+                servicePasswordRequired = o.optBoolean("required", false)
+                protectionLoaded = true
+                ui.post { bind() }
+            }
+        }, "service-protection-refresh").apply { isDaemon = true }.start()
+    }
+
+    /**
+     * The protection editor: checkable daemon rows plus the service password fields, saved with
+     * PUT /api/services-protection (current password required once protection is on, and the
+     * service password itself on every save that protects services). Saving runs off the UI thread; the sheet
+     * stays open on failure so the server's message can be shown on the field that caused it.
+     */
+    private fun serviceProtectionSheet() {
+        val s = design.sheet(getString(R.string.settings_service_protection),
+            getString(R.string.settings_service_protection_sheet_body))
+        val status = design.text(getString(R.string.settings_service_protection_loading),
+            TypeStyle.BodyMedium, p.onSurfaceVariant)
+        s.body.addView(status, design.lp(top = Space.SM))
+        val list = design.column()
+        s.body.addView(list, design.lp(top = Space.XS))
+        val checks = linkedMapOf<String, CheckBox>()
+        val current = design.field(s.body, getString(R.string.settings_service_protection_current), "", secret = true)
+        current.view.visibility = View.GONE
+        val newPassword = design.field(s.body, getString(R.string.settings_service_protection_new), "", secret = true,
+            supporting = getString(R.string.settings_service_protection_new_support))
+        val confirm = design.field(s.body, getString(R.string.settings_confirm_password), "", secret = true)
+        var ready = false
+        var requiredNow = false
+        var saving = false
+        Thread({
+            val fetched = runCatching { api("GET", "/api/services-protection") }
+            val currentSet = fetched.getOrNull()?.let { parseProtection(it) } ?: emptySet()
+            val required = fetched.getOrNull()?.optBoolean("required", false) ?: servicePasswordRequired
+            val names = knownServiceNames(currentSet)
+            ui.post {
+                fetched.onSuccess { o ->
+                    protectionLoaded = true
+                    protectedServicesCache = currentSet
+                    servicePasswordRequired = o.optBoolean("required", false)
+                    status.visibility = View.GONE
+                    bind()
+                }
+                fetched.onFailure { e ->
+                    status.text = getString(R.string.settings_service_protection_load_error,
+                        e.message ?: e.javaClass.simpleName)
+                }
+                requiredNow = required
+                current.view.visibility = if (required) View.VISIBLE else View.GONE
+                for (name in names) {
+                    val check = CheckBox(this).apply {
+                        text = name
+                        with(design) { style(TypeStyle.BodyLarge) }
+                        setTextColor(p.onSurface)
+                        buttonTintList = ColorStateList(
+                            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                            intArrayOf(p.primary, p.onSurfaceVariant))
+                        minHeight = design.dp(48)
+                        setPadding(design.dp(Space.SM), design.dp(Space.SM), 0, design.dp(Space.SM))
+                        isChecked = name in currentSet
+                    }
+                    checks[name] = check
+                    list.addView(check, design.lp(top = Space.XXS))
+                }
+                ready = true
+            }
+        }, "service-protection-load").apply { isDaemon = true }.start()
+        s.actions(getString(R.string.common_save)) {
+            if (saving) false else {
+                listOf(current, newPassword, confirm).forEach { it.error(null) }
+                val selected = checks.filterValues { it.isChecked }.keys.toList()
+                val currentValue = current.value
+                val newValue = newPassword.value
+                when {
+                    !ready -> { s.snackbar(getString(R.string.settings_service_protection_loading)); false }
+                    requiredNow && currentValue.isEmpty() -> {
+                        current.error(getString(R.string.settings_service_protection_need_current)); false
+                    }
+                    // The server re-checks the password on every save that protects services.
+                    selected.isNotEmpty() && newValue.isEmpty() -> {
+                        newPassword.error(getString(R.string.settings_service_protection_need_password)); false
+                    }
+                    newValue.isNotEmpty() && !PhoneSettings.validPassword(newValue) -> {
+                        newPassword.error(getString(R.string.settings_password_error)); false
+                    }
+                    newValue.isNotEmpty() && newValue != confirm.value -> {
+                        confirm.error(getString(R.string.settings_password_mismatch)); false
+                    }
+                    else -> {
+                        saving = true
+                        val body = JSONObject().put("services", JSONArray(selected))
+                        if (requiredNow) body.put("currentPassword", currentValue)
+                        if (newValue.isNotEmpty() && selected.isNotEmpty()) body.put("password", newValue)
+                        Thread({
+                            val result = runCatching { api("PUT", "/api/services-protection", body) }
+                            ui.post {
+                                saving = false
+                                result.onFailure { e ->
+                                    val msg = e.message ?: e.javaClass.simpleName
+                                    if (requiredNow) current.error(msg) else s.snackbar(msg)
+                                }
+                                result.onSuccess { o ->
+                                    if (o.has("services")) {
+                                        protectedServicesCache = parseProtection(o)
+                                        servicePasswordRequired = o.optBoolean("required", requiredNow)
+                                    } else {
+                                        protectedServicesCache = selected.toSet()
+                                        servicePasswordRequired =
+                                            selected.isNotEmpty() && (requiredNow || newValue.isNotEmpty())
+                                    }
+                                    protectionLoaded = true
+                                    s.close()
+                                    design.snackbar(if (selected.isEmpty())
+                                        getString(R.string.settings_service_protection_cleared)
+                                        else getString(R.string.settings_service_protection_saved))
+                                    bind()
+                                }
+                            }
+                        }, "service-protection-save").apply { isDaemon = true }.start()
+                        false // keep the sheet open until the server answers
+                    }
+                }
+            }
+        }
+        s.show()
+    }
+
+    // --- silent installs guidance ---------------------------------------------------------------
+
+    /**
+     * Text-only guidance for unlocking silent installs (Device Owner enrollment or local ADB
+     * pairing). Nothing is enrolled from here; the button opens the same system Device
+     * administrator flow as the admin row above.
+     */
+    private fun silentInstallsSheet() {
+        val s = design.sheet(getString(R.string.settings_silent_installs))
+        s.body.addView(design.text(getString(R.string.settings_silent_installs_sheet_body),
+            TypeStyle.BodyMedium, p.onSurfaceVariant).apply {
+            setTextIsSelectable(true); background = design.shape(p.surfaceHighest, Shape.MD)
+            setPadding(design.dp(Space.MD), design.dp(Space.SM), design.dp(Space.MD), design.dp(Space.SM))
+        }, design.lp(top = Space.SM))
+        val actions = FlowLayout(this, design.dp(Space.SM), 0)
+        actions.addView(design.button(getString(R.string.settings_silent_installs_open_admin), ButtonKind.Tonal) {
+            s.close()
+            if (PhoneAdmin.active(this)) systemSettings(Intent(Settings.ACTION_SECURITY_SETTINGS))
+            else startActivity(PhoneAdmin.activation(this))
+        })
+        s.body.addView(actions, design.lp(top = Space.LG))
+        s.done(); s.show()
+    }
+
+    /** One call to the phone's own API over loopback, with this app's own dashboard session —
+     *  the ClusterActivity pattern. A non-2xx answer throws with the server's error message. */
+    private fun api(method: String, path: String, body: JSONObject? = null): JSONObject {
+        val port = cfg.dashboardPort
+        val conn = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 8000
+            conn.readTimeout = 30000
+            Dashboard.sessionForPhone()?.let { conn.setRequestProperty("Cookie", it) }
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.readText().orEmpty()
+            val obj = runCatching { JSONObject(text) }.getOrNull()
+                ?: throw IllegalStateException("HTTP $code")
+            if (code !in 200..299) throw IllegalStateException(obj.optString("error").ifEmpty { "HTTP $code" })
+            return obj
+        } finally {
+            conn.disconnect()
+        }
     }
 
     private companion object {

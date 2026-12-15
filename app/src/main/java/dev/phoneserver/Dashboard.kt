@@ -56,6 +56,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private val doh = Http(Doh.PORT, threads = 4, bindAddress = java.net.InetAddress.getLoopbackAddress(), handler = Doh::route)
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var lastInterfaceRebindMs = 0L
+    private val rolloutLock = Any()
+    @Volatile private var clusterRolloutRunning = false
 
     fun start() {
         http.start()
@@ -259,6 +261,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             // Run one allowlisted quick action on this phone. Other phones reach it through
             // /api/nodes/<id>/cluster/exec, so every run is audited with actor and target.
             seg == listOf("exec") -> clusterExec(r, body)
+            seg == listOf("update-rollout") -> clusterUpdateRollout(r, body)
             else -> Response.error(404, "No such cluster endpoint")
         }
     }
@@ -299,6 +302,155 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             Response.json(JSONObject().put("ok", false).put("action", action.id).put("target", target)
                 .put("error", (e.message ?: "failed").take(300)))
         }
+    }
+
+    /**
+     * `POST /api/cluster/update-rollout`: updates every online cluster member one at a time —
+     * followers first, the leader last ([UpdateTransportCore.rolloutOrder] over the online ids,
+     * leader from [HaCore.leader]) — through the existing per-phone update endpoint
+     * (`POST /api/update/install`, on a peer via [Cluster.peerJson], here for this phone).
+     * The rollout runs on a background thread (progress via [Jobs.line]); a second rollout
+     * while one runs is refused with 409. Offline members are reported as `skipped`.
+     * An optional `{version}` pins the release each member installs (newest when omitted).
+     */
+    private fun clusterUpdateRollout(r: Request, body: JSONObject): Response {
+        val version = body.optString("version").trim()
+        val now = System.currentTimeMillis()
+        val windowMs = cfg.haFailAfter * 1000L
+        val selfId = cluster.state.id
+        val peers = cluster.state.peers()
+        val onlineIds = listOf(selfId) +
+            peers.filter { it.lastSeen > 0 && now - it.lastSeen <= windowMs }.map { it.id }
+        val offlineIds = peers.filter { it.id !in onlineIds }.map { it.id }
+        val leaderId = HaCore.leader(onlineIds)
+        val order = UpdateTransportCore.rolloutOrder(onlineIds, leaderId)
+        synchronized(rolloutLock) {
+            if (clusterRolloutRunning) {
+                return Response.error(409, "A cluster update rollout is already running")
+            }
+            clusterRolloutRunning = true
+        }
+        val versionJson: Any = if (version.isEmpty()) JSONObject.NULL else version
+        val args = JSONObject().put("order", jsonArray(order))
+            .put("leader", leaderId ?: JSONObject.NULL).put("version", versionJson)
+        mcp.auditEvent(r.client, "cluster", "update_rollout.start", args, null)
+        val client = r.client
+        Thread({ runClusterRollout(client, order, leaderId, version) }, "cluster-update-rollout")
+            .apply { isDaemon = true; start() }
+        return Response.json(JSONObject().put("ok", true).put("running", true)
+            .put("order", jsonArray(order)).put("leader", leaderId ?: JSONObject.NULL)
+            .put("version", versionJson).put("skipped", jsonArray(offlineIds)))
+    }
+
+    /**
+     * The rollout worker: trigger one member's install, then poll its reported version every
+     * [ROLLOUT_POLL_MS] for up to [ROLLOUT_MEMBER_TIMEOUT_MS] before moving on. A member whose
+     * trigger is refused is marked failed and the rollout continues with the next member.
+     * When this phone itself updates, installing replaces the process, so work after the self
+     * step only continues while this process survives (the usual case when this phone is the
+     * leader — last, by construction).
+     */
+    private fun runClusterRollout(client: String, order: List<String>, leaderId: String?, version: String) {
+        val updated = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        var stopReason: String? = null
+        try {
+            Jobs.line("Cluster update rollout: ${order.size} phone(s), leader ${leaderId ?: "-"} last")
+            for ((index, id) in order.withIndex()) {
+                val self = id == cluster.state.id
+                val peer = cluster.state.peer(id)
+                val name = peer?.name ?: cluster.name
+                Jobs.line("Cluster update rollout (${index + 1}/${order.size}): updating $name")
+                val before = rolloutVersion(self, peer)
+                val triggerError = rolloutTrigger(self, peer, version)
+                if (triggerError != null) {
+                    failed += id
+                    Jobs.line("Cluster update rollout: $name update trigger failed: $triggerError")
+                    mcp.auditEvent(client, "cluster", "update_rollout.member", rolloutMemberArgs(
+                        id, name, index, before, null), triggerError)
+                    continue
+                }
+                val after = rolloutWaitVersion(self, peer, before)
+                if (!after.isNullOrEmpty() && after != before) {
+                    updated += id
+                    Jobs.line("Cluster update rollout: $name is now $after")
+                    mcp.auditEvent(client, "cluster", "update_rollout.member", rolloutMemberArgs(
+                        id, name, index, before, after), null)
+                } else {
+                    failed += id
+                    val msg = "$name did not report a new version within ${ROLLOUT_MEMBER_TIMEOUT_MS / 60_000} minutes"
+                    Jobs.line("Cluster update rollout: $msg")
+                    mcp.auditEvent(client, "cluster", "update_rollout.member", rolloutMemberArgs(
+                        id, name, index, before, null), msg)
+                }
+            }
+        } catch (e: Exception) {
+            stopReason = e.message ?: e.javaClass.simpleName
+            Jobs.line("Cluster update rollout stopped: $stopReason")
+        } finally {
+            synchronized(rolloutLock) { clusterRolloutRunning = false }
+            val args = JSONObject().put("order", jsonArray(order))
+                .put("leader", leaderId ?: JSONObject.NULL)
+                .put("updated", jsonArray(updated)).put("failed", jsonArray(failed))
+            val failedNote = if (failed.isEmpty()) null
+                else "${failed.size} phone(s) did not update: ${failed.joinToString(",")}"
+            val error = stopReason ?: failedNote
+            mcp.auditEvent(client, "cluster", "update_rollout.finish", args, error)
+            val failedSuffix = if (failed.isEmpty()) "" else ", ${failed.size} failed"
+            Jobs.line("Cluster update rollout finished: ${updated.size} updated$failedSuffix")
+        }
+    }
+
+    private fun rolloutMemberArgs(id: String, name: String, index: Int, before: String, after: String?) =
+        JSONObject().put("id", id).put("name", name).put("index", index)
+            .put("before", before).put("after", after ?: JSONObject.NULL)
+
+    /** One member's reported version: this phone's package, or a peer's `/api/status`. */
+    private fun rolloutVersion(self: Boolean, peer: Peer?): String {
+        if (self) return runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
+        }.getOrDefault("")
+        if (peer == null) return ""
+        return runCatching {
+            cluster.peerJson(peer, "GET", "/api/status", readTimeoutMs = 15_000).second.optString("version")
+        }.getOrDefault("")
+    }
+
+    /**
+     * Triggers one member's install through the existing update endpoint. Null when the member
+     * accepted it — or is already installing (409 there), in which case the version poll makes
+     * the call. A non-null result is the failure to report for that member.
+     */
+    private fun rolloutTrigger(self: Boolean, peer: Peer?, version: String): String? {
+        if (self) {
+            val err = Updater.installVersion(ctx, version.ifEmpty { null }, installAfter = true)
+            return if (err != null && err.contains("already in progress")) null else err
+        }
+        if (peer == null) return "phone is no longer in the cluster"
+        val body = JSONObject()
+        if (version.isNotEmpty()) body.put("version", version)
+        return try {
+            val (status, reply) = cluster.peerJson(peer, "POST", "/api/update/install", body,
+                readTimeoutMs = 30_000)
+            when {
+                status in 200..299 -> null
+                status == 409 -> null // already downloading/installing there; the version poll decides
+                else -> reply.optString("error").ifEmpty { "HTTP $status" }
+            }
+        } catch (e: Exception) {
+            e.message ?: e.javaClass.simpleName
+        }
+    }
+
+    /** Polls a member's version until it changes, bounded by [ROLLOUT_MEMBER_TIMEOUT_MS]. */
+    private fun rolloutWaitVersion(self: Boolean, peer: Peer?, before: String): String? {
+        val deadline = System.currentTimeMillis() + ROLLOUT_MEMBER_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(ROLLOUT_POLL_MS)
+            val now = rolloutVersion(self, peer)
+            if (now.isNotEmpty() && now != before) return now
+        }
+        return null
     }
 
     /**
@@ -719,10 +871,15 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 deploys.get(seg[1])?.let { Response.json(it.toStored()) } ?: Response.error(404, "no deployment ${seg[1]}")
             }
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" -> moduleAction(seg[1], seg[2], r)
+            r.method == "GET" && seg == listOf("services-protection") -> Response.json(servicesProtectionJson())
+            r.method == "PUT" && seg == listOf("services-protection") -> saveServicesProtection(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "services" && seg[2] == "logs" -> logs(seg[1])
-            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "restart" -> restart(seg[1])
-            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "start" -> startService(seg[1])
-            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "stop" -> stopService(seg[1])
+            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "restart" ->
+                protectedServiceAction(r, seg[1], "restart") { restart(it) }
+            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "start" ->
+                protectedServiceAction(r, seg[1], "start") { startService(it) }
+            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "stop" ->
+                protectedServiceAction(r, seg[1], "stop") { stopService(it) }
             r.method == "POST" && seg == listOf("server", "restart") -> {
                 ServerService.restart(ctx)
                 Response.ok()
@@ -1237,6 +1394,86 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     // --- actions ------------------------------------------------------------------------
 
+    /**
+     * The designated protected-service set: `GET/PUT /api/services-protection` returns
+     * `{services: [...], required: bool}` where `required` says a service password is needed
+     * before those services may be started, stopped or restarted through the dashboard API.
+     * Names are daemon (supervisor spec) names, like the rest of the services API.
+     */
+    private fun servicesProtectionJson() = JSONObject()
+        .put("services", jsonArray(cfg.protectedServices.sorted()))
+        .put("required", cfg.protectedServices.isNotEmpty())
+
+    /**
+     * Sets the designated set and its password. `{services: [...], password: "..."}` replaces
+     * both; an empty list clears protection and the password. While a service password is
+     * already set, any change (set, rotation or clear) must prove it with `currentPassword`,
+     * mirroring the dashboard password change in [saveSettings]. Only the PBKDF2 hash is
+     * stored (see [Config.setProtectedServicePassword]); the audit args never hold a password.
+     */
+    private fun saveServicesProtection(r: Request): Response {
+        val body = r.json()
+        val raw = body.optJSONArray("services")
+            ?: return Response.error(400, "services must be a list of service names")
+        val names = mutableListOf<String>()
+        for (i in 0 until raw.length()) {
+            val entry = raw.opt(i)
+            val name = (entry as? String)?.trim().orEmpty()
+            if (name.isEmpty() || !Regex("^[A-Za-z0-9._-]{1,64}$").matches(name)) {
+                return Response.error(400,
+                    "Each protected service must be a non-empty service name (letters, digits, '.', '_' or '-')")
+            }
+            if (name !in names) names += name
+        }
+        val args = JSONObject().put("services", jsonArray(names.sorted()))
+        if (cfg.protectedServicePasswordHash.isNotEmpty() &&
+            !cfg.protectedServicePasswordMatches(body.optString("currentPassword"))
+        ) {
+            val msg = "Current service password is incorrect"
+            mcp.auditEvent(r.client, "dashboard", "services.protection_set", args, msg)
+            return Response.error(403, msg)
+        }
+        if (names.isEmpty()) {
+            cfg.clearProtectedServices()
+            mcp.auditEvent(r.client, "dashboard", "services.protection_set", args.put("cleared", true), null)
+            return Response.json(servicesProtectionJson())
+        }
+        val password = body.optString("password")
+        if (password.length !in 12..128 || password.any { it.isISOControl() }) {
+            return Response.error(400, "Use 12–128 characters without control characters")
+        }
+        cfg.protectedServices = names.toSet()
+        cfg.setProtectedServicePassword(password)
+        mcp.auditEvent(r.client, "dashboard", "services.protection_set", args, null)
+        return Response.json(servicesProtectionJson())
+    }
+
+    /**
+     * Runs a start/stop/restart through the protection gate: undesignated services pass
+     * straight through; a designated one needs the service password in `X-Service-Password`
+     * (checked constant-time against the stored hash by [Config.protectedServicePasswordMatches]).
+     * Every protected attempt, allowed or denied, lands in the MCP audit log.
+     */
+    private fun protectedServiceAction(r: Request, name: String, action: String, run: (String) -> Response): Response {
+        if (name !in cfg.protectedServices) return run(name)
+        val args = JSONObject().put("service", name).put("action", action).put("protected", true)
+        val given = r.headers["x-service-password"]
+        if (given.isNullOrEmpty()) {
+            val msg = "Service $name is protected; send its password in the X-Service-Password header"
+            mcp.auditEvent(r.client, "dashboard", "service.$action", args, msg)
+            return Response.error(401, msg)
+        }
+        if (!cfg.protectedServicePasswordMatches(given)) {
+            val msg = "Incorrect service password for $name"
+            mcp.auditEvent(r.client, "dashboard", "service.$action", args, msg)
+            return Response.error(403, msg)
+        }
+        val out = run(name)
+        mcp.auditEvent(r.client, "dashboard", "service.$action", args,
+            if (out.status >= 400) "HTTP ${out.status}" else null)
+        return out
+    }
+
     private fun restart(name: String): Response {
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
         d.restart()
@@ -1626,6 +1863,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             .put("checkOnStart", p.checkOnStart)
             .put("checkOnWifi", p.checkOnWifi)
             .put("wifiOnly", p.wifiOnly)
+            .put("allowMeteredDownload", p.allowMeteredDownload)
             .put("keepApk", p.keepApk)
             .put("sound", p.sound)
             .put("intervals", org.json.JSONArray(UpdatePrefsCore.INTERVALS))
@@ -1634,7 +1872,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 JSONObject().put("channel", r.channel).put("checkEveryHours", r.checkEveryHours)
                     .put("notify", r.notify).put("autoDownload", r.autoDownload).put("autoInstall", r.autoInstall)
                     .put("checkOnStart", r.checkOnStart).put("checkOnWifi", r.checkOnWifi)
-                    .put("wifiOnly", r.wifiOnly).put("keepApk", r.keepApk).put("sound", r.sound),
+                    .put("wifiOnly", r.wifiOnly).put("allowMeteredDownload", r.allowMeteredDownload)
+                    .put("keepApk", r.keepApk).put("sound", r.sound),
             )
     }
 
@@ -1655,6 +1894,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 checkOnStart = body.optBoolean("checkOnStart", cur.checkOnStart),
                 checkOnWifi = body.optBoolean("checkOnWifi", cur.checkOnWifi),
                 wifiOnly = body.optBoolean("wifiOnly", cur.wifiOnly),
+                allowMeteredDownload = body.optBoolean("allowMeteredDownload", cur.allowMeteredDownload),
                 keepApk = body.optBoolean("keepApk", cur.keepApk),
                 sound = body.optBoolean("sound", cur.sound),
             ),
@@ -1899,6 +2139,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             .put("checkOnStart", cfg.updatePrefs.checkOnStart)
             .put("checkOnWifi", cfg.updatePrefs.checkOnWifi)
             .put("wifiOnly", cfg.updatePrefs.wifiOnly)
+            .put("allowMeteredDownload", cfg.updatePrefs.allowMeteredDownload)
             .put("keepApk", cfg.updatePrefs.keepApk)
             .put("sound", cfg.updatePrefs.sound))
         .put("network", JSONObject()
@@ -1986,6 +2227,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             checkOnStart = values.optBoolean("checkOnStart", cfg.updatePrefs.checkOnStart),
             checkOnWifi = values.optBoolean("checkOnWifi", cfg.updatePrefs.checkOnWifi),
             wifiOnly = values.optBoolean("wifiOnly", cfg.updatePrefs.wifiOnly),
+            allowMeteredDownload = values.optBoolean("allowMeteredDownload", cfg.updatePrefs.allowMeteredDownload),
             keepApk = values.optBoolean("keepApk", cfg.updatePrefs.keepApk),
             sound = values.optBoolean("sound", cfg.updatePrefs.sound)
         )
@@ -2285,6 +2527,10 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 AuthSecurity(config.dashboardAuth, persist = { config.dashboardAuth = it }).revokeSessions()
             }
         }
+
+        /** Cluster rollout: version poll interval and the per-member wait bound (see [clusterUpdateRollout]). */
+        private const val ROLLOUT_POLL_MS = 10_000L
+        private const val ROLLOUT_MEMBER_TIMEOUT_MS = 10 * 60_000L
 
         private const val COOKIE = "ps_session"
         /** Sessions set before 1.0.34; accepted so a dashboard tab is not logged out by the rename. */

@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T04:10:49.451Z",
+  "generatedAt": "2026-12-15T04:25:39.524Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 46,
-    "roadmapPartial": 62,
+    "roadmapOpen": 43,
+    "roadmapPartial": 65,
     "notesNeedingCheck": 74
   },
   "missions": [
@@ -389,13 +389,13 @@
     },
     {
       "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
-      "state": "open",
-      "text": "Expose module data folders in the dashboard file browser:"
+      "state": "partial",
+      "text": "Expose module data folders in the dashboard file browser: **Progress (1.0.49):** per-module data roots (`mod-<id>-<n>`) in FileBrowser with writes/raw-pack refused while the module runs (409 naming the dump alternative), plus an \"OpenCode projects\" shortcut ro"
     },
     {
       "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
-      "state": "open",
-      "text": "Per-module storage grants (least privilege instead of binds-for-all):"
+      "state": "partial",
+      "text": "Per-module storage grants (least privilege instead of binds-for-all): **Progress (1.0.49):** `StorageCore.Grant` model + catalog `storageGrant` parsing (default PHONE_RW preserves today's binds) + grant-filtered bind generation with tests; per-daemon Alpine en"
     },
     {
       "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
@@ -404,7 +404,7 @@
     },
     {
       "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
-      "state": "open",
+      "state": "partial",
       "text": "Tests: bind generation per grant (pure StorageCore logic), Files roots include"
     },
     {

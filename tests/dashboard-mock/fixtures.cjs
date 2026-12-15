@@ -152,6 +152,8 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
     updateChecking: false,
     // Per-service runtime state: {state, restarts, startingUntil}
     svc: {},
+    // Designated protected services + a hash of their password (never the password itself).
+    servicesProtection: {services: [], passwordHash: null},
     logs: {},
     job: {title: null, running: false, error: null, log: []},
     deploys: self ? [
@@ -527,10 +529,16 @@ function updateJson(p) {
     checkError: null, checkedAt: u.checkedAt, state: u.state, ready: u.state === 'ready', error: u.error, done: u.done, total: u.total, allowed: true, silent: false};
 }
 const newer = (a, b) => { const x = a.split('-')[0].split('.').map(Number), y = b.split('-')[0].split('.').map(Number); const n = Math.max(x.length, y.length); for (let i = 0; i < n; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-const UPDATE_PREFS_DEFAULTS = {channel: 'stable', checkEveryHours: 6, notify: true, autoDownload: false, autoInstall: false, checkOnStart: true, checkOnWifi: true, wifiOnly: true, keepApk: true, sound: true};
+const UPDATE_PREFS_DEFAULTS = {channel: 'stable', checkEveryHours: 6, notify: true, autoDownload: false, autoInstall: false, checkOnStart: true, checkOnWifi: true, wifiOnly: true, allowMeteredDownload: false, keepApk: true, sound: true};
 function updatePrefsJson(p) {
   const d = p.updatePrefs || UPDATE_PREFS_DEFAULTS;
   return {...d, intervals: [0, 1, 3, 6, 12, 24], recommended: UPDATE_PREFS_DEFAULTS};
+}
+
+/** GET /api/services-protection shape: {services, required}. The password hash never leaves the phone. */
+function servicesProtectionJson(p) {
+  const services = [...(p.servicesProtection?.services || [])].sort();
+  return {services, required: services.length > 0};
 }
 
 // ---- Media: a moving test pattern (PNG) and a tone (WAV), made without dependencies -------------
@@ -599,6 +607,7 @@ function createCluster() {
     self, members: [den, garage],
     outgoing: null, discovering: false, discovered: [],
     pending: [],
+    updateRollout: null,
   };
 }
 
@@ -647,6 +656,6 @@ module.exports = {
   ASSETS, VERSION, CORE, AI_CATALOG, now, rand, pick, hex, clamp,
   createPhone, createCluster, startJob, installLines, bump, walk, treeSize,
   status, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,
-  aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson,
+  aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson, servicesProtectionJson,
   frame, pcm, wav, crc32, serviceNames,
 };

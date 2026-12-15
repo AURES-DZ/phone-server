@@ -135,14 +135,14 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
   .mobile-bar[hidden] { display: none !important; }
   /* Single scroll container is .nav (above); drawer and footer never scroll. */
   .nav-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 39; border: 0; border-radius: 0; background: rgba(8,10,14,.48); padding: 0; cursor: pointer; }
-  .top { display: flex; position: sticky; top: 0; z-index: 5; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .top { display: flex; position: sticky; top: 0; z-index: 5; align-items: center; gap: 4px; padding-block: 8px; padding-inline-start: 16px; padding-inline-end: 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .top .brand { padding: 0; font-size: calc(15px * var(--fs)); }
-  .top #navToggle { min-width: 44px; min-height: 44px; margin-right: 6px; }
+  .top #navToggle { min-width: 44px; min-height: 44px; margin-inline-end: 6px; }
   .top .nodesel { max-width: 120px; }
   .top .brand { flex-shrink: 0; }
   main { padding: 18px 16px calc(80px + env(safe-area-inset-bottom)); }
   .page-head h1 { font-size: calc(20px * var(--fs)); }
-  .mobile-bar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding: calc(4px + env(safe-area-inset-bottom)) 8px; gap: 4px; }
+  .mobile-bar { display: flex; position: fixed; bottom: 0; inset-inline: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); padding: calc(4px + env(safe-area-inset-bottom)) 8px; gap: 4px; }
   .mobile-bar a, .mobile-bar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: var(--r-sm); color: var(--text-2); font-size: calc(10px * var(--fs)); font-weight: 500; text-decoration: none; min-height: 56px; }
   .mobile-bar a:hover, .mobile-bar button:hover { background: var(--hover); color: var(--text); text-decoration: none; }
   .mobile-bar a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
@@ -229,7 +229,7 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .stat .s { font-size: calc(12.5px * var(--fs)); color: var(--muted); }
 .reach { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .reach .mono { background: var(--code); border-radius: 6px; padding: 2px 8px; }
-.item { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); min-height: 54px; }
+.item { display: flex; align-items: center; gap: 12px; padding-block: 8px; padding-inline-start: 16px; padding-inline-end: 12px; border-top: 1px solid var(--line); min-height: 54px; }
 .item:first-child { border-top: 0; }
 .item .name { font-weight: 550; }
 .item .acts { display: flex; gap: 2px; flex: none; }
@@ -242,7 +242,7 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .updown span { display: inline-flex; align-items: baseline; gap: 4px; }
 
 /* SSH */
-.term-wrap { background: #101114; border-radius: 0 0 var(--r) var(--r); padding: 8px 4px 4px 10px; height: min(62vh, 560px); }
+.term-wrap { background: #101114; border-radius: 0 0 var(--r) var(--r); padding-block: 8px 4px; padding-inline-start: 10px; padding-inline-end: 4px; height: min(62vh, 560px); }
 .term-wrap .xterm { height: 100%; }
 .term-idle { height: 100%; display: grid; place-items: center; color: #a0a8b8; text-align: center; font-size: calc(13.5px * var(--fs)); }
 .seg { display: inline-flex; background: var(--code); border-radius: var(--r-sm); padding: 3px; gap: 2px; }
@@ -288,7 +288,7 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .mod { scroll-margin-top: 96px; }
 .mod.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
 .job { margin-bottom: 20px; overflow: hidden; }
-.job-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; }
+.job-head { display: flex; align-items: center; gap: 10px; padding-block: 12px; padding-inline-start: 16px; padding-inline-end: 12px; }
 .job pre { border-radius: 0; max-height: 260px; border-top: 1px solid var(--line); }
 
 /* Files */
@@ -300,15 +300,15 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .crumbs a:hover { background: var(--hover); text-decoration: none; }
 .crumbs .sep { color: var(--line-2); }
 .ftable { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.ftable th { text-align: left; font-size: calc(12px * var(--fs)); font-weight: 600; color: var(--muted); padding: 8px 14px; border-bottom: 1px solid var(--line); user-select: none; white-space: nowrap; }
+.ftable th { text-align: start; font-size: calc(12px * var(--fs)); font-weight: 600; color: var(--muted); padding: 8px 14px; border-bottom: 1px solid var(--line); user-select: none; white-space: nowrap; }
 .ftable th[data-sort] { cursor: pointer; }
 .ftable th[data-sort]:hover { color: var(--text); }
 .ftable td { padding: 6px 14px; border-top: 1px solid var(--line); height: 48px; vertical-align: middle; }
 .ftable tbody tr:first-child td { border-top: 0; }
 .ftable tbody tr:hover { background: var(--surface-2); }
-.ftable .c-size { width: 100px; text-align: right; color: var(--muted); font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; }
-.ftable .c-date { width: 180px; text-align: right; color: var(--muted); font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; }
-.ftable .c-acts { width: 150px; text-align: right; padding-right: 8px; }
+.ftable .c-size { width: 100px; text-align: end; color: var(--muted); font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; }
+.ftable .c-date { width: 180px; text-align: end; color: var(--muted); font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; }
+.ftable .c-acts { width: 150px; text-align: end; padding-inline-end: 8px; }
 .fname { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .fname a { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .fname a:hover { color: var(--accent); text-decoration: none; }
@@ -331,7 +331,7 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
   .ftable { table-layout: auto; }
   .ftable td:first-child { width: 100%; max-width: 0; }
   .ftable .c-acts { width: 46px; }
-  .ftable td { padding: 6px 8px 6px 12px; }
+  .ftable td { padding-block: 6px; padding-inline-start: 12px; padding-inline-end: 8px; }
   .toolbar .lbl { display: none; }
 }
 
@@ -341,13 +341,13 @@ dialog.wide { width: min(920px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgba(8,10,14,.45); }
 dialog[open] { animation: pop .14s var(--ease); }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } }
-.dlg-head { display: flex; align-items: center; gap: 10px; padding: 16px 12px 6px 18px; }
+.dlg-head { display: flex; align-items: center; gap: 10px; padding-block: 16px 6px; padding-inline-start: 18px; padding-inline-end: 12px; }
 .dlg-head h3 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 650; flex: 1; }
 .dlg-body { padding: 6px 18px 4px; display: flex; flex-direction: column; gap: 12px; color: var(--text-2); overflow-y: auto; min-height: 0; max-height: calc(100dvh - 170px); }
 /* The confirm button comes first in the markup, so Enter confirms; it still shows on the right. */
 .dlg-foot { display: flex; flex-direction: row-reverse; gap: 8px; padding: 16px 18px; }
 .menu { position: fixed; z-index: 20; min-width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--pop); padding: 4px; animation: pop .1s var(--ease); }
-.menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: none; border-radius: 6px; cursor: pointer; text-align: left; font-size: calc(13.5px * var(--fs)); }
+.menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: none; border-radius: 6px; cursor: pointer; text-align: start; font-size: calc(13.5px * var(--fs)); }
 .menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }
 .menu button.danger { color: var(--bad); }
 .toasts { position: fixed; z-index: 30; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
@@ -403,19 +403,19 @@ dialog[open] { animation: pop .14s var(--ease); }
 /* The language picker: one row (globe + name) instead of an unlabeled stacked field. */
 .lang-picker { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 8px; height: 34px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text-2); }
 .lang-picker svg.i { width: 16px; height: 16px; flex: none; opacity: .75; }
-.lang-picker select { border: 0; background: transparent; color: inherit; font: inherit; font-size: calc(13px * var(--fs)); padding: 0 2px 0 0; min-width: 92px; cursor: pointer; }
+.lang-picker select { border: 0; background: transparent; color: inherit; font: inherit; font-size: calc(13px * var(--fs)); padding-block: 0; padding-inline-start: 0; padding-inline-end: 2px; min-width: 92px; cursor: pointer; }
 .lang-picker select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 [dir="rtl"] .lang-picker { flex-direction: row-reverse; }
-[dir="rtl"] .lang-picker select { padding: 0 0 0 2px; }
+[dir="rtl"] .lang-picker select { padding-block: 0; padding-inline-start: 0; padding-inline-end: 2px; }
 .update-pill:hover { text-decoration: none; filter: brightness(.97); }
 .notice.info { background: var(--accent-soft); }
 .notice.info svg.i { color: var(--accent); }
-.notice .btn { margin-left: auto; }
+.notice .btn { margin-inline-start: auto; }
 .notice .btn svg.i { color: inherit; margin: 0; }
 .notice.wrap { flex-wrap: wrap; align-items: center; }
 .notice.wrap > span { flex: 1 1 180px; }
 .notice.wrap > .spinner { flex: none; }
-.notice.wrap .btn { margin-left: 0; }
+.notice.wrap .btn { margin-inline-start: 0; }
 .releasenotes { max-height: 220px; }
 /* Release notes: a tidy, grouped changelog instead of GitHub's raw body. */
 .wn-details > summary { cursor: pointer; }
@@ -446,7 +446,7 @@ dialog[open] { animation: pop .14s var(--ease); }
 .tour-row-skipped { opacity: .55; }
 .tour-row-delta { border-color: var(--accent); border-radius: 8px; }
 [dir="rtl"] .upd-mod-row { flex-direction: row-reverse; }
-[dir="rtl"] .upd-mod-row .grow { text-align: right; }
+[dir="rtl"] .upd-mod-row .grow { text-align: start; }
 #updateBox .ipcam-actions { gap: 8px; flex-wrap: wrap; }
 #updateBox details > summary { cursor: pointer; font-weight: 600; }
 #updateBox .meter { height: 8px; border-radius: 999px; overflow: hidden; }
@@ -486,7 +486,7 @@ dialog[open] { animation: pop .14s var(--ease); }
 .member .mini b { font-size: calc(15px * var(--fs)); font-weight: 650; font-variant-numeric: tabular-nums; }
 .member .mini span { font-size: calc(12px * var(--fs)); color: var(--muted); }
 .found { display: flex; flex-direction: column; gap: 6px; }
-.found button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; }
+.found button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; }
 .found button:hover { background: var(--surface-2); }
 /* AI */
 .ai-chat { overflow: hidden; display: flex; flex-direction: column; }
@@ -506,7 +506,7 @@ dialog[open] { animation: pop .14s var(--ease); }
 .wall .job-head select { width: auto; min-height: 30px; padding: 3px 8px; }
 .placement { table-layout: auto; min-width: 560px; }
 .placement th:not(:first-child), .placement td:not(:first-child) { text-align: center; }
-.placement td:last-child { text-align: right; white-space: nowrap; }
+.placement td:last-child { text-align: end; white-space: nowrap; }
 .placement .muted { font-size: calc(13px * var(--fs)); }
 
 /* Shared console components. Extend these classes for future pages. */
@@ -518,7 +518,7 @@ dialog[open] { animation: pop .14s var(--ease); }
   --elevation-1: var(--shadow); --elevation-2: var(--pop);
 }
 body { font-family: var(--font-sans); }
-.skip-link { position: fixed; top: -80px; left: 16px; z-index: 100; padding: 12px 20px; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--r-sm); }
+.skip-link { position: fixed; top: -80px; inset-inline-start: 16px; z-index: 100; padding: 12px 20px; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--r-sm); }
 .skip-link:focus { top: 12px; }
 .shell { grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: 64px 1fr; }
 .side { grid-row: 1 / 3; padding: var(--space-5) var(--space-3) var(--space-3); background: var(--surface-2); min-height: 0; }
@@ -626,7 +626,7 @@ dialog { border-radius: var(--radius-lg); }
 #commandPalette { margin-top: min(16vh, 120px); width: min(600px, calc(100vw - 32px)); }
 .command-search { padding: 20px; border-bottom: 1px solid var(--line); }
 .command-results { padding: 8px; max-height: 50vh; overflow-y: auto; }
-.command-option { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; background: none; padding: 12px; border-radius: 8px; cursor: pointer; }
+.command-option { width: 100%; display: flex; align-items: center; gap: 12px; text-align: start; border: 0; background: none; padding: 12px; border-radius: 8px; cursor: pointer; }
 .command-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .command-footer { padding: 12px 20px; border-top: 1px solid var(--line); font-size: var(--text-xs); color: var(--muted); }
 .health-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: var(--text-sm); }
@@ -680,7 +680,7 @@ dialog { border-radius: var(--radius-lg); }
   .guide-dots button, .guide-dots button[aria-current="step"] { width: 44px; height: 44px; border-width: 18px; }
   .guide-foot { flex-wrap: wrap; }
   .guide-dots { order: 3; flex-basis: 100%; }
-  .guide-foot > .btn:last-child { margin-left: auto; }
+  .guide-foot > .btn:last-child { margin-inline-start: auto; }
   .crumbs a, .fname a { min-height: 44px; display: inline-flex; align-items: center; }
   #aiModel { flex-basis: 100%; min-width: 0; }
   #aiWhere { flex-basis: 60%; }
@@ -771,8 +771,8 @@ html[data-width="full"] main { max-width: none; }
   html[data-layout="rail"] .nav a .pin { display: none; }
   /* Top bar: groups become dropdown menus */
   html[data-layout="topbar"] .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
-  html[data-layout="topbar"] .side { grid-row: 1; grid-column: 1; position: sticky; top: 0; z-index: 30; height: 56px; flex-direction: row; align-items: center; gap: 8px; padding: 0 24px; border-right: 0; border-bottom: 1px solid var(--line); }
-  html[data-layout="topbar"] .side > .brand { padding: 0 16px 0 0; }
+  html[data-layout="topbar"] .side { grid-row: 1; grid-column: 1; position: sticky; top: 0; z-index: 30; height: 56px; flex-direction: row; align-items: center; gap: 8px; padding: 0 24px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  html[data-layout="topbar"] .side > .brand { padding-block: 0; padding-inline-start: 0; padding-inline-end: 16px; }
   html[data-layout="topbar"] .nav { flex: 1; flex-direction: row; align-items: center; gap: 2px; overflow: visible; padding: 0; }
   html[data-layout="topbar"] .ng { position: relative; }
   html[data-layout="topbar"] .nav-group { display: flex; align-items: center; gap: 6px; margin: 0; padding: 7px 12px; border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: 550; letter-spacing: 0; text-transform: none; color: var(--text-2); cursor: pointer; }
@@ -789,7 +789,7 @@ html[data-width="full"] main { max-width: none; }
   html[data-layout="topbar"] main { grid-column: 1; grid-row: 3; max-width: 1680px; }
   /* Split: sidebar plus a live inspector */
   html[data-layout="split"] .shell { grid-template-columns: 248px minmax(0, 1fr) 300px; }
-  html[data-layout="split"] #inspector { display: flex; grid-column: 3; grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; flex-direction: column; gap: 12px; padding: 20px 16px; border-left: 1px solid var(--line); background: var(--surface-2); overflow-y: auto; }
+  html[data-layout="split"] #inspector { display: flex; grid-column: 3; grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; flex-direction: column; gap: 12px; padding: 20px 16px; border-inline-start: 1px solid var(--line); background: var(--surface-2); overflow-y: auto; }
   html[data-layout="split"] .nav-collapsed .shell { grid-template-columns: 72px minmax(0, 1fr) 300px; }
   /* Focus: no chrome */
   html[data-layout="focus"] .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; }
@@ -822,7 +822,7 @@ html[data-width="full"] main { max-width: none; }
 #dock a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
 /* The kiosk dock's status strip: update dot, running work, cluster and HA at a glance. */
 #dockStrip { display: none; }
-html[data-layout="kiosk"] #dockStrip { display: flex; align-items: center; gap: 12px; position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 24; padding: 7px 16px; background: var(--surface-2); border-top: 1px solid var(--line); overflow-x: auto; font-size: calc(12.5px * var(--fs)); color: var(--text-2); }
+html[data-layout="kiosk"] #dockStrip { display: flex; align-items: center; gap: 12px; position: fixed; inset-inline: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 24; padding: 7px 16px; background: var(--surface-2); border-top: 1px solid var(--line); overflow-x: auto; font-size: calc(12.5px * var(--fs)); color: var(--text-2); }
 #dockStrip > span, #dockStrip > b { white-space: nowrap; }
 #dockStrip .dot { width: 10px; height: 10px; }
 #dockStrip .dot.blink { background: var(--warn); animation: dockPulse 1.15s ease-in-out infinite; }
@@ -835,15 +835,15 @@ html[data-layout="kiosk"] #dockStrip { display: flex; align-items: center; gap: 
 @media (max-width: 720px) { #dockStrip .dock-author-name { display: none; } }
 @keyframes dockPulse { 50% { opacity: .22; } }
 @media (prefers-reduced-motion: reduce) { #dockStrip .dot.blink { animation: none; } }
-#focusMenu { position: fixed; top: 14px; right: 14px; z-index: 20; align-items: center; gap: 8px; background: var(--surface); box-shadow: var(--shadow); }
+#focusMenu { position: fixed; top: 14px; inset-inline-end: 14px; z-index: 20; align-items: center; gap: 8px; background: var(--surface); box-shadow: var(--shadow); }
 #inspector .insp-head { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 #inspector .insp-row { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); min-width: 0; }
-#inspector .insp-row b { margin-left: auto; font-variant-numeric: tabular-nums; }
+#inspector .insp-row b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 #inspector .meter { margin: 2px 0 8px; }
 #inspector .card { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
 
 /* ===== Overview: page tools, dashboards and the widget grid ===== */
-.ov-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.ov-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
 .dash-tabs[hidden] { display: none; }
 .dash-tabs { display: flex; gap: 4px; margin: -12px 0 20px; flex-wrap: wrap; align-items: center; }
 .dash-tabs button { border: 1px solid transparent; background: none; border-radius: 99px; padding: 5px 14px; font-weight: 550; font-size: var(--text-sm); color: var(--muted); cursor: pointer; }
@@ -907,7 +907,7 @@ html[data-ov="list"] .stat .meter, html[data-ov="list"] .stat .spark { flex: 1 1
 @media (min-width: 1560px) {
   html[data-ov="list"] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-ov="list"] .stat:nth-child(-n+2) { border-top: 0; }
-  html[data-ov="list"] .stat:nth-child(odd) { border-right: 1px solid var(--line); }
+  html[data-ov="list"] .stat:nth-child(odd) { border-inline-end: 1px solid var(--line); }
 }
 html[data-ov="big"] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html[data-ov="big"] .stat .v { font-size: clamp(40px, 7vw, 84px); letter-spacing: -.05em; line-height: 1; }
@@ -922,14 +922,14 @@ html[data-ov="bento"] .stats > .stat:nth-child(3) { grid-column: span 2; } html[
 
 @media (min-width: 861px) and (max-height: 940px) { .nav-group { margin-top: 14px; } .nav a { min-height: 34px; padding-block: 6px; } .side > .brand { padding-bottom: 12px; } }
 /* ===== Customize panel ===== */
-dialog.slideover { margin: 0 0 0 auto; height: 100vh; height: 100dvh; max-height: none; width: min(480px, 100vw); border-radius: 0; border-width: 0 0 0 1px; display: none; flex-direction: column; animation: slidein .2s var(--ease); }
+dialog.slideover { margin-block: 0; margin-inline-start: auto; margin-inline-end: 0; height: 100vh; height: 100dvh; max-height: none; width: min(480px, 100vw); border-radius: 0; border-block-start-width: 0; border-block-end-width: 0; border-inline-start-width: 1px; border-inline-end-width: 0; display: none; flex-direction: column; animation: slidein .2s var(--ease); }
 dialog.slideover[open] { display: flex; }
 dialog.slideover::backdrop { background: transparent; }
 @keyframes slidein { from { transform: translateX(32px); opacity: 0; } }
-.cust-head { display: flex; align-items: center; gap: 6px; padding: 16px 12px 8px 20px; flex: none; }
+.cust-head { display: flex; align-items: center; gap: 6px; padding-block: 16px 8px; padding-inline-start: 20px; padding-inline-end: 12px; flex: none; }
 .cust-head h3 { margin: 0; flex: 1; font-size: var(--text-lg); }
 .cust-presets { display: flex; gap: 8px; padding: 4px 20px 12px; overflow-x: auto; flex: none; }
-.cust-presets button { flex: none; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); cursor: pointer; min-width: 120px; }
+.cust-presets button { flex: none; text-align: start; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); cursor: pointer; min-width: 120px; }
 .cust-presets button:hover { border-color: var(--accent); }
 .cust-presets b { display: block; font-size: var(--text-sm); } .cust-presets span { font-size: var(--text-xs); color: var(--muted); }
 .cust-tabs { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--line); flex: none; overflow-x: auto; }
@@ -941,14 +941,14 @@ dialog.slideover::backdrop { background: transparent; }
 .cust-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; min-height: 36px; }
 .cust-row > span:first-child { font-size: var(--text-sm); color: var(--text-2); }
 .opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
-.opt { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; color: var(--text); font-size: var(--text-sm); }
+.opt { display: flex; flex-direction: column; gap: 6px; text-align: start; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; color: var(--text); font-size: var(--text-sm); }
 .opt:hover { border-color: var(--line-2); }
 .opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), 0 0 0 3px var(--accent); }
 .opt b { font-size: var(--text-sm); } .opt small { color: var(--muted); font-size: var(--text-xs); line-height: 1.3; }
 .opt svg.thumb { width: 100%; height: auto; display: block; border-radius: 4px; background: var(--code); }
 .thumb .t-line { fill: var(--line-2); opacity: .55; } .thumb .t-card { fill: var(--surface); stroke: var(--line-2); stroke-width: .8; } .thumb .t-acc { fill: var(--accent); } .thumb .t-bar { fill: var(--surface-2); stroke: var(--line-2); stroke-width: .8; }
 .skin-prev { display: grid; grid-template-columns: 22% 1fr; height: 54px; border-radius: 6px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
-.skin-prev i { background: var(--surface); border-right: 1px solid var(--line); display: block; }
+.skin-prev i { background: var(--surface); border-inline-end: 1px solid var(--line); display: block; }
 .skin-prev div { padding: 8px; display: flex; flex-direction: column; gap: 5px; }
 .skin-prev em { display: block; height: 5px; border-radius: 3px; background: var(--text); opacity: .8; width: 60%; }
 .skin-prev em + em { background: var(--muted); width: 85%; opacity: .6; }
@@ -1014,11 +1014,11 @@ label.check.slim { padding: 6px 10px; white-space: nowrap; }
 .card p, .hint { overflow-wrap: anywhere; }
 .notice.bad svg.i { color: var(--bad); }
 .copyline, .codeblock { position: relative; background: var(--code); border-radius: var(--r-sm); }
-.copyline { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; min-width: 0; }
+.copyline { display: flex; align-items: center; gap: 8px; padding-block: 6px; padding-inline-start: 12px; padding-inline-end: 6px; min-width: 0; }
 .copyline code { flex: 1; min-width: 0; font: calc(12.5px * var(--fs)) var(--font-mono); overflow-wrap: anywhere; user-select: all; }
 .copyline code.masked { letter-spacing: .1em; color: var(--muted); user-select: none; }
-.codeblock pre { background: none; padding-right: 48px; }
-.codeblock > .btn { position: absolute; top: 6px; right: 6px; }
+.codeblock pre { background: none; padding-inline-end: 48px; }
+.codeblock > .btn { position: absolute; top: 6px; inset-inline-end: 6px; }
 .once { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: var(--r-sm); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .once .copyline { background: var(--surface); }
 .once > .row svg.i { color: var(--warn); }
@@ -1026,17 +1026,17 @@ label.check.slim { padding: 6px 10px; white-space: nowrap; }
 .facts dt { font-size: var(--text-xs); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .dtable { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.dtable th { text-align: left; font-size: var(--text-xs); font-weight: 600; color: var(--muted); padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; }
+.dtable th { text-align: start; font-size: var(--text-xs); font-weight: 600; color: var(--muted); padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; }
 .dtable td { padding: 9px 14px; border-top: 1px solid var(--line); vertical-align: middle; }
 .dtable tbody tr:first-child td { border-top: 0; }
 .dtable tbody tr:hover { background: var(--surface-2); }
-.dtable .r { text-align: right; font-variant-numeric: tabular-nums; }
+.dtable .r { text-align: end; font-variant-numeric: tabular-nums; }
 .dtable .nowrap, .nowrap { white-space: nowrap; }
 .gridwrap { overflow: auto; max-height: 70vh; border-radius: inherit; }
 @media (max-width: 640px) { .dtable th { white-space: normal; } .dtable td { overflow-wrap: anywhere; } }
 /* Shares transfer table (shares.html carries the same rules standalone). */
 .transfer-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.transfer-table th, .transfer-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.transfer-table th, .transfer-table td { padding: 8px; text-align: start; border-bottom: 1px solid var(--line); }
 .transfer-table .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .transfer-table .bar > div { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
 .reqcell { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1078,9 +1078,9 @@ details > summary { cursor: pointer; }
 .dgrid th small { display: block; font-weight: 400; color: var(--muted); opacity: .8; }
 .dgrid th[data-act] { cursor: pointer; user-select: none; }
 .dgrid th[data-act]:hover { color: var(--text); }
-.dgrid .rn { color: var(--muted); text-align: right; width: 1%; font-variant-numeric: tabular-nums; }
+.dgrid .rn { color: var(--muted); text-align: end; width: 1%; font-variant-numeric: tabular-nums; }
 .c-null { color: var(--muted); font-style: italic; }
-.c-num { text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; }
+.c-num { text-align: end; color: var(--accent); font-variant-numeric: tabular-nums; }
 .cellbtn { border: 0; background: var(--code); border-radius: 6px; padding: 1px 8px; font: inherit; color: var(--text-2); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cellbtn:hover { color: var(--accent); }
 .cellbtn i { color: var(--accent); font-style: normal; }
@@ -1102,7 +1102,7 @@ details > summary { cursor: pointer; }
 .dox > * { min-width: 0; }
 @media (max-width: 760px) { .dox { grid-template-columns: minmax(0, 1fr); } .doxcols { flex-direction: row; overflow-x: auto; max-width: 100%; } .doxcol { white-space: nowrap; flex: none; } }
 .doc { margin-bottom: 10px; overflow: hidden; }
-.doc-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.doc-head { display: flex; align-items: center; gap: 8px; padding-block: 8px; padding-inline-start: 16px; padding-inline-end: 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 .docjson { border-radius: 0; max-height: 260px; background: none; white-space: pre; overflow: auto; }
 textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflow: auto; }
 .rows .skeleton { margin: 0; }
@@ -1126,7 +1126,7 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .runrow:hover { background: var(--surface-2); text-decoration: none; }
 .chip.st-passed { color: var(--ok); } .chip.st-failed { color: var(--bad); } .chip.st-running { color: var(--warn); }
 .steplog { margin-bottom: 10px; overflow: hidden; }
-.steplog-head { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 12px 16px; cursor: pointer; text-align: left; color: var(--text); }
+.steplog-head { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 12px 16px; cursor: pointer; text-align: start; color: var(--text); }
 .steplog-head:hover { background: var(--surface-2); }
 .logpre { border-radius: 0; max-height: 360px; border-top: 1px solid var(--line); }
 /* Desktop & MacroPads */
@@ -1142,7 +1142,7 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .mpgrid > .mpbg { pointer-events: none; }
 .mpgrid > button { position: relative; z-index: 1; }
 .mpimg { width: 26px; height: 26px; object-fit: contain; border-radius: 4px; }
-.mplook output { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.mplook output { min-width: 3.2em; text-align: end; font-variant-numeric: tabular-nums; }
 .mplook .lookrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
 .mplook .lookthumb { width: 72px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); }
 .mpkey .mpemoji { font-size: 24px; line-height: 1; }
@@ -1158,7 +1158,7 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .iconpick button:hover { border-color: var(--accent); }
 .iconpick button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .keychips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; align-items: center; }
-.kchip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2); font: 600 calc(12.5px * var(--fs)) var(--font-mono); }
+.kchip { display: inline-flex; align-items: center; gap: 4px; padding-block: 3px; padding-inline-start: 10px; padding-inline-end: 4px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2); font: 600 calc(12.5px * var(--fs)) var(--font-mono); }
 .kchip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; }
 .recorder { padding: 14px; text-align: center; border: 2px dashed var(--accent); border-radius: var(--r-sm); background: var(--accent-soft); font-weight: 650; outline: none; }
 .seqsteps { display: flex; flex-direction: column; gap: 10px; }
@@ -1170,10 +1170,10 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .fwrule select.act-allow { color: var(--ok); font-weight: 650; } .fwrule select.act-deny { color: var(--bad); font-weight: 650; }
 .fwerr:empty { display: none; }
 @media (max-width: 760px) { .fwhead { display: none; } .fwrule { grid-template-columns: 1fr 1fr; padding: 12px 0; border-top: 1px solid var(--line); } .fwrule:first-child { border-top: 0; } .fw-addr { grid-column: 1 / -1; order: 3; } .fwrule > input[data-input="fwNote"] { grid-column: 1 / -1; order: 4; } .fwrule > .btn { order: 2; justify-self: end; } }
-@media (max-width: 640px) { .dbfile { flex-wrap: wrap; } .dbfile .grow { flex: 1 1 calc(100% - 60px); } .dbfile .dbsize { margin-left: 42px; } }
+@media (max-width: 640px) { .dbfile { flex-wrap: wrap; } .dbfile .grow { flex: 1 1 calc(100% - 60px); } .dbfile .dbsize { margin-inline-start: 42px; } }
 /* Mail and Wi-Fi repeater */
 .stepper { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
-.stepper button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 5px 14px 5px 6px; font-weight: 600; font-size: var(--text-sm); color: var(--muted); cursor: pointer; }
+.stepper button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding-block: 5px; padding-inline-start: 6px; padding-inline-end: 14px; font-weight: 600; font-size: var(--text-sm); color: var(--muted); cursor: pointer; }
 .stepper button:disabled { cursor: default; opacity: .75; }
 .stepper .num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--code); font-size: 12px; flex: none; }
 .stepper .num svg.i { width: 13px; height: 13px; }
@@ -1186,7 +1186,7 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .ferr:empty { display: none; }
 input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--bad); }
 .modegrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
-.mode { text-align: left; display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 2px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.mode { text-align: start; display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 2px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
 .mode:hover { border-color: var(--line-2); }
 .mode[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .mode-title { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: var(--text-base); }
@@ -1244,7 +1244,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 .max { max-width: 70ch; }
 
 /* RTL support — applies when <html dir="rtl"> is set */
-[dir="rtl"] { text-align: right; }
+[dir="rtl"] { text-align: start; }
 [dir="rtl"] .col { flex-direction: column-reverse; }
 [dir="rtl"] .grid { direction: rtl; }
 [dir="rtl"] .field { direction: rtl; }
@@ -1267,34 +1267,34 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .ipcam-stack { direction: rtl; }
 [dir="rtl"] .ai-row { flex-direction: row-reverse; }
 [dir="rtl"] .ipcam-actions { flex-direction: row-reverse; }
-[dir="rtl"] .avatar { margin-right: 8px; margin-left: 0; }
+[dir="rtl"] .avatar { margin-inline-start: 8px; margin-inline-end: 0; }
 [dir="rtl"] .switch { transform: scaleX(-1); }
 [dir="rtl"] input[type="checkbox"], [dir="rtl"] input[type="radio"] { transform: scaleX(-1); }
-[dir="rtl"] .meter i { margin-left: auto; margin-right: 0; }
+[dir="rtl"] .meter i { margin-inline-start: auto; margin-inline-end: 0; }
 [dir="rtl"] .hint { direction: rtl; }
 [dir="rtl"] .sig { flex-direction: row-reverse; }
 [dir="rtl"] .sig-text { flex-direction: row-reverse; }
-[dir="rtl"] .dropdown-menu { right: 0; left: auto; }
+[dir="rtl"] .dropdown-menu { inset-inline-start: 0; inset-inline-end: auto; }
 [dir="rtl"] .modal { direction: rtl; }
 [dir="rtl"] .modal .row { flex-direction: row-reverse; }
 [dir="rtl"] .toast { direction: rtl; }
 [dir="rtl"] .dock-strip { flex-direction: row-reverse; }
 [dir="rtl"] .dock-strip .segment { flex-direction: row-reverse; }
 [dir="rtl"] .kiosk-head { direction: rtl; }
-[dir="rtl"] .nodesel select { padding-right: 32px; padding-left: 8px; }
-[dir="rtl"] .field select { padding-right: 32px; padding-left: 8px; }
-[dir="rtl"] .seg button:first-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-[dir="rtl"] .seg button:last-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
-[dir="rtl"] .tabs [role="tab"]:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
-[dir="rtl"] .tabs [role="tab"]:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-[dir="rtl"] .side { border-right: none; border-left: 1px solid var(--line); }
-[dir="rtl"] .side-foot { border-right: none; border-left: 1px solid var(--line); }
-[dir="rtl"] .brand { padding-right: 12px; padding-left: 0; }
-[dir="rtl"] .nav-backdrop { right: 0; left: auto; }
-[dir="rtl"] .nav .ng-items > a { padding-right: 12px; padding-left: 0; }
-[dir="rtl"] .nav-group { padding-right: 12px; padding-left: 0; }
+[dir="rtl"] .nodesel select { padding-inline-start: 32px; padding-inline-end: 8px; }
+[dir="rtl"] .field select { padding-inline-start: 32px; padding-inline-end: 8px; }
+[dir="rtl"] .seg button:first-child { border-start-start-radius: 0; border-end-start-radius: 0; border-start-end-radius: var(--r-sm); border-end-end-radius: var(--r-sm); }
+[dir="rtl"] .seg button:last-child { border-start-start-radius: var(--r-sm); border-end-start-radius: var(--r-sm); border-start-end-radius: 0; border-end-end-radius: 0; }
+[dir="rtl"] .tabs [role="tab"]:first-child { border-start-start-radius: var(--r-sm); border-end-start-radius: var(--r-sm); border-start-end-radius: 0; border-end-end-radius: 0; }
+[dir="rtl"] .tabs [role="tab"]:last-child { border-start-start-radius: 0; border-end-start-radius: 0; border-start-end-radius: var(--r-sm); border-end-end-radius: var(--r-sm); }
+[dir="rtl"] .side { border-inline-start: none; border-inline-end: 1px solid var(--line); }
+[dir="rtl"] .side-foot { border-inline-start: none; border-inline-end: 1px solid var(--line); }
+[dir="rtl"] .brand { padding-inline-start: 12px; padding-inline-end: 0; }
+[dir="rtl"] .nav-backdrop { inset-inline-start: 0; inset-inline-end: auto; }
+[dir="rtl"] .nav .ng-items > a { padding-inline-start: 12px; padding-inline-end: 0; }
+[dir="rtl"] .nav-group { padding-inline-start: 12px; padding-inline-end: 0; }
 [dir="rtl"] .chev { transform: scaleX(-1); }
-[dir="rtl"] .nav-more { right: auto; left: 8px; }
+[dir="rtl"] .nav-more { inset-inline-end: auto; inset-inline-start: 8px; }
 /* (Mobile drawer direction is handled with logical properties in its media block.) */
 [dir="rtl"] .top { direction: rtl; }
 [dir="rtl"] .top .brand { direction: rtl; }
@@ -1310,14 +1310,14 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .settings-pane .field input { direction: ltr; } /* keep numbers LTR */
 [dir="rtl"] .settings-pane .field select { direction: rtl; }
 [dir="rtl"] .check { flex-direction: row-reverse; }
-[dir="rtl"] .check input { margin-right: 8px; margin-left: 0; }
+[dir="rtl"] .check input { margin-inline-start: 8px; margin-inline-end: 0; }
 [dir="rtl"] .ai-row > .field { flex-direction: row-reverse; }
 [dir="rtl"] .ipcam-stack > * { direction: rtl; }
 [dir="rtl"] .vf { direction: rtl; }
 [dir="rtl"] .job-head { flex-direction: row-reverse; }
 [dir="rtl"] .dock-strip { direction: rtl; }
 [dir="rtl"] .segment { flex-direction: row-reverse; }
-[dir="rtl"] .dock-dot { margin-right: 4px; margin-left: 0; }
+[dir="rtl"] .dock-dot { margin-inline-start: 4px; margin-inline-end: 0; }
 [dir="rtl"] .dock-label { direction: rtl; }
 [dir="rtl"] .progress { direction: ltr; } /* progress bars LTR */
 [dir="rtl"] .meter { direction: ltr; } /* meters LTR */
@@ -1325,17 +1325,17 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .wall-item { direction: rtl; }
 [dir="rtl"] .terminal { direction: ltr; } /* terminal LTR */
 [dir="rtl"] .console { direction: ltr; } /* console LTR */
-[dir="rtl"] pre, [dir="rtl"] code { direction: ltr; text-align: left; }
+[dir="rtl"] pre, [dir="rtl"] code { direction: ltr; text-align: start; }
 [dir="rtl"] table { direction: rtl; }
-[dir="rtl"] th, [dir="rtl"] td { text-align: right; }
-[dir="rtl"] th:first-child, [dir="rtl"] td:first-child { text-align: right; }
+[dir="rtl"] th, [dir="rtl"] td { text-align: start; }
+[dir="rtl"] th:first-child, [dir="rtl"] td:first-child { text-align: start; }
 [dir="rtl"] .file-table { direction: rtl; }
-[dir="rtl"] .file-table th, [dir="rtl"] .file-table td { text-align: right; }
-[dir="rtl"] .file-table .name { text-align: right; }
+[dir="rtl"] .file-table th, [dir="rtl"] .file-table td { text-align: start; }
+[dir="rtl"] .file-table .name { text-align: start; }
 [dir="rtl"] .help-link { flex-direction: row-reverse; }
 [dir="rtl"] .guide-step { flex-direction: row-reverse; }
-[dir="rtl"] .guide-step button:first-child { margin-right: auto; margin-left: 0; }
-[dir="rtl"] .guide-step button:last-child { margin-left: auto; margin-right: 0; }
+[dir="rtl"] .guide-step button:first-child { margin-inline-start: auto; margin-inline-end: 0; }
+[dir="rtl"] .guide-step button:last-child { margin-inline-end: auto; margin-inline-start: 0; }
 [dir="rtl"] .customize-tabs { flex-direction: row-reverse; }
 [dir="rtl"] .theme-preview { direction: rtl; }
 [dir="rtl"] .font-preview { direction: rtl; }
@@ -1346,12 +1346,12 @@ html[dir="rtl"][data-layout="topbar"] .side-foot { margin: 0; flex-direction: ro
 html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-layout="topbar"] .side-foot .update-pill { display: none; }
 
 /* Language selector styling */
-#langSelect { appearance: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 28px 6px 10px; font-size: var(--text-sm); color: var(--text); cursor: pointer; }
-[dir="rtl"] #langSelect { padding: 6px 10px 6px 28px; }
+#langSelect { appearance: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding-block: 6px; padding-inline-start: 10px; padding-inline-end: 28px; font-size: var(--text-sm); color: var(--text); cursor: pointer; }
+[dir="rtl"] #langSelect { padding-block: 6px; padding-inline-start: 10px; padding-inline-end: 28px; }
 #langSelect:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 #langSelect option { direction: ltr; } /* keep option text LTR for readability */
 
-@media (max-width: 640px) { .mrow { grid-template-columns: minmax(0, 1fr) auto; } .mrow .ml { grid-column: 1 / -1; } .todo li { flex-wrap: wrap; } .todo li .btn { margin-left: 0; } }
+@media (max-width: 640px) { .mrow { grid-template-columns: minmax(0, 1fr) auto; } .mrow .ml { grid-column: 1 / -1; } .todo li { flex-wrap: wrap; } .todo li .btn { margin-inline-start: 0; } }
 </style>
 </head>
 <body>
@@ -1667,7 +1667,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       </div>
       <div class="grid" id="wolList"></div>
       <details class="card pad" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">Getting a computer ready for Wake on LAN</summary>
-        <ul class="hint" style="margin:10px 0 0;padding-left:18px;display:grid;gap:6px">
+        <ul class="hint" style="margin:10px 0 0;padding-inline-start:18px;display:grid;gap:6px">
           <li>Turn on <b>Wake on LAN</b> (sometimes <i>Power on by PCI-E</i>) in the computer's BIOS or UEFI settings.</li>
           <li>Windows: in Device Manager, open the network adapter's <b>Power Management</b> and <b>Advanced</b> tabs and allow <i>Wake on Magic Packet</i>. Turning off <i>Fast startup</i> helps a shut-down PC wake.</li>
           <li>Linux: <span class="mono">ethtool -s &lt;interface&gt; wol g</span>. Mac: <i>Wake for network access</i> in Energy settings.</li>
@@ -2179,7 +2179,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
               <div class="qr-box" id="qrBox" hidden></div>
               <div class="code" id="inviteCode" aria-live="polite"></div>
               <button class="btn" type="button" id="copyCodeBtn" hidden data-i18n="share.copy">Copy code</button>
-              <button class="btn" type="button" id="refreshCodeBtn" style="margin-left:8px" data-i18n="share.refresh">New code</button>
+              <button class="btn" type="button" id="refreshCodeBtn" style="margin-inline-start:8px" data-i18n="share.refresh">New code</button>
             </div>
             <div class="card" style="margin-top:8px">
               <h3 style="margin:0 0 8px" data-i18n="share.step2.fallback">One-time link (fallback)</h3>
@@ -2316,6 +2316,10 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
     <section data-view="firewall" class="hidden">
       <div class="page-head"><div class="grow"><h1>Firewall</h1><div class="sub">Choose which addresses may open the dashboard and your published sites. This page also says plainly what Android can filter and what it cannot.</div></div></div>
       <div id="fwVerdict" style="margin-bottom:12px"></div>
+      <h2 data-i18n="fw.presets.title">Firewall presets</h2>
+      <div class="hint" style="margin-bottom:8px" data-i18n="fw.presets.hint">Applying a preset replaces the rules below. No preset here opens the dashboard to public addresses.</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px"><div class="fchips grow" id="fwPresetBar" role="group" aria-label="Firewall presets"><span class="hint">…</span></div><button class="btn primary sm" id="fwPresetApplyBtn" data-act="fwPresetApply" disabled><span data-i18n="fw.presets.apply">Apply preset</span></button></div>
+      <div class="hint" id="fwPresetNote" style="margin-bottom:12px"></div>
       <h2>What this protects</h2>
       <div id="fwCoverage"></div>
       <h2>Safe starting points</h2>
@@ -2323,7 +2327,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       <div class="two">
         <div class="card pad stack"><div class="row"><b class="grow">Your address</b><span class="mono badge plain" id="fwYou" style="font-size:var(--text-sm)">…</span></div>
           <div class="hint">How rules are checked, in plain words:</div>
-          <ol class="hint" style="margin:0;padding-left:20px;display:grid;gap:6px"><li>This phone itself (and a tunnel running on it) is <b>always let in</b>, so you can’t lock yourself out of the phone.</li>
+          <ol class="hint" style="margin:0;padding-inline-start:20px;display:grid;gap:6px"><li>This phone itself (and a tunnel running on it) is <b>always let in</b>, so you can’t lock yourself out of the phone.</li>
             <li>If a <b>Deny</b> rule matches a visitor’s address, they are blocked. Deny always wins, so the order of the rules doesn’t matter.</li>
             <li>If there are <b>Allow</b> rules for a part (dashboard or web sites), only addresses matching one of them get in. With no Allow rules, everyone who isn’t denied gets in.</li></ol></div>
         <div class="card pad stack"><b>Try an address</b><input id="fwTestIp" data-input="fwTest" class="mono" placeholder="203.0.113.7" aria-label="Address to test" spellcheck="false" autocomplete="off"><div id="fwTestOut" class="row" style="flex-wrap:wrap"></div>
@@ -2380,7 +2384,8 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       </div>
       </div>
       <div data-mcp-pane="audit" id="mcpPane-audit" role="tabpanel" aria-labelledby="mcpTab-audit" class="hidden">
-        <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" aria-label="Filter audit log" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditVerify">Verify chain</button><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button></div>
+        <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" aria-label="Filter audit log" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditVerify">Verify chain</button><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button><span class="row" style="gap:8px;align-items:center"><span data-i18n="mcp.audit.live">Live</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Live audit tail" id="mcpAuditLiveBtn" data-act="mcpAuditLive"></button></span></div>
+        <div class="hint" style="margin-top:6px" data-i18n="mcp.audit.liveHint">New audit entries appear here as they are written. Leaving this tab stops the tail.</div>
         <div class="card" id="mcpAudit" style="margin-top:10px"></div>
       </div>
     </section>
@@ -3228,6 +3233,7 @@ function route() {
   if (t !== raw) history.replaceState(null, '', '#updates');
   if (tab === 'camera' && t !== 'camera') { stopListening(); closeLive(); }
   if (tab === 'cameras' && t !== 'cameras') stopWall();
+  if (tab === 'mcp' && t !== 'mcp' && typeof stopMcpAuditLive === 'function') stopMcpAuditLive();
   tab = t in POLL ? t : 'overview';
   if (tab === 'settings') {
     showSettingsTab(rest[0]);
@@ -3318,7 +3324,7 @@ document.addEventListener('visibilitychange', () => {
 
 function showLogin() {
   setSidebar(false, false);
-  stopListening(); settingsLoaded = false; modCheckedNode = Symbol();
+  stopListening(); if (typeof stopMcpAuditLive === 'function') stopMcpAuditLive(); settingsLoaded = false; modCheckedNode = Symbol();
   ['#currentPassword', '#newPassword', '#confirmPassword'].forEach(id => $(id).value = '');
   authed = false; clearTimeout(pollTimer);
   $('#appView').classList.add('hidden'); $('#loginView').classList.remove('hidden');
@@ -3628,7 +3634,7 @@ async function showBackup() {
       <div class="dlg-body stack">
         <div class="hint" id="bkText">${esc(text)}</div>
         <div style="height:12px;background:var(--surface3);border-radius:99px;overflow:hidden"><div id="bkBar" style="height:100%;width:${pct}%;background:var(--primary);transition:width .25s"></div></div>
-        <div class="mono" id="bkPct" style="text-align:right">${pct}%</div>
+        <div class="mono" id="bkPct" style="text-align:end">${pct}%</div>
       </div>
       <div class="dlg-foot"><button class="btn" type="button" data-bk="close">Close</button></div>`;
     form.querySelector('[data-bk="close"]').onclick = () => dialog.close();
@@ -3751,7 +3757,7 @@ function modCard(x) {
         ${modUpdateBtn(x, busy)}
         <button class="btn ghost sm" data-act="modExport" data-id="${esc(x.id)}" title="${esc(tx('mod.exportHint', "Save this app's data to a file you choose"))}">${icon('download')}${esc(tx('mod.export', 'Export data…'))}</button>
         <button class="btn ghost sm" data-act="modImport" data-id="${esc(x.id)}" title="${esc(tx('mod.importHint', "Restore this app's data from a .psapp file"))}">${icon('upload')}${esc(tx('mod.import', 'Import data…'))}</button>
-        <button class="btn ghost sm" style="margin-left:auto" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${esc(tx('mod.clearData', 'Clear data'))}</button>
+        <button class="btn ghost sm" style="margin-inline-start:auto" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${esc(tx('mod.clearData', 'Clear data'))}</button>
         <button class="btn ghost sm danger" data-act="removeMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('trash')}${esc(tx('mod.remove', 'Remove'))}</button>` : ''}
     </div></div>`;
 }
@@ -4423,6 +4429,7 @@ async function renderDeploys() {
     pane.innerHTML = tab === 'settings' ? depSettings(d) : tab === 'hooks' ? depHooks(d) : depUploadPane(d);
     dep.rendered = key; dep.force = false;
     if (tab === 'upload') drawUp();
+    if (tab === 'settings') loadDepDbFill(pane);
   }
 }
 const depState = x => x.error ? 'failed' : x.commit ? x.state : 'building';
@@ -4496,6 +4503,22 @@ const depPipelineEditor = steps => `<div><div class="row"><b class="grow">Pipeli
   <div id="depSteps" class="rows">${(steps || []).map(stepRow).join('')}</div></div>`;
 const readSteps = box => stepsClean($$('[data-row]', box).map(r => ({name: $('[data-name]', r).value, run: $('[data-run]', r).value})));
 const readBalance = f => balanceBody({on: f.elements.balOn.checked, port: f.elements.balPort.value, policy: f.elements.balPolicy.value, healthUri: f.elements.balHealth.value, interval: f.elements.balInterval.value});
+/** Installed-database presets from GET /api/databases/presets ({id,name,port,host,user,password,database,dsn}[]), shared by the Databases page and the deployment env fill. */
+let dbPresetsCache = null;
+async function loadDbPresets() {
+  if (!dbPresetsCache) { try { dbPresetsCache = (await api('databases/presets')).presets || []; } catch { dbPresetsCache = []; } }
+  return dbPresetsCache;
+}
+/** Fills every .dep-db-fill box in [scope] with one button per installed database preset (none installed: stays empty). */
+async function loadDepDbFill(scope) {
+  const boxes = $$('.dep-db-fill', scope || document); if (!boxes.length) return;
+  const list = await loadDbPresets();
+  const html = list.length ? `<div class="hint" style="margin-bottom:6px">${esc(tx('db.presets.envHint', 'Fill the environment variables below from an installed database, then review them before saving.'))}</div><div class="row" style="flex-wrap:wrap;gap:8px">${list.map(p => `<button type="button" class="btn sm" data-act="depDbFill" data-id="${esc(p.id)}">${icon('db')}${esc(tx('db.presets.fillFrom', 'Fill from'))} ${esc(p.name)}</button>`).join('')}</div>` : '';
+  boxes.forEach(b => setHTML(b, html));
+}
+function depDbFillBox() {
+  return `<div class="dep-db-fill" style="margin-top:8px"></div>`;
+}
 function depSettings(d) {
   if (d.replica) return notice('info', 'This is a copy that another phone in the cluster rolled out here, so its settings can only be changed on that phone.');
   const git = d.source === 'git';
@@ -4507,7 +4530,7 @@ function depSettings(d) {
     ${git ? `<label class="check"><input type="checkbox" name="autoDeploy" ${d.autoDeploy ? 'checked' : ''}><span>Redeploy when the branch changes <span class="hint">(checked every 5 minutes)</span></span></label>` : ''}
     <div><b>Environment variables</b><div class="hint" style="margin:4px 0 8px">${Object.keys(d.env || {}).length ? `Saved: ${Object.keys(d.env).map(k => `<span class="mono">${esc(k)}</span>`).join(', ')}. The phone never shows their values.` : 'None saved.'}</div>
       <label class="check"><input type="checkbox" name="envOn" data-change="depEnv"><span>Replace the variables<br><span class="hint">Saving then replaces the whole list. Type every value you want to keep, because the old ones can’t be read back.</span></span></label>
-      <div id="depEnvBox" class="hidden" style="margin-top:8px"><textarea name="env" rows="5" class="mono" spellcheck="false" placeholder="KEY=value, one per line">${esc(Object.keys(d.env || {}).map(k => k + '=').join('\n'))}</textarea></div></div>
+      <div id="depEnvBox" class="hidden" style="margin-top:8px"><textarea name="env" rows="5" class="mono" spellcheck="false" placeholder="KEY=value, one per line">${esc(Object.keys(d.env || {}).map(k => k + '=').join('\n'))}</textarea></div>${depDbFillBox()}</div>
     <label class="check"><input type="checkbox" name="replicated" ${d.replicated ? 'checked' : ''}><span>Replicated<br><span class="hint">After each deploy, roll it out to the other phones in your cluster, one at a time, waiting for each to answer.</span></span></label>
     ${depBalanceFields(d.balanced, !!d.balanced)}
     ${depPipelineEditor(d.pipeline)}
@@ -4548,7 +4571,7 @@ function depHooks(d) {
     <div class="row"><h3 style="margin:0" class="grow">GitHub webhook</h3><span class="badge ${d.hasWebhookSecret ? 'running' : 'plain'}">${d.hasWebhookSecret ? 'Secret set' : 'No secret'}</span></div>
     <p class="hint" style="margin:0">Redeploys on every push to <span class="mono">${esc(d.branch)}</span>. In your repository: Settings → Webhooks → Add webhook.</p>
     ${copyLine(ghUrl, 'Address copied')}
-    <ul class="hint" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Payload URL: the address above</li><li>Content type: <span class="mono">application/json</span></li><li>Secret: the one below</li><li>Events: just the push event</li></ul>
+    <ul class="hint" style="margin:0;padding-inline-start:18px;display:grid;gap:4px"><li>Payload URL: the address above</li><li>Content type: <span class="mono">application/json</span></li><li>Secret: the one below</li><li>Events: just the push event</li></ul>
     ${sec.webhookSecret ? secretBox('Your webhook secret', sec.webhookSecret, 'Secret copied') : ''}
     <div class="row"><button class="btn" data-act="depToken" data-kind="webhook">${icon('key')}${d.hasWebhookSecret ? 'Make a new secret…' : 'Make a secret'}</button></div></div>`}
   <div class="card pad stack" style="margin-top:16px"><h3 style="margin:0">GitHub Actions</h3><p class="hint" style="margin:0">Save as <span class="mono">.github/workflows/deploy.yml</span> and add the deploy token as a repository secret named <span class="mono">PHONE_SERVER_DEPLOY_TOKEN</span>.</p>
@@ -4639,10 +4662,11 @@ function newDeploy(prefill) {
     <div class="fgrid"><label class="field">Runtime<select name="runtime">${RUNTIMES.map(([v, n]) => `<option value="${v}" ${v === x.runtime ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="field">Build command<input name="build" class="mono" placeholder="npm run build" value="${esc(x.build)}" spellcheck="false"></label>
       <label class="field">Start command<input name="start" class="mono" placeholder="npm start" value="${esc(x.start)}" spellcheck="false"></label></div>
-    <label class="field">Environment variables<textarea name="env" rows="3" placeholder="KEY=value, one per line" class="mono" spellcheck="false">${esc(x.env)}</textarea></label>
+    <label class="field">Environment variables<textarea name="env" rows="3" placeholder="KEY=value, one per line" class="mono" spellcheck="false">${esc(x.env)}</textarea></label>${depDbFillBox()}
     <label class="check" data-src="git"><input type="checkbox" name="autoDeploy" ${x.autoDeploy ? 'checked' : ''}><span>Redeploy when the branch changes <span class="hint">(checked every 5 minutes)</span></span></label>
     <label class="check"><input type="checkbox" name="replicated" ${x.replicated ? 'checked' : ''}><span>Replicated<br><span class="hint">Roll it out to the other phones in your cluster after each deploy.</span></span></label>
     ${depBalanceFields(x.balanced, !!x.balanced)}${depPipelineEditor(x.pipeline)}`,
+    setup: form => loadDepDbFill(form),
     submit: async form => {
       const f = form.elements, source = f.source.value;
       const body = {name: f.name.value.trim(), port: Number(f.port.value), source, runtime: f.runtime.value, build: f.build.value.trim(), start: f.start.value.trim(), env: envToMap(f.env.value),
@@ -7184,7 +7208,7 @@ function paintReach(el, d) {
   setHTML($('#ovReach', el), s.ips.length || tsAddrs.length
     ? s.ips.map(ip => `<span class="mono">${esc(ip.includes(':') ? `[${ip}]` : ip)}</span>`).join('')
       + tsAddrs.map(a => `<span class="mono" title="Tailscale">${esc(a)}</span>`).join('')
-      + `<span class="hint" style="margin-left:4px">Dashboard on port 8800, SSH and SFTP on ${sshPort()}${tsAddrs.length ? ' · Tailscale names work from your tailnet' : ''}</span>`
+      + `<span class="hint" style="margin-inline-start:4px">Dashboard on port 8800, SSH and SFTP on ${sshPort()}${tsAddrs.length ? ' · Tailscale names work from your tailnet' : ''}</span>`
     : '<span class="muted">No network connection</span>');
 }
 function paintServices(el, d) {
@@ -8087,7 +8111,7 @@ document.addEventListener('input', e => { const t = e.target.closest?.('[data-in
 async function copyText(text, what = 'Copied') {
   try { await navigator.clipboard.writeText(text); toast(what); return; } catch (e) { /* not a secure context, or blocked: fall back */ }
   const t = document.createElement('textarea');
-  t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;inset-inline-start:0;opacity:0';
   document.body.append(t); t.select();
   let done = false; try { done = document.execCommand('copy'); } catch (e) {}
   t.remove(); toast(done ? what : 'Select the text and copy it yourself', !done);
@@ -8152,14 +8176,15 @@ Object.assign(ACT, {
 // ---- Databases -------------------------------------------------------------------------
 // Files: the SQLite files apps keep. A database opens read-only; writing is a deliberate, confirmed step in the SQL console.
 const dbx = {list: null, q: '', mode: '', cur: null, tab: 'schema', table: '', offset: 0, limit: 100, order: '', dir: 'asc', rows: null, rowsErr: '',
-  sql: stored('dbSql') || 'SELECT name, type FROM sqlite_master ORDER BY name;', params: '', write: false, result: null, error: null, running: false};
+  sql: stored('dbSql') || 'SELECT name, type FROM sqlite_master ORDER BY name;', params: '', write: false, result: null, error: null, running: false, presets: []};
 const dbxQuery = (root, path) => `root=${encodeURIComponent(root)}&path=${encodeURIComponent(path)}`;
 async function renderDatabases() {
   const [, root, ...rest] = hashParts(), path = rest.join('/');
   if (!root) {
     if (dbx.mode !== 'list') { dbx.mode = 'list'; dbx.cur = null; setHTML($('#dbxBody'), ''); $('#dbxBody')._html = null; $('#dbxBody').innerHTML = `<div class="toolbar">
       <input id="dbxSearch" type="search" placeholder="Search databases" aria-label="Search databases" data-input="dbSearch" style="max-width:320px" value="${esc(dbx.q)}">
-      <div class="grow"></div><button class="btn" data-act="dbRescan">${icon('sync')}Scan again</button></div><div id="dbxItems">${skeletons(3)}</div>`; }
+      <div class="grow"></div><button class="btn" data-act="dbRescan">${icon('sync')}Scan again</button></div><div id="dbxPresets"></div><div id="dbxItems">${skeletons(3)}</div>`; }
+    dbLoadPresets();
     await dbLoadList(false);
     return;
   }
@@ -8179,6 +8204,16 @@ async function renderDatabases() {
     dbx.mode = ''; dbx.cur = null;
     $('#dbxBody').innerHTML = `${pageHeadBack('All databases', '#databases')}<div style="height:12px"></div>${errCard(e)}`;
   }
+}
+/** Installed-database connection presets (GET /api/databases/presets): shown as copyable DSNs; the password stays in memory, never in the page. */
+async function dbLoadPresets() {
+  dbx.presets = await loadDbPresets();
+  drawDbPresets();
+}
+function drawDbPresets() {
+  const el = $('#dbxPresets'); if (!el) return;
+  const list = dbx.presets || [];
+  setHTML(el, list.length ? `<div class="card pad stack" style="margin-bottom:14px"><div><b>${esc(tx('db.presets.title', 'Database connection presets'))}</b><div class="hint">${esc(tx('db.presets.hint', 'Copy a ready-made connection string for another app or deployment. Copying changes nothing on this phone.'))}</div></div>${list.map(p => `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><span class="grow"><b>${esc(p.name)}</b> <span class="mono hint">${esc(p.user)}@${esc(p.host)}:${esc(p.port)}${p.database ? '/' + esc(p.database) : ''}</span></span><button class="btn sm" data-act="dbPresetCopy" data-id="${esc(p.id)}">${icon('copy')}${esc(tx('db.presets.copyDsn', 'Copy connection string'))}</button></div>`).join('')}</div>` : '');
 }
 async function dbLoadList(refresh) {
   try { dbx.list = await api('db' + (refresh ? '?refresh=1' : '')); drawDbList(); }
@@ -8359,7 +8394,8 @@ $('#dbxBody').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('th[data-act="dbSort"], .rel-node')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
 });
 Object.assign(ACT, {
-  dbRescan() { $('#dbxItems').innerHTML = skeletons(3); dbLoadList(true); },
+  dbRescan() { $('#dbxItems').innerHTML = skeletons(3); dbLoadList(true); dbPresetsCache = null; dbLoadPresets(); },
+  async dbPresetCopy(b) { const p = (await loadDbPresets()).find(x => x.id === b.dataset.id); if (p?.dsn) copyText(p.dsn, tx('db.presets.copied', 'Connection string copied')); },
   dbTab(b) {
     dbx.tab = b.dataset.t; drawDbPane();
     if (dbx.tab === 'data' && !dbx.rows) dbLoadRows();
@@ -8585,7 +8621,7 @@ Object.assign(ACT, {
     const d = dom.list.find(x => x.id === b.dataset.id);
     formDialog({title: 'Verify ' + d.host, confirm: 'Check now', wide: true,
       body: `<p style="margin:0">Verification asks the domain itself for a secret this phone serves. If it comes back, the name reaches this phone.</p>${copyLine(verifyUrl(d), 'Address copied')}
-        <ol class="hint" style="margin:0;padding-left:20px;display:grid;gap:6px"><li>Make sure the domain reaches this phone: a Cloudflare Tunnel public hostname for <span class="mono">http://localhost:8080</span>, or an A record plus port forwarding.</li>
+        <ol class="hint" style="margin:0;padding-inline-start:20px;display:grid;gap:6px"><li>Make sure the domain reaches this phone: a Cloudflare Tunnel public hostname for <span class="mono">http://localhost:8080</span>, or an A record plus port forwarding.</li>
         <li>Open the address above from outside your home network (or just press <b>Check now</b>). It should show a long random token.</li></ol>
         ${d.verifyError ? notice('', esc(d.verifyError)) : ''}`,
       submit: async () => {
@@ -8674,15 +8710,18 @@ Object.assign(ACT, {
 registerPage('ddns', renderDdns, 0);
 
 // ---- Firewall --------------------------------------------------------------------------
-const fw = {rules: [], saved: '[]', you: null, loaded: false, error: '', scopes: [], presets: []};
+const fw = {rules: [], saved: '[]', you: null, loaded: false, error: '', scopes: [], presets: [], namedPresets: [], presetActive: null, presetSel: null};
 const fwDirty = () => JSON.stringify(fwBody(fw.rules)) !== fw.saved;
 async function renderFirewall() {
   if (fw.loaded && fwDirty()) { fwSync(); return; }
-  const d = await api('firewall');
+  const [d, named] = await Promise.all([api('firewall'), api('firewall/presets').catch(() => null)]);
   fw.rules = (d.rules || []).map(r => ({...r})); fw.you = d.you; fw.saved = JSON.stringify(fwBody(fw.rules)); fw.loaded = true; fw.error = '';
   fw.scopes = d.scopes || []; fw.presets = d.presets || [];
+  fw.namedPresets = named?.presets || [];
+  fw.presetActive = named?.active || fw.namedPresets.find(p => p.active)?.id || null;
+  if (!fw.namedPresets.some(p => p.id === fw.presetSel)) fw.presetSel = fw.presetActive;
   $('#fwYou').textContent = d.you || 'unknown';
-  drawFwRules(); drawFwCoverage(); drawFwPresets(); fwSync();
+  drawFwRules(); drawFwCoverage(); drawFwPresets(); drawFwNamedPresets(); fwSync();
   renderFwExposure();
 }
 function drawFwCoverage() {
@@ -8699,6 +8738,15 @@ function drawFwPresets() {
     <div class="grow"><b>${esc(p.name)}</b><div class="hint">${esc(p.note)}</div></div>
     <button class="btn sm" data-act="fwPreset" data-id="${esc(p.id)}">Use this</button></div>`).join('')
     : '<div class="hint">Loading safe starting points…</div>';
+}
+/** Named presets from GET /api/firewall/presets ({id,name,note,active,rules}[], active): chips select, Apply confirms. */
+function drawFwNamedPresets() {
+  const bar = $('#fwPresetBar'); if (!bar) return;
+  bar.innerHTML = fw.namedPresets.length ? fw.namedPresets.map(p => `<button type="button" class="chipbtn" data-act="fwPresetPick" data-id="${esc(p.id)}" aria-pressed="${String(p.id === fw.presetSel)}" title="${esc(p.note)}">${esc(p.name)}${p.id === fw.presetActive ? ` · ${esc(tx('fw.presets.activeNow', 'Active'))}` : ''}</button>`).join('')
+    : `<span class="hint">${esc(tx('fw.presets.none', 'No presets available on this phone yet.'))}</span>`;
+  const sel = fw.namedPresets.find(p => p.id === fw.presetSel);
+  const note = $('#fwPresetNote'); if (note) note.textContent = sel ? `${sel.name} — ${sel.note}` : '';
+  const btn = $('#fwPresetApplyBtn'); if (btn) btn.disabled = !sel;
 }
 async function renderFwExposure() {
   const box = $('#fwExposure'); if (!box) return;
@@ -8758,6 +8806,24 @@ Object.assign(ACT, {
     fw.rules = (p.rules || []).map(r => ({...r})); fw.error = ''; drawFwRules(); fwSync();
     toast('Preset loaded. Review it, then save.');
   },
+  fwPresetPick(b) { fw.presetSel = b.dataset.id; drawFwNamedPresets(); },
+  async fwPresetApply(b) {
+    const p = fw.namedPresets.find(x => x.id === fw.presetSel); if (!p) return;
+    const ranges = (p.rules || []).map(r => `${r.action} ${r.cidr}`).join(', ') || tx('fw.presets.noRules', 'no rules');
+    const ok = await ask({
+      title: `${tx('fw.presets.applyTitle', 'Apply firewall preset')}: ${p.name}?`,
+      text: `${p.note} ${tx('fw.presets.consequence', 'This replaces your current rules with:')} ${tx('fw.presets.publicDenied', 'Public addresses stay denied: no preset here allows them.')}`,
+      html: `<div class="mono hint">${esc(clip(ranges, 220))}</div>`,
+      confirm: tx('fw.presets.apply', 'Apply preset'), danger: p.id === 'lockdown'});
+    if (!ok) return;
+    b.disabled = true;
+    try {
+      await api('firewall/presets/apply', {method: 'POST', body: {name: p.id}});
+      toast(tx('fw.presets.applied', 'Firewall preset applied'));
+      fw.loaded = false; fw.rules = []; fw.saved = '[]'; fw.error = ''; fw.presetSel = null; refresh();
+    } catch (e) { toast(e.message, true); }
+    b.disabled = false;
+  },
   fwDel(b) { fw.rules.splice(+b.dataset.i, 1); drawFwRules(); fwSync(); },
   fwRevert() { fw.loaded = false; fw.rules = []; fw.saved = '[]'; refresh(); },
   async fwSave(b) {
@@ -8773,10 +8839,11 @@ registerPage('firewall', renderFirewall, 0);
 
 // ---- MCP -------------------------------------------------------------------------------
 // Lets AI assistants use the phone through the Model Context Protocol, and chat with an agent that uses the same tools.
-const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: ''};
+const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: '', auditLive: false, auditLiveTimer: 0, auditLiveGen: 0, auditLastId: 0, auditLiveErr: false};
 let mcpSubTab = stored('ps.mcp.tab') || 'server';
 function showMcpTab(id) {
   mcpSubTab = ['server', 'clients', 'tools', 'agent', 'audit'].includes(id) ? id : 'server';
+  if (mcpSubTab !== 'audit') stopMcpAuditLive();
   store('ps.mcp.tab', mcpSubTab);
   $$('#mcpTabs [data-mcp-tab]').forEach(b => { const on = b.dataset.mcpTab === mcpSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-mcp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.mcpPane !== mcpSubTab));
@@ -8786,6 +8853,7 @@ $('#mcpTabs')?.addEventListener('keydown', e => { const order = ['server', 'clie
 async function renderMcp() {
   const [s, audit, pending, ai] = await Promise.all([api('mcp/settings'), api('mcp/audit?limit=60').catch(() => ({entries: []})), api('mcp/agent/pending').catch(() => ({pending: []})), api('ai').catch(() => ({models: []}))]);
   mcpx.s = s; mcpx.audit = audit.entries.slice().reverse(); mcpx.pending = pending.pending || []; mcpx.models = ai.models || [];
+  mcpx.auditLastId = mcpx.audit.reduce((m, a) => Math.max(m, a.id || 0), mcpx.auditLastId || 0);
   const all = mcpUrls(); if (!all.includes(mcpx.url)) mcpx.url = all[0] || '';
   drawMcpSettings(); drawMcpEndpoints(); drawMcpProjectTokens(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
   showMcpTab(mcpSubTab);
@@ -8848,7 +8916,7 @@ function drawMcpClients() {
 }
 function drawMcpProjectTokens() {
   const list = mcpx.s.projectTokens || [];
-  const scopeBadges = t => (t.scopes || []).map(s => `<span class="badge plain mono" style="margin-right:3px">${esc(s)}</span>`).join('');
+  const scopeBadges = t => (t.scopes || []).map(s => `<span class="badge plain mono" style="margin-inline-end:3px">${esc(s)}</span>`).join('');
   const expText = t => t.expired ? esc(dt('mcp.tok.expired', 'expired')) : (t.expiresAt ? esc(dateFmt.format(t.expiresAt)) : esc(dt('mcp.tok.never', 'never')));
   setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
     <div class="hint">${esc(dt('mcp.tok.body', 'A token opens only the tools its scopes allow: “read” for lookups, and “write” plus a group (files, shell, git, services, network, device, cluster) for changes. A project limits the developer tools to that one project; empty means the whole server. The secret is shown once at creation; only a hash is kept.'))}</div>
@@ -8934,9 +9002,49 @@ function drawMcpTest() {
   args.oninput = e => { mcpx.testArgs = e.target.value; };
   setHTML($('#mcpTestOut'), mcpx.testOut);
 }
+/** Stops the live audit tail (tab switch, route change and logout all land here). */
+function stopMcpAuditLive() {
+  mcpx.auditLive = false; mcpx.auditLiveGen++;
+  if (mcpx.auditLiveTimer) { clearTimeout(mcpx.auditLiveTimer); mcpx.auditLiveTimer = 0; }
+  const b = $('#mcpAuditLiveBtn'); if (b) setSwitch(b, false);
+}
+/**
+ * Live audit tail: long-poll GET /api/mcp/audit/stream?after=<lastId>&wait=25 (JSON
+ * {entries, after, next}; the server answers as soon as an entry lands). Rows are deduped
+ * by id, prepended newest-first like the initial fetch, capped at 200, and the existing
+ * audit filter applies because drawMcpAudit re-filters mcpx.audit on every draw.
+ */
+async function mcpAuditLiveLoop(gen) {
+  while (mcpx.auditLive && gen === mcpx.auditLiveGen) {
+    try {
+      const r = await api(`mcp/audit/stream?after=${mcpx.auditLastId || 0}&wait=25&limit=100`);
+      if (!mcpx.auditLive || gen !== mcpx.auditLiveGen) return;
+      const entries = r.entries || [];
+      if (entries.length) {
+        const seen = new Set(mcpx.audit.map(a => a.id).filter(id => id != null));
+        const fresh = entries.filter(a => a.id == null || !seen.has(a.id));
+        mcpx.audit = [...fresh].reverse().concat(mcpx.audit).slice(0, 200);
+        mcpx.auditLastId = entries.reduce((m, a) => Math.max(m, a.id || 0), Math.max(mcpx.auditLastId || 0, r.next || 0));
+        if (mcpSubTab === 'audit') drawMcpAudit();
+      } else if (r.next) mcpx.auditLastId = Math.max(mcpx.auditLastId || 0, r.next);
+    } catch (e) {
+      if (!mcpx.auditLive || gen !== mcpx.auditLiveGen) return;
+      if (e.message === 'Log in first') { stopMcpAuditLive(); return; }
+      if (!mcpx.auditLiveErr) { mcpx.auditLiveErr = true; toast(e.message, true); }
+      await new Promise(res => { mcpx.auditLiveTimer = setTimeout(res, 5000); });
+    }
+  }
+}
+function startMcpAuditLive() {
+  mcpx.auditLastId = mcpx.audit.reduce((m, a) => Math.max(m, a.id || 0), 0);
+  mcpx.auditLive = true; mcpx.auditLiveErr = false;
+  const gen = ++mcpx.auditLiveGen;
+  const b = $('#mcpAuditLiveBtn'); if (b) setSwitch(b, true);
+  mcpAuditLiveLoop(gen);
+}
 function drawMcpAudit() {
   const q = (mcpx.auditFilter || '').trim().toLowerCase();
-  const rows = q ? mcpx.audit.filter(a => [a.client, a.via, a.tool, a.ok ? 'ok' : (a.error || '')].join(' ').toLowerCase().includes(q)) : mcpx.audit;
+  const rows = (q ? mcpx.audit.filter(a => [a.client, a.via, a.tool, a.ok ? 'ok' : (a.error || '')].join(' ').toLowerCase().includes(q)) : mcpx.audit).slice(0, 200);
   setHTML($('#mcpAudit'), rows.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">Time</th><th scope="col">Client</th><th scope="col">Via</th><th scope="col">Tool</th><th scope="col">Arguments</th><th scope="col">Result</th></tr></thead><tbody>${rows.map(a => `<tr>
     <td class="nowrap" title="${esc(dateFmt.format(a.time))}">${esc(clock(a.time))}</td><td class="mono muted">${esc(a.client)}</td><td>${esc(a.via)}</td><td class="mono">${esc(a.tool)}</td>
     <td class="mono muted reqcell" title="${esc(typeof a.args === 'string' ? a.args : JSON.stringify(a.args))}">${esc(clip(typeof a.args === 'string' ? a.args : JSON.stringify(a.args || {}), 60))}</td>
@@ -9062,6 +9170,7 @@ Object.assign(ACT, {
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),
+  mcpAuditLive(b) { if (mcpx.auditLive) stopMcpAuditLive(); else startMcpAuditLive(); setSwitch(b, mcpx.auditLive); },
   async mcpAuditVerify() {
     try {
       const r = await api('mcp/audit/verify');
@@ -9135,6 +9244,21 @@ Object.assign(ACT, {
     $$('[data-src]', f).forEach(x => x.classList.toggle('hidden', x.dataset.src !== b.dataset.s));
   },
   depAddStep: () => $('#depSteps').insertAdjacentHTML('beforeend', stepRow()),
+  /** Fills the env textarea (name="env", KEY=value lines via envToMap) from an installed database preset. Never submits. */
+  async depDbFill(b) {
+    const list = await loadDbPresets();
+    const p = list.find(x => x.id === b.dataset.id);
+    const form = b.closest('form'), env = form?.elements?.env;
+    if (!p || !env) return toast(tx('db.presets.none', 'No database preset is available on this phone.'), true);
+    const lines = [`DATABASE_URL=${p.dsn}`, `DB_HOST=${p.host}`, `DB_PORT=${p.port}`, `DB_USER=${p.user}`, `DB_PASSWORD=${p.password}`, ...(p.database ? [`DB_DATABASE=${p.database}`] : [])];
+    const keys = new Set(lines.map(l => l.split('=')[0]));
+    const kept = env.value.trim() ? env.value.split('\n').filter(l => l.trim() && !keys.has(l.split('=')[0].trim())) : [];
+    env.value = [...kept, ...lines].join('\n');
+    const on = form.elements.envOn;
+    if (on && !on.checked) { on.checked = true; $('#depEnvBox')?.classList.remove('hidden'); }
+    env.focus();
+    toast(`${tx('db.presets.filledFrom', 'Filled environment variables from')} ${p.name}. ${tx('db.presets.reviewSave', 'Review them, then save — nothing was submitted yet.')}`);
+  },
   async depDelete(b) {
     if (await ask({title: `Delete ${b.dataset.name}?`, text: 'The deployment is stopped and its files are deleted.', confirm: 'Delete', danger: true})) {
       await run(api(`deploys/${b.dataset.id}`, {method: 'DELETE'}), 'Deleting ' + b.dataset.name); location.hash = '#deploys';
@@ -9278,7 +9402,7 @@ function mpSyncState() {
   const dirty = mpDirty(), probs = macroProblems(mp.model);
   $('#mpSave').disabled = !dirty || probs.length > 0; $('#mpRevert').disabled = !dirty;
   $('#mpStatus').textContent = dirty ? 'Unsaved changes' : 'Saved to the phone';
-  $('#mpProblems').innerHTML = probs.length && dirty ? `<div style="margin-bottom:12px">${notice('bad', `<b>${probs.length === 1 ? 'One thing' : probs.length + ' things'} to fix before saving</b><ul style="margin:6px 0 0;padding-left:18px">${probs.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}${probs.length > 6 ? `<li>…and ${probs.length - 6} more</li>` : ''}</ul>`)}</div>` : mp.serverErr ? `<div style="margin-bottom:12px">${notice('bad', esc(mp.serverErr))}</div>` : '';
+  $('#mpProblems').innerHTML = probs.length && dirty ? `<div style="margin-bottom:12px">${notice('bad', `<b>${probs.length === 1 ? 'One thing' : probs.length + ' things'} to fix before saving</b><ul style="margin:6px 0 0;padding-inline-start:18px">${probs.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}${probs.length > 6 ? `<li>…and ${probs.length - 6} more</li>` : ''}</ul>`)}</div>` : mp.serverErr ? `<div style="margin-bottom:12px">${notice('bad', esc(mp.serverErr))}</div>` : '';
   const t = $('#mpTest'); if (t) { t.disabled = dirty; t.title = dirty ? 'Save your changes to test the key on the phone’s saved deck' : ''; }
 }
 const mpTouch = () => { mp.serverErr = ''; drawMpGrid(); mpSyncState(); };
@@ -10294,10 +10418,10 @@ function rpNetHtml(s) {
 }
 function rpQrHtml(s, running) {
   const svg = s.wifiQr ? rpQr(s.wifiQr) : '';
-  return `<div class="card pad stack" style="align-items:center;text-align:center"><div style="align-self:stretch;text-align:left"><h3 style="margin:0 0 2px">${esc(rpText('repeater.joinCamera', 'Join with a camera'))}</h3><div class="hint">${esc(rpText('repeater.qrHint', 'Scan this with another phone’s camera or its Wi-Fi settings.'))} <span class="mono">${esc(s.network.name)}</span></div></div>
+  return `<div class="card pad stack" style="align-items:center;text-align:center"><div style="align-self:stretch;text-align:start"><h3 style="margin:0 0 2px">${esc(rpText('repeater.joinCamera', 'Join with a camera'))}</h3><div class="hint">${esc(rpText('repeater.qrHint', 'Scan this with another phone’s camera or its Wi-Fi settings.'))} <span class="mono">${esc(s.network.name)}</span></div></div>
     ${svg ? `<div class="qrbox ${running ? '' : 'dim'}">${svg}</div>` : notice('', esc(rp.qrErr || 'No code to show.'))}
     <div class="hint" style="max-width:36ch">${esc(running ? rpText('repeater.qrOn', 'The code holds the passphrase. It only joins the Wi-Fi; the device still needs the proxy settings.') : rpText('repeater.qrOff', 'The network is off, so this code won’t connect until you turn it on.'))}</div>
-    ${s.wifiQr ? `<details style="align-self:stretch;text-align:left"><summary class="hint">${esc(rpText('repeater.showText', 'Show the text in the code'))}</summary><div style="margin-top:8px">${copyLine(s.wifiQr, 'Text copied')}</div></details>` : ''}</div>`;
+    ${s.wifiQr ? `<details style="align-self:stretch;text-align:start"><summary class="hint">${esc(rpText('repeater.showText', 'Show the text in the code'))}</summary><div style="margin-top:8px">${copyLine(s.wifiQr, 'Text copied')}</div></details>` : ''}</div>`;
 }
 function rpProxyHtml(s, running) {
   const p = s.proxy, line = (label, value, what) => running ? `<div class="mrow"><span class="ml">${esc(label)}</span><span class="mv mono">${esc(value)}</span>${copyBtn(value, what)}</div>` : `<div class="mrow"><span class="ml">${esc(label)}</span><span class="mv muted">Shown when the network is running</span><span></span></div>`;
@@ -10731,7 +10855,7 @@ async function renderShizuku() {
   const stateClass = {ready: 'running', permission: 'starting', stopped: 'backoff', missing: ''}[state] || '';
   const body = state === 'ready'
     ? `<div class="hint"><b>What the grant unlocks:</b></div>
-       <ul class="hint" style="margin:0;padding-left:18px;display:grid;gap:4px">
+       <ul class="hint" style="margin:0;padding-inline-start:18px;display:grid;gap:4px">
          <li>Real force-stop and standby limits in <b>App use</b>.</li>
          <li>Battery saver, screen brightness and fixed performance in <b>Power profiles</b>.</li>
          <li>Silent APK updates, without Android's install confirmation.</li>
@@ -11422,6 +11546,18 @@ function releaseNotesHtml(notes, version, url) {
     + block('New', groups.new) + block('Fixes', groups.fix) + block('Other', groups.other)
     + (changelog ? `<a class="wn-changelog" href="${esc(changelog)}" target="_blank" rel="noopener">Full changelog</a>` : '') + '</div>';
 }
+/** Human label for the update JSON `transport` tier (Updater.json via UpdateTransportCore); older builds omit it. */
+function updTransportLabel(u) {
+  switch (u?.transport) {
+    case 'SILENT_PACKAGE_INSTALLER': return tx('updates.transport.silentPackageInstaller', 'Silent install (PackageInstaller)');
+    case 'SILENT_ROOT': return tx('updates.transport.silentRoot', 'Silent install (root shell)');
+    case 'SILENT_SHIZUKU': return tx('updates.transport.silentShizuku', 'Silent install (Shizuku)');
+    case 'SILENT_ADB': return tx('updates.transport.silentAdb', 'Silent install (local ADB)');
+    case 'SILENT_ACCESSIBILITY': return tx('updates.transport.silentAccessibility', 'Silent install (accessibility)');
+    case 'STOCK_PROMPT': return tx('updates.transport.stockPrompt', 'System installer prompt');
+    default: return tx('updates.transport.unknown', 'Not reported by this build');
+  }
+}
 async function renderUpdate(refresh = false) {
   clearTimeout(updateTimer);
   const box = $('#updateBox');
@@ -11442,7 +11578,7 @@ async function renderUpdate(refresh = false) {
   showUpdatePill(u);
   const lines = [`<div class="row" style="flex-wrap:wrap;gap:6px 14px">
     <div class="grow"><div class="ipcam-title">${u.available ? `Phone Server ${esc(l.version)} is available` : newer ? `You're running Phone Server ${esc(u.version)}, newer than the latest release (${esc(l.version)})` : 'Phone Server is up to date'}</div>
-    <div class="hint">Installed: ${esc(u.version)}${l ? ` · Latest release: ${esc(l.version)}${l.published ? `, ${new Date(l.published).toLocaleDateString()}` : ''}` : ''}${u.checkedAt ? ` · Checked ${new Date(u.checkedAt * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : ''}</div></div>
+    <div class="hint">Installed: ${esc(u.version)}${l ? ` · Latest release: ${esc(l.version)}${l.published ? `, ${new Date(l.published).toLocaleDateString()}` : ''}` : ''}${u.checkedAt ? ` · Checked ${new Date(u.checkedAt * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : ''} · ${esc(tx('updates.transport.label', 'Install transport'))}: ${esc(updTransportLabel(u))}</div></div>
     <button class="btn sm" data-act="updCheck" ${busy ? 'disabled' : ''}>${icon('sync')}Check now</button></div>`];
   if (u.checkError) lines.push(`<div class="notice">${icon('alert')}<span>${esc(u.checkError)}</span></div>`);
   if (u.state === 'downloading') {
@@ -11834,7 +11970,7 @@ async function renderWall() {
         <div class="row ipcam-actions pad">
           ${why ? '' : `<button class="btn sm" data-act="wallPhoto">${icon('camera')}Take photo</button>`}
           <button class="btn ghost sm" data-act="wallOpen">${icon('external')}IPCam page</button>
-          <span class="hint grow" data-wallnote style="text-align:right"></span></div></div>`;
+          <span class="hint grow" data-wallnote style="text-align:end"></span></div></div>`;
     }).join('');
     for (const x of states) {
       if (x.error || !x.s.armed || !x.s.cameras.length) continue;

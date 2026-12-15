@@ -19,6 +19,12 @@ data class UpdatePrefs(
     /** Check when the phone joins a Wi-Fi network. */
     val checkOnWifi: Boolean = true,
     val wifiOnly: Boolean = true,
+    /**
+     * Opt-in: automatic downloads may also start on a metered network. Off (the default), a
+     * metered network defers the auto-download (see UpdateTransportCore.shouldDownloadNow);
+     * [mayDownload] is unchanged and still applies the Wi-Fi rule above.
+     */
+    val allowMeteredDownload: Boolean = false,
     /** Keep the downloaded APK after a failed/old install so adb can still use it. */
     val keepApk: Boolean = true,
     val sound: Boolean = true,

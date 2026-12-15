@@ -66,6 +66,20 @@ class FileBrowser(private val ctx: Context, private val paths: Paths) {
             add(FileRoot(key.lowercase(), "${app.storageLabel} (${group.joinToString { it.name }})", dir))
         }
         add(FileRoot("home", "Home (SSH, web hosting in www)", paths.home))
+        // Each installed module's declared Alpine data folders, browsable/exportable here.
+        // Writes and raw pack-export are refused while the module runs (see handle()).
+        val alpineBase = alpine.root.canonicalFile
+        for (app in apps.installed()) {
+            app.data.forEachIndexed { i, p ->
+                val dir = runCatching { File(alpine.root, p.trimStart('/')).canonicalFile }.getOrNull() ?: return@forEachIndexed
+                if ((dir.path == alpineBase.path || dir.path.startsWith(alpineBase.path + "/")) && dir.isDirectory) {
+                    add(FileRoot("mod-${app.id}-$i", "${app.name} data", dir))
+                }
+            }
+        }
+        if (apps.installed().any { it.id == "opencode" }) {
+            add(FileRoot("opencode-projects", "OpenCode projects", File(paths.home, "projects").apply { mkdirs() }))
+        }
         // Upload a .gguf model from the computer here, then pick it in AI.
         if (AiConfig(ctx).enabled) add(FileRoot("aimodels", "AI models", Ai.dir(ctx).apply { mkdirs() }))
         if (Storage.hasAccess(ctx)) {
@@ -86,6 +100,14 @@ class FileBrowser(private val ctx: Context, private val paths: Paths) {
         }))
         if (seg == listOf("transfers") && r.method == "GET") return Response.json(Transfers.json())
         val root = roots().firstOrNull { it.id == seg[0] } ?: return Response.error(404, "no such location")
+        // Module data folders: reads and listings are fine while running, but writes and raw
+        // pack exports are refused — a live copy can corrupt databases; export a dump instead.
+        if (root.id.startsWith("mod-") && (r.method != "GET" || seg.getOrNull(1) == "pack")) {
+            val appId = root.id.removePrefix("mod-").substringBeforeLast('-')
+            val names = apps.installed().firstOrNull { it.id == appId }?.serviceNames.orEmpty()
+            val runningNow = ServerService.supervisor?.daemons?.any { it.spec.name in names && it.state == Supervisor.State.RUNNING } == true
+            if (runningNow) return Response.error(409, "This module is running: stop it before copying or changing its data folder (use Export for a consistent dump instead)")
+        }
         if (seg.getOrNull(1) == "pack" && r.method == "GET") return pack(r, root)
         if (seg.getOrNull(1) == "fetch" && r.method == "POST") return fetch(r, root)
         val rel = r.query["path"].orEmpty()

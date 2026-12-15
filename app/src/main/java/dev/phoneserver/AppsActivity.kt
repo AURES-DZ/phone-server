@@ -12,7 +12,12 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SearchView
 import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 /** The app library: install, open, update and remove apps that run inside Alpine. */
 class AppsActivity : MobileActivity() {
@@ -38,6 +43,14 @@ class AppsActivity : MobileActivity() {
     private lateinit var emptyInstalled: View
     private var errorSeen: String? = null
 
+    // Services designated for password protection (GET /api/services-protection), cached per
+    // refresh cycle so the 1 s tick does not hammer the loopback API.
+    @Volatile private var protectedServices: Set<String> = emptySet()
+    @Volatile private var protectionFetchedAt = 0L
+    @Volatile private var protectionFetchAttemptAt = 0L
+    @Volatile private var protectionFetching = false
+    private val protectionCallbacks = mutableListOf<(Set<String>?, String?) -> Unit>()
+
     private val ui = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() { refresh(); ui.postDelayed(this, 1000) }
@@ -47,6 +60,7 @@ class AppsActivity : MobileActivity() {
         private const val CLEAR_TEXT =
             "Its settings, accounts and database are deleted and it starts like a fresh install."
         private val ERROR = Regex("error|exception|fatal|failed|insufficient|denied", RegexOption.IGNORE_CASE)
+        private const val PROTECTION_TTL_MS = 30_000L
     }
 
     private class Card(
@@ -363,6 +377,7 @@ class AppsActivity : MobileActivity() {
     }
 
     private fun refresh() {
+        refreshProtection()
         val busy = Jobs.running
         val running = ServerService.supervisor?.daemons.orEmpty().associateBy { it.spec.name }
         var installedCount = 0
@@ -492,13 +507,175 @@ class AppsActivity : MobileActivity() {
         }
     }
 
+    private fun protectionFresh() =
+        protectionFetchedAt != 0L && System.currentTimeMillis() - protectionFetchedAt <= PROTECTION_TTL_MS
+
+    /** Keeps the protection cache current from refresh(); throttled, and only while the server is up. */
+    private fun refreshProtection() {
+        if (protectionFresh() || ServerService.supervisor == null) return
+        if (System.currentTimeMillis() - protectionFetchAttemptAt < PROTECTION_TTL_MS) return
+        fetchProtection { _, _ -> }
+    }
+
+    /**
+     * Fetches GET /api/services-protection off the UI thread and hands the designated set (or
+     * the failure message) to every queued callback on the UI thread. Single-flight: toggles
+     * made while a fetch is running queue behind it instead of starting parallel requests.
+     */
+    private fun fetchProtection(callback: (Set<String>?, String?) -> Unit) {
+        val start = synchronized(protectionCallbacks) {
+            protectionCallbacks += callback
+            if (protectionFetching) false else { protectionFetching = true; true }
+        }
+        if (!start) return
+        protectionFetchAttemptAt = System.currentTimeMillis()
+        Thread({
+            val result = runCatching { parseProtection(api("GET", "/api/services-protection")) }
+            val services = result.getOrNull()
+            if (services != null) {
+                protectedServices = services
+                protectionFetchedAt = System.currentTimeMillis()
+            }
+            val callbacks = synchronized(protectionCallbacks) {
+                protectionFetching = false
+                protectionCallbacks.toList().also { protectionCallbacks.clear() }
+            }
+            val error = result.exceptionOrNull()?.message
+            ui.post { callbacks.forEach { it(services, error) } }
+        }, "service-protection").apply { isDaemon = true }.start()
+    }
+
+    private fun parseProtection(o: JSONObject): Set<String> {
+        val arr = o.optJSONArray("services") ?: JSONArray()
+        return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }.toSet()
+    }
+
+    /**
+     * Starts or stops one process of [app]. A service designated for protection cannot use the
+     * direct supervisor seam (it carries no credential), so it prompts for the service password
+     * and goes through POST /api/services/<name>/start|stop with X-Service-Password instead;
+     * everything else keeps the previous direct behavior unchanged.
+     */
+    private fun setServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+        if (protectionFresh()) {
+            if (name in protectedServices) promptServicePassword(app, name, row, on)
+            else performSetServiceOn(app, name, row, on)
+            return
+        }
+        // Not verified yet: fetch first, then decide. Failing closed here (revert the switch,
+        // change nothing) keeps a stale cache from bypassing protection.
+        fetchProtection { services, error ->
+            when {
+                error != null -> {
+                    row.set(!on)
+                    design.snackbar(getString(R.string.apps_service_password_unavailable), long = true)
+                    refresh()
+                }
+                services != null && name in services -> promptServicePassword(app, name, row, on)
+                else -> performSetServiceOn(app, name, row, on)
+            }
+        }
+    }
+
+    /**
+     * The password prompt for a protected service: the same sheet + secret field pattern as
+     * Settings' PIN sheets. Cancelling (or closing without success) reverts the switch, which
+     * the row has already flipped to the requested state.
+     */
+    private fun promptServicePassword(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+        val label = serviceLabel(app, name)
+        val s = design.sheet(getString(R.string.apps_service_password_title, label),
+            getString(R.string.apps_service_password_body))
+        val field = design.field(s.body, getString(R.string.apps_service_password_field), "", secret = true)
+        var done = false
+        var busy = false
+        s.onClosed = { if (!done) row.set(!on) }
+        s.actions(getString(if (on) R.string.apps_service_start_action else R.string.apps_service_stop_action)) {
+            field.error(null)
+            val password = field.value
+            when {
+                password.isEmpty() -> { field.error(getString(R.string.apps_service_password_required)); false }
+                busy -> false
+                else -> {
+                    busy = true
+                    startProtectedServiceAction(name, on, password,
+                        onError = { message ->
+                            busy = false
+                            field.error(message)
+                            s.snackbar(message)
+                        },
+                        onDone = {
+                            busy = false
+                            done = true
+                            s.close()
+                            if (on) {
+                                row.row.setSupporting(getString(R.string.apps_service_starting))
+                                design.snackbar(getString(R.string.apps_service_started, label))
+                            } else {
+                                row.row.setSupporting(getString(R.string.apps_service_stopped_you))
+                                design.snackbar(getString(R.string.apps_service_stopped_done, label))
+                            }
+                            refresh()
+                        })
+                    false // keep the sheet open until the server answers
+                }
+            }
+        }
+        s.show()
+    }
+
+    /** POSTs start/stop for a protected service with its password; callbacks run on the UI thread. */
+    private fun startProtectedServiceAction(name: String, on: Boolean, password: String,
+                                             onError: (String) -> Unit, onDone: () -> Unit) {
+        val action = if (on) "start" else "stop"
+        val path = "/api/services/${URLEncoder.encode(name, "UTF-8")}/$action"
+        Thread({
+            val result = runCatching {
+                api("POST", path, JSONObject(), mapOf("X-Service-Password" to password))
+            }
+            ui.post {
+                result.onFailure { e -> onError(e.message ?: e.javaClass.simpleName) }
+                result.onSuccess { onDone() }
+            }
+        }, "service-protected-$name").apply { isDaemon = true }.start()
+    }
+
+    /** One call to the phone's own API over loopback, with this app's own dashboard session —
+     *  the ClusterActivity pattern. A non-2xx answer throws with the server's error message. */
+    private fun api(method: String, path: String, body: JSONObject? = null,
+                    headers: Map<String, String> = emptyMap()): JSONObject {
+        val port = cfg.dashboardPort
+        val conn = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 8000
+            conn.readTimeout = 30000
+            Dashboard.sessionForPhone()?.let { conn.setRequestProperty("Cookie", it) }
+            headers.forEach { (key, value) -> conn.setRequestProperty(key, value) }
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.readText().orEmpty()
+            val obj = runCatching { JSONObject(text) }.getOrNull()
+                ?: throw IllegalStateException("HTTP $code")
+            if (code !in 200..299) throw IllegalStateException(obj.optString("error").ifEmpty { "HTTP $code" })
+            return obj
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /**
      * Starts or stops one process of [app], mirroring the dashboard's service start/stop
      * (`Dashboard.startService`/`stopService`): persist in [Config.servicesStopped] first, then
      * [Supervisor.Daemon.startNow]/[Supervisor.Daemon.stopNow]; a missing daemon (a user-stopped
      * service has none after a server restart) comes back through a server restart.
      */
-    private fun setServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+    private fun performSetServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
         val label = serviceLabel(app, name)
         val daemon = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
         if (on) {

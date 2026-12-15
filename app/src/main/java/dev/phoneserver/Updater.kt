@@ -127,7 +127,21 @@ object Updater {
         if (prefs.notify) {
             UpdateNotifications.notifyAvailable(ctx, version, l.optString("notes"), l.optLong("size"), prefs.sound)
         }
-        if (UpdatePrefsCore.mayDownload(prefs, onWifi(ctx))) installVersion(ctx, version, installAfter = prefs.autoInstall)
+        // Auto-download only: mayDownload keeps the user's Wi-Fi rule, and the transport
+        // gate defers metered networks (unless opted in) plus battery-saver/low-battery
+        // starts on battery. Manual checks never download from here on their own — the
+        // dashboard install button calls installVersion directly, ungated — and on an
+        // unmetered, charging phone both gates pass exactly as before.
+        val inputs = transportInputs(ctx)
+        if (UpdatePrefsCore.mayDownload(prefs, onWifi(ctx)) &&
+            UpdateTransportCore.shouldDownloadNow(
+                inputs,
+                autoDownload = prefs.autoDownload,
+                allowMeteredDownload = prefs.allowMeteredDownload,
+            )
+        ) {
+            installVersion(ctx, version, installAfter = prefs.autoInstall)
+        }
     }
 
     /** Checks in the background when the interval elapsed; called from the server scheduler. */

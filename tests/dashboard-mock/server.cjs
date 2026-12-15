@@ -479,6 +479,32 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (method === 'DELETE') { cluster.uiPrefs = null; return send(res, {}); }
       return unknown(req, res);
     }
+    if (action === 'services-protection') {
+      // Mirrors Dashboard.saveServicesProtection: {services, required}; only a hash of the
+      // password is kept (SHA-256 here, PBKDF2 on the phone). Changing the set while a
+      // password is set — including clearing it — needs currentPassword.
+      const protection = p.servicesProtection ||= {services: [], passwordHash: null};
+      if (method === 'GET') return send(res, F.servicesProtectionJson(p));
+      if (method === 'PUT') {
+        if (!Array.isArray(b.services)) fail(400, 'services must be a list of service names');
+        const names = [];
+        for (const entry of b.services) {
+          const name = typeof entry === 'string' ? entry.trim() : '';
+          if (!name || !/^[A-Za-z0-9._-]{1,64}$/.test(name)) fail(400, "Each protected service must be a non-empty service name (letters, digits, '.', '_' or '-')");
+          if (!names.includes(name)) names.push(name);
+        }
+        names.sort();
+        const auditProtection = (okAudit, error) => extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'services.protection_set', args: JSON.stringify({services: names}), ok: okAudit, ...(error ? {error} : {})});
+        const hash = value => crypto.createHash('sha256').update(String(value || '')).digest('hex');
+        if (protection.passwordHash && hash(b.currentPassword) !== protection.passwordHash) { auditProtection(false, 'Current service password is incorrect'); fail(403, 'Current service password is incorrect'); }
+        if (!names.length) { p.servicesProtection = {services: [], passwordHash: null}; auditProtection(true); return send(res, F.servicesProtectionJson(p)); }
+        if (typeof b.password !== 'string' || b.password.length < 12 || b.password.length > 128 || /[\x00-\x1f\x7f]/.test(b.password)) fail(400, 'Use 12–128 characters without control characters');
+        p.servicesProtection = {services: names, passwordHash: hash(b.password)};
+        auditProtection(true);
+        return send(res, F.servicesProtectionJson(p));
+      }
+      return unknown(req, res);
+    }
     if (action === 'developer/folder' && method === 'GET') {
       // Mirrors Dashboard's developer-folder status shape (path/access/exists/resolved/guest/default).
       return send(res, {path: '/storage/emulated/0/Projects', access: true, exists: true,
@@ -518,13 +544,37 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
           extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'cluster', tool: 'quick:' + act.id, args: JSON.stringify({action: act.id, target}), ok: true});
           return send(res, {ok: true, action: act.id, target, result: {ran: act.dryRun, mock: true}});
         }
+        else if (action === 'cluster/update-rollout') {
+          // Mirrors Dashboard.clusterUpdateRollout: online members only, followers sorted,
+          // leader (smallest online id) last, one at a time; 409 while one is running.
+          if (cluster.updateRollout) fail(409, 'A cluster update rollout is already running');
+          const online = phones().filter(x => x === cluster.self || x.online !== false);
+          const leader = online.map(x => x.id).sort()[0];
+          const order = [...online.map(x => x.id).filter(id => id !== leader).sort(), leader];
+          const version = typeof b.version === 'string' && b.version.trim() ? b.version.trim() : null;
+          const target = version || cluster.self.update.latest.version;
+          cluster.updateRollout = {order, leader, version};
+          extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'cluster', tool: 'update_rollout.start', args: JSON.stringify({order, leader, version}), ok: true});
+          const updated = [], failed = [];
+          const step = i => {
+            if (i >= order.length) {
+              cluster.updateRollout = null;
+              extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'cluster', tool: 'update_rollout.finish', args: JSON.stringify({order, leader, updated, failed}), ok: !failed.length, ...(failed.length ? {error: `${failed.length} phone(s) did not update`} : {})});
+              return;
+            }
+            const phone = phones().find(x => x.id === order[i]);
+            later(() => { if (phone && phone.online !== false) { phone.version = target; updated.push(phone.id); } else failed.push(order[i]); step(i + 1); });
+          };
+          step(0);
+          return send(res, {ok: true, running: true, order, leader, version, skipped: phones().filter(x => !order.includes(x.id)).map(x => x.id)});
+        }
         else return unknown(req, res);
         return send(res, ok);
       }
     }
     if (method === 'GET') {
       const views = {status: F.status, overview: p => ({status: F.status(p), modules: F.modules(p), deploys: F.deploys(p), services: F.services(p)}), settings: F.settings, modules: F.modules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
-      if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); return send(res, views[action](p)); }
+      if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); const payload = views[action](p); return send(res, action === 'update' ? {...payload, transport: p.update.transport || 'STOCK_PROMPT'} : payload); }
     }
     if (method === 'GET' && action === 'metrics') {
       // Mirror Dashboard.prometheusMetrics(): Prometheus text, families in name order.
@@ -574,6 +624,14 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }, lines);
       return send(res, {ok: true, ids: targets.map(a => a.def.id)});
     }
+    if (method === 'GET' && s[0] === 'databases' && s[1] === 'presets') {
+      // Mirror Dashboard.kt + DatabasePresetCore: only installed DB modules with a connection
+      // password (the mock connection endpoint's default password), never guessed values.
+      const presets = p.apps.filter(a => a.installed && a.def.connection && (a.def.id === 'mariadb' || a.def.id === 'postgres')).map(a => a.def.id === 'mariadb'
+        ? {id: a.def.id, name: a.def.name, port: a.def.port, host: '127.0.0.1', user: 'root', password: 'mock-default-password', database: '', dsn: `mysql://root:mock-default-password@127.0.0.1:${a.def.port}/`}
+        : {id: a.def.id, name: a.def.name, port: a.def.port, host: '127.0.0.1', user: 'postgres', password: 'mock-default-password', database: 'postgres', dsn: `postgresql://postgres:mock-default-password@127.0.0.1:${a.def.port}/postgres`});
+      return send(res, {presets}, 200, {'Cache-Control': 'no-store'});
+    }
     if (method === 'GET' && s[0] === 'modules' && s.length === 3 && s[2] === 'connection') {
       const a = need(p.apps.find(a => a.def.id === s[1] && a.installed && a.def.connection), 'No module connection details');
       return send(res, {port: a.def.port, username: a.def.connection.username || '', password: 'mock-default-password',
@@ -585,6 +643,18 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     }
     if (s[0] === 'services' && s.length === 3) {
       if (method === 'GET' && s[2] === 'logs') return send(res, need(F.logs(p, s[1]), 'Service is not running'));
+      if (method === 'POST' && ['restart', 'stop', 'start'].includes(s[2])) {
+        // Mirrors Dashboard.protectedServiceAction: a designated service needs the
+        // X-Service-Password header; every protected attempt is audited, allowed or not.
+        const protection = p.servicesProtection;
+        if (protection?.services.includes(s[1])) {
+          const auditService = (okAudit, error) => extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: `service.${s[2]}`, args: JSON.stringify({service: s[1], action: s[2], protected: true}), ok: okAudit, ...(error ? {error} : {})});
+          const given = req.headers['x-service-password'];
+          if (!given) { const msg = `Service ${s[1]} is protected; send its password in the X-Service-Password header`; auditService(false, msg); fail(401, msg); }
+          if (!protection.passwordHash || crypto.createHash('sha256').update(given).digest('hex') !== protection.passwordHash) { const msg = `Incorrect service password for ${s[1]}`; auditService(false, msg); fail(403, msg); }
+          auditService(true);
+        }
+      }
       if (method === 'POST' && s[2] === 'restart') { need(F.daemon(p, s[1]), 'Service is not running'); F.bump(p, s[1], true); return send(res, ok); }
       if (method === 'POST' && s[2] === 'stop') { need(F.daemon(p, s[1]), 'Service is not running'); p.svc[s[1]] = {...(p.svc[s[1]] || {}), state: 'stopped'}; return send(res, ok); }
       if (method === 'POST' && s[2] === 'start') { need(F.daemon(p, s[1]), 'Service is not running'); p.svc[s[1]] = {...(p.svc[s[1]] || {}), state: 'running'}; return send(res, ok); }

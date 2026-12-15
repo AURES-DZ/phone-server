@@ -55,3 +55,24 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
   }
   assert.deepEqual([...missing], [], `dashboard scripts reference missing ids: ${[...missing].join(', ')}`);
 });
+
+test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
+  // Budget: the whole dashboard parses before first paint, so its raw size is capped at
+  // 1,150,000 bytes (~1.03 MB measured at the firewall-presets/live-audit wave, leaving
+  // headroom for small features). Raise only with a measured first-paint reason.
+  const bytes = Buffer.byteLength(html, 'utf8');
+  assert.ok(bytes < 1_150_000, `dashboard.html is ${bytes} bytes, over the 1,150,000-byte budget`);
+});
+
+test('perf budget: the i18n catalogue is deferred and no external script blocks the head', () => {
+  const head = html.split('</head>')[0];
+  assert.match(head, /<script[^>]*\bsrc="\/dashboard-i18n\.js"[^>]*\bdefer\b[^>]*>/,
+    'dashboard-i18n.js must load with defer so the shell paints first');
+  // Every external script (in the head and anywhere else) defers; the only synchronous
+  // script allowed in the head is the inline theme-init (no src), which sets the skin
+  // before first paint and therefore cannot be deferred.
+  assert.match(head, /<script[^>]*data-theme-init[^>]*>/, 'the inline theme-init script is the documented exception');
+  const srcTags = [...html.matchAll(/<script[^>]*\bsrc=[^>]*>/gi)].map(m => m[0]);
+  assert.ok(srcTags.length >= 1, 'expected at least the deferred i18n script');
+  for (const tag of srcTags) assert.match(tag, /\bdefer\b|\basync\b/, `${tag} is synchronous and would block first paint`);
+});

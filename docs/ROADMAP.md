@@ -20,7 +20,7 @@ when they are stale.
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 3, open 2
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 6, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 3, open 4
-- [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 0, open 4
+- [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 3, open 1
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 1, open 4
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 1, open 1
 - [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress 1, open 4
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 114 done, 62 in progress, 46 open.
+**Totals:** 114 done, 65 in progress, 43 open.
 
 ### Status snapshot
 
@@ -58,7 +58,7 @@ when they are stale.
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 3 | 2 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 6 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 3 | 4 |
-| Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 0 | 4 |
+| Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 3 | 1 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 1 | 4 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 1 | 1 |
 | Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 0 | 1 | 4 |
@@ -327,9 +327,10 @@ really supports) so no new dead controls are built.
 - [~] Service start/stop toggle switches:
   - Toggle controls start/stop services directly from the interface, with immediate state feedback.
   - A failed start/stop is reported on the card itself; no silent no-op and no forced page reload.
-- [ ] Per-service password designation:
+- [~] Per-service password designation:
   - The user can designate which services require a password to be opened and/or controlled.
-  - Protected actions ask once for that service; services not so designated stay one-tap.
+  - Protected actions ask once for that service; services not so designated stay one-tap. **Progress (1.0.49):** server designation store + hash + gated services endpoints and the in-app
+  prompt shipped; dashboard-side designation UI remains.
 - [x] App lock with password or PIN:
   - Optional lock prevents opening/using the app without the password or PIN.
   - Lock triggers (on background, idle timeout) are settings; provide a documented recovery path that never strands the phone.
@@ -383,9 +384,11 @@ default wherever the phone's privileges allow it — and say plainly where Andro
     surface in Jobs/audit with snapshot rollback.
   - Cluster rolling silent updates (followers first, leader last, HA apps paused around
     their member's restart) apply to `install_apk` exactly as to self-update.
-- [ ] First-provisioning path (in the permissions tour): Device Owner enrollment
+- [~] First-provisioning path (in the permissions tour): Device Owner enrollment
   (QR or `dpm set-device-owner`, with the factory-reset warning) OR local ADB pairing —
-  either one-time step unlocks silent installs for every future release.
+  either one-time step unlocks silent installs for every future release. **Progress (1.0.49):** guidance shipped — tour DEVICE_OWNER step (detection + guidance) and the
+  app Settings "Unlock silent installs" sheet (exact dpm command, factory-reset warning, ADB
+  alternative); enrollment automation remains.
 - [~] Tests & drills: transport-selection tests including wrong-signer, wrong-path and
   downgrade-without-permit refusals; device drills per tier (silent update over the
   previous version, rollback after a failed self-check, refusal on a wrong-signer APK).
@@ -453,10 +456,11 @@ detected at check time, with the stock prompt only as the last fallback:
   device-owner > paired local ADB > Shizuku shell > accessibility (opt-in only) > stock.
   The chosen tier and the reason are recorded in the update history/audit. **Progress (1.0.49):** `UpdateTransportCore.selectTransport` + `transport` field in update JSON;
   dashboard update-card display and history/audit surfacing remain.
-- [ ] Download stage (all tiers): automatic on unmetered Wi-Fi (policy: metered only on
+- [~] Download stage (all tiers): automatic on unmetered Wi-Fi (policy: metered only on
   opt-in, battery floor, quiet hours — reuse the replication scheduler's battery rules),
   resumable, SHA-256 and same-signer verification before staging (existing SHA256SUMS +
-  maintainer key), disk-space guard, staged APK retained for rollback.
+  maintainer key), disk-space guard, staged APK retained for rollback. **Progress (1.0.49):** `shouldDownloadNow` wired into `afterCheck` (metered opt-in pref,
+  battery-saver/low-battery deferral, charging override); quiet-hours reuse remains.
 - [~] Install transports by tier:
   - Device owner: silent PackageInstaller commit (device-admin component already exists).
   - Local ADB (paired, see Module storage access section): `pm install -r` over the
@@ -471,16 +475,18 @@ detected at check time, with the stock prompt only as the last fallback:
   - Stock fallback: the current system-installer prompt.
   - **Progress (1.0.49):** device-owner/self-installer and Shizuku tiers have real backends routed;
     ADB/accessibility tiers fall back honestly (no fake silent claim in `json()`).
-- [ ] Cluster-coordinated rollout: never update all members at once — followers first,
+- [~] Cluster-coordinated rollout: never update all members at once — followers first,
   verify version + heartbeat, leader/HA owner last (pause HA-owned apps around their
   member's restart). The leader announces the window through the existing cluster
-  channel; members outside the window defer silently.
+  channel; members outside the window defer silently. **Progress (1.0.49):** `POST /api/cluster/update-rollout` shipped (followers-first order, leader
+  last, sequential with per-member version polling, audited); HA pause-around-restart remains.
 - [ ] Post-install verification & rollback: version readback + self-check (dashboard and
   cluster hello answer), crash-loop detection restores the staged previous APK through
   the same tier (`pm install -d` where permitted; otherwise re-ship the rollback build
   as a higher version, per Hard Android limits).
-- [ ] User controls: channel (stable/beta), per-tier auto-install toggles, defer/snooze,
-  update history in the audit log, notifications through the existing routines.
+- [~] User controls: channel (stable/beta), per-tier auto-install toggles, defer/snooze,
+  update history in the audit log, notifications through the existing routines. **Progress (1.0.49):** channel + metered opt-in exist; per-tier auto-install toggles and
+  defer/snooze UI remain.
 - [~] Tests: transport-selection decision as pure core logic (tier detection inputs ->
   chosen transport, downgrade rules); staged-install safety tests (wrong signer, wrong
   path, downgrade without permit are refused); device drills per tier (stock prompt,
@@ -494,7 +500,7 @@ the OpenCode workspace is the home `projects/` folder bound at `/mnt/phoneserver
 (legacy `/mnt/homedroid/projects` kept for one release), visible in the dashboard file
 browser under Home. What is missing is exposure and least privilege:
 
-- [ ] Expose module data folders in the dashboard file browser:
+- [~] Expose module data folders in the dashboard file browser: **Progress (1.0.49):** per-module data roots (`mod-<id>-<n>`) in FileBrowser with writes/raw-pack refused while the module runs (409 naming the dump alternative), plus an "OpenCode projects" shortcut root; Files UI copy/export affordances remain.
   - Each installed module lists its data folder(s) (e.g. `/var/lib/mariadb`,
     `/var/lib/postgresql/data` after the phoneserver rename migration) with
     Copy/Export (archive download) and Import/restore actions.
@@ -505,18 +511,19 @@ browser under Home. What is missing is exposure and least privilege:
   - OpenCode projects get a named Files shortcut ("OpenCode projects" -> home/projects)
     so folders created by the agent can be browsed, renamed/moved and linked elsewhere
     from the panel without SSH.
-- [ ] Per-module storage grants (least privilege instead of binds-for-all):
+- [~] Per-module storage grants (least privilege instead of binds-for-all): **Progress (1.0.49):** `StorageCore.Grant` model + catalog `storageGrant` parsing (default PHONE_RW preserves today's binds) + grant-filtered bind generation with tests; per-daemon Alpine enforcement and card display remain.
   - Module specs declare storage needs: `none` / `own-data` / `projects` / `phone-ro` /
     `phone-rw` (with explicit subpaths), shown on the module card.
   - `moduleBinds` then binds only granted volumes/paths (the all-files-access Android
     permission stays the outer gate); grant changes apply on next start and are audited.
   - Default for existing catalog modules: `own-data` + `projects` where they already use
     them; anything writing to shared storage today keeps working via its declared grant.
-- [ ] Database folders first-class (with the scheduled-backup engine above):
+- [~] Database folders first-class (with the scheduled-backup engine above):
   - MariaDB/Postgres/SQLite data folders listed on the module card with Export (dump),
     Copy folder (stopped only), Restore, and automatic inclusion in scheduled backups;
-    connection presets keep pointing at the same folder after a restore.
-- [ ] Tests: bind generation per grant (pure StorageCore logic), Files roots include
+    connection presets keep pointing at the same folder after a restore. **Progress (1.0.49):** folders are browsable/exportable roots with stopped-only writes; card
+  Export/Copy/Restore actions remain.
+- [~] Tests: bind generation per grant (pure StorageCore logic), Files roots include
   exported module data, copy-while-running refused with a dump offered instead;
   device checks: OpenCode creates a folder in projects -> visible in Files -> move it ->
   relink as projects root; MariaDB export dump restored onto a spare profile.
@@ -1100,10 +1107,12 @@ itself; the feature they touch keeps its item further up this file.
   log) keep it. **PostgreSQL** also ships (1.0.26): `initdb` and `postgres` refuse root, so the install runs them as the unprivileged
   `postgres` user through `su-exec` (proot fakes setuid); it needs a device check that the fake identity is honored, otherwise MariaDB
   remains the working database.
-- [ ] Smart preset wiring between modules: when a database module is installed, offer one-click presets that fill another module's
+- [~] Smart preset wiring between modules: when a database module is installed, offer one-click presets that fill another module's
   connection settings with the values that actually exist (host `127.0.0.1`, port, user, password, database name) and **test the connection
   before saving** — Gitea/Forgejo, Grafana, Immich, Memos, Radicale and every module whose guide today asks the user to type a database URL
-  by hand. Presets are read from what is installed, never guessed, and a module without a database keeps working on its bundled SQLite.
+  by hand. Presets are read from what is installed, never guessed, and a module without a database keeps working on its bundled SQLite. **Progress (1.0.49):** presets surface in the dashboard (Databases page copy-connection-string and
+  deployment env-form fill); per-module external config pages keep their own forms (test-connection
+  before saving remains open).
 - [x] Every module with a login page offers **Connection details**: generated credentials where the install creates them (AdGuard Home,
   OpenCode, MinIO), and a plain note where it does not (Memos, Immich and Home Assistant create their first account in the web UI; Gonic
   starts as `admin`/`admin`, change it in the UI) (1.0.23).

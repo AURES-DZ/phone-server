@@ -79,6 +79,8 @@ class AppDef(
      * `{"ar": {"description": "…"}}`. Product names stay untranslated.
      */
     val i18n: Map<String, Map<String, String>> = emptyMap(),
+    /** Declared phone-storage access (StorageCore.Grant); undeclared keeps today's wide binds. */
+    val storageGrant: StorageCore.Grant = StorageCore.Grant.PHONE_RW,
 ) {
     /** Supervisor names of this app's processes. */
     val serviceNames get() = if (services.isEmpty()) listOf(id) else services.map { "$id-${it.name}" }
@@ -202,6 +204,7 @@ class Apps(ctx: Context, private val paths: Paths) {
                             t.optJSONObject(lang)?.let { v -> v.keys().asSequence().associateWith { key -> v.optString(key) } }.orEmpty()
                         }
                     }.orEmpty(),
+                    storageGrant = StorageCore.parseGrant(o.optString("storageGrant").ifEmpty { null }),
                 )
             }
         }

@@ -89,7 +89,7 @@ const output = path.resolve(__dirname, '../../docs/design/screens');
     await page.evaluate(() => { location.hash = 'ssh'; }); await page.locator('[data-ssh-tab="ssh"]').click(); await page.locator('#sshCmd').filter({hasText: '2222'}).waitFor();
     await page.locator('[data-ssh-tab="terminal"]').click(); await page.locator('#termStart').click(); await page.locator('#termState').filter({hasText: 'Connected to the phone shell'}).waitFor(); await page.keyboard.type('whoami'); await page.keyboard.press('Enter');
     await page.screenshot({path: path.join(output, 'terminal-connected-dark.png')}); await page.locator('#termStop').click();
-    await page.evaluate(() => { location.hash = 'modules'; }); await page.locator('[data-act=updateMod]').first().click(); await page.locator('#jobBox').filter({hasText: 'Updating'}).waitFor();
+    await page.evaluate(() => { location.hash = 'modules'; }); await page.locator('[data-act=updateMod]:not([disabled])').first().click(); await page.locator('#jobBox').filter({hasText: 'Updating'}).waitFor();
     await page.screenshot({path: path.join(output, 'module-update-dark.png')});
     // Reset settings after the interaction checks.
     await context.request.post(base + '/api/settings', {data: {sshPort: 8022, appsDns: ''}});

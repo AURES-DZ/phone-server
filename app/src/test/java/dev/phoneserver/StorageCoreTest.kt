@@ -158,6 +158,25 @@ class StorageCoreTest {
         assertEquals(emptyList<Pair<String, String>>(), StorageCore.moduleBinds(emptyList()))
     }
 
+    @Test fun grantsGatePhoneVolumeBinds() {
+        val vols = listOf(
+            StorageCore.Vol("/storage/emulated/0", removable = false, name = "internal"),
+            StorageCore.Vol("/storage/AAAA-BBBB", removable = true, name = "AAAA-BBBB"),
+        )
+        assertEquals(2, StorageCore.moduleBinds(vols, StorageCore.Grant.PHONE_RW).size)
+        assertEquals(2, StorageCore.moduleBinds(vols, StorageCore.Grant.PHONE_RO).size)
+        assertTrue(StorageCore.moduleBinds(vols, StorageCore.Grant.NONE).isEmpty())
+        assertTrue(StorageCore.moduleBinds(vols, StorageCore.Grant.OWN_DATA).isEmpty())
+        assertTrue(StorageCore.moduleBinds(vols, StorageCore.Grant.PROJECTS).isEmpty())
+        // Undeclared/wrong-case/underscore spellings: RW is the compatibility default.
+        assertEquals(StorageCore.Grant.PHONE_RW, StorageCore.parseGrant(null))
+        assertEquals(StorageCore.Grant.PHONE_RW, StorageCore.parseGrant(" "))
+        assertEquals(StorageCore.Grant.PHONE_RW, StorageCore.parseGrant("everything"))
+        assertEquals(StorageCore.Grant.PHONE_RO, StorageCore.parseGrant("Phone_RO"))
+        assertEquals(StorageCore.Grant.OWN_DATA, StorageCore.parseGrant("own_data"))
+        assertEquals(StorageCore.Grant.NONE, StorageCore.parseGrant("NONE"))
+    }
+
     @Test fun safeDirNameIsFolderSafe() {
         assertEquals("sd-card-1", StorageCore.safeDirName("SD Card 1"))
         assertEquals("0032-C5D5", StorageCore.safeDirName("0032-C5D5"))

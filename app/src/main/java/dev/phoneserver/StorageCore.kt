@@ -110,6 +110,27 @@ object StorageCore {
      * volume is always [PHONE_MOUNT], each extra volume sits at [PHONES_MOUNT]/<safe name>.
      * Pure; [Alpine] just maps the pairs to `-b host:guest`.
      */
+    /**
+     * Per-module storage grant (least privilege): what phone storage a module may see.
+     * Declared per catalog entry as `storageGrant`; undeclared defaults to [PHONE_RW] so
+     * existing modules keep today's binds. [PHONE_RO] currently binds read-write too —
+     * proot has no read-only bind flag, so the distinction is recorded on the module
+     * card until enforcement lands; the None/OwnData/Projects tiers already bind nothing.
+     */
+    enum class Grant { NONE, OWN_DATA, PROJECTS, PHONE_RO, PHONE_RW }
+
+    fun parseGrant(raw: String?): Grant = when (raw?.trim()?.lowercase()?.replace('_', '-')) {
+        "none" -> Grant.NONE
+        "own-data" -> Grant.OWN_DATA
+        "projects" -> Grant.PROJECTS
+        "phone-ro" -> Grant.PHONE_RO
+        else -> Grant.PHONE_RW
+    }
+
+    /** Binds for one module under its [grant]: phone volumes only for PHONE_* grants. */
+    fun moduleBinds(volumes: List<Vol>, grant: Grant): List<Pair<String, String>> =
+        if (grant == Grant.PHONE_RO || grant == Grant.PHONE_RW) moduleBinds(volumes) else emptyList()
+
     fun moduleBinds(volumes: List<Vol>): List<Pair<String, String>> {
         if (volumes.isEmpty()) return emptyList()
         val primary = volumes.firstOrNull { !it.removable } ?: volumes.first()
