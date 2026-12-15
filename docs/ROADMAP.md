@@ -23,7 +23,7 @@ when they are stale.
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 0
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 5, open 1
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 5, open 2
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 126 done, 94 in progress, 40 open.
+**Totals:** 126 done, 94 in progress, 41 open.
 
 ### Status snapshot
 
@@ -61,7 +61,7 @@ when they are stale.
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 0 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
-| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 5 | 1 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 5 | 2 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
@@ -890,6 +890,12 @@ token-safety work and the open loopback-trust security item (no widening of trus
   - Wire PhoneControl exec through the existing transport routing (shell-uid operations: pm grant, appops, force-stop/start, svc, input, settings) behind the same capability gates as Shizuku; MCP `adb_shell` stays behind the separate default-off `shell` scope with full audit logging, timeout and output caps, enablement only from the device-local UI, and the optional trusted-SSID list honored on auto-connect.
   - Acceptance: LocalAdbCore JVM tests extended for pairing-state/backoff/candidate/keypair edge cases through the wrapper's decision points; negative paths fail closed and audit-logged (wrong pairing code, revoked authorization, untrusted SSID, pairing timeout); compile + unit green in GitHub CI, with the first-pairing on-device check listed explicitly as a device check (CI cannot pair a real adbd — never claim it verified remotely).
   - Sequencing (research proposal, 15 December 2026, after wave 10): part of the 1.1 MCP platform priority in AGENTS.md; queue it after wave 10 (NotifyPolicyCore completion, ServiceControlCore cluster-member site, Merkle periodic export) and before the 1.2 cluster accounts tier, unless the execution station reorders with a stated reason.
+
+- [ ] SPAKE2 pairing completion: TLS exporter binding and ready() gating:
+  - Completes "Local ADB transport wrapper" above (bridge ships with ready() false by design; the pure SPAKE2 core now conforms to the adbd specification — Edwards25519/BoringSSL with pinned Python test vectors, HKDF salt corrected in wave 12): bind the SPAKE2 session to the adbd TLS session via the TLS exporter (authkey derivation exactly as adbd expects, per the pinned vectors in Spake2Core) and finish the pairing-socket client so an entered pairing code can actually pair against adbd's pairing port.
+  - ready() becomes true only when every gate holds together: SPAKE2 pairing completed and the key stored, the TLS exporter established for that session, trusted-SSID satisfied when configured, and the bridge enabled from the device-local UI; every failure path stays fail-closed and audit-logged (wrong code, timeout, revoked authorization, exporter mismatch, untrusted SSID), and shell exit status is still never reported ok without a real exit.
+  - Acceptance: JVM core tests for exporter derivation against the pinned vectors including mismatch rejection; bridge truth-table tests for ready() (unpaired / exporter-failed / untrusted-SSID / disabled all false); compile + unit green in GitHub CI with the first-pairing check on a real device listed explicitly as a device check (pairing cannot be verified in CI or remotely, and no behavior changes before it passes).
+  - Sequencing (research proposal, 15 December 2026, after wave 13): the final transport tail of the 1.1 local-ADB item, landing after wave 13's pairing-socket client; queue it before the 1.2 Accounts cluster tier unless the execution station reorders with a stated reason.
 
 ## Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)
 

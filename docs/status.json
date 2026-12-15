@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T07:14:51.041Z",
+  "generatedAt": "2026-12-15T07:25:32.525Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 40,
+    "roadmapOpen": 41,
     "roadmapPartial": 94,
-    "notesNeedingCheck": 91
+    "notesNeedingCheck": 92
   },
   "missions": [
     {
@@ -593,6 +593,11 @@
       "text": "Local ADB transport wrapper: SPAKE2 pairing, adbd TLS, PhoneControl wiring: **Progress (1.0.49):** the Android shell ships (`LocalAdbBridge`: keypair+self-signed cert in app-private storage per the ClusterIdentity precedent, NsdManager `_adb-tls-connect` disco"
     },
     {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "SPAKE2 pairing completion: TLS exporter binding and ready() gating:"
+    },
+    {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
       "state": "partial",
       "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface"
@@ -819,6 +824,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تحقق بحثي من إغلاق الموجة الثانية عشرة + اقتراح البند التالي (إكمال اقتران SPAKE2)",
+      "status": "Open — planned (roadmap only, 15 December 2026); تحقق الموجة الثانية عشرة بحثياً مكتمل، وبند الاقتراح التالي بانتظار التنفيذ بعد الموجة الثالثة عشرة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحقق بحثي من إغلاق الموجة الحادية عشرة + اقتراح البند التالي (مرآة محرر NotifyPolicy في التطبيق)",
