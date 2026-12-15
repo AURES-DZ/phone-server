@@ -37,7 +37,7 @@ when they are stale.
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
-- [Modules & monitoring](#modules--monitoring) — done 14, in progress 2, open 1
+- [Modules & monitoring](#modules--monitoring) — done 14, in progress 2, open 2
 - [High availability](#high-availability) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 128 done, 101 in progress, 37 open.
+**Totals:** 128 done, 101 in progress, 38 open.
 
 ### Status snapshot
 
@@ -75,7 +75,7 @@ when they are stale.
 | MCP (AI control) & OpenCode | 8 | 0 | 0 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
 | Phone control & security | 10 | 0 | 0 |
-| Modules & monitoring | 14 | 2 | 1 |
+| Modules & monitoring | 14 | 2 | 2 |
 | High availability | 2 | 1 | 0 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 0 | 0 |
@@ -1461,6 +1461,12 @@ itself; the feature they touch keeps its item further up this file.
   - Schema governance: the apps.json schema tests validate the new fields (known tiers, ABI values from the build targets, prerequisite ids that exist in the catalog, no cycles in the prerequisite graph); declare fields first only for modules whose install/run scripts genuinely require them today (audited from the scripts, not guessed), and update docs/MODULES-INVENTORY.md per entry as fields land.
   - Acceptance: ModuleReadinessCore JVM decision-table tests extended per new condition type (missing privilege blocks with the named reason, missing prerequisite blocks, and clearing the condition flips the badge live without an app update); dashboard + app shots of privilege/prerequisite gray badges including Arabic reason text; catalog schema tests green in CI; installed-but-blocked modules keep their data stated (existing behavior retained).
   - Sequencing (research proposal, 15 December 2026, after wave 16): a small schema + core batch that makes the shipped gray badge meaningful beyond ABI; queue after hibernation (wave-16 head) and before the 1.2 Accounts cluster tier unless the execution station reorders with a stated reason. No code in the recording change.
+
+- [ ] Hibernation wake for direct module access (gateway path):
+  - Completes "Module hibernation" above (IdlePolicyCore + Supervisor sleep substate + single-flight wake at the module-Open choke point + distinct Sleeping badge shipped in wave 16, with direct-port/Caddy ingress wake bypass and native-app Sleeping rendering deferred honestly there): requests arriving directly on a sleeping module's own port — LAN/tailnet clients that never pass through dashboard Open — must wake it through the ingress path (Caddy route hold / wake proxy in front of direct module ports) under the same single-flight discipline and cold-boot budgets (target p95 <= 5 s for declared-light modules, named 15 s hard cap), so direct clients neither hang nor fail spuriously while the module wakes.
+  - Eligibility safety, before and after: until a module's direct ports sit behind the wake gateway, IdlePolicyCore treats it as not sleep-eligible (the conservative unknown-activity rule extended to reachability), so enabling hibernation can never strand direct clients; hard exemptions (DNS/AdGuard-class, HA-critical, dashboard/MCP itself, user-pinned) are unchanged. The native app renders the Sleeping state and badge on service rows with parity to the dashboard (distinct from gray Not-runnable and from Stopped), and per-row savings display where the dashboard shows them.
+  - Acceptance: dashboard-mock gateway test (direct-port request to a sleeping module -> single wake -> response within budget; concurrent direct requests join one wake; wake failure -> named error plus audit record, element stays Sleeping with the reason shown, never a Failing loop); IdlePolicyCore JVM eligibility tests (direct-only module never sleeps, gateway-fronted module may); dashboard/app Sleeping parity shots including Arabic labels; existing hibernation tests stay green. Device check listed explicitly: a real direct client (e.g. a DNS query or tailnet hit on the module's own port) wakes it on a phone within the measured cold-boot budget — never claimed from CI or remotely.
+  - Sequencing (research proposal, 15 December 2026, after wave 17): completes the hibernation item's named deferred tail; queue after wave 17 (catalog requirement fields, Cloud WebDAV client, DNS dashboard UI, Dashboard lazy init) and before the 1.2 Accounts cluster tier unless the execution station reorders with a stated reason. No code in the recording change.
 
 ## High availability
 - [x] Cluster reachability across networks: phones advertise every local IPv4 (Tailscale first), members persist alternate addresses,
