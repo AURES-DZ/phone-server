@@ -107,9 +107,9 @@ class Databases(
         } else {
             val out = StringBuilder()
             val rc = try {
-                alpine.run(plan.script.orEmpty()) { line ->
+                alpine.run(plan.script.orEmpty(), { line ->
                     if (out.length < 8192) out.append(line).append('\n')
-                }
+                })
             } catch (e: Exception) {
                 out.append(e.javaClass.simpleName).append(": ").append(e.message ?: "could not run the client")
                 -1
