@@ -108,7 +108,6 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
         else -> Response.error(404, "unknown alerts route")
         }
     }
-    }
 
     // --- gate + inbox ---------------------------------------------------------------------
 
