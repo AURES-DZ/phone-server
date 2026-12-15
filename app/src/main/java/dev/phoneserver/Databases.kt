@@ -118,6 +118,84 @@ class Databases(
         }
     }
 
+    /**
+     * The database registry (wave 21): server-engine and app.ini-linked records derived on
+     * every call from the catalog descriptors, the installed markers and daemon state — no
+     * persisted registry, so the backfill is simply this scan, keyed by module id in
+     * [DbRegistryCore.buildRegistry]. [includePasswords] is presets-only: the file list is
+     * built with it false, so no secret value ever reaches a `/api/db` record.
+     */
+    fun registry(includePasswords: Boolean = false): DbRegistryCore.Registry {
+        val candidates = apps.catalog.filter { it.database != null || it.id in DbRegistryCore.KNOWN_IDS }.map { app ->
+            val descriptor = app.database
+            val password = if (descriptor?.kind == DbRegistryCore.KIND_SERVER) app.connection?.password(alpine.root) else null
+            val iniText = if (descriptor?.kind == DbRegistryCore.KIND_LINKED) readGuestConfig(descriptor.config) else null
+            val ini = iniText?.let(DbRegistryCore::parseAppIni)
+            val sqlitePresent = ini?.path?.takeIf { it.isNotBlank() }
+                ?.let { DbFiles.resolve(alpine.root, it)?.isFile } ?: false
+            DbRegistryCore.Candidate(
+                id = app.id, name = app.name, descriptor = descriptor,
+                installed = apps.isInstalled(app), state = appStateOf(app),
+                passwordReadable = password != null,
+                iniText = iniText, sqliteFilePresent = sqlitePresent,
+            ) to password.orEmpty()
+        }
+        val built = DbRegistryCore.buildRegistry(candidates.map { it.first })
+        if (!includePasswords) return built
+        val passwords = candidates.associate { it.first.id to it.second }
+        return DbRegistryCore.Registry(
+            built.records.map { r -> if (r.kind == DbRegistryCore.KIND_SERVER) r.copy(password = passwords[r.id] ?: "") else r },
+            built.skipped,
+        )
+    }
+
+    /** Worst daemon wire state of [app]'s processes, or "stopped" when any is absent. */
+    private fun appStateOf(app: AppDef): String {
+        val daemons = app.serviceNames.map { name ->
+            ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
+        }
+        if (daemons.any { it == null }) return "stopped"
+        val order = listOf("running", "starting", "sleeping", "degraded", "stopped", "backoff", "failed")
+        return daemons.filterNotNull().maxByOrNull { order.indexOf(it.wireState) }?.wireState ?: "stopped"
+    }
+
+    /** A linked app's own config (app.ini) inside Alpine, bounded; null when absent/unreadable. */
+    private fun readGuestConfig(guestPath: String?): String? {
+        if (guestPath.isNullOrEmpty()) return null
+        val file = DbFiles.resolve(alpine.root, guestPath) ?: return null
+        if (!file.isFile || file.length() !in 1L..65_536L) return null
+        return try { file.readText() } catch (_: Exception) { null }
+    }
+
+    /** A registry record in the file-list shape: the same fields [describe] returns, plus the
+     *  honest engine fields and named diagnostics. Never carries a password or a DSN. */
+    private fun describeServer(r: DbRegistryCore.Record): JSONObject {
+        val where = when {
+            r.engine == "sqlite" -> r.path ?: r.database
+            r.databases.isNotEmpty() -> "${r.host}:${r.port}/${r.databases.first()}"
+            r.database.isNotEmpty() -> "${r.host}:${r.port}/${r.database}"
+            else -> "${r.host}:${r.port}"
+        }
+        val label = when {
+            r.engine == "sqlite" -> "Embedded SQLite"
+            r.engine == "postgres" -> "PostgreSQL server"
+            else -> "MariaDB server"
+        }
+        return JSONObject().put("root", "server").put("rootLabel", label)
+            .put("path", where).put("name", r.name)
+            .put("size", 0L).put("walSize", 0L).put("modified", 0L).put("wal", false)
+            .put("app", r.ownerName).put("inUse", r.running)
+            .put("kind", r.kind).put("id", r.id)
+            .put("engine", r.engine).put("host", r.host).put("port", r.port).put("user", r.user)
+            .put("database", r.database).put("databases", JSONArray(r.databases))
+            .put("owner", r.owner).put("state", r.state).put("running", r.running)
+            .put("health", r.health).put("source", r.source)
+            .put("passwordFile", r.passwordFile ?: JSONObject.NULL)
+            .put("passwordAvailable", r.passwordAvailable)
+            .put("filePresent", r.filePresent ?: JSONObject.NULL)
+            .put("diagnostics", JSONArray(r.diagnostics))
+    }
+
     private fun guard(block: () -> Response): Response = try {
         block()
     } catch (e: IllegalArgumentException) {
@@ -157,6 +235,10 @@ class Databases(
             }
             walk(base, 0)
         }
+        // Server-engine and linked records register alongside the SQLite files (wave 21):
+        // a database server has no .db file to find, so it is derived here, never scanned for.
+        runCatching { registry(includePasswords = false).records }.getOrDefault(emptyList())
+            .forEach { found += describeServer(it) }
         return jsonArray(found).also { listed = System.currentTimeMillis() to it }
     }
 

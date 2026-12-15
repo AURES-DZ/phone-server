@@ -135,10 +135,12 @@ function dnsForwardStatus(st) {
     queries: st.queries, forwarded: st.forwarded, droppedRate: st.droppedRate, droppedBad: st.droppedBad,
     lastError: st.lastError};
 }
-function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku} = {}) {
+function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku, dbRegistryOptions} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
   // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
   if (shizuku) extras.shizuku = shizuku;
+  // Wave-21 registry knobs: password readability / app.ini texts / descriptor overrides.
+  if (dbRegistryOptions) extras.dbRegistryOptions = dbRegistryOptions;
   const directShare = S.createDirectShare();
   // Edition-aware settings/catalog (wave 15, U8 parity gate; additive, default Full):
   // mirrors Dashboard.kt — settings() carries cfg.editionMode, and modules() serves
@@ -408,7 +410,8 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (action === 'settings') {
       if (b.localModel && !a.files.some(x => x.file === b.localModel)) fail(400, 'Download that model first');
       if ('contextSize' in b && (b.contextSize < 512 || b.contextSize > 32768)) fail(400, 'Context must be 512–32768 tokens');
-      for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback']) if (k in b) a[k] = b[k];
+      if ('routingMode' in b && !['MANUAL', 'OMNIROUTE_ONLY', 'OMNIROUTE_FIRST'].includes(b.routingMode)) fail(400, 'Invalid routing mode');
+      for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback', 'routingMode']) if (k in b) a[k] = b[k];
       a.loadingUntil = Date.now() + delayMs; return send(res, ok);
     }
     if (action === 'key') { a.key = 'PS-' + F.hex(40); return send(res, ok); }
@@ -746,6 +749,23 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (method === 'GET') {
       const views = {status: F.status, overview: p => ({status: F.status(p), modules: editionModules(p), deploys: F.deploys(p), services: F.services(p)}), settings: editionSettings, modules: editionModules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
       if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); const payload = views[action](p); return send(res, action === 'update' ? {...payload, transport: p.update.transport || 'STOCK_PROMPT'} : payload); }
+      if (action === 'adguard/watchdog') return send(res, cluster.watchdog || {ok: true, available: true, problems: [], actions: [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: 0});
+      if (action === 'maintenance/cleanup') return send(res, cluster.cleanupScan || (cluster.cleanupScan = {categories: [{id: 'logs', items: [{id: 'logs:aa11', category: 'logs', label: 'adguard.log.1', path: '/data/user/0/dev.phoneserver/files/logs/adguard.log.1', size: 524288, kind: 'file'}], reclaimable: 524288}, {id: 'temp', items: [{id: 'temp:bb22', category: 'temp', label: 'update.apk', path: '/data/user/0/dev.phoneserver/cache/update.apk', size: 98304, kind: 'file'}], reclaimable: 98304}], totalReclaimable: 622592, scannedAt: Date.now()}));
+    }
+    if (method === 'POST' && action === 'adguard/watchdog') {
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      cluster.watchdog = {ok: true, available: true, problems: [], actions: b && b.force ? ['forced pass'] : [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: Date.now()};
+      return send(res, cluster.watchdog);
+    }
+    if (method === 'POST' && action === 'maintenance/cleanup') {
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      const ids = Array.isArray(b && b.apply) ? b.apply : [];
+      if (!ids.length) fail(400, 'no items selected');
+      const scan = cluster.cleanupScan || (cluster.cleanupScan = {categories: [{id: 'logs', items: [{id: 'logs:aa11', category: 'logs', label: 'adguard.log.1', path: '/x/adguard.log.1', size: 524288, kind: 'file'}], reclaimable: 524288}], totalReclaimable: 524288});
+      const known = new Set(scan.categories.flatMap(c => c.items.map(i => i.id)));
+      const deleted = ids.filter(id => known.has(id));
+      const bytes = scan.categories.flatMap(c => c.items).filter(i => deleted.includes(i.id)).reduce((s, i) => s + (i.size || 0), 0);
+      return send(res, {deleted, restarted: [], bytes, count: deleted.length});
     }
     if (method === 'GET' && action === 'metrics') {
       // Mirror Dashboard.prometheusMetrics(): Prometheus text, families in name order.
@@ -804,12 +824,24 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, {ok: true, ids: targets.map(a => a.def.id)});
     }
     if (method === 'GET' && s[0] === 'databases' && s[1] === 'presets') {
-      // Mirror Dashboard.kt + DatabasePresetCore: only installed DB modules with a connection
-      // password (the mock connection endpoint's default password), never guessed values.
-      const presets = p.apps.filter(a => a.installed && a.def.connection && (a.def.id === 'mariadb' || a.def.id === 'postgres')).map(a => a.def.id === 'mariadb'
-        ? {id: a.def.id, name: a.def.name, port: a.def.port, host: '127.0.0.1', user: 'root', password: 'mock-default-password', database: '', dsn: `mysql://root:mock-default-password@127.0.0.1:${a.def.port}/`}
-        : {id: a.def.id, name: a.def.name, port: a.def.port, host: '127.0.0.1', user: 'postgres', password: 'mock-default-password', database: 'postgres', dsn: `postgresql://postgres:mock-default-password@127.0.0.1:${a.def.port}/postgres`});
-      return send(res, {presets}, 200, {'Cache-Control': 'no-store'});
+      // Mirror Dashboard.kt + DbRegistryCore (wave 21): engine records are presets whether or
+      // not their password is readable (readable spells the mock-default-password DSN in
+      // memory, no-store; unreadable names `password-unreadable`), linked records ride under
+      // `linked`, and every unregistered candidate is a named `skipped` entry.
+      const reg = X.dbRegistry(p, extras);
+      const recordJson = (r, password, dsn) => ({id: r.id, name: r.name, port: r.port, host: r.host, user: r.user,
+        password, database: r.database, dsn, engine: r.engine, kind: r.kind, owner: r.owner, state: r.state,
+        running: r.running, health: r.health, source: r.source, databases: r.databases,
+        passwordAvailable: r.passwordAvailable, diagnostics: r.diagnostics, passwordFile: r.passwordFile,
+        filePresent: r.filePresent, path: r.path});
+      const presets = reg.records.filter(r => r.kind === 'server').map(r => {
+        const pw = r.passwordAvailable ? 'mock-default-password' : '';
+        const dsn = !pw ? '' : r.engine === 'mariadb' ? `mysql://${r.user}:${pw}@${r.host}:${r.port}/`
+          : `postgresql://${r.user}:${pw}@${r.host}:${r.port}/${r.database || 'postgres'}`;
+        return recordJson(r, pw, dsn);
+      });
+      const linked = reg.records.filter(r => r.kind === 'linked').map(r => recordJson(r, '', ''));
+      return send(res, {presets, linked, skipped: reg.skipped}, 200, {'Cache-Control': 'no-store'});
     }
     if (method === 'GET' && s[0] === 'modules' && s.length === 3 && s[2] === 'connection') {
       const a = need(p.apps.find(a => a.def.id === s[1] && a.installed && a.def.connection), 'No module connection details');

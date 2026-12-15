@@ -1372,3 +1372,287 @@ test('wave18: cluster.nearby keys translated in en/ar/pt-BR with placeholder par
   }
   assert.equal(en.get('cluster.nearby.refused'), 'Join requests are refused — turn on Accept join requests to review nearby phones.');
 });
+
+// ---- Wave 19: PR #24 OmniRoute routing mode in the AI tab (append-only) ----
+// Settings contract (sibling Ai.kt change): GET /api/ai carries `routingMode`
+// ("MANUAL" | "OMNIROUTE_ONLY" | "OMNIROUTE_FIRST", absent on old servers = MANUAL);
+// POST /api/ai/settings {routingMode} persists it (400 on any other value).
+// OMNIROUTE_ONLY hides the manual chain pad and the local-fallback label;
+// MANUAL and OMNIROUTE_FIRST keep both visible.
+const w19CloudStart = html.indexOf('function renderAiCloud(s)');
+const w19Cloud = html.slice(w19CloudStart, html.indexOf("\n$('#aiRunForm').onchange", w19CloudStart));
+const w19RoutingStart = html.indexOf('function toggleChainEditor(mode)');
+const w19Routing = html.slice(w19RoutingStart, html.indexOf('$(\'[data-act="aiUsageReset"]\')', w19RoutingStart));
+
+test('wave19: routing-mode card sits between the fallback picker and the chain, with the omniroute highlight CSS', () => {
+  assert.ok(w19CloudStart > 0 && w19RoutingStart > w19CloudStart, 'AI routing slices found');
+  const fbAt = html.indexOf('id="aiFallback"'), manAt = html.indexOf('id="rmManual"'), onlyAt = html.indexOf('id="rmOmniOnly"'),
+    firstAt = html.indexOf('id="rmOmniFirst"'), chainAt = html.indexOf('id="aiChainList"');
+  assert.ok(fbAt > 0 && manAt > fbAt && onlyAt > manAt && firstAt > onlyAt && chainAt > firstAt,
+    'radios sit after the fallback picker and before the routing chain');
+  assert.match(html, /<input type="radio" name="routingMode" value="MANUAL" id="rmManual">/, 'MANUAL radio');
+  assert.match(html, /<input type="radio" name="routingMode" value="OMNIROUTE_ONLY" id="rmOmniOnly">/, 'OMNIROUTE_ONLY radio');
+  assert.match(html, /<input type="radio" name="routingMode" value="OMNIROUTE_FIRST" id="rmOmniFirst">/, 'OMNIROUTE_FIRST radio');
+  for (const [key, fallback] of [['ai.routing.mode', 'Routing Mode'], ['ai.routing.manual', 'Manual Chain'],
+    ['ai.routing.manual.desc', 'Use the routing chain below. OmniRoute is just another provider.'],
+    ['ai.routing.omniOnly', 'OmniRoute Only'],
+    ['ai.routing.omniOnly.desc', 'OmniRoute replaces the chain. It decides which upstream provider to use.'],
+    ['ai.routing.omniFirst', 'OmniRoute First'],
+    ['ai.routing.omniFirst.desc', 'Try OmniRoute first, then fall back to the manual chain.'],
+    ['ai.omniroute.desc', 'OmniRoute is a self-hosted router that automatically falls back across multiple providers.']])
+    assert.ok(html.includes(`data-i18n="${key}">${fallback}<`), `${key} carries its English fallback`);
+  assert.match(html, /\.omniroute-card \{ background: var\(--accent-soft\); border-left: 3px solid var\(--accent\); \}/, 'omniroute provider card highlight');
+  assert.match(w19Cloud, /initRoutingMode\(s\);/, 'renderAiCloud seeds the radios from the server state');
+  assert.match(w19Routing, /api\('ai\/settings',\{method:'POST',body:\{routingMode:e\.target\.value\}\}\)/, 'changing a radio posts routingMode to ai/settings');
+  assert.match(w19Routing, /mode!=='OMNIROUTE_ONLY'/, 'only OMNIROUTE_ONLY hides the manual controls');
+
+  const updAt = full.indexOf('  async updateMod(b)');
+  assert.doesNotMatch(full.slice(updAt, full.indexOf('\n  retry:', updAt)), /routingMode|toggleChainEditor/, 'updateMod slice untouched');
+  const chkAt = full.indexOf('  async checkModUpdates(b)');
+  assert.doesNotMatch(full.slice(chkAt, full.indexOf('\n  toggleMod,', chkAt)), /routingMode|toggleChainEditor/, 'checkModUpdates slice untouched');
+});
+
+test('wave19: init/toggle/onchange drive the radios, chain visibility and the settings POST', async () => {
+  const radios = [{value: 'MANUAL', checked: false, onchange: null},
+    {value: 'OMNIROUTE_ONLY', checked: false, onchange: null},
+    {value: 'OMNIROUTE_FIRST', checked: false, onchange: null}];
+  const chainPad = {style: {}}, fallbackLabel = {style: {}};
+  const els = new Map();
+  const el = sel => {
+    if (sel === '#rmManual') return radios[0];
+    if (!els.has(sel)) els.set(sel, {innerHTML: '', textContent: '', value: '', options: [], style: {}, dataset: {},
+      closest: () => sel === '#aiChainList' ? chainPad : fallbackLabel});
+    return els.get(sel);
+  };
+  const calls = [], runs = [];
+  let refreshCalls = 0;
+  const ctx = vm.createContext({
+    $: el, setHTML: (node, h) => { node.innerHTML = h; return true; },
+    esc: s => String(s ?? ''), icon: () => '', tx: (k, f) => f,
+    hostFor: () => '127.0.0.1', renderAiChain: () => {}, aiPreset: () => {},
+    document: {activeElement: null,
+      querySelector: sel => radios.find(r => sel.includes('"' + r.value + '"')),
+      querySelectorAll: () => radios},
+    api: async (path, opts) => { calls.push({path, opts}); return {}; },
+    run: async (p, msg) => { runs.push(msg); await p; return true; },
+    refresh: () => { refreshCalls++; },
+  });
+  vm.runInContext(w19Cloud + '\n' + w19Routing
+    + '\nthis.renderAiCloud = renderAiCloud; this.initRoutingMode = initRoutingMode; this.toggleChainEditor = toggleChainEditor;', ctx);
+
+  // A fresh render with OMNIROUTE_ONLY: radio set, both manual pads hidden, OmniRoute card highlighted.
+  ctx.renderAiCloud({enabled: false, port: 8090, fallback: '', routingMode: 'OMNIROUTE_ONLY', providerPresets: [],
+    models: [{id: 'openai/gpt-4o-mini', label: 'OpenAI', name: 'gpt-4o-mini', local: false}],
+    providers: [{id: 'omniroute', name: 'OmniRoute', baseUrl: 'http://127.0.0.1:20128/v1', hidden: [], models: ['omni-fast']},
+      {id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hidden: [], models: ['gpt-4o-mini']}]});
+  const cards = el('#aiProviders').innerHTML;
+  assert.equal((cards.match(/omniroute-card/g) || []).length, 1, 'only the OmniRoute provider card is highlighted');
+  assert.match(cards, /badge sleeping">Router<\/span> OmniRoute/, 'OmniRoute card carries the Router badge');
+  assert.equal(radios[1].checked, true, 'OMNIROUTE_ONLY radio checked from server state');
+  assert.equal(chainPad.style.display, 'none', 'chain editor hidden in OmniRoute Only');
+  assert.equal(fallbackLabel.style.display, 'none', 'local fallback hidden in OmniRoute Only');
+
+  // Absent (old server) and bogus modes fall back to MANUAL with the manual controls visible.
+  // (Stubs reset checked first: a real radio group unchecks siblings itself.)
+  for (const s of [{}, {routingMode: 'BOGUS'}, {routingMode: 'MANUAL'}, {routingMode: 'OMNIROUTE_FIRST'}]) {
+    radios.forEach(r => { r.checked = false; });
+    ctx.initRoutingMode(s);
+    assert.equal(chainPad.style.display, '', `${s.routingMode || 'absent'} keeps the chain visible`);
+    assert.equal(fallbackLabel.style.display, '', `${s.routingMode || 'absent'} keeps the fallback visible`);
+  }
+  radios.forEach(r => { r.checked = false; });
+  ctx.initRoutingMode({routingMode: 'OMNIROUTE_FIRST'});
+  assert.equal(radios[2].checked, true, 'OMNIROUTE_FIRST radio checked');
+
+  // Changing a radio toggles first, posts only {routingMode}, then refreshes.
+  await radios[1].onchange({target: radios[1]});
+  assert.equal(chainPad.style.display, 'none', 'switching to OmniRoute Only hides the chain at once');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{path: 'ai/settings', opts: {method: 'POST', body: {routingMode: 'OMNIROUTE_ONLY'}}}]);
+  assert.deepEqual(runs, ['Saved']);
+  assert.equal(refreshCalls, 1);
+  await radios[0].onchange({target: radios[0]});
+  assert.equal(chainPad.style.display, '', 'switching back to Manual shows the chain');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1])), {path: 'ai/settings', opts: {method: 'POST', body: {routingMode: 'MANUAL'}}});
+  assert.equal(refreshCalls, 2);
+});
+
+test('wave19: ai.routing / ai.omniroute keys translated in en/ar/pt-BR', () => {
+  const i18n19 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const cat = slice => new Map([...slice.matchAll(/'([^']+)': '([^']*)'/g)].map(m => [m[1], m[2]]));
+  const en = cat(i18n19.slice(i18n19.indexOf('en: {'), i18n19.indexOf('ar: {')));
+  const ar = cat(i18n19.slice(i18n19.indexOf('ar: {'), i18n19.indexOf("'pt-BR': {")));
+  const pt = cat(i18n19.slice(i18n19.indexOf("'pt-BR': {"), i18n19.indexOf('let currentLang')));
+  for (const key of ['ai.routing.mode', 'ai.routing.manual', 'ai.routing.manual.desc', 'ai.routing.omniOnly',
+    'ai.routing.omniOnly.desc', 'ai.routing.omniFirst', 'ai.routing.omniFirst.desc', 'ai.omniroute.desc', 'ai.omniroute.router']) {
+    assert.ok(en.get(key)?.trim() && ar.get(key)?.trim() && pt.get(key)?.trim(), `${key} must exist in en/ar/pt-BR`);
+    assert.equal(i18n19.split(`'${key}':`).length - 1, 3, `${key} exactly once per catalogue`);
+  }
+  assert.equal(en.get('ai.routing.mode'), 'Routing Mode');
+  assert.equal(en.get('ai.routing.omniOnly'), 'OmniRoute Only');
+  assert.equal(en.get('ai.routing.omniFirst.desc'), 'Try OmniRoute first, then fall back to the manual chain.');
+});
+
+test('wave19: mock AI settings persist routingMode and reject invalid modes', async t => {
+  const {createMockServer} = require('./dashboard-mock/server.cjs');
+  const server = createMockServer({log: () => {}, delayMs: 1, jobStepMs: 1});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const req = async (method, route, body) => {
+    const res = await fetch(base + '/api/ai' + route, {method,
+      headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'},
+      body: body === undefined ? undefined : JSON.stringify(body)});
+    return {status: res.status, data: await res.json().catch(() => ({}))};
+  };
+  assert.equal((await req('GET', '')).data.routingMode, 'MANUAL', 'mock defaults to Manual Chain');
+  assert.equal((await req('POST', '/settings', {routingMode: 'OMNIROUTE_ONLY'})).status, 200);
+  assert.equal((await req('GET', '')).data.routingMode, 'OMNIROUTE_ONLY', 'mock persists OmniRoute Only');
+  const bogus = await req('POST', '/settings', {routingMode: 'BOGUS'});
+  assert.equal(bogus.status, 400, 'mock rejects an invalid routing mode');
+  assert.match(bogus.data.error || '', /routing mode/i);
+  assert.equal((await req('GET', '')).data.routingMode, 'OMNIROUTE_ONLY', 'a rejected mode changes nothing');
+  assert.equal((await req('POST', '/settings', {routingMode: 'OMNIROUTE_FIRST'})).status, 200);
+  assert.equal((await req('GET', '')).data.routingMode, 'OMNIROUTE_FIRST', 'mock persists OmniRoute First');
+});
+
+test('wave21: trusted MCP gateway card in Clients & tokens renders CA status, issues once, revokes via ask()', async () => {
+  const accountsAt = html.indexOf('id="mcpAccountsCard"'), cardAt = html.indexOf('id="mcpGatewayCard"'), toolsAt = html.indexOf('data-mcp-pane="tools"');
+  assert.ok(accountsAt > 0 && cardAt > accountsAt && toolsAt > cardAt, 'gateway card follows MCP accounts in the clients pane');
+  for (const id of ['mcpGatewayToggle', 'mcpGatewayCa', 'mcpGatewayList', 'gwProject', 'gwLevel', 'gwCsr', 'gwJust', 'gwDays', 'issueGwCert', 'mcpGatewayResult', 'mcpGatewayError'])
+    assert.ok(html.includes(`id="${id}"`), `static id ${id}`);
+  const toggleTag = html.match(/<button[^>]*id="mcpGatewayToggle"[^>]*>/)[0];
+  assert.match(toggleTag, /role="switch"/, 'gateway toggle is a switch');
+  assert.match(toggleTag, /aria-checked="false"/, 'gateway toggle starts off in static markup');
+  assert.match(toggleTag, /aria-label="[^"]+"/, 'gateway toggle has an accessible name');
+  assert.match(html, /id="issueGwCert"[^>]*\bdisabled\b/, 'issue starts disabled until status loads');
+  assert.match(html, /<option value="L0"[^>]*>L0 · read only<\/option><option value="L1"[^>]*>L1 · operate<\/option><option value="L2"[^>]*>L2 · restricted edit<\/option>/, 'level select offers L0/L1/L2 with labels');
+  assert.match(html, /id="gwDays"[^>]*value="30"/, 'validity defaults to 30 days');
+  assert.match(html, /mcpSubTab === 'clients'\) \{ renderMcpAccounts\(\); renderGateway\(\); \}/, 'clients sub-tab loads the gateway, like accounts');
+
+  const i18n21 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const gwKeys = ['gateway.title', 'gateway.hint', 'gateway.ca', 'gateway.project', 'gateway.level', 'gateway.expires', 'gateway.cert', 'gateway.level.L0', 'gateway.level.L1', 'gateway.level.L2', 'gateway.expired', 'gateway.revoked', 'gateway.revoke', 'gateway.revokeTitle', 'gateway.revokeText', 'gateway.none', 'gateway.csr', 'gateway.justification', 'gateway.days', 'gateway.issue', 'gateway.issued', 'gateway.copy', 'gateway.copied'];
+  for (const key of gwKeys) assert.ok(i18n21.split(`'${key}'`).length - 1 >= 3, `${key} translated in en/ar/pt-BR`);
+  const cat21 = slice => new Map([...slice.matchAll(/'([^']+)': '([^']*)'/g)].map(m => [m[1], m[2]]));
+  const en21 = cat21(i18n21.slice(i18n21.indexOf('en: {'), i18n21.indexOf('ar: {')));
+  const ar21 = cat21(i18n21.slice(i18n21.indexOf('ar: {'), i18n21.indexOf("'pt-BR': {")));
+  const pt21 = cat21(i18n21.slice(i18n21.indexOf("'pt-BR': {"), i18n21.indexOf('let currentLang')));
+  const ph21 = v => [...String(v || '').matchAll(/\$\{([^}]+)\}/g)].map(m => m[1]).sort();
+  assert.deepEqual(ph21(ar21.get('gateway.revokeTitle')), ph21(en21.get('gateway.revokeTitle')), 'gateway.revokeTitle ar placeholder');
+  assert.deepEqual(ph21(pt21.get('gateway.revokeTitle')), ph21(en21.get('gateway.revokeTitle')), 'gateway.revokeTitle pt placeholders');
+
+  const gwSlice = full.slice(full.indexOf('const gwShort'), full.indexOf('\nfunction drawMcpTools'));
+  assert.ok(gwSlice.length > 0, 'gateway slice found before drawMcpTools');
+  assert.match(gwSlice, /api\('mcp\/ca\/status'\)/, 'status shape read');
+  assert.match(gwSlice, /api\('mcp\/ca\/issue', \{method: 'POST', body: \{project: v\('#gwProject'\), csrB64: csrEl\.value, level: v\('#gwLevel'\) \|\| 'L0', validityDays:/, 'issue posts project/csrB64/level/validityDays/justification');
+  assert.match(gwSlice, /api\('mcp\/ca\/revoke', \{method: 'POST', body: \{fingerprint: fp\}\}\)/, 'revoke posts the fingerprint only');
+  assert.doesNotMatch(gwSlice, /localStorage|\bstore\(/, 'the issued PEM is never persisted client-side');
+  const act21 = full.slice(full.indexOf('async mcpGatewayToggle(b)'), full.indexOf('\n  mcpClient(b)'));
+  assert.ok(act21.includes('mcpGatewayRevoke') && act21.includes('mcpGatewayCopy'), 'gateway ACT handlers found');
+  assert.match(act21, /api\('mcp\/settings', \{method: 'POST', body: \{gatewayEnabled: on\}\}\)/, 'enable persists via mcp/settings gatewayEnabled (Mcp.kt settings POST)');
+
+  const els21 = {}, el21 = sel => els21[sel] ||= {innerHTML: '', textContent: '', value: '', disabled: false, className: '', onclick: null, attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; }};
+  const caFp21 = 'ca' + 'a'.repeat(62);
+  const alphaFp = 'aa'.repeat(32), betaFp = 'bb'.repeat(32), gammaFp = 'cc'.repeat(32);
+  const gwState = {enabled: true, caFingerprint: caFp21, issued: [
+    {project: 'alpha', fingerprint: alphaFp, level: 'L1', scopes: ['read', 'services', 'write'], justification: 'laptop', created: 1700000000000, expiresAt: 1999999999999, revoked: false, expired: false},
+    {project: 'beta', fingerprint: betaFp, level: 'L0', scopes: ['read'], justification: '', created: 1600000000000, expiresAt: 1601000000000, revoked: false, expired: true},
+    {project: 'gamma', fingerprint: gammaFp, level: 'L2', scopes: ['read'], justification: 'old', created: 1600000000000, expiresAt: 1999999999999, revoked: true, expired: false}]};
+  const PEM21 = '-----BEGIN CERTIFICATE-----\nRkFLRUNFUlQ=\n-----END CERTIFICATE-----\n';
+  let failIssue = false, askAnswer = true;
+  const calls21 = [], copies21 = [], askCalls21 = [];
+  const ctx21 = vm.createContext({
+    $: sel => el21(sel),
+    ACT: {},
+    setHTML: (node, h) => { node.innerHTML = h; return true; },
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    tx: (k, f) => f,
+    dateFmt: {format: v => 'T' + v},
+    icon: () => '',
+    setSwitch: (b, on) => b.setAttribute('aria-checked', String(!!on)),
+    isOn: b => b.attrs['aria-checked'] === 'true',
+    ask: async opts => { askCalls21.push(opts); return askAnswer; },
+    copyText: async (text, what) => { copies21.push({text, what}); },
+    api: async (path, opts) => {
+      calls21.push({path, opts});
+      if (path === 'mcp/ca/status') return JSON.parse(JSON.stringify(gwState));
+      if (path === 'mcp/ca/issue' && opts?.method === 'POST') {
+        if (failIssue) throw Object.assign(new Error('csrB64 (the client\'s base64 DER CSR) is required; the client generates its keypair, the phone never sees the private key'), {status: 400});
+        gwState.issued.push({project: opts.body.project, fingerprint: 'dd'.repeat(32), level: opts.body.level, scopes: ['read'], justification: opts.body.justification, created: 1700000001000, expiresAt: 1700000002000, revoked: false, expired: false});
+        return {project: opts.body.project, level: opts.body.level, fingerprint: 'dd'.repeat(32), expiresAt: 1700000002000, certPem: PEM21, caFingerprint: caFp21};
+      }
+      if (path === 'mcp/ca/revoke' && opts?.method === 'POST') {
+        const rec = gwState.issued.find(c => c.fingerprint === opts.body.fingerprint);
+        if (!rec) throw Object.assign(new Error('No issued certificate with that fingerprint'), {status: 404});
+        rec.revoked = true;
+        return JSON.parse(JSON.stringify(gwState));
+      }
+      if (path === 'mcp/settings' && opts?.method === 'POST') { gwState.enabled = opts.body.gatewayEnabled; return {gatewayEnabled: gwState.enabled}; }
+      throw new Error('unexpected ' + path);
+    },
+  });
+  vm.runInContext(gwSlice + '\nthis.renderGateway = renderGateway; this.revokeGateway = revokeGateway;', ctx21);
+  vm.runInContext('Object.assign(ACT, {' + act21 + '});\nthis.ACT = ACT;', ctx21);
+  const list21 = () => el21('#mcpGatewayList').innerHTML;
+
+  await ctx21.renderGateway();
+  assert.deepEqual(calls21.map(c => c.path), ['mcp/ca/status']);
+  assert.equal(el21('#mcpGatewayToggle').attrs['aria-checked'], 'true', 'switch reflects enabled status');
+  assert.equal(el21('#mcpGatewayToggle').attrs['aria-label'], 'Trusted MCP gateway', 'switch aria-label localized on render');
+  assert.equal(el21('#mcpGatewayCa').textContent, 'caaaaaa…aaaaaaa', 'CA fingerprint mono-truncated in the middle');
+  assert.match(list21(), /<b>alpha<\/b>/);
+  assert.match(list21(), /badge plain">L1</);
+  assert.match(list21(), /T1999999999999/, 'active cert shows its expiry date');
+  assert.match(list21(), /aaaaaaa…aaaaaaa/, 'cert fingerprint shown short');
+  assert.doesNotMatch(list21(), />aa[0-9a-f]{60}</, 'full fingerprint never shown');
+  assert.match(list21(), /<b>beta<\/b>/);
+  assert.match(list21(), /badge plain">Expired</, 'expired badge shown');
+  assert.doesNotMatch(list21(), /T1601000000000/, 'expired cert shows the badge instead of a date');
+  assert.match(list21(), /<b>gamma<\/b> <span class="badge plain">Revoked</, 'revoked badge shown');
+  assert.equal((list21().match(/mcpGatewayRevoke/g) || []).length, 1, 'only the active cert offers Revoke');
+  assert.match(list21(), new RegExp(`data-act="mcpGatewayRevoke" data-fp="${alphaFp}"`));
+  assert.equal(typeof el21('#issueGwCert').onclick, 'function', 'issue wired like svcProt save');
+  assert.equal(el21('#issueGwCert').disabled, false, 'issue enabled after load');
+
+  const CSR21 = '-----BEGIN CERTIFICATE REQUEST-----\nQUFBQUE=\n-----END CERTIFICATE REQUEST-----';
+  el21('#gwProject').value = ' site-x '; el21('#gwLevel').value = 'L1'; el21('#gwCsr').value = CSR21;
+  el21('#gwJust').value = ' laptop '; el21('#gwDays').value = '7';
+  await el21('#issueGwCert').onclick();
+  const issuePost = calls21.find(c => c.path === 'mcp/ca/issue');
+  assert.ok(issuePost, 'issue POST sent');
+  assert.deepEqual(JSON.parse(JSON.stringify(issuePost.opts.body)), {project: 'site-x', csrB64: CSR21, level: 'L1', validityDays: 7, justification: 'laptop'});
+  assert.equal(el21('#gwCsr').value, '', 'CSR field cleared after a successful issue');
+  const result21 = () => el21('#mcpGatewayResult').innerHTML;
+  assert.equal((result21().match(/RkFLRUNFUlQ=/g) || []).length, 1, 'PEM shown exactly once');
+  assert.match(result21(), /BEGIN CERTIFICATE/, 'PEM displayed after issue');
+  assert.match(result21(), /data-act="mcpGatewayCopy"/, 'copy button shown with the PEM');
+  assert.doesNotMatch(list21(), /RkFLRUNFUlQ=/, 'PEM is not re-rendered into the cert list');
+  assert.match(list21(), /<b>site-x<\/b>/, 'list re-read after issue');
+  await ctx21.ACT.mcpGatewayCopy();
+  assert.deepEqual(copies21, [{text: PEM21, what: 'Certificate copied'}], 'copy button copies the shown PEM via copyText');
+
+  failIssue = true;
+  el21('#gwCsr').value = 'AAAA';
+  await el21('#issueGwCert').onclick();
+  assert.equal(el21('#mcpGatewayError').textContent, 'csrB64 (the client\'s base64 DER CSR) is required; the client generates its keypair, the phone never sees the private key', 'server error shown inline verbatim');
+  assert.match(el21('#mcpGatewayError').className, /notice bad/);
+  assert.equal(el21('#gwCsr').value, 'AAAA', 'CSR retained after a rejected issue');
+  failIssue = false;
+
+  askAnswer = false;
+  await ctx21.ACT.mcpGatewayRevoke({dataset: {fp: alphaFp}});
+  assert.equal(calls21.filter(c => c.path === 'mcp/ca/revoke').length, 0, 'declined confirm posts nothing');
+  assert.equal(askCalls21.at(-1).danger, true, 'revoke confirms via ask() as dangerous');
+  assert.match(askCalls21.at(-1).title, /aaaaaaa…aaaaaaa/, 'confirm title names the short fingerprint');
+  askAnswer = true;
+  await ctx21.ACT.mcpGatewayRevoke({dataset: {fp: alphaFp}});
+  const revokePost = calls21.find(c => c.path === 'mcp/ca/revoke');
+  assert.deepEqual(JSON.parse(JSON.stringify(revokePost.opts.body)), {fingerprint: alphaFp});
+  assert.match(list21(), /<b>alpha<\/b> <span class="badge plain">Revoked</, 'revoked badge after revoke, from the caStatus response');
+  assert.doesNotMatch(list21(), new RegExp(`data-fp="${alphaFp}"`), 'revoked cert offers no further Revoke');
+
+  await ctx21.ACT.mcpGatewayToggle(el21('#mcpGatewayToggle'));
+  const settingsPost = calls21.find(c => c.path === 'mcp/settings');
+  assert.deepEqual(JSON.parse(JSON.stringify(settingsPost.opts.body)), {gatewayEnabled: false}, 'toggle persists gatewayEnabled via mcp/settings');
+  assert.equal(el21('#mcpGatewayToggle').attrs['aria-checked'], 'false', 'switch re-read from status after toggle');
+});

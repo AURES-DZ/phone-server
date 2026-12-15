@@ -300,6 +300,11 @@ class Config(ctx: Context) {
         get() = prefs.getString("projects_shared", null)?.trim()?.ifEmpty { null }
         set(v) = prefs.edit().putString("projects_shared", v?.trim().orEmpty()).apply()
 
+    /** Extra host folders the user explicitly exposed to OpenCode and the MCP file browser. */
+    var agentExtraRoots: List<String>
+        get() = AgentRootsCore.clean(prefs.getString("agent_extra_roots", "") ?: "")
+        set(v) = prefs.edit().putString("agent_extra_roots", AgentRootsCore.clean(v.joinToString("\n")).joinToString("\n")).apply()
+
     /** Whether AdGuard Home serves encrypted DNS (HTTPS admin, DoH, DoT) with a Tailscale cert. */
     var adguardTls: Boolean
         get() = prefs.getBoolean("adguard_tls", false)
@@ -568,12 +573,29 @@ class Config(ctx: Context) {
     /**
      * The trusted MCP gateway (see [PhoneCa]): when on, the phone CA may issue per-project
      * mTLS client certificates and presented certificates are checked against the registry.
-     * Off (the default) creates no CA files and changes no MCP behavior; the Bearer and
-     * account paths are unchanged either way — there is no mTLS listener in this slice.
+     * Off (the default) creates no CA files and changes no MCP behavior. When on (with MCP
+     * itself on), [Mcp] also listens for mTLS on [mcpGatewayPort]; the plain dashboard port's
+     * Bearer and account paths are unchanged either way.
      */
     var mcpGatewayEnabled: Boolean
         get() = prefs.getBoolean("mcp_gateway", false)
         set(v) = prefs.edit().putBoolean("mcp_gateway", v).apply()
+
+    /**
+     * The trusted gateway's dedicated mTLS port (see [PhoneCa.GATEWAY_DEFAULT_PORT], 8446):
+     * checked free of the dashboard (8800), cluster (8801), web (8080) and SSH ports. Bound
+     * only while the gateway and MCP are both on; a port already taken at bind time is a
+     * named, audited listener failure and never stops plain MCP.
+     */
+    var mcpGatewayPort: Int
+        get() = prefs.getInt("mcp_gateway_port", PhoneCa.GATEWAY_DEFAULT_PORT)
+            .takeIf { PhoneCa.validGatewayPort(it, sshPort) } ?: PhoneCa.GATEWAY_DEFAULT_PORT
+        set(v) {
+            require(PhoneCa.validGatewayPort(v, sshPort)) {
+                "gateway port must be between 1024 and 65535, not 8800, 8801, 8080 or the SSH port"
+            }
+            prefs.edit().putInt("mcp_gateway_port", v).apply()
+        }
 
     /** The MCP clients' bearer token, made on first use. */
     var mcpToken: String
@@ -665,6 +687,24 @@ class Config(ctx: Context) {
     var adguardNameSyncMinutes: Int
         get() = prefs.getInt("adguard_name_sync_min", 60).coerceIn(0, 1440)
         set(v) = prefs.edit().putInt("adguard_name_sync_min", v.coerceIn(0, 1440)).apply()
+
+    /** The permanent AdGuard guarantee (protection, filters, clients, TLS, bind hosts) runs on a schedule. */
+    var adguardWatchdogEnabled: Boolean
+        get() = prefs.getBoolean("adguard_watchdog_on", true)
+        set(v) = prefs.edit().putBoolean("adguard_watchdog_on", v).apply()
+
+    /** Minimum minutes between two repair passes, so a stubborn problem is not re-POSTed every minute. */
+    var adguardWatchdogCooldownMin: Int
+        get() = prefs.getInt("adguard_watchdog_cooldown_min", 10).coerceIn(1, 1440)
+        set(v) = prefs.edit().putInt("adguard_watchdog_cooldown_min", v.coerceIn(1, 1440)).apply()
+
+    var adguardWatchdogLastRun: Long
+        get() = prefs.getLong("adguard_watchdog_last_run", 0L)
+        set(v) = prefs.edit().putLong("adguard_watchdog_last_run", v).apply()
+
+    var adguardWatchdogLastRepair: Long
+        get() = prefs.getLong("adguard_watchdog_last_repair", 0L)
+        set(v) = prefs.edit().putLong("adguard_watchdog_last_repair", v).apply()
 
     /** Another SSH server on the phone (Termux's, for one) may already hold 8022. */
     var sshPort: Int

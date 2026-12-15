@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T12:22:06.073Z",
+  "generatedAt": "2026-12-15T12:59:15.698Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 42,
-    "roadmapPartial": 104,
-    "notesNeedingCheck": 114
+    "roadmapOpen": 41,
+    "roadmapPartial": 105,
+    "notesNeedingCheck": 115
   },
   "missions": [
     {
@@ -814,8 +814,8 @@
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
-      "state": "open",
-      "text": "Databases section: register server-engine connections alongside SQLite files:"
+      "state": "partial",
+      "text": "Databases section: register server-engine connections alongside SQLite files: **Progress (1.0.49):** catalog connection descriptors for mariadb/postgres plus linked-database descriptors for forgejo/gitea (runtime-resolved from their own app.ini, password keys "
     },
     {
       "section": "Modules & monitoring",
@@ -1130,9 +1130,14 @@
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري) وCI على الفرعين؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 العشرون: قرارا PR#24 منفذان (فصل Watchdog في PR#37 + اعتماد تسمية Vault)",
       "status": "Fixed — needs device check: PR#24 وPR#37 أخضران CI كلٌّ على حدة؛ الدمج نفسه قرار صيانة لاحق. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 الحادية والعشرون: إصلاح Databases، مستمع بوابة MCP الموثوقة، واجهة شهادات CA",
+      "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
       "release": "1.0.48 — 14 December 2026",

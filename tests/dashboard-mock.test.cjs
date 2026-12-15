@@ -1227,3 +1227,261 @@ test('wave17: dns-forward defaults, honest unrooted :53 refusal, high-port runni
   assert.deepEqual(JSON.parse(ours[4].args), {enabled: false, tier: 'unrooted', running: false, mode: 'unavailable'});
   assert.equal(ours[4].ok, true);
 });
+
+// ---- Wave 21: trusted MCP gateway CA mock parity (append-only) ----------------------------
+// Server contract (Mcp.kt caStatus/caIssue + settings POST): GET mcp/ca/status =
+// {enabled, caFingerprint, issued:[{project,fingerprint,level,scopes,justification,created,
+// expiresAt,revoked,expired}]}; POST mcp/ca/issue {project, csrB64 (PEM accepted), level?,
+// scopes?, validityDays?, justification?} -> {project, level, fingerprint, expiresAt, certPem,
+// caFingerprint} and refuses while the gateway is off; POST mcp/ca/revoke {fingerprint} ->
+// caStatus. Enable persists only via POST mcp/settings {gatewayEnabled}.
+
+test('wave21: gateway CA status/issue/revoke round-trip, gatewayEnabled in settings, validation mirrors Mcp.kt', async t => {
+  const f = await fixture(t);
+  const csrB64 = Buffer.from('mock-csr-der-bytes').toString('base64');
+  const csrPem = `-----BEGIN CERTIFICATE REQUEST-----\n${csrB64}\n-----END CERTIFICATE REQUEST-----\n`;
+  assert.equal((await f.request('mcp/ca/status', 'GET', undefined, false)).status, 401, 'session gate like the token routes');
+
+  const initial = await f.request('mcp/ca/status');
+  assert.deepEqual(initial.data, {enabled: false, caFingerprint: null, issued: []}, 'no CA exists until the first issue, like peekFingerprint');
+  const initialSettings = await f.request('mcp/settings');
+  assert.equal(initialSettings.data.gatewayEnabled, false);
+  assert.equal(initialSettings.data.caFingerprint, null);
+
+  const badToggle = await f.request('mcp/settings', 'POST', {gatewayEnabled: 'yes'});
+  assert.equal(badToggle.status, 400);
+  assert.match(badToggle.data.error, /gatewayEnabled must be true or false/);
+  assert.equal((await f.request('mcp/settings')).data.gatewayEnabled, false, 'rejected toggle persists nothing');
+
+  const offIssue = await f.request('mcp/ca/issue', 'POST', {project: 'site-x', csrB64});
+  assert.equal(offIssue.status, 403);
+  assert.match(offIssue.data.error, /The trusted MCP gateway is off; enable it in the MCP settings first/);
+
+  const on = await f.request('mcp/settings', 'POST', {gatewayEnabled: true});
+  assert.equal(on.status, 200);
+  assert.equal(on.data.gatewayEnabled, true, 'gatewayEnabled round-trips through settings');
+  assert.equal((await f.request('mcp/ca/status')).data.enabled, true);
+
+  const badProject = await f.request('mcp/ca/issue', 'POST', {project: 'bad name!', csrB64});
+  assert.equal(badProject.status, 400);
+  assert.match(badProject.data.error, /Give the certificate a short project name \(letters, digits, \. _ -\)/);
+  const badLevel = await f.request('mcp/ca/issue', 'POST', {project: 'site-x', csrB64, level: 'L9'});
+  assert.equal(badLevel.status, 400);
+  assert.match(badLevel.data.error, /level must be one of: L0, L1, L2/);
+  const badScopesShape = await f.request('mcp/ca/issue', 'POST', {project: 'site-x', csrB64, level: 'L1', scopes: 'read'});
+  assert.equal(badScopesShape.status, 400);
+  assert.match(badScopesShape.data.error, /scopes must be a list of scope names/);
+  const noRead = await f.request('mcp/ca/issue', 'POST', {project: 'site-x', csrB64, level: 'L1', scopes: ['write']});
+  assert.equal(noRead.status, 400);
+  assert.match(noRead.data.error, /scopes must include "read" and stay within level L1 \(read, services, write\)/);
+  const missingCsr = await f.request('mcp/ca/issue', 'POST', {project: 'site-x'});
+  assert.equal(missingCsr.status, 400);
+  assert.match(missingCsr.data.error, /csrB64 \(the client's base64 DER CSR\) is required/);
+  const pemOnly = await f.request('mcp/ca/issue', 'POST', {project: 'site-x', csrB64: '-----BEGIN CERTIFICATE REQUEST-----\n-----END CERTIFICATE REQUEST-----'});
+  assert.equal(pemOnly.status, 400);
+  assert.match(pemOnly.data.error, /empty CSR/);
+  const badCsr = await f.request('mcp/ca/issue', 'POST', {project: 'site-x', csrB64: '!!!not-base64!!!'});
+  assert.equal(badCsr.status, 400);
+  assert.match(badCsr.data.error, /CSR is not valid base64/);
+  assert.deepEqual((await f.request('mcp/ca/status')).data.issued, [], 'rejected issues persist nothing');
+
+  const before = Date.now();
+  const issued = await f.request('mcp/ca/issue', 'POST', {project: 'site-x', csrB64, justification: 'laptop'});
+  const after = Date.now();
+  assert.equal(issued.status, 200);
+  assert.equal(issued.data.project, 'site-x');
+  assert.equal(issued.data.level, 'L0', 'blank level defaults to L0, like normalizeCertLevel');
+  assert.match(issued.data.fingerprint, /^[0-9a-f]{64}$/);
+  assert.match(issued.data.caFingerprint, /^[0-9a-f]{64}$/);
+  assert.ok(issued.data.expiresAt > before + 29 * 86400000 && issued.data.expiresAt < after + 31 * 86400000, 'default validity is 30 days');
+  assert.match(issued.data.certPem, /^-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=]+\n-----END CERTIFICATE-----\n$/);
+  assert.ok(!issued.data.certPem.includes(csrB64), 'canned PEM is the certificate, not the CSR');
+
+  const issued2 = await f.request('mcp/ca/issue', 'POST', {project: 'ops', csrB64: csrPem, level: 'l2', scopes: ['read', 'shell', 'bogus-scope'], validityDays: 7, justification: 'ci'});
+  assert.equal(issued2.status, 200, 'PEM-armored CSR accepted, like decodeCsrB64');
+  assert.equal(issued2.data.level, 'L2', 'level names are case-insensitive, like the server');
+  assert.notEqual(issued2.data.fingerprint, issued.data.fingerprint, 'fingerprint derives from project + counter');
+  assert.equal(issued2.data.caFingerprint, issued.data.caFingerprint, 'one CA for the phone');
+  assert.ok(issued2.data.expiresAt > before + 6 * 86400000 && issued2.data.expiresAt < Date.now() + 8 * 86400000, 'validityDays honoured');
+
+  const status = await f.request('mcp/ca/status');
+  assert.equal(status.data.enabled, true);
+  assert.equal(status.data.caFingerprint, issued.data.caFingerprint);
+  assert.equal(status.data.issued.length, 2);
+  const [first, second] = status.data.issued;
+  assert.deepEqual({...first, created: 0, expiresAt: 0}, {project: 'site-x', fingerprint: issued.data.fingerprint, level: 'L0', scopes: ['read'], justification: 'laptop', created: 0, expiresAt: 0, revoked: false, expired: false});
+  assert.deepEqual(second.scopes, ['read'], 'scopes intersect the level ceiling and the known scopes');
+  assert.equal(second.level, 'L2');
+  assert.equal(second.revoked, false);
+  assert.equal(second.expired, false);
+  assert.ok(!JSON.stringify(status.data).includes(csrB64), 'status never echoes the CSR');
+  assert.equal((await f.request('mcp/settings')).data.caFingerprint, issued.data.caFingerprint, 'settings mirrors the CA fingerprint once the CA exists');
+
+  const revokeMissing = await f.request('mcp/ca/revoke', 'POST', {});
+  assert.equal(revokeMissing.status, 400);
+  assert.match(revokeMissing.data.error, /fingerprint is required/);
+  const revokeUnknown = await f.request('mcp/ca/revoke', 'POST', {fingerprint: 'f'.repeat(64)});
+  assert.equal(revokeUnknown.status, 404);
+  assert.match(revokeUnknown.data.error, /No issued certificate with that fingerprint/);
+
+  const revoked = await f.request('mcp/ca/revoke', 'POST', {fingerprint: issued.data.fingerprint});
+  assert.equal(revoked.status, 200);
+  assert.equal(revoked.data.issued.find(c => c.fingerprint === issued.data.fingerprint).revoked, true, 'revoke returns caStatus with the flag flipped');
+  assert.equal(revoked.data.issued[1].revoked, false, 'the other certificate stays active');
+  const afterRevoke = await f.request('mcp/ca/status');
+  assert.equal(afterRevoke.data.issued[0].revoked, true, 'revocation persists in the mock registry');
+
+  const audit = await f.request('mcp/audit?limit=100');
+  const ours = audit.data.entries.filter(e => /^ca\./.test(e.tool));
+  assert.deepEqual(ours.map(e => e.tool), ['ca.issue', 'ca.issue', 'ca.revoke']);
+  assert.ok(!JSON.stringify(ours).includes(csrB64), 'audit entries never carry the CSR');
+});
+
+// ---- Wave 21: database registry (server engines + linked records) --------------------------------
+
+test('wave21: presets + db list register mariadb/forgejo/gitea from catalog and app.ini', async t => {
+  const f = await fixture(t);
+  const skipMap = r => Object.fromEntries((r.data.skipped || []).map(s => [s.id, s.reason]));
+  // Nothing installed: every candidate is a named skip, nothing pretends to run.
+  let r = await f.request('databases/presets');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(r.data.presets, []);
+  assert.deepEqual(r.data.linked, []);
+  assert.deepEqual(skipMap(r), {mariadb: 'not-installed', postgres: 'not-installed', forgejo: 'not-installed', gitea: 'not-installed'});
+
+  for (const id of ['mariadb', 'forgejo', 'gitea']) {
+    assert.equal((await f.request(`modules/${id}/install`, 'POST')).status, 200, id);
+    await f.waitFor('job', data => !data.running);
+  }
+  // Fresh installs sit in the daemon "starting" window briefly; wait for the honest verdict.
+  const ready = await f.waitFor('databases/presets', d => d.presets.find(p => p.id === 'mariadb')?.health === 'running'
+    && d.linked.find(l => l.id === 'forgejo')?.health === 'running');
+  r = {data: ready};
+  const maria = r.data.presets.find(p => p.id === 'mariadb');
+  assert.ok(maria, 'mariadb preset present');
+  assert.equal(maria.engine, 'mariadb');
+  assert.equal(maria.kind, 'server');
+  assert.equal(maria.host, '127.0.0.1');
+  assert.equal(maria.port, 3306);
+  assert.equal(maria.user, 'root');
+  assert.equal(maria.database, '');
+  assert.deepEqual(maria.databases, ['forgejo'], 'mariadb serves the forgejo database linked from its app.ini');
+  assert.equal(maria.source, 'catalog');
+  assert.equal(maria.state, 'running');
+  assert.equal(maria.running, true);
+  assert.equal(maria.passwordAvailable, true);
+  assert.equal(maria.password, 'mock-default-password');
+  assert.match(maria.dsn, /^mysql:\/\/root:mock-default-password@127\.0\.0\.1:3306\/$/);
+  assert.equal(r.data.presets.find(p => p.id === 'postgres'), undefined, 'postgres absent is shown nowhere as running');
+  assert.deepEqual(skipMap(r), {postgres: 'not-installed'});
+
+  const forgejo = r.data.linked.find(l => l.id === 'forgejo');
+  assert.ok(forgejo, 'forgejo linked record present');
+  assert.equal(forgejo.kind, 'linked');
+  assert.equal(forgejo.engine, 'mariadb');
+  assert.equal(forgejo.host, '127.0.0.1');
+  assert.equal(forgejo.port, 3306);
+  assert.equal(forgejo.database, 'forgejo');
+  assert.equal(forgejo.user, 'forgejo');
+  assert.equal(forgejo.source, 'app.ini');
+  assert.equal(forgejo.owner, 'forgejo');
+  assert.equal(forgejo.password, '');
+  assert.equal(forgejo.dsn, '');
+
+  const gitea = r.data.linked.find(l => l.id === 'gitea');
+  assert.ok(gitea, 'gitea embedded record present');
+  assert.equal(gitea.engine, 'sqlite');
+  assert.equal(gitea.state, 'embedded');
+  assert.equal(gitea.health, 'embedded');
+  assert.equal(gitea.path, '/var/lib/homedroid-gitea/data/gitea.db');
+  assert.equal(gitea.filePresent, false, 'device fact: no .db file under the gitea data dirs');
+  assert.deepEqual(gitea.diagnostics, ['embedded-file-missing']);
+
+  // The app.ini PASSWD secret never reaches any response.
+  assert.doesNotMatch(JSON.stringify(r.data), /mock-forgejo-secret/);
+
+  // GET /api/db: SQLite files unchanged, server/linked records registered alongside, no secrets.
+  const db = await f.request('db');
+  assert.equal(db.status, 200);
+  assert.ok(Array.isArray(db.data));
+  const files = db.data.filter(x => !x.kind);
+  assert.ok(files.some(x => x.name === 'home-assistant_v2.db' && x.root === 'alpine'), 'SQLite files zone unchanged');
+  const byId = id => db.data.find(x => x.id === id);
+  const dbMaria = byId('mariadb');
+  assert.ok(dbMaria, 'mariadb server record in the db list');
+  assert.equal(dbMaria.kind, 'server');
+  assert.equal(dbMaria.engine, 'mariadb');
+  assert.equal(dbMaria.host, '127.0.0.1');
+  assert.equal(dbMaria.port, 3306);
+  assert.deepEqual(dbMaria.databases, ['forgejo']);
+  assert.equal(dbMaria.source, 'catalog');
+  assert.equal(dbMaria.passwordFile, '/var/lib/mariadb/.initial-password');
+  const dbForgejo = byId('forgejo');
+  assert.equal(dbForgejo.kind, 'linked');
+  assert.equal(dbForgejo.engine, 'mariadb');
+  assert.equal(dbForgejo.database, 'forgejo');
+  assert.equal(dbForgejo.path, '127.0.0.1:3306/forgejo');
+  const dbGitea = byId('gitea');
+  assert.equal(dbGitea.engine, 'sqlite');
+  assert.equal(dbGitea.state, 'embedded');
+  assert.equal(dbGitea.path, '/var/lib/homedroid-gitea/data/gitea.db');
+  for (const rec of [dbMaria, dbForgejo, dbGitea]) {
+    assert.equal(rec.password, undefined, 'db list records carry no password field');
+    assert.equal(rec.dsn, undefined, 'db list records carry no DSN');
+  }
+  assert.doesNotMatch(JSON.stringify(db.data), /mock-default-password/);
+  assert.doesNotMatch(JSON.stringify(db.data), /mock-forgejo-secret/);
+});
+
+test('wave21: password-unreadable still records; config gates name their skip reasons', async t => {
+  const f = await fixture(t, {dbRegistryOptions: {
+    passwordReadable: {mariadb: false},
+    ini: {forgejo: null, gitea: '[server]\nHTTP_PORT = 13000\n'},
+  }});
+  for (const id of ['mariadb', 'forgejo', 'gitea']) {
+    assert.equal((await f.request(`modules/${id}/install`, 'POST')).status, 200, id);
+    await f.waitFor('job', data => !data.running);
+  }
+  const r = await f.request('databases/presets');
+  const maria = r.data.presets.find(p => p.id === 'mariadb');
+  assert.ok(maria, 'mariadb record appears despite the unreadable password file');
+  assert.equal(maria.passwordAvailable, false);
+  assert.equal(maria.password, '');
+  assert.equal(maria.dsn, '');
+  assert.deepEqual(maria.diagnostics, ['password-unreadable']);
+  const skips = Object.fromEntries(r.data.skipped.map(s => [s.id, s.reason]));
+  assert.equal(skips.forgejo, 'config-missing');
+  assert.equal(skips.gitea, 'config-invalid');
+  assert.equal(skips.postgres, 'not-installed');
+  assert.equal(r.data.linked.length, 0);
+  const db = await f.request('db');
+  const dbMaria = db.data.find(x => x.id === 'mariadb');
+  assert.ok(dbMaria, 'db list keeps the mariadb record with its named diagnostic');
+  assert.equal(dbMaria.passwordAvailable, false);
+  assert.deepEqual(dbMaria.diagnostics, ['password-unreadable']);
+  assert.doesNotMatch(JSON.stringify(db.data), /mock-default-password/);
+});
+
+test('wave21: unknown-engine, descriptor-invalid and no-descriptor skips are named', async t => {
+  const f = await fixture(t, {dbRegistryOptions: {descriptorOverrides: {
+    mariadb: {engine: 'redis'},
+    postgres: {port: 70000},
+    gitea: null,
+  }}});
+  for (const id of ['mariadb', 'postgres', 'gitea']) {
+    assert.equal((await f.request(`modules/${id}/install`, 'POST')).status, 200, id);
+    await f.waitFor('job', data => !data.running);
+  }
+  const r = await f.request('databases/presets');
+  assert.deepEqual(r.data.presets, []);
+  const skips = Object.fromEntries(r.data.skipped.map(s => [s.id, s.reason]));
+  assert.equal(skips.mariadb, 'unknown-engine');
+  assert.equal(skips.postgres, 'descriptor-invalid');
+  assert.equal(skips.gitea, 'no-descriptor');
+  assert.equal(skips.forgejo, 'not-installed');
+  const db = await f.request('db');
+  assert.equal(db.data.find(x => x.id === 'mariadb'), undefined);
+  assert.equal(db.data.find(x => x.id === 'postgres'), undefined);
+  assert.equal(db.data.find(x => x.id === 'gitea'), undefined);
+});

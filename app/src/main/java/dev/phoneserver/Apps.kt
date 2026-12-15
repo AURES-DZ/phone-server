@@ -92,6 +92,8 @@ class AppDef(
     val minPrivilege: String? = null,
     val prerequisites: List<String> = emptyList(),
     val needsPhoneStorage: String? = null,
+    /** Declared database descriptor (DbRegistryCore): engine `connection` fields or a linked `database` block; null when the app is no database candidate. */
+    val database: DbRegistryCore.Descriptor? = null,
 ) {
     /** Supervisor names of this app's processes. */
     val serviceNames get() = if (services.isEmpty()) listOf(id) else services.map { "$id-${it.name}" }
@@ -223,6 +225,7 @@ class Apps(ctx: Context, private val paths: Paths) {
                         }.orEmpty(),
                     ),
                     needsPhoneStorage = declaredPhoneStorage(o.opt("needsPhoneStorage")),
+                    database = DbRegistryCore.descriptorFor(o),
                 )
             }
         }

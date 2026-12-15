@@ -91,11 +91,139 @@ function dbSchema(file) {
   return {file: f, sqlite: '3.45.1', journal: file.wal ? 'wal' : 'delete', userVersion: 7, tables, relations, triggers: []};
 }
 
-function dbRoute(x, s, method, b, url, res, send) {
+// ---- Database registry (wave 21): server-engine + linked records -------------------------------
+// Mirrors DbRegistryCore: records derive each scan from the catalog descriptors in apps.json
+// plus install/daemon state; linked forgejo/gitea records resolve from their own app.ini text
+// (device facts of 15 December: forgejo -> mysql 127.0.0.1:3306/forgejo, gitea -> sqlite3
+// embedded with no .db file present). Password keys in an ini are never read into a record.
+// Test knobs live on extras.dbRegistryOptions (createMockServer option `dbRegistryOptions`):
+// {passwordReadable:{id:bool}, ini:{id:string|null}, sqliteFilePresent:bool,
+//  descriptorOverrides:{id:{...}|null}}.
+const DB_REGISTRY_IDS = ['mariadb', 'postgres', 'forgejo', 'gitea'];
+const DB_REGISTRY_INI = {
+  forgejo: '[database]\nDB_TYPE = mysql\nHOST = 127.0.0.1:3306\nNAME = forgejo\nUSER = forgejo\nPASSWD = mock-forgejo-secret-never-leak\n',
+  gitea: '[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-gitea/data/gitea.db\n',
+};
+const normEngine = e => ({mariadb: 'mariadb', mysql: 'mariadb', postgres: 'postgres', postgresql: 'postgres', sqlite: 'sqlite', sqlite3: 'sqlite'})[String(e || '').trim().toLowerCase()] || '';
+const healthOf = s => ({running: 'running', starting: 'starting', sleeping: 'starting', degraded: 'starting', stopped: 'stopped', backoff: 'stopped', failed: 'stopped', embedded: 'embedded'})[String(s || '').toLowerCase()] || 'unknown';
+const isAlive = s => ['running', 'starting', 'sleeping', 'degraded'].includes(String(s || '').toLowerCase());
+function parseIni(text) {
+  if (text == null) return null;
+  let inDb = false; const v = {};
+  for (const raw of String(text).split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith(';') || line.startsWith('#')) continue;
+    if (line.startsWith('[') && line.endsWith(']')) { inDb = line.slice(1, -1).trim().toLowerCase() === 'database'; continue; }
+    if (!inDb) continue;
+    const eq = line.indexOf('='); if (eq < 0) continue;
+    const key = line.slice(0, eq).trim().toUpperCase();
+    if (!['DB_TYPE', 'HOST', 'PORT', 'NAME', 'PATH', 'USER', 'USERNAME'].includes(key)) continue;
+    let val = line.slice(eq + 1).trim();
+    if (val.startsWith('"') || val.startsWith("'")) { const c = val.indexOf(val[0], 1); if (c > 0) val = val.slice(1, c); }
+    else val = val.split(/[;#]/)[0].trim();
+    v[key] = val;
+  }
+  if (!v.DB_TYPE) return null;
+  let host = v.HOST || '', port = Number(v.PORT) || 0;
+  if (port <= 0 && host) { const cut = host.lastIndexOf(':'), n = Number(host.slice(cut + 1)); if (cut > 0 && Number.isInteger(n) && n > 0) { port = n; host = host.slice(0, cut); } }
+  return {type: v.DB_TYPE, host: host.replace(/^\[|\]$/g, ''), port, name: v.NAME || '', path: v.PATH || '', user: v.USER || v.USERNAME || ''};
+}
+function dbRegistry(p, x) {
+  const opts = x.dbRegistryOptions || {};
+  const LOOPBACK = ['127.0.0.1', 'localhost', '::1'];
+  const USER_RE = /^[A-Za-z0-9_][A-Za-z0-9_@.\-]{0,63}$/, DB_RE = /^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$/;
+  const guestOk = s => typeof s === 'string' && s.startsWith('/') && s.length <= 512 && !s.split('/').includes('..');
+  const daemonState = def => {
+    const ds = F.serviceNames(def).map(n => F.daemon(p, n));
+    if (ds.some(d => !d)) return 'stopped';
+    const order = ['running', 'starting', 'sleeping', 'degraded', 'stopped', 'backoff', 'failed'];
+    return ds.reduce((w, d) => order.indexOf(d.state) > order.indexOf(w.state) ? d : w).state;
+  };
+  const descriptorOf = def => {
+    const ov = opts.descriptorOverrides?.[def.id];
+    if (ov === null) return null;
+    let d = null;
+    if (def.database) d = {kind: 'linked', engine: '', host: '', port: 0, user: '', defaultDatabase: '', config: def.database.config, section: def.database.section || 'database', health: def.database.health || 'config'};
+    else if (def.connection?.engine) d = {kind: 'server', engine: normEngine(def.connection.engine), host: def.connection.host || '127.0.0.1', port: def.port, user: def.connection.username || '', defaultDatabase: def.connection.database || '', passwordFile: def.connection.passwordFile || null, health: def.connection.health || 'tcp', databaseSource: def.connection.databaseSource || 'default'};
+    return d ? {...d, ...(ov || {})} : null;
+  };
+  const validate = d => {
+    if (d.kind === 'server') {
+      const e = normEngine(d.engine);
+      if (!e || e === 'sqlite') return 'unknown-engine';
+      if (!LOOPBACK.includes(String(d.host).toLowerCase())) return 'descriptor-invalid';
+      if (!(d.port >= 1 && d.port <= 65535)) return 'descriptor-invalid';
+      if (d.user && !USER_RE.test(d.user)) return 'descriptor-invalid';
+      if (d.defaultDatabase && !DB_RE.test(d.defaultDatabase)) return 'descriptor-invalid';
+      if (!guestOk(d.passwordFile)) return 'descriptor-invalid';
+      if (!['tcp', 'client-ping', 'embedded', 'config'].includes(d.health)) return 'descriptor-invalid';
+      return null;
+    }
+    if (d.kind === 'linked') return guestOk(d.config) && /^[A-Za-z0-9_-]{1,64}$/.test(d.section || '') ? null : 'descriptor-invalid';
+    return 'descriptor-invalid';
+  };
+  const candidates = DB_REGISTRY_IDS.map(id => p.apps.find(a => a.def.id === id)).filter(Boolean).map(a => {
+    const def = a.def, descriptor = descriptorOf(def);
+    return {id: def.id, name: def.name, descriptor, installed: a.installed, state: daemonState(def),
+      passwordReadable: opts.passwordReadable?.[def.id] ?? true,
+      iniText: opts.ini?.[def.id] !== undefined ? opts.ini[def.id] : (DB_REGISTRY_INI[def.id] ?? null),
+      sqliteFilePresent: opts.sqliteFilePresent ?? false};
+  });
+  const records = [], skipped = [], linkedByEngine = {};
+  for (const c of candidates.filter(c => c.descriptor?.kind === 'linked')) {
+    if (!c.installed) { skipped.push({id: c.id, reason: 'not-installed'}); continue; }
+    const bad = validate(c.descriptor); if (bad) { skipped.push({id: c.id, reason: bad}); continue; }
+    if (c.iniText == null) { skipped.push({id: c.id, reason: 'config-missing'}); continue; }
+    const ini = parseIni(c.iniText); if (!ini) { skipped.push({id: c.id, reason: 'config-invalid'}); continue; }
+    const engine = normEngine(ini.type);
+    if (!engine) { skipped.push({id: c.id, reason: 'unknown-engine'}); continue; }
+    if (engine === 'sqlite') {
+      records.push({id: c.id, name: c.name, kind: 'linked', engine, host: '', port: 0, user: ini.user,
+        database: ini.name || ini.path, databases: [ini.name || ini.path].filter(Boolean), owner: c.id, ownerName: c.name,
+        state: 'embedded', running: isAlive(c.state), health: 'embedded', source: 'app.ini', passwordFile: null, passwordAvailable: false,
+        filePresent: c.sqliteFilePresent, path: ini.path || null, diagnostics: c.sqliteFilePresent ? [] : ['embedded-file-missing']});
+      continue;
+    }
+    if (!ini.host || !/^[A-Za-z0-9_.:\[\]-]{1,253}$/.test(ini.host) || (ini.name && !DB_RE.test(ini.name)) || (ini.user && !USER_RE.test(ini.user))) { skipped.push({id: c.id, reason: 'config-invalid'}); continue; }
+    const port = ini.port >= 1 && ini.port <= 65535 ? ini.port : engine === 'mariadb' ? 3306 : 5432;
+    records.push({id: c.id, name: c.name, kind: 'linked', engine, host: ini.host, port, user: ini.user,
+      database: ini.name, databases: [ini.name].filter(Boolean), owner: c.id, ownerName: c.name, state: c.state,
+      running: isAlive(c.state), health: healthOf(c.state), source: 'app.ini', passwordFile: null, passwordAvailable: false,
+      filePresent: null, path: null, diagnostics: []});
+    if (ini.name) (linkedByEngine[engine] ||= []).includes(ini.name) || linkedByEngine[engine].push(ini.name);
+  }
+  for (const c of candidates.filter(c => c.descriptor?.kind !== 'linked')) {
+    if (!c.installed) { skipped.push({id: c.id, reason: 'not-installed'}); continue; }
+    if (!c.descriptor) { skipped.push({id: c.id, reason: 'no-descriptor'}); continue; }
+    const bad = validate(c.descriptor); if (bad) { skipped.push({id: c.id, reason: bad}); continue; }
+    const d = c.descriptor, engine = normEngine(d.engine);
+    const databases = [...(linkedByEngine[engine] || []), ...(d.defaultDatabase && !(linkedByEngine[engine] || []).includes(d.defaultDatabase) ? [d.defaultDatabase] : [])];
+    records.push({id: c.id, name: c.name, kind: 'server', engine, host: String(d.host).toLowerCase(), port: d.port, user: d.user,
+      database: d.defaultDatabase, databases, owner: c.id, ownerName: c.name, state: c.state, running: isAlive(c.state),
+      health: healthOf(c.state), source: 'catalog', passwordFile: d.passwordFile, passwordAvailable: c.passwordReadable,
+      filePresent: null, path: null, diagnostics: c.passwordReadable ? [] : ['password-unreadable']});
+  }
+  const order = id => candidates.findIndex(c => c.id === id);
+  records.sort((a, b) => order(a.id) - order(b.id)); skipped.sort((a, b) => order(a.id) - order(b.id));
+  return {records, skipped};
+}
+/** A registry record in the /api/db file-list shape (Databases.describeServer): never any password/DSN. */
+function dbServerListRecord(r) {
+  const where = r.engine === 'sqlite' ? (r.path || r.database)
+    : r.databases.length ? `${r.host}:${r.port}/${r.databases[0]}`
+    : r.database ? `${r.host}:${r.port}/${r.database}` : `${r.host}:${r.port}`;
+  const rootLabel = r.engine === 'sqlite' ? 'Embedded SQLite' : r.engine === 'postgres' ? 'PostgreSQL server' : 'MariaDB server';
+  return {root: 'server', rootLabel, path: where, name: r.name, size: 0, walSize: 0, modified: 0, wal: false,
+    app: r.ownerName, inUse: r.running, kind: r.kind, id: r.id, engine: r.engine, host: r.host, port: r.port, user: r.user,
+    database: r.database, databases: r.databases, owner: r.owner, state: r.state, running: r.running, health: r.health,
+    source: r.source, passwordFile: r.passwordFile, passwordAvailable: r.passwordAvailable, filePresent: r.filePresent, diagnostics: r.diagnostics};
+}
+
+function dbRoute(x, p, s, method, b, url, res, send) {
   const q = Object.fromEntries(url.searchParams);
   const files = dbFiles();
   const target = () => files.find(f => f.root === q.root && f.path === q.path) || fail(404, 'No such database');
-  if (method === 'GET' && !s.length) return send(res, files.map(({key, ...f}) => f));
+  if (method === 'GET' && !s.length) return send(res, [...files.map(({key, ...f}) => f), ...dbRegistry(p, x).records.map(dbServerListRecord)]);
   if (method === 'GET' && s[0] === 'schema') return send(res, dbSchema(target()));
   if (method === 'GET' && s[0] === 'rows') {
     const file = target(), t = DB_SPECS[file.key].find(x => x.name === q.table) || fail(400, `No table ${q.table}`);
@@ -346,7 +474,7 @@ const MCP_ROLES = ['admin', 'operator', 'viewer'];
 function acctJson(a) { return {id: a.id, name: a.name, role: a.role, disabled: a.disabled, created: a.created, version: a.version}; }
 function mcpState() {
   const t = Date.now();
-  const state = {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], accounts: [], pending: [], disabled: [], rateLimit: 0, audit: [
+  const state = {enabled: true, allowWrite: false, gatewayEnabled: false, caIssued: [], caCounter: 0, caFingerprint: null, token: 'ps_' + hex(40), projectTokens: [], accounts: [], pending: [], disabled: [], rateLimit: 0, audit: [
     {time: t - 3600000, client: '192.168.1.40', via: 'mcp', tool: 'get_status', args: '{}', ok: true}, {time: t - 3000000, client: '192.168.1.40', via: 'mcp', tool: 'list_services', args: '{}', ok: true},
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
     {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}], anchors: []};
@@ -422,7 +550,7 @@ async function auditStreamRoute(m, url, headers, res, send) {
 function mcpRoute(x, p, s, method, b, res, send, url, headers) {
   const m = x.mcp, a = s.join('/');
   const settings = () => ({
-    enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'],
+    enabled: m.enabled, allowWrite: m.allowWrite, gatewayEnabled: !!m.gatewayEnabled, caFingerprint: m.caFingerprint || null, versions: ['2025-06-18', '2025-03-26', '2024-11-05'],
     urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
     sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'],
     tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', projectTokens: m.projectTokens.map(tokJson), scopes: MCP_SCOPES,
@@ -432,6 +560,7 @@ function mcpRoute(x, p, s, method, b, res, send, url, headers) {
   if (a === 'settings') {
     if (method === 'POST') {
       for (const k of ['enabled', 'allowWrite']) if (k in b) { if (typeof b[k] !== 'boolean') fail(400, `${k} must be true or false`); m[k] = b[k]; }
+      if ('gatewayEnabled' in b) { if (typeof b.gatewayEnabled !== 'boolean') fail(400, 'gatewayEnabled must be true or false'); m.gatewayEnabled = b.gatewayEnabled; }
       if ('disabled' in b) {
         if (!Array.isArray(b.disabled)) fail(400, 'disabled must be a list of tool names');
         const known = MCP_TOOLS.map(t => t[0]);
@@ -517,6 +646,56 @@ function mcpRoute(x, p, s, method, b, res, send, url, headers) {
     m.accounts[idx] = updated;
     m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'account.disable', args: JSON.stringify({name: updated.name}), ok: true});
     return send(res, acctJson(updated));
+  }
+  // Trusted MCP gateway CA, mirroring Mcp.caStatus/caIssue/revoke: the mock CA is born on
+  // first issue (settings/status read null before), fingerprints are derived from the
+  // project + a counter, and the canned PEM is built from that fingerprint. CSR shape is
+  // checked minimally (PEM-armor-stripped base64), like PhoneCa.decodeCsrB64.
+  const caJson = c => ({...c, expired: c.expiresAt != null && Date.now() > c.expiresAt});
+  const caStatus = () => ({enabled: !!m.gatewayEnabled, caFingerprint: m.caFingerprint || null, issued: (m.caIssued || []).map(caJson)});
+  if (a === 'ca/status' && method === 'GET') return send(res, caStatus());
+  if (a === 'ca/issue' && method === 'POST') {
+    if (!m.gatewayEnabled) fail(403, 'The trusted MCP gateway is off; enable it in the MCP settings first');
+    const project = String(b.project || '').trim();
+    if (!/^[A-Za-z0-9._-]{1,64}$/.test(project)) fail(400, 'Give the certificate a short project name (letters, digits, . _ -)');
+    const levelRaw = String(b.level || '').trim().toUpperCase();
+    const level = levelRaw || 'L0';
+    if (!['L0', 'L1', 'L2'].includes(level)) fail(400, 'level must be one of: L0, L1, L2');
+    const ceiling = level === 'L1' ? ['read', 'services', 'write'] : level === 'L2' ? ['files', 'git', 'network', 'read', 'services', 'write'] : ['read'];
+    let scopes = ceiling;
+    if (b.scopes !== undefined) {
+      if (!Array.isArray(b.scopes)) fail(400, 'scopes must be a list of scope names');
+      scopes = ceiling.filter(s => b.scopes.map(String).filter(v => MCP_SCOPES.includes(v)).includes(s));
+      if (!scopes.includes('read')) fail(400, `scopes must include "read" and stay within level ${level} (${[...ceiling].sort().join(', ')})`);
+    }
+    const csrText = String(b.csrB64 || b.csr || '');
+    if (!csrText.trim()) fail(400, "csrB64 (the client's base64 DER CSR) is required; the client generates its keypair, the phone never sees the private key");
+    const cleaned = csrText.split(/\r?\n/).filter(l => !l.trim().startsWith('-----')).join('').trim();
+    if (!cleaned) fail(400, 'empty CSR');
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(cleaned) || !Buffer.from(cleaned.replace(/\s/g, ''), 'base64').length) fail(400, 'CSR is not valid base64');
+    const requested = b.validityDays | 0;
+    const days = requested <= 0 ? 30 : Math.min(30, Math.max(1, requested));
+    m.caCounter = (m.caCounter || 0) + 1;
+    m.caIssued ||= [];
+    m.caFingerprint ||= crypto.createHash('sha256').update('mock-phone-ca').digest('hex');
+    const now = Date.now(), expiresAt = now + days * 86400000;
+    const fingerprint = crypto.createHash('sha256').update(`${project}:${m.caCounter}:${level}`).digest('hex');
+    const scopesSorted = [...scopes].sort();
+    const rec = {project, fingerprint, level, scopes: scopesSorted, justification: String(b.justification || '').slice(0, 200), created: now, expiresAt, revoked: false};
+    m.caIssued.push(rec);
+    const body64 = Buffer.from(fingerprint, 'hex').toString('base64');
+    const certPem = '-----BEGIN CERTIFICATE-----\n' + (body64.match(/.{1,64}/g) || []).join('\n') + '\n-----END CERTIFICATE-----\n';
+    m.audit.push({time: now, client: '127.0.0.1', via: 'dashboard', tool: 'ca.issue', args: JSON.stringify({project, level, scopes: scopesSorted, fingerprint, expiresAt, justification: rec.justification}), ok: true});
+    return send(res, {project, level, fingerprint, expiresAt, certPem, caFingerprint: m.caFingerprint});
+  }
+  if (a === 'ca/revoke' && method === 'POST') {
+    const fingerprint = String(b.fingerprint || '').trim();
+    if (!fingerprint) fail(400, 'fingerprint is required');
+    const rec = (m.caIssued || []).find(c => c.fingerprint.toLowerCase() === fingerprint.toLowerCase());
+    if (!rec) fail(404, 'No issued certificate with that fingerprint');
+    rec.revoked = true;
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'ca.revoke', args: JSON.stringify({fingerprint: rec.fingerprint}), ok: true});
+    return send(res, caStatus());
   }
   if (a === 'tokens/revoke' && method === 'POST') {
     if (!m.projectTokens.some(t => t.label === b.label)) fail(404, 'No such token');
@@ -1018,12 +1197,12 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
 
 function createExtras(cluster) {
   return {cluster, docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
-    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, haStopped: new Set(), haFailover: 'auto', backup: {running: false, done: false, percent: 0, total: 0}};
+    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, haStopped: new Set(), haFailover: 'auto', backup: {running: false, done: false, percent: 0, total: 0}, dbRegistryOptions: {}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
 function route(x, p, s, method, b, raw, url, res, send, ctx) {
   const area = s[0], rest = s.slice(1);
-  if (area === 'db') return dbRoute(x, rest, method, b, url, res, send);
+  if (area === 'db') return dbRoute(x, p, rest, method, b, url, res, send);
   if (area === 'docs') return docsRoute(x, rest, method, b, url, res, send);
   if (area === 'domains' && rest[0] === 'services') {
     const services = [
@@ -1293,4 +1472,4 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   if (area === 'macropads' || area === 'desktop') return macroRoute(x, x.helpers, s.join('/'), method, b, res, send, raw, url, ctx);
   return false;
 }
-module.exports = {createExtras, route, DB_SPECS, starterDeck};
+module.exports = {createExtras, route, DB_SPECS, starterDeck, dbRegistry, dbServerListRecord};

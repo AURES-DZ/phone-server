@@ -10,6 +10,7 @@ import java.security.PrivateKey
 import java.security.PublicKey
 import java.security.SecureRandom
 import java.security.Signature
+import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.PKCS8EncodedKeySpec
@@ -18,6 +19,12 @@ import java.text.SimpleDateFormat
 import java.util.Base64
 import java.util.Locale
 import java.util.TimeZone
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLEngine
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.X509ExtendedKeyManager
+import javax.net.ssl.X509ExtendedTrustManager
+import java.net.Socket
 
 /**
  * The phone's MCP gateway CA: the single trusted channel for projects outside this phone
@@ -355,6 +362,78 @@ class PhoneCa(private val dir: File) {
             val signature = Signature.getInstance("SHA256withECDSA").run { initSign(issuerKey); update(tbs); sign() }
             return Der.seq(tbs, algorithm, Der.tlv(0x03, byteArrayOf(0) + signature))
         }
+
+        // --- trusted gateway listener (wave 21, appended): server identity + handshake gate ------
+        //
+        // The listener is an ordinary [dev.phoneserver.Http] over this context, exactly like the
+        // cluster port ([ClusterTls]): Http.start binds an SSLServerSocket and applies
+        // ClusterTls.configureServer (client-auth REQUIRED, TLSv1.3/TLSv1.2 filtered to the
+        // supported set), then Http.serve runs the handshake and hands Mcp.handle the verified
+        // peer fingerprint as Request.peer. The CA certificate is the server identity (clients
+        // pin [fingerprintOfDer] of it, learned at enrollment) and the CA key signs the handshake.
+
+        /** Default dedicated mTLS port for the MCP gateway: free of 8800/8801/8022/8080, of
+         *  AdGuard's 8443 and of every port in the module catalog at the time of writing. */
+        const val GATEWAY_DEFAULT_PORT = 8446
+
+        /** Handshake attempts per client-certificate fingerprint per minute on the listener. */
+        const val GATEWAY_FINGERPRINT_ATTEMPTS_PER_MINUTE = 30
+
+        /** Handshake attempts per source address per minute on the listener (all certificates). */
+        const val GATEWAY_IP_ATTEMPTS_PER_MINUTE = 120
+
+        /** Whether [port] may serve as the gateway's mTLS port: bindable by an unrooted app
+         *  (no low ports) and not already Phone Server's own dashboard, cluster, web or SSH port. */
+        fun validGatewayPort(port: Int, sshPort: Int): Boolean =
+            port in 1024..65535 && port != 8800 && port != 8801 && port != 8080 && port != sshPort
+
+        /**
+         * The [SSLContext] for the gateway listener: server identity [cert]/[key] (the phone CA
+         * pair) and a trust manager that runs the full per-handshake gate — [verifyClientCert]
+         * (revocation, issuer + signature against this CA, validity window) — after the
+         * [rateAllow] attempt budget. A refusal reports its named [Verdict] (or RATE_LIMITED)
+         * through [onDenied] for the audit log and fails the handshake closed, so a bearer-only
+         * or wrong-CA client never reaches HTTP on this profile. Registry binding (a chain-valid
+         * certificate the phone never issued) is deliberately left to Mcp.handle, which refuses
+         * it as UNKNOWN there; revocation/expiry are re-checked there too against the registry
+         * read fresh per request.
+         */
+        fun serverSslContextFor(
+            key: PrivateKey, cert: X509Certificate,
+            revokedFingerprints: () -> Collection<String>,
+            rateAllow: (fingerprint: String?, clientIp: String?) -> Boolean,
+            onDenied: (verdict: String, fingerprint: String?, client: String) -> Unit,
+        ): SSLContext = SSLContext.getInstance("TLS").apply {
+            init(
+                arrayOf(GatewayKeyManager(key, cert)),
+                arrayOf(GatewayTrustManager(cert, revokedFingerprints, rateAllow, onDenied)),
+                SecureRandom(),
+            )
+        }
+    }
+
+    /**
+     * The stored CA keypair without generating anything (wave 21): null when no CA exists yet,
+     * so starting the gateway listener never silently mints a trust anchor — the admin issues
+     * the first certificate first. A half-present or mismatched pair throws, like [caPair],
+     * because guessing which half to trust would be worse than refusing to listen.
+     */
+    fun peekKeyPair(): Pair<PrivateKey, X509Certificate>? {
+        val hasKey = keyFile.isFile
+        val hasCert = certFile.isFile
+        if (!hasKey && !hasCert) return null
+        if (hasKey != hasCert) {
+            throw IllegalStateException("phone CA is half-present (key=$hasKey cert=$hasCert); refusing to invent a new CA")
+        }
+        val key = KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(keyFile.readBytes()))
+        val cert = ClusterIdentity.parse(certFile.readBytes())
+        val probe = "phone-ca-self-check".toByteArray()
+        val sig = Signature.getInstance("SHA256withECDSA").run { initSign(key); update(probe); sign() }
+        val ok = try {
+            Signature.getInstance("SHA256withECDSA").run { initVerify(cert.publicKey); update(probe); verify(sig) }
+        } catch (_: Exception) { false }
+        if (!ok) throw IllegalStateException("phone CA key does not match its certificate; refusing to listen")
+        return key to cert
     }
 }
 
@@ -400,4 +479,118 @@ private class DerReader(private val bytes: ByteArray) {
             return out
         }
     }
+}
+
+// --- trusted gateway listener (wave 21, appended): handshake attempt budget + TLS managers ------
+
+/**
+ * A small fixed-window attempt budget for gateway handshakes (wave 21): at most [maxAttempts]
+ * accepted attempts per key (a certificate fingerprint, or a source address) inside
+ * [windowMs]. Handshakes are the expensive unauthenticated operation on the listener (ECDSA
+ * verification per attempt), so the budget is charged before [PhoneCa.verifyClientCert] runs.
+ * A null/empty key is never charged: the plain trust-manager callback carries no socket, and
+ * lumping every such attempt into one shared "unknown" bucket would let one peer lock out all
+ * the others. The key map is cleared wholesale past [MAX_KEYS] (the Mcp.hits precedent) so a
+ * key-flooding peer cannot grow memory without bound. Pure and clock-injectable for tests.
+ */
+class GatewayHandshakeRateLimiter(private val maxAttempts: Int, private val windowMs: Long = 60_000L) {
+    private val attempts = HashMap<String, MutableList<Long>>()
+
+    @Synchronized
+    fun allow(key: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (key.isNullOrEmpty()) return true
+        val limit = maxAttempts.coerceAtLeast(1)
+        if (attempts.size > MAX_KEYS) attempts.clear()
+        val list = attempts.getOrPut(key) { mutableListOf() }
+        list.removeAll { it <= nowMs - windowMs }
+        if (list.size >= limit) return false
+        list.add(nowMs)
+        return true
+    }
+
+    companion object {
+        /** Keys tracked before the map resets; bounds memory under a per-key flood. */
+        const val MAX_KEYS = 1024
+    }
+}
+
+/** Presents the phone CA pair as the gateway listener's server identity (mirrors ClusterTls). */
+private class GatewayKeyManager(
+    private val key: PrivateKey,
+    private val cert: X509Certificate,
+) : X509ExtendedKeyManager() {
+    override fun getClientAliases(keyType: String?, issuers: Array<out java.security.Principal>?) = arrayOf(ALIAS)
+    override fun chooseClientAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, socket: Socket?) = ALIAS
+    override fun getServerAliases(keyType: String?, issuers: Array<out java.security.Principal>?) = arrayOf(ALIAS)
+    override fun chooseServerAlias(keyType: String?, issuers: Array<out java.security.Principal>?, socket: Socket?) = ALIAS
+    override fun chooseEngineClientAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = ALIAS
+    override fun chooseEngineServerAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = ALIAS
+    override fun getCertificateChain(alias: String?) = arrayOf(cert)
+    override fun getPrivateKey(alias: String?) = key
+
+    private companion object { const val ALIAS = "phone-ca" }
+}
+
+/**
+ * The gateway listener's client-certificate gate (wave 21): charges the attempt budget, then
+ * runs [PhoneCa.verifyClientCert] against the phone CA with the registry's revocation list read
+ * fresh for this handshake. Any non-OK verdict is reported by name through [onDenied] (the
+ * audit seam in Mcp) and fails the handshake — the request never reaches HTTP, so there is no
+ * bearer downgrade on the CA profile. An unreadable registry fails closed as UNKNOWN rather
+ * than guessing an empty revocation list.
+ */
+private class GatewayTrustManager(
+    private val ca: X509Certificate,
+    private val revokedFingerprints: () -> Collection<String>,
+    private val rateAllow: (fingerprint: String?, clientIp: String?) -> Boolean,
+    private val onDenied: (verdict: String, fingerprint: String?, client: String) -> Unit,
+) : X509ExtendedTrustManager {
+
+    override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String?) =
+        checkClientTrusted(chain, authType, null as SSLSocket?)
+
+    override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String?, engine: SSLEngine?) =
+        checkClientTrusted(chain, authType, null as SSLSocket?)
+
+    override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String?, socket: SSLSocket?) {
+        val ip = socket?.inetAddress?.hostAddress
+        val client = ip ?: "unknown"
+        val leaf = chain.firstOrNull()
+        if (leaf == null) {
+            val verdict = if (rateAllow(null, ip)) "MALFORMED" else "RATE_LIMITED"
+            onDenied(verdict, null, client)
+            throw CertificateException("no client certificate")
+        }
+        val fingerprint = PhoneCa.fingerprintOfDer(leaf.encoded)
+        if (!rateAllow(fingerprint, ip)) {
+            onDenied("RATE_LIMITED", fingerprint, client)
+            throw CertificateException("too many handshake attempts")
+        }
+        val revoked = try {
+            revokedFingerprints()
+        } catch (e: Exception) {
+            onDenied("UNKNOWN", fingerprint, client)
+            throw CertificateException("phone CA registry unreadable", e)
+        }
+        val verdict = PhoneCa.verifyClientCert(leaf.encoded, ca, revoked)
+        if (verdict != PhoneCa.Verdict.OK) {
+            onDenied(verdict.name, fingerprint, client)
+            throw CertificateException("client certificate refused: ${verdict.name}")
+        }
+    }
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
+        throw CertificateException("the MCP gateway listener never acts as a TLS client")
+    }
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?, socket: SSLSocket?) {
+        throw CertificateException("the MCP gateway listener never acts as a TLS client")
+    }
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?, engine: SSLEngine?) {
+        throw CertificateException("the MCP gateway listener never acts as a TLS client")
+    }
+
+    /** Advertises the phone CA as the one acceptable issuer, so clients pick their issued cert. */
+    override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf(ca)
 }

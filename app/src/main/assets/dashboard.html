@@ -207,6 +207,8 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .badge.sleeping::before { display: none; }
 .mod-blocked-note { color: var(--muted); font-size: calc(12.5px * var(--fs)); }
 @keyframes pulse { 50% { opacity: .25; } }
+.omniroute-card { background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.omniroute-card:hover { filter: brightness(0.98); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.running { background: var(--ok); } .dot.starting { background: var(--warn); } .dot.backoff { background: var(--bad); }
 
@@ -1893,6 +1895,14 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <div class="pad" style="border-top:1px solid var(--line)">
           <label class="field">When the model on this phone can't answer (not running, or the phone is too hot)<select id="aiFallback"></select></label>
         </div>
+        <div class="pad" style="border-top:1px solid var(--line)"><h3 style="margin:0 0 8px;color:var(--text-2)" data-i18n="ai.routing.mode">Routing Mode</h3>
+          <div class="ai-row">
+            <label class="check"><input type="radio" name="routingMode" value="MANUAL" id="rmManual"><span><b data-i18n="ai.routing.manual">Manual Chain</b><br><span class="hint" data-i18n="ai.routing.manual.desc">Use the routing chain below. OmniRoute is just another provider.</span></span></label>
+            <label class="check"><input type="radio" name="routingMode" value="OMNIROUTE_ONLY" id="rmOmniOnly"><span><b data-i18n="ai.routing.omniOnly">OmniRoute Only</b><br><span class="hint" data-i18n="ai.routing.omniOnly.desc">OmniRoute replaces the chain. It decides which upstream provider to use.</span></span></label>
+            <label class="check"><input type="radio" name="routingMode" value="OMNIROUTE_FIRST" id="rmOmniFirst"><span><b data-i18n="ai.routing.omniFirst">OmniRoute First</b><br><span class="hint" data-i18n="ai.routing.omniFirst.desc">Try OmniRoute first, then fall back to the manual chain.</span></span></label>
+          </div>
+          <div class="hint" style="margin-top:8px" data-i18n="ai.omniroute.desc">OmniRoute is a self-hosted router that automatically falls back across multiple providers.</div>
+        </div>
         <div class="pad" style="border-top:1px solid var(--line)">
           <div class="row" style="flex-wrap:wrap">
             <div class="grow"><b data-i18n="ai.chain.title">Routing chain</b>
@@ -2469,16 +2479,34 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <h2 data-i18n="mcp.tok.title">Tokens</h2><div id="mcpProjectTokens"></div>
         <h2 data-i18n="mcp.accounts.title">MCP accounts</h2>
         <div class="card pad ipcam-stack" id="mcpAccountsCard">
-          <div class="hint" data-i18n="mcp.accounts.hint">An MCP account connects with a name and password (`account:&lt;name&gt;:&lt;password&gt;`) instead of a token; its role decides which scopes it gets. Passwords are kept only as hashes and are never shown again.</div>
+          <div class="hint" data-i18n="mcp.accounts.hint">Name+password login (`account:&lt;name&gt;:&lt;password&gt;`); role decides scopes. Hashes only.</div>
           <div id="mcpAccountsList"><div class="hint" data-i18n="common.loading">Loading…</div></div>
           <label class="field"><span data-i18n="mcp.accounts.name">Name</span><input id="mcpAccountName" maxlength="32" autocomplete="off" spellcheck="false"></label>
           <label class="field"><span data-i18n="mcp.accounts.role">Role</span><select id="mcpAccountRole"><option value="admin">Admin</option><option value="operator">Operator</option><option value="viewer" selected>Viewer</option></select></label>
           <label class="field"><span data-i18n="mcp.accounts.password">Password</span><input id="mcpAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
           <label class="field"><span data-i18n="mcp.accounts.passwordConfirm">Confirm password</span><input id="mcpAccountPasswordConfirm" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
-          <span class="hint" data-i18n="mcp.accounts.passwordHint">12–128 characters without control characters. The password is cleared from this form after submitting; it is never shown again.</span>
+          <span class="hint" data-i18n="mcp.accounts.passwordHint">12–128 chars; cleared after submitting.</span>
           <div class="row ipcam-actions"><button class="btn primary" id="createMcpAccount" type="button" disabled data-i18n="mcp.accounts.create">Create account</button></div>
           <div class="hint" id="mcpAccountStatus" role="status"></div>
           <div id="mcpAccountError" role="alert"></div>
+        </div>
+        <h2 data-i18n="gateway.title">Trusted MCP gateway</h2>
+        <div class="card pad ipcam-stack" id="mcpGatewayCard">
+          <div class="hint" data-i18n="gateway.hint">Phone-CA certificates; client keeps its key.</div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+            <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Gateway" id="mcpGatewayToggle" data-act="mcpGatewayToggle"></button>
+            <span class="hint" data-i18n="gateway.ca">CA fingerprint</span>
+            <code class="mono" id="mcpGatewayCa">—</code>
+          </div>
+          <div id="mcpGatewayList"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          <label class="field"><span data-i18n="gateway.project">Project</span><input id="gwProject" maxlength="64" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span data-i18n="gateway.level">Level</span><select id="gwLevel"><option value="L0" data-i18n="gateway.level.L0">L0 · read only</option><option value="L1" data-i18n="gateway.level.L1">L1 · operate</option><option value="L2" data-i18n="gateway.level.L2">L2 · restricted edit</option></select></label>
+          <label class="field"><span data-i18n="gateway.csr">CSR (PEM or base64)</span><textarea id="gwCsr" rows="4" spellcheck="false" class="mono"></textarea></label>
+          <label class="field"><span data-i18n="gateway.justification">Justification</span><input id="gwJust" maxlength="200" autocomplete="off"></label>
+          <label class="field"><span data-i18n="gateway.days">Validity (days)</span><input id="gwDays" type="number" min="1" max="30" value="30"></label>
+          <div class="row ipcam-actions"><button class="btn primary" id="issueGwCert" type="button" disabled data-i18n="gateway.issue">Issue certificate</button></div>
+          <div id="mcpGatewayResult"></div>
+          <div id="mcpGatewayError" role="alert"></div>
         </div>
       </div>
       <div data-mcp-pane="tools" id="mcpPane-tools" role="tabpanel" aria-labelledby="mcpTab-tools" class="hidden">
@@ -4812,7 +4840,7 @@ const depPipelineEditor = steps => `<div><div class="row"><b class="grow">Pipeli
   <div id="depSteps" class="rows">${(steps || []).map(stepRow).join('')}</div></div>`;
 const readSteps = box => stepsClean($$('[data-row]', box).map(r => ({name: $('[data-name]', r).value, run: $('[data-run]', r).value})));
 const readBalance = f => balanceBody({on: f.elements.balOn.checked, port: f.elements.balPort.value, policy: f.elements.balPolicy.value, healthUri: f.elements.balHealth.value, interval: f.elements.balInterval.value});
-/** Installed-database presets from GET /api/databases/presets ({id,name,port,host,user,password,database,dsn}[]), shared by the Databases page and the deployment env fill. */
+/** Presets ({id,name,port,host,user,password,database,dsn,…}[]) shared by Databases page and env fill. */
 let dbPresetsCache = null;
 async function loadDbPresets() {
   if (!dbPresetsCache) { try { dbPresetsCache = (await api('databases/presets')).presets || []; } catch { dbPresetsCache = []; } }
@@ -5982,10 +6010,6 @@ $('#aiModel').onchange = e => {
   const cur = aiCurrent(); if (cur) { cur.model = e.target.value; aiSave(); }
   aiWhere();
 };
-/**
- * Rebuilds the chat model picker from the visible models and the filter box. Hidden models
- * never reach this list: the phone removes them from `s.models`.
- */
 function aiModelOptions() {
   const sel = $('#aiModel'); if (!sel) return;
   const q = ($('#aiModelFilter')?.value || '').trim().toLowerCase();
@@ -6032,7 +6056,6 @@ async function renderAi() {
   const st = {ready: ['running', 'Ready'], loading: ['starting', 'Loading the model…'], starting: ['starting', 'Starting…'], benchmarking: ['starting', 'Benchmarking…'], backoff: ['backoff', 'Keeps crashing: see its logs'], stopped: ['', 'Not running'], none: ['', 'No model chosen']}[s.localState] || ['', s.localState];
   const bm = s.benchmark, speed = x => x ? `${x.tg.toFixed(1)} words/s (reads ${Math.round(x.pp)}/s)` : 'not measured';
   const failed = (bm?.failed || []).map(x => x.device), gpus = s.devices.filter(d => !failed.includes(d.id));
-  // A GPU that crashed in the benchmark is never used; the server falls back to the CPU.
   const where = s.device === 'cpu' ? 'CPU' : s.device === 'gpu' ? (gpus[0]?.name || 'CPU (no working GPU)') : bm ? ((bm.gpu?.tg || 0) > (bm.cpu?.tg || 0) ? bm.gpu.name : 'CPU') + ' (fastest)' : 'CPU (run the benchmark to compare)';
   const fromFile = `<button class="btn ghost sm" data-act="aiRuntimeFile" title="For testing a build before its release">Install from a file…</button>`;
   setHTML($('#aiLocalStatus'), !s.localSupported
@@ -6064,7 +6087,6 @@ async function renderAi() {
   else {
     const busy = d && (d.state === 'running' || d.state === 'checking');
     const extra = s.files.filter(x => !s.catalog.some(c => c.file === x.file));
-    // The recommendation first: the best model this phone runs comfortably and quickly enough.
     const catalog = [...s.catalog].sort((a, b) => b.recommended - a.recommended);
     setHTML($('#aiCatalog'), `<div class="card" style="box-shadow:none">${catalog.map(c => {
       const [cls, fit] = c.recommended ? ['running', 'Recommended for this phone'] : FIT[c.fit] || fits(c.ramMb, s.ramTotalMb);
@@ -6076,9 +6098,6 @@ async function renderAi() {
     }).join('')}${extra.map(x => `<div class="item"><div class="grow"><div class="name">${esc(x.file)}</div><div class="hint">${bytes(x.bytes)} · added by you</div></div>
         <button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(x.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button></div>`).join('')}</div>`);
   }
-  // Usage, downloaded models and cloud render regardless of local-runtime support (a
-  // phone that cannot run models locally still tracks cloud usage here), without making
-  // the model/cloud paints wait behind the usage round-trip.
   api('ai/usage').then(renderAiUsage).catch(err => console.warn('Failed to load AI usage:', err));
   renderAiModels(s);
   renderAiCloud(s);
@@ -6101,7 +6120,6 @@ function renderAiUsage(usage) {
       <td>${num(d.errors)}</td>
     </tr>`).join('') || `<tr><td colspan="7" class="hint">${tx('ai.usageEmpty', 'No requests yet. Chat, a routine or an app using the API appears here.')}</td></tr>`);
 }
-/** The downloaded models, with the one the phone runs and a delete action for the rest. */
 function renderAiModels(s) {
   const total = s.files.reduce((n, f) => n + f.bytes, 0);
   $('#aiStorageInfo').textContent = `${s.files.length} ${tx('ai.modelsCount', 'models')} · ${bytes(total)} · ${bytes(s.modelsFree)} ${tx('ai.freeSpace', 'free')}`;
@@ -6113,7 +6131,6 @@ function renderAiModels(s) {
 }
 const AI_TASK_FALLBACK = {default: 'Any request', chat: 'Dashboard chat', brief: 'Routine briefs', coding: 'Coding agents'};
 function aiTaskLabel(t) { return tx('ai.chain.task.' + t, AI_TASK_FALLBACK[t] || t); }
-/** The routing chain editor: an ordered list per task, kept in aiState.chain until Save. */
 function renderAiChain(s) {
   if (!aiState.chain || !aiState.chainDirty) {
     try { aiState.chain = JSON.parse(s.chain || '{}'); } catch (e) { aiState.chain = {}; }
@@ -6150,8 +6167,9 @@ function aiChainMove(i, by) {
 function renderAiCloud(s) {
   setHTML($('#aiProviders'), s.providers.map(p => {
     const hidden = p.hidden || [], visible = p.models.filter(m => !hidden.includes(m)).length;
-    return `<div class="item"><span class="ficon">${icon('sparkle')}</span>
-      <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
+    const omni=/omniroute/i.test(p.id);
+    return `<div class="item${omni?' omniroute-card':''}"><span class="ficon">${icon('sparkle')}</span>
+      <div class="grow"><div class="name">${omni?'<span class="badge sleeping">'+tx('ai.omniroute.router','Router')+'</span> ':''}${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
       <div class="acts"><button class="btn ghost sm" data-act="aiProviderModels" data-id="${esc(p.id)}">${icon('edit')}${tx('ai.models', 'Models')}</button>
       <button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}${tx('common.refresh', 'Refresh')}</button>
       <button class="btn ghost sm" data-act="aiHealth" data-id="${esc(p.id)}">${icon('info')}${tx('ai.health', 'Check')}</button>
@@ -6175,6 +6193,7 @@ function renderAiCloud(s) {
     <pre>curl ${esc(base)}/chat/completions \\
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \\
   -d '{"model": "${esc(s.models[0]?.id || 'local/…')}", "messages": [{"role": "user", "content": "Hello"}]}'</pre>`);
+  initRoutingMode(s);
 }
 $('#aiRunForm').onchange = () => { $('#aiRunForm').dataset.dirty = '1'; };
 $('#aiRunForm').onsubmit = async e => {
@@ -6188,7 +6207,6 @@ $('#aiUrlForm').onsubmit = async e => {
   e.preventDefault();
   if (await run(api('ai/download', {method: 'POST', body: {url: e.target.elements.url.value.trim()}}), 'Downloading')) e.target.reset();
 };
-/** Applies the selected provider preset to the connect form. */
 function aiPreset() {
   const form = $('#aiAddForm'); if (!form) return;
   const presets = aiState.s?.providerPresets || [];
@@ -6221,11 +6239,6 @@ $('#aiAddForm').onsubmit = async e => {
   } catch (err) { $('#aiAddMsg').textContent = err.message; }
   finally { b.disabled = false; }
 };
-/**
- * Opens the model picker for one cloud service. Checked models are shown in chat; unchecked
- * ones stay connected but disappear from the picker and the fallback list. Changes are saved
- * for every service that was touched before the dialog closed.
- */
 async function aiManageModels(providerId) {
   const s = aiState.s;
   if (!s?.providers?.length) return toast(tx('ai.noProviders', 'Connect a cloud service first'), true);
@@ -6297,6 +6310,10 @@ $('#aiRuntimePick').onchange = async e => {
   refresh();
 };
 $('#aiFallback').onchange = e => run(api('ai/settings', {method: 'POST', body: {fallback: e.target.value}}), 'Saved');
+function toggleChainEditor(mode){const on=mode!=='OMNIROUTE_ONLY',c=$('#aiChainList')?.closest('.pad'),f=$('#aiFallback')?.closest('label');if(c)c.style.display=on?'':'none';if(f)f.style.display=on?'':'none';}
+function initRoutingMode(s){const m=s.routingMode||'MANUAL',r=document.querySelector('input[name=routingMode][value="'+m+'"]')||$('#rmManual');if(r)r.checked=true;toggleChainEditor(m);}
+document.querySelectorAll('input[name=routingMode]').forEach(r=>r.onchange=async e=>{toggleChainEditor(e.target.value);await run(api('ai/settings',{method:'POST',body:{routingMode:e.target.value}}),'Saved');refresh();});
+
 $('[data-act="aiUsageReset"]').onclick = async () => {
   if (!confirm('Reset all AI usage counters? This cannot be undone.')) return;
   await run(api('ai/usage/reset', {method: 'POST'}), 'Counters reset');
@@ -8564,7 +8581,7 @@ Object.assign(ACT, {
 // ---- End console UI -----------------------------------------------------------------------
 
 // ---- Databases -------------------------------------------------------------------------
-// Files: the SQLite files apps keep. A database opens read-only; writing is a deliberate, confirmed step in the SQL console.
+// Files: SQLite files; opens read-only, writes confirmed in the SQL console.
 const dbx = {list: null, q: '', mode: '', cur: null, tab: 'schema', table: '', offset: 0, limit: 100, order: '', dir: 'asc', rows: null, rowsErr: '',
   sql: stored('dbSql') || 'SELECT name, type FROM sqlite_master ORDER BY name;', params: '', write: false, result: null, error: null, running: false, presets: []};
 const dbxQuery = (root, path) => `root=${encodeURIComponent(root)}&path=${encodeURIComponent(path)}`;
@@ -8595,7 +8612,7 @@ async function renderDatabases() {
     $('#dbxBody').innerHTML = `${pageHeadBack('All databases', '#databases')}<div style="height:12px"></div>${errCard(e)}`;
   }
 }
-/** Installed-database connection presets (GET /api/databases/presets): shown as copyable DSNs; the password stays in memory, never in the page. */
+/** Presets strip (GET /api/databases/presets); passwords stay in memory only. */
 async function dbLoadPresets() {
   dbx.presets = await loadDbPresets();
   drawDbPresets();
@@ -8603,7 +8620,7 @@ async function dbLoadPresets() {
 function drawDbPresets() {
   const el = $('#dbxPresets'); if (!el) return;
   const list = dbx.presets || [];
-  setHTML(el, list.length ? `<div class="card pad stack" style="margin-bottom:14px"><div><b>${esc(tx('db.presets.title', 'Database connection presets'))}</b><div class="hint">${esc(tx('db.presets.hint', 'Copy a ready-made connection string for another app or deployment. Copying changes nothing on this phone.'))}</div></div>${list.map(p => `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><span class="grow"><b>${esc(p.name)}</b> <span class="mono hint">${esc(p.user)}@${esc(p.host)}:${esc(p.port)}${p.database ? '/' + esc(p.database) : ''}</span></span><button class="btn sm" data-act="dbTest" data-id="${esc(p.id)}">${icon('check')}${esc(tx('db.presets.test', 'Test connection'))}</button><button class="btn sm" data-act="dbPresetCopy" data-id="${esc(p.id)}">${icon('copy')}${esc(tx('db.presets.copyDsn', 'Copy connection string'))}</button></div>`).join('')}</div>` : '');
+  setHTML(el, list.length ? `<div class="card pad stack" style="margin-bottom:14px"><div><b>${esc(tx('db.presets.title', 'Database connection presets'))}</b><div class="hint">${esc(tx('db.presets.hint', 'Copy a ready-made connection string for another app or deployment. Copying changes nothing on this phone.'))}</div></div>${list.map(p => `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><span class="grow"><b>${esc(p.name)}</b> <span class="mono hint">${esc(p.user)}@${esc(p.host)}:${esc(p.port)}${p.database ? '/' + esc(p.database) : ''}${p.databases?.length ? ' · ' + esc(p.databases.join(', ')) : ''}${p.passwordAvailable === false ? ' · password unavailable' : ''}</span></span><button class="btn sm" data-act="dbTest" data-id="${esc(p.id)}">${icon('check')}${esc(tx('db.presets.test', 'Test connection'))}</button><button class="btn sm" data-act="dbPresetCopy" data-id="${esc(p.id)}"${p.dsn ? '' : ' disabled'}>${icon('copy')}${esc(tx('db.presets.copyDsn', 'Copy connection string'))}</button></div>`).join('')}</div>` : '');
 }
 async function dbLoadList(refresh) {
   try { dbx.list = await api('db' + (refresh ? '?refresh=1' : '')); drawDbList(); }
@@ -8613,12 +8630,12 @@ function drawDbList() {
   const el = $('#dbxItems'); if (!el) return;
   const q = dbx.q.trim().toLowerCase(), all = dbx.list || [];
   const list = all.filter(f => !q || [f.name, f.path, f.app, f.rootLabel].some(x => String(x || '').toLowerCase().includes(q)));
-  setHTML(el, list.length ? `<div class="card">${list.map(f => `<a class="item dbfile" href="${hashOf('databases', f.root, ...f.path.split('/'))}">
+  setHTML(el, list.length ? `<div class="card">${list.map(f => `<${f.kind ? 'div' : 'a'} class="item dbfile"${f.kind ? '' : ` href="${hashOf('databases', f.root, ...f.path.split('/'))}"`}>
       <span class="ficon">${icon('db')}</span>
       <span class="grow"><span class="name ellipsis" style="display:block">${esc(f.name)}</span><span class="hint ellipsis" style="display:block">${esc(f.rootLabel)} · ${esc(f.path)}</span></span>
       ${f.app ? `<span class="badge plain" style="background:var(--accent-soft);color:var(--accent)">${esc(f.app)}</span>` : ''}
       ${f.inUse ? '<span class="badge running" title="The app is running and uses this file; changes are refused until it stops">In use</span>' : ''}
-      <span class="hint dbsize">${bytes(f.size)}${f.wal && f.walSize ? ` <span title="Write-ahead log">+ ${bytes(f.walSize)} WAL</span>` : ''}</span></a>`).join('')}</div>
+      <span class="hint dbsize">${f.kind ? esc(f.state || '') : bytes(f.size) + (f.wal && f.walSize ? ` <span title="Write-ahead log">+ ${bytes(f.walSize)} WAL</span>` : '')}</span></${f.kind ? 'div' : 'a'}>`).join('')}</div>
     <p class="hint" style="margin-top:10px">Databases open read-only and are never copied. ${all.length} found in your file locations${dbx.q ? ` (${list.length} match)` : ''}.</p>`
     : emptyState('db', all.length ? 'No database matches your search.' : 'No SQLite databases found in your file locations yet. Apps such as Home Assistant and Jellyfin create theirs once they have run.'));
 }
@@ -9236,12 +9253,12 @@ registerPage('firewall', renderFirewall, 0);
 // ---- End Network pages -----------------------------------------------------------------
 
 // ---- MCP -------------------------------------------------------------------------------
-// Lets AI assistants use the phone through the Model Context Protocol, and chat with an agent that uses the same tools.
+// MCP page: assistants and the built-in agent.
 const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: '', auditLive: false, auditLiveTimer: 0, auditLiveGen: 0, auditLastId: 0, auditLiveErr: false, auditSource: null, auditMode: '', auditSseErrs: 0, anchors: [], latestAnchor: null, latestVerdict: null};
 let mcpSubTab = stored('ps.mcp.tab') || 'server';
 const MCP_TABS = ['server', 'clients', 'tools', 'agent', 'audit'];
 function showMcpTab(id) {
-  // No/invalid subpath keeps the remembered tab (localStorage), then falls back to first.
+  // Remembered tab, else first.
   mcpSubTab = MCP_TABS.includes(id) ? id : (MCP_TABS.includes(mcpSubTab) ? mcpSubTab : 'server');
   if (mcpSubTab !== 'audit') stopMcpAuditLive();
   store('ps.mcp.tab', mcpSubTab);
@@ -9249,7 +9266,7 @@ function showMcpTab(id) {
   $$('#mcpTabs [data-mcp-tab]').forEach(b => { const on = b.dataset.mcpTab === mcpSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-mcp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.mcpPane !== mcpSubTab));
   if (mcpSubTab === 'audit') loadMcpAnchors();
-  if (mcpSubTab === 'clients' && typeof renderMcpAccounts === 'function') renderMcpAccounts();
+  if (mcpSubTab === 'clients') { renderMcpAccounts(); renderGateway(); }
 }
 $('#mcpTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-mcp-tab]'); if (b) showMcpTab(b.dataset.mcpTab); });
 $('#mcpTabs')?.addEventListener('keydown', e => { const order = ['server', 'clients', 'tools', 'agent', 'audit']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(mcpSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showMcpTab(order[next]); $(`#mcpTabs [data-mcp-tab="${order[next]}"]`)?.focus(); });
@@ -9269,7 +9286,7 @@ async function renderMcp() {
   if (typeof renderMcpAccounts === 'function') renderMcpAccounts();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
 }
-/** Fills the "Phone folder for the agent" field with the saved shared folder. */
+/** Loads the agent folder field. */
 async function loadDevFolder() {
   try {
     const r = await api('developer/folder');
@@ -9285,65 +9302,65 @@ async function loadDevFolder() {
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
 function drawMcpSettings() {
   const s = mcpx.s;
-  setHTML($('#mcpSettings'), `<div class="card"><div class="item"><div class="grow"><div class="name">MCP server</div><div class="hint">Lets assistants such as Claude, Cursor and VS Code read the phone’s status, services, files and network.</div></div>${switchBtn('mcpEnable', s.enabled, 'MCP server')}</div>
-    <div class="item"><div class="grow"><div class="name">Allow changes</div><div class="hint">Lets assistants restart services, redeploy and wake computers. Off: read-only tools only. The dashboard agent below always asks you first.</div></div>${switchBtn('mcpWrite', s.allowWrite, 'Allow assistants to make changes', s.enabled ? '' : 'disabled')}</div></div>
-    ${s.enabled ? '' : `<div style="margin-top:12px">${notice('', 'The MCP server is off, so connections from other apps are refused. The dashboard agent below works regardless.')}</div>`}`);
+  setHTML($('#mcpSettings'), `<div class="card"><div class="item"><div class="grow"><div class="name">MCP server</div><div class="hint">Assistants can read this phone.</div></div>${switchBtn('mcpEnable', s.enabled, 'MCP server')}</div>
+    <div class="item"><div class="grow"><div class="name">Allow changes</div><div class="hint">Off: read-only tools only; the agent asks first.</div></div>${switchBtn('mcpWrite', s.allowWrite, 'Allow assistants to make changes', s.enabled ? '' : 'disabled')}</div></div>
+    ${s.enabled ? '' : `<div style="margin-top:12px">${notice('', 'Server off: connections refused; the agent works regardless.')}</div>`}`);
   $('#mcpSetup').classList.toggle('dim', !s.enabled);
   const chips = $('#mcpStatusChips');
-  if (chips) setHTML(chips, `<span class="chip">${s.enabled ? 'Server on' : 'Server off'}</span><span class="chip">${s.allowWrite ? 'Changes allowed' : 'Read-only'}</span><span class="chip">${mcpx.pending.length} waiting for approval</span>`);
+  if (chips) setHTML(chips, `<span class="chip">${s.enabled ? 'Server on' : 'Server off'}</span><span class="chip">${s.allowWrite ? 'Changes allowed' : 'Read-only'}</span><span class="chip">${mcpx.pending.length} pending</span>`);
 }
 function drawMcpEndpoints() {
   const s = mcpx.s;
-  setHTML($('#mcpEndpoints'), `<div class="card pad ipcam-stack"><div><div class="hint" style="margin-bottom:6px">Streamable HTTP (current clients)</div>${(s.urls || []).map(u => copyLine(u, 'Address copied')).join('') || '<div class="hint">No network address found.</div>'}</div>
-    ${s.tailscaleUrl ? `<div><div class="hint" style="margin-bottom:6px">Through Tailscale (from anywhere on your tailnet)</div>${copyLine(s.tailscaleUrl, 'Address copied')}<div class="hint" style="margin-top:6px">Built from this phone's Tailscale name${s.tailscaleUrl.startsWith('https') ? '; Serve publishes the dashboard on HTTPS 443' : '; this is the direct port because Serve is off'}.</div></div>` : `<div class="hint">Tailscale is not connected, so only the addresses on this network are shown.</div>`}
-    <details><summary class="hint" style="cursor:pointer">Older clients (HTTP + SSE, protocol 2024-11-05)</summary><div style="margin-top:8px">${(s.sseUrls || []).map(u => copyLine(u, 'Address copied')).join('')}</div></details>
-    <div class="hint">Plain http:// on your home network is like the dashboard itself. From elsewhere, use Tailscale or a Cloudflare Tunnel that points at port 8800. Supported protocol versions: ${esc((s.versions || []).join(', '))}.</div></div>`);
+  setHTML($('#mcpEndpoints'), `<div class="card pad ipcam-stack"><div><div class="hint" style="margin-bottom:6px">Streamable HTTP</div>${(s.urls || []).map(u => copyLine(u, 'Address copied')).join('') || '<div class="hint">No network address found.</div>'}</div>
+    ${s.tailscaleUrl ? `<div><div class="hint" style="margin-bottom:6px">Through Tailscale (from anywhere on your tailnet)</div>${copyLine(s.tailscaleUrl, 'Address copied')}<div class="hint" style="margin-top:6px">From this phone's Tailscale name${s.tailscaleUrl.startsWith('https') ? '; Serve on HTTPS 443' : '; direct port (Serve off)'}.</div></div>` : `<div class="hint">Not on Tailscale; LAN addresses only.</div>`}
+    <details><summary class="hint" style="cursor:pointer">Older clients (SSE)</summary><div style="margin-top:8px">${(s.sseUrls || []).map(u => copyLine(u, 'Address copied')).join('')}</div></details>
+    <div class="hint">Supported protocol versions: ${esc((s.versions || []).join(', '))}.</div></div>`);
   const tok = mcpx.tokenShown ? mcpx.token : '•'.repeat(24);
-  setHTML($('#mcpToken'), `<div class="card pad ipcam-stack"><div class="hint">Clients send this as <span class="mono">Authorization: Bearer …</span>. It is separate from the dashboard password and only unlocks the tools below.</div>
+  setHTML($('#mcpToken'), `<div class="card pad ipcam-stack"><div class="hint">Sent as <span class="mono">Authorization: Bearer …</span>.</div>
     <div class="copyline"><code id="mcpTokVal" class="${mcpx.tokenShown ? '' : 'masked'}">${esc(tok)}</code>
       <button class="btn ghost sm" data-act="mcpReveal">${icon(mcpx.tokenShown ? 'eyeoff' : 'eye')}${mcpx.tokenShown ? 'Hide' : 'Reveal'}</button>
       <button class="btn ghost sm" data-act="mcpCopyToken">${icon('copy')}Copy</button></div>
-    <div class="row"><button class="btn danger sm" data-act="mcpRegen">${icon('restart')}Regenerate…</button><span class="hint">Locks out every client that has the old token.</span></div></div>`);
+    <div class="row"><button class="btn danger sm" data-act="mcpRegen">${icon('restart')}Regenerate…</button><span class="hint">Old token stops working.</span></div></div>`);
 }
 const MCP_CLIENTS = [['claude', 'Claude Code'], ['desktop', 'Claude Desktop'], ['cursor', 'Cursor'], ['vscode', 'VS Code'], ['opencode', 'opencode']];
-const MCP_WHERE = {claude: 'Run this in a terminal:', desktop: 'Add to claude_desktop_config.json (needs Node.js for the mcp-remote bridge; for an HTTPS address you can use Settings → Connectors instead):',
-  cursor: 'Save as ~/.cursor/mcp.json (or .cursor/mcp.json in a project):', vscode: 'Save as .vscode/mcp.json (VS Code asks for the token the first time):',
-  opencode: 'Add to opencode.json (or opencode.jsonc) in your project or home folder, then restart opencode:'};
+const MCP_WHERE = {claude: 'In a terminal:', desktop: 'In claude_desktop_config.json (Node.js bridge):',
+  cursor: 'As ~/.cursor/mcp.json:', vscode: 'As .vscode/mcp.json:',
+  opencode: 'In opencode.json, then restart opencode:'};
 function drawMcpClients() {
   const urls = mcpUrls(), snip = mcpSnippets(mcpx.url, mcpx.tokenShown ? mcpx.token : '');
   const oc = mcpx.audit.filter(a => /opencode/i.test(a.client || ''));
-  const status = mcpx.client === 'opencode' ? `<div class="hint" style="margin-top:8px">${oc.length ? `${esc(dt('mcp.opencode.connected', 'Connected. Last call from opencode:'))} ${esc(clock(oc[0].time))}` : esc(dt('mcp.opencode.waiting', 'No call from opencode yet. After adding the config, ask it something about this phone.'))}</div>` : '';
+  const status = mcpx.client === 'opencode' ? `<div class="hint" style="margin-top:8px">${oc.length ? `${esc(dt('mcp.opencode.connected', 'Connected (opencode):'))} ${esc(clock(oc[0].time))}` : esc(dt('mcp.opencode.waiting', 'No opencode call yet.'))}</div>` : '';
   setHTML($('#mcpClients'), `<div class="card pad ipcam-stack">${tabsHtml('mcpClient', MCP_CLIENTS, mcpx.client, 'Client')}
-    ${urls.length > 1 ? `<label class="field" style="max-width:520px">Address to use<select data-change="mcpUrl">${urls.map(u => `<option ${u === mcpx.url ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>` : ''}
+    ${urls.length > 1 ? `<label class="field" style="max-width:520px">Address<select data-change="mcpUrl">${urls.map(u => `<option ${u === mcpx.url ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>` : ''}
     <div class="hint">${mcpx.client === 'opencode' ? esc(dt('mcp.opencode.where', MCP_WHERE.opencode)) : MCP_WHERE[mcpx.client]}</div>${codeBlock(snip[mcpx.client], 'Copied')}${status}
-    <div class="hint">${mcpx.tokenShown ? 'Your real token is filled in above.' : 'The token is shown as <span class="mono">ps_…</span>. Reveal it above to fill it in.'} See <span class="mono">docs/guides/mcp.md</span> for more.</div></div>`);
+    <div class="hint">${mcpx.tokenShown ? 'Your token is above.' : 'Token masked as <span class="mono">ps_…</span>; reveal it above.'} See <span class="mono">docs/guides/mcp.md</span>.</div></div>`);
 }
 function drawMcpProjectTokens() {
   const list = mcpx.s.projectTokens || [];
   const scopeBadges = t => (t.scopes || []).map(s => `<span class="badge plain mono" style="margin-inline-end:3px">${esc(s)}</span>`).join('');
   const expText = t => t.expired ? esc(dt('mcp.tok.expired', 'expired')) : (t.expiresAt ? esc(dateFmt.format(t.expiresAt)) : esc(dt('mcp.tok.never', 'never')));
   setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
-    <div class="hint">${esc(dt('mcp.tok.body', 'A token opens only the tools its scopes allow: “read” for lookups, and “write” plus a group (files, shell, git, services, network, device, cluster) for changes. A project limits the developer tools to that one project; empty means the whole server. The secret is shown once at creation; only a hash is kept.'))}</div>
+    <div class="hint">${esc(dt('mcp.tok.body', 'Scopes decide what a token may do. The secret is shown once; only a hash is kept.'))}</div>
     ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(dt('mcp.projects.name', 'Name'))}</th><th scope="col">${esc(dt('mcp.projects.project', 'Project'))}</th><th scope="col">${esc(dt('mcp.tok.scopes', 'Scopes'))}</th><th scope="col">${esc(dt('mcp.tok.lastUsed', 'Last used'))}</th><th scope="col">${esc(dt('mcp.tok.expires', 'Expires'))}</th><th scope="col">${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project || dt('mcp.tok.anyProject', 'whole server'))}</td><td>${scopeBadges(t)}</td><td class="nowrap">${t.lastUsed ? esc(dateFmt.format(t.lastUsed)) : '—'}</td><td class="nowrap">${expText(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td class="nowrap"><button class="btn ghost sm" data-act="mcpEditToken" data-label="${esc(t.label)}">${esc(dt('mcp.tok.edit', 'Edit'))}</button> <button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No tokens yet.'))}</div>`}
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
       <button class="btn primary sm" data-act="mcpTokNew">${icon('plus')}${esc(dt('mcp.tok.new', 'New token'))}</button>
-      <span class="hint grow">${esc(dt('mcp.tok.newHint', 'Pick scopes and expiry; copy the secret when it is shown — only a hash is kept.'))}</span>
+      <span class="hint grow">${esc(dt('mcp.tok.newHint', 'Copy the secret when shown; only a hash is kept.'))}</span>
     </div>
-    ${mcpx.newProjectToken ? `<div class="notice info wrap"><span>${esc(dt('mcp.projects.once', 'Copy this now; it is shown once:'))} <code class="mono">${esc(mcpx.newProjectToken)}</code></span><button class="btn ghost sm" data-act="mcpCopyProjectToken">${icon('copy')}${esc(dt('common.copy', 'Copy'))}</button></div>` : ''}
+    ${mcpx.newProjectToken ? `<div class="notice info wrap">${esc(dt('mcp.projects.once', 'Copy this now; it is shown once:'))} <code class="mono">${esc(mcpx.newProjectToken)}</code><button class="btn ghost sm" data-act="mcpCopyProjectToken">${icon('copy')}${esc(dt('common.copy', 'Copy'))}</button></div>` : ''}
   </div>`);
 }
-/** Create/edit dialog for a scoped token: scopes, project and expiry; the secret is never editable. */
+/** Create/edit dialog. */
 function mcpTokDialog(t) {
   const allScopes = mcpx.s.scopes || ['read', 'write', 'files', 'shell', 'git', 'services', 'network', 'device', 'cluster'];
   const have = t ? (t.scopes || []) : [...allScopes];
   const dlg = $('#modal'), form = $('#modalForm');
   form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">${esc(dt(t ? 'mcp.tok.editTitle' : 'mcp.tok.newTitle', t ? 'Edit token' : 'New token'))}</h3></div>
     <div class="dlg-body stack">
-      <div class="hint">${esc(dt('mcp.tok.hint', 'Scopes decide what the token may do: “read” for lookups; any change also needs “write” plus its group. A project name limits the developer tools to that one project; leave it empty for the whole server.'))}</div>
+      <div class="hint">${esc(dt('mcp.tok.hint', 'Scopes decide what the token may do; a project limits developer tools to it.'))}</div>
       ${t ? '' : `<label class="field"><span>${esc(dt('mcp.projects.name', 'Name'))}</span><input name="tokLabel" maxlength="32" placeholder="laptop" autocomplete="off" spellcheck="false"></label>`}
-      <label class="field"><span>${esc(dt('mcp.tok.project', 'Project (empty = whole server)'))}</span><input name="tokProject" maxlength="64" value="${esc(t ? (t.project || '') : '')}" placeholder="site" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>${esc(dt('mcp.tok.project', 'Project (empty = all)'))}</span><input name="tokProject" maxlength="64" value="${esc(t ? (t.project || '') : '')}" placeholder="site" autocomplete="off" spellcheck="false"></label>
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${allScopes.map(sc => `<label class="check"><input type="checkbox" name="sc" value="${esc(sc)}" ${sc === 'read' || have.includes(sc) ? 'checked' : ''}${sc === 'read' ? ' disabled' : ''}><span class="mono">${esc(sc)}</span></label>`).join('')}</div>
-      <label class="field" style="max-width:250px"><span>${esc(dt('mcp.tok.days', 'Expires after days (0 = never)'))}</span><input name="tokDays" type="number" min="0" max="365" value="${t && t.expiresAt ? Math.max(1, Math.round((t.expiresAt - Date.now()) / 86400000)) : 0}"></label>
+      <label class="field" style="max-width:250px"><span>${esc(dt('mcp.tok.days', 'Days (0 = never)'))}</span><input name="tokDays" type="number" min="0" max="365" value="${t && t.expiresAt ? Math.max(1, Math.round((t.expiresAt - Date.now()) / 86400000)) : 0}"></label>
     </div>
     <div class="dlg-foot"><button class="btn primary" value="ok">${esc(dt('common.save', 'Save'))}</button><button class="btn" value="cancel" formnovalidate>${esc(dt('common.cancel', 'Cancel'))}</button></div>`;
   dlg.onclose = async () => {
@@ -9371,16 +9388,8 @@ function mcpTokDialog(t) {
   dlg.returnValue = '';
   dlg.showModal();
 }
-/** Catalogue text for the MCP accounts card, safe where the full script's tx is not loaded. */
 function mcpAccountText(k, fallback) { return typeof tx === 'function' ? tx(k, fallback) : fallback; }
 let mcpAccountsList = [], mcpAccountRoles = ['admin', 'operator', 'viewer'], mcpAccountsLoaded = false;
-/**
- * Clients & tokens → MCP accounts: GET mcp/accounts ({accounts: [{id, name, role, disabled,
- * created, version}], roles}) through api(), so it follows the selected cluster phone and the
- * dashboard session gate. The public account view carries no secret, so nothing here can show
- * a password back. Create stays disabled until the list loads (svcProt pattern); server 400s
- * are shown inline verbatim.
- */
 async function renderMcpAccounts() {
   const listEl = $('#mcpAccountsList'); if (!listEl) return;
   const createBtn = $('#createMcpAccount'); if (createBtn) createBtn.onclick = createMcpAccount;
@@ -9406,15 +9415,9 @@ async function renderMcpAccounts() {
     if (mcpAccountRoles.includes(curRole)) roleSel.value = curRole;
   }
   if (createBtn) createBtn.disabled = false;
-  const createdText = a => a.created ? esc(typeof dateFmt !== 'undefined' && dateFmt?.format ? dateFmt.format(a.created) : new Date(a.created).toLocaleDateString()) : '—';
+  const createdText = a => a.created ? esc(dateFmt.format(a.created)) : '—';
   setHTML(listEl, mcpAccountsList.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(mcpAccountText('mcp.accounts.name', 'Name'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.role', 'Role'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.createdAt', 'Created'))}</th><th></th></tr></thead><tbody>${mcpAccountsList.map(a => `<tr><td><b>${esc(a.name)}</b>${a.disabled ? ` <span class="badge plain">${esc(mcpAccountText('mcp.accounts.disabled', 'Disabled'))}</span>` : ''}</td><td><span class="badge plain">${esc(mcpAccountText('mcp.accounts.role.' + a.role, a.role))}</span></td><td class="nowrap">${createdText(a)}</td><td class="nowrap">${a.disabled ? '' : `<button class="btn ghost sm danger" data-act="mcpDisableAccount" data-name="${esc(a.name)}">${esc(mcpAccountText('mcp.accounts.disable', 'Disable'))}</button>`}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(mcpAccountText('mcp.accounts.none', 'No accounts yet.'))}</div>`);
 }
-/**
- * Creates an account with POST mcp/accounts {name, role, password}. Client-side checks mirror
- * only what the server also checks (name shape, known role, 12–128 password without control
- * characters, and the 128-character bearer cap) plus the confirm field; the typed passwords
- * are cleared as soon as they are read, whatever happens next, and are never rendered back.
- */
 async function createMcpAccount() {
   const errEl = $('#mcpAccountError'), statusEl = $('#mcpAccountStatus');
   const name = ($('#mcpAccountName')?.value || '').trim();
@@ -9426,12 +9429,12 @@ async function createMcpAccount() {
   if (errEl) { errEl.textContent = ''; errEl.className = ''; }
   if (statusEl) statusEl.textContent = '';
   const showError = msg => { if (errEl) { errEl.className = 'notice bad wrap'; errEl.textContent = msg; } };
-  if (!/^[A-Za-z0-9._-]{1,32}$/.test(name)) return showError(mcpAccountText('mcp.accounts.errName', 'Give the account a short name (letters, digits, . _ -)'));
-  if (!mcpAccountRoles.includes(role)) return showError(mcpAccountText('mcp.accounts.errRole', 'Role must be one of: admin, operator, viewer'));
+  if (!/^[A-Za-z0-9._-]{1,32}$/.test(name)) return showError(mcpAccountText('mcp.accounts.errName', 'Short name (letters, digits, . _ -)'));
+  if (!mcpAccountRoles.includes(role)) return showError(mcpAccountText('mcp.accounts.errRole', 'Role: admin, operator or viewer'));
   if (password.length < 12 || password.length > 128 || /[\x00-\x1f\x7f]/.test(password)) return showError(mcpAccountText('mcp.accounts.errPassword', 'Use 12–128 characters without control characters'));
-  if (('account:' + name + ':' + password).length > 128) return showError(mcpAccountText('mcp.accounts.errTooLong', 'That name and password are too long for an MCP bearer token (128 characters at most)'));
+  if (('account:' + name + ':' + password).length > 128) return showError(mcpAccountText('mcp.accounts.errTooLong', 'Name and password too long (128 max)'));
   if (password !== confirm) return showError(mcpAccountText('mcp.accounts.errConfirm', 'Passwords do not match'));
-  const createBtn = $('#createMcpAccount'); if (createBtn) createBtn.disabled = true;
+  $('#createMcpAccount').disabled = true;
   try {
     const created = await api('mcp/accounts', {method: 'POST', body: {name, role, password}});
     const nameEl = $('#mcpAccountName'); if (nameEl) nameEl.value = '';
@@ -9441,10 +9444,9 @@ async function createMcpAccount() {
   } catch (e) {
     showError(e.message);
   } finally {
-    const b = $('#createMcpAccount'); if (b) b.disabled = !mcpAccountsLoaded;
+    $('#createMcpAccount').disabled = !mcpAccountsLoaded;
   }
 }
-/** Disables an account with POST mcp/accounts/disable {name}; server errors are shown inline. */
 async function disableMcpAccount(name) {
   const errEl = $('#mcpAccountError'), statusEl = $('#mcpAccountStatus');
   if (errEl) { errEl.textContent = ''; errEl.className = ''; }
@@ -9460,6 +9462,41 @@ async function disableMcpAccount(name) {
     return null;
   }
 }
+const gwShort = f => f && f.length > 14 ? f.slice(0, 7) + '…' + f.slice(-7) : f || '—';
+let gwPem;
+function gwErr(m) { const e = $('#mcpGatewayError'); if (e) { e.className = m ? 'notice bad wrap' : ''; e.textContent = m; } }
+function drawGateway(s) {
+  const t = $('#mcpGatewayToggle');
+  setSwitch(t, !!s.enabled); t.setAttribute('aria-label', tx('gateway.title', 'Trusted MCP gateway'));
+  $('#mcpGatewayCa').textContent = gwShort(s.caFingerprint);
+  const list = s.issued || [], badge = (on, k, f) => on ? ` <span class="badge plain">${esc(tx(k, f))}</span>` : '';
+  const th = k => esc(tx('gateway.' + k, k));
+  setHTML($('#mcpGatewayList'), list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${th('project')}</th><th>${th('level')}</th><th>${th('expires')}</th><th>${th('cert')}</th><th></th></tr></thead><tbody>${list.map(c => `<tr><td><b>${esc(c.project)}</b>${badge(c.revoked, 'gateway.revoked', 'Revoked')}</td><td><span class="badge plain">${esc(c.level)}</span></td><td class="nowrap">${c.expired ? badge(1, 'gateway.expired', 'Expired') : esc(dateFmt.format(c.expiresAt))}</td><td class="mono muted">${esc(gwShort(c.fingerprint))}</td><td class="nowrap">${!c.revoked && !c.expired ? `<button class="btn ghost sm danger" data-act="mcpGatewayRevoke" data-fp="${esc(c.fingerprint)}">${esc(tx('gateway.revoke', 'Revoke'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(tx('gateway.none', 'No certificates yet.'))}</div>`);
+}
+async function renderGateway() {
+  const ib = $('#issueGwCert'); ib.onclick = issueGateway;
+  gwErr('');
+  try { drawGateway(await api('mcp/ca/status')); ib.disabled = false; }
+  catch (e) { gwErr(e.message); ib.disabled = true; }
+}
+async function issueGateway() {
+  const csrEl = $('#gwCsr'), ib = $('#issueGwCert'), v = id => ($(id)?.value || '').trim();
+  gwErr(''); ib.disabled = true;
+  try {
+    const r = await api('mcp/ca/issue', {method: 'POST', body: {project: v('#gwProject'), csrB64: csrEl.value, level: v('#gwLevel') || 'L0', validityDays: Math.round(+v('#gwDays')) || 30, justification: v('#gwJust')}});
+    gwPem = r.certPem || '';
+    csrEl.value = '';
+    setHTML($('#mcpGatewayResult'), `<div class="notice info wrap">${esc(tx('gateway.issued', 'Issued — copy now (shown once):'))}<pre class="mono">${esc(gwPem)}</pre><button class="btn ghost sm" data-act="mcpGatewayCopy">${icon('copy')}${esc(tx('gateway.copy', 'Copy'))}</button></div>`);
+    await renderGateway();
+  } catch (e) { gwErr(e.message); }
+  finally { ib.disabled = false; }
+}
+async function revokeGateway(fp) {
+  if (!await ask({title: tx('gateway.revokeTitle', 'Revoke “${fp}”?').replace('${fp}', gwShort(fp)), text: tx('gateway.revokeText', 'It stops working immediately.'), confirm: tx('gateway.revoke', 'Revoke'), danger: true})) return;
+  gwErr('');
+  try { drawGateway(await api('mcp/ca/revoke', {method: 'POST', body: {fingerprint: fp}})); }
+  catch (e) { gwErr(e.message); }
+}
 function drawMcpTools() {
   const s = mcpx.s, tools = s.tools || [];
   const item = x => `<div class="item" style="min-height:0;padding-block:10px"><span class="mono grow" style="min-width:0">${esc(x.name)}<br><span class="hint" style="font-family:var(--font-sans)">${esc(x.title)}</span></span>
@@ -9467,13 +9504,13 @@ function drawMcpTools() {
     ${switchBtn('mcpTool', x.enabled, x.name, `data-name="${esc(x.name)}"`)}</div>`;
   const group = (list, label) => `<div style="margin-top:10px"><b>${esc(label)}</b>${list.map(item).join('') || `<div class="hint">${esc(dt('mcp.matrix.none', 'None'))}</div>`}</div>`;
   setHTML($('#mcpTools'), `<div class="card pad">
-    <div class="hint">${esc(dt('mcp.matrix.text', 'Switch a tool off to remove it from every MCP client and the dashboard agent. Read-only tools are safe to keep on; changing tools still need Allow changes.'))}</div>
-    ${group(tools.filter(x => !x.write), dt('mcp.matrix.reads', 'Read-only tools'))}
-    ${group(tools.filter(x => x.write), dt('mcp.matrix.changes', 'Tools that change the phone'))}
+    <div class="hint">${esc(dt('mcp.matrix.text', 'Off removes a tool from every client and the agent.'))}</div>
+    ${group(tools.filter(x => !x.write), dt('mcp.matrix.reads', 'Read-only'))}
+    ${group(tools.filter(x => x.write), dt('mcp.matrix.changes', 'Changing tools'))}
     <div class="row" style="margin-top:14px;flex-wrap:wrap;align-items:flex-end;gap:8px">
-      <label class="field" style="max-width:260px">${esc(dt('mcp.rate', 'Requests per minute per client'))}<input id="mcpRateLimit" type="number" min="0" max="600" value="${Number(s.rateLimit || 0)}"></label>
+      <label class="field" style="max-width:260px">${esc(dt('mcp.rate', 'Requests/min/client'))}<input id="mcpRateLimit" type="number" min="0" max="600" value="${Number(s.rateLimit || 0)}"></label>
       <button class="btn sm" data-act="mcpRateSave">${esc(dt('common.save', 'Save'))}</button>
-      <span class="hint grow">${esc(dt('mcp.rateHint', '0 turns the limit off. A client that goes over gets HTTP 429 and can retry after a minute.'))}</span>
+      <span class="hint grow">${esc(dt('mcp.rateHint', '0 = off; over-limit clients get 429.'))}</span>
     </div></div>`);
   drawMcpTest();
 }
@@ -9482,7 +9519,7 @@ function drawMcpTest() {
   const tool = tools.find(x => x.name === mcpx.testTool) || tools.find(x => x.enabled) || tools[0];
   mcpx.testTool = tool?.name || '';
   setHTML($('#mcpTest'), `<div class="card pad ipcam-stack">
-    <div class="hint">${esc(dt('mcp.test.text', 'Read-only tools run for real and appear in the audit log. Tools that change the phone are only checked against their arguments here.'))}</div>
+    <div class="hint">${esc(dt('mcp.test.text', 'Read-only tools run for real; changes are only checked.'))}</div>
     <div class="row" style="flex-wrap:wrap;align-items:flex-end">
       <label class="field grow" style="min-width:220px">${esc(dt('mcp.test.tool', 'Tool'))}<select id="mcpTestTool">${tools.map(x => `<option value="${esc(x.name)}" ${x.name === mcpx.testTool ? 'selected' : ''}>${esc(x.name)} · ${esc(x.title)}${x.enabled ? '' : ' (' + esc(dt('mcp.tool.off', 'Tool disabled')) + ')'}</option>`).join('')}</select></label>
       <button class="btn primary sm" data-act="mcpTestRun">${esc(dt('mcp.test.run', 'Run'))}</button>
@@ -9677,7 +9714,7 @@ Object.assign(ACT, {
   async mcpEnable(b) { const on = !isOn(b); setSwitch(b, on); try { mcpx.s = await api('mcp/settings', {method: 'POST', body: {enabled: on}}); toast(on ? 'MCP server on' : 'MCP server off'); } catch (e) { toast(e.message, true); } refresh(); },
   async mcpWrite(b) {
     const on = !isOn(b);
-    if (on && !await ask({title: 'Let assistants make changes?', text: 'Any client with the token can then restart services, redeploy and wake computers. Keep the token private.', confirm: 'Allow changes', danger: true})) return;
+    if (on && !await ask({title: 'Let assistants make changes?', text: 'Token holders can then change the phone. Keep it private.', confirm: 'Allow changes', danger: true})) return;
     setSwitch(b, on); try { mcpx.s = await api('mcp/settings', {method: 'POST', body: {allowWrite: on}}); toast(on ? 'Changes allowed' : 'Read-only'); } catch (e) { toast(e.message, true); } refresh();
   },
   async mcpTool(b) {
@@ -9720,7 +9757,7 @@ Object.assign(ACT, {
   },
   async mcpCopyToken() { try { copyText(mcpx.token || (await api('mcp/token')).token, 'Token copied'); } catch (e) { toast(e.message, true); } },
   async mcpRegen() {
-    if (!await ask({title: 'Make a new MCP token?', text: 'Every assistant using the current token stops working until you give it the new one.', confirm: 'New token', danger: true})) return;
+    if (!await ask({title: 'Make a new MCP token?', text: 'Clients stop working until updated.', confirm: 'New token', danger: true})) return;
     try { mcpx.token = (await api('mcp/token', {method: 'POST'})).token; mcpx.tokenShown = true; toast('New token made'); drawMcpEndpoints(); drawMcpClients(); } catch (e) { toast(e.message, true); }
   },
   mcpTokNew: () => mcpTokDialog(null),
@@ -9731,7 +9768,7 @@ Object.assign(ACT, {
   async mcpCopyProjectToken() { try { copyText(mcpx.newProjectToken, dt('mcp.projects.copied', 'Token copied')); } catch (e) { toast(e.message, true); } },
   async mcpRevokeProject(b) {
     const label = b.dataset.label;
-    if (!await ask({title: `Revoke the token “${label}”?`, text: 'A client using it stops working immediately.', confirm: dt('mcp.projects.revoke', 'Revoke'), danger: true})) return;
+    if (!await ask({title: `Revoke the token “${label}”?`, text: 'It stops working immediately.', confirm: dt('mcp.projects.revoke', 'Revoke'), danger: true})) return;
     try { await api('mcp/tokens/revoke', {method: 'POST', body: {label}}); mcpx.s = await api('mcp/settings'); toast(dt('mcp.projects.revoked', 'Token revoked')); drawMcpProjectTokens(); } catch (e) { toast(e.message, true); }
   },
   async mcpDisableAccount(b) {
@@ -9740,6 +9777,9 @@ Object.assign(ACT, {
     if (!await ask({title: mcpAccountText('mcp.accounts.disableTitle', 'Disable account “${name}”?').replace('${name}', name), text: mcpAccountText('mcp.accounts.disableText', 'This account can no longer connect.'), confirm: mcpAccountText('mcp.accounts.disable', 'Disable'), danger: true})) return;
     await disableMcpAccount(name);
   },
+  async mcpGatewayToggle(b) { const on = !isOn(b); setSwitch(b, on); try { await api('mcp/settings', {method: 'POST', body: {gatewayEnabled: on}}); await renderGateway(); } catch (e) { setSwitch(b, !on); gwErr(e.message); } },
+  mcpGatewayRevoke: b => revokeGateway(b.dataset.fp || ''),
+  mcpGatewayCopy() { copyText(gwPem, tx('gateway.copied', 'Certificate copied')); },
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),

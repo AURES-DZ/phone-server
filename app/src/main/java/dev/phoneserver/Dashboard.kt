@@ -863,16 +863,38 @@ class Dashboard(private val ctx: Context) {
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
             r.method == "GET" && seg == listOf("databases", "presets") -> {
-                val list = org.json.JSONArray()
-                for (app in apps.installed()) {
-                    val connection = app.connection ?: continue
-                    val password = connection.password(alpine.root) ?: continue
-                    val preset = DatabasePresetCore.preset(app.id, app.name, app.port, password) ?: continue
-                    list.put(JSONObject().put("id", app.id).put("name", app.name).put("port", app.port)
-                        .put("host", preset.host).put("user", preset.user).put("password", preset.password)
-                        .put("database", preset.database).put("dsn", preset.dsn))
+                // The registry (wave 21): an installed engine yields a preset whether or not
+                // its password file is readable — readable spells the DSN secret in memory
+                // (no-store, as before), unreadable names `password-unreadable` instead.
+                // Linked records (forgejo/gitea) ride along under `linked`, and every
+                // candidate the registry could not register is a named `skipped` entry.
+                val reg = databases.registry(includePasswords = true)
+                fun recordJson(rec: DbRegistryCore.Record, withDsn: Boolean): JSONObject {
+                    val preset = if (withDsn && rec.passwordAvailable)
+                        DatabasePresetCore.preset(rec.id, rec.name, rec.port, rec.password) else null
+                    return JSONObject().put("id", rec.id).put("name", rec.name).put("port", rec.port)
+                        .put("host", rec.host).put("user", rec.user)
+                        .put("password", preset?.password ?: "").put("database", rec.database)
+                        .put("dsn", preset?.dsn ?: "")
+                        .put("engine", rec.engine).put("kind", rec.kind).put("owner", rec.owner)
+                        .put("state", rec.state).put("running", rec.running).put("health", rec.health)
+                        .put("source", rec.source).put("databases", JSONArray(rec.databases))
+                        .put("passwordAvailable", rec.passwordAvailable)
+                        .put("diagnostics", JSONArray(rec.diagnostics))
+                        .put("passwordFile", rec.passwordFile ?: JSONObject.NULL)
+                        .put("filePresent", rec.filePresent ?: JSONObject.NULL)
+                        .put("path", rec.path ?: JSONObject.NULL)
                 }
-                Response.json(JSONObject().put("presets", list), headers = mapOf("Cache-Control" to "no-store"))
+                val presets = JSONArray()
+                val linked = JSONArray()
+                for (rec in reg.records) {
+                    if (rec.kind == DbRegistryCore.KIND_SERVER) presets.put(recordJson(rec, withDsn = true))
+                    else linked.put(recordJson(rec, withDsn = false))
+                }
+                val skipped = JSONArray()
+                for (s in reg.skipped) skipped.put(JSONObject().put("id", s.id).put("reason", s.reason))
+                Response.json(JSONObject().put("presets", presets).put("linked", linked).put("skipped", skipped),
+                    headers = mapOf("Cache-Control" to "no-store"))
             }
             r.method == "GET" && seg == listOf("phone", "admin") ->
                 Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
@@ -903,6 +925,22 @@ class Dashboard(private val ctx: Context) {
                     ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
                 Response.json(JSONObject().put("access", Storage.hasAccess(ctx)))
+            }
+            r.method == "GET" && seg == listOf("developer", "roots") -> {
+                val list = JSONArray()
+                for (p in cfg.agentExtraRoots) {
+                    val f = java.io.File(p)
+                    list.put(JSONObject().put("path", p).put("exists", f.isDirectory).put("readable", f.canRead()))
+                }
+                Response.json(JSONObject().put("roots", list).put("max", AgentRootsCore.MAX_ROOTS))
+            }
+            r.method == "POST" && seg == listOf("developer", "roots") -> {
+                val cleaned = AgentRootsCore.clean(r.json().optString("roots"))
+                if (cleaned.size > AgentRootsCore.MAX_ROOTS) return Response.error(400, "At most ${AgentRootsCore.MAX_ROOTS} folders")
+                cfg.agentExtraRoots = cleaned
+                val list = JSONArray()
+                for (p in cleaned) list.put(JSONObject().put("path", p).put("exists", java.io.File(p).isDirectory))
+                Response.json(JSONObject().put("roots", list).put("saved", cleaned.size).put("restart", true))
             }
             r.method == "POST" && seg == listOf("phone", "admin") -> {
                 val body = r.json()
@@ -1298,6 +1336,39 @@ class Dashboard(private val ctx: Context) {
                 r.method == "POST" && seg.getOrNull(2) == "disable" -> AdGuardTls.disable(ctx)?.let { Response.error(409, it) } ?: Response.ok()
                 else -> Response.error(404, "unknown encrypted-DNS action")
             }
+            // The permanent AdGuard guarantee: GET returns the cached watchdog report (no I/O on a
+            // polled endpoint), POST runs one check+repair pass in the background and returns it.
+            seg.firstOrNull() == "adguard" && seg.getOrNull(1) == "watchdog" -> when {
+                r.method == "GET" -> Response.json(AdGuardWatchdog.lastReport ?: JSONObject()
+                    .put("ok", false).put("error", "watchdog has not run yet"))
+                r.method == "POST" -> {
+                    val force = r.json().optBoolean("force", false)
+                    val out = java.util.concurrent.CompletableFuture<JSONObject>()
+                    Thread({
+                        try {
+                            out.complete(AdGuardWatchdog.checkAndRepair(paths, cfg, force = force) {
+                                ServerService.restartAdguardDaemon()
+                            })
+                        } catch (e: Exception) {
+                            out.complete(JSONObject().put("ok", false).put("error", e.message ?: "watchdog failed"))
+                        }
+                    }, "adguard-watchdog").start()
+                    Response.json(out.get(30, java.util.concurrent.TimeUnit.SECONDS))
+                }
+                else -> Response.error(404, "unknown watchdog action")
+            }
+            // Smart cleanup: scan Phone Server's own leftovers (dead daemons, rotated/oversized
+            // logs, temp files, Alpine /tmp); apply reclaims exactly the scanned ids.
+            seg.firstOrNull() == "maintenance" && seg.getOrNull(1) == "cleanup" -> when {
+                r.method == "GET" -> Response.json(Cleanup.scan(paths))
+                r.method == "POST" -> {
+                    val a = r.json().optJSONArray("apply")
+                    val ids = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+                    if (ids.isEmpty()) Response.error(400, "no items selected")
+                    else Response.json(Cleanup.apply(paths, ids))
+                }
+                else -> Response.error(404, "unknown cleanup action")
+            }
             else -> Response.error(404, "no such endpoint")
         }
     }
@@ -1502,7 +1573,9 @@ class Dashboard(private val ctx: Context) {
         if (ds.any { it == null }) return o.put("state", "stopped")
         // "sleeping" sits between starting and stopped (healthy idle, item text): a
         // sleeping process is worse than a starting one, better than stopped/backoff.
-        val order = listOf("running", "starting", "sleeping", "stopped", "backoff")
+        // "degraded" (up but not answering) and "failed" (gave up after a crash loop) are
+        // wireState-only health substates; without them here indexOf would rank them best.
+        val order = listOf("running", "starting", "sleeping", "degraded", "stopped", "backoff", "failed")
         val worst = ds.filterNotNull().maxByOrNull { order.indexOf(it.wireState) }!!
         return o.put("state", worst.wireState).put("restarts", ds.sumOf { it!!.restarts })
             .also { o -> hibernationJsonFor(a)?.let { o.put("hibernation", it) } }

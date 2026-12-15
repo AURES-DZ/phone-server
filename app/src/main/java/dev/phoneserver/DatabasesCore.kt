@@ -467,4 +467,362 @@ object DbTestCore {
     private fun shellQuote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 }
 
+/**
+ * The database registry behind the Databases page (wave 21): server-engine records register
+ * alongside the SQLite file records `GET /api/db` already returned, and the presets strip
+ * (`GET /api/databases/presets`) reads the engine records from the same registry.
+ *
+ * Records are derived on every scan from the catalog descriptors plus install/daemon state —
+ * there is no persisted registry to go stale. Building the registry is idempotent and keyed
+ * by module id (the backfill-on-upgrade behaviour the roadmap item asks for): the same
+ * candidates always yield the same records, duplicates collapse to one record per id, and
+ * an uninstalled module simply yields no record (its data is kept; the skip says so by name).
+ *
+ * Catalog descriptor schema (apps.json):
+ *  - Engine modules (mariadb/postgres) extend the existing `connection` block with `engine`,
+ *    `host`, `database`, `databaseSource` (`default`|`linked`|`empty`) and `health`
+ *    (`tcp`|`client-ping`). Port is the entry's top-level `port`, user and the password-file
+ *    path (by name, never its value) are the existing `username`/`passwordFile` fields.
+ *  - Linked modules (forgejo/gitea) declare a top-level `database` block: `kind:"linked"`,
+ *    `config` (the app's own app.ini guest path), `section:"database"`, `health:"config"`.
+ *    The linked engine/database are resolved at runtime from that config, never guessed.
+ *
+ * Visibility never depends on password readability: an engine record appears whether or not
+ * its password file can be read, carrying `passwordAvailable:false` and the named diagnostic
+ * `password-unreadable` instead of a DSN secret. Skip reasons name every other gate:
+ * `not-installed`, `no-descriptor`, `unknown-engine`, `descriptor-invalid`, `config-missing`,
+ * `config-invalid`.
+ */
+object DbRegistryCore {
+    const val KIND_SERVER = "server"
+    const val KIND_LINKED = "linked"
+    const val SOURCE_CATALOG = "catalog"
+    const val SOURCE_APP_INI = "app.ini"
+    const val STATE_EMBEDDED = "embedded"
+
+    const val SKIP_NOT_INSTALLED = "not-installed"
+    const val SKIP_NO_DESCRIPTOR = "no-descriptor"
+    const val SKIP_UNKNOWN_ENGINE = "unknown-engine"
+    const val SKIP_DESCRIPTOR_INVALID = "descriptor-invalid"
+    const val SKIP_CONFIG_MISSING = "config-missing"
+    const val SKIP_CONFIG_INVALID = "config-invalid"
+
+    const val DIAG_PASSWORD_UNREADABLE = "password-unreadable"
+    const val DIAG_EMBEDDED_FILE_MISSING = "embedded-file-missing"
+
+    /** Catalog ids that belong to the registry family even if a descriptor ever goes missing. */
+    val KNOWN_IDS = listOf("mariadb", "postgres", "forgejo", "gitea")
+
+    private val LOOPBACK = setOf("127.0.0.1", "localhost", "::1")
+    private val USER = Regex("[A-Za-z0-9_][A-Za-z0-9_@.\\-]{0,63}")
+    private val DATABASE = Regex("[A-Za-z0-9_][A-Za-z0-9_.\\-]{0,127}")
+    private val HOST_TEXT = Regex("[A-Za-z0-9_.:\\[\\]-]{1,253}")
+    private val SECTION = Regex("[A-Za-z0-9_-]{1,64}")
+    private val HEALTH = setOf("tcp", "client-ping", "embedded", "config")
+    private val DB_SOURCES = setOf("default", "linked", "empty", "owner-config")
+
+    /** A catalog descriptor. [engine] is normalized (`""` when unknown); [passwordFile] is a
+     *  guest path referenced by name — the value behind it is never carried here. */
+    data class Descriptor(
+        val kind: String,
+        val engine: String,
+        val host: String,
+        val port: Int,
+        val user: String,
+        val defaultDatabase: String,
+        val databaseSource: String,
+        val passwordFile: String?,
+        val health: String,
+        val config: String?,
+        val section: String,
+    )
+
+    /** One registered database. [password] is only ever populated for the presets response
+     *  (in memory, no-store); the file-list records are built with it empty. */
+    data class Record(
+        val id: String,
+        val name: String,
+        val kind: String,
+        val engine: String,
+        val host: String,
+        val port: Int,
+        val user: String,
+        val database: String,
+        val databases: List<String>,
+        val owner: String,
+        val ownerName: String,
+        val state: String,
+        val running: Boolean,
+        val health: String,
+        val source: String,
+        val passwordFile: String?,
+        val passwordAvailable: Boolean,
+        val password: String = "",
+        val filePresent: Boolean? = null,
+        val path: String? = null,
+        val diagnostics: List<String> = emptyList(),
+    )
+
+    data class Skip(val id: String, val reason: String)
+
+    data class Registry(val records: List<Record>, val skipped: List<Skip>) {
+        fun byId(id: String): Record? = records.firstOrNull { it.id == id }
+    }
+
+    /** Everything the registry needs about one candidate module, gathered by the caller
+     *  (install marker, daemon state, password readability, its own config text). */
+    data class Candidate(
+        val id: String,
+        val name: String,
+        val descriptor: Descriptor?,
+        val installed: Boolean,
+        val state: String?,
+        val passwordReadable: Boolean,
+        val iniText: String?,
+        val sqliteFilePresent: Boolean,
+    )
+
+    /** The `[database]` section of an app.ini, password keys excluded by construction. */
+    data class IniDb(
+        val type: String,
+        val host: String,
+        val port: Int,
+        val name: String,
+        val path: String,
+        val user: String,
+    )
+
+    /** Canonical engine name, or `""` for an engine this registry does not know. */
+    fun normalizeEngine(raw: String?): String = when (raw?.trim()?.lowercase()) {
+        "mariadb", "mysql" -> "mariadb"
+        "postgres", "postgresql" -> "postgres"
+        "sqlite", "sqlite3" -> "sqlite"
+        else -> ""
+    }
+
+    fun defaultPort(engine: String): Int = when (normalizeEngine(engine)) {
+        "mariadb" -> 3306
+        "postgres" -> 5432
+        else -> 0
+    }
+
+    /** Supervisor wire state -> registry health verdict. No probe is run here: the verdict
+     *  only ever restates daemon state, never a socket or login result. */
+    fun healthOf(state: String?): String = when (state?.trim()?.lowercase()) {
+        "running" -> "running"
+        "starting", "sleeping", "degraded" -> "starting"
+        "stopped", "backoff", "failed" -> "stopped"
+        STATE_EMBEDDED -> STATE_EMBEDDED
+        else -> "unknown"
+    }
+
+    /** Whether a daemon in [state] counts as alive (mirrors the file owners' running test). */
+    fun isAlive(state: String?): Boolean = when (state?.trim()?.lowercase()) {
+        "running", "starting", "sleeping", "degraded" -> true
+        else -> false
+    }
+
+    private fun guestPathOk(path: String?): Boolean =
+        !path.isNullOrEmpty() && path.startsWith("/") && path.length <= 512 &&
+            path.split('/').none { it == ".." || it.contains('\u0000') }
+
+    /** Null when [d] is usable, else the skip reason that excludes it. */
+    fun validate(d: Descriptor): String? {
+        val engine = normalizeEngine(d.engine)
+        if (d.kind == KIND_SERVER) {
+            if (engine.isEmpty() || engine == "sqlite") return SKIP_UNKNOWN_ENGINE
+            if (d.host.lowercase() !in LOOPBACK) return SKIP_DESCRIPTOR_INVALID
+            if (d.port !in 1..65535) return SKIP_DESCRIPTOR_INVALID
+            if (d.user.isNotEmpty() && !USER.matches(d.user)) return SKIP_DESCRIPTOR_INVALID
+            if (d.defaultDatabase.isNotEmpty() && !DATABASE.matches(d.defaultDatabase)) return SKIP_DESCRIPTOR_INVALID
+            if (!guestPathOk(d.passwordFile)) return SKIP_DESCRIPTOR_INVALID
+            if (d.health !in HEALTH || d.databaseSource !in DB_SOURCES) return SKIP_DESCRIPTOR_INVALID
+            return null
+        }
+        if (d.kind == KIND_LINKED) {
+            if (!guestPathOk(d.config)) return SKIP_DESCRIPTOR_INVALID
+            if (!SECTION.matches(d.section)) return SKIP_DESCRIPTOR_INVALID
+            if (d.health !in HEALTH) return SKIP_DESCRIPTOR_INVALID
+            return null
+        }
+        return SKIP_DESCRIPTOR_INVALID
+    }
+
+    /** The descriptor declared by one catalog entry, or null when it declares none. An engine
+     *  descriptor lives in the existing `connection` block; a linked one in `database`. */
+    fun descriptorFor(entry: JSONObject): Descriptor? {
+        entry.optJSONObject("database")?.let { linked ->
+            return Descriptor(
+                kind = KIND_LINKED, engine = "", host = "", port = 0, user = "",
+                defaultDatabase = "", databaseSource = "owner-config", passwordFile = null,
+                health = linked.optString("health", "config"),
+                config = linked.optString("config").ifEmpty { null },
+                section = linked.optString("section", "database"),
+            )
+        }
+        val conn = entry.optJSONObject("connection") ?: return null
+        if (!conn.has("engine")) return null
+        return Descriptor(
+            kind = KIND_SERVER,
+            engine = normalizeEngine(conn.optString("engine")),
+            host = conn.optString("host", "127.0.0.1"),
+            port = entry.optInt("port", 0),
+            user = conn.optString("username"),
+            defaultDatabase = conn.optString("database"),
+            databaseSource = conn.optString("databaseSource", "default"),
+            passwordFile = conn.optString("passwordFile").ifEmpty { null },
+            health = conn.optString("health", "tcp"),
+            config = null, section = "database",
+        )
+    }
+
+    /**
+     * Parses the `[database]` section of a Gitea/Forgejo app.ini. Only DB_TYPE/HOST/PORT/
+     * NAME/PATH/USER are read — password keys (PASSWD/PASSWORD/…) are never looked at, so a
+     * secret in the file cannot reach a record, a log or a response through this parser.
+     * HOST may carry `:port`; an explicit PORT wins. Null when there is no `[database]`
+     * section or no DB_TYPE in it.
+     */
+    fun parseAppIni(text: String): IniDb? {
+        var section = ""
+        var inDatabase = false
+        val values = HashMap<String, String>()
+        for (raw in text.lineSequence()) {
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith(";") || line.startsWith("#")) continue
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.substring(1, line.length - 1).trim().lowercase()
+                inDatabase = section == "database"
+                continue
+            }
+            if (!inDatabase) continue
+            val eq = line.indexOf('=')
+            if (eq < 0) continue
+            val key = line.substring(0, eq).trim().uppercase()
+            if (key !in setOf("DB_TYPE", "HOST", "PORT", "NAME", "PATH", "USER", "USERNAME")) continue
+            values[key] = iniValue(line.substring(eq + 1))
+        }
+        val type = values["DB_TYPE"].orEmpty()
+        if ((!inDatabase && values.isEmpty()) || type.isEmpty()) return null
+        var host = values["HOST"].orEmpty()
+        var port = values["PORT"]?.toIntOrNull() ?: 0
+        if (port <= 0 && host.isNotEmpty()) {
+            val cut = host.lastIndexOf(':')
+            if (cut > 0 && host.substring(cut + 1).toIntOrNull() != null) {
+                port = host.substring(cut + 1).toInt()
+                host = host.substring(0, cut)
+            }
+        }
+        return IniDb(
+            type = type, host = host.trim('[', ']'), port = port,
+            name = values["NAME"].orEmpty(), path = values["PATH"].orEmpty(),
+            user = values["USER"].orEmpty().ifEmpty { values["USERNAME"].orEmpty() },
+        )
+    }
+
+    private fun iniValue(raw: String): String {
+        var v = raw.trim()
+        if (v.startsWith("\"") || v.startsWith("'")) {
+            val close = v.indexOf(v[0], 1)
+            if (close > 0) return v.substring(1, close)
+        }
+        val cut = v.indexOf(';').let { if (it < 0) v.length else it }
+        val hash = v.indexOf('#').let { if (it < 0) v.length else it }
+        return v.substring(0, minOf(cut, hash)).trim()
+    }
+
+    /**
+     * Builds the registry from [candidates]: linked records first (their databases merge
+     * into the engine record they point at), then engine records. One record per module id,
+     * in candidate order; every candidate that yields no record yields a named skip.
+     */
+    fun buildRegistry(candidates: List<Candidate>): Registry {
+        val seen = HashSet<String>()
+        val ordered = candidates.filter { seen.add(it.id) }
+        val records = ArrayList<Record>()
+        val skipped = ArrayList<Skip>()
+        val linkedByEngine = LinkedHashMap<String, MutableList<String>>()
+
+        for (c in ordered) {
+            if (c.descriptor?.kind != KIND_LINKED) continue
+            val (record, skip) = linkedOutcome(c)
+            if (record != null) {
+                records += record
+                if (record.engine in setOf("mariadb", "postgres") && record.database.isNotEmpty()) {
+                    val list = linkedByEngine.getOrPut(record.engine) { ArrayList() }
+                    if (record.database !in list) list += record.database
+                }
+            } else skipped += skip!!
+        }
+        for (c in ordered) {
+            if (c.descriptor?.kind == KIND_LINKED) continue
+            val engineKey = c.descriptor?.let { normalizeEngine(it.engine) } ?: ""
+            val (record, skip) = engineOutcome(c, linkedByEngine[engineKey].orEmpty())
+            if (record != null) records += record else skipped += skip!!
+        }
+        records.sortBy { ordered.indexOfFirst { c -> c.id == it.id } }
+        skipped.sortBy { ordered.indexOfFirst { c -> c.id == it.id } }
+        return Registry(records, skipped)
+    }
+
+    private fun skip(id: String, reason: String) = null to Skip(id, reason)
+
+    private fun engineOutcome(c: Candidate, linkedDatabases: List<String>): Pair<Record?, Skip?> {
+        if (!c.installed) return skip(c.id, SKIP_NOT_INSTALLED)
+        val d = c.descriptor ?: return skip(c.id, SKIP_NO_DESCRIPTOR)
+        validate(d)?.let { return skip(c.id, it) }
+        val engine = normalizeEngine(d.engine)
+        val databases = linkedDatabases.toMutableList()
+            .apply { if (d.defaultDatabase.isNotEmpty() && d.defaultDatabase !in this) add(d.defaultDatabase) }
+        val diagnostics = if (c.passwordReadable) emptyList() else listOf(DIAG_PASSWORD_UNREADABLE)
+        return Record(
+            id = c.id, name = c.name, kind = KIND_SERVER, engine = engine,
+            host = d.host.lowercase(), port = d.port, user = d.user,
+            database = d.defaultDatabase, databases = databases.filter { it.isNotEmpty() }.distinct(),
+            owner = c.id, ownerName = c.name, state = c.state ?: "unknown",
+            running = isAlive(c.state), health = healthOf(c.state), source = SOURCE_CATALOG,
+            passwordFile = d.passwordFile, passwordAvailable = c.passwordReadable,
+            diagnostics = diagnostics,
+        ) to null
+    }
+
+    private fun linkedOutcome(c: Candidate): Pair<Record?, Skip?> {
+        if (!c.installed) return skip(c.id, SKIP_NOT_INSTALLED)
+        val d = c.descriptor ?: return skip(c.id, SKIP_NO_DESCRIPTOR)
+        validate(d)?.let { return skip(c.id, it) }
+        val text = c.iniText ?: return skip(c.id, SKIP_CONFIG_MISSING)
+        val ini = parseAppIni(text) ?: return skip(c.id, SKIP_CONFIG_INVALID)
+        val engine = normalizeEngine(ini.type)
+        if (engine.isEmpty()) return skip(c.id, SKIP_UNKNOWN_ENGINE)
+        val baseState = c.state ?: "unknown"
+        if (engine == "sqlite") {
+            val path = ini.path.ifEmpty { null }
+            return Record(
+                id = c.id, name = c.name, kind = KIND_LINKED, engine = engine,
+                host = "", port = 0, user = ini.user,
+                database = ini.name.ifEmpty { ini.path }, databases = listOf(ini.name.ifEmpty { ini.path }).filter { it.isNotEmpty() },
+                owner = c.id, ownerName = c.name, state = STATE_EMBEDDED,
+                running = isAlive(baseState), health = STATE_EMBEDDED, source = SOURCE_APP_INI,
+                passwordFile = null, passwordAvailable = false,
+                filePresent = c.sqliteFilePresent, path = path,
+                diagnostics = if (c.sqliteFilePresent) emptyList() else listOf(DIAG_EMBEDDED_FILE_MISSING),
+            ) to null
+        }
+        // External engine: the record states the configured engine honestly, loopback or not.
+        if (ini.host.isEmpty() || !HOST_TEXT.matches(ini.host)) return skip(c.id, SKIP_CONFIG_INVALID)
+        if (ini.name.isNotEmpty() && !DATABASE.matches(ini.name)) return skip(c.id, SKIP_CONFIG_INVALID)
+        if (ini.user.isNotEmpty() && !USER.matches(ini.user)) return skip(c.id, SKIP_CONFIG_INVALID)
+        val port = ini.port.takeIf { it in 1..65535 } ?: defaultPort(engine)
+        if (port !in 1..65535) return skip(c.id, SKIP_CONFIG_INVALID)
+        return Record(
+            id = c.id, name = c.name, kind = KIND_LINKED, engine = engine,
+            host = ini.host, port = port, user = ini.user,
+            database = ini.name, databases = listOf(ini.name).filter { it.isNotEmpty() },
+            owner = c.id, ownerName = c.name, state = baseState,
+            running = isAlive(baseState), health = healthOf(baseState), source = SOURCE_APP_INI,
+            passwordFile = null, passwordAvailable = false,
+        ) to null
+    }
+}
+
 

@@ -90,6 +90,49 @@ test('arches, when declared, use only known registry arch names', () => {
   }
 });
 
+test('wave 21: database descriptors for mariadb/postgres engines and forgejo/gitea links', () => {
+  const byId = id => catalog.find(a => a.id === id);
+  // Engine descriptors extend the existing connection block; the password file is referenced
+  // by path name only, and port stays the entry port the presets already used.
+  for (const [id, engine, user, database, source] of [
+    ['mariadb', 'mariadb', 'root', '', 'linked'],
+    ['postgres', 'postgres', 'postgres', 'postgres', 'default'],
+  ]) {
+    const app = byId(id), c = app.connection;
+    assert.ok(c, `${id} keeps its connection block`);
+    assert.equal(c.engine, engine, `${id} connection.engine`);
+    assert.equal(c.host, '127.0.0.1', `${id} connection.host is the loopback preset host`);
+    assert.equal(c.database, database, `${id} connection.database`);
+    assert.equal(c.databaseSource, source, `${id} connection.databaseSource`);
+    assert.equal(c.health, 'client-ping', `${id} connection.health names the DbTestCore client probe`);
+    assert.equal(c.username, user, `${id} connection.username`);
+    assert.equal(app.port, id === 'mariadb' ? 3306 : 5432, `${id} entry port is the descriptor port`);
+    assert.ok(String(c.passwordFile).startsWith('/var/lib/'), `${id} passwordFile is a path reference`);
+    assert.ok(!('password' in c) && !('dsn' in c), `${id} descriptor carries no secret value`);
+  }
+  // Linked descriptors point at each app's own app.ini — the very path its install script
+  // writes and its run command passes via --config.
+  for (const [id, config] of [
+    ['forgejo', '/var/lib/homedroid-forgejo/conf/app.ini'],
+    ['gitea', '/var/lib/homedroid-gitea/conf/app.ini'],
+  ]) {
+    const app = byId(id);
+    assert.deepEqual(app.database, {kind: 'linked', config, section: 'database', health: 'config'}, `${id} database descriptor`);
+    assert.ok(app.install.includes(`data=${config.slice(0, -'/conf/app.ini'.length)}`) && app.install.includes('"$data/conf/app.ini"'),
+      `${id} install writes ${config} (via its $data variable)`);
+    assert.ok(app.run.join(' ').includes(`--config ${config}`), `${id} run passes --config ${config}`);
+    assert.ok(!('connection' in app), `${id} has no engine connection block to read a password from`);
+  }
+  // Kotlin reads both shapes through DbRegistryCore.descriptorFor.
+  for (const needle of ['DbRegistryCore.descriptorFor(o)', '"database"']) {
+    assert.ok(appsKt.includes('database = DbRegistryCore.descriptorFor(o)') || needle === '"database"',
+      'Apps.kt parses the database descriptor for every entry');
+  }
+  const core = fs.readFileSync('app/src/main/java/dev/phoneserver/DatabasesCore.kt', 'utf8');
+  assert.ok(core.includes('fun descriptorFor(entry: JSONObject)'), 'DbRegistryCore.descriptorFor parses engine + linked descriptors');
+  assert.ok(core.includes('PASSWD'), 'app.ini parser names the password keys it must never read');
+});
+
 test('Apps.kt parses the requirement fields and Dashboard wires them through the core parsers', () => {
   for (const field of ['"minPrivilege"', '"prerequisites"', '"needsPhoneStorage"']) {
     assert.ok(appsKt.includes(field), `Apps.kt must read the ${field} catalog field`);

@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.BindException
 import java.net.Inet6Address
 import java.net.NetworkInterface
 import java.security.SecureRandom
@@ -53,7 +54,26 @@ class Mcp(
     /** The phone CA and its issued-certificate registry (see [PhoneCa]); nothing is generated until first issuance. */
     private val phoneCa by lazy { PhoneCa(File(ctx.filesDir, "phone-ca")) }
 
-    init { instance = this }
+    // --- trusted gateway listener state (wave 21) -------------------------------------------
+    // The mTLS listener is a second [Http] over the phone-CA SSLContext, bound only while the
+    // gateway and MCP are both on (default off: no socket, no CA files, plain MCP unchanged).
+    // Dashboard owns this instance lazily and has no Mcp stop hook, so the lifecycle hooks are
+    // construction (here), the settings endpoint, CA issuance, and replacement in [init]: a
+    // superseding Mcp stops the previous instance's listener before starting its own.
+    private val gatewayListenerLock = Any()
+    @Volatile private var gatewayHttp: Http? = null
+    /** Named start failure (PORT_IN_USE, NO_CA, BAD_PORT, FAILED), or null while running/off. */
+    @Volatile private var gatewayListenerError: String? = null
+    /** Handshake attempt budgets, charged in the trust manager before certificate verification. */
+    private val gatewayFpLimiter = GatewayHandshakeRateLimiter(PhoneCa.GATEWAY_FINGERPRINT_ATTEMPTS_PER_MINUTE)
+    private val gatewayIpLimiter = GatewayHandshakeRateLimiter(PhoneCa.GATEWAY_IP_ATTEMPTS_PER_MINUTE)
+
+    init {
+        val previous = instance
+        instance = this
+        runCatching { previous?.stopGatewayListener() }
+        if (cfg.mcpGatewayEnabled && cfg.mcpEnabled) runCatching { startGatewayListener() }
+    }
 
     private class Session(val token: String) {
         val queue = LinkedBlockingQueue<String>(64)
@@ -71,12 +91,14 @@ class Mcp(
         // The origin checks alone (GET needs no custom header): stops DNS rebinding and other sites.
         if (!AuthSecurity.browserAllowed("GET", r.headers)) return Response.error(403, "Cross-origin requests are not allowed")
         // Trusted-gateway certificates (see PhoneCa): the fingerprint is Request.peer, which
-        // Http sets only from a completed TLS handshake's presented client certificate. The
-        // dashboard port is plain HTTP, so this is null for /mcp today and the branch stays
-        // dormant with the Bearer path below unchanged. A presented certificate is checked
-        // against the phone-side registry and refused by name (unknown/revoked/expired) —
-        // never downgraded to Bearer. Chain verification belongs to the future TLS
-        // terminator's trust manager (PhoneCa.verifyClientCert); no header is trusted here.
+        // Http sets only from a completed TLS handshake's presented client certificate. On the
+        // plain dashboard port it is always null and the Bearer path below is unchanged. On the
+        // gateway's mTLS port the trust manager has already run PhoneCa.verifyClientCert for
+        // this handshake (chain, validity window, revocation list read fresh); what remains for
+        // this branch is the registry binding — a chain-valid certificate the phone never
+        // issued is refused as UNKNOWN, and a certificate revoked/expired between handshake and
+        // request is refused by its registry name. A presented certificate is never downgraded
+        // to Bearer; no header is trusted here.
         var certScoped: McpCore.ScopedToken? = null
         if (cfg.mcpGatewayEnabled) {
             val fingerprint = gatewayCertFingerprint(r)
@@ -194,10 +216,12 @@ class Mcp(
     // --- trusted gateway (PhoneCa): certificate seam helpers + CA admin -----------------------
     //
     // The fingerprint here is Request.peer, which Http sets only from a completed TLS
-    // handshake's presented client certificate. The dashboard port is plain HTTP, so this is
-    // null for /mcp today. When an mTLS listener lands it must chain-verify the leaf with
-    // PhoneCa.verifyClientCert in its trust manager before a fingerprint may reach this code —
-    // a header is never accepted as proof, by design.
+    // handshake's presented client certificate (plain port: always null). The gateway
+    // listener's trust manager (PhoneCa.serverSslContextFor) chain-verifies the leaf with
+    // PhoneCa.verifyClientCert before a fingerprint may reach this code — a header is never
+    // accepted as proof, by design. This section is the listener lifecycle plus the registry
+    // half of the seam; the audit naming is shared: denials from either half are recorded as
+    // via "mcp-gateway", tool "cert-auth", error "certificate refused: <NAME>".
 
     private fun gatewayCertFingerprint(r: Request): String? = r.peer?.takeIf { it.isNotEmpty() }
 
@@ -212,12 +236,18 @@ class Mcp(
         }
     }
 
-    /** The scoped-token view of an issued certificate: recorded project + admin-fixed level/scopes from issuance. */
+    /**
+     * The scoped-token view of an issued certificate: recorded project, with scopes re-intersected
+     * with the CURRENT level ceiling at auth time ([McpCore.certScopesFor]). The registry row is
+     * admin/file data, so a widened row or a forged level there still caps at the level ceiling,
+     * and a row that would drop "read" is refused (null) instead of widened.
+     */
     private fun certScopedToken(fingerprint: String): McpCore.ScopedToken? {
         val rec = runCatching { phoneCa.findByFingerprint(fingerprint) }.getOrNull() ?: return null
         if (rec.revoked || rec.expired()) return null
+        val scopes = McpCore.certScopesFor(rec.level, rec.scopes) ?: return null
         return McpCore.ScopedToken(label = "cert:${rec.project}", project = rec.project, hash = "",
-            created = rec.created, scopes = rec.scopes)
+            created = rec.created, scopes = scopes)
     }
 
     private fun caStatus(): JSONObject {
@@ -226,6 +256,8 @@ class Mcp(
         val issued = if (fingerprint != null) phoneCa.issued() else emptyList()
         return JSONObject()
             .put("enabled", cfg.mcpGatewayEnabled)
+            .put("gatewayPort", cfg.mcpGatewayPort)
+            .put("gatewayListener", gatewayListenerStatus())
             .put("caFingerprint", fingerprint ?: JSONObject.NULL)
             .put("issued", JSONArray().apply { issued.forEach { put(it.json()) } })
     }
@@ -258,6 +290,9 @@ class Mcp(
         val justification = body.optString("justification").take(200)
         return try {
             val (certDer, rec) = phoneCa.issue(csrDer, project, level, scopes, justification, days)
+            // The first issuance creates the CA a NO_CA gateway listener was waiting for; a
+            // listener failure here is audited in reconcile and never fails the issuance.
+            runCatching { reconcileGatewayListener() }
             auditEvent(r.client, "dashboard", "ca.issue", JSONObject().put("project", project)
                 .put("level", level).put("scopes", JSONArray(scopes)).put("fingerprint", rec.fingerprint)
                 .put("expiresAt", rec.expiresAt).put("justification", justification), null)
@@ -270,6 +305,114 @@ class Mcp(
             Response.error(500, "The phone CA is unavailable")
         }
     }
+
+    // --- trusted gateway listener lifecycle (wave 21) ---------------------------------------
+    //
+    // A dedicated mTLS port (cfg.mcpGatewayPort, default 8446) served by a second Http over
+    // PhoneCa.serverSslContextFor — the same shape as the cluster listener: Http.start binds an
+    // SSLServerSocket and applies ClusterTls.configureServer (client-auth REQUIRED, TLSv1.3/1.2
+    // only), Http.serve completes the handshake (trust manager: rate budget, then
+    // PhoneCa.verifyClientCert against the revocation list read fresh) and sets Request.peer,
+    // and handle() above does the registry half. The listener is a CA-profile endpoint only:
+    // no certificate, no HTTP — so no bearer-only downgrade here, while the plain dashboard
+    // port keeps its Bearer/account paths byte-identical.
+
+    /**
+     * Starts the gateway mTLS listener when the gateway and MCP are both on; returns the named
+     * status ([gatewayListenerStartStatus]). Idempotent while running. Every failure is named
+     * ([gatewayListenerError]), audited as mcp-gateway/listener, and leaves plain MCP serving:
+     * a taken port surfaces as PORT_IN_USE here rather than as a dead MCP server. Starting
+     * never generates a CA: with none issued yet the status is NO_CA until the first issuance
+     * (caIssue reconciles again afterwards).
+     */
+    fun startGatewayListener(): String = synchronized(gatewayListenerLock) {
+        if (gatewayHttp != null) return "RUNNING"
+        val port = cfg.mcpGatewayPort
+        val pair = try {
+            phoneCa.peekKeyPair()
+        } catch (_: Exception) {
+            gatewayListenerError = "FAILED"
+            record("gateway", "mcp-gateway", "listener", JSONObject().put("port", port),
+                "gateway listener failed (FAILED): the phone CA is unreadable")
+            return "FAILED"
+        }
+        val pre = gatewayListenerStartStatus(cfg.mcpGatewayEnabled, cfg.mcpEnabled, pair != null,
+            PhoneCa.validGatewayPort(port, cfg.sshPort), null)
+        if (pre != "RUNNING") {
+            gatewayListenerError = if (pre == "DISABLED") null else pre
+            if (pre == "BAD_PORT" || pre == "NO_CA") {
+                record("gateway", "mcp-gateway", "listener", JSONObject().put("port", port),
+                    "gateway listener not started ($pre)")
+            }
+            return pre
+        }
+        val serverContext = PhoneCa.serverSslContextFor(
+            pair!!.first, pair.second,
+            revokedFingerprints = { phoneCa.revokedFingerprints() },
+            rateAllow = { fingerprint, ip ->
+                (fingerprint == null || gatewayFpLimiter.allow("fp:$fingerprint")) &&
+                    (ip == null || gatewayIpLimiter.allow("ip:$ip"))
+            },
+            onDenied = { verdict, fingerprint, client ->
+                record(client, "mcp-gateway", "cert-auth",
+                    JSONObject().put("fingerprint", fingerprint ?: JSONObject.NULL).put("verdict", verdict),
+                    "certificate refused: $verdict")
+            },
+        )
+        val http = Http(port, serverContext, 8, handler = ::handle)
+        try {
+            http.start()
+        } catch (_: BindException) {
+            val status = gatewayListenerStartStatus(true, true, true, true, "PORT_IN_USE")
+            gatewayListenerError = status
+            record("gateway", "mcp-gateway", "listener", JSONObject().put("port", port),
+                "gateway listener failed (PORT_IN_USE) on port $port; plain MCP unaffected")
+            return status
+        } catch (_: Exception) {
+            gatewayListenerError = "FAILED"
+            record("gateway", "mcp-gateway", "listener", JSONObject().put("port", port),
+                "gateway listener failed (FAILED); plain MCP unaffected")
+            return "FAILED"
+        }
+        gatewayHttp = http
+        gatewayListenerError = null
+        record("gateway", "mcp-gateway", "listener", JSONObject().put("port", port), null)
+        "RUNNING"
+    }
+
+    /** Stops the gateway mTLS listener if it is running; a no-op otherwise. Plain MCP is unaffected. */
+    fun stopGatewayListener() {
+        val http = synchronized(gatewayListenerLock) {
+            val current = gatewayHttp
+            gatewayHttp = null
+            current
+        } ?: return
+        val port = http.localPort
+        http.stop()
+        record("gateway", "mcp-gateway", "listener", JSONObject().put("port", port), null)
+    }
+
+    /**
+     * Brings the listener in line with the current prefs: start when gateway+MCP are on
+     * (restarting first when the configured port changed under a running listener), stop
+     * otherwise. Called from the settings endpoint after a change and after CA issuance (the
+     * first issuance creates the CA a NO_CA listener was waiting for).
+     */
+    private fun reconcileGatewayListener() {
+        if (cfg.mcpGatewayEnabled && cfg.mcpEnabled) {
+            val running = gatewayHttp
+            if (running != null && running.localPort != cfg.mcpGatewayPort) stopGatewayListener()
+            startGatewayListener()
+        } else {
+            stopGatewayListener()
+        }
+    }
+
+    /** The listener's live state for settings/CA status: running flag, configured port, named error. */
+    private fun gatewayListenerStatus(): JSONObject = JSONObject()
+        .put("running", gatewayHttp != null)
+        .put("port", cfg.mcpGatewayPort)
+        .put("error", gatewayListenerError ?: JSONObject.NULL)
 
     private fun server(client: String, scoped: McpCore.ScopedToken? = null) = McpCore.Server(
         version(),
@@ -417,6 +560,15 @@ class Mcp(
                     if (n !in 0..600) return Response.error(400, "Requests per minute must be between 0 and 600")
                     cfg.mcpRateLimit = n
                 }
+                if (body.has("gatewayPort")) {
+                    val n = body.optInt("gatewayPort", -1)
+                    if (!PhoneCa.validGatewayPort(n, cfg.sshPort))
+                        return Response.error(400, "The gateway port must be between 1024 and 65535 and not 8800, 8801, 8080 or the SSH port")
+                    cfg.mcpGatewayPort = n
+                }
+                // Listener follows the prefs just applied (enabled/port toggles take effect
+                // without a restart); a bind failure is named in settings, never a 500 here.
+                runCatching { reconcileGatewayListener() }
                 Response.json(settings())
             }
             // The token is for this dashboard's user, not for other phones in the cluster.
@@ -599,6 +751,8 @@ class Mcp(
             .put("enabled", cfg.mcpEnabled)
             .put("allowWrite", cfg.mcpAllowWrite)
             .put("gatewayEnabled", cfg.mcpGatewayEnabled)
+            .put("gatewayPort", cfg.mcpGatewayPort)
+            .put("gatewayListener", gatewayListenerStatus())
             .put("caFingerprint", runCatching { phoneCa.peekFingerprint() }.getOrNull() ?: JSONObject.NULL)
             .put("versions", JSONArray(McpCore.VERSIONS))
             .put("urls", JSONArray(hosts.map { "http://$it:$port/mcp" }))
@@ -699,6 +853,24 @@ class Mcp(
             "status" -> call("GET", "/api/adguard/tls")
             "enable" -> call("POST", "/api/adguard/tls/enable")
             "disable" -> call("POST", "/api/adguard/tls/disable")
+            else -> throw McpCore.ToolError("Unknown action $action")
+        }
+        "adguard_watchdog" -> when (val action = a.getString("action")) {
+            "status" -> call("GET", "/api/adguard/watchdog")
+            "repair" -> {
+                val body = JSONObject()
+                if (a.has("force")) body.put("force", a.getBoolean("force"))
+                call("POST", "/api/adguard/watchdog", body = body)
+            }
+            else -> throw McpCore.ToolError("Unknown action $action")
+        }
+        "cleanup" -> when (val action = a.getString("action")) {
+            "scan" -> call("GET", "/api/maintenance/cleanup")
+            "apply" -> {
+                val ids = a.optJSONArray("ids") ?: throw McpCore.ToolError("apply needs the item ids from a scan")
+                val body = JSONObject().put("apply", ids)
+                call("POST", "/api/maintenance/cleanup", body = body)
+            }
             else -> throw McpCore.ToolError("Unknown action $action")
         }
         "set_settings" -> {
@@ -1464,6 +1636,24 @@ class Mcp(
             if (newer.isNotEmpty()) return newer.take(limit)
             val maxId = parsed.maxOfOrNull { it.optLong("id", 0L) } ?: 0L
             return if (parsed.isNotEmpty() && maxId < after) parsed.takeLast(limit) else emptyList()
+        }
+
+        /**
+         * The trusted-gateway listener start outcome (wave 21), pure policy for tests: DISABLED
+         * unless gateway and MCP are both on; then BAD_PORT before NO_CA (a port the admin can
+         * fix in settings is reported ahead of a missing CA); then the bind result —
+         * [bindError] when the bind was attempted and failed (PORT_IN_USE for a taken port,
+         * FAILED otherwise), RUNNING when it has not been attempted or succeeded. Plain MCP
+         * keeps serving in every non-RUNNING outcome.
+         */
+        fun gatewayListenerStartStatus(
+            gatewayEnabled: Boolean, mcpEnabled: Boolean, hasCa: Boolean, portValid: Boolean,
+            bindError: String?,
+        ): String {
+            if (!gatewayEnabled || !mcpEnabled) return "DISABLED"
+            if (!portValid) return "BAD_PORT"
+            if (!hasCa) return "NO_CA"
+            return bindError ?: "RUNNING"
         }
 
         private const val MAX_AUDIT_STREAMS = 8

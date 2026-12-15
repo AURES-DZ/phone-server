@@ -281,5 +281,200 @@ class DatabasesCoreTest {
         assertEquals("unreachable", tcpDown.detailCode)
         assertEquals("TCP", tcpDown.kind)
     }
+
+    // ---- Wave 21: DbRegistryCore (server-engine + linked records) --------------------------------
+
+    private fun engineDescriptor(engine: String = "mariadb", port: Int = 3306, host: String = "127.0.0.1",
+        user: String = "root", database: String = "", passwordFile: String? = "/var/lib/mariadb/.initial-password") =
+        DbRegistryCore.Descriptor(DbRegistryCore.KIND_SERVER, engine, host, port, user, database,
+            if (database.isEmpty()) "linked" else "default", passwordFile, "client-ping", null, "database")
+
+    private fun linkedDescriptor(config: String = "/var/lib/homedroid-forgejo/conf/app.ini") =
+        DbRegistryCore.Descriptor(DbRegistryCore.KIND_LINKED, "", "", 0, "", "", "owner-config", null, "config", config, "database")
+
+    private fun candidate(id: String, name: String, descriptor: DbRegistryCore.Descriptor?, installed: Boolean = true,
+        state: String? = "running", passwordReadable: Boolean = true, iniText: String? = null, sqliteFilePresent: Boolean = false) =
+        DbRegistryCore.Candidate(id, name, descriptor, installed, state, passwordReadable, iniText, sqliteFilePresent)
+
+    @Test fun registryDescriptorValidationNamesEachGate() {
+        assertNull(DbRegistryCore.validate(engineDescriptor()))
+        assertNull(DbRegistryCore.validate(engineDescriptor("postgres", 5432, user = "postgres", database = "postgres",
+            passwordFile = "/var/lib/postgres/password")))
+        assertEquals(DbRegistryCore.SKIP_UNKNOWN_ENGINE, DbRegistryCore.validate(engineDescriptor(engine = "redis", port = 6379)))
+        assertEquals(DbRegistryCore.SKIP_UNKNOWN_ENGINE, DbRegistryCore.validate(engineDescriptor(engine = "sqlite", port = 0)))
+        assertEquals(DbRegistryCore.SKIP_DESCRIPTOR_INVALID, DbRegistryCore.validate(engineDescriptor(port = 70000)))
+        assertEquals(DbRegistryCore.SKIP_DESCRIPTOR_INVALID, DbRegistryCore.validate(engineDescriptor(port = 0)))
+        assertEquals(DbRegistryCore.SKIP_DESCRIPTOR_INVALID, DbRegistryCore.validate(engineDescriptor(host = "8.8.8.8")))
+        assertEquals(DbRegistryCore.SKIP_DESCRIPTOR_INVALID, DbRegistryCore.validate(engineDescriptor(passwordFile = null)))
+        assertEquals(DbRegistryCore.SKIP_DESCRIPTOR_INVALID, DbRegistryCore.validate(engineDescriptor(passwordFile = "relative/pass")))
+        assertEquals(DbRegistryCore.SKIP_DESCRIPTOR_INVALID, DbRegistryCore.validate(engineDescriptor(passwordFile = "/var/lib/../etc/pass")))
+        assertNull(DbRegistryCore.validate(linkedDescriptor()))
+        assertEquals(DbRegistryCore.SKIP_DESCRIPTOR_INVALID, DbRegistryCore.validate(linkedDescriptor("conf/app.ini")))
+        assertEquals("mariadb", DbRegistryCore.normalizeEngine("mysql"))
+        assertEquals("mariadb", DbRegistryCore.normalizeEngine(" MariaDB "))
+        assertEquals("postgres", DbRegistryCore.normalizeEngine("postgresql"))
+        assertEquals("sqlite", DbRegistryCore.normalizeEngine("sqlite3"))
+        assertEquals("", DbRegistryCore.normalizeEngine("mssql"))
+    }
+
+    @Test fun registryAppIniParsesMysqlSqlitePostgresWithoutSecrets() {
+        val forgejo = DbRegistryCore.parseAppIni(
+            "[server]\nHTTP_PORT = 13001\n[database]\nDB_TYPE = mysql\nHOST = 127.0.0.1:3306\nNAME = forgejo\nUSER = forgejo\nPASSWD = s3cr3t-never-read\n")
+        assertNotNull(forgejo)
+        assertEquals("mysql", forgejo!!.type)
+        assertEquals("127.0.0.1", forgejo.host)
+        assertEquals(3306, forgejo.port)
+        assertEquals("forgejo", forgejo.name)
+        assertEquals("forgejo", forgejo.user)
+        assertFalse(forgejo.toString().contains("s3cr3t"))
+
+        val explicitPort = DbRegistryCore.parseAppIni("[DATABASE]\ndb_type = postgres\nhost = localhost\nPORT = 5433\nname = \"immich\"\nPASSWORD = hunter2\n")
+        assertNotNull(explicitPort)
+        assertEquals("postgres", explicitPort!!.type)
+        assertEquals("localhost", explicitPort.host)
+        assertEquals(5433, explicitPort.port)
+        assertEquals("immich", explicitPort.name)
+        assertFalse(explicitPort.toString().contains("hunter2"))
+
+        val gitea = DbRegistryCore.parseAppIni("[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-gitea/data/gitea.db ; the embedded file\n")
+        assertEquals("sqlite3", gitea!!.type)
+        assertEquals("/var/lib/homedroid-gitea/data/gitea.db", gitea.path)
+
+        assertNull(DbRegistryCore.parseAppIni("[server]\nHTTP_PORT = 13000\n"))
+        assertNull(DbRegistryCore.parseAppIni("[database]\nHOST = 127.0.0.1\n"))
+        assertNull(DbRegistryCore.parseAppIni(""))
+    }
+
+    @Test fun registryPasswordUnavailableStillYieldsRecord() {
+        val reg = DbRegistryCore.buildRegistry(listOf(
+            candidate("mariadb", "MariaDB", engineDescriptor(), passwordReadable = false),
+            candidate("postgres", "PostgreSQL", engineDescriptor("postgres", 5432, user = "postgres", database = "postgres",
+                passwordFile = "/var/lib/postgres/password"), installed = false),
+        ))
+        val maria = reg.byId("mariadb")
+        assertNotNull(maria)
+        assertEquals("mariadb", maria!!.engine)
+        assertEquals("127.0.0.1", maria.host)
+        assertEquals(3306, maria.port)
+        assertFalse(maria.passwordAvailable)
+        assertEquals(listOf(DbRegistryCore.DIAG_PASSWORD_UNREADABLE), maria.diagnostics)
+        assertEquals("", maria.password)
+        assertEquals(DbRegistryCore.Skip("postgres", DbRegistryCore.SKIP_NOT_INSTALLED), reg.skipped.single())
+    }
+
+    @Test fun registrySkipTaxonomyCoversEveryGate() {
+        val reg = DbRegistryCore.buildRegistry(listOf(
+            candidate("mariadb", "MariaDB", null),
+            candidate("postgres", "PostgreSQL", engineDescriptor("redis", 6379)),
+            candidate("forgejo", "Forgejo", linkedDescriptor(), iniText = null),
+            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/homedroid-gitea/conf/app.ini"), iniText = "[server]\nHTTP_PORT = 13000\n"),
+            candidate("bogus", "Bogus", engineDescriptor(port = 70000)),
+        ))
+        assertTrue(reg.records.isEmpty())
+        assertEquals(mapOf(
+            "mariadb" to DbRegistryCore.SKIP_NO_DESCRIPTOR,
+            "postgres" to DbRegistryCore.SKIP_UNKNOWN_ENGINE,
+            "forgejo" to DbRegistryCore.SKIP_CONFIG_MISSING,
+            "gitea" to DbRegistryCore.SKIP_CONFIG_INVALID,
+            "bogus" to DbRegistryCore.SKIP_DESCRIPTOR_INVALID,
+        ), reg.skipped.associate { it.id to it.reason })
+    }
+
+    @Test fun registryLinkedForgejoMysqlAndGiteaEmbedded() {
+        val forgejoIni = "[database]\nDB_TYPE = mysql\nHOST = 127.0.0.1:3306\nNAME = forgejo\nUSER = forgejo\nPASSWD = s3cr3t-never-read\n"
+        val giteaIni = "[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-gitea/data/gitea.db\n"
+        val reg = DbRegistryCore.buildRegistry(listOf(
+            candidate("forgejo", "Forgejo", linkedDescriptor(), iniText = forgejoIni),
+            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/homedroid-gitea/conf/app.ini"),
+                iniText = giteaIni, sqliteFilePresent = false),
+            candidate("mariadb", "MariaDB", engineDescriptor()),
+        ))
+        val forgejo = reg.byId("forgejo")!!
+        assertEquals(DbRegistryCore.KIND_LINKED, forgejo.kind)
+        assertEquals("mariadb", forgejo.engine)
+        assertEquals("127.0.0.1", forgejo.host)
+        assertEquals(3306, forgejo.port)
+        assertEquals("forgejo", forgejo.database)
+        assertEquals(DbRegistryCore.SOURCE_APP_INI, forgejo.source)
+        assertEquals("forgejo", forgejo.owner)
+        assertFalse(forgejo.toString().contains("s3cr3t"))
+        // The engine record names the linked database it serves.
+        assertEquals(listOf("forgejo"), reg.byId("mariadb")!!.databases)
+
+        val gitea = reg.byId("gitea")!!
+        assertEquals("sqlite", gitea.engine)
+        assertEquals(DbRegistryCore.STATE_EMBEDDED, gitea.state)
+        assertEquals(DbRegistryCore.STATE_EMBEDDED, gitea.health)
+        assertEquals("/var/lib/homedroid-gitea/data/gitea.db", gitea.path)
+        assertEquals(false, gitea.filePresent)
+        assertEquals(listOf(DbRegistryCore.DIAG_EMBEDDED_FILE_MISSING), gitea.diagnostics)
+
+        val present = DbRegistryCore.buildRegistry(listOf(
+            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/homedroid-gitea/conf/app.ini"),
+                iniText = giteaIni, sqliteFilePresent = true),
+        ))
+        assertEquals(true, present.byId("gitea")!!.filePresent)
+        assertTrue(present.byId("gitea")!!.diagnostics.isEmpty())
+
+        val unknown = DbRegistryCore.buildRegistry(listOf(
+            candidate("forgejo", "Forgejo", linkedDescriptor(), iniText = "[database]\nDB_TYPE = mssql\nHOST = db\nNAME = x\n"),
+        ))
+        assertEquals(DbRegistryCore.SKIP_UNKNOWN_ENGINE, unknown.skipped.single().reason)
+    }
+
+    @Test fun registryBackfillIsIdempotentAndKeyedById() {
+        val candidates = listOf(
+            candidate("mariadb", "MariaDB", engineDescriptor()),
+            candidate("forgejo", "Forgejo", linkedDescriptor(),
+                iniText = "[database]\nDB_TYPE = mysql\nHOST = 127.0.0.1:3306\nNAME = forgejo\n"),
+            candidate("postgres", "PostgreSQL", engineDescriptor("postgres", 5432, user = "postgres", database = "postgres",
+                passwordFile = "/var/lib/postgres/password"), installed = false),
+        )
+        val once = DbRegistryCore.buildRegistry(candidates)
+        val twice = DbRegistryCore.buildRegistry(candidates + candidates)
+        assertEquals(once, twice)
+        assertEquals(2, twice.records.size)
+        assertEquals(listOf("forgejo"), twice.byId("mariadb")!!.databases)
+        assertEquals(listOf(DbRegistryCore.Skip("postgres", DbRegistryCore.SKIP_NOT_INSTALLED)), twice.skipped)
+    }
+
+    @Test fun registryHealthVerdictMapping() {
+        assertEquals("running", DbRegistryCore.healthOf("running"))
+        assertEquals("starting", DbRegistryCore.healthOf("starting"))
+        assertEquals("starting", DbRegistryCore.healthOf("sleeping"))
+        assertEquals("starting", DbRegistryCore.healthOf("degraded"))
+        assertEquals("stopped", DbRegistryCore.healthOf("stopped"))
+        assertEquals("stopped", DbRegistryCore.healthOf("backoff"))
+        assertEquals("stopped", DbRegistryCore.healthOf("failed"))
+        assertEquals("unknown", DbRegistryCore.healthOf(null))
+        assertEquals("unknown", DbRegistryCore.healthOf("whatever"))
+        assertEquals("embedded", DbRegistryCore.healthOf("embedded"))
+        assertTrue(DbRegistryCore.isAlive("running"))
+        assertTrue(DbRegistryCore.isAlive("starting"))
+        assertFalse(DbRegistryCore.isAlive("stopped"))
+        assertFalse(DbRegistryCore.isAlive(null))
+    }
+
+    @Test fun registryDescriptorsParseFromCatalogJson() {
+        val maria = DbRegistryCore.descriptorFor(JSONObject(
+            """{"id":"mariadb","port":3306,"connection":{"username":"root","passwordFile":"/var/lib/mariadb/.initial-password","engine":"mariadb","host":"127.0.0.1","database":"","databaseSource":"linked","health":"client-ping"}}"""))!!
+        assertEquals(DbRegistryCore.KIND_SERVER, maria.kind)
+        assertEquals("mariadb", maria.engine)
+        assertEquals(3306, maria.port)
+        assertEquals("root", maria.user)
+        assertEquals("/var/lib/mariadb/.initial-password", maria.passwordFile)
+        assertEquals("linked", maria.databaseSource)
+        assertNull(DbRegistryCore.validate(maria))
+
+        val forgejo = DbRegistryCore.descriptorFor(JSONObject(
+            """{"id":"forgejo","port":13001,"database":{"kind":"linked","config":"/var/lib/homedroid-forgejo/conf/app.ini","section":"database","health":"config"}}"""))!!
+        assertEquals(DbRegistryCore.KIND_LINKED, forgejo.kind)
+        assertEquals("/var/lib/homedroid-forgejo/conf/app.ini", forgejo.config)
+        assertNull(DbRegistryCore.validate(forgejo))
+
+        assertNull(DbRegistryCore.descriptorFor(JSONObject("""{"id":"jellyfin","port":8096}""")))
+        assertNull(DbRegistryCore.descriptorFor(JSONObject(
+            """{"id":"opencode","port":4096,"connection":{"username":"opencode","passwordFile":"/var/lib/opencode/password"}}""")))
+    }
 }
 
