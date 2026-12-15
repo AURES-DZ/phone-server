@@ -1,13 +1,13 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T00:20:48.409Z",
+  "generatedAt": "2026-12-15T00:54:23.265Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 77,
+    "roadmapOpen": 76,
     "roadmapPartial": 40,
     "notesNeedingCheck": 72
   },
@@ -201,11 +201,6 @@
       "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
       "state": "open",
       "text": "**Record where the release key lives and how to recover it**: the keystore exists only as a"
-    },
-    {
-      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
-      "state": "open",
-      "text": "**Dependency hygiene in one batch**: 9 Dependabot PRs (checkout, download/upload-artifact,"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",

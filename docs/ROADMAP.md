@@ -14,7 +14,7 @@ moves an item, and `node tools/roadmap-count.mjs --check` (run by `tests/roadmap
 when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 1, in progress 1, open 9
-- [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 5, in progress 0, open 2
+- [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 1
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 0, open 11
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 0, in progress 0, open 13
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 0, open 5
@@ -45,14 +45,14 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 105 done, 40 in progress, 77 open.
+**Totals:** 106 done, 40 in progress, 76 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 1 | 1 | 9 |
-| Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 5 | 0 | 2 |
+| Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 1 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 0 | 11 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 0 | 0 | 13 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 0 | 5 |
@@ -181,10 +181,18 @@ Verification basis: repository inspection on 15 December at `08865ef` (v1.0.48) 
   means no further in-place updates over the installed device-admin app. Owner action; no automation.
   Runbook written in `docs/RELEASE-KEY.md` (location, fingerprint, recovery/loss procedure);
   the remaining step is the owner's offline export.
-- [ ] **Dependency hygiene in one batch**: 9 Dependabot PRs (checkout, download/upload-artifact,
+- [x] **Dependency hygiene in one batch**: 9 Dependabot PRs (checkout, download/upload-artifact,
   setup-java, setup-go, gradle-wrapper, AGP 9.5.3, org.json, go-jose) plus feature PR **#24**
   (opencode v2 / OmniRoute). Merge the low-risk action/SDK bumps behind a green `Build`, keep the two
-  majors until a full run passes, and decide #24 on its own.
+  majors until a full run passes, and decide #24 on its own. **Done 15 December 2026:** merged
+  #2 (checkout v7), #3 (download-artifact v8), #5 (setup-go v7), #8 (upload-artifact v7),
+  #35 (gradle-wrapper 9.9.4), #36 (go-deps), #6 (AGP 9.5.3) and #4 (org.json 20260814) — each
+  behind a green PR `Build`, then a green main `Build` on the merge commit; setup-java v6 applied
+  directly on my-main (#7 closed as superseded after its branch conflicted with the merged bumps).
+  **#24 decided separately:** deferred — its branch (68 files, OpenCode v2 + OmniRoute + platform
+  roadmap) no longer updates cleanly onto current `my-main` (`update-branch` reports a merge
+  conflict) and all checks fail on the stale base; it needs a dedicated rebase-and-fix workstream
+  before it can merge, and stays open until then.
 - [x] **Resume guard for a new session**: `git fetch` + `git merge --ff-only origin/my-main`, then
   `node tools/handoff.mjs`, then read `docs/EXECUTION-MASTER-LEDGER.md`. A stale checkout (1.0.36
   against remote 1.0.48) silently edits superseded files. **Implemented as `tools/resume-guard.sh`
