@@ -23,7 +23,7 @@ when they are stale.
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 0
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 4, open 1
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 4, open 2
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 121 done, 93 in progress, 44 open.
+**Totals:** 121 done, 93 in progress, 45 open.
 
 ### Status snapshot
 
@@ -61,7 +61,7 @@ when they are stale.
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 0 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
-| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 4 | 1 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 4 | 2 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
@@ -878,6 +878,12 @@ token-safety work and the open loopback-trust security item (no widening of trus
   - Give every audit event a monotonic id; on reconnect the client sends `Last-Event-ID` and the server replays the missed range from a retained buffer, or sends an explicit resync/snapshot event when the gap is no longer retained.
   - Heartbeat comment frames keep the stream alive through proxies and cluster paths; disconnect/replay/gap behaviour is tested in the dashboard-mock harness.
   - Source: MDN — Using server-sent events, automatic reconnection and Last-Event-ID (https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
+
+- [ ] Local ADB transport wrapper: SPAKE2 pairing, adbd TLS, PhoneControl wiring:
+  - Completes "Built-in local ADB" above (the pure LocalAdbCore model ships — pairing state machine with bounded backoff, `_adb-tls-connect` candidate parsing, keypair metadata/fingerprint rules, ROOT>LOCAL_ADB>SHIZUKU exec routing): implement the Android shell behind those decisions only — SPAKE2 pairing with the on-device wireless-debugging code, stored-key adbd TLS connection via 127.0.0.1, and `_adb-tls-connect` discovery (NsdManager) — with no pairing/transport state logic duplicated in the shell.
+  - Wire PhoneControl exec through the existing transport routing (shell-uid operations: pm grant, appops, force-stop/start, svc, input, settings) behind the same capability gates as Shizuku; MCP `adb_shell` stays behind the separate default-off `shell` scope with full audit logging, timeout and output caps, enablement only from the device-local UI, and the optional trusted-SSID list honored on auto-connect.
+  - Acceptance: LocalAdbCore JVM tests extended for pairing-state/backoff/candidate/keypair edge cases through the wrapper's decision points; negative paths fail closed and audit-logged (wrong pairing code, revoked authorization, untrusted SSID, pairing timeout); compile + unit green in GitHub CI, with the first-pairing on-device check listed explicitly as a device check (CI cannot pair a real adbd — never claim it verified remotely).
+  - Sequencing (research proposal, 15 December 2026, after wave 10): part of the 1.1 MCP platform priority in AGENTS.md; queue it after wave 10 (NotifyPolicyCore completion, ServiceControlCore cluster-member site, Merkle periodic export) and before the 1.2 cluster accounts tier, unless the execution station reorders with a stated reason.
 
 ## Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)
 
