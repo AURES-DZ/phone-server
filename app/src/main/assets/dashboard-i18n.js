@@ -328,7 +328,7 @@
       'signin.web': 'This module creates no default account. Open its page and create the first account, which becomes the administrator.',
       'signin.gonic': 'Sign in with admin / admin, then change the password in its page.',
       'mod.group.updates': 'Updates', 'mod.group.running': 'Running', 'mod.group.stopped': 'Stopped', 'mod.group.attention': 'Needs attention',
-      'mod.sortLabel': 'Sort modules', 'mod.sortState': 'Status (running first)', 'mod.sortName': 'Name', 'mod.sortCategory': 'Category',
+      'mod.sortLabel': 'Sort modules', 'mod.sortState': 'Status', 'mod.sortName': 'Name', 'mod.sortCategory': 'Category',
       'modules.start': 'Start', 'modules.restart': 'Restart',
       // Connection details (revealed explicitly, never in polled status)
       'conn.title': 'Connection details', 'conn.host': 'Host', 'conn.port': 'Port', 'conn.user': 'Username',
@@ -1010,7 +1010,7 @@
       'signin.web': 'هذا التطبيق لا ينشئ حساباً افتراضياً. افتح صفحته وأنشئ أول حساب، وسيصبح هو المدير.',
       'signin.gonic': 'سجّل الدخول بـ admin / admin، ثم غيّر كلمة المرور في صفحته.',
       'mod.group.updates': 'تحديثات', 'mod.group.running': 'قيد التشغيل', 'mod.group.stopped': 'متوقفة', 'mod.group.attention': 'تحتاج انتباهاً',
-      'mod.sortLabel': 'ترتيب الوحدات', 'mod.sortState': 'الحالة (المشغّل أولاً)', 'mod.sortName': 'الاسم', 'mod.sortCategory': 'الفئة',
+      'mod.sortLabel': 'ترتيب الوحدات', 'mod.sortState': 'الحالة', 'mod.sortName': 'الاسم', 'mod.sortCategory': 'الفئة',
       'modules.start': 'تشغيل', 'modules.restart': 'إعادة تشغيل',
       // Connection details (revealed explicitly, never in polled status)
       'conn.title': 'بيانات الدخول', 'conn.host': 'الخادم', 'conn.port': 'المنفذ', 'conn.user': 'اسم المستخدم',
@@ -1691,7 +1691,7 @@
       'signin.web': 'Este módulo não cria conta padrão. Abra a página dele e crie a primeira conta, que vira administradora.',
       'signin.gonic': 'Entre com admin / admin e depois mude a senha na página dele.',
       'mod.group.updates': 'Atualizações', 'mod.group.running': 'Rodando', 'mod.group.stopped': 'Parados', 'mod.group.attention': 'Precisa de atenção',
-      'mod.sortLabel': 'Ordenar módulos', 'mod.sortState': 'Estado (rodando primeiro)', 'mod.sortName': 'Nome', 'mod.sortCategory': 'Categoria',
+      'mod.sortLabel': 'Ordenar módulos', 'mod.sortState': 'Estado', 'mod.sortName': 'Nome', 'mod.sortCategory': 'Categoria',
       'modules.start': 'Iniciar', 'modules.restart': 'Reiniciar',
       // Connection details (revealed explicitly, never in polled status)
       'conn.title': 'Dados de conexão', 'conn.host': 'Servidor', 'conn.port': 'Porta', 'conn.user': 'Usuário',

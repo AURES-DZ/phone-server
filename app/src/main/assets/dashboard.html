@@ -619,6 +619,11 @@ input, select, textarea { min-height: 40px; padding: 8px 12px; }
 label.field { gap: 8px; font-size: var(--text-sm); }
 label.field .hint { font-weight: 400; }
 .hint { line-height: 1.65; }
+/* Under RTL, an English paragraph (not-yet-translated copy) must resolve its
+   own direction or trailing punctuation lands at the wrong end (observed in
+   ui-rtl412.png: ".need them" leading the last line). plaintext = first
+   strong character decides, per paragraph. */
+[dir="rtl"] p, [dir="rtl"] .hint, [dir="rtl"] .sub, [dir="rtl"] .ipcam-title, [dir="rtl"] .desc { unicode-bidi: plaintext; }
 .card { box-shadow: var(--elevation-1); }
 .stat { padding: 24px; gap: 16px; }
 .stat .v { font-size: var(--text-3xl); letter-spacing: -.045em; }
@@ -2028,7 +2033,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
           <option value="other">Other apps</option>
         </select></label>
         <label class="field" style="flex:0 1 10rem">Sort<select id="modSort" aria-label="Sort modules" data-i18n-aria="mod.sortLabel">
-          <option value="state" data-i18n="mod.sortState">Status (running first)</option>
+          <option value="state" data-i18n="mod.sortState">Status</option>
           <option value="name" data-i18n="mod.sortName">Name</option>
           <option value="category" data-i18n="mod.sortCategory">Category</option>
         </select></label>
