@@ -44,9 +44,13 @@ object SecretEnvelope {
 
 /** AES-256-GCM with a key that never leaves the AndroidKeyStore; usable without the user present. */
 class KeystoreSealer : SecretEnvelope.Sealer {
+    private val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+
+    /** The current alias first, the pre-rename alias last; existing secrets keep decrypting. */
+    private val aliases = listOf(ALIAS, LEGACY_ALIAS)
+
     private val key: SecretKey by lazy {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+        aliases.firstNotNullOfOrNull { store.getKey(it, null) as? SecretKey } ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
             init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -61,10 +65,21 @@ class KeystoreSealer : SecretEnvelope.Sealer {
         return c.iv to c.doFinal(plain)
     }
 
-    override fun decrypt(iv: ByteArray, sealed: ByteArray): ByteArray =
-        Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv)) }.doFinal(sealed)
+    override fun decrypt(iv: ByteArray, sealed: ByteArray): ByteArray {
+        var last: Exception? = null
+        for (alias in aliases) {
+            val k = store.getKey(alias, null) as? SecretKey ?: continue
+            try {
+                return Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, iv)) }.doFinal(sealed)
+            } catch (e: Exception) { last = e }
+        }
+        throw last ?: IllegalStateException("no keystore key available")
+    }
 
-    companion object { private const val ALIAS = "homedroid_secrets" }
+    companion object {
+        private const val ALIAS = "phoneserver_secrets"
+        private const val LEGACY_ALIAS = "homedroid_secrets"
+    }
 }
 
 /**

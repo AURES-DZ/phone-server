@@ -1529,3 +1529,133 @@ test('wave21: trusted MCP gateway card in Clients & tokens renders CA status, is
   assert.deepEqual(JSON.parse(JSON.stringify(settingsPost.opts.body)), {gatewayEnabled: false}, 'toggle persists gatewayEnabled via mcp/settings');
   assert.equal(el21('#mcpGatewayToggle').attrs['aria-checked'], 'false', 'switch re-read from status after toggle');
 });
+test('wave19: routing-mode card sits between the fallback picker and the chain, with the omniroute highlight CSS', () => {
+  assert.ok(w19CloudStart > 0 && w19RoutingStart > w19CloudStart, 'AI routing slices found');
+  const fbAt = html.indexOf('id="aiFallback"'), manAt = html.indexOf('id="rmManual"'), onlyAt = html.indexOf('id="rmOmniOnly"'),
+    firstAt = html.indexOf('id="rmOmniFirst"'), chainAt = html.indexOf('id="aiChainList"');
+  assert.ok(fbAt > 0 && manAt > fbAt && onlyAt > manAt && firstAt > onlyAt && chainAt > firstAt,
+    'radios sit after the fallback picker and before the routing chain');
+  assert.match(html, /<input type="radio" name="routingMode" value="MANUAL" id="rmManual">/, 'MANUAL radio');
+  assert.match(html, /<input type="radio" name="routingMode" value="OMNIROUTE_ONLY" id="rmOmniOnly">/, 'OMNIROUTE_ONLY radio');
+  assert.match(html, /<input type="radio" name="routingMode" value="OMNIROUTE_FIRST" id="rmOmniFirst">/, 'OMNIROUTE_FIRST radio');
+  for (const [key, fallback] of [['ai.routing.mode', 'Routing Mode'], ['ai.routing.manual', 'Manual Chain'],
+    ['ai.routing.manual.desc', 'Use the routing chain below. OmniRoute is just another provider.'],
+    ['ai.routing.omniOnly', 'OmniRoute Only'],
+    ['ai.routing.omniOnly.desc', 'OmniRoute replaces the chain. It decides which upstream provider to use.'],
+    ['ai.routing.omniFirst', 'OmniRoute First'],
+    ['ai.routing.omniFirst.desc', 'Try OmniRoute first, then fall back to the manual chain.'],
+    ['ai.omniroute.desc', 'OmniRoute is a self-hosted router that automatically falls back across multiple providers.']])
+    assert.ok(html.includes(`data-i18n="${key}">${fallback}<`), `${key} carries its English fallback`);
+  assert.match(html, /\.omniroute-card \{ background: var\(--accent-soft\); border-left: 3px solid var\(--accent\); \}/, 'omniroute provider card highlight');
+  assert.match(w19Cloud, /initRoutingMode\(s\);/, 'renderAiCloud seeds the radios from the server state');
+  assert.match(w19Routing, /api\('ai\/settings',\{method:'POST',body:\{routingMode:e\.target\.value\}\}\)/, 'changing a radio posts routingMode to ai/settings');
+  assert.match(w19Routing, /mode!=='OMNIROUTE_ONLY'/, 'only OMNIROUTE_ONLY hides the manual controls');
+
+  const updAt = full.indexOf('  async updateMod(b)');
+  assert.doesNotMatch(full.slice(updAt, full.indexOf('\n  retry:', updAt)), /routingMode|toggleChainEditor/, 'updateMod slice untouched');
+  const chkAt = full.indexOf('  async checkModUpdates(b)');
+  assert.doesNotMatch(full.slice(chkAt, full.indexOf('\n  toggleMod,', chkAt)), /routingMode|toggleChainEditor/, 'checkModUpdates slice untouched');
+});
+
+test('wave19: init/toggle/onchange drive the radios, chain visibility and the settings POST', async () => {
+  const radios = [{value: 'MANUAL', checked: false, onchange: null},
+    {value: 'OMNIROUTE_ONLY', checked: false, onchange: null},
+    {value: 'OMNIROUTE_FIRST', checked: false, onchange: null}];
+  const chainPad = {style: {}}, fallbackLabel = {style: {}};
+  const els = new Map();
+  const el = sel => {
+    if (sel === '#rmManual') return radios[0];
+    if (!els.has(sel)) els.set(sel, {innerHTML: '', textContent: '', value: '', options: [], style: {}, dataset: {},
+      closest: () => sel === '#aiChainList' ? chainPad : fallbackLabel});
+    return els.get(sel);
+  };
+  const calls = [], runs = [];
+  let refreshCalls = 0;
+  const ctx = vm.createContext({
+    $: el, setHTML: (node, h) => { node.innerHTML = h; return true; },
+    esc: s => String(s ?? ''), icon: () => '', tx: (k, f) => f,
+    hostFor: () => '127.0.0.1', renderAiChain: () => {}, aiPreset: () => {},
+    document: {activeElement: null,
+      querySelector: sel => radios.find(r => sel.includes('"' + r.value + '"')),
+      querySelectorAll: () => radios},
+    api: async (path, opts) => { calls.push({path, opts}); return {}; },
+    run: async (p, msg) => { runs.push(msg); await p; return true; },
+    refresh: () => { refreshCalls++; },
+  });
+  vm.runInContext(w19Cloud + '\n' + w19Routing
+    + '\nthis.renderAiCloud = renderAiCloud; this.initRoutingMode = initRoutingMode; this.toggleChainEditor = toggleChainEditor;', ctx);
+
+  // A fresh render with OMNIROUTE_ONLY: radio set, both manual pads hidden, OmniRoute card highlighted.
+  ctx.renderAiCloud({enabled: false, port: 8090, fallback: '', routingMode: 'OMNIROUTE_ONLY', providerPresets: [],
+    models: [{id: 'openai/gpt-4o-mini', label: 'OpenAI', name: 'gpt-4o-mini', local: false}],
+    providers: [{id: 'omniroute', name: 'OmniRoute', baseUrl: 'http://127.0.0.1:20128/v1', hidden: [], models: ['omni-fast']},
+      {id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hidden: [], models: ['gpt-4o-mini']}]});
+  const cards = el('#aiProviders').innerHTML;
+  assert.equal((cards.match(/omniroute-card/g) || []).length, 1, 'only the OmniRoute provider card is highlighted');
+  assert.match(cards, /badge sleeping">Router<\/span> OmniRoute/, 'OmniRoute card carries the Router badge');
+  assert.equal(radios[1].checked, true, 'OMNIROUTE_ONLY radio checked from server state');
+  assert.equal(chainPad.style.display, 'none', 'chain editor hidden in OmniRoute Only');
+  assert.equal(fallbackLabel.style.display, 'none', 'local fallback hidden in OmniRoute Only');
+
+  // Absent (old server) and bogus modes fall back to MANUAL with the manual controls visible.
+  // (Stubs reset checked first: a real radio group unchecks siblings itself.)
+  for (const s of [{}, {routingMode: 'BOGUS'}, {routingMode: 'MANUAL'}, {routingMode: 'OMNIROUTE_FIRST'}]) {
+    radios.forEach(r => { r.checked = false; });
+    ctx.initRoutingMode(s);
+    assert.equal(chainPad.style.display, '', `${s.routingMode || 'absent'} keeps the chain visible`);
+    assert.equal(fallbackLabel.style.display, '', `${s.routingMode || 'absent'} keeps the fallback visible`);
+  }
+  radios.forEach(r => { r.checked = false; });
+  ctx.initRoutingMode({routingMode: 'OMNIROUTE_FIRST'});
+  assert.equal(radios[2].checked, true, 'OMNIROUTE_FIRST radio checked');
+
+  // Changing a radio toggles first, posts only {routingMode}, then refreshes.
+  await radios[1].onchange({target: radios[1]});
+  assert.equal(chainPad.style.display, 'none', 'switching to OmniRoute Only hides the chain at once');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{path: 'ai/settings', opts: {method: 'POST', body: {routingMode: 'OMNIROUTE_ONLY'}}}]);
+  assert.deepEqual(runs, ['Saved']);
+  assert.equal(refreshCalls, 1);
+  await radios[0].onchange({target: radios[0]});
+  assert.equal(chainPad.style.display, '', 'switching back to Manual shows the chain');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1])), {path: 'ai/settings', opts: {method: 'POST', body: {routingMode: 'MANUAL'}}});
+  assert.equal(refreshCalls, 2);
+});
+
+test('wave19: ai.routing / ai.omniroute keys translated in en/ar/pt-BR', () => {
+  const i18n19 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const cat = slice => new Map([...slice.matchAll(/'([^']+)': '([^']*)'/g)].map(m => [m[1], m[2]]));
+  const en = cat(i18n19.slice(i18n19.indexOf('en: {'), i18n19.indexOf('ar: {')));
+  const ar = cat(i18n19.slice(i18n19.indexOf('ar: {'), i18n19.indexOf("'pt-BR': {")));
+  const pt = cat(i18n19.slice(i18n19.indexOf("'pt-BR': {"), i18n19.indexOf('let currentLang')));
+  for (const key of ['ai.routing.mode', 'ai.routing.manual', 'ai.routing.manual.desc', 'ai.routing.omniOnly',
+    'ai.routing.omniOnly.desc', 'ai.routing.omniFirst', 'ai.routing.omniFirst.desc', 'ai.omniroute.desc', 'ai.omniroute.router']) {
+    assert.ok(en.get(key)?.trim() && ar.get(key)?.trim() && pt.get(key)?.trim(), `${key} must exist in en/ar/pt-BR`);
+    assert.equal(i18n19.split(`'${key}':`).length - 1, 3, `${key} exactly once per catalogue`);
+  }
+  assert.equal(en.get('ai.routing.mode'), 'Routing Mode');
+  assert.equal(en.get('ai.routing.omniOnly'), 'OmniRoute Only');
+  assert.equal(en.get('ai.routing.omniFirst.desc'), 'Try OmniRoute first, then fall back to the manual chain.');
+});
+
+test('wave19: mock AI settings persist routingMode and reject invalid modes', async t => {
+  const {createMockServer} = require('./dashboard-mock/server.cjs');
+  const server = createMockServer({log: () => {}, delayMs: 1, jobStepMs: 1});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const req = async (method, route, body) => {
+    const res = await fetch(base + '/api/ai' + route, {method,
+      headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'},
+      body: body === undefined ? undefined : JSON.stringify(body)});
+    return {status: res.status, data: await res.json().catch(() => ({}))};
+  };
+  assert.equal((await req('GET', '')).data.routingMode, 'MANUAL', 'mock defaults to Manual Chain');
+  assert.equal((await req('POST', '/settings', {routingMode: 'OMNIROUTE_ONLY'})).status, 200);
+  assert.equal((await req('GET', '')).data.routingMode, 'OMNIROUTE_ONLY', 'mock persists OmniRoute Only');
+  const bogus = await req('POST', '/settings', {routingMode: 'BOGUS'});
+  assert.equal(bogus.status, 400, 'mock rejects an invalid routing mode');
+  assert.match(bogus.data.error || '', /routing mode/i);
+  assert.equal((await req('GET', '')).data.routingMode, 'OMNIROUTE_ONLY', 'a rejected mode changes nothing');
+  assert.equal((await req('POST', '/settings', {routingMode: 'OMNIROUTE_FIRST'})).status, 200);
+  assert.equal((await req('GET', '')).data.routingMode, 'OMNIROUTE_FIRST', 'mock persists OmniRoute First');
+});
