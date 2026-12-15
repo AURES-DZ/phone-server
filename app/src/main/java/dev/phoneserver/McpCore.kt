@@ -257,6 +257,21 @@ object McpCore {
         Tool("get_audit_log", "MCP audit log", "The last tools called through MCP and their outcome, for security review.", schema(
             "limit" to integer("How many entries", 1, 1000, 50))),
         Tool("verify_audit_log", "Verify audit log", "Recomputes the audit log's hash chain and reports whether it is intact, with the first broken entry id if not.", schema()),
+        Tool("telemetry_report", "Report telemetry", "Send one metadata-only bottleneck report (schema v1: task type, durations, error code/signature, queue depths, version, per-tool sequence) to the central aggregator. No file contents or secrets; unknown fields are rejected.", schema(
+            "v" to integer("Schema version (1)", 1, 1, 1),
+            "toolId" to string("Reporting tool id", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "projectId" to string("Project id", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "sessionId" to string("Session id", null, 64),
+            "taskType" to string("Task type slug", "^[A-Za-z0-9._-]{1,32}$", 32),
+            "startedAt" to string("ISO-8601 start time", null, 32),
+            "durationMs" to integer("Duration milliseconds", 0, 86400000, 0),
+            "outcome" to string("ok, fail or timeout", "^(ok|fail|timeout)$", 16),
+            "errorCode" to string("Error code slug", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "errorSignature" to string("Normalized error signature, no payloads", null, 128),
+            "queueDepth" to integer("Queue depth at report time", 0, 1000000, 0),
+            "version" to string("Tool version", null, 32),
+            "seq" to integer("Per-tool monotonic sequence", 0, 2000000000, 0),
+            required = listOf("v", "toolId", "taskType", "startedAt", "durationMs", "outcome", "seq")), write = true, group = "status"),
         Tool("module_action", "Module action", "Installs, updates or removes a catalog module. Installs and updates run as a job, one at a time.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "action" to string("install, update or remove", "^(install|update|remove)$", 16),

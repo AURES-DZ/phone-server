@@ -896,6 +896,12 @@ class Dashboard(private val ctx: Context) {
                 Response.json(JSONObject().put("presets", presets).put("linked", linked).put("skipped", skipped),
                     headers = mapOf("Cache-Control" to "no-store"))
             }
+            r.method == "GET" && seg == listOf("telemetry", "fingerprints") ->
+                Response.json(JSONObject().put("fingerprints", TelemetryService.summariesJson(ctx, r.query["status"])))
+            r.method == "GET" && seg.size == 3 && seg[0] == "telemetry" && seg[1] == "fingerprint" ->
+                TelemetryService.detailJson(ctx, seg[2])?.let { Response.json(it) } ?: Response.error(404, "unknown fingerprint")
+            r.method == "GET" && seg == listOf("telemetry", "alerts") ->
+                Response.json(JSONObject().put("alerts", TelemetryService.alertsJson(ctx, r.query["since"]?.toLongOrNull() ?: 0L)))
             r.method == "GET" && seg == listOf("phone", "admin") ->
                 Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
             r.method == "GET" && seg == listOf("developer", "folder") -> {

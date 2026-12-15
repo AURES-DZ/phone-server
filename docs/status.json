@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T18:04:06.030Z",
+  "generatedAt": "2026-12-15T18:24:41.918Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 46,
-    "roadmapPartial": 106,
-    "notesNeedingCheck": 127
+    "roadmapOpen": 45,
+    "roadmapPartial": 107,
+    "notesNeedingCheck": 128
   },
   "missions": [
     {
@@ -849,8 +849,8 @@
     },
     {
       "section": "Modules & monitoring",
-      "state": "open",
-      "text": "Bottleneck report aggregator (central, metadata-only): schema v1 + dedup + summary delivery:"
+      "state": "partial",
+      "text": "Bottleneck report aggregator (central, metadata-only): schema v1 + dedup + summary delivery: **Progress (1.0.49):** first slice shipped — signed ingest via the `telemetry_report` MCP tool (schema-v1 allowlist validation in TelemetryCore), fingerprint dedup + 1"
     },
     {
       "section": "Modules & monitoring",
@@ -909,6 +909,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تنفيذ بالوكالة (شريحة P2 الأولى): مجمّع تقارير عنق الزجاجة — استقبال موقّع وتجميع وعتبات وملخص مراقبة",
+      "status": "Fixed — needs device check (aggregator first slice code+tests shipped; dashboard pane, 24h resource soak and monitoring wake delivery remain). (15 December 2026.)"
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تذاكر بحث ذاتية بالتسلسل: مجمّع تقارير مركزي + مستمع دائم + وكيل طارئ مستجيب للرسائل",

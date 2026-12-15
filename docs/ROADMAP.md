@@ -37,7 +37,7 @@ when they are stale.
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 2
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
-- [Modules & monitoring](#modules--monitoring) — done 14, in progress 4, open 2
+- [Modules & monitoring](#modules--monitoring) — done 14, in progress 5, open 1
 - [High availability](#high-availability) — done 2, in progress 2, open 2
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 130 done, 106 in progress, 46 open.
+**Totals:** 130 done, 107 in progress, 45 open.
 
 ### Status snapshot
 
@@ -75,7 +75,7 @@ when they are stale.
 | MCP (AI control) & OpenCode | 8 | 0 | 2 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
-| Modules & monitoring | 14 | 4 | 2 |
+| Modules & monitoring | 14 | 5 | 1 |
 | High availability | 2 | 2 | 2 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
@@ -1528,7 +1528,7 @@ itself; the feature they touch keeps its item further up this file.
   - Acceptance: dashboard-mock gateway test (direct-port request to a sleeping module -> single wake -> response within budget; concurrent direct requests join one wake; wake failure -> named error plus audit record, element stays Sleeping with the reason shown, never a Failing loop); IdlePolicyCore JVM eligibility tests (direct-only module never sleeps, gateway-fronted module may); dashboard/app Sleeping parity shots including Arabic labels; existing hibernation tests stay green. Device check listed explicitly: a real direct client (e.g. a DNS query or tailnet hit on the module's own port) wakes it on a phone within the measured cold-boot budget — never claimed from CI or remotely.
   - Sequencing (research proposal, 15 December 2026, after wave 17): completes the hibernation item's named deferred tail; queue after wave 17 (catalog requirement fields, Cloud WebDAV client, DNS dashboard UI, Dashboard lazy init) and before the 1.2 Accounts cluster tier unless the execution station reorders with a stated reason. No code in the recording change.
 
-- [ ] Bottleneck report aggregator (central, metadata-only): schema v1 + dedup + summary delivery:
+- [~] Bottleneck report aggregator (central, metadata-only): schema v1 + dedup + summary delivery: **Progress (1.0.49):** first slice shipped — signed ingest via the `telemetry_report` MCP tool (schema-v1 allowlist validation in TelemetryCore), fingerprint dedup + 1-minute buckets, bounded SQLite snapshot store with retention pruning, v1 thresholds with 30-minute alert anti-flood, and summary/fingerprint/alerts endpoints for monitoring; dashboard pane and the 24h device resource soak remain.
   - Design standard: `docs/TELEMETRY-AGGREGATOR.md` (adopted 15 December 2026, inherited automatically by future projects). Lightweight reporters inside each project/tool (per-tool on/off switch) send metadata ONLY — task type, durations, error codes/signatures, queue depths, version — never file contents or secrets — to the central aggregator on this phone. Existing substrate reused, not duplicated: AuditCore Merkle-chained audit + SSE live stream, MetricsCore Prometheus RED exposition (same cardinality budget), ModuleReadinessCore admission patterns, cluster presence/Mosquitto module where relevant.
   - Schema v1 (allowlist, anything else rejected): {v, toolId, projectId, sessionId, taskType, startedAt, durationMs, outcome, errorCode, errorSignature, queueDepth, version, seq}. Fingerprint = SHA-256(toolId|taskType|errorCode|errorSignature|version-major.minor); 1-minute buckets (counts, failure rate, p50/p95/max, queue max) retained 7d, raw events 24h/50k cap, summaries 30d in local SQLite, disk-guard drops oldest buckets before summaries. Critical thresholds (v1 defaults): failures >= 20 AND rate >= 25% in 10 min, or p95 >= 2000 ms with >= 20 samples, or queue depth >= 100 in any minute; closed-candidate after two consecutive sub-threshold windows, owner-confirmed.
   - Transport (compared in the design doc; v1 recommendation): ingest rides the trusted MCP gateway (per-tool CA certificate identity = ACL + instant revocation, no new listener); Mosquitto retained-message profile is an optional local-LAN later slice (second trust stack, replay care); a dedicated signed endpoint is deferred (new surface). A disabled tool emits nothing (client switch mirrored server-side); a revoked tool is refused and audited.
