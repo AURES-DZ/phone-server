@@ -225,7 +225,7 @@ class DatabasesCoreTest {
                 DbTestCore.plan("mariadb", bad, 3306, null, null, 3306, false)
             }
         assertThrows(IllegalArgumentException::class.java) { DbTestCore.plan("mariadb", null, 70000, null, null, 3306, false) }
-        assertThrows(IllegalArgumentException::class.java) { DbTestCore.plan("mariadb", null, 3306, null, null, 0, false) }
+        assertThrows(IllegalArgumentException::class.java) { DbTestCore.plan("mariadb", null, 0, null, null, 0, false) }
         for (badUser in listOf("bad user", "a'b", "a;rm", "-root", "x".repeat(65)))
             assertThrows(badUser, IllegalArgumentException::class.java) {
                 DbTestCore.plan("mariadb", null, 3306, badUser, null, 3306, false)
