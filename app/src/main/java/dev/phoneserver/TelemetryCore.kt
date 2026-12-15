@@ -117,6 +117,14 @@ object TelemetryCore {
     const val BUCKET_RETENTION_MS = 7L * 24 * 3600 * 1000
     const val RAW_RETENTION_MS = 24L * 3600 * 1000
     const val SUMMARY_RETENTION_MS = 30L * 24 * 3600 * 1000
+    /** Fixed task-type enumeration (client table in docs/TELEMETRY-AGGREGATOR.md). */
+    val TASK_TYPES = setOf("build", "test", "deploy", "runtime", "sync", "other")
+    /** Fixed outcome enumeration. */
+    val OUTCOMES = setOf("ok", "fail", "timeout")
+    /** Max accepted future skew of startedAt vs. server receive time. */
+    const val SKEW_TOLERANCE_MS = 300_000L
+    /** Max serialized report payload at the MCP ingest boundary. */
+    const val MAX_PAYLOAD_CHARS = 4096
     const val MAX_SEEN_KEYS = 50_000
     const val MAX_DURATIONS_PER_BUCKET = 500
     const val ALERT_COOLDOWN_MS = 30L * 60 * 1000
@@ -177,7 +185,7 @@ object TelemetryCore {
         if (projectId != null && !SLUG.matches(projectId)) throw Reject("slug:projectId")
         val sessionId = optString(o, "sessionId", 64)
         val taskType = reqString(o, "taskType", 32)
-        if (!SLUG.matches(taskType)) throw Reject("slug:taskType")
+        if (taskType !in TASK_TYPES) throw Reject("taskType:$taskType")
         val startedRaw = o.opt("startedAt") ?: throw Reject("missing:startedAt")
         val startedAtMs = when (startedRaw) {
             is Number -> startedRaw.toLong()
@@ -191,7 +199,7 @@ object TelemetryCore {
         if (startedAtMs < 0) throw Reject("range:startedAt")
         val durationMs = reqLong(o, "durationMs", 0, 86_400_000)
         val outcome = reqString(o, "outcome", 16)
-        if (outcome !in setOf("ok", "fail", "timeout")) throw Reject("outcome:$outcome")
+        if (outcome !in OUTCOMES) throw Reject("outcome:$outcome")
         val errorCode = optString(o, "errorCode", 64)
         if (errorCode != null && !SLUG.matches(errorCode)) throw Reject("slug:errorCode")
         val errorSignature = optString(o, "errorSignature", 128)
@@ -211,6 +219,9 @@ object TelemetryCore {
         fun ingest(report: Report, nowMs: Long): Outcome {
             if (report.toolId in state.disabledTools) {
                 return Outcome(false, false, "tool-disabled", null, false, false)
+            }
+            if (report.startedAtMs > nowMs + SKEW_TOLERANCE_MS) {
+                return Outcome(false, false, "skew:startedAt-future", null, false, false)
             }
             val fp = fingerprint(report)
             val last = state.lastSeq[report.toolId]

@@ -48,6 +48,53 @@ or secret-shaped strings (existing redactor patterns) are rejected loudly
 and audit-counted. `seq` is a per-tool monotonic counter for ordering and
 replay detection on the transport channel.
 
+### Client-facing table (v1, literal — for WASL REP-3 / Sanad §21 alignment)
+
+Confirmed against `TelemetryCore` + the `telemetry_report` MCP schema,
+15 December 2026. Reporters MUST send exactly these fields; anything else
+is rejected with the named reason (also returned to the caller).
+
+| Field | Required | Type / constraints | Rejection reasons |
+|---|---|---|---|
+| `v` | yes | number, must be `1` | `missing:v`, `version:v` |
+| `toolId` | yes | string slug `^[A-Za-z0-9._-]{1,64}$` | `missing:toolId`, `length:toolId`, `slug:toolId`, `secret-shaped:toolId` |
+| `projectId` | no | string slug, ≤64 (same pattern) | `length:projectId`, `slug:projectId` |
+| `sessionId` | no | string ≤64 | `length:sessionId` |
+| `taskType` | yes | **fixed enum**: `build` \| `test` \| `deploy` \| `runtime` \| `sync` \| `other` | `missing:taskType`, `taskType:<value>` |
+| `startedAt` | yes | epoch ms number **or** ISO-8601 string; ≥0; future skew ≤ **300000 ms** vs server receive time | `missing:startedAt`, `bad-startedAt`, `type:startedAt`, `range:startedAt`, `skew:startedAt-future` |
+| `durationMs` | yes | integer 0..86400000 (24 h) | `missing:durationMs`, `type:durationMs`, `range:durationMs` |
+| `outcome` | yes | **fixed enum**: `ok` \| `fail` \| `timeout` | `missing:outcome`, `outcome:<value>` |
+| `errorCode` | no | client-owned vocabulary, slug `^[A-Za-z0-9._-]{1,64}$`; part of the fingerprint verbatim | `length:errorCode`, `slug:errorCode` |
+| `errorSignature` | no | string ≤128, single-line, no payloads/secrets | `length:errorSignature`, `shape:errorSignature`, `secret-shaped:errorSignature` |
+| `queueDepth` | no (default 0) | integer 0..1000000 | `type:queueDepth`, `range:queueDepth` |
+| `version` | no (default `""`) | string ≤32; fingerprint uses its `major.minor` window | `length:version` |
+| `seq` | yes | integer ≥0, per-tool monotonic; `seq` ≤ last seen ⇒ duplicate/stale | `missing:seq`, `type:seq`, `range:seq` (ingest: `stale-or-duplicate-seq`, `duplicate`) |
+
+Constants clients can rely on:
+
+- **Payload cap:** serialized report ≤ **4096** chars at ingest
+  (`payload-too-large`); per-field maxima above bound real payloads well
+  under that. Unknown fields: `unknown-field:<name>`. Secret-shaped
+  strings (`password|secret|bearer|api[_-]?key|sk-`, case-insensitive) in
+  any string field: `secret-shaped:<field>`.
+- **Aggregation windows:** 1-minute buckets keyed by `startedAt` minute;
+  threshold/alert windows are **10 minutes** (see thresholds below);
+  alert cooldown **30 minutes** per fingerprint.
+- **Retention:** raw reports 24 h, minute buckets 7 days, summaries
+  30 days; dedup keys capped at **50000** (oldest evicted); duration
+  samples capped at **500 per bucket** (count/rate unaffected).
+- **Rate:** no hard requests-per-second cap in v1. Floods collapse by
+  design: identical `(fingerprint, toolId, seq)` is a duplicate, stale
+  `seq` is dropped, and 1000 duplicates aggregate to one summary/alert.
+  A disabled tool ingests nothing (`tool-disabled`).
+- **Clock skew:** reporters SHOULD keep clocks within ±5 minutes.
+  `startedAt` more than 300000 ms in the future is refused
+  (`skew:startedAt-future`); past timestamps are accepted and bucketed by
+  their own minute (they age out under the retention caps above).
+- **Response:** `{accepted, duplicate, reason, fingerprint, criticalNow,
+  alertEmitted}` — `reason` is null exactly when the report was taken in
+  as new; duplicates return `duplicate: true` with the fingerprint.
+
 ## Fingerprint, dedup and aggregation windows
 
 - Fingerprint = SHA-256(`toolId | taskType | errorCode | errorSignature | versionWindow`),

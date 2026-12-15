@@ -52,6 +52,9 @@ object TelemetryService {
 
     @Synchronized
     fun reportJson(ctx: Context, args: JSONObject): String {
+        if (args.toString().length > TelemetryCore.MAX_PAYLOAD_CHARS) {
+            return JSONObject().put("accepted", false).put("reason", "payload-too-large").toString()
+        }
         val parsed = TelemetryCore.parse(args)
         val report = parsed.report
             ?: return JSONObject().put("accepted", false).put("reason", parsed.error).toString()

@@ -262,7 +262,7 @@ object McpCore {
             "toolId" to string("Reporting tool id", "^[A-Za-z0-9._-]{1,64}$", 64),
             "projectId" to string("Project id", "^[A-Za-z0-9._-]{1,64}$", 64),
             "sessionId" to string("Session id", null, 64),
-            "taskType" to string("Task type slug", "^[A-Za-z0-9._-]{1,32}$", 32),
+            "taskType" to string("Task type (fixed enumeration)", "^(build|test|deploy|runtime|sync|other)$", 32),
             "startedAt" to string("ISO-8601 start time", null, 32),
             "durationMs" to integer("Duration milliseconds", 0, 86400000, 0),
             "outcome" to string("ok, fail or timeout", "^(ok|fail|timeout)$", 16),

@@ -21,6 +21,26 @@ test('telemetry: dashboard summary routes exist behind the existing auth gate', 
   assert.match(dash, /listOf\("telemetry", "alerts"\)/, 'alerts route for monitor polling');
 });
 
+test('telemetry: client-facing v1 table is literal in the doc and enforced in code', () => {
+  const doc = read('docs/TELEMETRY-AGGREGATOR.md');
+  assert.match(doc, /Client-facing table \(v1, literal/, 'client table section present');
+  for (const t of ['build', 'test', 'deploy', 'runtime', 'sync', 'other'])
+    assert.match(doc, new RegExp(`\`${t}\``), `doc names taskType ${t}`);
+  assert.match(doc, /skew:startedAt-future/, 'skew refusal documented');
+  assert.match(doc, /4096/, 'payload cap documented');
+  assert.match(doc, /50000/, 'dedup key cap documented');
+  const core = read('app/src/main/java/dev/phoneserver/TelemetryCore.kt');
+  assert.match(core, /TASK_TYPES = setOf\("build", "test", "deploy", "runtime", "sync", "other"\)/, 'core enforces the fixed taskType enum');
+  assert.match(core, /OUTCOMES = setOf\("ok", "fail", "timeout"\)/, 'core enforces the fixed outcome enum');
+  assert.match(core, /SKEW_TOLERANCE_MS = 300_000L/, 'core skew tolerance constant');
+  assert.match(core, /"skew:startedAt-future"/, 'ingest refuses future skew');
+  assert.match(core, /MAX_PAYLOAD_CHARS = 4096/, 'payload cap constant');
+  const store = read('app/src/main/java/dev/phoneserver/TelemetryStore.kt');
+  assert.match(store, /payload-too-large/, 'ingest boundary enforces the payload cap');
+  const mcpCore = read('app/src/main/java/dev/phoneserver/McpCore.kt');
+  assert.match(mcpCore, /\^\(build\|test\|deploy\|runtime\|sync\|other\)\$/, 'MCP schema carries the same enum');
+});
+
 test('telemetry: core carries v1 thresholds and retention bounds', () => {
   const core = read('app/src/main/java/dev/phoneserver/TelemetryCore.kt');
   assert.match(core, /failures >= 20 && rate >= 0\.25/, 'failure-count+rate threshold');

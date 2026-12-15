@@ -71,6 +71,28 @@ class TelemetryCoreTest {
         assertTrue(agg.summaries(1_000_000_000_000L).isEmpty())
     }
 
+    @Test fun taskTypeIsAFixedEnumeration() {
+        assertEquals("taskType:compile",
+            TelemetryCore.parse(reportJson(1).put("taskType", "compile")).error)
+        for (t in listOf("build", "test", "deploy", "runtime", "sync", "other")) {
+            assertNull("taskType $t should parse",
+                TelemetryCore.parse(reportJson(1).put("taskType", t)).error)
+        }
+        assertEquals("outcome:cancelled",
+            TelemetryCore.parse(reportJson(1).put("outcome", "cancelled")).error)
+    }
+
+    @Test fun futureSkewBeyondToleranceRefusedAtIngest() {
+        val agg = TelemetryCore.Aggregator()
+        val now = 1_700_000_000_000L
+        val future = parsed(1, startedAt = now + 301_000)
+        val o = agg.ingest(future, now)
+        assertFalse(o.accepted)
+        assertEquals("skew:startedAt-future", o.reason)
+        val within = parsed(2, startedAt = now + 299_000)
+        assertTrue(agg.ingest(within, now).accepted)
+    }
+
     @Test fun thresholdCrossingAlertsOnceThenSuppressesFor30Minutes() {
         val agg = TelemetryCore.Aggregator()
         val t0 = 1_000_000_000_000L
