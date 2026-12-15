@@ -296,7 +296,7 @@ class Notify(private val context: Context) {
             val prev = synchronized(lastState) { lastState[d.spec.name] }
             val now = d.state
             if (prev != null && prev != Supervisor.State.STOPPED &&
-                now == Supervisor.State.STOPPED && d.restarts > 0) {
+                now == Supervisor.State.STOPPED && d.restarts > 0 && !d.sleeping) {
                 event("module.down", "Phone Server: ${d.spec.name} stopped",
                     "The ${d.spec.name} service stopped after ${d.restarts} restart(s). Open Modules to read its log and start it again.")
             }

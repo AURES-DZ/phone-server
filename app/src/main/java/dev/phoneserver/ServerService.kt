@@ -171,6 +171,24 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             }
         }
         current = this
+        // LAN DNS forwarder: restore the listener when it was left enabled (prefs "dns-forward";
+        // default off). On its own thread because the tier comes from Root.available, whose cached
+        // su probe can take seconds. The bridge binds only — no self-query — so this logs bound
+        // state (or the honest not-listening reason), never that DNS answers are verified.
+        val appContext = applicationContext
+        Thread({
+            runCatching {
+                if (DnsForwardBridge.enabled(appContext)) {
+                    val tier = if (Root.available) DnsForwardCore.PrivilegeTier.ROOT
+                        else DnsForwardCore.PrivilegeTier.UNROOTED
+                    val bound = DnsForwardBridge.start(appContext, tier)
+                    val status = DnsForwardBridge.status(appContext)
+                    Jobs.line(if (bound)
+                        "dns-forward: restored on ${status.optString("bindAddress")}:${status.optInt("bindPort")} (${status.optString("mode")})"
+                        else "dns-forward: enabled but not listening (${status.optString("lastError")})")
+                }
+            }.onFailure { Jobs.line("dns-forward: restore failed: ${it.message}") }
+        }, "dns-forward-restore").apply { isDaemon = true; start() }
         // Wait for the Shizuku binder/provider before the first status request.
         runCatching { ShizukuBridge.init(this) }
         scheduler.schedule({ runCatching { Power.reapplyIfNeeded(this) } }, 12, TimeUnit.SECONDS)

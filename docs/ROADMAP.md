@@ -21,7 +21,7 @@ when they are stale.
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
-- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 1
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
 - [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 6, open 1
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
@@ -37,7 +37,7 @@ when they are stale.
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
-- [Modules & monitoring](#modules--monitoring) — done 14, in progress 1, open 2
+- [Modules & monitoring](#modules--monitoring) — done 14, in progress 2, open 1
 - [High availability](#high-availability) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 128 done, 99 in progress, 39 open.
+**Totals:** 128 done, 101 in progress, 37 open.
 
 ### Status snapshot
 
@@ -59,7 +59,7 @@ when they are stale.
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
-| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 1 |
+| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 7 | 0 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
 | Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 6 | 1 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
@@ -75,7 +75,7 @@ when they are stale.
 | MCP (AI control) & OpenCode | 8 | 0 | 0 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
 | Phone control & security | 10 | 0 | 0 |
-| Modules & monitoring | 14 | 1 | 2 |
+| Modules & monitoring | 14 | 2 | 1 |
 | High availability | 2 | 1 | 0 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 0 | 0 |
@@ -765,7 +765,7 @@ execution detail and keep their own checkboxes.
   - Every restore drill records verified/error counts (in audit and metrics); a drill with any recovery error fails visibly instead of passing silently.
   - Source: CISA — Back Up Business Data, the 3-2-1 rule (https://www.cisa.gov/audiences/small-and-medium-businesses/secure-your-business/back-up-business-data), extended by the immutable/air-gapped copy and zero-error verification of 3-2-1-1-0 (https://www.veeam.com/blog/321-backup-rule.html).
 
-- [ ] Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO):
+- [~] Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO): **Progress (1.0.49):** pure `CloudBackupCore` ships — target model/validation, manifest verdicts, retention planner that NEVER deletes the last complete verified copy (incomplete/corrupt objects quarantined), AES-256-GCM sealing with PBKDF2-600k user passphrase and target-bound AAD (Python-pinned vectors), resumable chunk merge, health verdicts. Transport clients (Drive/WebDAV/S3), scheduler wiring and the sandbox restore drill remain.
   - Completes the "off-phone destinations" remaining tail of "Scheduled backup engine" above (local sealed GFS backups and the cluster-peer copy from "Backup topology to 3-2-1-1-0" already ship): sealed scheduled backups — Forgejo/Gitea databases and repositories plus config files within the existing scope presets — upload to cloud destinations behind one rclone-style provider abstraction (pure core remote config per destination: Drive / WebDAV / S3 / MinIO, endpoint or bucket, schedule, retention generations), Google Drive first (OAuth token only in SecretStore, never logged), then WebDAV/S3/MinIO endpoints. A cloud copy is never the only copy: destination failure never loses the local sealed backup.
   - End-to-end encryption with the user's key: objects are encrypted before upload with the chunk-store AES-GCM under a key derived from a user-held secret that never leaves the device (the cloud stores ciphertext and manifest hashes only); each generation's manifest records its key version, a wrong key or tampered object fails restore closed with the named error, and rotating the key re-encrypts new generations only.
   - Retention, integrity and restore drill: per-destination GFS/keep-N retention prunes expired generations only and never the last good copy; a SHA-256 manifest per generation is verified on upload and on drill; the scheduled restore drill downloads the latest cloud generation to staging, decrypts it, checksum-verifies every object, and trial-restores databases/repositories/configs into a sandbox profile (never overwriting live data), recording verified/error counts per the 3-2-1-1-0 item — any recovery error fails the drill visibly.
@@ -1201,7 +1201,7 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   adds the honest guidance to the AdGuard setup guide: DHCP must answer on UDP port 67, which Android forbids below 1024 without root, so
   the switch is left off on purpose; the guide gives the working router-DHCP + AdGuard-DNS alternative. Still to do (only on a rooted
   phone): a real DHCP server, which is what "working" would require.
-- [~] LAN DNS forwarding on port 53 (router-DHCP clients must reach AdGuard): **Progress (1.0.49):** pure `DnsForwardCore` (DNS wire parse/validate, upstream chain with failover, per-IP rate bucket, bind-plan privilege matrix — Python-prototype vectors pinned in JVM tests) + `DnsForwardBridge` UDP/TCP listener shell (default-off prefs, honest `unavailable-unprivileged` status, never a silent high-port claim). Dashboard status endpoint, boot restore, and the two-device LAN acceptance check remain.
+- [~] LAN DNS forwarding on port 53 (router-DHCP clients must reach AdGuard): **Progress (1.0.49):** pure `DnsForwardCore` (DNS wire parse/validate, upstream chain with failover, per-IP rate bucket, bind-plan privilege matrix — Python-prototype vectors pinned in JVM tests) + `DnsForwardBridge` UDP/TCP listener shell (default-off prefs, honest `unavailable-unprivileged` status, never a silent high-port claim). Wave 16: dashboard endpoint wired (`GET status`, `POST enable/config` with server-side tier only, save-time chain validation incl. self-reference rejection, audited writes) + boot restore when enabled; dashboard pane UI, mock parity, and the two-device LAN acceptance check remain.
   - Fact (15 December 2026, `docs/MODEM_HOME_NETWORK.md`): the home router's DHCP now hands `192.168.1.5` (this phone) as DNS, but AdGuard listens on 1053 — unrooted Android cannot bind <1024, and a standard LAN client queries `<DNS-IP>:53`, where nothing answers. Deliver either (a) a local DNS listener on 53 for the LAN with proper privilege (root tier only, honestly gated), or (b) a forwarding proxy in Phone Server that accepts LAN queries on the reachable path and forwards to the AdGuard chain (1053 → upstream), so router-DHCP clients resolve without router-side port tricks.
   - Acceptance: a real second LAN client using the DHCP-assigned DNS gets answers (device check, two devices); upstream/AdGuard outage degrades to the next chain link instead of breaking resolution; the forwarder is audited, rate-limited, and never recurses into itself; status shows listen address/port, upstream chain and last-error honestly (no fake "DNS running" when :53 is unreachable unrooted).
   - Acceptance design (research, 15 December 2026): `docs/DNS-FORWARDER-ACCEPTANCE.md` compares the privileged AdGuard-on-53 option against the in-app forwarder core (53 -> 1053 -> AdGuard upstream chain) from official sources and current module code, recommends the forwarder core behind a thin root-tier listener only (never a :53 claim without root), and fixes literal criteria: a real second LAN client on the modem-DHCP DNS (192.168.1.5) gets filtered answers, chain-down SERVFAIL/stale behavior within budget, and open-resolver ACL/rate/size limits.
@@ -1447,7 +1447,7 @@ itself; the feature they touch keeps its item further up this file.
   - Acceptance: ModuleReadinessCore JVM decision-table tests (privilege-tier x requirements matrix, ABI, prerequisites, and condition-clears flips the badge); dashboard + app shots of the gray card/row including Arabic reason text; i18n parity guard for every reason key; existing module-state tests stay green.
   - Sequencing (research record, 15 December 2026, at the maintainer's request via the monitoring session): honesty/UX batch after wave 15 (U8 parity gate), ahead of hibernation below; the permissions-tour tiers supply the privilege inputs.
 
-- [ ] Module hibernation: idle sleep with wake-on-first-request:
+- [~] Module hibernation: idle sleep with wake-on-first-request: **Progress (1.0.49):** `IdlePolicyCore` (30m default, 5m–24h/Never clamps, hard exemptions, conservative unknown-activity rule; 27 JVM tests) + Supervisor sleep substate (graceful stop, port-release verified, data untouched, STOPPED semantics preserved) + single-flight wake gate at the module-Open choke point with named budgets (5s target/15s cap) and explicit wake/sleep actions + settings (opt-in, default off) + a distinct Sleeping badge. Deferred honestly: direct-port/Caddy ingress wake bypass (needs a wake proxy outside Dashboard), native-app Sleeping rendering, per-row savings display. Real sleep→wake device cycle remains the check.
   - Definition (distinct from today's states): a sleeping element is process-stopped by policy after an idle window, state preserved on disk, auto-woken on first use — unlike Stopped (explicit/user or daemon down, StateOrderCore rank STOPPED, never auto-wakes), ServerPower wake-locks (device CPU/Wi-Fi power while jobs run, not per-module lifecycle), and the WakeOnLan relay (wakes other LAN computers, not this phone's modules). A pure core (IdlePolicyCore) decides sleep-eligibility per element type (network module daemon / background module job) from last activity (successful client request, health success, or job progress): proposed default threshold 30 minutes idle, configurable per element within 5 minutes–24 hours (plus Never), changes audit-logged.
   - Hibernate action: graceful Supervisor stop (TERM, grace period, then KILL) with the port-release verified and memory freed, on-disk data untouched and runtime state persisted where the module declares a state-preserved stop; only modules declaring safe-stop support are eligible by default — stateful database modules (Forgejo/Gitea/PostgreSQL) stay opt-in explicitly. Sleeping becomes a distinct StateOrderCore rank (healthy idle, after Starting, before Failing) with its own badge.
   - Wake on first request: networked sleeping modules wake through the ingress wake proxy — the first request starts the element single-flight (concurrent requests join the same wake, no thundering herd) inside a bounded wait (target cold-boot p95 <= 5 s on LAN for declared-light modules, hard cap 15 s with a named timeout error); non-networked elements wake on schedule/job trigger or app action. Wake failure returns a named error (never a silent hang), is audit-logged and metered, backs off before retry, and leaves the element Sleeping with the failure reason shown — never a Failing loop.

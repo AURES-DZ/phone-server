@@ -376,6 +376,38 @@ class Config(ctx: Context) {
         haTerms = map
     }
 
+    // --- Module hibernation (ROADMAP "Module hibernation: idle sleep with
+    // wake-on-first-request"): policy is decided in IdlePolicyCore; these prefs only
+    // persist the user's choices. Global master defaults OFF (opt-in until the device
+    // sleep/wake check passes); per-element opt-ins are explicit because no catalog
+    // entry declares safe-stop support yet.
+
+    /** Master switch for idle sleep. Off (the default) means nothing ever sleeps. */
+    var hibernationEnabled: Boolean
+        get() = prefs.getBoolean("hibernation_on", false)
+        set(v) = prefs.edit().putBoolean("hibernation_on", v).apply()
+
+    /** Element ids (catalog app ids) the user opted into hibernation, comma-joined. */
+    var hibernationElements: Set<String>
+        get() = prefs.getString("hibernation_elements", "").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        set(v) = prefs.edit().putString("hibernation_elements", v.joinToString(",")).apply()
+
+    /** Per-element idle thresholds in ms (`id=ms` pairs, like [haTerms]); absent means the 30-minute default. */
+    var hibernationThresholds: Map<String, Long>
+        get() = prefs.getString("hibernation_thresholds", "").orEmpty().split(',').mapNotNull { pair ->
+            val i = pair.indexOf('=')
+            val ms = if (i <= 0) null else pair.substring(i + 1).trim().toLongOrNull()
+            if (i <= 0 || ms == null) null else pair.substring(0, i).trim() to ms
+        }.filter { it.first.isNotEmpty() && it.second >= 0 }.toMap()
+        set(v) = prefs.edit().putString("hibernation_thresholds",
+            v.filterKeys { it.isNotEmpty() }.filterValues { it >= 0 }
+                .entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    /** Element ids the user pinned awake: they can never sleep (enforced in IdlePolicyCore). */
+    var hibernationPinned: Set<String>
+        get() = prefs.getString("hibernation_pinned", "").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        set(v) = prefs.edit().putString("hibernation_pinned", v.joinToString(",")).apply()
+
     /** The owner this phone last saw for each HA app, stored as `app=nodeId` pairs. */
     var haOwners: Map<String, String>
         get() = prefs.getString("ha_owners", "").orEmpty().split(',').mapNotNull { pair ->

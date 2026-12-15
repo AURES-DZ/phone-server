@@ -58,12 +58,23 @@ changes are caching, conditionality, or a longer interval where the data changes
 | Dock clock | one tick per second (or minute) | unchanged; the coordinator ticks clocks only while one is visible (kiosk header, screensaver, or an Overview clock widget) | dock mode is an always-on display by design |
 | Camera | wake lock held while the service was armed | wake lock only while live view, monitoring or a capture is active | an armed camera waiting for a remote command must not keep the CPU up |
 | Motion recorder / capture | only while recording | unchanged | it is doing the work the user asked for |
+| LAN DNS forwarder (`DnsForwardBridge`, opt-in, off by default) | no listener was wired up | unchanged, threads run only while enabled in its prefs | two blocked listener threads (UDP+TCP) while enabled; CPU is query-driven only (per-source rate-bounded in `DnsForwardCore`), with no polling loop and no wake lock added |
 
 ### What still consumes battery, and cannot be fixed by a lock
 
 - **Installed modules** (Home Assistant, Jellyfin, databases, `proot` services) run continuously.
   An idle CPU lock hid part of their cost; after this change their own CPU and wake-ups remain.
   Stop modules you do not use, and check the Overview's CPU load at idle.
+- **Module hibernation** (opt-in, off by default; **Modules → Module hibernation**): an opted-in
+  module that stays idle past its threshold (5 min–24 h, default 30 min, or Never) is stopped by
+  policy — graceful SIGTERM, grace, then SIGKILL — with its data untouched, and wakes on first
+  use through the dashboard Open action or its Wake button. A sleeping element holds **no** wake
+  lock and no process: it cannot keep the CPU or Wi-Fi awake, and `power_status.server` stays
+  truthful because sleeping only ever follows the existing job/charging lock rules (a running
+  install/update/backup blocks sleep; battery-saver/low-battery defers non-critical wakes with
+  a named reason). DNS/AdGuard, HA-critical services, the dashboard itself and pinned elements
+  can never sleep. The evaluator wakes once a minute to check idle time, and only while a
+  hibernation element is opted in does that loop do any work beyond seeding activity baselines.
 - **Camera monitoring / live view** keeps the camera open. Arm it only when needed.
 - **Dock mode** keeps the screen on. It is a kiosk feature, not an idle mode.
 - **The web dashboard** keeps a browser tab awake while it is visible. Closing or hiding the tab

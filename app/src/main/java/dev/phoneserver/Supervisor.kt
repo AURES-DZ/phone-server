@@ -33,6 +33,46 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
         @Volatile var restarts = 0; private set
         val log = LogRing(200)
 
+        /**
+         * Hibernation (ROADMAP "Module hibernation"): this daemon was process-stopped by
+         * policy after an idle window and will auto-wake on first use. Deliberately a
+         * separate flag from [state]: the [State] enum keeps its four values so every
+         * exhaustive `when` over it in the Activities keeps compiling untouched, while
+         * [wireState] surfaces "sleeping" as the distinct wire state. An explicit
+         * [stopNow] always clears it — a user stop is `STOPPED` and never auto-wakes,
+         * a policy sleep is [sleeping] and does.
+         */
+        @Volatile var sleeping = false; private set
+
+        /** Epoch ms when the current sleep began (0 while awake). */
+        @Volatile var sleepStartedAtMs = 0L; private set
+
+        /** Why the daemon slept (see IdlePolicyCore wire reasons); empty while awake. */
+        @Volatile var sleepReason = ""; private set
+
+        /**
+         * The last wake failure's named reason (see IdlePolicyCore reasons / timeout),
+         * set by the dashboard wake gate and cleared by the next successful wake.
+         * Shown on the module card; the daemon stays [sleeping], never a Failing loop.
+         */
+        @Volatile var wakeFailureReason = ""; private set
+
+        /** Wire state: `"sleeping"` for a policy-slept daemon, else the [state] name. */
+        val wireState: String
+            get() = if (sleeping && state == State.STOPPED) "sleeping" else state.name.lowercase()
+
+        /** Records a wake failure for display; the daemon stays [sleeping]. */
+        fun noteWakeFailure(reason: String) {
+            wakeFailureReason = reason
+        }
+
+        private fun clearSleep() {
+            sleeping = false
+            sleepStartedAtMs = 0L
+            sleepReason = ""
+            wakeFailureReason = ""
+        }
+
         @Volatile private var process: Process? = null
         @Volatile private var pgid = 0
         @Volatile private var stopping = false
@@ -51,19 +91,55 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
 
         /** Stops the daemon's processes; the loop starts it again straight away. */
         fun restart() {
+            // A sleeping daemon has no live loop to restart into: wake it instead.
+            if (sleeping) {
+                log.add("! restart requested (waking from sleep)")
+                startNow()
+                return
+            }
             restartRequested = true
             log.add("! restart requested")
             if (!killGroup(SIGTERM)) process?.destroy()
         }
 
-        /** Stops the daemon and leaves it stopped until [startNow] or a server restart enables it. */
+        /**
+         * Stops the daemon and leaves it stopped until [startNow] or a server restart
+         * enables it. An explicit user stop is never a sleep: [clearSleep] first, so
+         * [wireState] reads "stopped" and nothing auto-wakes it.
+         */
         fun stopNow() {
+            clearSleep()
             signalStop()
             awaitStop(GRACE_MS)
         }
 
-        /** Starts a daemon that [stopNow] stopped, or one that gave up and exited. */
+        /**
+         * Hibernation sleep: graceful stop (SIGTERM to the process group, grace, then
+         * the SIGKILL in [awaitStop]) with on-disk data untouched — nothing here writes
+         * to the module's folders. [sleeping] is set before signalling so the loop's
+         * exit lands in the sleeping substate, not plain STOPPED. Returns true when
+         * the loop thread is actually dead afterwards (the caller then verifies the
+         * module's port is released; see Dashboard's sleep path).
+         */
+        fun sleepNow(reason: String): Boolean {
+            if (sleeping) return thread?.isAlive != true
+            sleeping = true
+            sleepStartedAtMs = System.currentTimeMillis()
+            sleepReason = reason
+            wakeFailureReason = ""
+            log.add("! hibernation sleep ($reason)")
+            signalStop()
+            awaitStop(GRACE_MS)
+            thread?.join(1_000)
+            killGroup(SIGKILL)
+            val dead = thread?.isAlive != true
+            if (!dead) log.add("! hibernation sleep: process still alive after grace + SIGKILL")
+            return dead
+        }
+
+        /** Starts a daemon that [stopNow] stopped, [sleepNow] slept, or one that gave up and exited. */
         fun startNow() {
+            clearSleep()
             stopping = false
             restartRequested = false
             if (thread?.isAlive != true) {
