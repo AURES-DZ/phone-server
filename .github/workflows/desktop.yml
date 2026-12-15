@@ -115,7 +115,7 @@ jobs:
           cp target/release/phone-server-desktop.exe target/release/phone_server_vcam.dll README.md dist/
           cd dist && 7z a -tzip ../phone-server-desktop-$TAG-${{ matrix.platform }}.zip .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.platform }}
           path: |
