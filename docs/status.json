@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T22:14:25.094Z",
+  "generatedAt": "2026-12-15T22:53:24.738Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 44,
-    "roadmapPartial": 109,
+    "roadmapOpen": 43,
+    "roadmapPartial": 110,
     "notesNeedingCheck": 129
   },
   "missions": [
@@ -859,7 +859,7 @@
     },
     {
       "section": "Modules & monitoring",
-      "state": "open",
+      "state": "partial",
       "text": "Light emergency agent: pre-approved deterministic actions incl. message commands:"
     },
     {
