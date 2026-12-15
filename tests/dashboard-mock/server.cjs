@@ -53,6 +53,88 @@ function download(req, res, url, name, data, type) {
   }
   send(res, data, 200, headers);
 }
+// LAN DNS forwarding (wave 17): ports the RULES of DnsForwardCore.bindPlan /
+// parseUpstreams / validateChain and Dashboard.dnsForward* under the mock's always-
+// unrooted tier (Root.available is false here). The request body can never pick a
+// tier, exactly like the phone; a :53 bind attempt is refused the way unrooted
+// Android refuses it, so `running` stays false with mode 'unavailable'.
+const DNS_FWD_NOTE = 'Listening state only: no DNS self-query was run, so whether LAN clients get answers is not verified by this endpoint.';
+function dnsBindPlan(requestedPort, loopbackOnly) {
+  const address = loopbackOnly ? '127.0.0.1' : '0.0.0.0';
+  if (!Number.isInteger(requestedPort) || requestedPort < 1 || requestedPort > 65535)
+    return {bindPort: 0, mode: 'unavailable', bindAddress: address, attemptBind: false,
+      reason: `Port ${requestedPort} is not a usable DNS port (1-65535); nothing was bound.`};
+  if (requestedPort >= 1024)
+    return {bindPort: requestedPort, mode: 'high-port', bindAddress: address, attemptBind: true,
+      reason: `High port ${requestedPort} can be bound without root, but standard DNS clients query port 53, so LAN clients must be pointed at ${requestedPort} explicitly; this does not serve DHCP-assigned :53 clients.`};
+  if (requestedPort === 53)
+    return {bindPort: 53, mode: 'unavailable', bindAddress: address, attemptBind: true,
+      reason: 'Unrooted Android normally cannot bind port 53; the bridge attempts one bind and reports unavailable-unprivileged if this device refuses it. No fallback port is substituted.'};
+  return {bindPort: 0, mode: 'unavailable', bindAddress: address, attemptBind: false,
+    reason: `Port ${requestedPort} is below 1024 and the tier is unrooted, so nothing was bound. Configure a high port (>=1024) explicitly or use the root tier.`};
+}
+function dnsParseUpstreams(csv) {
+  const out = [];
+  for (const part of String(csv ?? '').split(',')) {
+    const entry = part.trim(), cut = entry.lastIndexOf(':');
+    if (cut <= 0 || cut === entry.length - 1) continue;
+    const host = entry.slice(0, cut), port = Number(entry.slice(cut + 1));
+    if (!host || /\s/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) continue;
+    out.push({host, port});
+  }
+  return out;
+}
+const DNS_LOOPBACK_OR_ANY = new Set(['127.0.0.1', '0.0.0.0', '::1', '::']);
+function dnsValidateChain(list, selfAddress, selfPort) {
+  if (!list.length) return {ok: false, error: 'empty-chain'};
+  const out = [];
+  for (const u of list) {
+    if (!u.host || !String(u.host).trim() || !(u.port >= 1 && u.port <= 65535)) return {ok: false, error: 'bad-upstream'};
+    if (u.port === selfPort) {
+      const self = selfAddress === '0.0.0.0' || selfAddress === '::' ? true
+        : (DNS_LOOPBACK_OR_ANY.has(selfAddress) && DNS_LOOPBACK_OR_ANY.has(u.host)) || u.host === selfAddress;
+      if (self) return {ok: false, error: 'self-reference'};
+    }
+    if (!out.some(x => x.host === u.host && x.port === u.port)) out.push(u);
+  }
+  return {ok: true, upstreams: out};
+}
+function dnsForwardState(p) {
+  return p.dnsForward ||= {enabled: false, port: 53, loopbackOnly: false, upstreams: [{host: '127.0.0.1', port: 1053}],
+    running: false, mode: 'unavailable', tier: 'unrooted', planReason: null, lastError: null,
+    boundAddress: '0.0.0.0', boundPort: 0, queries: 0, forwarded: 0, droppedRate: 0, droppedBad: 0};
+}
+function dnsForwardStart(st) {
+  if (st.running) return true;
+  const plan = dnsBindPlan(st.port, st.loopbackOnly);
+  st.planReason = plan.reason; st.tier = 'unrooted';
+  if (!plan.attemptBind) { st.lastError = plan.reason; return false; }
+  const configured = st.upstreams.length ? st.upstreams : [{host: '127.0.0.1', port: 1053}];
+  const validation = dnsValidateChain(configured, plan.bindAddress, plan.bindPort);
+  if (!validation.ok) {
+    st.lastError = `DNS forwarding not started: the upstream chain was refused (${validation.error}); check the configured upstreams — the chain must be non-empty and must never point back at this listener.`;
+    return false;
+  }
+  st.upstreams = validation.upstreams;
+  if (plan.mode === 'unavailable') {
+    st.mode = 'unavailable';
+    st.lastError = `unavailable-unprivileged: cannot bind ${plan.bindAddress}:${plan.bindPort} (permission denied) — unrooted Android refuses privileged ports, so nothing is listening and LAN clients querying port 53 will not be answered. Configure a high port explicitly or enable the root tier; no fallback port was substituted.`;
+    return false;
+  }
+  st.running = true; st.boundAddress = plan.bindAddress; st.boundPort = plan.bindPort; st.mode = plan.mode; st.lastError = null;
+  return true;
+}
+function dnsForwardStop(st) { st.running = false; st.mode = 'unavailable'; }
+function dnsForwardStatus(st) {
+  const attempted = st.planReason != null || st.running;
+  return {running: st.running, enabled: st.enabled,
+    bindAddress: attempted ? st.boundAddress : (st.loopbackOnly ? '127.0.0.1' : '0.0.0.0'),
+    bindPort: attempted ? st.boundPort : st.port,
+    mode: st.mode, tier: 'unrooted', planReason: st.planReason,
+    upstreams: st.upstreams.map(u => `${u.host}:${u.port}`),
+    queries: st.queries, forwarded: st.forwarded, droppedRate: st.droppedRate, droppedBad: st.droppedBad,
+    lastError: st.lastError};
+}
 function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
   // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
@@ -549,6 +631,48 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         }
         extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'notify.policies_set', args: JSON.stringify({services: Object.keys(parsed).sort()}), ok: true});
         return send(res, payload());
+      }
+      return unknown(req, res);
+    }
+    if (action.startsWith('dns-forward')) {
+      // Mirrors Dashboard.dnsForward + DnsForwardBridge.status; GET carries no note,
+      // the POSTs append the listening-state-only note like dnsForwardStatusWithNote.
+      const st = dnsForwardState(p);
+      const withNote = status => ({...status, note: DNS_FWD_NOTE});
+      const audit = (tool, args, error) => extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool, args: JSON.stringify(args), ok: !error, ...(error ? {error} : {})});
+      if (method === 'GET' && action === 'dns-forward/status') return send(res, dnsForwardStatus(st));
+      if (method === 'POST' && action === 'dns-forward/enable') {
+        if (!('enabled' in b)) fail(400, 'enabled (true or false) is required');
+        const on = b.enabled === true || b.enabled === 'true';
+        st.enabled = on;
+        if (on) dnsForwardStart(st); else dnsForwardStop(st);
+        const status = dnsForwardStatus(st);
+        audit('dns_forward.enable', {enabled: on, tier: 'unrooted', running: status.running, mode: status.mode},
+          on && !status.running && status.lastError ? status.lastError : null);
+        return send(res, withNote(status));
+      }
+      if (method === 'POST' && action === 'dns-forward/config') {
+        const port = 'port' in b ? (typeof b.port === 'number' ? Math.trunc(b.port) : -1) : st.port;
+        const loopbackOnly = 'loopbackOnly' in b ? (b.loopbackOnly === true || b.loopbackOnly === 'true') : st.loopbackOnly;
+        let upstreamsCsv = null;
+        if ('upstreams' in b) {
+          if (Array.isArray(b.upstreams)) {
+            for (const entry of b.upstreams) if (typeof entry !== 'string') fail(400, 'Each upstream must be a "host:port" string');
+            upstreamsCsv = b.upstreams.join(',');
+          } else if (typeof b.upstreams === 'string') upstreamsCsv = b.upstreams;
+          else fail(400, 'upstreams must be a "host:port" string or a list of "host:port" strings');
+        }
+        const plan = dnsBindPlan(port, loopbackOnly);
+        if (!plan.attemptBind) fail(400, plan.reason);
+        const parsed = dnsParseUpstreams(upstreamsCsv ?? st.upstreams.map(u => `${u.host}:${u.port}`).join(','));
+        const validation = dnsValidateChain(parsed, plan.bindAddress, plan.bindPort);
+        if (!validation.ok) fail(400, `DNS upstream chain refused (${validation.error}): it must be non-empty and must never point back at this listener (${plan.bindAddress}:${plan.bindPort}).`);
+        st.port = port; st.loopbackOnly = loopbackOnly; st.upstreams = validation.upstreams;
+        if (st.running) { dnsForwardStop(st); dnsForwardStart(st); }
+        const status = dnsForwardStatus(st);
+        audit('dns_forward.config', {port, loopbackOnly, upstreams: validation.upstreams.map(u => `${u.host}:${u.port}`), tier: 'unrooted', running: status.running, mode: status.mode},
+          status.enabled && !status.running && status.lastError ? status.lastError : null);
+        return send(res, withNote(status));
       }
       return unknown(req, res);
     }

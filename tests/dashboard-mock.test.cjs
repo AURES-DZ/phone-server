@@ -1110,3 +1110,120 @@ test('wave11: MCP accounts create/list/disable round-trip, validation, and the s
   assert.deepEqual(ours.map(e => e.tool), ['account.create', 'account.disable']);
   assert.ok(!JSON.stringify(ours).includes(password), 'audit entries never carry the password');
 });
+
+// ---- Wave 17: LAN DNS forwarding mock parity (append-only) -------------------------------
+// Server contract (wave 16): GET dns-forward/status = DnsForwardBridge.status verbatim
+// (no note); POST enable {enabled} and POST config {port?, loopbackOnly?, upstreams?}
+// return that status plus the listening-state-only note. Tier is server-side only
+// (Root.available); the mock is always unrooted, so a :53 attemptBind runs and is
+// refused (running stays false, mode 'unavailable'), never a silent high port.
+
+test('wave17: dns-forward defaults, honest unrooted :53 refusal, high-port running, validation, tier never from body', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.request('dns-forward/status', 'GET', undefined, false)).status, 401, 'session gate like sibling settings routes');
+
+  const def = await f.request('dns-forward/status');
+  assert.equal(def.status, 200);
+  assert.deepEqual(def.data, {running: false, enabled: false, bindAddress: '0.0.0.0', bindPort: 53, mode: 'unavailable',
+    tier: 'unrooted', planReason: null, upstreams: ['127.0.0.1:1053'], queries: 0, forwarded: 0, droppedRate: 0, droppedBad: 0, lastError: null},
+    'bridge defaults: off, configured :53 shown, nothing attempted yet');
+  assert.ok(!('note' in def.data), 'GET carries no note — only the POSTs append it (dnsForwardStatusWithNote)');
+
+  // Validation mirrors the handler order: bindPlan attemptBind first, then the chain.
+  const badPort = await f.request('dns-forward/config', 'POST', {port: 0});
+  assert.equal(badPort.status, 400);
+  assert.match(badPort.data.error, /Port 0 is not a usable DNS port \(1-65535\); nothing was bound\./);
+  const lowPort = await f.request('dns-forward/config', 'POST', {port: 80});
+  assert.equal(lowPort.status, 400);
+  assert.match(lowPort.data.error, /Port 80 is below 1024 and the tier is unrooted, so nothing was bound\./);
+  const selfRef = await f.request('dns-forward/config', 'POST', {port: 53, upstreams: '127.0.0.1:53'});
+  assert.equal(selfRef.status, 400);
+  assert.match(selfRef.data.error, /DNS upstream chain refused \(self-reference\): it must be non-empty and must never point back at this listener \(0\.0\.0\.0:53\)\./);
+  const selfRefHigh = await f.request('dns-forward/config', 'POST', {port: 5353, upstreams: '192.168.1.5:5353'});
+  assert.equal(selfRefHigh.status, 400, 'wildcard bind: any same-port upstream loops, even a LAN address of this phone');
+  assert.match(selfRefHigh.data.error, /\(self-reference\)/);
+  const emptyChain = await f.request('dns-forward/config', 'POST', {port: 5353, upstreams: ''});
+  assert.equal(emptyChain.status, 400);
+  assert.match(emptyChain.data.error, /\(empty-chain\)/);
+  assert.equal((await f.request('dns-forward/config', 'POST', {port: 5353, upstreams: 42})).status, 400);
+  assert.match((await f.request('dns-forward/config', 'POST', {port: 5353, upstreams: 42})).data.error, /upstreams must be a "host:port" string or a list/);
+  assert.match((await f.request('dns-forward/config', 'POST', {port: 5353, upstreams: [42]})).data.error, /Each upstream must be a "host:port" string/);
+  assert.deepEqual((await f.request('dns-forward/status')).data, def.data, 'rejected configs persist nothing');
+
+  // Tier is never taken from the body: root in the body changes nothing.
+  const tierRootLow = await f.request('dns-forward/config', 'POST', {port: 80, tier: 'root'});
+  assert.equal(tierRootLow.status, 400, 'port 80 + tier:root in body is still refused unrooted');
+  assert.match(tierRootLow.data.error, /tier is unrooted/);
+  const noEnabled = await f.request('dns-forward/enable', 'POST', {});
+  assert.equal(noEnabled.status, 400);
+  assert.match(noEnabled.data.error, /enabled \(true or false\) is required/);
+  assert.equal((await f.request('dns-forward/nope')).status, 404);
+  assert.equal((await f.request('dns-forward/status', 'POST', {})).status, 404);
+
+  // Enable at :53 with tier:'root' in the body: 200, but honestly unavailable.
+  const on53 = await f.request('dns-forward/enable', 'POST', {enabled: true, tier: 'root'});
+  assert.equal(on53.status, 200);
+  assert.equal(on53.data.enabled, true);
+  assert.equal(on53.data.running, false, 'no listener: the unrooted :53 bind attempt is refused');
+  assert.equal(on53.data.mode, 'unavailable');
+  assert.equal(on53.data.tier, 'unrooted', 'status tier stays server-side unrooted');
+  assert.match(on53.data.planReason, /unavailable-unprivileged/);
+  assert.match(on53.data.planReason, /No fallback port is substituted\./);
+  assert.match(on53.data.lastError, /^unavailable-unprivileged: cannot bind 0\.0\.0\.0:53 \(permission denied\)/);
+  assert.match(on53.data.lastError, /nothing is listening/);
+  assert.equal(on53.data.note, 'Listening state only: no DNS self-query was run, so whether LAN clients get answers is not verified by this endpoint.');
+
+  // Config to a high port while enabled-but-refused saves (canonical chain) but does
+  // not bind: setConfig only restarts a running listener, like the bridge.
+  const cfg = await f.request('dns-forward/config', 'POST', {port: 5353, upstreams: '127.0.0.1:1053, 8.8.8.8:53'});
+  assert.equal(cfg.status, 200);
+  assert.deepEqual(cfg.data.upstreams, ['127.0.0.1:1053', '8.8.8.8:53']);
+  assert.equal(cfg.data.running, false, 'config alone never starts a stopped/refused listener');
+  assert.equal(cfg.data.mode, 'unavailable');
+  assert.equal(cfg.data.bindPort, 0, 'bridge display quirk mirrored: after an attempt, bindPort is the last bound port (none yet)');
+  assert.match(cfg.data.note, /^Listening state only:/);
+
+  // Enable again: the high port binds (mock), mode says high-port — never :53 serving.
+  const onHigh = await f.request('dns-forward/enable', 'POST', {enabled: true});
+  assert.equal(onHigh.data.running, true);
+  assert.equal(onHigh.data.mode, 'high-port');
+  assert.equal(onHigh.data.bindAddress, '0.0.0.0');
+  assert.equal(onHigh.data.bindPort, 5353);
+  assert.equal(onHigh.data.lastError, null);
+  assert.match(onHigh.data.planReason, /High port 5353 can be bound without root/);
+  assert.match(onHigh.data.planReason, /does not serve DHCP-assigned :53 clients\./);
+  const runningStatus = await f.request('dns-forward/status');
+  assert.equal(runningStatus.data.running, true);
+  assert.ok(!('note' in runningStatus.data), 'GET status never carries the note');
+
+  // Config while running restarts onto the new settings immediately (loopback).
+  const cfg2 = await f.request('dns-forward/config', 'POST', {port: 5354, loopbackOnly: true, upstreams: ['127.0.0.1:1053']});
+  assert.equal(cfg2.data.running, true);
+  assert.equal(cfg2.data.mode, 'high-port');
+  assert.equal(cfg2.data.bindAddress, '127.0.0.1');
+  assert.equal(cfg2.data.bindPort, 5354);
+
+  const off = await f.request('dns-forward/enable', 'POST', {enabled: false});
+  assert.equal(off.data.enabled, false);
+  assert.equal(off.data.running, false);
+  assert.equal(off.data.mode, 'unavailable');
+  assert.equal(off.data.bindPort, 5354, 'stop() keeps the last bound display values, like the bridge');
+
+  // Audit mirrors Dashboard: dns_forward.enable / .config with the handler's arg
+  // shapes, an error only where the handler records one (enabled but not running).
+  const audit = await f.request('mcp/audit?limit=100');
+  const ours = audit.data.entries.filter(e => e.tool.startsWith('dns_forward'));
+  assert.deepEqual(ours.map(e => e.tool), ['dns_forward.enable', 'dns_forward.config', 'dns_forward.enable', 'dns_forward.config', 'dns_forward.enable'],
+    'rejected validations audit nothing; accepted writes audit in order');
+  assert.equal(ours[0].via, 'dashboard');
+  assert.deepEqual(JSON.parse(ours[0].args), {enabled: true, tier: 'unrooted', running: false, mode: 'unavailable'});
+  assert.equal(ours[0].ok, false);
+  assert.match(ours[0].error, /^unavailable-unprivileged: cannot bind 0\.0\.0\.0:53/);
+  assert.deepEqual(JSON.parse(ours[1].args), {port: 5353, loopbackOnly: false, upstreams: ['127.0.0.1:1053', '8.8.8.8:53'], tier: 'unrooted', running: false, mode: 'unavailable'});
+  assert.equal(ours[1].ok, false, 'enabled-but-not-running config records the stale lastError, like the handler');
+  assert.deepEqual(JSON.parse(ours[2].args), {enabled: true, tier: 'unrooted', running: true, mode: 'high-port'});
+  assert.equal(ours[2].ok, true);
+  assert.deepEqual(JSON.parse(ours[3].args), {port: 5354, loopbackOnly: true, upstreams: ['127.0.0.1:1053'], tier: 'unrooted', running: true, mode: 'high-port'});
+  assert.deepEqual(JSON.parse(ours[4].args), {enabled: false, tier: 'unrooted', running: false, mode: 'unavailable'});
+  assert.equal(ours[4].ok, true);
+});

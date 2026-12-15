@@ -269,4 +269,39 @@ class ModuleReadinessCoreTest {
         assertEquals("", ModuleReadinessCore.normalizeArch(null))
         assertEquals("", ModuleReadinessCore.normalizeArch("  "))
     }
+
+    // ===== Apps.parse requirement fields (wave 17): tolerant adapter over the parsers above =====
+
+    private fun requirementEntry(extra: String) = Apps.parse(
+        """[{"id": "custom", "name": "Custom", "description": "d", "port": 8000,
+             "install": "true", "run": [], $extra}]""",
+    ).single()
+
+    @Test fun appsParseReadsDeclaredRequirementFields() {
+        val app = requirementEntry(
+            """"minPrivilege": "root-or-shizuku", "prerequisites": [" jellyfin ", "jellyfin", "", 42],
+                "needsPhoneStorage": true""",
+        )
+        assertEquals("root", app.minPrivilege)
+        assertEquals(listOf("jellyfin"), app.prerequisites)
+        assertEquals("true", app.needsPhoneStorage)
+        assertEquals(ModuleReadinessCore.Privilege.ROOT, ModuleReadinessCore.parsePrivilege(app.minPrivilege))
+        assertTrue(ModuleReadinessCore.parseNeedsPhoneStorage(app.needsPhoneStorage))
+    }
+
+    @Test fun appsParseTreatsUnknownRequirementValuesAsAbsent() {
+        val app = requirementEntry(
+            """"minPrivilege": "owner", "prerequisites": "jellyfin", "needsPhoneStorage": "bogus", "openable": false""",
+        )
+        org.junit.Assert.assertNull(app.minPrivilege)
+        assertEquals(emptyList<String>(), app.prerequisites)
+        org.junit.Assert.assertNull(app.needsPhoneStorage)
+    }
+
+    @Test fun appsParseTreatsUndeclaredRequirementsAsAbsent() {
+        val app = requirementEntry(""""openable": false""")
+        org.junit.Assert.assertNull(app.minPrivilege)
+        assertEquals(emptyList<String>(), app.prerequisites)
+        org.junit.Assert.assertNull(app.needsPhoneStorage)
+    }
 }

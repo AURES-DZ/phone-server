@@ -23,33 +23,85 @@ class Dashboard(private val ctx: Context) {
     private val paths = Paths(ctx)
     private val apps = Apps(ctx, paths)
     private val deploys = Deploys(ctx, paths)
-    private val deployApi = DeployApi(ctx, paths)
+    // Route-only subsystems are built on first touch (plain `by lazy`, the sharesApi/pages
+    // precedent in this file): handle()/route() name every first use, and the default
+    // SYNCHRONIZED lazy delegate keeps publication safe across the dashboard's HTTP threads.
+    // This is use-based laziness, NOT edition stripping: lite and full run the same
+    // dashboard, and the edition switches at runtime (clusterRoute "edition" ->
+    // Cluster.setEdition over Config.editionMode), so skipping a subsystem for the boot
+    // edition would break the moment the edition flips — deferring to first use cannot.
+    // start() below touches the lazy few whose enabled/configured gate is on, so every
+    // always-on duty the user turned on stays eager; a construction failure now surfaces
+    // at that first request (the HTTP layer answers 500 and the next request retries the
+    // initializer) instead of aborting service start. Kept eager on purpose: cfg/paths
+    // (foundation), apps (catalog parse behind /api/modules), alpine/files (core routes;
+    // files is never deferred), auth (the login gate), http (the listener itself),
+    // firewall (allows() runs on every request), network/repeater (buildModules reads
+    // them on every poll; the repeater also resumes a group the user enabled), notify
+    // (enabling it in its settings saves prefs with no restart/start hook, so its
+    // periodic ticks must already be scheduled), doh (its own loopback listener), and
+    // directShare (trivial constructor, path-checked on every request).
+    private val deployApi by lazy { DeployApi(ctx, paths) }
     private val alpine = Alpine(ctx, paths)
     private val files = FileBrowser(ctx, paths)
-    private val ssh = SshAdmin(paths, alpine)
+    private val ssh by lazy { SshAdmin(paths, alpine) }
     private val auth = AuthSecurity(cfg.dashboardAuth, persist = { cfg.dashboardAuth = it })
     // Room for live views and downloads forwarded to other phones, which hold a thread each.
     private val http = Http(cfg.dashboardPort, threads = 32, handler = ::handle)
-    private val cluster = Cluster(ctx) { r, peer -> route(r, peer) }
+    // The initializer starts the cluster listener (with the boot path's IOException logged,
+    // not thrown, so a first touch from a route thread cannot fail differently); start()
+    // touches it only when this phone is actually clustered (state file present or HA apps
+    // configured), which is also what sets Cluster.instance for ServerService's HA duties.
+    private val clusterLazy = lazy {
+        Cluster(ctx) { r, peer -> route(r, peer) }.also { c ->
+            try {
+                c.start()
+            } catch (e: java.io.IOException) {
+                Jobs.line("cluster port could not open: ${e.message}")
+            }
+        }
+    }
+    private val cluster by clusterLazy
     private val network = NetworkTools(ctx, paths)
-    private val ai = Ai(ctx)
-    private val solver = Solver(ctx, cfg)
-    private val wol = WakeOnLan(ctx, cfg)
-    private val mail = Mail(cfg, apps, alpine)
+    // Ai.start() no-ops while AI is disabled, so build+start in the initializer keeps every
+    // first touch (buildModules' enabled/running read, /api/ai, the routines/MCP
+    // constructors, the enable action) behaving as the old eager start() did.
+    private val aiLazy = lazy { Ai(ctx).also { it.start() } }
+    private val ai by aiLazy
+    // No auto-start here: buildModules reads solver.running on every poll while the solver
+    // is disabled, and that must not open its listener; start() and the enable action do.
+    private val solverLazy = lazy { Solver(ctx, cfg) }
+    private val solver by solverLazy
+    private val wol by lazy { WakeOnLan(ctx, cfg) }
+    private val mail by lazy { Mail(cfg, apps, alpine) }
     private val repeater = WifiRepeater.get(ctx)
-    private val routines = Routines(ctx, ai)
+    // The initializer starts the routines clock. start() touches it only when AI is enabled
+    // (the clock's own gate in Routines.tick); the AI enable action restarts the server, so
+    // a runtime enable still gets its clock from the next boot's touch.
+    private val routinesLazy = lazy { Routines(ctx, ai).also { it.start() } }
+    private val routines by routinesLazy
     private val notify = Notify(ctx)
-    private val databases = Databases(paths, files, apps, deploys, alpine)
-    private val mcp = Mcp(ctx, cfg, files, ai) { route(it) }
+    private val databasesLazy = lazy { Databases(paths, files, apps, deploys, alpine) }
+    private val databases by databasesLazy
+    private val mcpLazy = lazy { Mcp(ctx, cfg, files, ai) { route(it) } }
+    private val mcp by mcpLazy
     private val firewall: Firewall = Firewall(ctx, { domains.apply() }) { client, presetId, ruleCount ->
         mcp.auditEvent(client, "dashboard", "firewall.preset_apply",
             JSONObject().put("preset", presetId).put("rules", ruleCount))
     }
-    private val domains: Domains = Domains(ctx, paths, deploys, apps) { firewall.rules }
-    private val ddns = Ddns(ctx)
-    private val uiPrefs = UiPrefs(java.io.File(paths.root, "ui-prefs.json"))
-private val directShare = DirectShare(lanNetworks = ::shareNetworks)
-    private val vault = CredentialVault(ctx)
+    // Plain construction: the boot-time Caddy apply stays in start() behind the same
+    // configured files Domains.start() itself checks, and firewall preset saves reach
+    // apply() through the lambda above whenever they happen.
+    private val domainsLazy = lazy { Domains(ctx, paths, deploys, apps) { firewall.rules } }
+    private val domains by domainsLazy
+    // The initializer starts the 5-minute timer; start() touches it only when ddns.json
+    // exists (entries configured — the tick's own gate). POST /api/ddns is the first touch
+    // that creates the file, so the timer starts with the first entry either way.
+    private val ddnsLazy = lazy { Ddns(ctx).also { it.start() } }
+    private val ddns by ddnsLazy
+    private val uiPrefs by lazy { UiPrefs(java.io.File(paths.root, "ui-prefs.json")) }
+    private val directShare = DirectShare(lanNetworks = ::shareNetworks)
+    private val vault by lazy { CredentialVault(ctx) }
     private val sharesApi by lazy { SharesApi(ctx, cluster, ::apiBase, ::authorized) }
     // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
     // .ts.net certificate terminating TLS in front of it.
@@ -64,9 +116,14 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         watchInterfaces()
         runCatching { doh.start() }
         phoneInstance = this
-        ai.start()
-        solver.start()
-        routines.start()
+        // Enabled/configured duties stay eager; the rest stays unbuilt until first touch
+        // (see the lazy fields above). Each gate reads the same flag/file the subsystem's
+        // own start path gates on, and the enable paths that lack a restart (module
+        // actions, the subsystems' own settings routes) touch the property themselves.
+        val aiOn = AiConfig(ctx).enabled
+        if (aiOn) aiLazy.value
+        if (cfg.solverEnabled) solver.start()
+        if (aiOn) routinesLazy.value
         notify.start()
         Jobs.onFinished = { title, error -> Notify.jobFinished(notify, title, error) }
         AppUpdates.onChecked = { count ->
@@ -78,14 +135,22 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         notify.event("server.started", "Phone Server is online", "The dashboard and its modules are running.")
         startHibernationEvaluator()
-        domains.start()
-        ddns.start()
+        // Domains.start() itself no-ops unless a domains file exists; gating on the same
+        // files here only avoids constructing Domains on phones that never configured one.
+        if (java.io.File(paths.root, "domains.json").exists() ||
+            java.io.File(paths.etc, "Caddyfile.d/ps-domains.caddy").exists()) domains.start()
+        if (java.io.File(paths.root, "ddns.json").exists()) ddnsLazy.value
         repeater.resume()
-        try {
-            cluster.start()
-        } catch (e: java.io.IOException) {
-            Jobs.line("cluster port could not open: ${e.message}")
+        // Configured cluster (state present or HA apps set): build + listen now, as before.
+        // An unconfigured phone builds its cluster identity/listener on first touch instead
+        // (settings/status reads, a cluster route, an interface rebind) — never skipped.
+        if (java.io.File(paths.root, "cluster/state.json").exists() || cfg.haApps.isNotEmpty()) {
+            clusterLazy.value
         }
+        // Building MCP here when enabled keeps Mcp.instance set for ServerService's
+        // scheduled audit-checkpoint export; when disabled, Mcp.handle() 404s before use
+        // and the first audit event builds it.
+        if (cfg.mcpEnabled) mcpLazy.value
     }
 
     fun stop() {
@@ -94,14 +159,17 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         AppUpdates.onChecked = null
         notify.stop()
         stopHibernationEvaluator()
-        routines.stop()
+        // Lazy subsystems are stopped only when built — touching them here would construct
+        // them (threads, listeners) just to shut them down (DesktopLink.closeIfInitialized
+        // precedent below).
+        if (routinesLazy.isInitialized()) routines.stop()
         repeater.suspend()
-        ddns.stop()
-        ai.stop()
-        solver.stop()
+        if (ddnsLazy.isInitialized()) ddns.stop()
+        if (aiLazy.isInitialized()) ai.stop()
+        if (solverLazy.isInitialized()) solver.stop()
         network.stop()
-        databases.close()
-        cluster.stop()
+        if (databasesLazy.isInitialized()) databases.close()
+        if (clusterLazy.isInitialized()) cluster.stop()
         networkCallback?.let { cb ->
             runCatching { ctx.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
             networkCallback = null
@@ -1499,6 +1567,10 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         optIn = app.id in cfg.hibernationElements,
         haCritical = app.id in cfg.haApps,
         pinned = app.id in cfg.hibernationPinned,
+        // Catalog network daemons are reachable by direct port URL outside the wake
+        // gate; until a gateway wake path exists they stay ineligible (coordination
+        // safety rule, wave 17). Background jobs (no port) are unaffected.
+        directPortUngated = app.port > 0,
     )
 
     /** The `hibernation:{...}` module field, or null when there is nothing to show. */
@@ -1867,10 +1939,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             )
         })
         // Catalog readiness (ModuleReadinessCore): live signals read once per rebuild; the
-        // 3s modules() cache above bounds how stale they can be. Requirements come only
-        // from fields that exist today (AppDef.arches) — no catalog field yet declares a
-        // privilege tier, a prerequisite module or a hard phone-storage need, so those
-        // core conditions carry their defaults here and never block.
+        // 3s modules() cache above bounds how stale they can be. Requirements come from
+        // the declared catalog fields (AppDef.arches plus the wave-17 minPrivilege /
+        // prerequisites / needsPhoneStorage fields, mapped through the core parsers
+        // below). No entry declares the new fields today — the wave-17 audit found no
+        // entry whose install/run path provably needs a privilege tier, a prerequisite
+        // module or hard phone-storage access — so those conditions carry their
+        // defaults (Privilege.NONE / empty / false) until an entry is audited to need one.
         val readinessCaps = ModuleReadinessCore.Capabilities(
             rootAvailable = Root.available,
             shizukuReady = ShizukuBridge.ready(),
@@ -1906,7 +1981,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     if (a.i18n.isNotEmpty()) put("i18n", JSONObject(a.i18n.mapValues { JSONObject(it.value) }))
                 }
             val readiness = ModuleReadinessCore.evaluate(
-                ModuleReadinessCore.Requirements(arches = a.arches),
+                ModuleReadinessCore.Requirements(
+                    arches = a.arches,
+                    prerequisites = ModuleReadinessCore.parsePrerequisites(a.prerequisites),
+                    privilege = ModuleReadinessCore.parsePrivilege(a.minPrivilege),
+                    needsPhoneStorage = ModuleReadinessCore.parseNeedsPhoneStorage(a.needsPhoneStorage),
+                ),
                 readinessCaps,
             )
             o.put("readiness", JSONObject().put("blocked", readiness.blocked).put("reason", readiness.reason))

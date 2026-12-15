@@ -416,6 +416,44 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             }
         }
         if (cfg.backupPeerCopy) runCatching { copyBackupToPeer(cfg, dest, hash) }
+        // Cloud leg (wave 17, WebDAV only): after the peer copy, best-effort on its own
+        // daemon thread so it never blocks the local/peer copies above. Config lives in
+        // SecretStore ("config" prefs): "cloudBackup.targets" (a JSON array parsed by
+        // CloudBackupCore.targetsFromJsonText) and, per target id, the credential record
+        // under CloudBackupCore.credentialSecretName(id) holding
+        // {"username","password","passphrase","keyVersion"?}. No configured WebDAV
+        // target -> silent skip; a target without a usable credential or passphrase ->
+        // one Jobs line. The backup bytes are read here, before pruneBackups below can
+        // retire dest; only the network leg runs on the thread. Sidecar anchor above
+        // is unchanged.
+        runCatching {
+            val secrets = SecretStore(getSharedPreferences("config", Context.MODE_PRIVATE))
+            val target = CloudBackupCore.targetsFromJsonText(secrets.get("cloudBackup.targets"))
+                .firstOrNull { it.kind == CloudBackupCore.Kind.WEBDAV && CloudBackupCore.isValidTarget(it) }
+            if (target != null) {
+                val credentialJson = secrets.get(CloudBackupCore.credentialSecretName(target.id))
+                val credential = credentialJson?.let { WebDavCloudClient.parseCredential(it) }
+                val passphrase = credentialJson?.let { WebDavCloudClient.passphraseFromCredentialJson(it) }
+                if (credential == null) {
+                    Jobs.line("Scheduled backup cloud copy to ${target.id} skipped: no usable credential stored")
+                } else if (passphrase.isNullOrEmpty()) {
+                    Jobs.line("Scheduled backup cloud copy to ${target.id} skipped: no passphrase stored")
+                } else {
+                    val plain = dest.readBytes()
+                    val client = WebDavCloudClient(target, credentialJson, passphrase.toCharArray())
+                    Thread({
+                        runCatching {
+                            val outcome = client.syncBackup(dest.name, plain, System.currentTimeMillis()) { line ->
+                                Jobs.line(CloudBackupCore.sanitizeLogLine(line))
+                            }
+                            Jobs.line("Scheduled backup cloud copy to ${target.id}: ${outcome.detail}")
+                        }.onFailure {
+                            Jobs.line("Scheduled backup cloud copy to ${target.id} failed (${it.javaClass.simpleName})")
+                        }
+                    }, "cloud-backup").apply { isDaemon = true; start() }
+                }
+            }
+        }
         runCatching { dest.setReadOnly() }
         writeAuditAnchorSidecar(dir)
         // Periodic audit-checkpoint export (its own background thread, inside): after the

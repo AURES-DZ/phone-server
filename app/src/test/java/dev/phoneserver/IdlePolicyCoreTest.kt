@@ -19,6 +19,7 @@ class IdlePolicyCoreTest {
         haCritical: Boolean = false,
         pinned: Boolean = false,
         sleeping: Boolean = false,
+        directPortUngated: Boolean = false,
         kind: IdlePolicyCore.ElementKind = IdlePolicyCore.ElementKind.NETWORK_DAEMON,
     ) = IdlePolicyCore.Element(
         id = id,
@@ -32,6 +33,7 @@ class IdlePolicyCoreTest {
         haCritical = haCritical,
         pinned = pinned,
         sleeping = sleeping,
+        directPortUngated = directPortUngated,
     )
 
     private fun decide(e: IdlePolicyCore.Element, blockers: IdlePolicyCore.Blockers = IdlePolicyCore.Blockers()) =
@@ -276,6 +278,16 @@ class IdlePolicyCoreTest {
         assertEquals(0L, IdlePolicyCore.minutesBetween(now, now + 59_999L))
         assertEquals(1L, IdlePolicyCore.minutesBetween(now, now + 60_000L))
         assertEquals(90L, IdlePolicyCore.minutesBetween(now, now + 90 * 60_000L))
+    }
+
+    @Test fun directPortUngatedBlocksSleepEvenWhenIdleAndOptedIn() {
+        // Coordination safety rule (wave 17): a module reachable by direct port URL
+        // outside any wake gate stays ineligible until a gateway wake path exists.
+        val blocked = decide(element(directPortUngated = true, optIn = true))
+        assertEquals(IdlePolicyCore.Decision.Kind.KEEP_AWAKE, blocked.kind)
+        assertEquals(IdlePolicyCore.REASON_DIRECT_PORT, blocked.reason)
+        // Same element without the flag sleeps (guard is the only difference).
+        assertEquals(IdlePolicyCore.Decision.Kind.SLEEP, decide(element(optIn = true)).kind)
     }
 
     @Test fun ramHoursSavedScalesWithResidentAndDuration() {

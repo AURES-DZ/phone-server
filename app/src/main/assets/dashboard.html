@@ -2052,6 +2052,21 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
           <div class="row ipcam-actions"><button class="btn primary" id="saveSettings" type="submit">Save settings</button></div>
           <div id="settingsMessage" role="status"></div>
         </form>
+        <div class="card pad ipcam-stack" id="dnsForwardBox">
+          <div class="job-head"><h2 class="grow" data-i18n="dnsfwd.title">LAN DNS forwarding</h2><button class="switch" role="switch" aria-checked="false" aria-label="LAN DNS forwarding" id="dnsFwdMaster"></button></div>
+          <p class="hint" data-i18n="dnsfwd.hint">Forward LAN DNS queries through this phone to AdGuard Home by default. Off until you enable it; a high port does not serve standard port-53 clients.</p>
+          <div class="hint" id="dnsFwdStatus" role="status"></div>
+          <div class="notice bad wrap hidden" id="dnsFwdPlan" role="alert"></div>
+          <div class="ai-row">
+            <label class="field"><span data-i18n="dnsfwd.port">Listen port</span><input id="dnsFwdPort" type="number" min="1" max="65535" step="1" value="53" aria-describedby="dnsFwdPortHint"></label>
+            <label class="field grow"><span data-i18n="dnsfwd.upstreams">Upstreams (host:port, comma-separated)</span><input id="dnsFwdUpstreams" spellcheck="false" autocomplete="off" placeholder="127.0.0.1:1053"></label>
+          </div>
+          <label class="check"><input id="dnsFwdLoopback" type="checkbox" style="width:auto"><span data-i18n="dnsfwd.loopback">Loopback only (127.0.0.1) — do not expose this resolver to the LAN</span></label>
+          <div class="hint" id="dnsFwdPortHint" data-i18n="dnsfwd.portHint">Port 53 serves router-DHCP clients but needs the root tier; unrooted Android usually refuses ports below 1024. A high port only serves clients pointed at it explicitly.</div>
+          <div class="hint" id="dnsFwdNote"></div>
+          <div class="row ipcam-actions"><button class="btn primary" id="saveDnsForward" type="button" data-i18n="dnsfwd.save">Save DNS forwarding</button></div>
+          <div id="dnsFwdError" role="alert"></div>
+        </div>
         <div class="card pad ipcam-stack" id="svcProtectionCard">
           <h2 data-i18n="svcprot.title">Protected services</h2>
           <div class="hint" data-i18n="svcprot.hint">Services you designate here need the service password before they can be started, stopped or restarted from the dashboard.</div>
@@ -2712,16 +2727,7 @@ async function paintBootSnapshot(settingsP) {
   try { paintOverview(d); } catch (e) {}
 }
 
-/**
- * One scheduler for every dashboard timer (ROADMAP: visibility-aware polling).
- * Polls.register(name, ms, fn, {exempt, editAware, when}): ms may be a function
- * (dynamic intervals like POLL[tab]); <= 0 disables. A due poll fires only when
- * its `when` surface gate passes and — unless exempt — the tab is visible and
- * the user is not typing in a form field (the same guard refresh() uses).
- * Exempt names are the fast paths that must keep running hidden: active jobs,
- * camera live view, the MCP audit stream, the terminal, the update-install
- * watch and mic listening.
- */
+/** One scheduler for every dashboard timer (visibility-aware polling). */
 const Polls = (() => {
   const defs = new Map();
   let timer = 0;
@@ -2757,7 +2763,7 @@ const Polls = (() => {
 })();
 
 const apiInflight = new Map();
-/** Conditional-GET cache (session-only, no TTL, in-memory only): base+path -> {etag, bodyText} for GETs that carried an ETag. The full base is part of the key, so a node switch never reuses another phone's validator; a 304 body is re-parsed from the cached text each sequential hit, so callers cannot mutate the cached copy. */
+/** Conditional-GET cache (session-only, in-memory): base+path -> {etag, bodyText}. */
 const apiEtagCache = new Map();
 /** Calls the managed phone's API; `local` calls this phone's own (logins, the cluster), `at` a given phone (null: this one). Concurrent identical GETs share one in-flight request (dock, inspector and page often ask for `overview` together); inside that shared request a cached ETag is sent as If-None-Match and a 304 replays the cached body to every waiter. Endpoints without an ETag keep the previous behaviour exactly. */
 async function api(path, {method = 'GET', body, local = false, at} = {}) {
@@ -2804,11 +2810,7 @@ async function run(promise, done) {
   try { await promise; if (done) toast(done); refresh(); return true; }
   catch (e) { toast(e.message, true); refresh(); return false; }
 }
-/**
- * Saves a download, letting the user pick the folder and file name when the browser supports the
- * File System Access API (Chrome on Android and desktop). Falls back to a normal download.
- * The picker is opened before the fetch so the click still counts as the user gesture.
- */
+/** Saves a download (folder picker when supported; picker opens before the fetch). */
 async function saveDownload(filename, getResponse, types, note) {
   let handle = null;
   if (window.showSaveFilePicker) {
@@ -3465,13 +3467,7 @@ const REDIRECTS = {
   'settings-backup': 'settings/backup',
   'settings-about': 'settings/about',
 };
-/** Keeps the hash subpath in step with a tab strip (URL-as-state deep links: #phone/apps,
- * #mcp/audit, #ai/models, #ssh/terminal, #settings/backup,
- * #phone/permissions/tour/SHIZUKU). `sub` is one segment or an array of segments.
- * replaceState only rewrites the current history entry — no hashchange, so no refresh,
- * no scroll jump and no loop; back/forward between pages still land here through
- * hashchange -> route(). A no-op when the hash already matches, which is what makes
- * the per-poll re-renders cheap. */
+/** Keeps the hash subpath in step with a tab strip via replaceState (no hashchange). */
 function syncTabHash(page, sub) {
   try {
     if (typeof tab !== 'undefined' && tab !== page) return;
@@ -7190,11 +7186,7 @@ function buildDock() {
   markDock();
 }
 function markDock() { $$('#dock a').forEach(a => a.dataset.dock === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
-/**
- * The kiosk dock's status line. Orange blinking = an update is waiting, steady green = all
- * current, red = something needs attention (failed check, offline server). Also shows the
- * percentage of a running tool download/backup, the cluster size and the HA state.
- */
+/** The kiosk dock's status line (update waiting / all current / needs attention). */
 let dockTicks = 0, dockUpdateCache = null, dockHaCache = null;
 async function refreshDockStrip() {
   const strip = $('#dockStrip');
@@ -9495,11 +9487,7 @@ function stopMcpAuditLive() {
   mcpx.auditMode = ''; mcpx.auditSseErrs = 0;
   const b = $('#mcpAuditLiveBtn'); if (b) setSwitch(b, false);
 }
-/**
- * Merges live audit entries into the list: deduped by id, prepended newest-first like the
- * initial fetch, capped at 200. The existing audit filter applies because drawMcpAudit
- * re-filters mcpx.audit on every draw, whichever transport delivered the rows.
- */
+/** Merges live audit entries (deduped by id, newest-first, capped at 200). */
 function mcpAuditIngest(entries) {
   if (!entries || !entries.length) return;
   const seen = new Set(mcpx.audit.map(a => a.id).filter(id => id != null));
@@ -11177,16 +11165,9 @@ async function renderConnections(known) {
   box.querySelectorAll('[data-conn-copy]').forEach(b => b.onclick = () => copyText(b.dataset.connCopy, 'Copied'));
 }
 
-/** Catalogue text for the protection card, safe where the full script's tx is not loaded. */
+/** Catalogue text, safe where the script's tx is not loaded. */
 function svcProtText(k, fallback) { return typeof tx === 'function' ? tx(k, fallback) : fallback; }
-/**
- * Settings → Server → Protected services: the designated set (GET services-protection:
- * {services, required}) ticked against every service from GET services, which answers a
- * bare [{name, state, restarts}] list. Both calls go through api(), so they follow the
- * selected cluster phone. Saving PUTs {services, password?, currentPassword?}; the server
- * requires password (12–128) on every non-empty save and currentPassword once one is set,
- * and its 400/403 message is shown inline here rather than only as a toast.
- */
+/** Settings → Server → Protected services; server 400/403 messages shown inline. */
 async function renderSvcProtection() {
   const listEl = $('#svcProtList'); if (!listEl) return;
   const saveBtn = $('#saveSvcProtection'); if (saveBtn) saveBtn.onclick = saveSvcProtection;
@@ -11238,15 +11219,10 @@ async function saveSvcProtection() {
   }
 }
 
-/** Catalogue text for the notification-policy card, safe where the full script's tx is not loaded. */
+/** Catalogue text, safe where the script's tx is not loaded. */
 function notifyPolicyText(k, fallback) { return typeof tx === 'function' ? tx(k, fallback) : fallback; }
 const NOTIFY_POLICY_LABELS = {updates: ['notify.policy.svc.updates', 'Updates'], backup: ['notify.policy.svc.backup', 'Backup'], cluster: ['notify.policy.svc.cluster', 'Cluster'], power: ['notify.policy.svc.power', 'Power'], battery: ['notify.policy.svc.battery', 'Battery'], camera: ['notify.policy.svc.camera', 'Camera'], service: ['notify.policy.svc.service', 'Service'], job: ['notify.policy.svc.job', 'Jobs'], test: ['notify.policy.svc.test', 'Test']};
-/**
- * Settings → Server → Notification policies: one select per known service (GET
- * notify-policies: {policies: {service: wire}, services: [{key, label}] or [key]}).
- * Save stays disabled until the list loads; saving PUTs every shown service (all clears
- * its stored entry server-side) and server 400s are shown inline, like svcProt.
- */
+/** Settings → Server → Notification policies; server 400s shown inline, like svcProt. */
 async function renderNotifyPolicies() {
   const listEl = $('#notifyPolicyList'); if (!listEl) return;
   const saveBtn = $('#saveNotifyPolicies'); if (saveBtn) saveBtn.onclick = saveNotifyPolicies;
@@ -11289,6 +11265,50 @@ async function saveNotifyPolicies() {
   } finally {
     const b = $('#saveNotifyPolicies'); if (b) b.disabled = false;
   }
+}
+function dnsFwdText(k, f) { return typeof tx === 'function' ? tx(k, f) : f; }
+function dnsFwdError(msg) { const el = $('#dnsFwdError'); if (el) { el.className = msg ? 'notice bad wrap' : ''; el.textContent = msg || ''; } }
+function paintDnsForward(s) {
+  s = s || {};
+  const m = $('#dnsFwdMaster'), st = $('#dnsFwdStatus'), plan = $('#dnsFwdPlan'), note = $('#dnsFwdNote');
+  if (m) { m.setAttribute?.('aria-checked', String(!!s.enabled)); m.setAttribute?.('aria-label', dnsFwdText('dnsfwd.enable', 'Enable LAN DNS forwarding')); }
+  if (st) st.textContent = `${s.mode || ''} · ${s.bindAddress || ''}:${s.bindPort ?? ''} · running=${!!s.running}${s.lastError ? ' · ' + s.lastError : ''}`;
+  const reason = s.mode === 'unavailable' ? (s.planReason || s.lastError || '') : '';
+  if (plan) { plan.className = reason ? 'notice bad wrap' : 'hidden'; plan.textContent = reason ? dnsFwdText('dnsfwd.unavailable', 'Not available here: ${reason}').replace('${reason}', reason) : ''; }
+  if (note) note.textContent = s.note || dnsFwdText('dnsfwd.note', 'Listening state only: no DNS self-query was run, so whether LAN clients get answers is not verified by this endpoint.');
+}
+async function renderDnsForward() {
+  if (!$('#dnsForwardBox')) return;
+  const m = $('#dnsFwdMaster'), save = $('#saveDnsForward');
+  if (m) m.onclick = () => dnsFwdToggle(m);
+  if (save) save.onclick = saveDnsForward;
+  dnsFwdError('');
+  try {
+    const s = await api('dns-forward/status');
+    paintDnsForward(s);
+    const p = $('#dnsFwdPort'), l = $('#dnsFwdLoopback'), u = $('#dnsFwdUpstreams');
+    if (p) p.value = s.bindPort || 53;
+    if (l) l.checked = s.bindAddress === '127.0.0.1';
+    if (u) u.value = (s.upstreams || []).join(', ');
+  } catch (e) { dnsFwdError(e.message); }
+}
+async function dnsFwdToggle(b) {
+  const on = b.getAttribute?.('aria-checked') !== 'true';
+  b.setAttribute?.('aria-checked', String(on));
+  dnsFwdError('');
+  try { paintDnsForward(await api('dns-forward/enable', {method: 'POST', body: {enabled: on}})); }
+  catch (e) { b.setAttribute?.('aria-checked', String(!on)); dnsFwdError(e.message); }
+}
+async function saveDnsForward() {
+  const btn = $('#saveDnsForward'); if (btn) btn.disabled = true;
+  dnsFwdError('');
+  const body = {port: Number($('#dnsFwdPort')?.value), loopbackOnly: !!$('#dnsFwdLoopback')?.checked, upstreams: $('#dnsFwdUpstreams')?.value || ''};
+  try {
+    paintDnsForward(await api('dns-forward/config', {method: 'POST', body}));
+    paintDnsForward(await api('dns-forward/enable', {method: 'POST', body: {enabled: $('#dnsFwdMaster')?.getAttribute?.('aria-checked') === 'true'}}));
+    toast(dnsFwdText('dnsfwd.saved', 'DNS forwarding saved'));
+  } catch (e) { dnsFwdError(e.message); }
+  finally { const b = $('#saveDnsForward'); if (b) b.disabled = false; }
 }
 
 /** Phone control → Battery: the four profiles and the server's real lock state. */
@@ -12249,6 +12269,7 @@ async function renderSettings() {
     renderConnections(data);
     renderSvcProtection();
     renderNotifyPolicies();
+    if (typeof renderDnsForward === 'function') renderDnsForward();
     setHTML($('#aboutBox'), `${authorSignature()}
       <div class="hint">Phone Server is open source. <a href="https://github.com/mecheri-abdellatif-dz/phone-server" target="_blank" rel="noopener">Source code and releases</a> · <a href="#updates">What's new</a></div>`);
   } catch (e) { $('#settingsMessage').textContent = e.message; }
@@ -12297,11 +12318,7 @@ function authorSignature(compact) {
     <span class="sig-text"><span class="sig-line">Maintained by</span><span class="sig-name">Mecheri Abdellatif</span></span>
   </div>`;
 }
-/**
- * Turns a GitHub release body into a short, human changelog.
- * Auto-generated bodies are a flat list like "* fix: thing by @user in https://…/pull/12";
- * this drops the noise, groups by kind and keeps a link to each pull request.
- */
+/** Turns a GitHub release body into a short, human changelog. */
 function releaseNotesHtml(notes, version, url) {
   const groups = {new: [], fix: [], other: []};
   let changelog = '';
@@ -12699,10 +12716,7 @@ function closeLive(tell = true) {
 }
 /** Frames pause while the page is hidden, and the phone turns the camera off; ask again on return. */
 document.addEventListener('visibilitychange', () => { if (live.id && !document.hidden && tab === 'camera') openLive(live.id); });
-/** Reserve the live box's shape from the camera's rotation before frames arrive.
- * Sensor frames are landscape; a rotated (portrait) camera shows upright in a 3/4 box,
- * capped like before. Frames letterbox inside this reserved box (fitCanvas), so a
- * frame landing larger/different-shaped never resizes the page below (cold CLS). */
+/** Reserve the live box's shape from the camera's rotation before frames arrive. */
 function reserveLiveBox(cam) {
   const box = $('#liveFrame');
   if (!box) return;

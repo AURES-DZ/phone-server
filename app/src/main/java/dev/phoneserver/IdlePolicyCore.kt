@@ -52,6 +52,7 @@ object IdlePolicyCore {
     const val REASON_DISABLED = "disabled"
     const val REASON_NEVER = "never"
     const val REASON_NO_SAFE_STOP = "no-safe-stop"
+    const val REASON_DIRECT_PORT = "direct-port"
     const val REASON_ACTIVE_JOB = "active-job"
     const val REASON_UNKNOWN_ACTIVITY = "unknown-activity"
     const val REASON_IDLE_SHORT = "idle-short"
@@ -126,6 +127,14 @@ object IdlePolicyCore {
         val pinned: Boolean = false,
         /** Already sleeping; kept out of the sleep path so a second sleep is a no-op. */
         val sleeping: Boolean = false,
+        /**
+         * The element is reachable by a direct port URL that bypasses any wake gate
+         * (bookmarked module URLs, Caddy ingress). Until a gateway wake path exists,
+         * such elements are ineligible for sleep — safety before savings: a sleeping
+         * module nobody can wake is worse than a running one. Manual sleep is blocked
+         * too (the manual action reuses [decide]).
+         */
+        val directPortUngated: Boolean = false,
     )
 
     /** Live blockers the shell reads once per evaluation. */
@@ -209,6 +218,9 @@ object IdlePolicyCore {
         if (threshold == NEVER_THRESHOLD_MS) return Decision(Decision.Kind.KEEP_AWAKE, REASON_NEVER)
         if (!element.safeStopDeclared && !element.optIn) {
             return Decision(Decision.Kind.KEEP_AWAKE, REASON_NO_SAFE_STOP)
+        }
+        if (element.directPortUngated) {
+            return Decision(Decision.Kind.KEEP_AWAKE, REASON_DIRECT_PORT)
         }
         if (blockers.jobRunning) return Decision(Decision.Kind.KEEP_AWAKE, REASON_ACTIVE_JOB)
         val last = element.lastActivityAtMs ?: return Decision(

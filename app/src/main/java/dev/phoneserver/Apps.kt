@@ -81,6 +81,17 @@ class AppDef(
     val i18n: Map<String, Map<String, String>> = emptyMap(),
     /** Declared phone-storage access (StorageCore.Grant); undeclared keeps today's wide binds. */
     val storageGrant: StorageCore.Grant = StorageCore.Grant.PHONE_RW,
+    /**
+     * Declared requirement fields for ModuleReadinessCore (wave 17), raw canonical values
+     * as parsed tolerantly from apps.json: [minPrivilege] is "root"/"shizuku" or null,
+     * [prerequisites] holds catalog ids that must be installed first, and
+     * [needsPhoneStorage] is the raw declared need ("true" when declared) or null.
+     * Dashboard maps them through the core parsers; unknown/garbage values parse to
+     * absent here and never block.
+     */
+    val minPrivilege: String? = null,
+    val prerequisites: List<String> = emptyList(),
+    val needsPhoneStorage: String? = null,
 ) {
     /** Supervisor names of this app's processes. */
     val serviceNames get() = if (services.isEmpty()) listOf(id) else services.map { "$id-${it.name}" }
@@ -205,8 +216,32 @@ class Apps(ctx: Context, private val paths: Paths) {
                         }
                     }.orEmpty(),
                     storageGrant = StorageCore.parseGrant(o.optString("storageGrant").ifEmpty { null }),
+                    minPrivilege = declaredPrivilege(o.opt("minPrivilege") as? String),
+                    prerequisites = ModuleReadinessCore.parsePrerequisites(
+                        o.optJSONArray("prerequisites")?.let { a ->
+                            (0 until a.length()).mapNotNull { a.opt(it) as? String }
+                        }.orEmpty(),
+                    ),
+                    needsPhoneStorage = declaredPhoneStorage(o.opt("needsPhoneStorage")),
                 )
             }
+        }
+
+        /** Canonical declared privilege tier ("root"/"shizuku"), or null when undeclared/unknown. */
+        private fun declaredPrivilege(raw: String?): String? = when (ModuleReadinessCore.parsePrivilege(raw)) {
+            ModuleReadinessCore.Privilege.ROOT -> "root"
+            ModuleReadinessCore.Privilege.SHIZUKU -> "shizuku"
+            ModuleReadinessCore.Privilege.NONE -> null
+        }
+
+        /** Canonical declared phone-storage need ("true"), or null when undeclared/unknown. */
+        private fun declaredPhoneStorage(raw: Any?): String? {
+            val text = when (raw) {
+                is Boolean -> raw.toString()
+                is String -> raw
+                else -> null
+            }
+            return if (ModuleReadinessCore.parseNeedsPhoneStorage(text)) "true" else null
         }
 
         private fun updateSpec(o: JSONObject?, images: Map<String, String>): UpdateSpec {

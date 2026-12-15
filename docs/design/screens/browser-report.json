@@ -2,6 +2,7 @@
   "issues": [],
   "measurements": [
     {
+      "edition": "full",
       "tab": "phone",
       "mobile": false,
       "viewport": "desktop",
@@ -13,6 +14,7 @@
       "cls": 0.0114
     },
     {
+      "edition": "full",
       "tab": "cluster",
       "mobile": false,
       "viewport": "desktop",
@@ -24,6 +26,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "wol",
       "mobile": false,
       "viewport": "desktop",
@@ -35,6 +38,7 @@
       "cls": 0.0122
     },
     {
+      "edition": "full",
       "tab": "ai",
       "mobile": false,
       "viewport": "desktop",
@@ -46,6 +50,7 @@
       "cls": 0.0096
     },
     {
+      "edition": "full",
       "tab": "cameras",
       "mobile": false,
       "viewport": "desktop",
@@ -57,6 +62,7 @@
       "cls": 0.0055
     },
     {
+      "edition": "full",
       "tab": "overview",
       "mobile": false,
       "viewport": "desktop",
@@ -68,6 +74,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "network",
       "mobile": false,
       "viewport": "desktop",
@@ -79,6 +86,7 @@
       "cls": 0.012
     },
     {
+      "edition": "full",
       "tab": "modules",
       "mobile": false,
       "viewport": "desktop",
@@ -90,6 +98,7 @@
       "cls": 0.0081
     },
     {
+      "edition": "full",
       "tab": "updates",
       "mobile": false,
       "viewport": "desktop",
@@ -101,6 +110,7 @@
       "cls": 0.0044
     },
     {
+      "edition": "full",
       "tab": "settings",
       "mobile": false,
       "viewport": "desktop",
@@ -112,6 +122,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "camera",
       "mobile": false,
       "viewport": "desktop",
@@ -123,6 +134,7 @@
       "cls": 0.0061
     },
     {
+      "edition": "full",
       "tab": "deploys",
       "mobile": false,
       "viewport": "desktop",
@@ -134,6 +146,7 @@
       "cls": 0.0053
     },
     {
+      "edition": "full",
       "tab": "files",
       "mobile": false,
       "viewport": "desktop",
@@ -145,6 +158,7 @@
       "cls": 0.0049
     },
     {
+      "edition": "full",
       "tab": "shares",
       "mobile": false,
       "viewport": "desktop",
@@ -156,6 +170,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ssh",
       "mobile": false,
       "viewport": "desktop",
@@ -167,6 +182,7 @@
       "cls": 0.0057
     },
     {
+      "edition": "full",
       "tab": "databases",
       "mobile": false,
       "viewport": "desktop",
@@ -178,6 +194,7 @@
       "cls": 0.0057
     },
     {
+      "edition": "full",
       "tab": "documents",
       "mobile": false,
       "viewport": "desktop",
@@ -189,6 +206,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "domains",
       "mobile": false,
       "viewport": "desktop",
@@ -200,6 +218,7 @@
       "cls": 0.0077
     },
     {
+      "edition": "full",
       "tab": "request-logs",
       "mobile": false,
       "viewport": "desktop",
@@ -211,6 +230,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ddns",
       "mobile": false,
       "viewport": "desktop",
@@ -222,6 +242,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "firewall",
       "mobile": false,
       "viewport": "desktop",
@@ -233,6 +254,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "mcp",
       "mobile": false,
       "viewport": "desktop",
@@ -244,6 +266,7 @@
       "cls": 0.0096
     },
     {
+      "edition": "full",
       "tab": "desktop",
       "mobile": false,
       "viewport": "desktop",
@@ -255,6 +278,7 @@
       "cls": 0.0055
     },
     {
+      "edition": "full",
       "tab": "mail",
       "mobile": false,
       "viewport": "desktop",
@@ -266,6 +290,7 @@
       "cls": 0.0053
     },
     {
+      "edition": "full",
       "tab": "repeater",
       "mobile": false,
       "viewport": "desktop",
@@ -277,6 +302,7 @@
       "cls": 0.0085
     },
     {
+      "edition": "full",
       "tab": "phone",
       "mobile": false,
       "viewport": "desktop",
@@ -288,6 +314,7 @@
       "cls": 0.0117
     },
     {
+      "edition": "full",
       "tab": "cluster",
       "mobile": false,
       "viewport": "desktop",
@@ -299,6 +326,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "wol",
       "mobile": false,
       "viewport": "desktop",
@@ -310,6 +338,7 @@
       "cls": 0.0124
     },
     {
+      "edition": "full",
       "tab": "ai",
       "mobile": false,
       "viewport": "desktop",
@@ -321,6 +350,7 @@
       "cls": 0.0097
     },
     {
+      "edition": "full",
       "tab": "cameras",
       "mobile": false,
       "viewport": "desktop",
@@ -332,6 +362,7 @@
       "cls": 0.0056
     },
     {
+      "edition": "full",
       "tab": "overview",
       "mobile": false,
       "viewport": "desktop",
@@ -343,6 +374,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "network",
       "mobile": false,
       "viewport": "desktop",
@@ -354,6 +386,7 @@
       "cls": 0.012
     },
     {
+      "edition": "full",
       "tab": "modules",
       "mobile": false,
       "viewport": "desktop",
@@ -365,6 +398,7 @@
       "cls": 0.0083
     },
     {
+      "edition": "full",
       "tab": "updates",
       "mobile": false,
       "viewport": "desktop",
@@ -376,6 +410,7 @@
       "cls": 0.0045
     },
     {
+      "edition": "full",
       "tab": "settings",
       "mobile": false,
       "viewport": "desktop",
@@ -387,6 +422,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "camera",
       "mobile": false,
       "viewport": "desktop",
@@ -398,6 +434,7 @@
       "cls": 0.0062
     },
     {
+      "edition": "full",
       "tab": "deploys",
       "mobile": false,
       "viewport": "desktop",
@@ -409,6 +446,7 @@
       "cls": 0.0055
     },
     {
+      "edition": "full",
       "tab": "files",
       "mobile": false,
       "viewport": "desktop",
@@ -420,6 +458,7 @@
       "cls": 0.005
     },
     {
+      "edition": "full",
       "tab": "shares",
       "mobile": false,
       "viewport": "desktop",
@@ -431,6 +470,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ssh",
       "mobile": false,
       "viewport": "desktop",
@@ -442,6 +482,7 @@
       "cls": 0.0058
     },
     {
+      "edition": "full",
       "tab": "databases",
       "mobile": false,
       "viewport": "desktop",
@@ -453,6 +494,7 @@
       "cls": 0.0058
     },
     {
+      "edition": "full",
       "tab": "documents",
       "mobile": false,
       "viewport": "desktop",
@@ -464,6 +506,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "domains",
       "mobile": false,
       "viewport": "desktop",
@@ -475,6 +518,7 @@
       "cls": 0.0079
     },
     {
+      "edition": "full",
       "tab": "request-logs",
       "mobile": false,
       "viewport": "desktop",
@@ -486,6 +530,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ddns",
       "mobile": false,
       "viewport": "desktop",
@@ -497,6 +542,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "firewall",
       "mobile": false,
       "viewport": "desktop",
@@ -508,6 +554,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "mcp",
       "mobile": false,
       "viewport": "desktop",
@@ -519,6 +566,7 @@
       "cls": 0.0098
     },
     {
+      "edition": "full",
       "tab": "desktop",
       "mobile": false,
       "viewport": "desktop",
@@ -530,6 +578,7 @@
       "cls": 0.0057
     },
     {
+      "edition": "full",
       "tab": "mail",
       "mobile": false,
       "viewport": "desktop",
@@ -541,6 +590,7 @@
       "cls": 0.0055
     },
     {
+      "edition": "full",
       "tab": "repeater",
       "mobile": false,
       "viewport": "desktop",
@@ -552,6 +602,7 @@
       "cls": 0.0087
     },
     {
+      "edition": "full",
       "tab": "phone",
       "mobile": true,
       "viewport": "mobile",
@@ -568,6 +619,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "cluster",
       "mobile": true,
       "viewport": "mobile",
@@ -593,6 +645,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "wol",
       "mobile": true,
       "viewport": "mobile",
@@ -609,6 +662,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "ai",
       "mobile": true,
       "viewport": "mobile",
@@ -625,6 +679,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "cameras",
       "mobile": true,
       "viewport": "mobile",
@@ -641,6 +696,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "overview",
       "mobile": true,
       "viewport": "mobile",
@@ -657,6 +713,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "network",
       "mobile": true,
       "viewport": "mobile",
@@ -673,6 +730,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "modules",
       "mobile": true,
       "viewport": "mobile",
@@ -730,6 +788,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "updates",
       "mobile": true,
       "viewport": "mobile",
@@ -746,6 +805,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "settings",
       "mobile": true,
       "viewport": "mobile",
@@ -762,6 +822,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "camera",
       "mobile": true,
       "viewport": "mobile",
@@ -778,6 +839,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "deploys",
       "mobile": true,
       "viewport": "mobile",
@@ -835,6 +897,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "files",
       "mobile": true,
       "viewport": "mobile",
@@ -851,6 +914,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "shares",
       "mobile": true,
       "viewport": "mobile",
@@ -867,6 +931,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "ssh",
       "mobile": true,
       "viewport": "mobile",
@@ -883,6 +948,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "databases",
       "mobile": true,
       "viewport": "mobile",
@@ -899,6 +965,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "documents",
       "mobile": true,
       "viewport": "mobile",
@@ -940,6 +1007,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "domains",
       "mobile": true,
       "viewport": "mobile",
@@ -956,6 +1024,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "request-logs",
       "mobile": true,
       "viewport": "mobile",
@@ -972,6 +1041,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "ddns",
       "mobile": true,
       "viewport": "mobile",
@@ -988,6 +1058,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "firewall",
       "mobile": true,
       "viewport": "mobile",
@@ -1004,6 +1075,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "mcp",
       "mobile": true,
       "viewport": "mobile",
@@ -1020,6 +1092,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "desktop",
       "mobile": true,
       "viewport": "mobile",
@@ -1036,6 +1109,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "mail",
       "mobile": true,
       "viewport": "mobile",
@@ -1052,6 +1126,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "repeater",
       "mobile": true,
       "viewport": "mobile",
@@ -1068,6 +1143,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "phone",
       "mobile": true,
       "viewport": "mobile",
@@ -1079,6 +1155,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "cluster",
       "mobile": true,
       "viewport": "mobile",
@@ -1090,6 +1167,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "wol",
       "mobile": true,
       "viewport": "mobile",
@@ -1101,6 +1179,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ai",
       "mobile": true,
       "viewport": "mobile",
@@ -1112,6 +1191,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "cameras",
       "mobile": true,
       "viewport": "mobile",
@@ -1123,6 +1203,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "overview",
       "mobile": true,
       "viewport": "mobile",
@@ -1134,6 +1215,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "network",
       "mobile": true,
       "viewport": "mobile",
@@ -1145,6 +1227,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "modules",
       "mobile": true,
       "viewport": "mobile",
@@ -1156,6 +1239,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "updates",
       "mobile": true,
       "viewport": "mobile",
@@ -1167,6 +1251,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "settings",
       "mobile": true,
       "viewport": "mobile",
@@ -1178,6 +1263,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "camera",
       "mobile": true,
       "viewport": "mobile",
@@ -1189,6 +1275,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "deploys",
       "mobile": true,
       "viewport": "mobile",
@@ -1200,6 +1287,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "files",
       "mobile": true,
       "viewport": "mobile",
@@ -1211,6 +1299,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "shares",
       "mobile": true,
       "viewport": "mobile",
@@ -1222,6 +1311,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ssh",
       "mobile": true,
       "viewport": "mobile",
@@ -1233,6 +1323,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "databases",
       "mobile": true,
       "viewport": "mobile",
@@ -1244,6 +1335,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "documents",
       "mobile": true,
       "viewport": "mobile",
@@ -1255,6 +1347,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "domains",
       "mobile": true,
       "viewport": "mobile",
@@ -1266,6 +1359,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "request-logs",
       "mobile": true,
       "viewport": "mobile",
@@ -1277,6 +1371,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ddns",
       "mobile": true,
       "viewport": "mobile",
@@ -1288,6 +1383,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "firewall",
       "mobile": true,
       "viewport": "mobile",
@@ -1299,6 +1395,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "mcp",
       "mobile": true,
       "viewport": "mobile",
@@ -1310,6 +1407,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "desktop",
       "mobile": true,
       "viewport": "mobile",
@@ -1321,6 +1419,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "mail",
       "mobile": true,
       "viewport": "mobile",
@@ -1332,6 +1431,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "repeater",
       "mobile": true,
       "viewport": "mobile",
@@ -1343,6 +1443,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "phone",
       "mobile": true,
       "viewport": "mobile320",
@@ -1359,6 +1460,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "cluster",
       "mobile": true,
       "viewport": "mobile320",
@@ -1384,6 +1486,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "wol",
       "mobile": true,
       "viewport": "mobile320",
@@ -1400,6 +1503,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "ai",
       "mobile": true,
       "viewport": "mobile320",
@@ -1416,6 +1520,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "cameras",
       "mobile": true,
       "viewport": "mobile320",
@@ -1432,6 +1537,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "overview",
       "mobile": true,
       "viewport": "mobile320",
@@ -1448,6 +1554,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "network",
       "mobile": true,
       "viewport": "mobile320",
@@ -1464,6 +1571,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "modules",
       "mobile": true,
       "viewport": "mobile320",
@@ -1521,6 +1629,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "updates",
       "mobile": true,
       "viewport": "mobile320",
@@ -1537,6 +1646,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "settings",
       "mobile": true,
       "viewport": "mobile320",
@@ -1553,6 +1663,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "camera",
       "mobile": true,
       "viewport": "mobile320",
@@ -1569,6 +1680,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "deploys",
       "mobile": true,
       "viewport": "mobile320",
@@ -1626,6 +1738,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "files",
       "mobile": true,
       "viewport": "mobile320",
@@ -1642,6 +1755,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "shares",
       "mobile": true,
       "viewport": "mobile320",
@@ -1658,6 +1772,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "ssh",
       "mobile": true,
       "viewport": "mobile320",
@@ -1674,6 +1789,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "databases",
       "mobile": true,
       "viewport": "mobile320",
@@ -1690,6 +1806,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "documents",
       "mobile": true,
       "viewport": "mobile320",
@@ -1731,6 +1848,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "domains",
       "mobile": true,
       "viewport": "mobile320",
@@ -1747,6 +1865,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "request-logs",
       "mobile": true,
       "viewport": "mobile320",
@@ -1763,6 +1882,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "ddns",
       "mobile": true,
       "viewport": "mobile320",
@@ -1779,6 +1899,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "firewall",
       "mobile": true,
       "viewport": "mobile320",
@@ -1795,6 +1916,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "mcp",
       "mobile": true,
       "viewport": "mobile320",
@@ -1811,6 +1933,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "desktop",
       "mobile": true,
       "viewport": "mobile320",
@@ -1827,6 +1950,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "mail",
       "mobile": true,
       "viewport": "mobile320",
@@ -1843,6 +1967,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "repeater",
       "mobile": true,
       "viewport": "mobile320",
@@ -1859,6 +1984,7 @@
       }
     },
     {
+      "edition": "full",
       "tab": "phone",
       "mobile": true,
       "viewport": "mobile320",
@@ -1870,6 +1996,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "cluster",
       "mobile": true,
       "viewport": "mobile320",
@@ -1881,6 +2008,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "wol",
       "mobile": true,
       "viewport": "mobile320",
@@ -1892,6 +2020,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ai",
       "mobile": true,
       "viewport": "mobile320",
@@ -1903,6 +2032,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "cameras",
       "mobile": true,
       "viewport": "mobile320",
@@ -1914,6 +2044,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "overview",
       "mobile": true,
       "viewport": "mobile320",
@@ -1925,6 +2056,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "network",
       "mobile": true,
       "viewport": "mobile320",
@@ -1936,6 +2068,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "modules",
       "mobile": true,
       "viewport": "mobile320",
@@ -1947,6 +2080,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "updates",
       "mobile": true,
       "viewport": "mobile320",
@@ -1958,6 +2092,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "settings",
       "mobile": true,
       "viewport": "mobile320",
@@ -1969,6 +2104,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "camera",
       "mobile": true,
       "viewport": "mobile320",
@@ -1980,6 +2116,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "deploys",
       "mobile": true,
       "viewport": "mobile320",
@@ -1991,6 +2128,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "files",
       "mobile": true,
       "viewport": "mobile320",
@@ -2002,6 +2140,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "shares",
       "mobile": true,
       "viewport": "mobile320",
@@ -2013,6 +2152,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ssh",
       "mobile": true,
       "viewport": "mobile320",
@@ -2024,6 +2164,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "databases",
       "mobile": true,
       "viewport": "mobile320",
@@ -2035,6 +2176,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "documents",
       "mobile": true,
       "viewport": "mobile320",
@@ -2046,6 +2188,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "domains",
       "mobile": true,
       "viewport": "mobile320",
@@ -2057,6 +2200,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "request-logs",
       "mobile": true,
       "viewport": "mobile320",
@@ -2068,6 +2212,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "ddns",
       "mobile": true,
       "viewport": "mobile320",
@@ -2079,6 +2224,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "firewall",
       "mobile": true,
       "viewport": "mobile320",
@@ -2090,6 +2236,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "mcp",
       "mobile": true,
       "viewport": "mobile320",
@@ -2101,6 +2248,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "desktop",
       "mobile": true,
       "viewport": "mobile320",
@@ -2112,6 +2260,7 @@
       "cls": 0
     },
     {
+      "edition": "full",
       "tab": "mail",
       "mobile": true,
       "viewport": "mobile320",
@@ -2123,6 +2272,2289 @@
       "cls": 0
     },
     {
+      "edition": "full",
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "phone",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0114
+    },
+    {
+      "edition": "lite",
+      "tab": "cluster",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "wol",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0122
+    },
+    {
+      "edition": "lite",
+      "tab": "ai",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0096
+    },
+    {
+      "edition": "lite",
+      "tab": "cameras",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
+    },
+    {
+      "edition": "lite",
+      "tab": "overview",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "network",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.012
+    },
+    {
+      "edition": "lite",
+      "tab": "modules",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0081
+    },
+    {
+      "edition": "lite",
+      "tab": "updates",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0044
+    },
+    {
+      "edition": "lite",
+      "tab": "settings",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "camera",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0061
+    },
+    {
+      "edition": "lite",
+      "tab": "deploys",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0053
+    },
+    {
+      "edition": "lite",
+      "tab": "files",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0049
+    },
+    {
+      "edition": "lite",
+      "tab": "shares",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ssh",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0057
+    },
+    {
+      "edition": "lite",
+      "tab": "databases",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0057
+    },
+    {
+      "edition": "lite",
+      "tab": "documents",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "domains",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0077
+    },
+    {
+      "edition": "lite",
+      "tab": "request-logs",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ddns",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "firewall",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "mcp",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0096
+    },
+    {
+      "edition": "lite",
+      "tab": "desktop",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
+    },
+    {
+      "edition": "lite",
+      "tab": "mail",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0053
+    },
+    {
+      "edition": "lite",
+      "tab": "repeater",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0085
+    },
+    {
+      "edition": "lite",
+      "tab": "phone",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0117
+    },
+    {
+      "edition": "lite",
+      "tab": "cluster",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "wol",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0124
+    },
+    {
+      "edition": "lite",
+      "tab": "ai",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0097
+    },
+    {
+      "edition": "lite",
+      "tab": "cameras",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0056
+    },
+    {
+      "edition": "lite",
+      "tab": "overview",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "network",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.012
+    },
+    {
+      "edition": "lite",
+      "tab": "modules",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0083
+    },
+    {
+      "edition": "lite",
+      "tab": "updates",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0045
+    },
+    {
+      "edition": "lite",
+      "tab": "settings",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "camera",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0062
+    },
+    {
+      "edition": "lite",
+      "tab": "deploys",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
+    },
+    {
+      "edition": "lite",
+      "tab": "files",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.005
+    },
+    {
+      "edition": "lite",
+      "tab": "shares",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ssh",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0058
+    },
+    {
+      "edition": "lite",
+      "tab": "databases",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0058
+    },
+    {
+      "edition": "lite",
+      "tab": "documents",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "domains",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0079
+    },
+    {
+      "edition": "lite",
+      "tab": "request-logs",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ddns",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "firewall",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "mcp",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0098
+    },
+    {
+      "edition": "lite",
+      "tab": "desktop",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0057
+    },
+    {
+      "edition": "lite",
+      "tab": "mail",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0055
+    },
+    {
+      "edition": "lite",
+      "tab": "repeater",
+      "mobile": false,
+      "viewport": "desktop",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0.0087
+    },
+    {
+      "edition": "lite",
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 1,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Its dashboard",
+            "w": 145,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 6,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 78,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Tailnet HTTPS",
+            "w": 115,
+            "h": 22,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Guide",
+            "w": 83,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open AI",
+            "w": 98,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 11,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 3,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "notes5",
+            "w": 96,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "settings2",
+            "w": 117,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "bookmarks12",
+            "w": 148,
+            "h": 37,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 1,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Its dashboard",
+            "w": 145,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 6,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 78,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Tailnet HTTPS",
+            "w": 115,
+            "h": 22,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Guide",
+            "w": 83,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open AI",
+            "w": 98,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 11,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Open",
+            "w": 82,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "Manage",
+            "w": 102,
+            "h": 32,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 3,
+        "primaryCount": 0,
+        "worst": [
+          {
+            "tag": "a",
+            "id": "",
+            "label": "notes5",
+            "w": 96,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "settings2",
+            "w": 117,
+            "h": 37,
+            "primary": false
+          },
+          {
+            "tag": "a",
+            "id": "",
+            "label": "bookmarks12",
+            "w": 148,
+            "h": 37,
+            "primary": false
+          }
+        ]
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "repeater",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0,
+      "targets": {
+        "count": 0,
+        "primaryCount": 0,
+        "worst": []
+      }
+    },
+    {
+      "edition": "lite",
+      "tab": "phone",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "cluster",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "wol",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ai",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "cameras",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "overview",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "network",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "modules",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "updates",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "settings",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "camera",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "deploys",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "files",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "shares",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ssh",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "databases",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "documents",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "domains",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "request-logs",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "ddns",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "firewall",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "mcp",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "desktop",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
+      "tab": "mail",
+      "mobile": true,
+      "viewport": "mobile320",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "error": "",
+      "clsSupported": true,
+      "cls": 0
+    },
+    {
+      "edition": "lite",
       "tab": "repeater",
       "mobile": true,
       "viewport": "mobile320",
@@ -2135,6 +4567,7 @@
     }
   ],
   "perf": {
+    "edition": "full",
     "budgets": {
       "cls": 0.1,
       "inpP75Ms": 200,
@@ -2143,7 +4576,7 @@
     "clsMax": 0.0124,
     "clsViewsMeasured": 150,
     "coldCls": {
-      "max": 0.3551,
+      "max": 0.3734,
       "views": [
         {
           "tab": "phone",
@@ -2151,19 +4584,19 @@
         },
         {
           "tab": "cluster",
-          "cls": 0.3551
+          "cls": 0.2402
         },
         {
           "tab": "wol",
-          "cls": 0.0403
+          "cls": 0.0331
         },
         {
           "tab": "ai",
-          "cls": 0.0181
+          "cls": 0.0164
         },
         {
           "tab": "cameras",
-          "cls": 0.1138
+          "cls": 0.1382
         },
         {
           "tab": "overview",
@@ -2171,15 +4604,15 @@
         },
         {
           "tab": "network",
-          "cls": 0.1008
+          "cls": 0.1338
         },
         {
           "tab": "modules",
-          "cls": 0.1064
+          "cls": 0.0636
         },
         {
           "tab": "updates",
-          "cls": 0.0994
+          "cls": 0.1115
         },
         {
           "tab": "settings",
@@ -2187,7 +4620,7 @@
         },
         {
           "tab": "camera",
-          "cls": 0.2743
+          "cls": 0.3734
         },
         {
           "tab": "deploys",
@@ -2195,7 +4628,7 @@
         },
         {
           "tab": "files",
-          "cls": 0.1226
+          "cls": 0.0105
         },
         {
           "tab": "shares",
@@ -2203,7 +4636,7 @@
         },
         {
           "tab": "ssh",
-          "cls": 0.0056
+          "cls": 0.0057
         },
         {
           "tab": "databases",
@@ -2215,11 +4648,11 @@
         },
         {
           "tab": "domains",
-          "cls": 0.084
+          "cls": 0.1131
         },
         {
           "tab": "request-logs",
-          "cls": 0.0081
+          "cls": 0.0114
         },
         {
           "tab": "ddns",
@@ -2227,15 +4660,15 @@
         },
         {
           "tab": "firewall",
-          "cls": 0.0716
+          "cls": 0.0838
         },
         {
           "tab": "mcp",
-          "cls": 0.1388
+          "cls": 0.1793
         },
         {
           "tab": "desktop",
-          "cls": 0.0242
+          "cls": 0.032
         },
         {
           "tab": "mail",
@@ -2243,24 +4676,24 @@
         },
         {
           "tab": "repeater",
-          "cls": 0.0428
+          "cls": 0.0573
         }
       ]
     },
     "inp": {
       "supported": true,
-      "samples": 13,
-      "maxMs": 168,
-      "p95Ms": 168,
-      "p75Ms": 112,
+      "samples": 15,
+      "maxMs": 112,
+      "p95Ms": 112,
+      "p75Ms": 104,
       "budgetMs": 200,
       "samplesByInteraction": {
         "drawer.navToggle.click": [
           {
             "name": "click",
-            "durationMs": 168,
-            "startTimeMs": 73709.7,
-            "processingDelayMs": 11.8,
+            "durationMs": 112,
+            "startTimeMs": 70938.7,
+            "processingDelayMs": 21.6,
             "mark": "drawer.navToggle.click",
             "collectedMark": "drawer.navToggle.click",
             "target": "use"
@@ -2269,9 +4702,9 @@
         "drawer.Escape.keydown": [
           {
             "name": "keydown",
-            "durationMs": 144,
-            "startTimeMs": 74419.3,
-            "processingDelayMs": 8.2,
+            "durationMs": 104,
+            "startTimeMs": 71337.4,
+            "processingDelayMs": 4.5,
             "mark": "drawer.Escape.keydown",
             "collectedMark": "drawer.Escape.keydown",
             "target": "body"
@@ -2281,7 +4714,7 @@
           {
             "name": "keydown",
             "durationMs": 112,
-            "startTimeMs": 74721.8,
+            "startTimeMs": 71614,
             "processingDelayMs": 3.2,
             "mark": "palette.open.Control+k",
             "collectedMark": "palette.fill.settings",
@@ -2289,9 +4722,9 @@
           },
           {
             "name": "keydown",
-            "durationMs": 112,
-            "startTimeMs": 74727.5,
-            "processingDelayMs": 1,
+            "durationMs": 104,
+            "startTimeMs": 71621.9,
+            "processingDelayMs": 2.8,
             "mark": "palette.open.Control+k",
             "collectedMark": "palette.fill.settings",
             "target": "body"
@@ -2301,19 +4734,19 @@
           {
             "name": "keydown",
             "durationMs": 56,
-            "startTimeMs": 75083,
+            "startTimeMs": 71934.4,
             "processingDelayMs": 0.4,
             "mark": "palette.Enter.navigateSettings",
-            "collectedMark": "palette.Enter.navigateSettings",
+            "collectedMark": "settings.fill.sshPort",
             "target": "input#commandInput"
           }
         ],
         "settings.save.click": [
           {
             "name": "click",
-            "durationMs": 72,
-            "startTimeMs": 75331.2,
-            "processingDelayMs": 16,
+            "durationMs": 48,
+            "startTimeMs": 72120.8,
+            "processingDelayMs": 10,
             "mark": "settings.save.click",
             "collectedMark": "settings.save.click",
             "target": "button#saveSettings"
@@ -2322,9 +4755,9 @@
         "ssh.tabSsh.click": [
           {
             "name": "click",
-            "durationMs": 32,
-            "startTimeMs": 75525.6,
-            "processingDelayMs": 0.9,
+            "durationMs": 96,
+            "startTimeMs": 72289.7,
+            "processingDelayMs": 6.3,
             "mark": "ssh.tabSsh.click",
             "collectedMark": "ssh.tabSsh.click",
             "target": "button#sshTab-ssh[data-act=sshTab][data-ssh-tab=ssh]"
@@ -2333,9 +4766,9 @@
         "ssh.tabTerminal.click": [
           {
             "name": "click",
-            "durationMs": 80,
-            "startTimeMs": 75620.8,
-            "processingDelayMs": 6.3,
+            "durationMs": 56,
+            "startTimeMs": 72484.6,
+            "processingDelayMs": 5.2,
             "mark": "ssh.tabTerminal.click",
             "collectedMark": "terminal.start.click",
             "target": "button#sshTab-terminal[data-act=sshTab][data-ssh-tab=terminal]"
@@ -2344,9 +4777,9 @@
         "terminal.start.click": [
           {
             "name": "click",
-            "durationMs": 64,
-            "startTimeMs": 75749.4,
-            "processingDelayMs": 9.1,
+            "durationMs": 32,
+            "startTimeMs": 72585.3,
+            "processingDelayMs": 3.2,
             "mark": "terminal.start.click",
             "collectedMark": "terminal.start.click",
             "target": "span"
@@ -2356,17 +4789,35 @@
           {
             "name": "keydown",
             "durationMs": 16,
-            "startTimeMs": 76023.7,
-            "processingDelayMs": 0.3,
+            "startTimeMs": 73016.3,
+            "processingDelayMs": 3.5,
             "mark": "terminal.type.whoami+Enter",
             "collectedMark": "terminal.type.whoami+Enter",
             "target": "textarea[aria-label=Terminal input]"
           },
           {
             "name": "keydown",
-            "durationMs": 32,
-            "startTimeMs": 76040.5,
-            "processingDelayMs": 2.8,
+            "durationMs": 16,
+            "startTimeMs": 73048.6,
+            "processingDelayMs": 1.2,
+            "mark": "terminal.type.whoami+Enter",
+            "collectedMark": "terminal.type.whoami+Enter",
+            "target": "textarea[aria-label=Terminal input]"
+          },
+          {
+            "name": "keydown",
+            "durationMs": 16,
+            "startTimeMs": 73064.7,
+            "processingDelayMs": 3.6,
+            "mark": "terminal.type.whoami+Enter",
+            "collectedMark": "terminal.type.whoami+Enter",
+            "target": "textarea[aria-label=Terminal input]"
+          },
+          {
+            "name": "keydown",
+            "durationMs": 16,
+            "startTimeMs": 73099.6,
+            "processingDelayMs": 3.4,
             "mark": "terminal.type.whoami+Enter",
             "collectedMark": "terminal.type.whoami+Enter",
             "target": "textarea[aria-label=Terminal input]"
@@ -2375,41 +4826,42 @@
         "terminal.stop.click": [
           {
             "name": "click",
-            "durationMs": 32,
-            "startTimeMs": 76302.7,
-            "processingDelayMs": 11.3,
+            "durationMs": 24,
+            "startTimeMs": 73364.3,
+            "processingDelayMs": 5.3,
             "mark": "terminal.stop.click",
-            "collectedMark": "modules.updateMod.click",
+            "collectedMark": "terminal.stop.click",
             "target": "span"
           }
         ],
         "modules.updateMod.click": [
           {
             "name": "click",
-            "durationMs": 64,
-            "startTimeMs": 76536.9,
-            "processingDelayMs": 33.8,
+            "durationMs": 72,
+            "startTimeMs": 73541,
+            "processingDelayMs": 11.9,
             "mark": "modules.updateMod.click",
             "collectedMark": "modules.updateMod.click",
             "target": "button[data-act=updateMod]"
           }
         ]
       },
+      "skippedInteractions": [],
       "events": [
         {
           "name": "click",
-          "durationMs": 168,
-          "startTimeMs": 73709.7,
-          "processingDelayMs": 11.8,
+          "durationMs": 112,
+          "startTimeMs": 70938.7,
+          "processingDelayMs": 21.6,
           "mark": "drawer.navToggle.click",
           "collectedMark": "drawer.navToggle.click",
           "target": "use"
         },
         {
           "name": "keydown",
-          "durationMs": 144,
-          "startTimeMs": 74419.3,
-          "processingDelayMs": 8.2,
+          "durationMs": 104,
+          "startTimeMs": 71337.4,
+          "processingDelayMs": 4.5,
           "mark": "drawer.Escape.keydown",
           "collectedMark": "drawer.Escape.keydown",
           "target": "body"
@@ -2417,7 +4869,7 @@
         {
           "name": "keydown",
           "durationMs": 112,
-          "startTimeMs": 74721.8,
+          "startTimeMs": 71614,
           "processingDelayMs": 3.2,
           "mark": "palette.open.Control+k",
           "collectedMark": "palette.fill.settings",
@@ -2425,9 +4877,9 @@
         },
         {
           "name": "keydown",
-          "durationMs": 112,
-          "startTimeMs": 74727.5,
-          "processingDelayMs": 1,
+          "durationMs": 104,
+          "startTimeMs": 71621.9,
+          "processingDelayMs": 2.8,
           "mark": "palette.open.Control+k",
           "collectedMark": "palette.fill.settings",
           "target": "body"
@@ -2435,44 +4887,44 @@
         {
           "name": "keydown",
           "durationMs": 56,
-          "startTimeMs": 75083,
+          "startTimeMs": 71934.4,
           "processingDelayMs": 0.4,
           "mark": "palette.Enter.navigateSettings",
-          "collectedMark": "palette.Enter.navigateSettings",
+          "collectedMark": "settings.fill.sshPort",
           "target": "input#commandInput"
         },
         {
           "name": "click",
-          "durationMs": 72,
-          "startTimeMs": 75331.2,
-          "processingDelayMs": 16,
+          "durationMs": 48,
+          "startTimeMs": 72120.8,
+          "processingDelayMs": 10,
           "mark": "settings.save.click",
           "collectedMark": "settings.save.click",
           "target": "button#saveSettings"
         },
         {
           "name": "click",
-          "durationMs": 32,
-          "startTimeMs": 75525.6,
-          "processingDelayMs": 0.9,
+          "durationMs": 96,
+          "startTimeMs": 72289.7,
+          "processingDelayMs": 6.3,
           "mark": "ssh.tabSsh.click",
           "collectedMark": "ssh.tabSsh.click",
           "target": "button#sshTab-ssh[data-act=sshTab][data-ssh-tab=ssh]"
         },
         {
           "name": "click",
-          "durationMs": 80,
-          "startTimeMs": 75620.8,
-          "processingDelayMs": 6.3,
+          "durationMs": 56,
+          "startTimeMs": 72484.6,
+          "processingDelayMs": 5.2,
           "mark": "ssh.tabTerminal.click",
           "collectedMark": "terminal.start.click",
           "target": "button#sshTab-terminal[data-act=sshTab][data-ssh-tab=terminal]"
         },
         {
           "name": "click",
-          "durationMs": 64,
-          "startTimeMs": 75749.4,
-          "processingDelayMs": 9.1,
+          "durationMs": 32,
+          "startTimeMs": 72585.3,
+          "processingDelayMs": 3.2,
           "mark": "terminal.start.click",
           "collectedMark": "terminal.start.click",
           "target": "span"
@@ -2480,35 +4932,53 @@
         {
           "name": "keydown",
           "durationMs": 16,
-          "startTimeMs": 76023.7,
-          "processingDelayMs": 0.3,
+          "startTimeMs": 73016.3,
+          "processingDelayMs": 3.5,
           "mark": "terminal.type.whoami+Enter",
           "collectedMark": "terminal.type.whoami+Enter",
           "target": "textarea[aria-label=Terminal input]"
         },
         {
           "name": "keydown",
-          "durationMs": 32,
-          "startTimeMs": 76040.5,
-          "processingDelayMs": 2.8,
+          "durationMs": 16,
+          "startTimeMs": 73048.6,
+          "processingDelayMs": 1.2,
+          "mark": "terminal.type.whoami+Enter",
+          "collectedMark": "terminal.type.whoami+Enter",
+          "target": "textarea[aria-label=Terminal input]"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 16,
+          "startTimeMs": 73064.7,
+          "processingDelayMs": 3.6,
+          "mark": "terminal.type.whoami+Enter",
+          "collectedMark": "terminal.type.whoami+Enter",
+          "target": "textarea[aria-label=Terminal input]"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 16,
+          "startTimeMs": 73099.6,
+          "processingDelayMs": 3.4,
           "mark": "terminal.type.whoami+Enter",
           "collectedMark": "terminal.type.whoami+Enter",
           "target": "textarea[aria-label=Terminal input]"
         },
         {
           "name": "click",
-          "durationMs": 32,
-          "startTimeMs": 76302.7,
-          "processingDelayMs": 11.3,
+          "durationMs": 24,
+          "startTimeMs": 73364.3,
+          "processingDelayMs": 5.3,
           "mark": "terminal.stop.click",
-          "collectedMark": "modules.updateMod.click",
+          "collectedMark": "terminal.stop.click",
           "target": "span"
         },
         {
           "name": "click",
-          "durationMs": 64,
-          "startTimeMs": 76536.9,
-          "processingDelayMs": 33.8,
+          "durationMs": 72,
+          "startTimeMs": 73541,
+          "processingDelayMs": 11.9,
           "mark": "modules.updateMod.click",
           "collectedMark": "modules.updateMod.click",
           "target": "button[data-act=updateMod]"
@@ -2538,7 +5008,7 @@
       "hiddenResumeMs": 0,
       "editingRequests": 0,
       "editingCountsByPath": [],
-      "editingResumeMs": 202,
+      "editingResumeMs": 204,
       "editingFocused": true,
       "caps": {
         "/api/overview": 20,
@@ -3148,6 +5618,345 @@
         }
       ],
       "primaryOffenders": []
+    },
+    "editions": {
+      "full": {
+        "edition": "full",
+        "checks": 150,
+        "issues": [],
+        "clsMax": 0.0124,
+        "clsViewsMeasured": 150,
+        "coldClsMax": 0.3734,
+        "coldCls": [
+          {
+            "tab": "phone",
+            "cls": 0
+          },
+          {
+            "tab": "cluster",
+            "cls": 0.2402
+          },
+          {
+            "tab": "wol",
+            "cls": 0.0331
+          },
+          {
+            "tab": "ai",
+            "cls": 0.0164
+          },
+          {
+            "tab": "cameras",
+            "cls": 0.1382
+          },
+          {
+            "tab": "overview",
+            "cls": 0
+          },
+          {
+            "tab": "network",
+            "cls": 0.1338
+          },
+          {
+            "tab": "modules",
+            "cls": 0.0636
+          },
+          {
+            "tab": "updates",
+            "cls": 0.1115
+          },
+          {
+            "tab": "settings",
+            "cls": 0
+          },
+          {
+            "tab": "camera",
+            "cls": 0.3734
+          },
+          {
+            "tab": "deploys",
+            "cls": 0.0053
+          },
+          {
+            "tab": "files",
+            "cls": 0.0105
+          },
+          {
+            "tab": "shares",
+            "cls": 0
+          },
+          {
+            "tab": "ssh",
+            "cls": 0.0057
+          },
+          {
+            "tab": "databases",
+            "cls": 0.0057
+          },
+          {
+            "tab": "documents",
+            "cls": 0
+          },
+          {
+            "tab": "domains",
+            "cls": 0.1131
+          },
+          {
+            "tab": "request-logs",
+            "cls": 0.0114
+          },
+          {
+            "tab": "ddns",
+            "cls": 0
+          },
+          {
+            "tab": "firewall",
+            "cls": 0.0838
+          },
+          {
+            "tab": "mcp",
+            "cls": 0.1793
+          },
+          {
+            "tab": "desktop",
+            "cls": 0.032
+          },
+          {
+            "tab": "mail",
+            "cls": 0.0053
+          },
+          {
+            "tab": "repeater",
+            "cls": 0.0573
+          }
+        ],
+        "inp": {
+          "supported": true,
+          "samples": 15,
+          "p75Ms": 104,
+          "p95Ms": 112,
+          "maxMs": 112,
+          "skippedInteractions": []
+        },
+        "pollBudget": {
+          "total": 26,
+          "pass": true,
+          "specPass": true,
+          "countsByPath": [
+            {
+              "path": "/api/settings",
+              "count": 12
+            },
+            {
+              "path": "/api/overview",
+              "count": 12
+            },
+            {
+              "path": "/api/cluster",
+              "count": 2
+            }
+          ],
+          "hiddenRequests": 0,
+          "editingRequests": 0
+        },
+        "primaryTargetOffenders": 0
+      },
+      "lite": {
+        "edition": "lite",
+        "checks": 150,
+        "issues": [],
+        "clsMax": 0.0124,
+        "clsViewsMeasured": 150,
+        "coldClsMax": 0.4402,
+        "coldCls": [
+          {
+            "tab": "phone",
+            "cls": 0
+          },
+          {
+            "tab": "cluster",
+            "cls": 0.4402
+          },
+          {
+            "tab": "wol",
+            "cls": 0.0331
+          },
+          {
+            "tab": "ai",
+            "cls": 0.0164
+          },
+          {
+            "tab": "cameras",
+            "cls": 0.1382
+          },
+          {
+            "tab": "overview",
+            "cls": 0
+          },
+          {
+            "tab": "network",
+            "cls": 0.1338
+          },
+          {
+            "tab": "modules",
+            "cls": 0.1811
+          },
+          {
+            "tab": "updates",
+            "cls": 0.091
+          },
+          {
+            "tab": "settings",
+            "cls": 0
+          },
+          {
+            "tab": "camera",
+            "cls": 0.3734
+          },
+          {
+            "tab": "deploys",
+            "cls": 0.0053
+          },
+          {
+            "tab": "files",
+            "cls": 0.0105
+          },
+          {
+            "tab": "shares",
+            "cls": 0
+          },
+          {
+            "tab": "ssh",
+            "cls": 0.0057
+          },
+          {
+            "tab": "databases",
+            "cls": 0.0057
+          },
+          {
+            "tab": "documents",
+            "cls": 0
+          },
+          {
+            "tab": "domains",
+            "cls": 0.0785
+          },
+          {
+            "tab": "request-logs",
+            "cls": 0.0114
+          },
+          {
+            "tab": "ddns",
+            "cls": 0
+          },
+          {
+            "tab": "firewall",
+            "cls": 0.0838
+          },
+          {
+            "tab": "mcp",
+            "cls": 0.1793
+          },
+          {
+            "tab": "desktop",
+            "cls": 0.032
+          },
+          {
+            "tab": "mail",
+            "cls": 0.0053
+          },
+          {
+            "tab": "repeater",
+            "cls": 0.0573
+          }
+        ],
+        "inp": {
+          "supported": true,
+          "samples": 11,
+          "p75Ms": 112,
+          "p95Ms": 152,
+          "maxMs": 152,
+          "skippedInteractions": [
+            "modules.updateMod.click — no enabled updateMod control in this edition (catalog hides installed full-edition apps)"
+          ]
+        },
+        "pollBudget": {
+          "total": 26,
+          "pass": true,
+          "specPass": true,
+          "countsByPath": [
+            {
+              "path": "/api/settings",
+              "count": 12
+            },
+            {
+              "path": "/api/overview",
+              "count": 12
+            },
+            {
+              "path": "/api/cluster",
+              "count": 2
+            }
+          ],
+          "hiddenRequests": 0,
+          "editingRequests": 0
+        },
+        "primaryTargetOffenders": 0
+      }
+    },
+    "parity": {
+      "margins": {
+        "inpP75": "lite <= full*1.5+25ms",
+        "clsMax": "lite <= full+0.05",
+        "pollTotal60s": "lite <= full+6",
+        "derivation": "INP: clean p75 baselines 72-136ms with contention spikes 208-224ms (waves 11-12), so back-to-back-run noise is tens of ms; 1.5x+25ms absorbs it and the 200ms absolute budget still gates. CLS: warm baselines <=0.0124 and Lite payload is smaller, 0.05 slack is half the 0.1 budget. Poll: one extra tick per cadence family at the window edge — page 2 + dock 2 + one sub-tick fetch 1 + cluster 1 = 6; absolute per-edition caps gate simultaneously. Null INP/CLS (API unsupported) reports pass=null, never a fabricated zero."
+      },
+      "drift": {
+        "inpP75Ms": 8,
+        "clsMax": 0,
+        "coldClsMax": 0.0668,
+        "pollTotal60s": 0
+      },
+      "checks": {
+        "inpP75": {
+          "fullMs": 104,
+          "liteMs": 112,
+          "limit": 181,
+          "pass": true
+        },
+        "clsMax": {
+          "full": 0.0124,
+          "lite": 0.0124,
+          "limit": 0.0624,
+          "pass": true
+        },
+        "pollTotal60s": {
+          "full": 26,
+          "lite": 26,
+          "limit": 32,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    "swrWarm": {
+      "paintMs": 94,
+      "paintMsSinceNavStart": 104.5,
+      "statusRequests": 1,
+      "overviewRequests": 1,
+      "settingsAllRequests": 0,
+      "settingsRequests": 1,
+      "pass": true,
+      "budgetMs": 400,
+      "delayMs": 800,
+      "paintBeforeOverviewResolved": true,
+      "paintSelector": "#ovServices .item",
+      "snapshot": {
+        "seeded": true,
+        "edition": "full",
+        "nodeKey": "self:p7c1e0a2b9d4",
+        "ageMs": 66
+      },
+      "pageErrors": []
     }
   }
 }

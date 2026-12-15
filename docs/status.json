@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T09:49:51.474Z",
+  "generatedAt": "2026-12-15T09:56:44.040Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 39,
+    "roadmapOpen": 38,
     "roadmapPartial": 101,
-    "notesNeedingCheck": 105
+    "notesNeedingCheck": 106
   },
   "missions": [
     {
@@ -276,11 +276,6 @@
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "partial",
       "text": "Paint before boot finishes: stale-while-revalidate first screen: **Progress (1.0.49):** a secret-free boot snapshot (node+edition keyed, 10-min TTL, 64KB-capped subset — overview summary + settings whitelist, never settings/all) paints the overview immediately"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "partial",
-      "text": "Lite/full performance parity gate and edition-aware lazy init: **Progress (1.0.49):** the parity gate ships in the visual harness — identical budgets measured on both editions (150 checks each, CLS/INP p75/poll counts) with declared drift margins (INP p75 lite"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -804,8 +799,8 @@
     },
     {
       "section": "Modules & monitoring",
-      "state": "open",
-      "text": "Catalog requirement fields: declared conditions for readiness evaluation:"
+      "state": "partial",
+      "text": "Catalog requirement fields: declared conditions for readiness evaluation: **Progress (1.0.49):** optional schema shipped (`minPrivilege` root|shizuku, `prerequisites` ids, `needsPhoneStorage`) with tolerant AppDef parsing, Dashboard wiring into the existing co"
     },
     {
       "section": "Modules & monitoring",
@@ -1055,9 +1050,14 @@
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري كامل) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 السادسة عشرة: سبات الوحدات، نواة Cloud Backup، توصيل DNS بالخادم",
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 السابعة عشرة: حقول متطلبات الكتالوج، عميل WebDAV، واجهة DNS، تهيئة كسولة",
+      "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري كامل) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
       "release": "1.0.48 — 14 December 2026",
