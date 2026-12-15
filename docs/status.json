@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T16:28:25.718Z",
+  "generatedAt": "2026-12-15T16:44:29.593Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 44,
-    "roadmapPartial": 105,
-    "notesNeedingCheck": 123
+    "roadmapOpen": 43,
+    "roadmapPartial": 106,
+    "notesNeedingCheck": 124
   },
   "missions": [
     {
@@ -869,8 +869,8 @@
     },
     {
       "section": "Repository & public identity",
-      "state": "open",
-      "text": "Urgent homedroid root sweep: zero homedroid/HD/hdm outside two named exceptions:"
+      "state": "partial",
+      "text": "Urgent homedroid root sweep: zero homedroid/HD/hdm outside two named exceptions: **Progress (1.0.49):** shipped-tree sweep executed — code/assets/scripts/workflows/tests renamed (guard test `tests/rename-guard.test.cjs` green locally), in-wave migrations lande"
     },
     {
       "section": "Guides & explanation",
@@ -894,6 +894,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تنفيذ بالوكالة (خطوة 3): كنس homedroid الجذري منفذ في شجرة الشحن",
+      "status": "Fixed — needs device check (code/assets/workflows/tests swept with guard green; device upgrade checks + clean-slate switch remain). (15 December 2026.)"
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تنفيذ بالوكالة (خطوتان 0-2): تصنيف الشجرة + إصلاح خزنة الواجهة + رأس سلسلة DeepSeek",

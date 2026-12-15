@@ -135,7 +135,7 @@ every current phone has. It runs one check at a time.
   **Update** on the app in Phone Server when a new Phone Server release brings newer versions.
 - **Reconnect.** To have Phone Server make a connection again, delete its marker in the terminal
   and wait a few minutes, for example
-  `rm /var/lib/radarr/.homedroid-linked-qbittorrent` for Radarr's qBittorrent connection.
+  `rm /var/lib/radarr/.phoneserver-linked-qbittorrent` for Radarr's qBittorrent connection.
 
 > ⚠️ Warning: **From outside your home.** Through Tailscale the apps work as they do at home.
 > Don't publish Prowlarr, Radarr or Sonarr on the internet with a Cloudflare tunnel; Seerr is

@@ -43,7 +43,7 @@ func terminalToken() string {
 	if t := os.Getenv("PHONE_SERVER_TERMINAL_TOKEN"); t != "" {
 		return t
 	}
-	return os.Getenv("HOMEDROID_TERMINAL_TOKEN")
+	return os.Getenv("PHONE_SERVER_TERMINAL_TOKEN")
 }
 
 func main() {

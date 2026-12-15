@@ -937,7 +937,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         private val FORWARD = listOf("content-type", "range", "upgrade", "connection", "sec-websocket-key", "sec-websocket-version", "x-service-password", "if-none-match")
         private val RETURN = listOf("location", "etag", "content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
             "x-frame", "retry-after", "upgrade", "connection", "sec-websocket-accept",
-            "x-homedroid-model", "x-homedroid-where", "x-homedroid-note",
+            "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note",
             "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note")
 
         private fun canonical(h: String) = h.split('-').joinToString("-") { it.replaceFirstChar(Char::uppercase) }
@@ -1116,7 +1116,7 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
     companion object {
         private const val TYPE = "_phoneserver._tcp"
         /** What phones before 1.0.34 announce and browse; kept so a mixed cluster still pairs. */
-        private const val LEGACY_TYPE = "_homedroid._tcp"
+        private const val LEGACY_TYPE = "_phoneserver._tcp"
     }
 }
 

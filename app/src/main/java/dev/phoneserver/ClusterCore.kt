@@ -526,7 +526,7 @@ class ClusterState(
         /** The 6-digit code both phones show, from both certificate fingerprints. */
         fun code(a: String, b: String): String {
             val (x, y) = listOf(a, b).sorted()
-            val h = MessageDigest.getInstance("SHA-256").digest("homedroid-pair-v1|$x|$y".toByteArray())
+            val h = MessageDigest.getInstance("SHA-256").digest("phoneserver-pair-v2|$x|$y".toByteArray())
             val n = ((h[0].toLong() and 0xff) shl 24) or ((h[1].toLong() and 0xff) shl 16) or ((h[2].toLong() and 0xff) shl 8) or (h[3].toLong() and 0xff)
             return "%06d".format(n % 1_000_000)
         }

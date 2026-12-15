@@ -113,8 +113,8 @@ test('wave 21: database descriptors for mariadb/postgres engines and forgejo/git
   // Linked descriptors point at each app's own app.ini — the very path its install script
   // writes and its run command passes via --config.
   for (const [id, config] of [
-    ['forgejo', '/var/lib/homedroid-forgejo/conf/app.ini'],
-    ['gitea', '/var/lib/homedroid-gitea/conf/app.ini'],
+    ['forgejo', '/var/lib/phoneserver-forgejo/conf/app.ini'],
+    ['gitea', '/var/lib/phoneserver-gitea/conf/app.ini'],
   ]) {
     const app = byId(id);
     assert.deepEqual(app.database, {kind: 'linked', config, section: 'database', health: 'config'}, `${id} database descriptor`);

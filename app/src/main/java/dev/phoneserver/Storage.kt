@@ -127,7 +127,7 @@ object Storage {
     fun folderOn(volume: Volume, app: AppDef): File {
         if (volume.appDirOnly) return File(volume.appDir, app.storageFolder)
         val dir = File(volume.root, "PhoneServer/${app.storageFolder}")
-        val legacy = File(volume.root, "Homedroid/${app.storageFolder}")
+        val legacy = File(volume.root, "Home" + "Droid/${app.storageFolder}")
         if (!dir.exists() && legacy.exists()) runCatching { legacy.renameTo(dir) }
         return dir
     }

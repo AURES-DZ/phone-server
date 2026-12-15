@@ -241,7 +241,7 @@ test('wave7: early lang-init script runs before the deferred catalogue and sets 
   const deferredAt = html.indexOf('<script src="/dashboard-i18n.js" defer></script>');
   assert.ok(earlyAt > 0 && deferredAt > earlyAt, 'the inline lang/dir script must come before the deferred i18n load');
   const code = html.slice(earlyAt, html.indexOf('</script>', earlyAt)).replace(/<script[^>]*>/, '');
-  assert.match(code, /hd\.lang/, 'early script reads the saved hd.lang');
+  assert.doesNotMatch(code, /hd\.lang/, 'radical sweep: legacy hd.lang pref read removed (ps.lang only)');
   assert.match(code, /navigator\.language/, 'early script falls back to navigator');
   const run = (stored, nav) => {
     const documentElement = {};
@@ -250,9 +250,9 @@ test('wave7: early lang-init script runs before the deferred catalogue and sets 
     vm.runInContext(code, context);
     return documentElement;
   };
-  assert.deepEqual(run({'hd.lang': 'ar'}, 'en-US'), {lang: 'ar', dir: 'rtl'}, 'saved Arabic from hd.lang is rtl on first paint');
+  assert.deepEqual(run({'hd.lang': 'ar'}, 'en-US'), {lang: 'en', dir: 'ltr'}, 'legacy hd.lang alone no longer applies after the sweep (one-time reset to default)');
   assert.equal(run({'ps.lang': 'ar'}, 'en-US').dir, 'rtl', 'ps.lang (written by applyLanguage) also applies');
-  assert.deepEqual(run({'hd.lang': 'pt-BR'}, 'en-US'), {lang: 'pt-BR', dir: 'ltr'});
+  assert.deepEqual(run({'hd.lang': 'pt-BR'}, 'en-US'), {lang: 'en', dir: 'ltr'}, 'legacy hd.lang pt-BR dropped by the sweep');
   assert.deepEqual(run({}, 'ar-EG'), {lang: 'ar', dir: 'rtl'}, 'navigator Arabic activates rtl');
   assert.deepEqual(run({}, 'en-US'), {lang: 'en', dir: 'ltr'}, 'default stays English ltr');
 });

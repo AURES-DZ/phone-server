@@ -342,7 +342,7 @@ of the two.
 | Setting | Value |
 | --- | --- |
 | Port | 13001 |
-| Configuration and data | Its own `app.ini` and data folder under `/var/lib/homedroid-forgejo` |
+| Configuration and data | Its own `app.ini` and data folder under `/var/lib/phoneserver-forgejo` |
 | Update driver | `apk` (the same as Gitea) |
 
 ## Troubleshooting and help

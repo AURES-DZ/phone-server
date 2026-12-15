@@ -21,7 +21,7 @@ class AppsTest {
         assertFalse(mosquitto.openable)
         assertEquals("apk", mosquitto.update.kind)
         assertEquals(listOf("mosquitto", "mosquitto-clients"), mosquitto.update.packages)
-        assertEquals("homedroid", mosquitto.connection?.username)
+        assertEquals("phoneserver", mosquitto.connection?.username)
 
         val syncthing = byId.getValue("syncthing")
         assertEquals("apk", syncthing.update.kind)

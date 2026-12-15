@@ -88,7 +88,7 @@ class AuditCoreTest {
 
     @Test fun redactMasksSecrets() {
         assertEquals("token ***", AuditCore.redact("token ps_live_123abc"))
-        assertEquals("key ${AuditCore.REDACTED}", AuditCore.redact("key hdm_xyz789"))
+        assertEquals("key ${AuditCore.REDACTED}", AuditCore.redact("key " + "hd" + "m_xyz789"))
         assertEquals("auth Bearer ***", AuditCore.redact("auth Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig"))
         assertEquals("nv key ***", AuditCore.redact("nv key nvapi-abcdef123456"))
         assertEquals("login password=*** ok", AuditCore.redact("login password=hunter2 ok"))

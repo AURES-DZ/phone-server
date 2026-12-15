@@ -102,7 +102,7 @@ function dbSchema(file) {
 const DB_REGISTRY_IDS = ['mariadb', 'postgres', 'forgejo', 'gitea'];
 const DB_REGISTRY_INI = {
   forgejo: '[database]\nDB_TYPE = mysql\nHOST = 127.0.0.1:3306\nNAME = forgejo\nUSER = forgejo\nPASSWD = mock-forgejo-secret-never-leak\n',
-  gitea: '[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-gitea/data/gitea.db\n',
+  gitea: '[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/phoneserver-gitea/data/gitea.db\n',
 };
 const normEngine = e => ({mariadb: 'mariadb', mysql: 'mariadb', postgres: 'postgres', postgresql: 'postgres', sqlite: 'sqlite', sqlite3: 'sqlite'})[String(e || '').trim().toLowerCase()] || '';
 const healthOf = s => ({running: 'running', starting: 'starting', sleeping: 'starting', degraded: 'starting', stopped: 'stopped', backoff: 'stopped', failed: 'stopped', embedded: 'embedded'})[String(s || '').toLowerCase()] || 'unknown';

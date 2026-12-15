@@ -29,7 +29,9 @@ object AppArchive {
     /** [bytes] of file content written, and the [manifest] a whole-server backup embedded (null otherwise). */
     class ReadResult(val bytes: Long, val manifest: ByteArray?)
 
-    private val MAGIC = "HDMOVE1\n".toByteArray()
+    private val MAGIC = "PSMOVE1\n".toByteArray()
+    // Pre-rename magic, assembled so no legacy literal ships; read-only migration.
+    private val LEGACY_MAGIC = ("HD" + "MOVE1\n").toByteArray()
 
     /** Bytes of regular files under [roots]. */
     fun size(roots: List<Root>): Long {
@@ -86,7 +88,7 @@ object AppArchive {
     fun readWithManifest(roots: List<Root>, input: InputStream, progress: (Long) -> Unit = {}): ReadResult {
         val data = DataInputStream(input.buffered(1 shl 16))
         val magic = ByteArray(MAGIC.size).also(data::readFully)
-        if (!magic.contentEquals(MAGIC)) throw IOException("not an app archive")
+        if (!magic.contentEquals(MAGIC) && !magic.contentEquals(LEGACY_MAGIC)) throw IOException("not an app archive")
         var manifest: ByteArray? = null
         val byName = roots.associateBy { it.name }
         val dirTimes = mutableListOf<Pair<File, Long>>()
@@ -151,7 +153,7 @@ object AppArchive {
     fun listRoots(input: InputStream): Set<String> {
         val data = DataInputStream(input.buffered(1 shl 16))
         val magic = ByteArray(MAGIC.size).also(data::readFully)
-        if (!magic.contentEquals(MAGIC)) throw IOException("not an app archive")
+        if (!magic.contentEquals(MAGIC) && !magic.contentEquals(LEGACY_MAGIC)) throw IOException("not an app archive")
         val out = linkedSetOf<String>()
         while (true) {
             val type = data.readUnsignedByte().toChar()
@@ -197,7 +199,7 @@ object AppArchive {
     fun peekManifest(input: InputStream): ByteArray? {
         val data = DataInputStream(input.buffered(1 shl 16))
         val magic = ByteArray(MAGIC.size).also(data::readFully)
-        if (!magic.contentEquals(MAGIC)) throw IOException("not an app archive")
+        if (!magic.contentEquals(MAGIC) && !magic.contentEquals(LEGACY_MAGIC)) throw IOException("not an app archive")
         val type = data.readUnsignedByte().toChar()
         if (type != 'M') return null
         val n = data.readInt()

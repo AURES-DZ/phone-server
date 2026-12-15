@@ -40,12 +40,12 @@ when they are stale.
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 4, open 0
 - [High availability](#high-availability) — done 2, in progress 2, open 1
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
-- [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 1
+- [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 130 done, 105 in progress, 44 open.
+**Totals:** 130 done, 106 in progress, 43 open.
 
 ### Status snapshot
 
@@ -78,7 +78,7 @@ when they are stale.
 | Modules & monitoring | 14 | 4 | 0 |
 | High availability | 2 | 2 | 1 |
 | Interface & localisation | 16 | 1 | 0 |
-| Repository & public identity | 1 | 0 | 1 |
+| Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
 | Update experience | 6 | 0 | 0 |
 | Hard Android limits (design around, never hide) | 0 | 0 | 0 |
@@ -1603,7 +1603,7 @@ itself; the feature they touch keeps its item further up this file.
   docs/site as documentation and native/vendor trees as vendored so GitHub language stats stay truthful (1.0.16; published in `v1.0.16` with
   the APK, llama runtimes and desktop archives).
 
-- [ ] Urgent homedroid root sweep: zero homedroid/HD/hdm outside two named exceptions:
+- [~] Urgent homedroid root sweep: zero homedroid/HD/hdm outside two named exceptions: **Progress (1.0.49):** shipped-tree sweep executed — code/assets/scripts/workflows/tests renamed (guard test `tests/rename-guard.test.cjs` green locally), in-wave migrations landed (data folders renamed at boot when target absent, vault primary alias switched with assembled decrypt fallback, pairing salt v2 with documented re-pair, Direct Share channel v2, archive new-magic write with legacy-magic migration read, Mosquitto default user renamed, legacy guest bind removed); `HOMEDROID_*` workflow fallbacks remain until the first clean signed build (clean-slate item); device upgrade checks remain.
   - Radical user order (15 December 2026) superseding the old deferral-to-later-release policy in BRANDING item list 1-13: remove every `homedroid`/`HomeDroid` occurrence (any case) and derived `HD-`/`hdm_` tokens from code, UI, settings, scripts, workflows and tests, with migrations executed inside this wave (inventory in BRANDING, "Radical sweep inventory"). No blind replacement: each preserved identifier migrates safely in-wave — module data folders `/var/lib/homedroid-*` moved stopped with configs updated; `/mnt/homedroid` bind removed; `.homedroid-*` in-module markers read both then written new; vault/secret aliases decrypted and re-encrypted under `phoneserver_*` (adopting the PR-branch alias migration, no second scheme); shared-storage legacy folder legacy-rename code retired after in-wave migration; cluster pairing salt changed with a documented one-time re-pair; Direct Share channel version-bumped so old/new builds never mix; archive magic written under the new name with old-format read only as a one-time migration; Mosquitto default user renamed with installed-broker credential migration (no lockout); native patch internals and dev/marketing scripts renamed.
   - Legacy literals appear nowhere in the release tree: one-time migrators discover/assemble legacy names dynamically (filesystem scan / assembled segments, no literal in shipped code) and their segments are deleted in the following release. The only two exceptions shown literally to the user are: (1) GitHub `HOMEDROID_*` secrets until the maintainer creates `PHONE_SERVER_*` duplicates in repository settings (owner action tracked in the clean-slate item — signing must never break); (2) historical published release-asset names in logs/tests/docs, listed openly in BRANDING, never hidden.
   - Acceptance: a scripted grep guard in CI (tests) fails on any `homedroid` (case-insensitive) or derived `HD-`/`hdm_` token outside the two named exceptions; device checks on upgrade (installed module data intact and services start after folder moves, vault opens under the new alias, cluster re-pairing documented and working, MCP `ps_` token works, pre-sweep backup opens through the one-time migration and new backups open natively, Direct Share old/new isolation verified) plus a fresh-install check. Rollback is restore of the pre-sweep backup, documented in the wave notes.

@@ -64,7 +64,7 @@ class KeystoreSealer : SecretEnvelope.Sealer {
     override fun decrypt(iv: ByteArray, sealed: ByteArray): ByteArray =
         Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv)) }.doFinal(sealed)
 
-    companion object { private const val ALIAS = "homedroid_secrets" }
+    companion object { private const val ALIAS = "phoneserver_secrets" }
 }
 
 /**

@@ -600,12 +600,6 @@ class Config(ctx: Context) {
                 if (secrets.unreadable("mcp_token")) return ""
                 McpCore.newToken().also { secrets.put("mcp_token", it) }
             }
-            // 1.0.34 renamed the prefix; keep the same secret so connected clients only re-copy it.
-            val migrated = McpCore.migrateToken(saved)
-            if (migrated != null && migrated != saved) {
-                secrets.put("mcp_token", migrated)
-                return migrated
-            }
             return saved
         }
         set(v) = secrets.put("mcp_token", v)

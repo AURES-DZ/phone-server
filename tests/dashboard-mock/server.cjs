@@ -402,7 +402,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (action === 'chat') {
       if (!a.enabled) fail(409, 'Turn on AI first');
       const model = need(F.aiModels(p).find(x => x.id === b.model), 'No such model');
-      res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Homedroid-Where': model.local ? 'local' : 'cloud', 'X-Homedroid-Model': model.name, 'X-Homedroid-Note': 'Simulated response for visual testing'});
+      res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-PhoneServer-Where': model.local ? 'local' : 'cloud', 'X-PhoneServer-Model': model.name, 'X-PhoneServer-Note': 'Simulated response for visual testing'});
       const words = 'This is a simulated reply from your Phone Server demo. **Your server is online.** You can manage services in Modules, browse Files, or check the Cluster for other phones. No message was sent to a cloud service.'.split(' ');
       let i = 0;
       const tick = () => { if (res.destroyed) return; if (i === words.length) return res.end('data: [DONE]\n\n'); res.write('data: ' + JSON.stringify({choices: [{delta: {content: words[i++] + ' '}}]}) + '\n\n'); later(tick, 35); }; tick(); return;
@@ -566,7 +566,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');
       if (method === 'GET') return send(res, cluster.uiPrefs || {});
-      if ((req.headers['x-homedroid-request'] || req.headers['x-phoneserver-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-phoneserver-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       if (method === 'PUT') {
         if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Preferences must be a JSON object');
         if (raw.length > 256 * 1024) fail(413, 'Preferences are limited to 256 KB');
@@ -753,12 +753,12 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (action === 'maintenance/cleanup') return send(res, cluster.cleanupScan || (cluster.cleanupScan = {categories: [{id: 'logs', items: [{id: 'logs:aa11', category: 'logs', label: 'adguard.log.1', path: '/data/user/0/dev.phoneserver/files/logs/adguard.log.1', size: 524288, kind: 'file'}], reclaimable: 524288}, {id: 'temp', items: [{id: 'temp:bb22', category: 'temp', label: 'update.apk', path: '/data/user/0/dev.phoneserver/cache/update.apk', size: 98304, kind: 'file'}], reclaimable: 98304}], totalReclaimable: 622592, scannedAt: Date.now()}));
     }
     if (method === 'POST' && action === 'adguard/watchdog') {
-      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-phoneserver-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       cluster.watchdog = {ok: true, available: true, problems: [], actions: b && b.force ? ['forced pass'] : [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: Date.now()};
       return send(res, cluster.watchdog);
     }
     if (method === 'POST' && action === 'maintenance/cleanup') {
-      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-phoneserver-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       const ids = Array.isArray(b && b.apply) ? b.apply : [];
       if (!ids.length) fail(400, 'no items selected');
       const scan = cluster.cleanupScan || (cluster.cleanupScan = {categories: [{id: 'logs', items: [{id: 'logs:aa11', category: 'logs', label: 'adguard.log.1', path: '/x/adguard.log.1', size: 524288, kind: 'file'}], reclaimable: 524288}], totalReclaimable: 524288});

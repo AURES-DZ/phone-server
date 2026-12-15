@@ -54,7 +54,7 @@ install_app() {
   [ $# -eq 2 ] || { echo "$name has no build for this phone's CPU"; exit 1; }
   url=$1 sum=$2
   apk add --no-cache icu-libs sqlite-libs ca-certificates curl jq >/dev/null || { echo "Installing $name's libraries failed"; exit 1; }
-  if [ "$(cat "$R/opt/$name/.homedroid-build" 2>/dev/null)" != "$sum" ]; then
+  if [ "$(cat "$R/opt/$name/.phoneserver-build" 2>/dev/null)" != "$sum" ]; then
     log "downloading $name…"
     # Everything is prepared beside the installed copy, which is only replaced once the new one
     # is complete; the build marker is written last.
@@ -72,7 +72,7 @@ install_app() {
       [ -e "$R/opt/$name.old" ] && mv "$R/opt/$name.old" "$R/opt/$name"
       fail "Can't replace $name"
     fi
-    printf '%s' "$sum" > "$R/opt/$name/.homedroid-build"
+    printf '%s' "$sum" > "$R/opt/$name/.phoneserver-build"
     rm -rf "$tmp" "$R/opt/$name.old"
   fi
   mkdir -p "$R/var/lib/$app"
@@ -183,7 +183,7 @@ has_named() { call "$1" GET "$2" | jq -e --arg n "$3" 'any(.[]; .name == $n)' >/
 # in the app stays removed. Steps return 0 when connected (or already there), 2 when it can't be
 # done yet (the other app isn't installed or running) and 1 on errors; only 0 is recorded.
 once() { # app what step...
-  m="$R/var/lib/$1/.homedroid-linked-$2"
+  m="$R/var/lib/$1/.phoneserver-linked-$2"
   [ -e "$m" ] && return 0
   shift 2
   "$@" && touch "$m"
@@ -254,7 +254,7 @@ tag_indexers() {
   has_named prowlarr /indexerproxy FlareSolverr || return 0
   tag=$(call prowlarr GET /tag | jq -r '[.[] | select(.label == "flaresolverr")][0].id // empty') || return 1
   [ -n "$tag" ] || return 0
-  done=$R/var/lib/prowlarr/.homedroid-tagged-indexers
+  done=$R/var/lib/prowlarr/.phoneserver-tagged-indexers
   ids=$(call prowlarr GET /indexer | jq -r --argjson t "$tag" '.[] | select((.tags // []) | index($t) | not) | .id') || return 1
   new=
   for id in $ids; do grep -qx "$id" "$done" 2>/dev/null || new="$new $id"; done
@@ -334,11 +334,11 @@ profile() { # app -> "id name": HD-1080p if it exists, else the first profile
 }
 seerr_add() { # radarr|sonarr folder
   sa=$1 dir=$2
-  [ -e "$R/var/lib/seerr/.homedroid-linked-$sa" ] && return 0
+  [ -e "$R/var/lib/seerr/.phoneserver-linked-$sa" ] && return 0
   up "$sa" || return 2
   out=$(seerr GET "/settings/$sa") || return 1
   n=$(printf '%s' "$out" | jq -e 'if type == "array" then length else error("not a list") end') || return 1
-  if [ "$n" != 0 ]; then touch "$R/var/lib/seerr/.homedroid-linked-$sa"; return 0; fi
+  if [ "$n" != 0 ]; then touch "$R/var/lib/seerr/.phoneserver-linked-$sa"; return 0; fi
   prof=$(profile "$sa") || return 1
   pid=${prof%% *} pname=${prof#* }
   body=$(jq -nc --arg n "$(title "$sa")" --argjson port "$(port "$sa")" --arg key "$(key "$sa")" \
@@ -349,7 +349,7 @@ seerr_add() { # radarr|sonarr folder
       minimumAvailability: "released", enableSeasonFolders: true, animeTags: [],
       seriesType: "standard", animeSeriesType: "anime"}') || return 1
   seerr POST "/settings/$sa" "$body" >/dev/null || return 1
-  touch "$R/var/lib/seerr/.homedroid-linked-$sa"
+  touch "$R/var/lib/seerr/.phoneserver-linked-$sa"
   log "Seerr now sends requests to $(title "$sa")"
 }
 seerr_link() {

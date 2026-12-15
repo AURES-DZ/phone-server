@@ -35,7 +35,7 @@ From a script, with the control panel password:
 
 ```sh
 curl -H "Authorization: Bearer $PHONESERVER_PASSWORD" -H "Content-Type: application/json" \
-     -H "X-Homedroid-Request: 1" -d '{"enabled":true}' http://192.168.1.20:8800/api/mcp/settings
+     -H "X-PhoneServer-Request: 1" -d '{"enabled":true}' http://192.168.1.20:8800/api/mcp/settings
 curl -H "Authorization: Bearer $PHONESERVER_PASSWORD" http://192.168.1.20:8800/api/mcp/token
 ```
 

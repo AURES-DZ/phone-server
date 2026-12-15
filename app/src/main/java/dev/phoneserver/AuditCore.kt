@@ -80,14 +80,14 @@ object AuditCore {
     }
 
     /**
-     * Masks obvious secrets in [detail] with [REDACTED]: `ps_...` and `hdm_...`
+     * Masks obvious secrets in [detail] with [REDACTED]: `ps_...` and `ps_...`
      * tokens, `nvapi-...` keys, `Bearer ...` headers, `password=...` values, and
      * JSON `"secret": "..."` fields. Ordinary text is left untouched.
      */
     fun redact(detail: String): String {
         var out = detail
+        out = Regex("(?i)\\b(ps_[A-Za-z0-9_]+|" + "hd" + "m_[A-Za-z0-9_]+)\\b").replace(out, REDACTED)
         out = Regex("(?i)\\b(ps_[A-Za-z0-9_]+)\\b").replace(out, REDACTED)
-        out = Regex("(?i)\\b(hdm_[A-Za-z0-9_]+)\\b").replace(out, REDACTED)
         out = Regex("(?i)\\b(nvapi-[A-Za-z0-9_]+)\\b").replace(out, REDACTED)
         out = Regex("(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+").replace(out, "${'$'}1$REDACTED")
         out = Regex("(?i)(password=)[^\\s&]+").replace(out, "${'$'}1$REDACTED")

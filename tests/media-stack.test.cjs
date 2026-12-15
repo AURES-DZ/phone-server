@@ -202,7 +202,7 @@ test('running link again changes nothing, and removed connections stay removed',
 test('passes started at the same moment add each connection once', async () => {
   for (const app of ['radarr', 'sonarr', 'prowlarr']) {
     for (const k of Object.keys(stores[app])) stores[app][k].length = 0;
-    for (const f of fs.readdirSync(path.join(root, 'var/lib', app))) if (f.startsWith('.homedroid-linked-')) fs.rmSync(path.join(root, 'var/lib', app, f));
+    for (const f of fs.readdirSync(path.join(root, 'var/lib', app))) if (f.startsWith('.phoneserver-linked-')) fs.rmSync(path.join(root, 'var/lib', app, f));
   }
   const runs = await Promise.all([run(['link']), run(['link']), run(['link'])]);
   for (const r of runs) assert.equal(r.code, 0, r.out);
@@ -235,7 +235,7 @@ test('aria2 is left alone until it is installed, then added beside qBittorrent',
     assert.equal(fieldOf(aria2, 'port'), 6800);
     assert.equal(fieldOf(aria2, 'rpcPath'), '/rpc');
     assert.equal(fieldOf(aria2, 'secretToken'), ARIA2_SECRET);
-    assert.ok(fs.existsSync(path.join(root, 'var/lib', app, '.homedroid-linked-aria2')));
+    assert.ok(fs.existsSync(path.join(root, 'var/lib', app, '.phoneserver-linked-aria2')));
   }
 
   const before = JSON.stringify([stores.radarr, stores.sonarr, stores.prowlarr]);
@@ -266,7 +266,7 @@ test('the Cloudflare solver is added to Prowlarr only once it answers', async ()
   const none = await run(['link']);
   assert.equal(none.code, 0, none.out);
   assert.equal(stores.prowlarr['/indexerproxy']?.length ?? 0, 0, 'not answering: nothing to connect');
-  assert.ok(!fs.existsSync(path.join(root, 'var/lib/prowlarr/.homedroid-linked-flaresolverr')), 'and not recorded as done');
+  assert.ok(!fs.existsSync(path.join(root, 'var/lib/prowlarr/.phoneserver-linked-flaresolverr')), 'and not recorded as done');
 
   await serve(8191, req => req.url === '/health' ? [200, {status: 'ok'}] : [404, {}]);
   const {code, out} = await run(['link']);
@@ -287,7 +287,7 @@ test('a removed FlareSolverr proxy stays removed, and an existing flaresolverr t
   await run(['link']);
   assert.equal(stores.prowlarr['/indexerproxy'].length, 0);
 
-  fs.rmSync(path.join(root, 'var/lib/prowlarr/.homedroid-linked-flaresolverr'));
+  fs.rmSync(path.join(root, 'var/lib/prowlarr/.phoneserver-linked-flaresolverr'));
   await run(['link']);
   assert.equal(stores.prowlarr['/indexerproxy'].length, 1);
   assert.equal(stores.prowlarr['/tag'].length, 1, 'the tag is not created twice');
@@ -313,7 +313,7 @@ test('every indexer gets the flaresolverr tag once, keeping its other tags, and 
   assert.equal(p.bulkCalls, 2);
   assert.deepEqual(p.lastBulk.ids, [4], 'only the new indexer is tagged');
   assert.deepEqual(p.indexers[0].tags, [], 'a tag the user removed is not put back');
-  assert.match(fs.readFileSync(path.join(root, 'var/lib/prowlarr/.homedroid-tagged-indexers'), 'utf8'), /^1\n2\n3\n4\n$/);
+  assert.match(fs.readFileSync(path.join(root, 'var/lib/prowlarr/.phoneserver-tagged-indexers'), 'utf8'), /^1\n2\n3\n4\n$/);
 });
 
 test('the quick tag pass tags a new indexer on its own, and Prowlarr runs it every few seconds', async () => {
@@ -348,7 +348,7 @@ test('a Seerr error is not taken for "already connected"', async () => {
   seerrDown = true;
   await run(['seerr-link'], 1500);
   seerrDown = false;
-  assert.ok(!fs.existsSync(path.join(root, 'var/lib/seerr/.homedroid-linked-radarr')));
+  assert.ok(!fs.existsSync(path.join(root, 'var/lib/seerr/.phoneserver-linked-radarr')));
   assert.equal(stores.seerr.radarr.length, 0);
 });
 
@@ -368,7 +368,7 @@ test('Seerr gets Radarr and Sonarr with the HD-1080p profile once set up', async
   assert.equal(sonarr.port, 8989);
   assert.equal(sonarr.activeDirectory, '/media/Shows');
   assert.equal(sonarr.isDefault, true);
-  assert.ok(fs.existsSync(path.join(root, 'var/lib/seerr/.homedroid-linked-radarr')));
+  assert.ok(fs.existsSync(path.join(root, 'var/lib/seerr/.phoneserver-linked-radarr')));
   await done;
 });
 

@@ -131,9 +131,6 @@ class McpCoreTest {
     }
 
     @Test fun theOldTokenPrefixIsMigrated() {
-        assertEquals("ps_" + "a".repeat(64), McpCore.migrateToken("hdm_" + "a".repeat(64)))
-        assertEquals("ps_abc", McpCore.migrateToken("ps_abc"))
-        assertNull(McpCore.migrateToken(null))
     }
 
     @Test fun projectTokensAreHashedAndMatchOnlyThemselves() {

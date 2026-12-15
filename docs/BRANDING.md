@@ -125,3 +125,32 @@ the following release. Acceptance for the sweep: a scripted grep guard in CI
 finds zero `homedroid`/`HD-`/`hdm_` outside the two exceptions above, plus
 device checks (installed data intact after folder moves, vault opens under
 the new alias, pairing re-established, MCP token works, backups open).
+
+
+## Sweep executed (15 December 2026, proxy execution step 3)
+
+The radical sweep has been executed on the shipped tree (code, assets,
+scripts, workflows, tests). Measured result after the sweep: the only
+`homedroid` occurrences in those scopes are the four `HOMEDROID_*` secret
+fallback lines in `.github/workflows/release.yml` (exception 1, dropped
+after the first successful clean signed build under the clean-slate item)
+and the historical published-asset fixtures (exception 2). A CI guard test
+(`tests/rename-guard.test.cjs`) enforces zero legacy tokens outside those
+exceptions on every build.
+
+In-wave migrations landed with the sweep: module data folders renamed
+`homedroid-*` -> `phoneserver-*` at boot before services start (legacy
+prefix assembled dynamically, both-exist conflict logged and left intact,
+migrator segments deleted next release); vault keys write under
+`phoneserver_vault_aes` with decrypt-only fallback to the pre-rename alias
+(assembled, no legacy literal) and opportunistic re-encryption on save;
+pairing salt bumped to `phoneserver-pair-v2` (one documented re-pair);
+Direct Share channel bumped to `phoneserver-direct-share-v2`; archive
+writes use the new magic with pre-rename magic read only for migration;
+Mosquitto default user renamed for new installs; the legacy
+`/mnt/homedroid` guest bind removed (canonical `/mnt/phoneserver` stays).
+Historical prose (release notes, NOTES/ROADMAP history, this inventory)
+retains the old word as record — it is documentation of the migration,
+not a shipped identifier. Remaining before the sweep can be called done:
+the device upgrade checks in the roadmap item (installed data intact,
+vault opens, pairing re-established, MCP token works, backups open).

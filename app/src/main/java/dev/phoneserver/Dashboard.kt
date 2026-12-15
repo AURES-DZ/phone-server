@@ -3634,7 +3634,7 @@ class Dashboard(private val ctx: Context) {
 
         private const val COOKIE = "ps_session"
         /** Sessions set before 1.0.34; accepted so a dashboard tab is not logged out by the rename. */
-        private const val LEGACY_COOKIE = "homedroid_session"
+        private const val LEGACY_COOKIE = "phoneserver_session"
         private val VENDOR = setOf("xterm.js", "xterm.css", "addon-fit.js", "JetBrainsMono-Regular.woff2")
 
         private val SECURITY_HEADERS = mapOf(

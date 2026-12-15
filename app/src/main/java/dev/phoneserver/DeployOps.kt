@@ -107,7 +107,7 @@ class DeployOps(private val ctx: Context, private val paths: Paths) {
                     Jobs.line(line)
                     log.append(line).append('\n')
                     if (log.length > PipelineRuns.MAX_STEP_LOG * 2) log.delete(0, log.length - PipelineRuns.MAX_STEP_LOG)
-                }, deploys.runEnv(d) + mapOf("PHONESERVER_STEP" to step.run, "HOMEDROID_STEP" to step.run))
+                }, deploys.runEnv(d) + mapOf("PHONESERVER_STEP" to step.run, "PHONE_SERVER_STEP" to step.run))
             } catch (e: Exception) {
                 log.append(e.message ?: e.toString()).append('\n')
                 -1

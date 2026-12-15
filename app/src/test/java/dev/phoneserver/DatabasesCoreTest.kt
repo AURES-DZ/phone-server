@@ -289,7 +289,7 @@ class DatabasesCoreTest {
         DbRegistryCore.Descriptor(DbRegistryCore.KIND_SERVER, engine, host, port, user, database,
             if (database.isEmpty()) "linked" else "default", passwordFile, "client-ping", null, "database")
 
-    private fun linkedDescriptor(config: String = "/var/lib/homedroid-forgejo/conf/app.ini") =
+    private fun linkedDescriptor(config: String = "/var/lib/phoneserver-forgejo/conf/app.ini") =
         DbRegistryCore.Descriptor(DbRegistryCore.KIND_LINKED, "", "", 0, "", "", "owner-config", null, "config", config, "database")
 
     private fun candidate(id: String, name: String, descriptor: DbRegistryCore.Descriptor?, installed: Boolean = true,
@@ -336,9 +336,9 @@ class DatabasesCoreTest {
         assertEquals("immich", explicitPort.name)
         assertFalse(explicitPort.toString().contains("hunter2"))
 
-        val gitea = DbRegistryCore.parseAppIni("[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-gitea/data/gitea.db ; the embedded file\n")
+        val gitea = DbRegistryCore.parseAppIni("[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/phoneserver-gitea/data/gitea.db ; the embedded file\n")
         assertEquals("sqlite3", gitea!!.type)
-        assertEquals("/var/lib/homedroid-gitea/data/gitea.db", gitea.path)
+        assertEquals("/var/lib/phoneserver-gitea/data/gitea.db", gitea.path)
 
         assertNull(DbRegistryCore.parseAppIni("[server]\nHTTP_PORT = 13000\n"))
         assertNull(DbRegistryCore.parseAppIni("[database]\nHOST = 127.0.0.1\n"))
@@ -367,7 +367,7 @@ class DatabasesCoreTest {
             candidate("mariadb", "MariaDB", null),
             candidate("postgres", "PostgreSQL", engineDescriptor("redis", 6379)),
             candidate("forgejo", "Forgejo", linkedDescriptor(), iniText = null),
-            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/homedroid-gitea/conf/app.ini"), iniText = "[server]\nHTTP_PORT = 13000\n"),
+            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/phoneserver-gitea/conf/app.ini"), iniText = "[server]\nHTTP_PORT = 13000\n"),
             candidate("bogus", "Bogus", engineDescriptor(port = 70000)),
         ))
         assertTrue(reg.records.isEmpty())
@@ -382,10 +382,10 @@ class DatabasesCoreTest {
 
     @Test fun registryLinkedForgejoMysqlAndGiteaEmbedded() {
         val forgejoIni = "[database]\nDB_TYPE = mysql\nHOST = 127.0.0.1:3306\nNAME = forgejo\nUSER = forgejo\nPASSWD = s3cr3t-never-read\n"
-        val giteaIni = "[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-gitea/data/gitea.db\n"
+        val giteaIni = "[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/phoneserver-gitea/data/gitea.db\n"
         val reg = DbRegistryCore.buildRegistry(listOf(
             candidate("forgejo", "Forgejo", linkedDescriptor(), iniText = forgejoIni),
-            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/homedroid-gitea/conf/app.ini"),
+            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/phoneserver-gitea/conf/app.ini"),
                 iniText = giteaIni, sqliteFilePresent = false),
             candidate("mariadb", "MariaDB", engineDescriptor()),
         ))
@@ -405,12 +405,12 @@ class DatabasesCoreTest {
         assertEquals("sqlite", gitea.engine)
         assertEquals(DbRegistryCore.STATE_EMBEDDED, gitea.state)
         assertEquals(DbRegistryCore.STATE_EMBEDDED, gitea.health)
-        assertEquals("/var/lib/homedroid-gitea/data/gitea.db", gitea.path)
+        assertEquals("/var/lib/phoneserver-gitea/data/gitea.db", gitea.path)
         assertEquals(false, gitea.filePresent)
         assertEquals(listOf(DbRegistryCore.DIAG_EMBEDDED_FILE_MISSING), gitea.diagnostics)
 
         val present = DbRegistryCore.buildRegistry(listOf(
-            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/homedroid-gitea/conf/app.ini"),
+            candidate("gitea", "Gitea", linkedDescriptor("/var/lib/phoneserver-gitea/conf/app.ini"),
                 iniText = giteaIni, sqliteFilePresent = true),
         ))
         assertEquals(true, present.byId("gitea")!!.filePresent)
@@ -467,9 +467,9 @@ class DatabasesCoreTest {
         assertNull(DbRegistryCore.validate(maria))
 
         val forgejo = DbRegistryCore.descriptorFor(JSONObject(
-            """{"id":"forgejo","port":13001,"database":{"kind":"linked","config":"/var/lib/homedroid-forgejo/conf/app.ini","section":"database","health":"config"}}"""))!!
+            """{"id":"forgejo","port":13001,"database":{"kind":"linked","config":"/var/lib/phoneserver-forgejo/conf/app.ini","section":"database","health":"config"}}"""))!!
         assertEquals(DbRegistryCore.KIND_LINKED, forgejo.kind)
-        assertEquals("/var/lib/homedroid-forgejo/conf/app.ini", forgejo.config)
+        assertEquals("/var/lib/phoneserver-forgejo/conf/app.ini", forgejo.config)
         assertNull(DbRegistryCore.validate(forgejo))
 
         assertNull(DbRegistryCore.descriptorFor(JSONObject("""{"id":"jellyfin","port":8096}""")))

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script data-theme-init>/* Paint the saved theme before first render; the Appearance script applies everything else. */
 try {
-  const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('ps.prefs') || localStorage.getItem('hd.prefs')) || {}; } catch (e) {}
+  const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('ps.prefs')) || {}; } catch (e) {}
   const t = p.theme && typeof p.theme === 'object' ? p.theme : {}, legacy = localStorage.getItem('theme'), dark = matchMedia('(prefers-color-scheme: dark)').matches;
   let skin = t.mode === 'fixed' ? t.skin : dark ? t.dark : t.light;
   if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'phoneserver-' + legacy;
@@ -17,10 +17,10 @@ try {
 } catch (_) {}</script>
 <script data-lang-init>/* Set the saved language's lang/dir before first paint (the deferred catalogue below
    applies the words when it loads). Mirrors DashboardI18n.init()'s resolution:
-   ps.lang, then hd.lang, then navigator; ar is the only RTL catalogue. */
+   ps.lang, then navigator (legacy pref read removed in the rename sweep); ar is the only RTL catalogue. */
 try {
   const d = document.documentElement;
-  let saved = ''; try { saved = localStorage.getItem('ps.lang') || localStorage.getItem('hd.lang') || ''; } catch (e) {}
+  let saved = ''; try { saved = localStorage.getItem('ps.lang') || ''; } catch (e) {}
   const raw = String(saved || navigator.language || 'en');
   const lower = raw.toLowerCase(), base = lower.split('-')[0];
   const lang = lower === 'pt-br' ? 'pt-BR' : base === 'ar' ? 'ar' : 'en';
@@ -3121,7 +3121,7 @@ function migratePrefs(raw, legacyTheme) {
   return sanitizePrefs(p);
 }
 /** Saved before 1.0.34 under the old skin ids. */
-const SKIN_ALIASES = {'homedroid-dark': 'ps-dark', 'homedroid-light': 'ps-light'};
+const SKIN_ALIASES = {'phoneserver-dark': 'ps-dark', 'phoneserver-light': 'ps-light'};
 const fixSkin = id => SKIN_ALIASES[id] || id;
 const prefsBytes = p => JSON.stringify(p).length;
 /** Which theme to paint: the fixed choice, or the light/dark pair following the system. */
@@ -3464,7 +3464,7 @@ function updateBreadcrumbs() {
 function renderRecentPages() {
   const container = $('#recentPages');
   if (!container) return;
-  const recent = JSON.parse(localStorage.getItem('ps.recentPages') || localStorage.getItem('hd.recentPages') || '[]');
+  const recent = JSON.parse(localStorage.getItem('ps.recentPages') || '[]');
   if (!recent.length) { container.innerHTML = ''; return; }
   container.innerHTML = recent.map(t => {
     const link = $(`.nav [data-tab="${t}"]`);
@@ -3543,7 +3543,7 @@ function route() {
   syncMobileBar();
   // Track recent pages (max 5, skip overview)
   if (tab !== 'overview') {
-    const recent = JSON.parse(localStorage.getItem('ps.recentPages') || localStorage.getItem('hd.recentPages') || '[]').filter(t => t !== tab);
+    const recent = JSON.parse(localStorage.getItem('ps.recentPages') || '[]').filter(t => t !== tab);
     recent.unshift(tab);
     if (recent.length > 5) recent.pop();
     localStorage.setItem('ps.recentPages', JSON.stringify(recent));
@@ -4603,7 +4603,7 @@ const GUIDES = {
     {title: 'Create the admin account', html: () => `<p>Click <b>Open</b> on the Gitea card. The first account you register becomes the administrator, so pick a strong password.</p>`},
     {title: 'Push your first repository', html: () => `<p>Create a repository in the web page, then from a computer on the same network:</p><pre class="mono">git remote add origin http://${esc(lanIp())}:13000/phone-server/REPO.git
 git push -u origin main</pre>`},
-    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Phone Server and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/homedroid-gitea</span>.</p>`}
+    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Phone Server and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/phoneserver-gitea</span>.</p>`}
   ]},
   adguard: {title: 'Block ads with AdGuard Home', steps: [
     {title: 'How it works', html: () => `

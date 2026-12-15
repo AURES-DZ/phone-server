@@ -3,13 +3,13 @@
 // (phone or emulator) with Jellyfin, qBittorrent, Prowlarr, Radarr, Sonarr and Seerr installed and
 // Seerr already set up, so everything on screen is genuine. Needs Chrome on :9227 and:
 //   adb forward tcp:8800 tcp:8800; adb forward tcp:5055 tcp:5055; adb forward tcp:7878 tcp:7878
-//   HD_PASSWORD=<dashboard> JELLYFIN_PASSWORD=<jellyfin admin> RADARR_PASSWORD=<radarr admin> \
+//   PS_PASSWORD=<dashboard> JELLYFIN_PASSWORD=<jellyfin admin> RADARR_PASSWORD=<radarr admin> \
 //     node tools/marketing/capture-media-video.mjs
 import {connect,sleep} from './cdp.mjs';
 import {writeFile} from 'node:fs/promises';
 
-const {HD_PASSWORD, JELLYFIN_PASSWORD, RADARR_PASSWORD} = process.env;
-if (!HD_PASSWORD || !JELLYFIN_PASSWORD || !RADARR_PASSWORD) throw new Error('Set HD_PASSWORD, JELLYFIN_PASSWORD and RADARR_PASSWORD');
+const {PS_PASSWORD, JELLYFIN_PASSWORD, RADARR_PASSWORD} = process.env;
+if (!PS_PASSWORD || !JELLYFIN_PASSWORD || !RADARR_PASSWORD) throw new Error('Set PS_PASSWORD, JELLYFIN_PASSWORD and RADARR_PASSWORD');
 const W = 1280, H = 800;
 const c = await connect('about:blank');
 const encoder = await connect();
@@ -45,7 +45,7 @@ try {
   await c.send('Network.clearBrowserCookies');
   // Dashboard login happens off camera.
   await go('http://127.0.0.1:8800/', 1500);
-  await js(`document.querySelector('#password').value=${JSON.stringify(HD_PASSWORD)};document.querySelector('#loginForm').requestSubmit()`);
+  await js(`document.querySelector('#password').value=${JSON.stringify(PS_PASSWORD)};document.querySelector('#loginForm').requestSubmit()`);
   await sleep(1500);
   await js(`prefs.layout.shell='sidebar';prefs.theme.mode='fixed';prefs.theme.skin='forest';savePrefs();location.hash='modules'`);
   await sleep(2500);

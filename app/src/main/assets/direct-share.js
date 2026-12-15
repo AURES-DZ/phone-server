@@ -114,7 +114,7 @@ const shareCopy = {
   },
 };
 
-const channelName = 'homedroid-direct-share-v1';
+const channelName = 'phoneserver-direct-share-v2';
 const chunkBytes = 64 * 1024;
 const queueBytes = 2 * 1024 * 1024;
 const creditStep = 1024 * 1024;

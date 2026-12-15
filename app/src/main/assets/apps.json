@@ -148,7 +148,7 @@
     },
     "update": {
       "kind": "stamp",
-      "file": "/opt/Prowlarr/.homedroid-build",
+      "file": "/opt/Prowlarr/.phoneserver-build",
       "source": "media-stack"
     }
   },
@@ -187,7 +187,7 @@
     },
     "update": {
       "kind": "stamp",
-      "file": "/opt/Radarr/.homedroid-build",
+      "file": "/opt/Radarr/.phoneserver-build",
       "source": "media-stack"
     }
   },
@@ -230,7 +230,7 @@
     },
     "update": {
       "kind": "stamp",
-      "file": "/opt/Sonarr/.homedroid-build",
+      "file": "/opt/Sonarr/.phoneserver-build",
       "source": "media-stack"
     }
   },
@@ -336,11 +336,11 @@
     "port": 18830,
     "size": "≈ 15 MB",
     "openable": false,
-    "connection": { "username": "homedroid", "passwordFile": "/var/lib/homedroid-mosquitto/default-password" },
-    "install": "apk add --no-cache mosquitto mosquitto-clients\numask 077\ndata=/var/lib/homedroid-mosquitto\nmkdir -p \"$data\"\nif [ ! -s \"$data/passwords\" ]; then\n  if [ ! -s \"$data/default-password\" ]; then\n    password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n    [ \"${#password}\" -eq 32 ]\n    printf '%s\\n' \"$password\" > \"$data/default-password.tmp\"\n    mv -f \"$data/default-password.tmp\" \"$data/default-password\"\n  fi\n  mosquitto_passwd -b -c \"$data/passwords.tmp\" homedroid \"$(cat \"$data/default-password\")\"\n  mv -f \"$data/passwords.tmp\" \"$data/passwords\"\nfi\nif [ ! -e \"$data/mosquitto.conf\" ]; then\n  cat > \"$data/mosquitto.conf.tmp\" <<'CONF'\n# proot already confines this service to Phone Server's unprivileged Android UID.\nuser root\nlistener 18830 0.0.0.0\nallow_anonymous false\npassword_file /var/lib/homedroid-mosquitto/passwords\npersistence true\npersistence_location /var/lib/homedroid-mosquitto/\nlog_dest stderr\nCONF\n  mv -f \"$data/mosquitto.conf.tmp\" \"$data/mosquitto.conf\"\nfi",
+    "connection": { "username": "phoneserver", "passwordFile": "/var/lib/phoneserver-mosquitto/default-password" },
+    "install": "apk add --no-cache mosquitto mosquitto-clients\numask 077\ndata=/var/lib/phoneserver-mosquitto\nmkdir -p \"$data\"\nif [ ! -s \"$data/passwords\" ]; then\n  if [ ! -s \"$data/default-password\" ]; then\n    password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n    [ \"${#password}\" -eq 32 ]\n    printf '%s\\n' \"$password\" > \"$data/default-password.tmp\"\n    mv -f \"$data/default-password.tmp\" \"$data/default-password\"\n  fi\n  mosquitto_passwd -b -c \"$data/passwords.tmp\" phoneserver \"$(cat \"$data/default-password\")\"\n  mv -f \"$data/passwords.tmp\" \"$data/passwords\"\nfi\nif [ ! -e \"$data/mosquitto.conf\" ]; then\n  cat > \"$data/mosquitto.conf.tmp\" <<'CONF'\n# proot already confines this service to Phone Server's unprivileged Android UID.\nuser root\nlistener 18830 0.0.0.0\nallow_anonymous false\npassword_file /var/lib/phoneserver-mosquitto/passwords\npersistence true\npersistence_location /var/lib/phoneserver-mosquitto/\nlog_dest stderr\nCONF\n  mv -f \"$data/mosquitto.conf.tmp\" \"$data/mosquitto.conf\"\nfi",
     "uninstall": "apk del mosquitto mosquitto-clients",
-    "data": ["/var/lib/homedroid-mosquitto"],
-    "run": ["/usr/sbin/mosquitto", "-c", "/var/lib/homedroid-mosquitto/mosquitto.conf"],
+    "data": ["/var/lib/phoneserver-mosquitto"],
+    "run": ["/usr/sbin/mosquitto", "-c", "/var/lib/phoneserver-mosquitto/mosquitto.conf"],
     "update": { "kind": "apk", "packages": ["mosquitto", "mosquitto-clients"] }
   },
   {
@@ -594,11 +594,11 @@
     "port": 13000,
     "size": "~120 MB",
     "openable": true,
-    "install": "apk add --no-cache gitea\numask 077\ndata=/var/lib/homedroid-gitea\nmkdir -p \"$data/conf\" \"$data/data\" \"$data/log\" \"$data/repos\"\nif [ ! -s \"$data/conf/app.ini\" ]; then\n  cat > \"$data/conf/app.ini.tmp\" <<'CONF'\nAPP_NAME = Phone Server Gitea\nRUN_USER = root\nWORK_PATH = /var/lib/homedroid-gitea\nI_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\n[server]\nHTTP_PORT = 13000\nHTTP_ADDR = 0.0.0.0\nROOT_URL = http://127.0.0.1:13000/\nDISABLE_SSH = true\n[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-gitea/data/gitea.db\n[repository]\nROOT = /var/lib/homedroid-gitea/repos\n[log]\nROOT_PATH = /var/lib/homedroid-gitea/log\nCONF\n  mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi\nif ! grep -q '^I_AM_BEING_UNSAFE_RUNNING_AS_ROOT' \"$data/conf/app.ini\"; then\n  printf 'I_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\\n' | cat - \"$data/conf/app.ini\" > \"$data/conf/app.ini.tmp\" && mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi",
+    "install": "apk add --no-cache gitea\numask 077\ndata=/var/lib/phoneserver-gitea\nmkdir -p \"$data/conf\" \"$data/data\" \"$data/log\" \"$data/repos\"\nif [ ! -s \"$data/conf/app.ini\" ]; then\n  cat > \"$data/conf/app.ini.tmp\" <<'CONF'\nAPP_NAME = Phone Server Gitea\nRUN_USER = root\nWORK_PATH = /var/lib/phoneserver-gitea\nI_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\n[server]\nHTTP_PORT = 13000\nHTTP_ADDR = 0.0.0.0\nROOT_URL = http://127.0.0.1:13000/\nDISABLE_SSH = true\n[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/phoneserver-gitea/data/gitea.db\n[repository]\nROOT = /var/lib/phoneserver-gitea/repos\n[log]\nROOT_PATH = /var/lib/phoneserver-gitea/log\nCONF\n  mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi\nif ! grep -q '^I_AM_BEING_UNSAFE_RUNNING_AS_ROOT' \"$data/conf/app.ini\"; then\n  printf 'I_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\\n' | cat - \"$data/conf/app.ini\" > \"$data/conf/app.ini.tmp\" && mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi",
     "uninstall": "apk del gitea",
-    "data": ["/var/lib/homedroid-gitea"],
-    "run": ["/bin/sh", "-lc", "GITEA_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true exec /usr/bin/gitea web --work-path /var/lib/homedroid-gitea --config /var/lib/homedroid-gitea/conf/app.ini"],
-    "database": { "kind": "linked", "config": "/var/lib/homedroid-gitea/conf/app.ini", "section": "database", "health": "config" },
+    "data": ["/var/lib/phoneserver-gitea"],
+    "run": ["/bin/sh", "-lc", "GITEA_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true exec /usr/bin/gitea web --work-path /var/lib/phoneserver-gitea --config /var/lib/phoneserver-gitea/conf/app.ini"],
+    "database": { "kind": "linked", "config": "/var/lib/phoneserver-gitea/conf/app.ini", "section": "database", "health": "config" },
     "update": { "kind": "apk", "packages": ["gitea"] }
   },
   {
@@ -611,11 +611,11 @@
     "port": 13001,
     "size": "~106 MB",
     "openable": true,
-    "install": "apk add --no-cache forgejo\numask 077\ndata=/var/lib/homedroid-forgejo\nmkdir -p \"$data/conf\" \"$data/data\" \"$data/log\" \"$data/repos\"\nif [ ! -s \"$data/conf/app.ini\" ]; then\n  cat > \"$data/conf/app.ini.tmp\" <<'CONF'\nAPP_NAME = Phone Server Forgejo\nRUN_USER = root\nWORK_PATH = /var/lib/homedroid-forgejo\nI_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\n[server]\nHTTP_PORT = 13001\nHTTP_ADDR = 0.0.0.0\nROOT_URL = http://127.0.0.1:13001/\nDISABLE_SSH = true\n[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-forgejo/data/forgejo.db\n[repository]\nROOT = /var/lib/homedroid-forgejo/repos\n[log]\nROOT_PATH = /var/lib/homedroid-forgejo/log\nCONF\n  mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi\nif ! grep -q '^I_AM_BEING_UNSAFE_RUNNING_AS_ROOT' \"$data/conf/app.ini\"; then\n  printf 'I_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\\n' | cat - \"$data/conf/app.ini\" > \"$data/conf/app.ini.tmp\" && mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi",
+    "install": "apk add --no-cache forgejo\numask 077\ndata=/var/lib/phoneserver-forgejo\nmkdir -p \"$data/conf\" \"$data/data\" \"$data/log\" \"$data/repos\"\nif [ ! -s \"$data/conf/app.ini\" ]; then\n  cat > \"$data/conf/app.ini.tmp\" <<'CONF'\nAPP_NAME = Phone Server Forgejo\nRUN_USER = root\nWORK_PATH = /var/lib/phoneserver-forgejo\nI_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\n[server]\nHTTP_PORT = 13001\nHTTP_ADDR = 0.0.0.0\nROOT_URL = http://127.0.0.1:13001/\nDISABLE_SSH = true\n[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/phoneserver-forgejo/data/forgejo.db\n[repository]\nROOT = /var/lib/phoneserver-forgejo/repos\n[log]\nROOT_PATH = /var/lib/phoneserver-forgejo/log\nCONF\n  mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi\nif ! grep -q '^I_AM_BEING_UNSAFE_RUNNING_AS_ROOT' \"$data/conf/app.ini\"; then\n  printf 'I_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\\n' | cat - \"$data/conf/app.ini\" > \"$data/conf/app.ini.tmp\" && mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi",
     "uninstall": "apk del forgejo",
-    "data": ["/var/lib/homedroid-forgejo"],
-    "run": ["/bin/sh", "-lc", "GITEA_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true FORGEJO_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true exec /usr/bin/forgejo web --work-path /var/lib/homedroid-forgejo --config /var/lib/homedroid-forgejo/conf/app.ini"],
-    "database": { "kind": "linked", "config": "/var/lib/homedroid-forgejo/conf/app.ini", "section": "database", "health": "config" },
+    "data": ["/var/lib/phoneserver-forgejo"],
+    "run": ["/bin/sh", "-lc", "GITEA_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true FORGEJO_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true exec /usr/bin/forgejo web --work-path /var/lib/phoneserver-forgejo --config /var/lib/phoneserver-forgejo/conf/app.ini"],
+    "database": { "kind": "linked", "config": "/var/lib/phoneserver-forgejo/conf/app.ini", "section": "database", "health": "config" },
     "update": { "kind": "apk", "packages": ["forgejo"] }
   },
   {
@@ -628,10 +628,10 @@
     "port": 4533,
     "size": "~60 MB",
     "openable": true,
-    "install": "apk add --no-cache navidrome\numask 077\ndata=/var/lib/homedroid-navidrome\nmkdir -p \"$data\"\nif [ ! -s \"$data/navidrome.toml\" ]; then\n  cat > \"$data/navidrome.toml.tmp\" <<'CONF'\nDataFolder = \"/var/lib/homedroid-navidrome/data\"\nMusicFolder = \"/media/Music\"\nAddress = \"0.0.0.0\"\nPort = 4533\nScanSchedule = \"@every 1h\"\nCONF\n  mv -f \"$data/navidrome.toml.tmp\" \"$data/navidrome.toml\"\nfi",
+    "install": "apk add --no-cache navidrome\numask 077\ndata=/var/lib/phoneserver-navidrome\nmkdir -p \"$data\"\nif [ ! -s \"$data/navidrome.toml\" ]; then\n  cat > \"$data/navidrome.toml.tmp\" <<'CONF'\nDataFolder = \"/var/lib/phoneserver-navidrome/data\"\nMusicFolder = \"/media/Music\"\nAddress = \"0.0.0.0\"\nPort = 4533\nScanSchedule = \"@every 1h\"\nCONF\n  mv -f \"$data/navidrome.toml.tmp\" \"$data/navidrome.toml\"\nfi",
     "uninstall": "apk del navidrome",
-    "data": ["/var/lib/homedroid-navidrome"],
-    "run": ["/usr/bin/navidrome", "--configfile", "/var/lib/homedroid-navidrome/navidrome.toml"],
+    "data": ["/var/lib/phoneserver-navidrome"],
+    "run": ["/usr/bin/navidrome", "--configfile", "/var/lib/phoneserver-navidrome/navidrome.toml"],
     "update": { "kind": "apk", "packages": ["navidrome"] }
   },
   {
@@ -643,11 +643,11 @@
     "port": 9001,
     "size": "~110 MB",
     "openable": true,
-    "connection": { "username": "homedroid", "passwordFile": "/var/lib/homedroid-minio/password" },
-    "install": "apk add --no-cache minio\numask 077\ndata=/var/lib/homedroid-minio\nmkdir -p \"$data/data\"\nif [ ! -s \"$data/password\" ]; then\n  password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n  printf '%s\\n' \"$password\" > \"$data/password.tmp\"\n  mv -f \"$data/password.tmp\" \"$data/password\"\nfi",
+    "connection": { "username": "phoneserver", "passwordFile": "/var/lib/phoneserver-minio/password" },
+    "install": "apk add --no-cache minio\numask 077\ndata=/var/lib/phoneserver-minio\nmkdir -p \"$data/data\"\nif [ ! -s \"$data/password\" ]; then\n  password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n  printf '%s\\n' \"$password\" > \"$data/password.tmp\"\n  mv -f \"$data/password.tmp\" \"$data/password\"\nfi",
     "uninstall": "apk del minio",
-    "data": ["/var/lib/homedroid-minio"],
-    "run": ["/bin/sh", "-lc", "MINIO_ROOT_USER=homedroid MINIO_ROOT_PASSWORD=$(cat /var/lib/homedroid-minio/password) exec /usr/bin/minio server /var/lib/homedroid-minio/data --address :9000 --console-address :9001"],
+    "data": ["/var/lib/phoneserver-minio"],
+    "run": ["/bin/sh", "-lc", "MINIO_ROOT_USER=phoneserver MINIO_ROOT_PASSWORD=$(cat /var/lib/phoneserver-minio/password) exec /usr/bin/minio server /var/lib/phoneserver-minio/data --address :9000 --console-address :9001"],
     "update": { "kind": "apk", "packages": ["minio"] }
   },
   {
@@ -660,10 +660,10 @@
     "port": 9090,
     "size": "~60 MB",
     "openable": true,
-    "install": "apk add --no-cache prometheus\nmkdir -p /var/lib/homedroid-prometheus/data\nif [ ! -s /var/lib/homedroid-prometheus/prometheus.yml ]; then\n  cat > /var/lib/homedroid-prometheus/prometheus.yml <<'YML'\nglobal:\n  scrape_interval: 30s\nscrape_configs:\n  - job_name: prometheus\n    static_configs:\n      - targets: [\"127.0.0.1:9090\"]\nYML\nfi",
+    "install": "apk add --no-cache prometheus\nmkdir -p /var/lib/phoneserver-prometheus/data\nif [ ! -s /var/lib/phoneserver-prometheus/prometheus.yml ]; then\n  cat > /var/lib/phoneserver-prometheus/prometheus.yml <<'YML'\nglobal:\n  scrape_interval: 30s\nscrape_configs:\n  - job_name: prometheus\n    static_configs:\n      - targets: [\"127.0.0.1:9090\"]\nYML\nfi",
     "uninstall": "apk del prometheus",
-    "data": ["/var/lib/homedroid-prometheus"],
-    "run": ["/bin/sh", "-lc", "P=$(command -v prometheus || echo /usr/bin/prometheus); exec \"$P\" --config.file=/var/lib/homedroid-prometheus/prometheus.yml --storage.tsdb.path=/var/lib/homedroid-prometheus/data --web.listen-address=0.0.0.0:9090"],
+    "data": ["/var/lib/phoneserver-prometheus"],
+    "run": ["/bin/sh", "-lc", "P=$(command -v prometheus || echo /usr/bin/prometheus); exec \"$P\" --config.file=/var/lib/phoneserver-prometheus/prometheus.yml --storage.tsdb.path=/var/lib/phoneserver-prometheus/data --web.listen-address=0.0.0.0:9090"],
     "update": { "kind": "apk", "packages": ["prometheus"] }
   },
   {
@@ -676,12 +676,12 @@
     "port": 3001,
     "size": "~90 MB",
     "openable": true,
-    "connection": { "username": "admin", "passwordFile": "/var/lib/homedroid-grafana/password" },
-    "install": "apk add --no-cache grafana\numask 077\ndata=/var/lib/homedroid-grafana\nmkdir -p \"$data/data\" \"$data/logs\" \"$data/plugins\"\nif [ ! -s \"$data/password\" ]; then\n  od -An -N12 -tx1 /dev/urandom | tr -d ' \\n' > \"$data/password.tmp\"\n  mv -f \"$data/password.tmp\" \"$data/password\"\nfi",
+    "connection": { "username": "admin", "passwordFile": "/var/lib/phoneserver-grafana/password" },
+    "install": "apk add --no-cache grafana\numask 077\ndata=/var/lib/phoneserver-grafana\nmkdir -p \"$data/data\" \"$data/logs\" \"$data/plugins\"\nif [ ! -s \"$data/password\" ]; then\n  od -An -N12 -tx1 /dev/urandom | tr -d ' \\n' > \"$data/password.tmp\"\n  mv -f \"$data/password.tmp\" \"$data/password\"\nfi",
     "uninstall": "apk del grafana",
-    "data": ["/var/lib/homedroid-grafana"],
-    "env": { "GF_SERVER_HTTP_PORT": "3001", "GF_PATHS_DATA": "/var/lib/homedroid-grafana/data", "GF_PATHS_LOGS": "/var/lib/homedroid-grafana/logs", "GF_PATHS_PLUGINS": "/var/lib/homedroid-grafana/plugins", "GF_SECURITY_ADMIN_USER": "admin" },
-    "run": ["/bin/sh", "-lc", "export GF_SECURITY_ADMIN_PASSWORD=$(cat /var/lib/homedroid-grafana/password); G=$(command -v grafana-server || echo /usr/sbin/grafana-server); exec \"$G\" --homepath /usr/share/grafana --config /etc/grafana.ini"],
+    "data": ["/var/lib/phoneserver-grafana"],
+    "env": { "GF_SERVER_HTTP_PORT": "3001", "GF_PATHS_DATA": "/var/lib/phoneserver-grafana/data", "GF_PATHS_LOGS": "/var/lib/phoneserver-grafana/logs", "GF_PATHS_PLUGINS": "/var/lib/phoneserver-grafana/plugins", "GF_SECURITY_ADMIN_USER": "admin" },
+    "run": ["/bin/sh", "-lc", "export GF_SECURITY_ADMIN_PASSWORD=$(cat /var/lib/phoneserver-grafana/password); G=$(command -v grafana-server || echo /usr/sbin/grafana-server); exec \"$G\" --homepath /usr/share/grafana --config /etc/grafana.ini"],
     "update": { "kind": "apk", "packages": ["grafana"] }
   },
   {
@@ -694,10 +694,10 @@
     "port": 8085,
     "size": "≈ 70 MB",
     "openable": true,
-    "connection": { "username": "admin", "passwordFile": "/var/lib/homedroid-ntfy/.initial-password" },
-    "install": "apk add --no-cache ntfy\numask 077\ndata=/var/lib/homedroid-ntfy\nmkdir -p \"$data/cache/attachments\" /etc/ntfy\nif [ ! -s /etc/ntfy/server.yml ]; then\n  cat > /etc/ntfy/server.yml <<'CONF'\nlisten-http: \":8085\"\ncache-file: \"/var/lib/homedroid-ntfy/cache/cache.db\"\nauth-file: \"/var/lib/homedroid-ntfy/auth.db\"\nauth-default-access: \"deny-all\"\nattachment-cache-dir: \"/var/lib/homedroid-ntfy/cache/attachments\"\nCONF\nfi\n# One admin user, generated on first install; the password stays on the phone.\nif [ ! -s \"$data/auth.db\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  # ntfy only creates its auth file when the server starts, so start it briefly, then add the admin.\n  ntfy serve >/tmp/ntfy-first-start.log 2>&1 &\n  pid=$!\n  i=0\n  while [ $i -lt 40 ] && [ ! -s \"$data/auth.db\" ]; do sleep 0.5; i=$((i+1)); done\n  kill \"$pid\" 2>/dev/null || true\n  wait \"$pid\" 2>/dev/null || true\n  [ -s \"$data/auth.db\" ] || { echo \"ntfy did not create its auth file\"; exit 1; }\n  NTFY_PASSWORD=\"$pw\" NTFY_AUTH_FILE=\"$data/auth.db\" ntfy user add --role=admin admin || { echo \"Could not create the ntfy admin\"; exit 1; }\nfi",
+    "connection": { "username": "admin", "passwordFile": "/var/lib/phoneserver-ntfy/.initial-password" },
+    "install": "apk add --no-cache ntfy\numask 077\ndata=/var/lib/phoneserver-ntfy\nmkdir -p \"$data/cache/attachments\" /etc/ntfy\nif [ ! -s /etc/ntfy/server.yml ]; then\n  cat > /etc/ntfy/server.yml <<'CONF'\nlisten-http: \":8085\"\ncache-file: \"/var/lib/phoneserver-ntfy/cache/cache.db\"\nauth-file: \"/var/lib/phoneserver-ntfy/auth.db\"\nauth-default-access: \"deny-all\"\nattachment-cache-dir: \"/var/lib/phoneserver-ntfy/cache/attachments\"\nCONF\nfi\n# One admin user, generated on first install; the password stays on the phone.\nif [ ! -s \"$data/auth.db\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  # ntfy only creates its auth file when the server starts, so start it briefly, then add the admin.\n  ntfy serve >/tmp/ntfy-first-start.log 2>&1 &\n  pid=$!\n  i=0\n  while [ $i -lt 40 ] && [ ! -s \"$data/auth.db\" ]; do sleep 0.5; i=$((i+1)); done\n  kill \"$pid\" 2>/dev/null || true\n  wait \"$pid\" 2>/dev/null || true\n  [ -s \"$data/auth.db\" ] || { echo \"ntfy did not create its auth file\"; exit 1; }\n  NTFY_PASSWORD=\"$pw\" NTFY_AUTH_FILE=\"$data/auth.db\" ntfy user add --role=admin admin || { echo \"Could not create the ntfy admin\"; exit 1; }\nfi",
     "uninstall": "apk del ntfy",
-    "data": ["/var/lib/homedroid-ntfy"],
+    "data": ["/var/lib/phoneserver-ntfy"],
     "run": ["/bin/sh", "-c", "exec /usr/bin/ntfy serve"],
     "notice": { "pattern": "Ntfy login: admin / (\\S+)", "text": "Use Connection details for the Web UI login · subscribe to a topic from the ntfy app" },
     "update": { "kind": "apk", "packages": ["ntfy"] }
@@ -712,10 +712,10 @@
     "size": "≈ 60 MB",
     "openable": true,
     "arches": ["arm64"],
-    "install": "apk add --no-cache ca-certificates\nVER=26.11.3\nif [ \"$(cat /usr/local/share/memos.version 2>/dev/null)\" != \"$VER\" ]; then\n  tmp=/tmp/memos-install\n  rm -rf \"$tmp\"\n  mkdir -p \"$tmp\" /usr/local/bin /usr/local/share\n  url=\"https://github.com/usememos/memos/releases/download/$VER/memos_${VER}_linux_arm64.tar.gz\"\n  wget -q -O \"$tmp/memos.tar.gz\" \"$url\" || { echo \"Download failed: $url\"; rm -rf \"$tmp\"; exit 1; }\n  echo \"96a31f7a22a30b2a1164b3242467fdc1c2f21b0342599b5337b91729a04793e1  $tmp/memos.tar.gz\" | sha256sum -c - >/dev/null || { echo \"Checksum mismatch for $url\"; rm -rf \"$tmp\"; exit 1; }\n  tar -xzf \"$tmp/memos.tar.gz\" -C \"$tmp\"\n  install -m755 \"$tmp/memos\" /usr/local/bin/memos.new\n  mv /usr/local/bin/memos.new /usr/local/bin/memos\n  printf '%s' \"$VER\" > /usr/local/share/memos.version\n  rm -rf \"$tmp\"\nfi\nmkdir -p /var/lib/homedroid-memos",
+    "install": "apk add --no-cache ca-certificates\nVER=26.11.3\nif [ \"$(cat /usr/local/share/memos.version 2>/dev/null)\" != \"$VER\" ]; then\n  tmp=/tmp/memos-install\n  rm -rf \"$tmp\"\n  mkdir -p \"$tmp\" /usr/local/bin /usr/local/share\n  url=\"https://github.com/usememos/memos/releases/download/$VER/memos_${VER}_linux_arm64.tar.gz\"\n  wget -q -O \"$tmp/memos.tar.gz\" \"$url\" || { echo \"Download failed: $url\"; rm -rf \"$tmp\"; exit 1; }\n  echo \"96a31f7a22a30b2a1164b3242467fdc1c2f21b0342599b5337b91729a04793e1  $tmp/memos.tar.gz\" | sha256sum -c - >/dev/null || { echo \"Checksum mismatch for $url\"; rm -rf \"$tmp\"; exit 1; }\n  tar -xzf \"$tmp/memos.tar.gz\" -C \"$tmp\"\n  install -m755 \"$tmp/memos\" /usr/local/bin/memos.new\n  mv /usr/local/bin/memos.new /usr/local/bin/memos\n  printf '%s' \"$VER\" > /usr/local/share/memos.version\n  rm -rf \"$tmp\"\nfi\nmkdir -p /var/lib/phoneserver-memos",
     "uninstall": "rm -f /usr/local/bin/memos /usr/local/share/memos.version",
-    "data": ["/var/lib/homedroid-memos"],
-    "run": ["/usr/local/bin/memos", "--addr", "0.0.0.0", "--port", "5230", "--data", "/var/lib/homedroid-memos"],
+    "data": ["/var/lib/phoneserver-memos"],
+    "run": ["/usr/local/bin/memos", "--addr", "0.0.0.0", "--port", "5230", "--data", "/var/lib/phoneserver-memos"],
     "update": { "kind": "stamp", "file": "/usr/local/share/memos.version", "target": "26.11.3" }
   },
   {
@@ -727,11 +727,11 @@
     "port": 5232,
     "size": "≈ 20 MB",
     "openable": false,
-    "connection": { "username": "alice", "passwordFile": "/var/lib/homedroid-radicale/.initial-password" },
-    "install": "apk add --no-cache radicale apache2-utils py3-bcrypt\numask 077\ndata=/var/lib/homedroid-radicale\nmkdir -p \"$data/collections\"\nif [ ! -s \"$data/users\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  htpasswd -nbB alice \"$pw\" > \"$data/users\"\nfi\nif [ ! -s \"$data/config\" ]; then\n  cat > \"$data/config\" <<'CONF'\n[server]\nhosts = 0.0.0.0:5232\n[storage]\nfilesystem_folder = /var/lib/homedroid-radicale/collections\n[auth]\ntype = htpasswd\nhtpasswd_filename = /var/lib/homedroid-radicale/users\nhtpasswd_encryption = bcrypt\n[logging]\nlevel = info\nCONF\nfi",
+    "connection": { "username": "alice", "passwordFile": "/var/lib/phoneserver-radicale/.initial-password" },
+    "install": "apk add --no-cache radicale apache2-utils py3-bcrypt\numask 077\ndata=/var/lib/phoneserver-radicale\nmkdir -p \"$data/collections\"\nif [ ! -s \"$data/users\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  htpasswd -nbB alice \"$pw\" > \"$data/users\"\nfi\nif [ ! -s \"$data/config\" ]; then\n  cat > \"$data/config\" <<'CONF'\n[server]\nhosts = 0.0.0.0:5232\n[storage]\nfilesystem_folder = /var/lib/phoneserver-radicale/collections\n[auth]\ntype = htpasswd\nhtpasswd_filename = /var/lib/phoneserver-radicale/users\nhtpasswd_encryption = bcrypt\n[logging]\nlevel = info\nCONF\nfi",
     "uninstall": "apk del radicale apache2-utils py3-bcrypt",
-    "data": ["/var/lib/homedroid-radicale"],
-    "run": ["/bin/sh", "-c", "exec /usr/bin/radicale --config /var/lib/homedroid-radicale/config"],
+    "data": ["/var/lib/phoneserver-radicale"],
+    "run": ["/bin/sh", "-c", "exec /usr/bin/radicale --config /var/lib/phoneserver-radicale/config"],
     "notice": { "pattern": "Radicale login: alice / (\\S+)", "text": "Use Connection details for CalDAV/CardDAV · server address http://<phone>:5232" },
     "update": { "kind": "apk", "packages": ["radicale"] }
   },
@@ -745,11 +745,11 @@
     "port": 4747,
     "size": "≈ 17 MB",
     "openable": true,
-    "install": "apk add --no-cache gonic\nmkdir -p /var/lib/homedroid-gonic/cache /media/Music",
+    "install": "apk add --no-cache gonic\nmkdir -p /var/lib/phoneserver-gonic/cache /media/Music",
     "uninstall": "apk del gonic",
-    "data": ["/var/lib/homedroid-gonic"],
+    "data": ["/var/lib/phoneserver-gonic"],
     "storage": { "path": "/media", "label": "Music library", "shared": "Media" },
-    "run": ["/usr/bin/gonic", "-music-path", "/media/Music", "-db-path", "/var/lib/homedroid-gonic/gonic.db", "-cache-path", "/var/lib/homedroid-gonic/cache", "-listen-addr", "0.0.0.0:4747"],
+    "run": ["/usr/bin/gonic", "-music-path", "/media/Music", "-db-path", "/var/lib/phoneserver-gonic/gonic.db", "-cache-path", "/var/lib/phoneserver-gonic/cache", "-listen-addr", "0.0.0.0:4747"],
     "update": { "kind": "apk", "packages": ["gonic"] }
   },
   {

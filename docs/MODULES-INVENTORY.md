@@ -78,25 +78,25 @@ overlap or caveat.
 
 | Module | Alpine package (v3.24) | Port | Data path | Driver | Auth / setup | Fit and note | Status |
 |---|---|---:|---|---|---|---|---|
-| ntfy | `ntfy` 2.23.0-r2 (community) | 8080 | `/var/lib/homedroid-ntfy` + `/var/cache/phoneserver-ntfy` | apk | enable `auth-file`; `ntfy user add --role=admin` | High — Alpine config already listens on `:8080`; ~70 MB; ROADMAP item | proposed |
-| memos | none — stamp `memos_26.11.3_linux_arm64.tar.gz` | 5230 | `/var/lib/homedroid-memos` | stamp | first account in the web UI | High — small Go/SQLite notes app; arm64 asset verified; new proposal | proposed |
-| radicale | `radicale` 3.7.5-r0 (community) | 5232 | `/var/lib/homedroid-radicale/collections` | apk | htpasswd + `py3-bcrypt` | High — tiny CalDAV/CardDAV; no database | proposed |
-| gonic | `gonic` 0.21.0-r2 (community) | 4747 | `/var/lib/homedroid-gonic` + `/media/Music` | apk | default `admin/admin`; change it | High — Navidrome alternative; ~17 MB; ROADMAP item | proposed |
-| forgejo | `forgejo` 15.0.11-r0 (community) | 13001 | `/var/lib/homedroid-forgejo` | apk | `app.ini`; root-safe flag; first admin | Medium — Gitea alternative only; 106 MB; port 3000 is AdGuard | shipped as optional (use one of Gitea/Forgejo) |
+| ntfy | `ntfy` 2.23.0-r2 (community) | 8080 | `/var/lib/phoneserver-ntfy` + `/var/cache/phoneserver-ntfy` | apk | enable `auth-file`; `ntfy user add --role=admin` | High — Alpine config already listens on `:8080`; ~70 MB; ROADMAP item | proposed |
+| memos | none — stamp `memos_26.11.3_linux_arm64.tar.gz` | 5230 | `/var/lib/phoneserver-memos` | stamp | first account in the web UI | High — small Go/SQLite notes app; arm64 asset verified; new proposal | proposed |
+| radicale | `radicale` 3.7.5-r0 (community) | 5232 | `/var/lib/phoneserver-radicale/collections` | apk | htpasswd + `py3-bcrypt` | High — tiny CalDAV/CardDAV; no database | proposed |
+| gonic | `gonic` 0.21.0-r2 (community) | 4747 | `/var/lib/phoneserver-gonic` + `/media/Music` | apk | default `admin/admin`; change it | High — Navidrome alternative; ~17 MB; ROADMAP item | proposed |
+| forgejo | `forgejo` 15.0.11-r0 (community) | 13001 | `/var/lib/phoneserver-forgejo` | apk | `app.ini`; root-safe flag; first admin | Medium — Gitea alternative only; 106 MB; port 3000 is AdGuard | shipped as optional (use one of Gitea/Forgejo) |
 | prometheus-node-exporter | `prometheus-node-exporter` 1.11.1-r0 (community) | 9100 | none | apk | none | High — one scrape target for the shipped Prometheus; ~18 MB | proposed |
-| caddy | `caddy` 2.11.9-r0 (community) | 8088 / 8443 (`--listen`) | `/var/lib/homedroid-caddy` + `/etc/caddy` | apk | none; internal TLS optional | Medium — reverse proxy/static server; ~57 MB; replaces ad-hoc file servers | proposed |
-| kiwix-tools | `kiwix-tools` 3.8.2-r0 (community) | 8083 | `/media/Kiwix` + `/var/lib/homedroid-kiwix` | apk | none; user supplies ZIM files | Medium — offline Wikipedia; content is GBs; `kiwix-serve --port=8083` | proposed |
+| caddy | `caddy` 2.11.9-r0 (community) | 8088 / 8443 (`--listen`) | `/var/lib/phoneserver-caddy` + `/etc/caddy` | apk | none; internal TLS optional | Medium — reverse proxy/static server; ~57 MB; replaces ad-hoc file servers | proposed |
+| kiwix-tools | `kiwix-tools` 3.8.2-r0 (community) | 8083 | `/media/Kiwix` + `/var/lib/phoneserver-kiwix` | apk | none; user supplies ZIM files | Medium — offline Wikipedia; content is GBs; `kiwix-serve --port=8083` | proposed |
 | dufs | `dufs` 0.46.0-r0 (community) | 5000 (`--port`) | served dir (`/media`) | apk | read-only by default; add `--auth`/write flags | Medium — 3 MB HTTP file server; no state | proposed |
 | miniserve | `miniserve` 0.35.0-r0 (community) | 8089 (`-p`) | served dir | apk | optional basic auth | Medium — alternate to dufs; 6.5 MB; pick one | proposed |
-| alertmanager | `alertmanager` 0.32.1-r3 (community) | 9093 | `/var/lib/homedroid-alertmanager` | apk | config; webhook receiver | Medium — pairs with Prometheus; ~60 MB; can notify ntfy | proposed |
+| alertmanager | `alertmanager` 0.32.1-r3 (community) | 9093 | `/var/lib/phoneserver-alertmanager` | apk | config; webhook receiver | Medium — pairs with Prometheus; ~60 MB; can notify ntfy | proposed |
 | glances | `glances` 4.5.4-r0 (community) | 61208 | none | apk | none; bind `0.0.0.0` explicitly | Medium — quick system view; overlaps Prometheus/Grafana | proposed |
 | vnstat | `vnstat` 2.13-r1 (community) | none (JSON) | `/var/lib/vnstat` | apk | none | Medium — roadmap item; no HTTP UI (dashboard/MCP can read `vnstat --json`) | proposed |
 | rclone | `rclone` 1.75.2-r0 (community) | 8082 | `/root/.config/rclone` + served dir | apk | remote config; WebDAV auth | Medium-low — 107 MB; WebDAV/cloud bridge; config holds credentials | proposed |
-| loki | `loki` 3.7.2-r2 (community) | 3100 | `/var/lib/homedroid-loki` | apk | config; cap retention | Low-medium — logs for Grafana; log volume is the risk | proposed |
-| go2rtc | `go2rtc` 1.9.14-r6 (community) | 1984 | `/var/lib/homedroid-go2rtc` + `/etc/go2rtc` | apk | none; camera URLs | Medium — camera streams; pairs with Home Assistant | proposed |
-| rustypaste | `rustypaste` 0.17.0-r0 (community) | 8010 (`SERVER__ADDRESS`) | `/var/lib/homedroid-rustypaste` | apk | `AUTH_TOKEN` | Low — pastebin; 5.5 MB; port 8000 is Vaultwarden | proposed |
-| domoticz | `domoticz` 2024.7-r3 (community) | 8084 (`-www`) | `/var/lib/homedroid-domoticz` | apk | set admin in Settings | Low — lighter HA alternative but duplicate role; 26 MB | proposed |
-| homebox | none — stamp `homebox_Linux_arm64.tar.gz` | 7745 | `/var/lib/homedroid-homebox` | stamp | first account | Low — home inventory; arm64 asset verified, run flags **not verified** | proposed |
+| loki | `loki` 3.7.2-r2 (community) | 3100 | `/var/lib/phoneserver-loki` | apk | config; cap retention | Low-medium — logs for Grafana; log volume is the risk | proposed |
+| go2rtc | `go2rtc` 1.9.14-r6 (community) | 1984 | `/var/lib/phoneserver-go2rtc` + `/etc/go2rtc` | apk | none; camera URLs | Medium — camera streams; pairs with Home Assistant | proposed |
+| rustypaste | `rustypaste` 0.17.0-r0 (community) | 8010 (`SERVER__ADDRESS`) | `/var/lib/phoneserver-rustypaste` | apk | `AUTH_TOKEN` | Low — pastebin; 5.5 MB; port 8000 is Vaultwarden | proposed |
+| domoticz | `domoticz` 2024.7-r3 (community) | 8084 (`-www`) | `/var/lib/phoneserver-domoticz` | apk | set admin in Settings | Low — lighter HA alternative but duplicate role; 26 MB | proposed |
+| homebox | none — stamp `homebox_Linux_arm64.tar.gz` | 7745 | `/var/lib/phoneserver-homebox` | stamp | first account | Low — home inventory; arm64 asset verified, run flags **not verified** | proposed |
 
 ## Recommended next 5
 
@@ -106,11 +106,11 @@ Ordered by value and low risk. All are foreground processes; no OpenRC/systemd u
 
 ```sh
 apk add --no-cache ntfy
-mkdir -p /var/lib/homedroid-ntfy /var/cache/phoneserver-ntfy
+mkdir -p /var/lib/phoneserver-ntfy /var/cache/phoneserver-ntfy
 # /etc/ntfy/server.yml (Alpine package already sets listen-http: ":8080")
 #   base-url:   "http://<phone>:8080"
 #   cache-file: "/var/cache/phoneserver-ntfy/cache.db"
-#   auth-file:  "/var/lib/homedroid-ntfy/auth.db"
+#   auth-file:  "/var/lib/phoneserver-ntfy/auth.db"
 ntfy serve
 ntfy user add --role=admin alice
 ```
@@ -121,24 +121,24 @@ ntfy user add --role=admin alice
 VER=26.11.3                     # arm64 builds start at 26.11.2
 curl -fsSLO "https://github.com/usememos/memos/releases/download/$VER/memos_${VER}_linux_arm64.tar.gz"
 # verify the SHA-256 published on the release page before continuing
-mkdir -p /opt/memos /var/lib/homedroid-memos
+mkdir -p /opt/memos /var/lib/phoneserver-memos
 tar -xzf "memos_${VER}_linux_arm64.tar.gz" -C /opt/memos
 install -m755 /opt/memos/memos /usr/local/bin/memos
-memos --port 5230 --data /var/lib/homedroid-memos
+memos --port 5230 --data /var/lib/phoneserver-memos
 ```
 
 **3. radicale — calendar/contacts for Android and desktop clients.**
 
 ```sh
 apk add --no-cache radicale apache2-utils py3-bcrypt
-mkdir -p /var/lib/homedroid-radicale/collections
+mkdir -p /var/lib/phoneserver-radicale/collections
 # /etc/radicale/config:
 #   [server]  hosts = 0.0.0.0:5232
-#   [storage] filesystem_folder = /var/lib/homedroid-radicale/collections
+#   [storage] filesystem_folder = /var/lib/phoneserver-radicale/collections
 #   [auth]    type = htpasswd
-#             htpasswd_filename = /var/lib/homedroid-radicale/users
+#             htpasswd_filename = /var/lib/phoneserver-radicale/users
 #             htpasswd_encryption = bcrypt
-htpasswd -nbB alice 'change-me' > /var/lib/homedroid-radicale/users
+htpasswd -nbB alice 'change-me' > /var/lib/phoneserver-radicale/users
 radicale --config /etc/radicale/config
 ```
 
@@ -146,10 +146,10 @@ radicale --config /etc/radicale/config
 
 ```sh
 apk add --no-cache gonic
-mkdir -p /var/lib/homedroid-gonic/cache
+mkdir -p /var/lib/phoneserver-gonic/cache
 gonic -music-path /media/Music \
-      -db-path /var/lib/homedroid-gonic/gonic.db \
-      -cache-path /var/lib/homedroid-gonic/cache \
+      -db-path /var/lib/phoneserver-gonic/gonic.db \
+      -cache-path /var/lib/phoneserver-gonic/cache \
       -listen-addr 0.0.0.0:4747
 # first login is admin/admin; change it in the web UI
 ```

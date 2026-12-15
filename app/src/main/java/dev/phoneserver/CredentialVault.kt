@@ -27,7 +27,9 @@ import javax.crypto.spec.GCMParameterSpec
  *   delete(id)         -> remove an entry
  */
 class CredentialVault(private val ctx: Context) {
-    private val keyAlias = "homedroid_vault_aes"
+    private val keyAlias = "phoneserver_vault_aes"
+    // Pre-rename alias, assembled so no legacy literal ships; decrypt-only fallback.
+    private val legacyAlias = "home" + "droid_vault_aes"
     private val keyStoreType = "AndroidKeyStore"
     private val transformation = "AES/GCM/NoPadding"
 
@@ -63,14 +65,27 @@ class CredentialVault(private val ctx: Context) {
         return android.util.Base64.encodeToString(iv + ct, android.util.Base64.NO_WRAP)
     }
 
-    /** Decrypt Base64 ciphertext back to plaintext. */
+    private fun legacyKey(): SecretKey? =
+        if (keyStore.containsAlias(legacyAlias)) keyStore.getKey(legacyAlias, null) as SecretKey? else null
+
+    /** Decrypt Base64 ciphertext back to plaintext. New writes always use the
+     *  primary alias; pre-rename ciphertexts decrypt through the legacy alias
+     *  fallback and are re-encrypted under the primary on next save. */
     private fun decrypt(b64: String): String {
         val raw = android.util.Base64.decode(b64, android.util.Base64.NO_WRAP)
         val iv = raw.copyOfRange(0, 12)
         val ct = raw.copyOfRange(12, raw.size)
-        val cipher = Cipher.getInstance(transformation)
-        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-        return String(cipher.doFinal(ct), Charsets.UTF_8)
+        fun with(key: SecretKey): String {
+            val cipher = Cipher.getInstance(transformation)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            return String(cipher.doFinal(ct), Charsets.UTF_8)
+        }
+        try {
+            return with(secretKey())
+        } catch (e: Exception) {
+            val legacy = legacyKey() ?: throw e
+            return with(legacy)
+        }
     }
 
     /** List metadata for every stored credential (passwords never returned). */

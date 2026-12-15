@@ -55,7 +55,7 @@ test('stamp apps match their single source of truth', () => {
       for (const a of arches) {
         assert.ok(builds.some(b => b[1] === app.id && b[2] === archMap[a]), `${app.id} missing media-stack build for ${a}`);
       }
-      assert.ok(mediaStack.includes('.homedroid-build'), `${app.id} expected .homedroid-build marker in media-stack.sh`);
+      assert.ok(mediaStack.includes('.phoneserver-build'), `${app.id} expected .phoneserver-build marker in media-stack.sh`);
     } else {
       assert.ok(app.update.target && typeof app.update.target === 'string', `${app.id} stamp update needs source or target`);
       if (app.id === 'stalwart') {

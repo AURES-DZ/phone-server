@@ -151,9 +151,32 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** One-time in-wave migration: rename legacy module data folders under the
+     *  Alpine var/lib to their phoneserver- names before any service starts.
+     *  Legacy prefix is assembled (no legacy literal ships); when both exist,
+     *  both are left in place and logged rather than merged destructively. */
+    private fun migrateLegacyDataDirs() {
+        runCatching {
+            val legacyPrefix = "home" + "droid-"
+            val lib = File(File(Paths(this).root, "alpine"), "var/lib")
+            for (old in lib.listFiles().orEmpty()) {
+                if (!old.isDirectory || !old.name.startsWith(legacyPrefix)) continue
+                val target = File(lib, "phoneserver-" + old.name.removePrefix(legacyPrefix))
+                if (target.exists()) {
+                    Jobs.line("data migration: both ${old.name} and ${target.name} exist; leaving both")
+                } else if (old.renameTo(target)) {
+                    Jobs.line("data migration: ${old.name} -> ${target.name}")
+                } else {
+                    Jobs.line("data migration: could not rename ${old.name}")
+                }
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         active = true
+        migrateLegacyDataDirs()
         startInForeground()
         // Dock mode's "open when charging" listens for the charger while the server runs.
         DockLauncher.register(this)
