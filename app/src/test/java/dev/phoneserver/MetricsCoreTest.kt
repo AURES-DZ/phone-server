@@ -41,7 +41,7 @@ class MetricsCoreTest {
             )),
         ))
         // build_info sorts before service_up; caddy before sshd inside the family.
-        assertTrue(out.indexOf("phoneserver_build_info") < out.indexOf("phoneserver_service_up {"))
+        assertTrue(out.indexOf("phoneserver_build_info") < out.indexOf("phoneserver_service_up{"))
         assertTrue(out.indexOf("\"caddy\"") < out.indexOf("\"sshd\""))
     }
 
@@ -57,7 +57,7 @@ class MetricsCoreTest {
     @Test fun labelValuesEscapeBackslashQuoteAndNewline() {
         assertEquals("a\\\\b\\\"c\\nd", MetricsCore.escapeLabelValue("a\\b\"c\nd"))
         assertEquals(
-            "metric{service=\"a\"b\\\\c\\nd\"} 1",
+            "metric{service=\"a\\\"b\\\\c\\nd\"} 1",
             MetricsCore.formatSample(sample("metric", 1.0, "service" to "a\"b\\c\nd")),
         )
         // Ordinary text is left untouched.
@@ -85,7 +85,7 @@ class MetricsCoreTest {
         // A family with no samples still declares HELP/TYPE and nothing else.
         assertEquals(
             "# HELP empty_metric Nothing yet.\n# TYPE empty_metric gauge\n",
-            MetricsCore.format(listOf(MetricsCore.Family("empty_metric", "Nothing yet."))),
+            MetricsCore.format(listOf(MetricsCore.Family("empty_metric", "Nothing yet.", samples = emptyList()))),
         )
     }
 
