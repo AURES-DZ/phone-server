@@ -69,6 +69,7 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-002-03 | Skill/tool inventory with versions | PENDING |
 | TASK-002-04 | Coverage matrix wired to roadmap | IMPLEMENTING |
 | TASK-002-05 | Release gate checklist referenced from `RELEASES.md` | PENDING |
+| TASK-002-06 | Post-shipment upgrade research per completed batch (relayed from UPDATE PHONE SERVER, 15 Dec 2026): web-sourced best-practice upgrades recorded as 13 new roadmap items in their sections with per-item sources (attestations, audit checkpoints, happy-eyeballs, priming, CLS/INP budgets, WCAG target-size, RED/cardinality, SSE resumption, 3-2-1-1-0 backups, constraint scheduling, fuzz corpus, silent channels); execution session notified after push/CI; no code in the recording change | PLANNED |
 
 ## MISSION-003 — domains, HTTPS, proxy
 
