@@ -685,6 +685,28 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, {path: '/storage/emulated/0/Projects', access: true, exists: true,
         resolved: '/storage/emulated/0/Projects', guest: 'phone/', default: '/storage/emulated/0/Projects'});
     }
+    if (s[0] === 'telemetry') {
+      // Mirrors TelemetryService: fingerprints list (status filter), detail, alerts since.
+      const now = Date.now();
+      const fps = [
+        {fingerprint: 'a'.repeat(64), toolId: 'sanad-core', taskType: 'runtime', errorCode: 'E_CONN_RESET', errorSignature: 'conn-reset-after-304', versionWindow: '1.4', firstSeen: now - 3600_000, lastSeen: now - 60_000, totalCount: 120, totalFailures: 96, windowCount: 40, windowFailures: 32, windowRate: 0.8, p95Ms: 2400, queueMax: 12, status: 'critical', trendPerMin: 1.5, lastAlertAt: now - 120_000},
+        {fingerprint: 'b'.repeat(64), toolId: 'wasl-bridge', taskType: 'sync', errorCode: null, errorSignature: null, versionWindow: '0.9', firstSeen: now - 7200_000, lastSeen: now - 300_000, totalCount: 30, totalFailures: 2, windowCount: 3, windowFailures: 0, windowRate: 0, p95Ms: 800, queueMax: 3, status: 'open', trendPerMin: -0.5, lastAlertAt: null},
+      ];
+      if (method === 'GET' && s[1] === 'fingerprints') {
+        const status = new URL(req.url, 'http://x').searchParams.get('status');
+        return send(res, {fingerprints: status ? fps.filter(f => f.status === status) : fps});
+      }
+      if (method === 'GET' && s[1] === 'fingerprint') {
+        const hit = fps.find(f => f.fingerprint === s[2]);
+        if (!hit) fail(404, 'unknown fingerprint');
+        return send(res, hit);
+      }
+      if (method === 'GET' && s[1] === 'alerts') {
+        const since = Number(new URL(req.url, 'http://x').searchParams.get('since') || 0);
+        const alerts = [{fingerprint: fps[0].fingerprint, at: now - 120_000, reason: 'failures>=20 rate>=25%'}].filter(a => a.at >= since);
+        return send(res, {alerts});
+      }
+    }
     if (s[0] === 'wake' && s[1] === 'send' && method === 'POST') {
       // Mirrors WakeClient.send: known peer -> verified ack; unknown -> named refusal.
       const peer = cluster.members.find(m => m.id === b.peerId);

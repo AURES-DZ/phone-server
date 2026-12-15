@@ -41,6 +41,24 @@ test('telemetry: client-facing v1 table is literal in the doc and enforced in co
   assert.match(mcpCore, /\^\(build\|test\|deploy\|runtime\|sync\|other\)\$/, 'MCP schema carries the same enum');
 });
 
+test('telemetry: dashboard pane wired (list/filter/detail/alerts) with en/ar/pt + mock', () => {
+  const html = read('app/src/main/assets/dashboard.html');
+  assert.match(html, /id="telemetryBox"/, 'pane card in the modules view');
+  assert.match(html, /async function telemetryPaint\(\)/, 'pane painter');
+  assert.match(html, /api\('telemetry\/fingerprints'/, 'list route consumed');
+  assert.match(html, /api\('telemetry\/fingerprint\/'/, 'detail route consumed');
+  assert.match(html, /api\('telemetry\/alerts\?since='/, 'alerts route consumed');
+  assert.match(html, /CHG\.telFilter/, 'status filter wired');
+  assert.match(html, /data-act="telDetail"/, 'detail toggle wired');
+  assert.match(html, /telemetryPaint\(\);\n\}/, 'pane repaints with the modules page');
+  const i18n = read('app/src/main/assets/dashboard-i18n.js');
+  for (const key of ['telemetry.title', 'telemetry.filter', 'telemetry.empty', 'telemetry.detail', 'telemetry.st.critical'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);
+  const mock = read('tests/dashboard-mock/server.cjs');
+  assert.match(mock, /s\[0\] === 'telemetry'/, 'mock telemetry routes');
+  assert.match(mock, /fingerprints/, 'mock fingerprints fixture');
+});
+
 test('telemetry: core carries v1 thresholds and retention bounds', () => {
   const core = read('app/src/main/java/dev/phoneserver/TelemetryCore.kt');
   assert.match(core, /failures >= 20 && rate >= 0\.25/, 'failure-count+rate threshold');

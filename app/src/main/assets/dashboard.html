@@ -2036,6 +2036,14 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       </div>
       <div class="grid" id="modApps"></div>
       <div class="card pad" id="hibernationBox" style="margin-top:14px"></div>
+      <div class="card pad" id="telemetryBox" style="margin-top:14px">
+        <div class="row" style="flex-wrap:wrap;align-items:flex-end">
+          <b data-i18n="telemetry.title">Bottleneck telemetry</b><div class="grow"></div>
+          <label class="field"><span data-i18n="telemetry.filter">Status</span><select id="telFilter" data-change="telFilter"><option value="" data-i18n="telemetry.all">All</option><option value="open" data-i18n="telemetry.open">Open</option><option value="critical" data-i18n="telemetry.critical">Critical</option><option value="closed-candidate" data-i18n="telemetry.closed">Closed-candidate</option></select></label>
+        </div>
+        <div class="hint" id="telAlerts"></div>
+        <div id="telList"><div class="hint">…</div></div>
+      </div>
     </section>
 
     <section data-view="updates" class="hidden">
@@ -4207,6 +4215,28 @@ async function renderModules() {
   modCheckedNode = targetNode;
   renderJob(modules.job, $('#jobBox'));
   drawModuleList();
+  telemetryPaint();
+}
+async function telemetryPaint(){
+  const box=$('#telList'); if(!box) return;
+  const st=$('#telFilter')?.value||'';
+  let rows=[], alerts=[];
+  try{ rows=(await api('telemetry/fingerprints'+(st?'?status='+encodeURIComponent(st):''))).fingerprints||[] }catch(e){}
+  try{ alerts=(await api('telemetry/alerts?since='+(Date.now()-24*3600*1000))).alerts||[] }catch(e){}
+  const ab=$('#telAlerts');
+  if(ab) ab.textContent = alerts.length ? tx('telemetry.alerts','Alerts in the last 24 h')+': '+alerts.length : '';
+  setHTML(box, rows.length ? rows.map(f=>{
+    const rate=f.windowCount?Math.round(100*f.windowFailures/f.windowCount):0;
+    return `<div class="item"><div class="grow"><div class="name">${esc(f.toolId)} · ${esc(f.taskType)}${f.errorCode?' · '+esc(f.errorCode):''}</div><div class="hint">${esc(f.errorSignature||'')} · ${esc(f.versionWindow||'')}</div><div class="hint">${tx('telemetry.window','Window')}: ${f.windowFailures}/${f.windowCount} (${rate}%) · p95 ${f.p95Ms==null?'—':f.p95Ms+' ms'} · ${tx('telemetry.queue','Queue max')}: ${f.queueMax} · ${tx('telemetry.total','Total')}: ${f.totalFailures}/${f.totalCount} · ${new Date(f.lastSeen).toLocaleString()}</div><div class="telDetail" id="tel-${esc(f.fingerprint.slice(0,12))}"></div></div><span class="badge ${f.status==='critical'?'failing':f.status==='open'?'starting':'plain'}">${esc(tx('telemetry.st.'+f.status, f.status))}</span><button class="btn ghost sm" type="button" data-act="telDetail" data-id="${esc(f.fingerprint)}">${tx('telemetry.detail','Details')}</button></div>`;
+  }).join('') : `<div class="hint">${tx('telemetry.empty','No bottlenecks reported yet.')}</div>`);
+}
+async function telDetailPaint(fp){
+  const el=document.getElementById('tel-'+fp.slice(0,12)); if(!el) return;
+  if(el.dataset.open){ el.innerHTML=''; delete el.dataset.open; return; }
+  let d=null; try{ d=await api('telemetry/fingerprint/'+encodeURIComponent(fp)) }catch(e){}
+  if(!d){ el.innerHTML=`<div class="hint">${esc(tx('telemetry.missing','Summary no longer available.'))}</div>`; return; }
+  el.dataset.open='1';
+  setHTML(el,`<div class="hint">${tx('telemetry.first','First seen')}: ${new Date(d.firstSeen).toLocaleString()} · ${tx('telemetry.trend','Trend/min')}: ${d.trendPerMin==null?'—':(+d.trendPerMin).toFixed(1)} · ${tx('telemetry.lastAlert','Last alert')}: ${d.lastAlertAt?new Date(d.lastAlertAt).toLocaleString():'—'}</div>`);
 }
 const findMod = id => [...modules.core, ...modules.apps].find(x => x.id === id);
 function libraryCheck(x) {
@@ -6946,6 +6976,7 @@ const ACT = {
   async nearbySet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('cluster/nearby',{method:'POST',body:{[b.dataset.key]:on}})}catch(e){toast(e.message||e,true)}renderCluster()},
   async wakeSet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('wake-listener',{method:'POST',body:{enabled:on}})}catch(e){toast(e.message||e,true)}wakePaint()},
   async clWake(b){b.disabled=true;try{const r=await api('wake/send',{method:'POST',body:{peerId:b.dataset.id}});if(r.ok)toast(tx('cluster.wake.sent','Wake sent')+(r.ackStatus?': '+r.ackStatus:''));else toast(tx('cluster.wake.failed','Wake refused')+': '+(r.reason||''),true)}catch(e){toast(e.message||e,true)}b.disabled=false},
+  async telDetail(b){await telDetailPaint(b.dataset.id)},
   manageNode(b) { setNode(b.dataset.id); location.hash = '#overview'; },
   placeApp: b => placeApp(b.dataset.kind, b.dataset.id),
   rtNew: b => newRoutine(b),
@@ -8824,6 +8855,7 @@ INP.dbParams = t => { dbx.params = t.value; };
 CHG.haPrimary = t => ACT.haPrimary(t);
 CHG.clNetTarget = t => { clNetTarget = t.value; };
 CHG.clCtlSel = () => updateClCtlHint();
+CHG.telFilter = () => telemetryPaint();
 CHG.dbTable = t => { dbx.table = t.value; dbx.offset = 0; dbx.order = ''; dbx.dir = 'asc'; dbLoadRows(); };
 CHG.dbLimit = t => { dbx.limit = +t.value; dbx.offset = 0; dbLoadRows(); };
 $('#dbxBody').addEventListener('keydown', e => {
