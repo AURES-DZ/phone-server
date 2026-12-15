@@ -85,7 +85,7 @@ class MetricsCoreTest {
         // A family with no samples still declares HELP/TYPE and nothing else.
         assertEquals(
             "# HELP empty_metric Nothing yet.\n# TYPE empty_metric gauge\n",
-            MetricsCore.format(listOf(MetricsCore.Family("empty_metric", "Nothing yet."))),
+            MetricsCore.format(listOf(MetricsCore.Family("empty_metric", "Nothing yet.", samples = emptyList()))),
         )
     }
 
