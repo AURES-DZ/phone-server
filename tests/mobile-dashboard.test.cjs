@@ -1250,3 +1250,125 @@ test('wave15: notrunnable gray is a distinct token from running/starting/stopped
   assert.match(appsKt, /c\.open\.isEnabled = !blocked/, 'Open disabled when blocked');
   assert.match(appsKt, /contentDescription = spoken\.takeIf/, 'TalkBack speaks badge + buttons descriptions');
 });
+
+// ---- Wave 18: nearby-device cluster join card (append-only) ----
+// Server contract (sibling change): GET /api/cluster carries booleans `discoverable` and
+// `acceptJoins` (read from cluster self, tolerated at top level); pending-request flow, the
+// #clRequests notices and pairAnswer handlers are unchanged. No cluster-route POST persists
+// the toggles yet (clusterRoute has edition/name/discover/pair only), so nearbySet must not
+// invent a call — it reports unavailable until that endpoint lands.
+test('wave18: nearby card sits after Edition, switches are role=switch with refusal banner', () => {
+  const edAt = html.indexOf('id="clEdition"'), nbAt = html.indexOf('id="clNearby"'), ctlAt = html.indexOf('id="clControl"');
+  assert.ok(edAt > 0 && nbAt > edAt && ctlAt > nbAt, 'nearby card follows Edition and precedes Control center');
+  assert.match(html, /class="switch" role="switch" aria-checked="false" aria-label="Discoverable on this network" data-act="nearbySet" data-key="discoverable" id="nbD" disabled>/, 'discoverable switch present, starts disabled');
+  assert.match(html, /class="switch" role="switch" aria-checked="false" aria-label="Accept join requests" data-act="nearbySet" data-key="acceptJoins" id="nbA" disabled>/, 'accept switch present, starts disabled');
+  assert.match(html, /id="nbR"[^>]*>[\s\S]*?Join requests are refused — turn on Accept join requests to review nearby phones\./, 'refusal banner carries the exact sentence');
+  assert.match(html, /data-i18n="cluster\.nearby\.unavailable"/, 'unavailable note is localized');
+  const render = html.slice(html.indexOf('async function renderCluster()'), html.indexOf('\nfunction timelineEventText'));
+  assert.match(render, /nearbyPaint\(c\);/, 'renderCluster paints the nearby card from cluster status');
+});
+
+test('wave18: nearbyPaint renders toggles from canned status (self fields, top-level fields, absence)', () => {
+  const start = full.indexOf('function nearbyPaint(c){');
+  assert.ok(start > 0, 'nearbyPaint slice found');
+  const slice = full.slice(start, full.indexOf('\nasync function renderCluster()', start));
+  assert.match(slice, /s\.discoverable\?\?c\.discoverable/, 'reads discoverable from self, tolerates top level');
+  assert.match(slice, /s\.acceptJoins\?\?c\.acceptJoins/, 'reads acceptJoins from self, tolerates top level');
+  assert.match(slice, /dt\('cluster\.nearby\.discoverable'/, 'discoverable aria-label via dt key');
+  assert.match(slice, /dt\('cluster\.nearby\.accept'/, 'accept aria-label via dt key');
+
+  const els = new Map();
+  const el = sel => {
+    if (!els.has(sel)) els.set(sel, {disabled: false, attrs: {}, innerHTML: '', textContent: '',
+      setAttribute(k, v) { this.attrs[k] = v; },
+      classList: {toggle(k, force) { this._hidden = force; }}});
+    return els.get(sel);
+  };
+  const ctx = vm.createContext({
+    $: el, setHTML: (node, h) => { node.innerHTML = h; },
+    setSwitch: (b, on) => b.setAttribute('aria-checked', String(!!on)),
+    dt: (k, f) => f, esc: s => String(s ?? ''),
+  });
+  vm.runInContext(slice + '\nthis.nearbyPaint = nearbyPaint;', ctx);
+  const hidden = id => el('#' + id).classList._hidden;
+
+  // Fields under self: visible + refusing -> refused banner shown, discovered filtered to non-members.
+  ctx.nearbyPaint({self: {discoverable: true, acceptJoins: false},
+    discovered: [{name: 'Kitchen', address: '192.168.1.52', fingerprint: 'abcdef0123456789'},
+      {name: 'MemberPhone', address: '192.168.1.9', member: true}]});
+  assert.equal(el('#nbD').disabled, false, 'discoverable switch enabled when fields present');
+  assert.equal(el('#nbA').disabled, false, 'accept switch enabled when fields present');
+  assert.equal(el('#nbD').attrs['aria-checked'], 'true');
+  assert.equal(el('#nbA').attrs['aria-checked'], 'false');
+  assert.equal(el('#nbD').attrs['aria-label'], 'Visible');
+  assert.equal(el('#nbA').attrs['aria-label'], 'Join');
+  assert.equal(hidden('nbU'), true, 'unavailable note hidden when fields present');
+  assert.equal(hidden('nbR'), false, 'refusal banner shown while acceptJoins is off');
+  assert.equal(hidden('nbVis'), false); assert.equal(hidden('nbHid'), true);
+  assert.equal(hidden('nbAcc'), true); assert.equal(hidden('nbRef'), false);
+  assert.match(el('#nbFound').innerHTML, /Kitchen/, 'discovered phone listed');
+  assert.match(el('#nbFound').innerHTML, /192\.168\.1\.52/, 'discovered address listed');
+  assert.match(el('#nbFound').innerHTML, /abcdef01…/, 'short fingerprint shown when present');
+  assert.doesNotMatch(el('#nbFound').innerHTML, /MemberPhone/, 'members are not listed as nearby candidates');
+  assert.equal(hidden('nbNone'), true, 'empty hint hidden when a phone is found');
+
+  // Fields at top level: hidden + accepting -> no banner, empty discovered hint shown.
+  ctx.nearbyPaint({self: {}, discoverable: false, acceptJoins: true, discovered: []});
+  assert.equal(el('#nbD').attrs['aria-checked'], 'false');
+  assert.equal(el('#nbA').attrs['aria-checked'], 'true');
+  assert.equal(hidden('nbR'), true, 'no refusal banner while accepting');
+  assert.equal(hidden('nbVis'), true); assert.equal(hidden('nbHid'), false);
+  assert.equal(hidden('nbAcc'), false); assert.equal(hidden('nbRef'), true);
+  assert.equal(hidden('nbNone'), false, 'empty hint shown when nothing discovered');
+  assert.equal(el('#nbFound').innerHTML, '');
+
+  // Absence (old server / mock shape): switches disabled, unavailable note, status blank, no crash.
+  for (const c of [{self: {name: 'x'}, discovered: []}, {}]) {
+    ctx.nearbyPaint(c);
+    assert.equal(el('#nbD').disabled, true, 'absent fields disable the discoverable switch');
+    assert.equal(el('#nbA').disabled, true, 'absent fields disable the accept switch');
+    assert.equal(hidden('nbU'), false, 'unavailable note shown without fields');
+    assert.equal(hidden('nbR'), true, 'refusal banner hidden without fields');
+    assert.equal(hidden('nbVis'), true); assert.equal(hidden('nbAcc'), true);
+  }
+});
+
+test('wave18: pending pair UI reused unchanged, nearby handlers stay out of ACT update slices', () => {
+  const render = html.slice(html.indexOf('async function renderCluster()'), html.indexOf('\nfunction timelineEventText'));
+  assert.match(render, /data-act="pairAnswer"[^>]*data-answer="approve"/, 'pending approve button reused');
+  assert.match(render, /data-act="pairAnswer"[^>]*data-answer="reject"/, 'pending reject button reused');
+  assert.match(render, /p\.code\.slice\(0, 3\)/, 'verification code compare reused');
+  const pairAt = full.indexOf('  pairAnswer:');
+  const pairSlice = full.slice(pairAt, full.indexOf('\n  async nearbySet', pairAt));
+  assert.match(pairSlice, /cluster\/requests\/.*\$\{b\.dataset\.answer\}/, 'pairAnswer posts approve/reject to the existing route');
+  assert.match(pairSlice, /method: 'POST', local: true/, 'pairAnswer stays local POST');
+
+  const nbAt = full.indexOf('  async nearbySet');
+  assert.ok(nbAt > pairAt, 'nearbySet sits beside the other cluster actions');
+  const nbSlice = full.slice(nbAt, full.indexOf('\n  manageNode', nbAt));
+  assert.match(nbSlice, /api\('cluster\/nearby'/, 'nearbySet persists via the cluster/nearby endpoint');
+  assert.match(nbSlice, /method:'POST'/, 'nearbySet posts the toggle');
+
+  const updAt = full.indexOf('  async updateMod(b)');
+  assert.doesNotMatch(full.slice(updAt, full.indexOf('\n  retry:', updAt)), /nearby/, 'updateMod slice untouched');
+  const chkAt = full.indexOf('  async checkModUpdates(b)');
+  assert.doesNotMatch(full.slice(chkAt, full.indexOf('\n  toggleMod,', chkAt)), /nearby/, 'checkModUpdates slice untouched');
+});
+
+test('wave18: cluster.nearby keys translated in en/ar/pt-BR with placeholder parity', () => {
+  const i18n18 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const cat = slice => new Map([...slice.matchAll(/'([^']+)': '([^']*)'/g)].map(m => [m[1], m[2]]));
+  const en = cat(i18n18.slice(i18n18.indexOf('en: {'), i18n18.indexOf('ar: {')));
+  const ar = cat(i18n18.slice(i18n18.indexOf('ar: {'), i18n18.indexOf("'pt-BR': {")));
+  const pt = cat(i18n18.slice(i18n18.indexOf("'pt-BR': {"), i18n18.indexOf('let currentLang')));
+  const ph = v => [...String(v || '').matchAll(/\$\{([^}]+)\}/g)].map(m => m[1]).sort();
+  for (const key of ['cluster.nearby.title', 'cluster.nearby.discoverable', 'cluster.nearby.accept', 'cluster.nearby.visible',
+    'cluster.nearby.hidden', 'cluster.nearby.accepting', 'cluster.nearby.refusing', 'cluster.nearby.refused',
+    'cluster.nearby.unavailable', 'cluster.nearby.found', 'cluster.nearby.none']) {
+    assert.ok(en.get(key)?.trim() && ar.get(key)?.trim() && pt.get(key)?.trim(), `${key} must exist in en/ar/pt-BR`);
+    assert.deepEqual(ph(ar.get(key)), ph(en.get(key)), `${key} ar placeholders differ`);
+    assert.deepEqual(ph(pt.get(key)), ph(en.get(key)), `${key} pt-BR placeholders differ`);
+    assert.equal(i18n18.split(`'${key}':`).length - 1, 3, `${key} exactly once per catalogue`);
+  }
+  assert.equal(en.get('cluster.nearby.refused'), 'Join requests are refused — turn on Accept join requests to review nearby phones.');
+});

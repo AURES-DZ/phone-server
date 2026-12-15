@@ -602,6 +602,13 @@
       'ha.net.running': 'Running…', 'ha.net.stopped': 'Stopped', 'ha.net.failed': 'Failed', 'ha.net.finished': 'Finished',
       'ha.net.noTarget': 'Pick a phone first', 'ha.net.started': 'Check started',
       'ha.node.this': 'this phone', 'ha.empty': 'No apps installed on this phone.',
+      'cluster.nearby.title': 'Nearby devices', 'cluster.nearby.discoverable': 'Discoverable on this network',
+      'cluster.nearby.accept': 'Accept join requests', 'cluster.nearby.visible': 'Visible on this network',
+      'cluster.nearby.hidden': 'Hidden on this network', 'cluster.nearby.accepting': 'Accepting join requests',
+      'cluster.nearby.refusing': 'Refusing join requests',
+      'cluster.nearby.refused': 'Join requests are refused — turn on Accept join requests to review nearby phones.',
+      'cluster.nearby.unavailable': 'Nearby join controls are not available on this phone yet.',
+      'cluster.nearby.found': 'Nearby phones', 'cluster.nearby.none': 'No nearby phones found yet.',
       // Network naming
       'network.discoveryHint': "mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class=\"mono\">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.",
       // Overview service switch + protected-services settings
@@ -1242,6 +1249,13 @@
       'ha.net.running': 'جارٍ…', 'ha.net.stopped': 'متوقف', 'ha.net.failed': 'فشل', 'ha.net.finished': 'انتهى',
       'ha.net.noTarget': 'اختر هاتفاً أولاً', 'ha.net.started': 'بدأ الفحص',
       'ha.node.this': 'هذا الهاتف', 'ha.empty': 'لا توجد تطبيقات مثبتة على هذا الهاتف.',
+      'cluster.nearby.title': 'الأجهزة القريبة', 'cluster.nearby.discoverable': 'قابل للاكتشاف على هذه الشبكة',
+      'cluster.nearby.accept': 'قبول طلبات الانضمام', 'cluster.nearby.visible': 'ظاهر على هذه الشبكة',
+      'cluster.nearby.hidden': 'مخفي على هذه الشبكة', 'cluster.nearby.accepting': 'يقبل طلبات الانضمام',
+      'cluster.nearby.refusing': 'يرفض طلبات الانضمام',
+      'cluster.nearby.refused': 'تُرفض طلبات الانضمام — فعّل «قبول طلبات الانضمام» لمراجعة الهواتف القريبة.',
+      'cluster.nearby.unavailable': 'عناصر التحكم في الانضمام القريب غير متاحة على هذا الهاتف بعد.',
+      'cluster.nearby.found': 'الهواتف القريبة', 'cluster.nearby.none': 'لم يتم العثور على هواتف قريبة بعد.',
       // Network naming
       'network.discoveryHint': 'فحوص mDNS وSSDP وTCP لشبكة الهاتف المحلية /24 أو أصغر، مع الموجه نفسه. قد لا تُكتشف الأجهزة الصامتة. تُنشر الأجهزة المسماة كـ<span class="mono">&lt;name&gt;.home.arpa</span> في AdGuard Home عند تشغيله.',
       // Overview service switch + protected-services settings
@@ -1882,6 +1896,13 @@
       'ha.stop': 'Parar HA', 'ha.make': 'Tornar HA', 'ha.primary.label': 'Roda em',
       'ha.primary.auto': 'Automático (primeiro celular online)', 'ha.primary.toast': 'Celular principal salvo',
       'ha.node.this': 'este celular', 'ha.empty': 'Nenhum app instalado neste celular.',
+      'cluster.nearby.title': 'Dispositivos próximos', 'cluster.nearby.discoverable': 'Detectável nesta rede',
+      'cluster.nearby.accept': 'Aceitar solicitações de entrada', 'cluster.nearby.visible': 'Visível nesta rede',
+      'cluster.nearby.hidden': 'Oculto nesta rede', 'cluster.nearby.accepting': 'Aceitando solicitações de entrada',
+      'cluster.nearby.refusing': 'Recusando solicitações de entrada',
+      'cluster.nearby.refused': 'As solicitações de entrada são recusadas — ative Aceitar solicitações de entrada para revisar os telefones próximos.',
+      'cluster.nearby.unavailable': 'Os controles de entrada por proximidade ainda não estão disponíveis neste telefone.',
+      'cluster.nearby.found': 'Telefones próximos', 'cluster.nearby.none': 'Nenhum telefone próximo encontrado ainda.',
       // Network naming
       'network.discoveryHint': 'Verificações mDNS, SSDP e TCP da rede local /24 ou menor do celular, mais o próprio roteador. Aparelhos silenciosos podem não ser encontrados. Aparelhos nomeados são publicados como <span class="mono">&lt;name&gt;.home.arpa</span> no AdGuard Home quando ele está rodando.',
       // Overview service switch + protected-services settings

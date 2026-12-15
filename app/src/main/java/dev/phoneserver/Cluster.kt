@@ -65,11 +65,19 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     /** Pairing this phone started with another one, shown in the dashboard until dismissed. */
     @Volatile private var outgoing: JSONObject? = null
 
+    // Wave 18 join gate state (see JoinGate in ClusterCore.kt): consumed nonces and per-fingerprint
+    // attempt counts, in memory only. pairRequest serializes decide+consume+pending creation
+    // under joinLock so a replayed request cannot slip between the check and the consume.
+    private val joinNonces = JoinGate.NonceCache()
+    private val joinRate = JoinGate.RateLimiter()
+    private val joinLock = Any()
+
     val name: String get() = state.name.ifEmpty { Build.MODEL }
 
     fun start() {
         http.start()
         instance = this
+        // Registers mDNS only while the discoverable gate is on (default off — see Discovery).
         discovery.advertise()
     }
 
@@ -149,7 +157,20 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             }
             r.method == "POST" && r.path == "/cluster/remove" -> {
                 val id = r.json().optString("id")
-                if (id == state.id) state.clear() else state.remove(id)
+                // Revocation wipes trust *and* any pending request for that phone immediately:
+                // reject() drops it from the pending list shown to the owner (and cancels its
+                // notification), remove()/clear() drop the pinned membership. Re-joining later
+                // needs a fresh signed request and fresh approval — never a silent restore.
+                val removed = state.peer(id)
+                if (id == state.id) {
+                    state.pending().forEach { state.reject(it.peer.id); cancelNotification(it.peer.id) }
+                    state.clear()
+                } else {
+                    state.reject(id)
+                    cancelNotification(id)
+                    state.remove(id)
+                }
+                auditJoin("cluster.member_removed", removed?.name, removed?.fingerprint ?: "", r.remote, null)
                 Response.ok()
             }
             // A paired phone can move the whole cluster into Lite (or back to Full) in one call.
@@ -174,22 +195,100 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         }
     }
 
+    /**
+     * A join request over the mTLS channel (wave 18). An already-paired phone re-checking its
+     * membership answers `approved` exactly as before and never reaches the gate — it is not a
+     * new join, and paired members are unaffected by either privacy toggle. Everyone else must
+     * present a signed, expiring, single-use request (see [JoinGate]): the gate decides before
+     * any pending entry exists, every rejection is named (wire reason in the reply) and
+     * audit-logged, and only an accepted request reaches [ClusterState.request], the pending
+     * list and the owner's notification. Approval itself is unchanged (verification code
+     * compared on this phone; membership granted through the existing pinned-fingerprint flow).
+     */
     private fun pairRequest(r: Request, fp: String): Response {
         val body = r.json()
         if (body.optInt("protocol") != ClusterState.PROTOCOL) {
             return Response.error(409, "Update both phones to the same Phone Server version first (this one runs ${version()})")
         }
         state.byFingerprint(fp)?.let { return Response.json(self().put("state", "approved")) }
-        val peer = Peer.from(JSONObject().put("id", body.optString("id")).put("name", body.optString("name"))
-            .put("model", body.optString("model")).put("fingerprint", fp).put("address", r.remote.takeUnless(Peer::isLocal) ?: "")
-            .put("port", body.optInt("port", ClusterState.PORT)))
-            ?: return Response.error(400, "Invalid pairing request")
-        // Too many requests is a rate limit; anything else (pairing with itself) is a bad request.
-        val code = state.request(peer, r.remote).getOrElse {
-            return Response.error(if (it is IllegalStateException) 429 else 400, it.message ?: "Try again later")
+        val name = Peer.cleanName(body.optString("name"))
+        val now = System.currentTimeMillis()
+        var rejected: JoinGate.Reason? = null
+        var invalidBody = false
+        var acceptedPeer: Peer? = null
+        var acceptedCode: String? = null
+        synchronized(joinLock) {
+            val decision = JoinGate.decide(
+                acceptJoins = Config(ctx).clusterAcceptJoins,
+                selfFingerprint = identity.fingerprint,
+                channelFingerprint = fp,
+                request = JoinGate.parse(body.optJSONObject("join")),
+                nowMs = now,
+                hasPending = state.pending().any { it.peer.fingerprint == fp },
+                recentAttempts = joinRate.recentCount(fp, now),
+                nonces = joinNonces,
+            )
+            // Every non-member attempt counts towards the gate's window, accepted or not.
+            joinRate.record(fp, now)
+            if (!decision.allowed) {
+                rejected = decision.reason
+            } else {
+                val peer = Peer.from(JSONObject().put("id", body.optString("id")).put("name", body.optString("name"))
+                    .put("model", body.optString("model")).put("fingerprint", fp).put("address", r.remote.takeUnless(Peer::isLocal) ?: "")
+                    .put("port", body.optInt("port", ClusterState.PORT)))
+                if (peer == null) {
+                    invalidBody = true
+                } else {
+                    // ClusterState keeps its own per-address rate limit (and self check) as a
+                    // backstop behind the gate; its failures map to the same named reasons.
+                    // Note the gate already consumed the nonce at this point, so a requester
+                    // retrying after such a failure must mint a fresh signed request — which
+                    // pair() does on every attempt.
+                    state.request(peer, r.remote).fold(
+                        onSuccess = { code -> acceptedPeer = peer; acceptedCode = code },
+                        onFailure = { e ->
+                            rejected = if (e is IllegalStateException) JoinGate.Reason.RATE_LIMITED else JoinGate.Reason.SELF
+                        },
+                    )
+                }
+            }
         }
+        rejected?.let { reason ->
+            auditJoin("cluster.join_rejected", name, fp, r.remote, reason.wire)
+            return joinRejected(reason)
+        }
+        if (invalidBody) {
+            auditJoin("cluster.join_rejected", name, fp, r.remote, JoinGate.Reason.UNKNOWN_SIGNER.wire)
+            return Response.error(400, "Invalid pairing request")
+        }
+        val peer = acceptedPeer ?: return Response.error(400, "Invalid pairing request")
+        val code = acceptedCode ?: return Response.error(400, "Invalid pairing request")
+        auditJoin("cluster.join_requested", peer.name, fp, r.remote, null)
         notifyRequest(peer, code)
         return Response.json(self().put("state", "pending").put("code", code))
+    }
+
+    /** The named-reason refusal reply: `error` for humans, `reason` (stable wire name) for callers. */
+    private fun joinRejected(reason: JoinGate.Reason): Response {
+        val status = when (reason) {
+            JoinGate.Reason.ACCEPT_DISABLED, JoinGate.Reason.UNKNOWN_SIGNER, JoinGate.Reason.BAD_SIGNATURE -> 403
+            JoinGate.Reason.UNKNOWN_PROTOCOL, JoinGate.Reason.REPLAY, JoinGate.Reason.DUPLICATE_PENDING -> 409
+            JoinGate.Reason.RATE_LIMITED -> 429
+            JoinGate.Reason.EXPIRED, JoinGate.Reason.SELF -> 400
+        }
+        return Response.json(JSONObject().put("error", reason.message).put("reason", reason.wire), status)
+    }
+
+    /**
+     * One audit line (via the dashboard's [Mcp] audit log when it exists — the same
+     * self-registered-instance seam ServerService uses) plus the Jobs log line Cluster has
+     * always used. Fingerprints are truncated; the full identity stays in cluster state.
+     */
+    private fun auditJoin(tool: String, name: String?, fingerprint: String, client: String, error: String?) {
+        val args = JSONObject().put("fingerprint", fingerprint.take(16)).put("remote", client.take(64))
+        Peer.cleanName(name.orEmpty()).takeIf { it.isNotEmpty() }?.let { args.put("name", it) }
+        runCatching { Mcp.instance?.auditEvent(client.take(64).ifEmpty { "cluster" }, "cluster", tool, args, error) }
+        Jobs.line("Cluster: $tool${error?.let { " ($it)" } ?: ""} ${Peer.cleanName(name.orEmpty()).ifEmpty { fingerprint.take(8) }}".trimEnd())
     }
 
     private fun pairStatus(fp: String): Response {
@@ -221,19 +320,44 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     }
 
     // --- pairing, from the dashboard ----------------------------------------------------
-    /** Asks the phone at [host] to join; the user then approves it there. */
+    /**
+     * Asks the phone at [host] to join; the user then approves it there. Manual host/port
+     * pairing is unchanged as a flow (same endpoint, same waiting/approval/polling), but the
+     * request is now signed (wave 18): first an unpinned mTLS hello learns the target's
+     * certificate fingerprint — the target identity the signature binds — then the pair POST
+     * presents the signed, expiring, single-use request (see [JoinGate.build]) pinned to that
+     * fingerprint, so the POST cannot land on a different phone than the hello reached. A
+     * target running older code ignores the extra `join` object and pairs as before.
+     */
     fun pair(host: String, port: Int): Response {
         if (!Peer.validHost(host) || port !in 1..65535) return Response.error(400, "Enter the other phone's address, like 192.168.1.20")
-        val hello = self().toString().toByteArray()
+        fun unreachable(e: Exception) = Response.error(502, "Couldn't reach Phone Server at $host:$port. Is its server running on the same network? (${e.message ?: e.javaClass.simpleName})")
+        val targetFp = try {
+            PeerHttp.request(identity, host, port, null, "GET", "/cluster/hello").use { res ->
+                res.text()
+                if (res.status != 200) return Response.error(res.status, "The other phone refused")
+                res.fingerprint
+            }
+        } catch (e: Exception) {
+            return unreachable(e)
+        }
+        if (targetFp == identity.fingerprint) return Response.error(400, "That's this phone")
+        val hello = self().put("join", JoinGate.build(identity, targetFp, System.currentTimeMillis())).toString().toByteArray()
         val (status, reply, fp) = try {
-            PeerHttp.request(identity, host, port, null, "POST", "/cluster/pair", mapOf("Content-Type" to "application/json"),
+            PeerHttp.request(identity, host, port, targetFp, "POST", "/cluster/pair", mapOf("Content-Type" to "application/json"),
                 hello.size.toLong(), { it.write(hello) }).use { res ->
                 Triple(res.status, try { JSONObject(res.text()) } catch (_: Exception) { JSONObject() }, res.fingerprint)
             }
         } catch (e: Exception) {
-            return Response.error(502, "Couldn't reach Phone Server at $host:$port. Is its server running on the same network? (${e.message ?: e.javaClass.simpleName})")
+            return unreachable(e)
         }
-        if (status != 200) return Response.error(status, reply.optString("error", "The other phone refused"))
+        if (status != 200) {
+            // Keep the target's named refusal reason so the dashboard can show *why* (wave 18).
+            val error = reply.optString("error", "The other phone refused")
+            val reason = reply.optString("reason")
+            return if (reason.isNotEmpty()) Response.json(JSONObject().put("error", error).put("reason", reason), status)
+            else Response.error(status, error)
+        }
         if (fp == identity.fingerprint) return Response.error(400, "That's this phone")
         val o = JSONObject().put("address", host).put("port", port).put("id", reply.optString("id"))
             .put("name", reply.optString("name")).put("model", reply.optString("model"))
@@ -287,18 +411,33 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     fun approve(id: String): Boolean {
         val p = state.approve(id) ?: return false
         cancelNotification(p.id)
+        auditJoin("cluster.join_approved", p.name, p.fingerprint, "dashboard", null)
         announceMembers()
         return true
     }
 
-    fun reject(id: String): Boolean = state.reject(id).also { cancelNotification(id) }
+    fun reject(id: String): Boolean {
+        val p = state.pending().firstOrNull { it.peer.id == id }?.peer
+        return state.reject(id).also {
+            cancelNotification(id)
+            if (it) auditJoin("cluster.join_rejected", p?.name, p?.fingerprint ?: "", "dashboard", "rejected-by-owner")
+        }
+    }
 
-    /** Removes [id] from the cluster on every phone, including that one if it's reachable. */
+    /**
+     * Removes [id] from the cluster on every phone, including that one if it's reachable.
+     * Locally this also drops any pending request for [id] and its notification at once, so
+     * removal cannot leave an approvable request behind; the receiving phones do the same in
+     * their `/cluster/remove` handler.
+     */
     fun remove(id: String): Boolean {
         val target = state.peer(id) ?: return false
         val body = JSONObject().put("id", id)
         for (p in state.peers()) pool.execute { call(p) { PeerHttp.json(identity, p.address, p.port, p.fingerprint, "POST", "/cluster/remove", body) } }
+        state.reject(id)
+        cancelNotification(id)
         state.remove(target.id)
+        auditJoin("cluster.member_removed", target.name, target.fingerprint, "dashboard", null)
         return true
     }
 
@@ -633,7 +772,15 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         throw last ?: IOException("${p.name}'s address isn't known yet")
     }
 
-    fun json(): JSONObject = JSONObject()
+    fun json(): JSONObject {
+        // Reconciling visibility here makes a settings toggle take effect on the next cluster
+        // status poll, without a server restart and without a Dashboard callback into Cluster.
+        discovery.refreshVisibility()
+        val cfg = Config(ctx)
+        return JSONObject()
+        // Wave 18 privacy gates, top-level booleans for the dashboard toggles (see Config).
+        .put("discoverable", cfg.clusterDiscoverable)
+        .put("acceptJoins", cfg.clusterAcceptJoins)
         .put("self", self().put("fingerprint", identity.fingerprint.take(16)).put("ips", jsonArray(Device(ctx).ips)))
         .put("members", membersJson())
         .put("pending", JSONArray().apply {
@@ -650,6 +797,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 put(JSONObject().put("id", f.id).put("name", f.name).put("address", f.address).put("port", f.port).put("member", state.peer(f.id) != null))
             }
         })
+    }
 
     fun onDiscovered(id: String, address: String, port: Int) {
         val p = state.peer(id) ?: return
@@ -837,7 +985,24 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
     private var resolving = false
     @Volatile private var lastSearch = 0L
 
-    fun advertise() = main.post {
+    /**
+     * Registers this phone's mDNS services — but only while [Config.clusterDiscoverable] is on
+     * (wave 18 privacy gate, default off). While off, both service types are unregistered, so
+     * browsers cannot find this phone; already-paired members are unaffected (they reach this
+     * phone by pinned address, and [discover] browsing below is a separate path). Compat:
+     * advertising used to run unconditionally at cluster start, so upgrading phones stop being
+     * discoverable until the owner opts in — see the preference's KDoc in Config.
+     */
+    fun advertise() = refreshVisibility()
+
+    /** Re-applies the discoverable preference on the main thread; safe to call on every status poll. */
+    fun refreshVisibility() = main.post {
+        if (Config(ctx).clusterDiscoverable) advertiseNow() else unadvertise()
+    }
+
+    /** Registers both service types; a no-op when already registered. Main thread only (via [main]). */
+    private fun advertiseNow() {
+        if (registration != null || registrations.isNotEmpty()) return
         val info = NsdServiceInfo().apply {
             serviceName = "Phone Server ${cluster.name}".take(60)
             serviceType = TYPE
@@ -935,12 +1100,17 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
         } catch (_: Exception) { resolving = false; main.post(::resolveNext) }
     }
 
-    fun stop() = main.post {
-        finish()
+    /** Unregisters both service types (the discoverable-off path and [stop]). Main thread only. */
+    private fun unadvertise() {
         registration?.let { try { nsd.unregisterService(it) } catch (_: Exception) {} }
         registration = null
         for (r in registrations) runCatching { nsd.unregisterService(r) }
         registrations.clear()
+    }
+
+    fun stop() = main.post {
+        finish()
+        unadvertise()
     }
 
     companion object {

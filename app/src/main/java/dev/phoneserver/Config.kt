@@ -315,6 +315,36 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("ha_single_active", false)
         set(v) = prefs.edit().putBoolean("ha_single_active", v).apply()
 
+    /**
+     * Nearby-device cluster join privacy gate: advertise this phone over mDNS
+     * (`_phoneserver._tcp` plus the legacy type) so other phones can discover it.
+     * Default OFF. While off, `Discovery.advertise()` registers nothing (and unregisters
+     * both types if they were registered), so the phone is invisible to browsers.
+     *
+     * Compat note (behaviour change): before this preference existed, advertise ran
+     * unconditionally at cluster start. An upgrading, previously discoverable-but-unpaired
+     * phone therefore stops appearing in other phones' discovery lists until the owner
+     * turns this on. Already-paired members are unaffected either way: hiding stops only
+     * new discovery — heartbeat/replication to members use pinned addresses and continue,
+     * and browsing for other phones (`Discovery.discover()`) is a separate path.
+     */
+    var clusterDiscoverable: Boolean
+        get() = prefs.getBoolean("cluster_discoverable", false)
+        set(v) = prefs.edit().putBoolean("cluster_discoverable", v).apply()
+
+    /**
+     * Nearby-device cluster join privacy gate: accept signed join requests
+     * (`POST /cluster/pair`). Default OFF. While off, a pairing request from a phone that
+     * is not already a member is refused loudly with the `accept-disabled` reason, no
+     * pending entry is created, and the refusal is audit-logged (see `JoinGate`).
+     * Already-paired members are unaffected (their pair re-checks answer `approved`
+     * exactly as before, and heartbeat/replication continue); manual host/port pairing
+     * is unchanged in shape — it is this same pair flow, now signing its request.
+     */
+    var clusterAcceptJoins: Boolean
+        get() = prefs.getBoolean("cluster_accept_joins", false)
+        set(v) = prefs.edit().putBoolean("cluster_accept_joins", v).apply()
+
     /** Apps this phone stopped only because it was a follower, so they can be started again. */
     var haStopped: Set<String>
         get() = prefs.getString("ha_stopped", "").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()

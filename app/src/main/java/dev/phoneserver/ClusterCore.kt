@@ -533,3 +533,279 @@ class ClusterState(
     }
 }
 
+// --- Wave 18: nearby-device cluster join (signed, expiring, anti-replay) -------------------
+// Appended helpers, per the wave ownership rule (existing code above is untouched). Pure JVM:
+// zero Android imports; the only crypto is java.security (the ClusterIdentity EC P-256 key
+// already signs its own certificate with SHA256withECDSA, so signing join requests with the
+// same key needs no new key material).
+
+/**
+ * Verification gate for a signed cluster join request, decided before any pending entry exists.
+ *
+ * Signing construction: the requester proves possession of its device identity key
+ * ([ClusterIdentity.key], EC P-256) by signing the canonical bytes from [canonicalBytes] with
+ * SHA256withECDSA. The target cannot verify that signature from the mTLS channel fingerprint
+ * alone (a fingerprint is a hash of the certificate, not a public key), so the pair payload
+ * also carries the requester's certificate (base64 DER). Binding is then: the certificate in
+ * the payload must hash to the channel-authenticated fingerprint — the mTLS handshake already
+ * proved the peer holds the private key for that certificate, and the payload certificate is
+ * that same certificate (SHA-256 collision aside) — and the signature must verify under that
+ * certificate's public key over a canonical string naming this target.
+ */
+object JoinGate {
+    /** Join-request protocol version inside the signed payload (separate from [ClusterState.PROTOCOL]). */
+    const val PROTOCOL = 1
+
+    /** Domain separator / purpose prefix of the canonical signed bytes. */
+    const val DOMAIN = "phoneserver-cluster-join-v1"
+
+    /** A signed request is valid for at most this long after it was minted (5 minutes). */
+    const val MAX_TTL_MS = 5 * 60_000L
+
+    /**
+     * Clock-skew allowance (30 s): a request whose expiry is at most this far in the past, or
+     * whose expiry is at most this far beyond [MAX_TTL_MS] in the future, still passes the
+     * expiry check. Phones on one LAN can have clocks a few seconds apart; 30 s absorbs that
+     * without materially lengthening a 5-minute window.
+     */
+    const val SKEW_MS = 30_000L
+
+    /**
+     * Pairing-attempt rate limit, mirroring the private `ClusterState` constants above
+     * (5 attempts per address per 10 minutes there; those constants are file-private to
+     * `ClusterState`, so the same values are restated here for the gate's per-fingerprint
+     * count). `ClusterState.request` keeps its own per-address limit as a backstop.
+     */
+    const val RATE_LIMIT = 5
+    const val RATE_WINDOW_MS = 10 * 60_000L
+
+    /** Cap on remembered nonces; the eldest (then expired) entries are evicted past this. */
+    const val MAX_NONCES = 256
+
+    private val NONCE = Regex("[0-9a-f]{32}")
+
+    /** Named rejection reasons; [wire] is the stable machine-readable name sent to the requester. */
+    enum class Reason(val wire: String, val message: String) {
+        ACCEPT_DISABLED("accept-disabled", "This phone isn't accepting cluster join requests right now"),
+        UNKNOWN_SIGNER("unknown-signer", "Couldn't verify the requesting phone's identity"),
+        BAD_SIGNATURE("bad-signature", "The join request signature doesn't verify"),
+        EXPIRED("expired", "The join request has expired; ask again from the other phone"),
+        REPLAY("replay", "This join request was already used"),
+        DUPLICATE_PENDING("duplicate-pending", "That phone already has a join request waiting for approval"),
+        SELF("self", "A phone can't pair with itself"),
+        RATE_LIMITED("rate-limited", "Too many pairing requests; try again in a few minutes"),
+        UNKNOWN_PROTOCOL("unknown-protocol", "Update both phones to the same Phone Server version first"),
+    }
+
+    /** The outcome of [decide]: allowed (with a null [reason]) or rejected for exactly one named reason. */
+    data class Decision(val allowed: Boolean, val reason: Reason? = null)
+
+    /**
+     * A parsed join request. [certificate] is null when the payload carried no usable
+     * certificate (missing, oversized or unparseable); [signature] likewise for the signature.
+     */
+    class Request(
+        val protocol: Int,
+        val targetFingerprint: String,
+        val requesterFingerprint: String,
+        val nonce: String,
+        val expiresAtMs: Long,
+        val certificate: X509Certificate?,
+        val signature: ByteArray?,
+    )
+
+    /**
+     * The canonical bytes that are signed. Fixed field order, `|` separators, hex identities
+     * and a decimal expiry: no field can smuggle another field's boundary.
+     * `"phoneserver-cluster-join-v1|v=<protocol>|target=<hex64>|requester=<hex64>|nonce=<hex32>|expires=<epochMs>"` (UTF-8).
+     */
+    fun canonicalBytes(protocol: Int, targetFingerprint: String, requesterFingerprint: String, nonce: String, expiresAtMs: Long): ByteArray =
+        "$DOMAIN|v=$protocol|target=$targetFingerprint|requester=$requesterFingerprint|nonce=$nonce|expires=$expiresAtMs".toByteArray(Charsets.UTF_8)
+
+    /** SHA256withECDSA signature under [key] (the device identity key signs its own certificate the same way). */
+    fun sign(key: PrivateKey, data: ByteArray): ByteArray =
+        Signature.getInstance("SHA256withECDSA").run { initSign(key); update(data); sign() }
+
+    /** True when [signature] is a valid signature over [data] under [publicKey]; malformed signatures are false, never an exception. */
+    fun verify(publicKey: java.security.PublicKey, data: ByteArray, signature: ByteArray): Boolean = runCatching {
+        Signature.getInstance("SHA256withECDSA").run { initVerify(publicKey); update(data); verify(signature) }
+    }.getOrDefault(false)
+
+    /** A fresh single-use nonce: 16 SecureRandom bytes as 32 lowercase hex characters. */
+    fun newNonce(): String = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+
+    /**
+     * Builds the signed `join` object the requester puts inside its pair payload. [targetFingerprint]
+     * is the target identity the requester learned over the (unpinned) mTLS hello channel;
+     * [identity] signs with its own key and presents its own certificate for binding.
+     */
+    fun build(identity: ClusterIdentity, targetFingerprint: String, nowMs: Long): JSONObject {
+        val nonce = newNonce()
+        val expiresAtMs = nowMs + MAX_TTL_MS
+        val signature = sign(identity.key, canonicalBytes(PROTOCOL, targetFingerprint, identity.fingerprint, nonce, expiresAtMs))
+        val b64 = java.util.Base64.getEncoder()
+        return JSONObject()
+            .put("v", PROTOCOL)
+            .put("target", targetFingerprint)
+            .put("requester", identity.fingerprint)
+            .put("nonce", nonce)
+            .put("expiresAt", expiresAtMs)
+            .put("cert", b64.encodeToString(identity.cert.encoded))
+            .put("signature", b64.encodeToString(signature))
+    }
+
+    /** Parses a `join` object (null in, null out); unusable cert/signature bytes become null fields, never exceptions. */
+    fun parse(join: JSONObject?): Request? {
+        if (join == null) return null
+        val decoder = java.util.Base64.getDecoder()
+        val cert = join.optString("cert").takeIf { it.isNotEmpty() }?.let { text ->
+            // A P-256 self-signed cert is well under 1 KB; anything far larger is not one of ours.
+            runCatching { decoder.decode(text) }.getOrNull()
+                ?.takeIf { it.size <= 8192 }
+                ?.let { runCatching { ClusterIdentity.parse(it) }.getOrNull() }
+        }
+        val signature = join.optString("signature").takeIf { it.isNotEmpty() }?.let { text ->
+            runCatching { decoder.decode(text) }.getOrNull()?.takeIf { it.size in 1..512 }
+        }
+        return Request(
+            protocol = join.optInt("v", -1),
+            targetFingerprint = join.optString("target"),
+            requesterFingerprint = join.optString("requester"),
+            nonce = join.optString("nonce"),
+            expiresAtMs = join.optLong("expiresAt", 0L),
+            certificate = cert,
+            signature = signature,
+        )
+    }
+
+    /**
+     * The gate decision, in a fixed order so the named reason is stable:
+     * accept-disabled -> self -> unknown-protocol -> unknown-signer (no usable certificate, a
+     * certificate whose fingerprint is not the channel fingerprint, or a signed requester that
+     * is not the channel fingerprint) -> expired (outside `[now - SKEW, now + MAX_TTL + SKEW]`)
+     * -> bad-signature (signature missing/invalid, or signed for a different target)
+     * -> replay -> duplicate-pending -> rate-limited.
+     *
+     * The nonce is consumed only when every check passes, so a rejected attempt does not burn
+     * the nonce. [nonces] methods are individually synchronized; a caller handling concurrent
+     * pair requests should also serialize decide+consume+pending creation (Cluster does, under
+     * its join lock). [recentAttempts] is the caller's already-recorded attempt count for this
+     * fingerprint in the current window (see [RateLimiter]); [hasPending] is whether this
+     * fingerprint already has a pending entry.
+     */
+    fun decide(
+        acceptJoins: Boolean,
+        selfFingerprint: String,
+        channelFingerprint: String,
+        request: Request?,
+        nowMs: Long,
+        hasPending: Boolean,
+        recentAttempts: Int,
+        nonces: NonceCache,
+    ): Decision {
+        fun reject(reason: Reason) = Decision(false, reason)
+
+        if (!acceptJoins) return reject(Reason.ACCEPT_DISABLED)
+        if (channelFingerprint == selfFingerprint) return reject(Reason.SELF)
+        val req = request ?: return reject(Reason.UNKNOWN_SIGNER)
+        if (req.requesterFingerprint == selfFingerprint || req.targetFingerprint == req.requesterFingerprint) {
+            return reject(Reason.SELF)
+        }
+        if (req.protocol != PROTOCOL) return reject(Reason.UNKNOWN_PROTOCOL)
+        val cert = req.certificate ?: return reject(Reason.UNKNOWN_SIGNER)
+        if (!Peer.FP.matches(req.requesterFingerprint) || !Peer.FP.matches(req.targetFingerprint) || !NONCE.matches(req.nonce)) {
+            return reject(Reason.UNKNOWN_SIGNER)
+        }
+        // The payload certificate must be the certificate the mTLS channel authenticated, and
+        // the signed requester must be that same channel identity; either mismatch is a signer
+        // presented over somebody else's channel.
+        if (ClusterIdentity.fingerprint(cert) != channelFingerprint) return reject(Reason.UNKNOWN_SIGNER)
+        if (req.requesterFingerprint != channelFingerprint) return reject(Reason.UNKNOWN_SIGNER)
+        if (req.expiresAtMs <= 0 || req.expiresAtMs < nowMs - SKEW_MS || req.expiresAtMs > nowMs + MAX_TTL_MS + SKEW_MS) {
+            return reject(Reason.EXPIRED)
+        }
+        // A signature minted for another target is not valid here, however valid it is there.
+        if (req.targetFingerprint != selfFingerprint) return reject(Reason.BAD_SIGNATURE)
+        val signature = req.signature ?: return reject(Reason.BAD_SIGNATURE)
+        val canonical = canonicalBytes(req.protocol, req.targetFingerprint, req.requesterFingerprint, req.nonce, req.expiresAtMs)
+        if (!verify(cert.publicKey, canonical, signature)) return reject(Reason.BAD_SIGNATURE)
+
+        val nonceKey = "${req.requesterFingerprint}:${req.nonce}"
+        if (nonces.contains(nonceKey, nowMs)) return reject(Reason.REPLAY)
+        if (hasPending) return reject(Reason.DUPLICATE_PENDING)
+        if (recentAttempts >= RATE_LIMIT) return reject(Reason.RATE_LIMITED)
+        if (!nonces.consume(nonceKey, req.expiresAtMs, nowMs)) return reject(Reason.REPLAY)
+        return Decision(true)
+    }
+
+    /**
+     * Single-use nonce memory: `key -> expiry` in insertion order, pruned once a nonce's own
+     * signed expiry (plus [SKEW_MS]) has passed — after that the request itself is expired, so
+     * forgetting the nonce cannot reopen replay. Bounded to [maxEntries]; past the cap the
+     * eldest entries are evicted (expired ones are pruned first on every call).
+     */
+    class NonceCache(private val maxEntries: Int = MAX_NONCES) {
+        private val seen = LinkedHashMap<String, Long>()
+
+        @Synchronized fun contains(key: String, nowMs: Long): Boolean {
+            prune(nowMs)
+            return seen.containsKey(key)
+        }
+
+        /** Records [key] until [expiresAtMs]; false when [key] was already consumed (a replay). */
+        @Synchronized fun consume(key: String, expiresAtMs: Long, nowMs: Long): Boolean {
+            prune(nowMs)
+            if (seen.containsKey(key)) return false
+            seen[key] = expiresAtMs
+            while (seen.size > maxEntries) seen.remove(seen.keys.first())
+            return true
+        }
+
+        @Synchronized fun size(nowMs: Long): Int {
+            prune(nowMs)
+            return seen.size
+        }
+
+        private fun prune(nowMs: Long) {
+            seen.entries.removeAll { nowMs > it.value + SKEW_MS }
+        }
+    }
+
+    /**
+     * Per-key pairing-attempt timestamps in a sliding window. The caller records every attempt
+     * (accepted or not); [recentCount] is the count [decide] compares against [RATE_LIMIT].
+     * Keys whose windows have fully passed are dropped on the next call, and the key map is
+     * capped (eldest key evicted) so minted-fingerprint floods cannot grow it without bound.
+     */
+    class RateLimiter(
+        private val limit: Int = RATE_LIMIT,
+        private val windowMs: Long = RATE_WINDOW_MS,
+        private val maxKeys: Int = 1024,
+    ) {
+        private val attempts = LinkedHashMap<String, MutableList<Long>>()
+
+        @Synchronized fun recentCount(key: String, nowMs: Long): Int {
+            prune(nowMs)
+            return attempts[key]?.size ?: 0
+        }
+
+        @Synchronized fun record(key: String, nowMs: Long) {
+            prune(nowMs)
+            attempts.getOrPut(key) { mutableListOf() }.add(nowMs)
+            while (attempts.size > maxKeys) attempts.remove(attempts.keys.first())
+        }
+
+        /** True when another attempt for [key] is within the limit at [nowMs]. */
+        @Synchronized fun allowed(key: String, nowMs: Long): Boolean = recentCount(key, nowMs) < limit
+
+        private fun prune(nowMs: Long) {
+            val each = attempts.entries.iterator()
+            while (each.hasNext()) {
+                val entry = each.next()
+                entry.value.removeAll { nowMs - it > windowMs }
+                if (entry.value.isEmpty()) each.remove()
+            }
+        }
+    }
+}
+

@@ -1686,6 +1686,16 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       <h2 style="margin-top:0">This phone</h2>
       <div class="card pad" id="clSelf"><div class="skeleton" style="width:40%"></div></div>
       <div class="card pad" id="clEdition"><div class="skeleton" style="width:30%"></div></div>
+      <div class="card pad" id="clNearby">
+        <b data-i18n="cluster.nearby.title">Nearby devices</b>
+        <div class="hint"><span id="nbVis" data-i18n="cluster.nearby.visible">Visible on this network</span><span id="nbHid" class="hidden" data-i18n="cluster.nearby.hidden">Hidden on this network</span> · <span id="nbAcc" data-i18n="cluster.nearby.accepting">Accepting join requests</span><span id="nbRef" class="hidden" data-i18n="cluster.nearby.refusing">Refusing join requests</span></div>
+        <div class="row"><span class="grow" data-i18n="cluster.nearby.discoverable">Discoverable on this network</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Discoverable on this network" data-act="nearbySet" data-key="discoverable" id="nbD" disabled></button></div>
+        <div class="row"><span class="grow" data-i18n="cluster.nearby.accept">Accept join requests</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Accept join requests" data-act="nearbySet" data-key="acceptJoins" id="nbA" disabled></button></div>
+        <div class="notice wrap hidden" id="nbR"><span data-i18n="cluster.nearby.refused">Join requests are refused — turn on Accept join requests to review nearby phones.</span></div>
+        <div class="hint hidden" id="nbU" data-i18n="cluster.nearby.unavailable">Nearby join controls are not available on this phone yet.</div>
+        <div class="hint" style="margin-top:8px" data-i18n="cluster.nearby.found">Nearby phones</div><div id="nbFound"></div>
+        <div class="hint hidden" id="nbNone" data-i18n="cluster.nearby.none">No nearby phones found yet.</div>
+      </div>
       <h2 data-i18n="cl.ctl.title">Control center</h2>
       <div class="card pad stack" id="clControl">
         <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
@@ -5323,7 +5333,7 @@ $('#keyForm').onsubmit = async e => {
 };
 
 // ---- Cluster ---------------------------------------------------------------------------
-/** Who is in the cluster, with each phone's live status; also fills the phone switcher. */
+/** Cluster status. */
 async function loadCluster() {
   try { cluster = await api('cluster', {local: true}); } catch (e) { return cluster; }
   if (node && !cluster.members.some(m => m.id === node)) setNode(null);
@@ -5469,7 +5479,7 @@ function memberCard(m, hb) {
       ${m.online && m.address ? `<a class="btn sm" href="http://${esc(m.address.includes(':') ? `[${m.address}]` : m.address)}:8800" target="_blank" rel="noopener">${icon('external')}Its dashboard</a>` : ''}
     </div></div>`;
 }
-/** The Full/Lite edition card: one switch that moves the whole cluster (Lite hides heavy modules). */
+/** Full/Lite edition card (cluster-wide). */
 function editionCard(ed) {
   const mode = ed?.mode === 'lite' ? 'lite' : 'full';
   const lite = mode === 'lite';
@@ -5481,8 +5491,7 @@ function editionCard(ed) {
 }
 
 // ---- Cluster control center: the allowlisted quick-action catalog -----------------------------
-// The catalog comes from GET /api/cluster/commands; the client only picks an id. Running an
-// action on another phone goes through /api/nodes/<id>/cluster/exec, so every run is audited there.
+// Catalog from GET /api/cluster/commands; runs go through cluster/exec, audited there.
 let clCmds = null;
 async function loadClCommands() {
   if (!clCmds) clCmds = await api('cluster/commands', {local: true});
@@ -5523,6 +5532,14 @@ async function renderControlCenter(c) {
   }
 }
 
+function nearbyPaint(c){
+  const s=c.self||{},d=s.discoverable??c.discoverable,a=s.acceptJoins??c.acceptJoins,o=d!=null&&a!=null,D=$('#nbD'),A=$('#nbA'),t=(i,h)=>$('#'+i).classList.toggle('hidden',h);
+  D.disabled=A.disabled=!o;setSwitch(D,d);setSwitch(A,a);
+  D.setAttribute('aria-label',dt('cluster.nearby.discoverable','Visible'));A.setAttribute('aria-label',dt('cluster.nearby.accept','Join'));
+  t('nbU',o);t('nbR',!o||a);t('nbVis',!o||!d);t('nbHid',!o||!!d);t('nbAcc',!o||!a);t('nbRef',!o||!!a);
+  const f=(c.discovered||[]).filter(x=>!x.member);t('nbNone',!!f.length);
+  setHTML($('#nbFound'),f.map(x=>`<span class="grow">${esc(x.name)}</span> <span class="hint mono">${esc(x.address)}${x.fingerprint?'·'+esc(String(x.fingerprint).slice(0,8))+'…':''}</span><br>`).join(''));
+}
 async function renderCluster() {
   const c = await loadCluster(); if (!c) return;
   const o = c.outgoing, self = c.self;
@@ -5542,8 +5559,7 @@ async function renderCluster() {
   }
   setHTML($('#clRequests'), requests.join(''));
 
-  // The HA status carries member health (heartbeat age, RTT) and the lease timeline; the cluster
-  // endpoint alone does not, so ask once here instead of blocking the polled /api/cluster.
+  // HA health/timeline come from /api/ha, not the polled cluster endpoint.
   let ha = null;
   try { ha = await api('ha'); } catch (e) {}
   const memberHealth = ha?.memberHealth || c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: m.online ? Date.now() : 0, rttMs: m.online ? 50 : 0}));
@@ -5557,6 +5573,7 @@ async function renderCluster() {
   let ed = null;
   try { ed = await api('cluster/edition', {local: true}); } catch (e) {}
   setHTML($('#clEdition'), editionCard(ed));
+  nearbyPaint(c);
   renderControlCenter(c);
   setHTML($('#clMembers'), c.members.map(m => memberCard(m, healthById.get(m.id))).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
       <div>No other phones yet. Install Phone Server on another phone on this network and add it here.</div>
@@ -5568,7 +5585,7 @@ async function renderCluster() {
   await renderHa(ha);
 }
 
-/** One line describing a lease/failover event in the timeline. */
+/** Lease timeline line. */
 function timelineEventText(e) {
   const kind = e.kind || 'lease';
   const to = e.to ? String(e.to).slice(0, 8) : (e.name || '');
@@ -5581,7 +5598,7 @@ function timelineEventText(e) {
   if (kind === 'term') return dt('ha.timeline.term', 'Term advanced');
   return dt('ha.timeline.lease', 'Lease changed');
 }
-/** A live, newest-first list of lease, failover, sync and rollback events. */
+/** Newest-first lease events. */
 function renderClusterTimeline(s) {
   const box = $('#clTimelineBox'); if (!box) return;
   const events = (s?.timeline || []).slice(0, 20);
@@ -5600,7 +5617,7 @@ function renderClusterTimeline(s) {
 const clusterNetKinds = [['ping', 'ha.net.ping', 'Ping'], ['traceroute', 'ha.net.traceroute', 'Traceroute'],
   ['speed', 'ha.net.speed', 'Speed test'], ['tcp', 'ha.net.reach', 'Reachability']];
 let clNetTarget = null, clNetJob = null;
-/** Ping, traceroute, speed test and reachability, run from this phone to a member. */
+/** Cluster network tools. */
 function renderClusterNetwork(c) {
   const box = $('#clNetBox'); if (!box) return;
   box.classList.toggle('hidden', !c.members.length);
@@ -5638,7 +5655,7 @@ function renderClusterNetwork(c) {
   }).catch(() => {});
 }
 
-// Pick which apps run highly-available across the cluster (leader + failover).
+// HA app picker.
 async function renderHa(pre) {
   const box = $('#clHaBox'); if (!box) return;
   let s;
@@ -5726,8 +5743,7 @@ function selfPhone() {
   return {id: c.self?.id || c.selfId || null, name: c.self?.name || dt('ha.node.this', 'this phone')};
 }
 
-// Which phone runs what: every app and deployment against every phone. Each phone's lists
-// are asked for in parallel; often only while a job runs, otherwise every 15 seconds.
+// Which phone runs what, refreshed in parallel (2s busy, else 15s).
 let placement = {at: 0, phones: []};
 async function renderPlacement(c) {
   const box = $('#clPlacementBox');
@@ -5765,7 +5781,7 @@ async function renderPlacement(c) {
         <td><button class="btn sm" data-act="placeApp" data-kind="${r.kind}" data-id="${esc(r.id)}">${has ? 'Move…' : 'Install on…'}</button></td></tr>`;
     }).join('') + '</tbody>');
 }
-/** Picks phones for moving (or installing) an app or deployment, then starts it on the target phone. */
+/** Move/install picker for an app or deployment. */
 function placeApp(kind, id) {
   const phones = placement.phones.filter(p => p.online);
   const has = p => kind === 'app' ? p.modules?.apps.find(x => x.id === id)?.installed : p.deploys?.some(x => x.id === id);
@@ -5834,8 +5850,7 @@ function addPhone() {
 }
 
 // ---- AI --------------------------------------------------------------------------------
-// Chats live in this browser only, per phone; the phone keeps no chat history. Each phone
-// has its own list of named sessions, and the old single conversation is migrated on load.
+// Chats are browser-only per phone; sessions migrate from the old single chat.
 const aiState = {s: null, ctrl: null, phone: undefined, msgs: [], sessions: [], sid: '', chain: null, chainDirty: false, chainS: null};
 const aiKey = () => 'aiChat:' + (node || '');
 const aiSessionsKey = () => 'aiSessions:' + (node || '');
@@ -5899,7 +5914,7 @@ function aiSelectSession(id) {
   if (s.model && aiState.s?.models.some(m => m.id === s.model)) $('#aiModel').value = s.model;
   drawSessions(); drawChat(); aiWhere();
 }
-/** Just enough formatting for answers: code blocks, inline code, bold, line breaks. */
+/** Markdown. */
 function md(s) {
   return String(s).split(/```[^\n]*\n?/).map((p, i) => i % 2 ? `<pre>${esc(p.replace(/\n$/, ''))}</pre>`
     : esc(p).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')).join('');
@@ -6887,6 +6902,7 @@ const ACT = {
   },
   pairAnswer: b => run(api(`cluster/requests/${encodeURIComponent(b.dataset.id)}/${b.dataset.answer}`, {method: 'POST', local: true}),
     b.dataset.answer === 'approve' ? 'Phone added to the cluster' : 'Request rejected'),
+  async nearbySet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('cluster/nearby',{method:'POST',body:{[b.dataset.key]:on}})}catch(e){toast(e.message||e,true)}renderCluster()},
   manageNode(b) { setNode(b.dataset.id); location.hash = '#overview'; },
   placeApp: b => placeApp(b.dataset.kind, b.dataset.id),
   rtNew: b => newRoutine(b),

@@ -159,6 +159,9 @@ class Dashboard(private val ctx: Context) {
         AppUpdates.onChecked = null
         notify.stop()
         stopHibernationEvaluator()
+        // Wake gateways hold module ports: release them (and any spliced clients)
+        // with the rest of the listeners instead of leaking bound ports.
+        runCatching { ModuleWakeGateway.stopAll() }
         // Lazy subsystems are stopped only when built — touching them here would construct
         // them (threads, listeners) just to shut them down (DesktopLink.closeIfInitialized
         // precedent below).
@@ -311,6 +314,15 @@ class Dashboard(private val ctx: Context) {
                 val mode = EditionCore.normalize(body.optString("mode"))
                 if (mode !in EditionCore.MODES) Response.error(400, "Unknown edition: use full or lite")
                 else Response.json(cluster.setEdition(mode))
+            }
+            seg == listOf("nearby") -> {
+                // Privacy gates for nearby-device join (wave 18): each present boolean
+                // updates its pref; absent keys leave the other gate untouched.
+                if (body.has("discoverable")) cfg.clusterDiscoverable = body.optBoolean("discoverable")
+                if (body.has("acceptJoins")) cfg.clusterAcceptJoins = body.optBoolean("acceptJoins")
+                mcp.auditEvent(r.client, "dashboard", "cluster.nearby_set",
+                    JSONObject().put("discoverable", cfg.clusterDiscoverable).put("acceptJoins", cfg.clusterAcceptJoins), null)
+                Response.json(cluster.json())
             }
             seg == listOf("discover") -> { cluster.discovery.discover(); Response.ok() }
             seg == listOf("pair") -> {
@@ -1568,9 +1580,14 @@ class Dashboard(private val ctx: Context) {
         haCritical = app.id in cfg.haApps,
         pinned = app.id in cfg.hibernationPinned,
         // Catalog network daemons are reachable by direct port URL outside the wake
-        // gate; until a gateway wake path exists they stay ineligible (coordination
-        // safety rule, wave 17). Background jobs (no port) are unaffected.
-        directPortUngated = app.port > 0,
+        // gate, so they sleep only behind the wake gateway (wave 18):
+        // ModuleWakeGateway.holds is true while a gateway fronts the port live, and
+        // stays true once a gateway has fronted it successfully in this process
+        // (the proven mark — the next sleepApp re-registers before direct clients
+        // can be stranded). A never-manually-slept direct module therefore stays
+        // auto-sleep ineligible (bootstrap: the manual sleep in sleepModuleNow is
+        // the explicit first step, see there). Background jobs (no port) unaffected.
+        directPortUngated = app.port > 0 && !ModuleWakeGateway.holds(app.port),
     )
 
     /** The `hibernation:{...}` module field, or null when there is nothing to show. */
@@ -1640,8 +1657,11 @@ class Dashboard(private val ctx: Context) {
 
     /**
      * Sleeps every daemon of [app] gracefully (Supervisor.sleepNow), verifies the
-     * module port was released, audits, and meters nothing yet (savings land on wake,
-     * from the recorded sleep start). Returns false when a daemon would not die.
+     * module port was released, fronts the freed port with the wake gateway, audits,
+     * and meters nothing yet (savings land on wake, from the recorded sleep start).
+     * Returns false when a daemon would not die, the port stayed held, or the
+     * gateway could not take the port (in which case the daemons are woken straight
+     * back up — a sleeping direct module must never sit unfronted).
      */
     private fun sleepApp(
         app: AppDef,
@@ -1654,22 +1674,86 @@ class Dashboard(private val ctx: Context) {
             if (!d.sleepNow(decision.reason)) allDead = false
         }
         val portReleased = app.port <= 0 || !ServiceNames.reachable(app.port, 300)
+        // Gateway registration comes only after sleep + release are verified, so the
+        // listener can bind the exact port direct clients (and Caddy on loopback)
+        // already use. No-port elements need no gateway.
+        var gatewayFronted = app.port <= 0
+        var gatewayError: String? = null
+        if (allDead && portReleased && app.port > 0) {
+            if (registerWakeGateway(app)) {
+                gatewayFronted = true
+            } else {
+                gatewayError = "wake gateway could not take port ${app.port}"
+                ds.forEach { runCatching { it.startNow() } }
+            }
+        }
         val args = JSONObject().put("module", app.id).put("reason", decision.reason)
             .put("idleMs", decision.idleMs).put("portReleased", portReleased).put("sleeping", allDead)
+            .put("gateway", gatewayFronted)
         val error = when {
             !allDead -> "a process did not stop"
             !portReleased -> "port ${app.port} is still listening after sleep"
+            gatewayError != null -> gatewayError
             else -> null
         }
         mcp.auditEvent(client, "dashboard", "hibernation.sleep", args, error)
         Jobs.line("${app.name} sleeping after ${decision.idleMs / 60_000} min idle" + (error?.let { " ($it)" } ?: ""))
-        return allDead
+        return allDead && gatewayFronted
+    }
+
+    /**
+     * Adapter from the gateway's wake flight to this shell's existing single-flight
+     * wake gate: the gateway dedupes direct clients per episode, `wakeSleeping`
+     * dedupes across every path (direct, Open click, explicit wake action), and
+     * `IdlePolicyCore.wakeDecision` (backoff/battery/thermal) inside `wakeSleepingNow`
+     * owns all deferral — the gateway never retries past a `!ok` here.
+     */
+    private fun gatewayWake(appId: String): ModuleWakeGateway.WakeResult {
+        val app = apps.catalog.firstOrNull { it.id == appId }
+            ?: return ModuleWakeGateway.WakeResult(false, "unknown-module", 0L)
+        val outcome = wakeSleeping(app, "gateway")
+        return ModuleWakeGateway.WakeResult(outcome.ok, outcome.reason, outcome.latencyMs)
+    }
+
+    /**
+     * Puts a wake gateway on [app]'s (just verified free) port. A live gateway for
+     * this same module (re-sleep race) is re-listened; one held for another module
+     * refuses. Gateway-detected failures (the port never came up after an ok wake)
+     * are audited here under the existing `hibernation.wake_failed` action; callback
+     * failures are already audited by `wakeSleepingNow` itself.
+     */
+    private fun registerWakeGateway(app: AppDef): Boolean {
+        if (app.port !in 1..65535) return true
+        ModuleWakeGateway.gatewayFor(app.port)?.let { existing ->
+            return existing.appId == app.id && existing.startListening()
+        }
+        val gateway = ModuleWakeGateway(
+            appId = app.id,
+            port = app.port,
+            wakeCallback = { gatewayWake(it) },
+            onWakeFailure = { id, reason ->
+                mcp.auditEvent("gateway", "dashboard", "hibernation.wake_failed",
+                    JSONObject().put("module", id).put("reason", reason)
+                        .put("via", "gateway").put("port", app.port), reason)
+            },
+            portReadyTimeoutMs = IdlePolicyCore.WAKE_HARD_CAP_MS,
+        )
+        return ModuleWakeGateway.register(gateway) == ModuleWakeGateway.RegisterResult.REGISTERED
     }
 
     /**
      * Manual "sleep now" (module action): reuses the policy by evaluating the element
      * as if it had been idle exactly its threshold, so permanent exceptions, opt-in
      * and the active-job guard still apply — only the idle wait is waived.
+     *
+     * This is also the gateway bootstrap (wave 18): a direct-port module that was
+     * never manually slept is auto-sleep ineligible because no gateway fronts it
+     * yet, and a gateway cannot pre-bind a port the running module owns. The user
+     * explicitly sleeping it now is the first step: only the direct-port guard is
+     * waived here, sleepApp registers the gateway on the verified-freed port (or
+     * rolls back awake), and from then on the module is gateway-proven and the auto
+     * evaluator may sleep it again. Every other guard (exempt/pinned/disabled/
+     * never/no-safe-stop/job) still decides exactly as before.
      */
     private fun sleepModuleNow(app: AppDef, client: String): Response {
         val ds = app.serviceNames.mapNotNull(::daemon)
@@ -1679,13 +1763,16 @@ class Dashboard(private val ctx: Context) {
             .let(IdlePolicyCore::normalizeThresholdMs)
             .takeIf { it > 0 } ?: IdlePolicyCore.DEFAULT_THRESHOLD_MS
         val now = System.currentTimeMillis()
-        val element = hibElement(app, now - threshold)
+        // Manual sleep waives only the direct-port guard (the gateway bootstrap
+        // above); hibElement's holds()-based flag would otherwise block the very
+        // first sleep that registers the gateway.
+        val element = hibElement(app, now - threshold).copy(directPortUngated = false)
         val decision = IdlePolicyCore.decide(element, now, IdlePolicyCore.Blockers(Jobs.running || BackupJob.running))
         if (decision.kind != IdlePolicyCore.Decision.Kind.SLEEP) {
             return Response.error(409, "Cannot sleep ${app.name} now: ${decision.reason}")
         }
         val ok = sleepApp(app, ds, decision.copy(reason = "manual"), client)
-        return if (ok) Response.ok() else Response.error(502, "Sleeping ${app.name} failed: a process did not stop")
+        return if (ok) Response.ok() else Response.error(502, "Sleeping ${app.name} failed: a process did not stop, the port stayed held, or the wake gateway could not take the port (see the job log)")
     }
 
     /** Battery/thermal inputs for a wake decision, read once per wake attempt. */
@@ -1704,9 +1791,10 @@ class Dashboard(private val ctx: Context) {
     /**
      * Wake-on-first-request gate, single-flight per app: the first caller starts the
      * wake, concurrent callers join the same future inside the core's 15 s hard cap —
-     * no thundering herd, and no request hangs past the cap. Only ever called for a
-     * module's own HTTP surface (the dashboard Open redirect / explicit wake action);
-     * dashboard, status, settings and health paths never pass through here.
+     * no thundering herd, and no request hangs past the cap. Called for a module's
+     * own HTTP surface (the dashboard Open redirect / explicit wake action) and, via
+     * `gatewayWake`, by the direct-port wake gateway — both join this one flight.
+     * Dashboard, status, settings and health paths never pass through here.
      */
     private fun wakeSleeping(app: AppDef, client: String): WakeOutcome {
         val sleepingDs = app.serviceNames.mapNotNull(::daemon).filter { it.sleeping }
@@ -1761,6 +1849,11 @@ class Dashboard(private val ctx: Context) {
         }
         val sleptFrom = sleepingDs.minOf { it.sleepStartedAtMs }
         val started = System.currentTimeMillis()
+        // Free the module port before the daemon binds it, whichever path woke the
+        // module: a gateway-initiated wake closes its listener again in the
+        // coordinator (idempotent), and an Open/explicit wake must not leave the
+        // gateway holding the port the starting daemon needs.
+        if (app.port > 0) runCatching { ModuleWakeGateway.gatewayFor(app.port)?.closeListener() }
         sleepingDs.forEach { it.startNow() }
         val deadline = started + IdlePolicyCore.WAKE_HARD_CAP_MS
         var awake = false
@@ -1785,6 +1878,10 @@ class Dashboard(private val ctx: Context) {
             hibWakeFailures.remove(app.id)
             hibWakeRetryAt.remove(app.id)
             sleepingDs.forEach { recordHibActivity(it.spec.name) }
+            // The module owns its port again: drop the gateway's live fronting
+            // (splices already accepted by a gateway episode keep their sockets and
+            // finish through the coordinator's port-ready poll).
+            if (app.port > 0) runCatching { ModuleWakeGateway.completeWake(app.port) }
             mcp.auditEvent(client, "dashboard", "hibernation.wake",
                 JSONObject().put("module", app.id).put("latencyMs", latency)
                     .put("sleptMinutes", IdlePolicyCore.minutesBetween(sleptFrom, started)), null)
@@ -2349,6 +2446,12 @@ class Dashboard(private val ctx: Context) {
     private fun stopService(name: String): Response {
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
         cfg.servicesStopped = cfg.servicesStopped + name
+        // Explicit stop (stopNow clears the sleeping substate): any wake gateway
+        // fronting this daemon's module must go too, or the next direct connection
+        // would try to wake a service the user stopped on purpose.
+        apps.catalog.firstOrNull { name in it.serviceNames }?.let { app ->
+            if (app.port > 0) ModuleWakeGateway.unregister(app.port)
+        }
         d.stopNow()
         return Response.ok()
     }
@@ -2562,6 +2665,10 @@ class Dashboard(private val ctx: Context) {
             "remove" -> r.json().let {
                 val library = it.optBoolean("deleteLibrary")
                 if (library && !LibraryDeleteCore.confirmed(it.optString(LibraryDeleteCore.FIELD))) return Response.error(400, LibraryDeleteCore.REFUSED)
+                // A sleeping module's wake gateway must go with it, not hold the
+                // port for a removed app (proven mark forgotten: a reinstall
+                // bootstraps through manual sleep again).
+                if (app.port > 0) ModuleWakeGateway.unregister(app.port)
                 ServerService.uninstall(ctx, app, it.optBoolean("deleteData") || library, library)
             }
             "clear" -> {
@@ -2569,9 +2676,13 @@ class Dashboard(private val ctx: Context) {
                 val body = r.json()
                 val library = body.optBoolean("deleteLibrary")
                 if (library && !LibraryDeleteCore.confirmed(body.optString(LibraryDeleteCore.FIELD))) return Response.error(400, LibraryDeleteCore.REFUSED)
+                if (app.port > 0) ModuleWakeGateway.unregister(app.port)
                 ServerService.clearData(ctx, app, library)
             }
             "enable", "disable" -> {
+                // Disabling is the manual stop: drop any wake gateway so nothing
+                // fronts (or can wake) a module the user just turned off.
+                if (action == "disable" && app.port > 0) ModuleWakeGateway.unregister(app.port)
                 cfg.setDisabled(app.id, action == "disable")
                 ServerService.restart(ctx)
             }

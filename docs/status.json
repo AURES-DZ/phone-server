@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T10:18:46.714Z",
+  "generatedAt": "2026-12-15T10:42:03.431Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 44,
-    "roadmapPartial": 101,
-    "notesNeedingCheck": 110
+    "roadmapOpen": 42,
+    "roadmapPartial": 103,
+    "notesNeedingCheck": 111
   },
   "missions": [
     {
@@ -829,8 +829,8 @@
     },
     {
       "section": "Modules & monitoring",
-      "state": "open",
-      "text": "Hibernation wake for direct module access (gateway path):"
+      "state": "partial",
+      "text": "Hibernation wake for direct module access (gateway path): **Progress (1.0.49):** `ModuleWakeGateway` ships — per-port listener registered after verified sleep, single-flight wake composed with the dashboard flight, listener freed before the daemon binds, byte "
     },
     {
       "section": "High availability",
@@ -839,8 +839,8 @@
     },
     {
       "section": "High availability",
-      "state": "open",
-      "text": "Nearby-device cluster join: private discovery with owner-approved signed requests:"
+      "state": "partial",
+      "text": "Nearby-device cluster join: private discovery with owner-approved signed requests: **Progress (1.0.49):** both privacy gates default OFF (discoverable advertises only while on; accept-joins refuses loudly/audited with no pending entry while off; paired members"
     },
     {
       "section": "High availability",
@@ -1105,9 +1105,14 @@
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 السابعة عشرة: حقول متطلبات الكتالوج، عميل WebDAV، واجهة DNS، تهيئة كسولة",
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري كامل) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 الثامنة عشرة: بوابة إيقاظ السبات المباشر، انضمام الكلستر القريب، ملف PR#24",
+      "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
       "release": "1.0.48 — 14 December 2026",
