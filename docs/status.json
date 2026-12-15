@@ -1,7 +1,7 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T16:55:54.574Z",
+  "generatedAt": "2026-12-15T17:48:44.507Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 43,
     "roadmapPartial": 106,
-    "notesNeedingCheck": 125
+    "notesNeedingCheck": 126
   },
   "missions": [
     {
@@ -894,6 +894,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تنفيذ بالوكالة (خطوة 4 ختامية): إسقاط fallback أسرار HOMEDROID_* بعد أول بناء نظيف ناجح",
+      "status": "Open — planned (roadmap only, 15 December 2026); تبديل التوقيع مثبت ببناء نظيف أول ناجح، وفحصا الجهاز متبقيان بصفة صريحة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تنفيذ بالوكالة (خطوة 4): تبديل بصمة التوقيع إلى مفتاح Clean-slate المنقول",
