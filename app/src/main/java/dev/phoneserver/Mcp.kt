@@ -706,33 +706,11 @@ class Mcp(
      */
     @Synchronized fun verifyAudit(): JSONObject {
         val lines = try { audit.readLines() } catch (_: Exception) { emptyList() }
-        val entries = mutableListOf<AuditCore.Entry>()
-        var prevHash = AuditCore.GENESIS
-        var brokenAt = -1L
-        var checked = 0L
-        var malformed = false
-        for (line in lines) {
-            if (line.isBlank()) continue
-            val entry = try { AuditCore.fromJson(JSONObject(line)) } catch (_: Exception) { null }
-            if (entry == null) {
-                malformed = true
-                if (brokenAt == -1L) {
-                    val malformedId = try { JSONObject(line).optLong("id", 0L) } catch (_: Exception) { 0L }
-                    brokenAt = malformedId.takeIf { it > 0 } ?: ((entries.lastOrNull()?.id ?: 0L) + 1L)
-                }
-                continue
-            }
-            entries += entry
-            if (brokenAt != -1L) continue
-            checked++
-            val intact = entry.prevHash == prevHash &&
-                entry.hash == AuditCore.hashOf(entry.prevHash, entry.at, entry.actor, entry.action, entry.target, entry.detail)
-            if (!intact) brokenAt = entry.id else prevHash = entry.hash
-        }
-        val ok = !malformed && brokenAt == -1L && AuditCore.verify(entries)
-        return JSONObject().put("ok", ok).put("entries", entries.size)
-            .put("brokenAt", brokenAt)
-            .put("entriesChecked", if (ok) entries.size.toLong() else checked)
+        val v = AuditCore.verifyLines(lines)
+        return JSONObject().put("ok", v.ok).put("entries", v.entries)
+            .put("brokenAt", v.brokenAt)
+            .put("entriesChecked", v.entriesChecked)
+            .put("legacySkipped", v.legacySkipped)
     }
 
     @Synchronized private fun auditTail(limit: Int): JSONArray = JSONArray().apply {

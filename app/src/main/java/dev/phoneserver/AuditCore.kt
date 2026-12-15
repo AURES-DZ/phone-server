@@ -92,6 +92,52 @@ object AuditCore {
         return out
     }
 
+    /** Outcome of [verifyLines]: chain intact, first broken entry id (-1 when intact), and how many pre-chain legacy lines were skipped. */
+    data class Verification(val ok: Boolean, val entries: Int, val brokenAt: Long, val entriesChecked: Long, val legacySkipped: Int)
+
+    /**
+     * Verifies raw audit-log lines. Lines written before the hash chain existed
+     * (plain time/client/via/tool/args/ok JSON, no `hash` field) form a legacy prefix:
+     * they are skipped and counted, never reported as tampering — an upgraded install
+     * must not show a forever-broken chain over its own history. Once the first chained
+     * entry appears, every later line must parse and continue the chain; the first
+     * failure (malformed, bad prevHash, or hash mismatch) is [Verification.brokenAt].
+     */
+    fun verifyLines(lines: List<String>): Verification {
+        val entries = mutableListOf<Entry>()
+        var prevHash = GENESIS
+        var brokenAt = -1L
+        var checked = 0L
+        var legacySkipped = 0
+        var seenChained = false
+        for (line in lines) {
+            if (line.isBlank()) continue
+            val obj = try { JSONObject(line) } catch (_: Exception) { null }
+            if (obj == null || !obj.has("hash")) {
+                if (!seenChained && obj != null) {
+                    legacySkipped++
+                    continue
+                }
+                if (brokenAt == -1L) brokenAt = obj?.optLong("id", 0L)?.takeIf { it > 0 } ?: ((entries.lastOrNull()?.id ?: 0L) + 1L)
+                continue
+            }
+            val entry = try { fromJson(obj) } catch (_: Exception) { null }
+            if (entry == null) {
+                if (brokenAt == -1L) brokenAt = obj.optLong("id", 0L).takeIf { it > 0 } ?: ((entries.lastOrNull()?.id ?: 0L) + 1L)
+                continue
+            }
+            seenChained = true
+            entries += entry
+            if (brokenAt != -1L) continue
+            checked++
+            val intact = entry.prevHash == prevHash &&
+                entry.hash == hashOf(entry.prevHash, entry.at, entry.actor, entry.action, entry.target, entry.detail)
+            if (!intact) brokenAt = entry.id else prevHash = entry.hash
+        }
+        val ok = brokenAt == -1L && verify(entries)
+        return Verification(ok, entries.size, brokenAt, if (ok) entries.size.toLong() else checked, legacySkipped)
+    }
+
     fun toJson(e: Entry): JSONObject = JSONObject()
         .put("id", e.id)
         .put("at", e.at)

@@ -101,6 +101,31 @@ class AuditCoreTest {
         assertEquals("", AuditCore.redact(""))
     }
 
+    @Test fun verifyLinesSkipsLegacyPreChainHistory() {
+        val legacy = """{"time":1700000000000,"client":"127.0.0.1","via":"mcp","tool":"get_status","args":"{}","ok":true}"""
+        val chained = log("login" to "s").map { AuditCore.toJson(it).toString() }
+        val v = AuditCore.verifyLines(listOf(legacy) + chained)
+        assertTrue(v.ok)
+        assertEquals(1, v.legacySkipped)
+        assertEquals(chained.size, v.entries)
+        assertEquals(-1L, v.brokenAt)
+    }
+
+    @Test fun verifyLinesDetectsTamperingAndMidChainLegacyLines() {
+        val entries = log("a" to "1", "b" to "2")
+        val lines = entries.map { AuditCore.toJson(it).toString() }.toMutableList()
+        lines[1] = lines[1].replace("b", "tampered")
+        val tampered = AuditCore.verifyLines(lines)
+        assertFalse(tampered.ok)
+        assertEquals(2L, tampered.brokenAt)
+        // A pre-chain-format line AFTER the chain started is corruption, not legacy.
+        val legacyMid = """{"time":1,"client":"x","via":"mcp","tool":"t","args":"{}","ok":true}"""
+        val broken = AuditCore.verifyLines(listOf(lines[0], legacyMid))
+        assertFalse(broken.ok)
+        assertEquals(0, broken.legacySkipped)
+        assertTrue(AuditCore.verifyLines(emptyList()).ok)
+    }
+
     @Test fun jsonRoundTrip() {
         val entries = log("login" to "s", "shell" to "sh")
         for (e in entries) {
