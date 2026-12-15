@@ -442,7 +442,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                         for (j in 0 until started) {
                             val other = futures[j] ?: continue
                             futures[j] = null
-                            if (other.isDone) runCatching { other.get() }?.let { if (it != null) onDiscarded(it) }
+                            if (other.isDone) runCatching { other.get() }.getOrNull()?.let { onDiscarded(it) }
                             else other.cancel(true)
                         }
                         state.seen(p, hosts[i])
@@ -458,7 +458,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             decided.set(true)
             for (f in futures) {
                 if (f == null) continue
-                if (f.isDone) runCatching { f.get() }?.let { if (it != null) onDiscarded(it) } else f.cancel(true)
+                if (f.isDone) runCatching { f.get() }.getOrNull()?.let { onDiscarded(it) } else f.cancel(true)
             }
             throw IOException("Interrupted while contacting ${p.name}")
         }
