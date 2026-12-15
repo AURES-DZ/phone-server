@@ -91,6 +91,56 @@ Nothing below can be validated without them; check each one before starting.
 
 ---
 
+## 2a. Emergency & restart recovery — طوارئ واستعادة (adopted 15 December 2026)
+
+Run this after any interruption or restart before resuming task work. The
+owner (execution) station runs the operational steps at its station; the
+research station verifies by API/tree evidence only. No step is assumed
+done because a file exists.
+
+1. **Inventory first (<= 10 min):** list sessions and subagents; classify
+   every child as running / orphan / stuck / finished-unclaimed. A finished
+   child whose report the parent never received must be collected (or
+   re-asked once) immediately — never wait eternally (WebDAV/DNS-pane
+   lesson). Re-attach any missing PR/monitoring waits from the owner
+   session and verify the wait count matches the owner's waits.
+2. **Literal local state:** `git status` + `git log` against the literal
+   remote head and PR heads. Classify every modified/untracked file
+   (mine / theirs / generated) in a written list. No push on a mixed or
+   diverged tree before that classification; verify files against the
+   remote literally (per-file size/content via contents API) before
+   declaring any batch complete (41-files lesson).
+3. **Local service health, ordered restart if needed:** health-check
+   modules/services through Phone Server's own MCP (gateway :8090,
+   ai-llama, and the remaining services) and record healthy/degraded per
+   service with named reasons. Restart only in dependency order with the
+   owner station's tools if needed — and never stop/restart/disable
+   OpenCode first (hard rule, AGENTS.md).
+4. **CI truth:** verify only the literal remote-head run to completion and
+   keep the one batched push; no speculative partial pushes to "see CI".
+5. **Secrets by reference only:** reports and logs name secret/env
+   references, never literal values; scan the staged diff for credential
+   patterns before any push.
+6. **Scripts actually re-applied, not assumed:** verify core/monitoring
+   scripts by marker/hash plus one live probe output each (wait firing,
+   health response, scheduled job firing) — file presence is not proof.
+7. **Escalation:** any blocker older than 30 minutes with no moving owner
+   is escalated to monitoring as a specific ticket (what / where / last
+   evidence / next ask), timestamped. Never stall silently.
+
+Acceptance — all must hold before normal work resumes: (a) inventory
+table exists with every subagent classified and unclaimed reports
+collected or re-asked; (b) re-attached waits count equals the owner
+session's waits; (c) git classification covers 100% of dirty/untracked
+files and names the literal remote-head SHA; (d) MCP health verdicts
+recorded per critical service (8090 gateway, ai-llama, AdGuard/DNS,
+dashboard, MCP itself) — healthy or named-degraded, never blank;
+(e) script reapplication proven by marker + probe output; (f) CI run id
+for the literal remote head recorded, single batched push only;
+(g) secret-scan of the staged diff clean; (h) escalations, if any,
+ticketed with timestamps. Execution owns the live steps at its station;
+research verifies from API/tree evidence and records the verdict.
+
 ## 3. Repository map (files and their headings)
 
 ### Android app — `app/src/main/java/dev/phoneserver/`

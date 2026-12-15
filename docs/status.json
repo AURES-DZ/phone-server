@@ -1,7 +1,7 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T10:00:51.712Z",
+  "generatedAt": "2026-12-15T10:10:42.203Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 39,
     "roadmapPartial": 101,
-    "notesNeedingCheck": 107
+    "notesNeedingCheck": 108
   },
   "missions": [
     {
@@ -849,6 +849,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "أمر المراقبة: خطة طوارئ واستعادة أساسية — نسخة Phone (قسم «طوارئ واستعادة»)",
+      "status": "Open — planned (docs only, 15 December 2026); لا تنفيذ برمجي في هذه التذكرة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "طلب الـmaintainer عبر المراقبة: MCP عام موثوق بشهادة مركزية وحيدة على الهاتف (تصنيف: فكرة شاملة عابرة للمشاريع)",
