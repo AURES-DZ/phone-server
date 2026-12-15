@@ -203,6 +203,8 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .badge.backoff, .badge.failed { background: var(--bad-soft); color: var(--bad); }
 .badge.notrunnable { background: var(--surface-2); color: var(--muted); border: 1px dashed var(--line-2); height: auto; min-height: 21px; white-space: normal; text-align: start; }
 .badge.notrunnable::before { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+.badge.sleeping { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.badge.sleeping::before { display: none; }
 .mod-blocked-note { color: var(--muted); font-size: calc(12.5px * var(--fs)); }
 @keyframes pulse { 50% { opacity: .25; } }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
@@ -2005,6 +2007,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <div class="acts" id="modAppsActs"></div>
       </div>
       <div class="grid" id="modApps"></div>
+      <div class="card pad" id="hibernationBox" style="margin-top:14px"></div>
     </section>
 
     <section data-view="updates" class="hidden">
@@ -3656,6 +3659,7 @@ function renderJob(job, el) {
   const p = el.querySelector('pre'); if (p && atEnd) p.scrollTop = p.scrollHeight;
 }
 function badge(state, restarts) {
+  if (state === 'sleeping') return `<span class="badge sleeping">${icon('moon')}${esc(tx('hibernation.sleeping', 'Sleeping'))}</span>`;
   return `<span class="badge ${esc(state)}">${esc(state)}${restarts ? ` · ${restarts} restart${restarts > 1 ? 's' : ''}` : ''}</span>`;
 }
 
@@ -3721,7 +3725,7 @@ const modCategory = x => x.category || MOD_CATEGORY[x.id] || (x.kind === 'core' 
 const modCategoryTitle = id => (MOD_CATEGORIES.find(c => c.id === id) || MOD_CATEGORIES.at(-1)).title;
 // One order for the list: what runs first, then what is coming up, failing, stopped, and modules
 // that are not installed. Mirrors StateOrderCore on the server.
-const STATE_RANK = {running: 0, starting: 1, backoff: 2, error: 2, stopped: 3};
+const STATE_RANK = {running: 0, starting: 1, sleeping: 1.5, backoff: 2, error: 2, stopped: 3};
 const stateRank = x => x.installed === false ? 4 : x.enabled === false ? 3 : (STATE_RANK[x.state] ?? 3);
 const modCompare = (a, b) => {
   const mode = $('#modSort')?.value || 'state';
@@ -4023,6 +4027,7 @@ function modCard(x) {
     ${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}
     ${modResources(x.resources)}
     ${blockedR && x.installed ? `<div class="mod-blocked-note">${esc(tx('readiness.dataKept', 'Its data is kept; it is not removed.'))}</div>` : ''}
+    ${x.hibernation?.wakeError ? `<div class="notice">${icon('alert')}<span>${esc(x.hibernation.wakeError)}</span></div>` : ''}
     ${x.notice ? `<div class="notice">${icon('alert')}<span>${esc(x.notice)}</span></div>` : ''}
     ${x.kind === 'app' && x.installed && x.update?.status === 'error' ? `<div class="notice">${icon('alert')}<span>Couldn't check for updates: ${esc(x.update.error || 'check failed')}</span></div>` : ''}
     ${x.id === 'tailscale' && x.enabled ? tailscaleInfo(x.tailscale) : ''}
@@ -4034,6 +4039,7 @@ function modCard(x) {
       ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}${esc(tx('mod.logs', 'Logs'))}</button>` : ''}
       ${openable ? `<a class="btn primary sm" href="${esc(modOpenUrl(x))}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
       ${blockedOpen ? `<button class="btn primary sm" disabled title="${esc(blockedTitle)}">${icon('external')}${esc(tx('mod.open', 'Open'))}</button>` : ''}
+      ${x.state === 'sleeping' ? `<button class="btn primary sm" data-act="wakeMod" data-id="${esc(x.id)}">${esc(tx('hibernation.wake', 'Wake'))}</button>` : ''}
       ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn ghost sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
       ${x.id === 'tailscale' && x.enabled ? `<button class="btn ghost sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
       ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}
@@ -4059,6 +4065,14 @@ function modResources(r) {
     <span>${icon('memory')}${esc(tx('mod.memory', 'Memory'))} <b>${esc(ram)}</b></span>
     <span>${icon('cpu')}CPU <b class="lvl ${esc(r.cpu)}">${esc(cpu)}</b></span>
     ${note ? `<small${localized ? ` lang="${locale}"` : ''}>${esc(note)}</small>` : ''}</div>`;
+}
+let hibLoaded = false;
+function renderHibernationBox(h) {
+  const box = $('#hibernationBox');
+  if (!box || hibLoaded || !h) return;
+  hibLoaded = true;
+  const rows = (h.elements || []).map(e => `<div class="row"><button class="switch" role="switch" aria-checked="${!!e.on}" aria-label="${esc(e.name)}" data-act="hibToggle" data-id="${esc(e.id)}" ${e.exempt ? 'disabled' : ''}></button><span class="grow ellipsis">${esc(e.name)}${e.sleeping ? ' ' + badge('sleeping') : ''}</span><label class="hint">${esc(tx('hibernation.threshold', 'Sleep after'))}<select data-hib-threshold="${esc(e.id)}" ${e.exempt ? 'disabled' : ''}>${[300000, 900000, 1800000, 3600000, 21600000, 86400000, 0].map(v => `<option value="${v}"${v === e.thresholdMs ? ' selected' : ''}>${v === 0 ? esc(tx('hibernation.never', 'Never')) : v < 3600000 ? `${v / 60000} min` : `${v / 3600000} h`}</option>`).join('')}</select></label>${e.exempt ? `<span class="hint">${esc(tx('hibernation.exempt', 'Never'))}</span>` : ''}</div>`).join('');
+  setHTML(box, `<div class="job-head"><h2 class="grow">${esc(tx('hibernation.title', 'Module hibernation'))}</h2><button class="switch" role="switch" aria-checked="${!!h.enabled}" aria-label="${esc(tx('hibernation.title', 'Hibernation'))}" data-act="hibToggle" id="hibMaster"></button></div><p class="hint">${esc(tx('hibernation.intro', 'Sleep when idle; wake on first use.'))}</p>${rows}<div class="row"><button class="btn primary sm" data-act="hibSave">${esc(tx('hibernation.save', 'Save'))}</button></div>`);
 }
 function drawModuleList() {
   if (!modules) return;
@@ -4091,14 +4105,16 @@ function drawModuleList() {
         // module stays in Running even when an update exists (its card carries the badge).
         const attention = installed.filter(x => x.enabled && (x.state === 'backoff' || x.state === 'error'));
         const running = installed.filter(x => !attention.includes(x) && x.enabled && x.state === 'running');
-        const pending = installed.filter(x => !attention.includes(x) && !running.includes(x) && x.update?.status === 'outdated');
-        const stopped = installed.filter(x => !attention.includes(x) && !running.includes(x) && !pending.includes(x));
+        const sleeping = installed.filter(x => x.enabled && x.state === 'sleeping');
+        const pending = installed.filter(x => !attention.includes(x) && !running.includes(x) && x.state !== 'sleeping' && x.update?.status === 'outdated');
+        const stopped = installed.filter(x => !attention.includes(x) && !running.includes(x) && !pending.includes(x) && x.state !== 'sleeping');
         parts.push(`<div class="mod-cat-head"><b>${esc(tx('modules.installed', 'Installed'))}</b><span class="hint">${installed.length}</span></div>`);
         for (const [title, list] of [[tx('mod.group.running', 'Running'), running], [tx('mod.group.attention', 'Needs attention'), attention], [tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
           if (!list.length) continue;
           parts.push(`<div class="mod-cat-head sub"><b>${esc(title)}</b><span class="hint">${list.length}</span></div>`);
           parts.push(list.map(modCard).join(''));
         }
+        if (sleeping.length) parts.push(`<div class="mod-cat-head sub"><b>${esc(tx('hibernation.sleeping', 'Sleeping'))}</b></div>`, sleeping.map(modCard).join(''));
       }
       let last = '';
       for (const x of available) {
@@ -4134,6 +4150,7 @@ function drawModuleList() {
   if (hint) hint.textContent = cat ? `${modCategoryTitle(cat)} · ${count} module${count === 1 ? '' : 's'}` : '';
   $('#modNoMatches').classList.toggle('hidden', !query || count > 0);
   setHTML($('#modAppsActs'), renderModAppsActsMarkup(modules));
+  renderHibernationBox(modules.hibernation);
   if (keep) {
     const again = [...document.querySelectorAll(`#modCore [data-act="${keep.act}"], #modApps [data-act="${keep.act}"]`)]
       .find(el => el.dataset.id === keep.id);
@@ -6765,6 +6782,26 @@ const ACT = {
     finally { b.disabled = false; }
   },
   toggleMod,
+  hibToggle: b => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')),
+  async hibSave(b) {
+    const box = $('#hibernationBox'), elements = {};
+    const put = (id, k, v) => elements[id] = {...elements[id], [k]: v};
+    box.querySelectorAll('[data-act="hibToggle"][data-id]').forEach(s => put(s.dataset.id, 'on', s.getAttribute('aria-checked') === 'true'));
+    box.querySelectorAll('[data-hib-threshold]').forEach(s => put(s.dataset.hibThreshold, 'thresholdMs', Number(s.value)));
+    b.disabled = true;
+    try {
+      const data = await api('hibernation', {method: 'PUT', body: {enabled: $('#hibMaster')?.getAttribute('aria-checked') === 'true', elements}});
+      hibLoaded = false; renderHibernationBox(data);
+      toast(tx('hibernation.savedToast', 'Saved'));
+    } catch (e) { toast(e.message, true); }
+    finally { b.disabled = false; }
+  },
+  async wakeMod(b) {
+    const x = findMod(b.dataset.id); b.disabled = true;
+    try { modules = await api(`modules/${x.id}/wake`, {method: 'POST'}); drawModuleList(); refresh(); }
+    catch (e) { toast(e.message, true); }
+    finally { b.disabled = false; }
+  },
   clearMod: b => clearMod(findMod(b.dataset.id)),
   removeMod: b => removeMod(findMod(b.dataset.id)),
   newDeploy: () => newDeploy(),
