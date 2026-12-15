@@ -331,7 +331,7 @@ class PhoneCa(private val dir: File) {
             fun extension(oid: ByteArray, value: ByteArray) = Der.seq(oid, Der.tlv(0x04, value))
             val basicConstraints = extension(
                 Der.oid(2, 5, 29, 19),
-                if (ca) Der.seq(Der.tlv(0x01, byteArrayOf(0xff))) else Der.tlv(0x30, ByteArray(0)),
+                if (ca) Der.seq(Der.tlv(0x01, byteArrayOf(0xff.toByte()))) else Der.tlv(0x30, ByteArray(0)),
             )
             // keyUsage BIT STRING: CA signs certificates/CRLs (bits 5,6); a client signs (bit 0).
             val keyUsage = extension(
