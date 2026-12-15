@@ -1034,3 +1034,79 @@ test('wave10: audit anchors list shape and checkpoint export canned response', a
   assert.equal(unknownPeer.status, 200, 'peer problems never fail the export');
   assert.match(unknownPeer.data.peerErrors['no-such-phone'], /No cluster peer called/);
 });
+
+// ---- MCP accounts: GET/POST /api/mcp/accounts + POST .../disable (appended, wave 11) -------------
+
+test('wave11: MCP accounts create/list/disable round-trip, validation, and the secret is never echoed', async t => {
+  const f = await fixture(t);
+  const password = 'alice-password-12';
+  // Same session gate as the real routes: no login, no accounts.
+  assert.equal((await f.request('mcp/accounts', 'GET', undefined, false)).status, 401);
+  assert.equal((await f.request('mcp/accounts', 'POST', {name: 'alice', role: 'viewer', password}, false)).status, 401);
+
+  const empty = await f.request('mcp/accounts');
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.data, {accounts: [], roles: ['admin', 'operator', 'viewer']});
+
+  // Validation mirrors Mcp.kt, in the same order and with the same messages.
+  const badName = await f.request('mcp/accounts', 'POST', {name: 'bad name!', role: 'viewer', password});
+  assert.equal(badName.status, 400);
+  assert.match(badName.data.error, /Give the account a short name \(letters, digits, \. _ -\)/);
+  const badRole = await f.request('mcp/accounts', 'POST', {name: 'alice', role: 'owner', password});
+  assert.equal(badRole.status, 400);
+  assert.match(badRole.data.error, /Role must be one of: admin, operator, viewer/);
+  const weak = await f.request('mcp/accounts', 'POST', {name: 'alice', role: 'viewer', password: 'short'});
+  assert.equal(weak.status, 400);
+  assert.match(weak.data.error, /Use 12–128 characters without control characters/);
+  const control = await f.request('mcp/accounts', 'POST', {name: 'alice', role: 'viewer', password: 'bad\npassword-12'});
+  assert.equal(control.status, 400);
+  assert.match(control.data.error, /Use 12–128 characters without control characters/);
+  const tooLong = await f.request('mcp/accounts', 'POST', {name: 'a'.repeat(32), role: 'viewer', password: 'p'.repeat(100)});
+  assert.equal(tooLong.status, 400);
+  assert.match(tooLong.data.error, /too long for an MCP bearer token \(128 characters at most\)/);
+  assert.deepEqual((await f.request('mcp/accounts')).data.accounts, [], 'rejected creates persist nothing');
+
+  const created = await f.request('mcp/accounts', 'POST', {name: 'alice-1', role: 'operator', password});
+  assert.equal(created.status, 200);
+  assert.match(created.data.id, /^acct-[0-9a-f]{32}$/);
+  assert.equal(created.data.name, 'alice-1');
+  assert.equal(created.data.role, 'operator');
+  assert.equal(created.data.disabled, false);
+  assert.equal(created.data.version, 1);
+  assert.equal(typeof created.data.created, 'number');
+  assert.deepEqual(Object.keys(created.data).sort(), ['created', 'disabled', 'id', 'name', 'role', 'version'], 'public view only — no secret field');
+  assert.ok(!JSON.stringify(created.data).includes(password), 'password never echoed on create');
+
+  const duplicate = await f.request('mcp/accounts', 'POST', {name: 'ALICE-1', role: 'viewer', password: 'other-password-12'});
+  assert.equal(duplicate.status, 400);
+  assert.match(duplicate.data.error, /An account with that name already exists/);
+  assert.ok(!JSON.stringify(duplicate.data).includes('other-password-12'), 'password never echoed on a rejection');
+
+  const listed = await f.request('mcp/accounts');
+  assert.equal(listed.status, 200);
+  assert.deepEqual(listed.data.accounts, [created.data]);
+  assert.deepEqual(listed.data.roles, ['admin', 'operator', 'viewer']);
+  assert.ok(!JSON.stringify(listed.data).includes(password));
+  assert.ok(!JSON.stringify(listed.data).includes('pbkdf2'), 'the stored hash marker is never listed either');
+  const rawList = await fetch(f.base + '/api/mcp/accounts', {headers: {Authorization: 'Bearer demo'}});
+  const rawText = await rawList.text();
+  assert.ok(!rawText.includes(password) && !rawText.includes('pbkdf2:mock'), 'raw list body carries no secret');
+
+  const missing = await f.request('mcp/accounts/disable', 'POST', {name: 'nobody'});
+  assert.equal(missing.status, 404);
+  assert.match(missing.data.error, /No such account/);
+
+  const disabled = await f.request('mcp/accounts/disable', 'POST', {name: 'Alice-1'});
+  assert.equal(disabled.status, 200, 'disable matches the name case-insensitively, like the real route');
+  assert.equal(disabled.data.name, 'alice-1');
+  assert.equal(disabled.data.disabled, true);
+  assert.equal(disabled.data.version, 2);
+  assert.ok(!JSON.stringify(disabled.data).includes(password), 'password never echoed on disable');
+  const after = await f.request('mcp/accounts');
+  assert.deepEqual(after.data.accounts, [disabled.data], 'disabled state persists in the mock store');
+
+  const audit = await f.request('mcp/audit?limit=100');
+  const ours = audit.data.entries.filter(e => /^account\./.test(e.tool));
+  assert.deepEqual(ours.map(e => e.tool), ['account.create', 'account.disable']);
+  assert.ok(!JSON.stringify(ours).includes(password), 'audit entries never carry the password');
+});

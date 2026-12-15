@@ -293,9 +293,39 @@ class MainActivity : MobileActivity() {
         s.body.addView(design.text(getString(R.string.home_recent_output), TypeStyle.TitleSmall), design.lp(top = Space.LG, bottom = Space.SM))
         s.body.addView(logBox(d.log.tail(60).joinToString("\n").ifEmpty { getString(R.string.home_no_output) }))
         s.actions(getString(R.string.common_restart), ButtonKind.Tonal, getString(R.string.common_close)) {
-            ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }?.restart()
-            design.snackbar(getString(R.string.home_restarting, serviceName(name)))
-            true
+            val live = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
+            // Routed through the one service-control decision, like AppsActivity's toggles:
+            // APP surface, RESTART action, the daemon's state as the signal. Protection is
+            // known by construction on this phone — cfg.protectedServices is the same store
+            // the server itself enforces — so no loopback fetch and no protection-expired
+            // deny here. This sheet cannot ask for the service password, so a protected
+            // service fails closed with the existing failure text instead of the passwordless
+            // direct restart (restart it from the app's Manage sheet or the dashboard);
+            // the not-running/unknown-state denies keep today's fall-through to restart().
+            val decision = live?.let { d ->
+                ServiceControlCore.decide(ServiceControlCore.Input(
+                    service = name,
+                    state = ServiceControlCore.parseState(d.state.name),
+                    action = ServiceControlCore.Action.RESTART,
+                    surface = ServiceControlCore.Surface.APP,
+                    protectedService = name in cfg.protectedServices,
+                    protectionKnown = true,
+                    daemonPresent = true,
+                    stoppedByUser = name in cfg.servicesStopped,
+                ))
+            }
+            val compatDeny = decision != null && decision.reason in setOf(
+                ServiceControlCore.REASON_NOT_RUNNING,
+                ServiceControlCore.REASON_UNKNOWN_STATE,
+            )
+            if (decision != null && !compatDeny && !decision.allowed) {
+                design.snackbar(getString(R.string.apps_service_failed, serviceName(name), decision.reason), long = true)
+                true
+            } else {
+                live?.restart()
+                design.snackbar(getString(R.string.home_restarting, serviceName(name)))
+                true
+            }
         }
         s.show()
     }

@@ -347,13 +347,21 @@ class PhoneControl(private val ctx: Context) {
     // --- Device Settings -------------------------------------------------------
 
     /**
-     * Runs [command] through the strongest shell tier available (root first, else Shizuku),
-     * or returns null when neither exists — callers then fall back to their plain/panel path.
-     * This is what makes the device toggles truly direct on rooted phones, not just Shizuku.
+     * Runs [command] through the strongest shell tier available (root first, else paired
+     * local ADB, else Shizuku — the `LocalAdbCore.route` ladder), or returns null when no
+     * tier works — callers then fall back to their plain/panel path. This is what makes the
+     * device toggles truly direct on rooted phones, not just Shizuku.
      */
     private fun privilegedRun(command: String): Pair<Boolean, String>? {
         if (Root.available) return runCatching { Root.run(command) }.getOrNull()
             ?.let { true to it } ?: (false to "su refused the command")
+        if (LocalAdbBridge.ready(ctx)) {
+            // ready() = paired + enabled, not connected: exec auto-connects or returns null.
+            // A non-ok result also falls through to Shizuku (local-ADB shell exit status is
+            // not yet device-verified — see LocalAdbBridge), never a claimed success here.
+            val r = LocalAdbBridge.exec(ctx, command)
+            if (r != null && r.ok) return true to r.output
+        }
         if (ShizukuBridge.ready()) {
             val r = ShizukuBridge.exec(command) ?: return false to "Shizuku didn't answer"
             return if (r.ok) true to r.output else false to r.output.ifBlank { "command failed (${r.exit})" }
@@ -495,19 +503,25 @@ class PhoneControl(private val ctx: Context) {
         return Pair(ok, if (ok) "Locked" else "Activate Device Admin first")
     }
 
-    /** The strongest shell available: "root", "shizuku" or "none". */
+    /** The strongest shell available: "root", "local-adb", "shizuku" or "none". */
     fun shellVia(): String = when {
         Root.available -> "root"
+        LocalAdbBridge.connected(ctx) -> "local-adb"
         ShizukuBridge.ready() -> "shizuku"
         else -> "none"
     }
 
-    /** Runs a shell command with the strongest mechanism: root first, else Shizuku. */
+    /** Runs a shell command with the strongest mechanism: root, else local ADB, else Shizuku. */
     fun shell(command: String): Pair<Boolean, String> {
         val cmd = command.trim()
         if (cmd.isEmpty()) return false to "Type a command"
         if (Root.available) return runCatching { Root.run(cmd) }.getOrNull()
             ?.let { true to it } ?: (false to "su refused the command")
+        if (LocalAdbBridge.ready(ctx)) {
+            // Same fall-through as privilegedRun: only a verified ok is claimed here.
+            val r = LocalAdbBridge.exec(ctx, cmd)
+            if (r != null && r.ok) return true to r.output
+        }
         val r = ShizukuBridge.exec(cmd) ?: return false to "Grant Shizuku or root to run shell commands"
         return if (r.ok) true to r.output else false to r.output.ifBlank { "command failed (${r.exit})" }
     }

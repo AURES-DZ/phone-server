@@ -38,8 +38,30 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
           .observe({type: 'layout-shift', buffered: true});
         window.__clsSupported = true;
       } catch (e) {}
-      window.__events = []; window.__eventSupported = false;
-      const collect = list => { for (const e of list.getEntries()) window.__events.push({name: e.name, duration: e.duration}); };
+      window.__events = []; window.__eventStamps = []; window.__eventSupported = false; window.__inpMark = 'unmarked';
+      // Record the scripted-interaction marker (window.__inpMark, set from Node before
+      // each scripted step), the event target, startTime and processingStart alongside
+      // duration. The observer callback runs async — often after Node has already
+      // stamped the NEXT step (e.g. the Ctrl+k entries arrive marked as the following
+      // fill) — so a capture-phase stamp listener also records the mark synchronously
+      // at dispatch; Node pairs entries to stamps by name + startTime ≈ timeStamp and
+      // reports the stamp's mark (the collected mark is kept as collectedMark).
+      // processingStart-startTime separates "main thread was busy before the handler ran"
+      // from handler+render work inside duration.
+      const describe = t => {
+        if (!t) return '';
+        try { return (t.tagName || '').toLowerCase() + (t.id ? '#' + t.id : '')
+          + (t.getAttribute?.('data-act') ? `[data-act=${t.getAttribute('data-act')}]` : '')
+          + (t.getAttribute?.('data-ssh-tab') ? `[data-ssh-tab=${t.getAttribute('data-ssh-tab')}]` : '')
+          + (t.getAttribute?.('aria-label') ? `[aria-label=${t.getAttribute('aria-label')}]` : '');
+        } catch (err) { return ''; }
+      };
+      const stamp = e => { window.__eventStamps.push({name: e.type, t: e.timeStamp, mark: window.__inpMark || 'unmarked', target: describe(e.target)}); };
+      for (const type of ['click', 'keydown', 'keypress']) addEventListener(type, stamp, {capture: true, passive: true});
+      const collect = list => { for (const e of list.getEntries()) {
+        window.__events.push({name: e.name, duration: e.duration, startTime: e.startTime,
+          processingStart: e.processingStart, mark: window.__inpMark || 'unmarked', target: describe(e.target)});
+      } };
       try { new PerformanceObserver(collect).observe({type: 'event', durationThreshold: 0, buffered: true}); window.__eventSupported = true; }
       catch (e) { try { new PerformanceObserver(collect).observe({type: 'event', buffered: true}); window.__eventSupported = true; } catch (e2) {} }
     });
@@ -136,10 +158,17 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     // Drawer scenario: scroll the page down first, then open the sidebar and prove it
     // lands inside the viewport with its first link usable (the scroll-reset wave).
     // From here on, event-timing samples belong to the scripted interactions only.
-    await page.evaluate(() => { window.__events = []; });
+    // INP attribution: stamp window.__inpMark before each scripted step so every
+    // collected event carries the interaction that produced it (grouped per step in
+    // perf.inp.samplesByInteraction). Marking only — no settle waits are added here,
+    // so the measured interactions run exactly as before.
+    const inpMark = async name => { await page.evaluate(n => { window.__inpMark = n; }, name); };
+    const inpFlush = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); };
+    await page.evaluate(() => { window.__events = []; window.__eventStamps = []; window.__inpMark = 'unmarked'; });
     await page.setViewportSize({width: 390, height: 844});
     await page.evaluate(() => { location.hash = 'overview'; setThemeMode('dark'); window.scrollTo(0, 600); });
     await page.waitForTimeout(300);
+    await inpMark('drawer.navToggle.click');
     await page.locator('#navToggle').click();
     assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'), 'true');
     const sidebarBox = await page.locator('#sidebar').boundingBox();
@@ -151,15 +180,37 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     const linkBox = await firstLink.boundingBox();
     assert.ok(linkBox && linkBox.x >= -1 && linkBox.x + linkBox.width <= 390 + 1, `first nav link escapes the viewport: ${JSON.stringify(linkBox)}`);
     await page.screenshot({path: path.join(output, 'navigation-mobile-dark.png')});
+    await inpMark('drawer.Escape.keydown');
     await page.keyboard.press('Escape');
     await page.setViewportSize({width: 1440, height: 1000});
-    await page.keyboard.press('Control+k'); await page.locator('#commandInput').fill('settings'); await page.screenshot({path: path.join(output, 'command-palette-dark.png')});
+    await inpMark('palette.open.Control+k');
+    await page.keyboard.press('Control+k');
+    await inpMark('palette.fill.settings');
+    await page.locator('#commandInput').fill('settings');
+    await page.screenshot({path: path.join(output, 'command-palette-dark.png')});
+    await inpMark('palette.Enter.navigateSettings');
     await page.keyboard.press('Enter'); await page.waitForFunction(() => location.hash.startsWith('#settings'), null, {timeout: 15000});
-    await page.locator('#settingsSshPort').fill('2222'); await page.locator('#settingsAppsDns').fill('1.1.1.1, 9.9.9.9'); await page.locator('#saveSettings').click(); await page.locator('#settingsMessage').filter({hasText: 'Settings saved'}).waitFor();
-    await page.evaluate(() => { location.hash = 'ssh'; }); await page.locator('[data-ssh-tab="ssh"]').click(); await page.locator('#sshCmd').filter({hasText: '2222'}).waitFor();
-    await page.locator('[data-ssh-tab="terminal"]').click(); await page.locator('#termStart').click(); await page.locator('#termState').filter({hasText: 'Connected to the phone shell'}).waitFor(); await page.keyboard.type('whoami'); await page.keyboard.press('Enter');
-    await page.screenshot({path: path.join(output, 'terminal-connected-dark.png')}); await page.locator('#termStop').click();
-    await page.evaluate(() => { location.hash = 'modules'; }); await page.locator('[data-act=updateMod]:not([disabled])').first().click(); await page.locator('#jobBox').filter({hasText: 'Updating'}).waitFor();
+    await inpMark('settings.fill.sshPort');
+    await page.locator('#settingsSshPort').fill('2222');
+    await inpMark('settings.fill.appsDns');
+    await page.locator('#settingsAppsDns').fill('1.1.1.1, 9.9.9.9');
+    await inpMark('settings.save.click');
+    await page.locator('#saveSettings').click(); await page.locator('#settingsMessage').filter({hasText: 'Settings saved'}).waitFor();
+    await page.evaluate(() => { location.hash = 'ssh'; });
+    await inpMark('ssh.tabSsh.click');
+    await page.locator('[data-ssh-tab="ssh"]').click(); await page.locator('#sshCmd').filter({hasText: '2222'}).waitFor();
+    await inpMark('ssh.tabTerminal.click');
+    await page.locator('[data-ssh-tab="terminal"]').click();
+    await inpMark('terminal.start.click');
+    await page.locator('#termStart').click(); await page.locator('#termState').filter({hasText: 'Connected to the phone shell'}).waitFor();
+    await inpMark('terminal.type.whoami+Enter');
+    await page.keyboard.type('whoami'); await page.keyboard.press('Enter');
+    await page.screenshot({path: path.join(output, 'terminal-connected-dark.png')});
+    await inpMark('terminal.stop.click');
+    await page.locator('#termStop').click();
+    await page.evaluate(() => { location.hash = 'modules'; });
+    await inpMark('modules.updateMod.click');
+    await page.locator('[data-act=updateMod]:not([disabled])').first().click(); await page.locator('#jobBox').filter({hasText: 'Updating'}).waitFor();
     await page.screenshot({path: path.join(output, 'module-update-dark.png')});
     // Reset settings after the interaction checks.
     await context.request.post(base + '/api/settings', {data: {sshPort: 8022, appsDns: ''}});
@@ -167,13 +218,36 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     // interactions this harness scripts (clicks and key presses). Null where the
     // Event Timing API is unavailable in this browser — never a fabricated zero.
     const inpSupported = await page.evaluate(() => window.__eventSupported);
-    const durations = inpSupported
-      ? await page.evaluate(() => window.__events.filter(e => ['click', 'keydown', 'keypress'].includes(e.name)).map(e => e.duration)) : [];
+    // All scripted interactions are done here, so flushing two frames to let the last
+    // entries reach the observer cannot change any measured duration.
+    if (inpSupported) await inpFlush();
+    const rawEvents = inpSupported
+      ? await page.evaluate(() => window.__events.filter(e => ['click', 'keydown', 'keypress'].includes(e.name))) : [];
+    const stamps = inpSupported ? await page.evaluate(() => window.__eventStamps || []) : [];
+    // Pair each entry with the capture-phase stamp nearest in time (same type): the
+    // stamp's mark was read at dispatch, so it cannot bleed into the next step the
+    // way the async observer callback's mark can. Unpaired entries keep their mark.
+    const usedStamps = new Set();
+    const events = [...rawEvents].sort((a, b) => a.startTime - b.startTime).map(e => {
+      let best = -1, bestDiff = Infinity;
+      stamps.forEach((s, i) => { if (usedStamps.has(i) || s.name !== e.name) return;
+        const diff = Math.abs(s.t - e.startTime); if (diff < bestDiff) { bestDiff = diff; best = i; } });
+      const stamp = best >= 0 && bestDiff < 50 ? stamps[best] : null;
+      if (stamp) usedStamps.add(best);
+      return {name: e.name, durationMs: +e.duration.toFixed(1),
+        startTimeMs: +(e.startTime || 0).toFixed(1),
+        processingDelayMs: e.processingStart != null ? +(e.processingStart - e.startTime).toFixed(1) : null,
+        mark: stamp ? stamp.mark : (e.mark || 'unmarked'), collectedMark: e.mark || 'unmarked',
+        target: (stamp && stamp.target) || e.target || ''};
+    });
+    const durations = events.map(e => e.durationMs);
     const sorted = [...durations].sort((a, b) => a - b);
+    const samplesByInteraction = {};
+    for (const e of events) (samplesByInteraction[e.mark] ??= []).push(e);
     const inp = {supported: inpSupported, samples: sorted.length,
       maxMs: sorted.length ? +sorted.at(-1).toFixed(1) : null,
       p95Ms: sorted.length ? +sorted[Math.ceil(sorted.length * 0.95) - 1].toFixed(1) : null,
-      budgetMs: INP_BUDGET_MS};
+      budgetMs: INP_BUDGET_MS, samplesByInteraction, events};
     if (inp.p95Ms !== null && inp.p95Ms >= INP_BUDGET_MS) issues.push(JSON.stringify({inp, budget: `INP p95 < ${INP_BUDGET_MS}ms (scripted interactions)`}));
     const clsValues = measurements.map(m => m.cls).filter(v => v !== null && v !== undefined);
     const coldValues = coldCls.map(c => c.cls).filter(v => v !== null && v !== undefined);

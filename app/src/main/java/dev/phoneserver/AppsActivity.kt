@@ -570,7 +570,13 @@ class AppsActivity : MobileActivity() {
         fetchProtection { services, error ->
             when {
                 error != null -> {
-                    row.set(!on)
+                    // Nothing was dispatched, but the flip still settles as a failure: the
+                    // feedback contract reverts the switch (protected or not, a FAILURE
+                    // never offers Undo), exactly as the bare revert did before.
+                    val settled = ServiceControlCore.settleFeedback(
+                        if (on) ServiceControlCore.Action.START else ServiceControlCore.Action.STOP,
+                        ServiceControlCore.Outcome.FAILURE, name in protectedServices)
+                    if (settled.revertSwitch) row.set(!on)
                     design.snackbar(getString(R.string.apps_service_password_unavailable), long = true)
                     refresh()
                 }
@@ -614,6 +620,12 @@ class AppsActivity : MobileActivity() {
      * already-running/stopped and unknown-state denies fall through to perform too: a
      * switch flip never asks for them absent a stale-sheet race, and perform answers
      * those exactly as before (including remembering a user stop).
+     *
+     * The toggle feedback contract lives at the settle points downstream: a non-compat
+     * DENY settles here as FAILURE (revert), and allowed attempts disable the row via
+     * [ServiceControlCore.pendingFeedback] while they run, then settle in
+     * [performSetServiceOn]/[promptServicePassword] — success keeps today's texts (plus
+     * Undo on a reversible unprotected stop), failure/cancel reverts.
      */
     private fun dispatchServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean, protectedService: Boolean) {
         val decision = serviceControlDecision(app, name, on, protectedService)
@@ -623,31 +635,45 @@ class AppsActivity : MobileActivity() {
             ServiceControlCore.REASON_UNKNOWN_STATE,
         )
         when {
-            decision.needsPassword -> promptServicePassword(app, name, row, on)
+            decision.needsPassword -> promptServicePassword(app, name, row, on, protectedService)
             decision.kind == ServiceControlCore.Kind.DENY && !compatDeny -> {
-                row.set(!on)
+                val settled = ServiceControlCore.settleFeedback(
+                    if (on) ServiceControlCore.Action.START else ServiceControlCore.Action.STOP,
+                    ServiceControlCore.Outcome.FAILURE, protectedService)
+                if (settled.revertSwitch) row.set(!on)
                 val msg = getString(R.string.apps_service_failed, serviceLabel(app, name), decision.reason)
                 row.row.setSupporting(msg)
                 design.snackbar(msg, long = true)
                 refresh()
             }
-            else -> performSetServiceOn(app, name, row, on)
+            else -> performSetServiceOn(app, name, row, on, protectedService)
         }
     }
 
     /**
      * The password prompt for a protected service: the same sheet + secret field pattern as
-     * Settings' PIN sheets. Cancelling (or closing without success) reverts the switch, which
-     * the row has already flipped to the requested state.
+     * Settings' PIN sheets. Cancelling (or closing without success) settles as CANCELLED
+     * through [ServiceControlCore.settleFeedback], reverting the switch the row has already
+     * flipped to the requested state; submitting shows the pending half of the contract
+     * (row disabled while the API call runs) and success settles with today's texts.
+     * Protected attempts never offer Undo — [ServiceControlCore.undoTarget] encodes that.
      */
-    private fun promptServicePassword(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+    private fun promptServicePassword(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean, protectedService: Boolean) {
         val label = serviceLabel(app, name)
+        val effective = if (on) ServiceControlCore.Action.START else ServiceControlCore.Action.STOP
         val s = design.sheet(getString(R.string.apps_service_password_title, label),
             getString(R.string.apps_service_password_body))
         val field = design.field(s.body, getString(R.string.apps_service_password_field), "", secret = true)
         var done = false
         var busy = false
-        s.onClosed = { if (!done) row.set(!on) }
+        s.onClosed = {
+            if (!done) {
+                val settled = ServiceControlCore.settleFeedback(
+                    effective, ServiceControlCore.Outcome.CANCELLED, protectedService)
+                if (settled.revertSwitch) row.set(!on)
+                if (!settled.pending) row.setEnabled(!cfg.isDisabled(app.id))
+            }
+        }
         s.actions(getString(if (on) R.string.apps_service_start_action else R.string.apps_service_stop_action)) {
             field.error(null)
             val password = field.value
@@ -656,15 +682,23 @@ class AppsActivity : MobileActivity() {
                 busy -> false
                 else -> {
                     busy = true
+                    val pending = ServiceControlCore.pendingFeedback()
+                    if (pending.pending) row.setEnabled(false)
                     startProtectedServiceAction(name, on, password,
                         onError = { message ->
                             busy = false
+                            // Not settled: the sheet stays open for another try, so the row
+                            // goes back to its pre-submit (enabled, flipped) state behind it.
+                            row.setEnabled(!cfg.isDisabled(app.id))
                             field.error(message)
                             s.snackbar(message)
                         },
                         onDone = {
                             busy = false
                             done = true
+                            val settled = ServiceControlCore.settleFeedback(
+                                effective, ServiceControlCore.Outcome.SUCCESS, protectedService)
+                            if (!settled.pending) row.setEnabled(!cfg.isDisabled(app.id))
                             s.close()
                             if (on) {
                                 row.row.setSupporting(getString(R.string.apps_service_starting))
@@ -732,9 +766,23 @@ class AppsActivity : MobileActivity() {
      * (`Dashboard.startService`/`stopService`): persist in [Config.servicesStopped] first, then
      * [Supervisor.Daemon.startNow]/[Supervisor.Daemon.stopNow]; a missing daemon (a user-stopped
      * service has none after a server restart) comes back through a server restart.
+     *
+     * Feedback contract: the row is disabled via [ServiceControlCore.pendingFeedback] while
+     * the attempt runs (for STOP that is the background thread below — the synchronous START
+     * settles in the same frame, so nothing visibly changes there), and every completion
+     * point settles through [ServiceControlCore.settleFeedback]: failure reverts the switch
+     * with today's texts, success keeps them, and a reversible unprotected STOP additionally
+     * offers the start-again action on its snackbar ([ServiceControlCore.undoTarget] — there
+     * is no Undo string resource yet, so the existing start-action label names it).
      */
-    private fun performSetServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+    private fun performSetServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean, protectedService: Boolean) {
         val label = serviceLabel(app, name)
+        val effective = if (on) ServiceControlCore.Action.START else ServiceControlCore.Action.STOP
+        fun settleRow(feedback: ServiceControlCore.Feedback) {
+            if (!feedback.pending) row.setEnabled(!cfg.isDisabled(app.id))
+        }
+        val pending = ServiceControlCore.pendingFeedback()
+        if (pending.pending) row.setEnabled(false)
         val daemon = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
         if (on) {
             cfg.servicesStopped = cfg.servicesStopped - name
@@ -742,21 +790,29 @@ class AppsActivity : MobileActivity() {
                 if (daemon != null) daemon.startNow() else ServerService.restart(this)
             } catch (e: Exception) {
                 cfg.servicesStopped = cfg.servicesStopped + name
-                row.set(false)
+                val settled = ServiceControlCore.settleFeedback(
+                    effective, ServiceControlCore.Outcome.FAILURE, protectedService)
+                if (settled.revertSwitch) row.set(!on)
+                settleRow(settled)
                 val msg = e.message ?: e.javaClass.simpleName
                 row.row.setSupporting(getString(R.string.apps_service_failed, label, msg))
                 design.snackbar(getString(R.string.apps_service_failed, label, msg), long = true)
                 refresh()
                 return
             }
+            settleRow(ServiceControlCore.settleFeedback(
+                effective, ServiceControlCore.Outcome.SUCCESS, protectedService))
             row.row.setSupporting(getString(R.string.apps_service_starting))
             design.snackbar(getString(R.string.apps_service_started, label))
         } else {
             cfg.servicesStopped = cfg.servicesStopped + name
             val d = daemon
             if (d == null) {
+                val settled = ServiceControlCore.settleFeedback(
+                    effective, ServiceControlCore.Outcome.SUCCESS, protectedService)
+                settleRow(settled)
                 row.row.setSupporting(getString(R.string.apps_service_stopped_you))
-                design.snackbar(getString(R.string.apps_service_stopped_done, label))
+                stoppedSnackbar(app, name, row, label, settled)
                 refresh()
                 return
             }
@@ -766,11 +822,17 @@ class AppsActivity : MobileActivity() {
                 val error = runCatching { d.stopNow() }.exceptionOrNull()
                 ui.post {
                     if (error == null) {
+                        val settled = ServiceControlCore.settleFeedback(
+                            effective, ServiceControlCore.Outcome.SUCCESS, protectedService)
+                        settleRow(settled)
                         row.row.setSupporting(getString(R.string.apps_service_stopped_you))
-                        design.snackbar(getString(R.string.apps_service_stopped_done, label))
+                        stoppedSnackbar(app, name, row, label, settled)
                     } else {
                         cfg.servicesStopped = cfg.servicesStopped - name
-                        row.set(true)
+                        val settled = ServiceControlCore.settleFeedback(
+                            effective, ServiceControlCore.Outcome.FAILURE, protectedService)
+                        if (settled.revertSwitch) row.set(!on)
+                        settleRow(settled)
                         val msg = error.message ?: error.javaClass.simpleName
                         row.row.setSupporting(getString(R.string.apps_service_failed, label, msg))
                         design.snackbar(getString(R.string.apps_service_failed, label, msg), long = true)
@@ -781,6 +843,25 @@ class AppsActivity : MobileActivity() {
             return
         }
         refresh()
+    }
+
+    /**
+     * The stopped snackbar for one settled STOP: today's text, plus the start-again action
+     * when the feedback offers Undo (reversible and unprotected — [ServiceControlCore]
+     * decides). Tapping it flips the switch back on and re-dispatches through
+     * [setServiceOn], so protection is re-checked rather than assumed. There is no Undo
+     * string resource yet, so the existing start-action label names the action.
+     */
+    private fun stoppedSnackbar(app: AppDef, name: String, row: MobileUi.SwitchRow, label: String, settled: ServiceControlCore.Feedback) {
+        if (settled.offerUndo) {
+            design.snackbar(getString(R.string.apps_service_stopped_done, label),
+                actionLabel = getString(R.string.apps_service_start_action), long = true) {
+                row.set(true)
+                setServiceOn(app, name, row, true)
+            }
+        } else {
+            design.snackbar(getString(R.string.apps_service_stopped_done, label))
+        }
     }
 
     private fun applyUpdateButton(c: Card, app: AppDef, upd: AppUpdatesCore.UpdateInfo?, busy: Boolean) {

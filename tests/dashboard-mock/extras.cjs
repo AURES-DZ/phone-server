@@ -340,9 +340,13 @@ function normalizeScopes(arr) {
 }
 /** Mirrors ScopedToken.json(): the expired flag is computed at read time. */
 function tokJson(t) { return {...t, expired: t.expiresAt != null && Date.now() > t.expiresAt}; }
+/** Mirrors AccountsCore.ROLES. */
+const MCP_ROLES = ['admin', 'operator', 'viewer'];
+/** Mirrors Account.json(): the public view — never the stored password hash (secret). */
+function acctJson(a) { return {id: a.id, name: a.name, role: a.role, disabled: a.disabled, created: a.created, version: a.version}; }
 function mcpState() {
   const t = Date.now();
-  const state = {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
+  const state = {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], accounts: [], pending: [], disabled: [], rateLimit: 0, audit: [
     {time: t - 3600000, client: '192.168.1.40', via: 'mcp', tool: 'get_status', args: '{}', ok: true}, {time: t - 3000000, client: '192.168.1.40', via: 'mcp', tool: 'list_services', args: '{}', ok: true},
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
     {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}], anchors: []};
@@ -482,6 +486,37 @@ function mcpRoute(x, p, s, method, b, res, send, url, headers) {
     }
     m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'token.update', args: JSON.stringify({label: t.label}), ok: true});
     return send(res, tokJson(t));
+  }
+  // MCP accounts, mirroring Mcp.api's accounts routes: PBKDF2 on the phone, here only a fake
+  // hash marker is stored and the password (and the marker) is never echoed in any response.
+  if (a === 'accounts') {
+    m.accounts ||= [];
+    if (method === 'GET') return send(res, {accounts: m.accounts.map(acctJson), roles: MCP_ROLES});
+    if (method === 'POST') {
+      const name = String(b.name || '').trim(), role = String(b.role || '').trim();
+      const password = typeof b.password === 'string' ? b.password : '';
+      if (!/^[A-Za-z0-9._-]{1,32}$/.test(name)) fail(400, 'Give the account a short name (letters, digits, . _ -)');
+      if (!MCP_ROLES.includes(role)) fail(400, 'Role must be one of: ' + MCP_ROLES.join(', '));
+      if (password.length < 12 || password.length > 128 || /[\x00-\x1f\x7f]/.test(password)) fail(400, 'Use 12–128 characters without control characters');
+      if (('account:' + name + ':' + password).length > 128) fail(400, 'That name and password are too long for an MCP bearer token (128 characters at most)');
+      if (m.accounts.some(x => x.name.toLowerCase() === name.toLowerCase())) fail(400, 'An account with that name already exists');
+      const acct = {id: 'acct-' + hex(32), name, role,
+        secret: 'pbkdf2:mock:' + crypto.createHash('sha256').update(password).digest('hex'),
+        disabled: false, created: Date.now(), version: 1};
+      m.accounts.push(acct);
+      m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'account.create', args: JSON.stringify({name: acct.name, role: acct.role, id: acct.id}), ok: true});
+      return send(res, acctJson(acct));
+    }
+  }
+  if (a === 'accounts/disable' && method === 'POST') {
+    m.accounts ||= [];
+    const name = String(b.name || '').trim();
+    const idx = m.accounts.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+    if (idx < 0) fail(404, 'No such account');
+    const updated = {...m.accounts[idx], disabled: true, version: m.accounts[idx].version + 1};
+    m.accounts[idx] = updated;
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'account.disable', args: JSON.stringify({name: updated.name}), ok: true});
+    return send(res, acctJson(updated));
   }
   if (a === 'tokens/revoke' && method === 'POST') {
     if (!m.projectTokens.some(t => t.label === b.label)) fail(404, 'No such token');

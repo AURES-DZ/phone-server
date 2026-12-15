@@ -1,7 +1,5 @@
 {
-  "issues": [
-    "{\"inp\":{\"supported\":true,\"samples\":13,\"maxMs\":208,\"p95Ms\":208,\"budgetMs\":200},\"budget\":\"INP p95 < 200ms (scripted interactions)\"}"
-  ],
+  "issues": [],
   "measurements": [
     {
       "tab": "phone",
@@ -2153,7 +2151,7 @@
         },
         {
           "tab": "cluster",
-          "cls": 0.2402
+          "cls": 0.2398
         },
         {
           "tab": "wol",
@@ -2161,7 +2159,7 @@
         },
         {
           "tab": "ai",
-          "cls": 0.0164
+          "cls": 0.0155
         },
         {
           "tab": "cameras",
@@ -2177,7 +2175,7 @@
         },
         {
           "tab": "modules",
-          "cls": 0.1427
+          "cls": 0.0252
         },
         {
           "tab": "updates",
@@ -2217,7 +2215,7 @@
         },
         {
           "tab": "domains",
-          "cls": 0.1131
+          "cls": 0.0785
         },
         {
           "tab": "request-logs",
@@ -2252,9 +2250,269 @@
     "inp": {
       "supported": true,
       "samples": 13,
-      "maxMs": 208,
-      "p95Ms": 208,
-      "budgetMs": 200
+      "maxMs": 72,
+      "p95Ms": 72,
+      "budgetMs": 200,
+      "samplesByInteraction": {
+        "drawer.navToggle.click": [
+          {
+            "name": "click",
+            "durationMs": 64,
+            "startTimeMs": 57767.2,
+            "processingDelayMs": 2.2,
+            "mark": "drawer.navToggle.click",
+            "collectedMark": "drawer.navToggle.click",
+            "target": "use"
+          }
+        ],
+        "drawer.Escape.keydown": [
+          {
+            "name": "keydown",
+            "durationMs": 64,
+            "startTimeMs": 57973,
+            "processingDelayMs": 1.9,
+            "mark": "drawer.Escape.keydown",
+            "collectedMark": "drawer.Escape.keydown",
+            "target": "body"
+          }
+        ],
+        "palette.open.Control+k": [
+          {
+            "name": "keydown",
+            "durationMs": 72,
+            "startTimeMs": 58075.2,
+            "processingDelayMs": 1.7,
+            "mark": "palette.open.Control+k",
+            "collectedMark": "palette.fill.settings",
+            "target": "body"
+          },
+          {
+            "name": "keydown",
+            "durationMs": 72,
+            "startTimeMs": 58081.7,
+            "processingDelayMs": 0.9,
+            "mark": "palette.open.Control+k",
+            "collectedMark": "palette.fill.settings",
+            "target": "body"
+          }
+        ],
+        "palette.Enter.navigateSettings": [
+          {
+            "name": "keydown",
+            "durationMs": 48,
+            "startTimeMs": 58301,
+            "processingDelayMs": 0.9,
+            "mark": "palette.Enter.navigateSettings",
+            "collectedMark": "palette.Enter.navigateSettings",
+            "target": "input#commandInput"
+          }
+        ],
+        "settings.save.click": [
+          {
+            "name": "click",
+            "durationMs": 32,
+            "startTimeMs": 58458.4,
+            "processingDelayMs": 6.3,
+            "mark": "settings.save.click",
+            "collectedMark": "settings.save.click",
+            "target": "button#saveSettings"
+          }
+        ],
+        "ssh.tabSsh.click": [
+          {
+            "name": "click",
+            "durationMs": 24,
+            "startTimeMs": 58602.9,
+            "processingDelayMs": 1.7,
+            "mark": "ssh.tabSsh.click",
+            "collectedMark": "ssh.tabSsh.click",
+            "target": "button#sshTab-ssh[data-act=sshTab][data-ssh-tab=ssh]"
+          }
+        ],
+        "ssh.tabTerminal.click": [
+          {
+            "name": "click",
+            "durationMs": 24,
+            "startTimeMs": 58693.7,
+            "processingDelayMs": 1.8,
+            "mark": "ssh.tabTerminal.click",
+            "collectedMark": "ssh.tabTerminal.click",
+            "target": "button#sshTab-terminal[data-act=sshTab][data-ssh-tab=terminal]"
+          }
+        ],
+        "terminal.start.click": [
+          {
+            "name": "click",
+            "durationMs": 16,
+            "startTimeMs": 58754,
+            "processingDelayMs": 3.4,
+            "mark": "terminal.start.click",
+            "collectedMark": "terminal.start.click",
+            "target": "span"
+          }
+        ],
+        "terminal.type.whoami+Enter": [
+          {
+            "name": "keydown",
+            "durationMs": 16,
+            "startTimeMs": 58980.2,
+            "processingDelayMs": 3.4,
+            "mark": "terminal.type.whoami+Enter",
+            "collectedMark": "terminal.type.whoami+Enter",
+            "target": "textarea[aria-label=Terminal input]"
+          },
+          {
+            "name": "keydown",
+            "durationMs": 16,
+            "startTimeMs": 58999.4,
+            "processingDelayMs": 0.7,
+            "mark": "terminal.type.whoami+Enter",
+            "collectedMark": "terminal.type.whoami+Enter",
+            "target": "textarea[aria-label=Terminal input]"
+          }
+        ],
+        "terminal.stop.click": [
+          {
+            "name": "click",
+            "durationMs": 16,
+            "startTimeMs": 59136.7,
+            "processingDelayMs": 4.5,
+            "mark": "terminal.stop.click",
+            "collectedMark": "modules.updateMod.click",
+            "target": "span"
+          }
+        ],
+        "modules.updateMod.click": [
+          {
+            "name": "click",
+            "durationMs": 40,
+            "startTimeMs": 59274.1,
+            "processingDelayMs": 4.3,
+            "mark": "modules.updateMod.click",
+            "collectedMark": "modules.updateMod.click",
+            "target": "button[data-act=updateMod]"
+          }
+        ]
+      },
+      "events": [
+        {
+          "name": "click",
+          "durationMs": 64,
+          "startTimeMs": 57767.2,
+          "processingDelayMs": 2.2,
+          "mark": "drawer.navToggle.click",
+          "collectedMark": "drawer.navToggle.click",
+          "target": "use"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 64,
+          "startTimeMs": 57973,
+          "processingDelayMs": 1.9,
+          "mark": "drawer.Escape.keydown",
+          "collectedMark": "drawer.Escape.keydown",
+          "target": "body"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 72,
+          "startTimeMs": 58075.2,
+          "processingDelayMs": 1.7,
+          "mark": "palette.open.Control+k",
+          "collectedMark": "palette.fill.settings",
+          "target": "body"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 72,
+          "startTimeMs": 58081.7,
+          "processingDelayMs": 0.9,
+          "mark": "palette.open.Control+k",
+          "collectedMark": "palette.fill.settings",
+          "target": "body"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 48,
+          "startTimeMs": 58301,
+          "processingDelayMs": 0.9,
+          "mark": "palette.Enter.navigateSettings",
+          "collectedMark": "palette.Enter.navigateSettings",
+          "target": "input#commandInput"
+        },
+        {
+          "name": "click",
+          "durationMs": 32,
+          "startTimeMs": 58458.4,
+          "processingDelayMs": 6.3,
+          "mark": "settings.save.click",
+          "collectedMark": "settings.save.click",
+          "target": "button#saveSettings"
+        },
+        {
+          "name": "click",
+          "durationMs": 24,
+          "startTimeMs": 58602.9,
+          "processingDelayMs": 1.7,
+          "mark": "ssh.tabSsh.click",
+          "collectedMark": "ssh.tabSsh.click",
+          "target": "button#sshTab-ssh[data-act=sshTab][data-ssh-tab=ssh]"
+        },
+        {
+          "name": "click",
+          "durationMs": 24,
+          "startTimeMs": 58693.7,
+          "processingDelayMs": 1.8,
+          "mark": "ssh.tabTerminal.click",
+          "collectedMark": "ssh.tabTerminal.click",
+          "target": "button#sshTab-terminal[data-act=sshTab][data-ssh-tab=terminal]"
+        },
+        {
+          "name": "click",
+          "durationMs": 16,
+          "startTimeMs": 58754,
+          "processingDelayMs": 3.4,
+          "mark": "terminal.start.click",
+          "collectedMark": "terminal.start.click",
+          "target": "span"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 16,
+          "startTimeMs": 58980.2,
+          "processingDelayMs": 3.4,
+          "mark": "terminal.type.whoami+Enter",
+          "collectedMark": "terminal.type.whoami+Enter",
+          "target": "textarea[aria-label=Terminal input]"
+        },
+        {
+          "name": "keydown",
+          "durationMs": 16,
+          "startTimeMs": 58999.4,
+          "processingDelayMs": 0.7,
+          "mark": "terminal.type.whoami+Enter",
+          "collectedMark": "terminal.type.whoami+Enter",
+          "target": "textarea[aria-label=Terminal input]"
+        },
+        {
+          "name": "click",
+          "durationMs": 16,
+          "startTimeMs": 59136.7,
+          "processingDelayMs": 4.5,
+          "mark": "terminal.stop.click",
+          "collectedMark": "modules.updateMod.click",
+          "target": "span"
+        },
+        {
+          "name": "click",
+          "durationMs": 40,
+          "startTimeMs": 59274.1,
+          "processingDelayMs": 4.3,
+          "mark": "modules.updateMod.click",
+          "collectedMark": "modules.updateMod.click",
+          "target": "button[data-act=updateMod]"
+        }
+      ]
     },
     "targets": {
       "perView": [

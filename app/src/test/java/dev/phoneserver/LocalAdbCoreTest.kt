@@ -554,4 +554,264 @@ class LocalAdbCoreTest {
         assertEquals("device-owner-not-shell", LocalAdbCore.REASON_DEVICE_OWNER_NOT_SHELL)
         assertEquals("unknown-operation", LocalAdbCore.REASON_UNKNOWN_OPERATION)
     }
+
+    // ===== wrapper decision points (wave 11: LocalAdbBridge drives decide() for every pair) ==
+
+    private data class DecideRow(
+        val from: LocalAdbCore.State,
+        val event: LocalAdbCore.Event,
+        val to: LocalAdbCore.State,
+        val effects: List<LocalAdbCore.Effect>,
+        val reason: String,
+    )
+
+    /**
+     * The bridge feeds events the core must answer for in every state (revoke mid-connect,
+     * retry timers racing manual requests, drops while CONNECTING). This pins all 6x10
+     * (state, event) outcomes, so a future core edit cannot silently change a wrapper path.
+     */
+    @Test fun decideMatrixCoversEveryStateEventPair() {
+        val unpaired = LocalAdbCore.State.UNPAIRED
+        val waiting = LocalAdbCore.State.PAIRING_CODE_WAITING
+        val pairedOff = LocalAdbCore.State.PAIRED_DISCONNECTED
+        val connecting = LocalAdbCore.State.CONNECTING
+        val connected = LocalAdbCore.State.CONNECTED
+        val backoff = LocalAdbCore.State.CONNECT_FAILED_BACKOFF
+        val none = listOf(LocalAdbCore.Effect.None)
+        val del = listOf(LocalAdbCore.Effect.DeleteKeypair)
+        val genOpen = listOf(LocalAdbCore.Effect.GenerateKeypair, LocalAdbCore.Effect.OpenPairing)
+        val openOnly = listOf(LocalAdbCore.Effect.OpenPairing)
+        val conn = listOf(LocalAdbCore.Effect.Connect)
+        val retry2 = listOf(LocalAdbCore.Effect.ScheduleRetry(2_000L))
+        val inv = LocalAdbCore.REASON_INVALID_TRANSITION
+
+        val rows = listOf(
+            // UNPAIRED: nothing connects; only START_PAIRING (and REVOKE's not-paired) move.
+            DecideRow(unpaired, LocalAdbCore.Event.START_PAIRING, waiting, genOpen, LocalAdbCore.REASON_PAIRING_STARTED),
+            DecideRow(unpaired, LocalAdbCore.Event.PAIRING_APPROVED, unpaired, none, inv),
+            DecideRow(unpaired, LocalAdbCore.Event.PAIRING_FAILED, unpaired, none, inv),
+            DecideRow(unpaired, LocalAdbCore.Event.PAIRING_CANCELLED, unpaired, none, inv),
+            DecideRow(unpaired, LocalAdbCore.Event.CONNECT_REQUESTED, unpaired, none, LocalAdbCore.REASON_NOT_PAIRED),
+            DecideRow(unpaired, LocalAdbCore.Event.CONNECT_SUCCEEDED, unpaired, none, inv),
+            DecideRow(unpaired, LocalAdbCore.Event.CONNECT_FAILED, unpaired, none, inv),
+            DecideRow(unpaired, LocalAdbCore.Event.DISCONNECTED, unpaired, none, inv),
+            DecideRow(unpaired, LocalAdbCore.Event.RETRY_DUE, unpaired, none, inv),
+            DecideRow(unpaired, LocalAdbCore.Event.REVOKE, unpaired, none, LocalAdbCore.REASON_NOT_PAIRED),
+            // PAIRING_CODE_WAITING: approval auto-connects; failure/cancel return unpaired.
+            DecideRow(waiting, LocalAdbCore.Event.START_PAIRING, waiting, none, inv),
+            DecideRow(waiting, LocalAdbCore.Event.PAIRING_APPROVED, connecting, conn, LocalAdbCore.REASON_PAIRED),
+            DecideRow(waiting, LocalAdbCore.Event.PAIRING_FAILED, unpaired, none, LocalAdbCore.REASON_PAIRING_FAILED),
+            DecideRow(waiting, LocalAdbCore.Event.PAIRING_CANCELLED, unpaired, none, LocalAdbCore.REASON_PAIRING_CANCELLED),
+            DecideRow(waiting, LocalAdbCore.Event.CONNECT_REQUESTED, waiting, none, inv),
+            DecideRow(waiting, LocalAdbCore.Event.CONNECT_SUCCEEDED, waiting, none, inv),
+            DecideRow(waiting, LocalAdbCore.Event.CONNECT_FAILED, waiting, none, inv),
+            DecideRow(waiting, LocalAdbCore.Event.DISCONNECTED, waiting, none, inv),
+            DecideRow(waiting, LocalAdbCore.Event.RETRY_DUE, waiting, none, inv),
+            DecideRow(waiting, LocalAdbCore.Event.REVOKE, unpaired, del, LocalAdbCore.REASON_REVOKED),
+            // PAIRED_DISCONNECTED: connect on request; re-pairing reuses the stored key.
+            DecideRow(pairedOff, LocalAdbCore.Event.START_PAIRING, waiting, openOnly, LocalAdbCore.REASON_PAIRING_STARTED),
+            DecideRow(pairedOff, LocalAdbCore.Event.PAIRING_APPROVED, pairedOff, none, inv),
+            DecideRow(pairedOff, LocalAdbCore.Event.PAIRING_FAILED, pairedOff, none, inv),
+            DecideRow(pairedOff, LocalAdbCore.Event.PAIRING_CANCELLED, pairedOff, none, inv),
+            DecideRow(pairedOff, LocalAdbCore.Event.CONNECT_REQUESTED, connecting, conn, LocalAdbCore.REASON_CONNECT_REQUESTED),
+            DecideRow(pairedOff, LocalAdbCore.Event.CONNECT_SUCCEEDED, pairedOff, none, inv),
+            DecideRow(pairedOff, LocalAdbCore.Event.CONNECT_FAILED, pairedOff, none, inv),
+            DecideRow(pairedOff, LocalAdbCore.Event.DISCONNECTED, pairedOff, none, inv),
+            DecideRow(pairedOff, LocalAdbCore.Event.RETRY_DUE, pairedOff, none, inv),
+            DecideRow(pairedOff, LocalAdbCore.Event.REVOKE, unpaired, del, LocalAdbCore.REASON_REVOKED),
+            // CONNECTING: success connects; failure/drop back off (never straight to CONNECTED).
+            DecideRow(connecting, LocalAdbCore.Event.START_PAIRING, connecting, none, inv),
+            DecideRow(connecting, LocalAdbCore.Event.PAIRING_APPROVED, connecting, none, inv),
+            DecideRow(connecting, LocalAdbCore.Event.PAIRING_FAILED, connecting, none, inv),
+            DecideRow(connecting, LocalAdbCore.Event.PAIRING_CANCELLED, connecting, none, inv),
+            DecideRow(connecting, LocalAdbCore.Event.CONNECT_REQUESTED, connecting, none, inv),
+            DecideRow(connecting, LocalAdbCore.Event.CONNECT_SUCCEEDED, connected, none, LocalAdbCore.REASON_CONNECTED),
+            DecideRow(connecting, LocalAdbCore.Event.CONNECT_FAILED, backoff, retry2, LocalAdbCore.REASON_CONNECT_FAILED),
+            DecideRow(connecting, LocalAdbCore.Event.DISCONNECTED, backoff, retry2, LocalAdbCore.REASON_DISCONNECTED),
+            DecideRow(connecting, LocalAdbCore.Event.RETRY_DUE, connecting, none, inv),
+            DecideRow(connecting, LocalAdbCore.Event.REVOKE, unpaired, del, LocalAdbCore.REASON_REVOKED),
+            // CONNECTED: idempotent success/request; CONNECT_FAILED is invalid (drop = DISCONNECTED).
+            DecideRow(connected, LocalAdbCore.Event.START_PAIRING, connected, none, inv),
+            DecideRow(connected, LocalAdbCore.Event.PAIRING_APPROVED, connected, none, inv),
+            DecideRow(connected, LocalAdbCore.Event.PAIRING_FAILED, connected, none, inv),
+            DecideRow(connected, LocalAdbCore.Event.PAIRING_CANCELLED, connected, none, inv),
+            DecideRow(connected, LocalAdbCore.Event.CONNECT_REQUESTED, connected, none, LocalAdbCore.REASON_ALREADY_CONNECTED),
+            DecideRow(connected, LocalAdbCore.Event.CONNECT_SUCCEEDED, connected, none, LocalAdbCore.REASON_ALREADY_CONNECTED),
+            DecideRow(connected, LocalAdbCore.Event.CONNECT_FAILED, connected, none, inv),
+            DecideRow(connected, LocalAdbCore.Event.DISCONNECTED, backoff, retry2, LocalAdbCore.REASON_DISCONNECTED),
+            DecideRow(connected, LocalAdbCore.Event.RETRY_DUE, connected, none, inv),
+            DecideRow(connected, LocalAdbCore.Event.REVOKE, unpaired, del, LocalAdbCore.REASON_REVOKED),
+            // CONNECT_FAILED_BACKOFF: retry/manual request reconnect; re-pairing reopens pairing.
+            DecideRow(backoff, LocalAdbCore.Event.START_PAIRING, waiting, openOnly, LocalAdbCore.REASON_PAIRING_STARTED),
+            DecideRow(backoff, LocalAdbCore.Event.PAIRING_APPROVED, backoff, none, inv),
+            DecideRow(backoff, LocalAdbCore.Event.PAIRING_FAILED, backoff, none, inv),
+            DecideRow(backoff, LocalAdbCore.Event.PAIRING_CANCELLED, backoff, none, inv),
+            DecideRow(backoff, LocalAdbCore.Event.CONNECT_REQUESTED, connecting, conn, LocalAdbCore.REASON_CONNECT_REQUESTED),
+            DecideRow(backoff, LocalAdbCore.Event.CONNECT_SUCCEEDED, backoff, none, inv),
+            DecideRow(backoff, LocalAdbCore.Event.CONNECT_FAILED, backoff, none, inv),
+            DecideRow(backoff, LocalAdbCore.Event.DISCONNECTED, backoff, none, inv),
+            DecideRow(backoff, LocalAdbCore.Event.RETRY_DUE, connecting, conn, LocalAdbCore.REASON_RETRY_DUE),
+            DecideRow(backoff, LocalAdbCore.Event.REVOKE, unpaired, del, LocalAdbCore.REASON_REVOKED),
+        )
+
+        assertEquals(60, rows.size)
+        assertEquals(60, rows.map { it.from to it.event }.toSet().size)
+        for (row in rows) {
+            val t = LocalAdbCore.decide(row.from, row.event)
+            assertEquals("${row.from} + ${row.event}", row.to, t.state)
+            assertEquals("${row.from} + ${row.event}", row.effects, t.effects)
+            assertEquals("${row.from} + ${row.event}", row.reason, t.reason)
+            // Wrapper invariants: Connect is emitted exactly entering CONNECTING, and every
+            // scheduled retry at failures=0 is the bounded base delay.
+            if (LocalAdbCore.Effect.Connect in t.effects) {
+                assertEquals(LocalAdbCore.State.CONNECTING, t.state)
+            }
+            for (effect in t.effects) {
+                if (effect is LocalAdbCore.Effect.ScheduleRetry) {
+                    assertEquals(LocalAdbCore.BACKOFF_BASE_MS, effect.delayMs)
+                }
+            }
+        }
+    }
+
+    /** The bridge's retry loop, fed exactly as LocalAdbBridge.feed() feeds it. */
+    @Test fun wrapperRetryLoopGrowsBackoffToTheCapThenResetsOnSuccess() {
+        var state = LocalAdbCore.State.PAIRED_DISCONNECTED
+        var failures = 0
+        state = LocalAdbCore.decide(state, LocalAdbCore.Event.CONNECT_REQUESTED, failures).state
+        assertEquals(LocalAdbCore.State.CONNECTING, state)
+
+        val expectedDelays = listOf(2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L)
+        for (expected in expectedDelays) {
+            val failed = LocalAdbCore.decide(state, LocalAdbCore.Event.CONNECT_FAILED, failures)
+            assertEquals(LocalAdbCore.State.CONNECT_FAILED_BACKOFF, failed.state)
+            assertEquals(listOf(LocalAdbCore.Effect.ScheduleRetry(expected)), failed.effects)
+            failures++
+            state = LocalAdbCore.decide(failed.state, LocalAdbCore.Event.RETRY_DUE, failures).state
+            assertEquals(LocalAdbCore.State.CONNECTING, state)
+        }
+
+        // Success resets the caller's count: the next drop waits only the base delay again.
+        state = LocalAdbCore.decide(state, LocalAdbCore.Event.CONNECT_SUCCEEDED, failures).state
+        assertEquals(LocalAdbCore.State.CONNECTED, state)
+        val dropped = LocalAdbCore.decide(state, LocalAdbCore.Event.DISCONNECTED, consecutiveFailures = 0)
+        assertEquals(listOf(LocalAdbCore.Effect.ScheduleRetry(2_000L)), dropped.effects)
+
+        // The cap and a mid-sequence count, through decide() itself (not just backoffMs).
+        val capped = LocalAdbCore.decide(
+            LocalAdbCore.State.CONNECTING, LocalAdbCore.Event.CONNECT_FAILED, consecutiveFailures = 10,
+        )
+        assertEquals(listOf(LocalAdbCore.Effect.ScheduleRetry(60_000L)), capped.effects)
+        val midDrop = LocalAdbCore.decide(
+            LocalAdbCore.State.CONNECTED, LocalAdbCore.Event.DISCONNECTED, consecutiveFailures = 3,
+        )
+        assertEquals(listOf(LocalAdbCore.Effect.ScheduleRetry(16_000L)), midDrop.effects)
+    }
+
+    @Test fun candidateEdgeCasesAtPortAndNameBoundaries() {
+        // Inclusive port bounds (the rejection side is pinned above).
+        assertEquals(LocalAdbCore.Candidate("adb-x", 1), LocalAdbCore.candidateFor("adb-x", 1))
+        assertEquals(LocalAdbCore.Candidate("adb-x", 65_535), LocalAdbCore.candidateFor("adb-x", 65_535))
+
+        // 255 chars is the longest accepted name; 256 is rejected, bare or suffixed.
+        assertTrue(LocalAdbCore.isValidConnectServiceName("adb-" + "a".repeat(251)))
+        assertFalse(LocalAdbCore.isValidConnectServiceName("adb-" + "a".repeat(252)))
+        assertFalse(LocalAdbCore.isValidConnectServiceName("adb-" + "a".repeat(240) + "._adb-tls-connect._tcp"))
+
+        // Matching is case-insensitive on the adb-/_adb-tls-connect parts (NsdServiceInfo
+        // names are not guaranteed lowercase); the stored name keeps its original case.
+        assertTrue(LocalAdbCore.isValidConnectServiceName("ADB-XYZ123"))
+        assertTrue(LocalAdbCore.isValidConnectServiceName("ADB-X._ADB-TLS-CONNECT._TCP"))
+        assertFalse(LocalAdbCore.isValidConnectServiceName("adb_x")) // separator must be '-'
+        assertEquals("adb-x", LocalAdbCore.candidateFor("adb-x...", 37_123)?.name)
+
+        // Trailing-dot and bare spellings of one endpoint de-duplicate to a single candidate.
+        val deduped = LocalAdbCore.parseCandidates(
+            listOf(
+                LocalAdbCore.DiscoveredService("adb-x.", 37_123),
+                LocalAdbCore.DiscoveredService("adb-x", 37_123),
+            ),
+        )
+        assertEquals(listOf(LocalAdbCore.Candidate("adb-x", 37_123)), deduped)
+
+        // Ordering is the deterministic name-then-port order even across letter case.
+        val ordered = LocalAdbCore.parseCandidates(
+            listOf(
+                LocalAdbCore.DiscoveredService("adb-b", 100),
+                LocalAdbCore.DiscoveredService("adb-A", 200),
+            ),
+        )
+        assertEquals(
+            listOf(LocalAdbCore.Candidate("adb-A", 200), LocalAdbCore.Candidate("adb-b", 100)),
+            ordered,
+        )
+
+        // TXT attributes never supply the port: the resolved port field is authoritative.
+        val attributed = LocalAdbCore.parseCandidates(
+            listOf(LocalAdbCore.DiscoveredService("adb-x", 37_123, mapOf("port" to "9999"))),
+        )
+        assertEquals(listOf(LocalAdbCore.Candidate("adb-x", 37_123)), attributed)
+    }
+
+    @Test fun metadataEdgeCasesTheWrapperStorageReliesOn() {
+        // createdAt=0 is a present record (the clamped form formatMetadata writes for a
+        // missing/negative clock), round-tripping to an unpaired key record.
+        val zero = LocalAdbCore.KeypairMetadata(0L, null, 0L, "")
+        assertEquals(zero, LocalAdbCore.parseMetadata(LocalAdbCore.formatMetadata(zero)))
+        assertTrue(LocalAdbCore.parseMetadata("createdAt=0") != null)
+        assertTrue(LocalAdbCore.needsPairing(LocalAdbCore.parseMetadata("createdAt=0")))
+
+        // First occurrence of a duplicated key wins (a torn/appended file must not flip trust).
+        val duplicated = LocalAdbCore.parseMetadata("createdAt=5\ncreatedAt=9\npairedAt=3\npairedAt=7")
+        assertEquals(5L, duplicated!!.createdAtMs)
+        assertEquals(3L, duplicated.pairedAtMs)
+
+        // CRLF files (e.g. copied via a desktop editor) parse like LF files.
+        val crlf = LocalAdbCore.parseMetadata("createdAt=5\r\npairedAt=6\r\ndeviceName=X\r\n")
+        assertEquals(5L, crlf!!.createdAtMs)
+        assertEquals(6L, crlf.pairedAtMs)
+        assertEquals("X", crlf.deviceName)
+
+        // Hyphen-grouped fingerprints normalise in stored records too.
+        val hyphenated = fingerprint.uppercase().chunked(8).joinToString("-")
+        val parsed = LocalAdbCore.parseMetadata("createdAt=1\nfingerprint=$hyphenated")
+        assertEquals(fingerprint, parsed!!.fingerprintHex)
+        // Internal spaces are formatting, not content.
+        val spaced = fingerprint.chunked(8).joinToString(" ")
+        assertEquals(fingerprint, LocalAdbCore.normalizedFingerprint(spaced))
+
+        // Over-long device names truncate at the metadata cap on write.
+        val longName = LocalAdbCore.KeypairMetadata(1L, fingerprint, 0L, "a".repeat(200))
+        val reparsed = LocalAdbCore.parseMetadata(LocalAdbCore.formatMetadata(longName))
+        assertEquals(LocalAdbCore.MAX_DEVICE_NAME_LENGTH, reparsed!!.deviceName.length)
+
+        // pairedAt alone carries trust: a record whose fingerprint degraded to absent is
+        // still paired (the wrapper must not require a fingerprint to stay paired).
+        val noFp = LocalAdbCore.parseMetadata("createdAt=1\npairedAt=2")
+        assertNull(noFp!!.fingerprintHex)
+        assertFalse(LocalAdbCore.needsPairing(noFp))
+        assertEquals(LocalAdbCore.State.PAIRED_DISCONNECTED, LocalAdbCore.startState(noFp))
+    }
+
+    @Test fun spaceSeparatedParserVariantsTheWrapperMayFeed() {
+        assertEquals(LocalAdbCore.State.PAIRING_CODE_WAITING, LocalAdbCore.parseState("pairing code waiting"))
+        assertEquals(LocalAdbCore.State.CONNECT_FAILED_BACKOFF, LocalAdbCore.parseState("connect failed"))
+        assertEquals(LocalAdbCore.Event.CONNECT_FAILED, LocalAdbCore.parseEvent("Connect Failed"))
+        assertEquals(LocalAdbCore.Event.RETRY_DUE, LocalAdbCore.parseEvent("retry due"))
+        assertEquals(
+            LocalAdbCore.Operation.PM_GRANT_WRITE_SECURE_SETTINGS,
+            LocalAdbCore.parseOperation("pm grant write secure settings"),
+        )
+    }
+
+    @Test fun routingPrefersConnectedLocalAdbOverShizukuForEveryOperation() {
+        for (op in LocalAdbCore.Operation.entries) {
+            val both = LocalAdbCore.route(inputs(shizuku = true, localAdb = true), op)
+            assertEquals(LocalAdbCore.Transport.LOCAL_ADB, both.transport)
+            assertEquals(LocalAdbCore.REASON_LOCAL_ADB_CONNECTED, both.reason)
+            // Device ownership never demotes or replaces a real shell tier.
+            val owned = LocalAdbCore.route(inputs(localAdb = true, owner = true), op)
+            assertEquals(LocalAdbCore.Transport.LOCAL_ADB, owned.transport)
+        }
+    }
 }

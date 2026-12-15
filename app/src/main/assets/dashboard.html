@@ -2435,6 +2435,19 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       <div data-mcp-pane="clients" id="mcpPane-clients" role="tabpanel" aria-labelledby="mcpTab-clients" class="hidden">
         <h2>Connect a client</h2><div id="mcpClients"></div>
         <h2 data-i18n="mcp.tok.title">Tokens</h2><div id="mcpProjectTokens"></div>
+        <h2 data-i18n="mcp.accounts.title">MCP accounts</h2>
+        <div class="card pad ipcam-stack" id="mcpAccountsCard">
+          <div class="hint" data-i18n="mcp.accounts.hint">An MCP account connects with a name and password (`account:&lt;name&gt;:&lt;password&gt;`) instead of a token; its role decides which scopes it gets. Passwords are kept only as hashes and are never shown again.</div>
+          <div id="mcpAccountsList"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          <label class="field"><span data-i18n="mcp.accounts.name">Name</span><input id="mcpAccountName" maxlength="32" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span data-i18n="mcp.accounts.role">Role</span><select id="mcpAccountRole"><option value="admin">Admin</option><option value="operator">Operator</option><option value="viewer" selected>Viewer</option></select></label>
+          <label class="field"><span data-i18n="mcp.accounts.password">Password</span><input id="mcpAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <label class="field"><span data-i18n="mcp.accounts.passwordConfirm">Confirm password</span><input id="mcpAccountPasswordConfirm" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <span class="hint" data-i18n="mcp.accounts.passwordHint">12–128 characters without control characters. The password is cleared from this form after submitting; it is never shown again.</span>
+          <div class="row ipcam-actions"><button class="btn primary" id="createMcpAccount" type="button" disabled data-i18n="mcp.accounts.create">Create account</button></div>
+          <div class="hint" id="mcpAccountStatus" role="status"></div>
+          <div id="mcpAccountError" role="alert"></div>
+        </div>
       </div>
       <div data-mcp-pane="tools" id="mcpPane-tools" role="tabpanel" aria-labelledby="mcpTab-tools" class="hidden">
         <h2 data-i18n="mcp.matrix.title">Tool permissions</h2><div id="mcpTools"></div>
@@ -9016,6 +9029,7 @@ function showMcpTab(id) {
   $$('#mcpTabs [data-mcp-tab]').forEach(b => { const on = b.dataset.mcpTab === mcpSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-mcp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.mcpPane !== mcpSubTab));
   if (mcpSubTab === 'audit') loadMcpAnchors();
+  if (mcpSubTab === 'clients' && typeof renderMcpAccounts === 'function') renderMcpAccounts();
 }
 $('#mcpTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-mcp-tab]'); if (b) showMcpTab(b.dataset.mcpTab); });
 $('#mcpTabs')?.addEventListener('keydown', e => { const order = ['server', 'clients', 'tools', 'agent', 'audit']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(mcpSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showMcpTab(order[next]); $(`#mcpTabs [data-mcp-tab="${order[next]}"]`)?.focus(); });
@@ -9032,6 +9046,7 @@ async function renderMcp() {
     auditFilter.oninput = () => { mcpx.auditFilter = auditFilter.value.trim().toLowerCase(); drawMcpAudit(); };
   }
   loadDevFolder();
+  if (typeof renderMcpAccounts === 'function') renderMcpAccounts();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
 }
 /** Fills the "Phone folder for the agent" field with the saved shared folder. */
@@ -9135,6 +9150,95 @@ function mcpTokDialog(t) {
   };
   dlg.returnValue = '';
   dlg.showModal();
+}
+/** Catalogue text for the MCP accounts card, safe where the full script's tx is not loaded. */
+function mcpAccountText(k, fallback) { return typeof tx === 'function' ? tx(k, fallback) : fallback; }
+let mcpAccountsList = [], mcpAccountRoles = ['admin', 'operator', 'viewer'], mcpAccountsLoaded = false;
+/**
+ * Clients & tokens → MCP accounts: GET mcp/accounts ({accounts: [{id, name, role, disabled,
+ * created, version}], roles}) through api(), so it follows the selected cluster phone and the
+ * dashboard session gate. The public account view carries no secret, so nothing here can show
+ * a password back. Create stays disabled until the list loads (svcProt pattern); server 400s
+ * are shown inline verbatim.
+ */
+async function renderMcpAccounts() {
+  const listEl = $('#mcpAccountsList'); if (!listEl) return;
+  const createBtn = $('#createMcpAccount'); if (createBtn) createBtn.onclick = createMcpAccount;
+  const statusEl = $('#mcpAccountStatus'), errEl = $('#mcpAccountError');
+  if (statusEl) statusEl.textContent = '';
+  if (errEl) { errEl.textContent = ''; errEl.className = ''; }
+  let data;
+  try {
+    data = await api('mcp/accounts');
+  } catch (e) {
+    if (errEl) { errEl.className = 'notice bad wrap'; errEl.textContent = e.message; }
+    if (createBtn) createBtn.disabled = true;
+    setHTML(listEl, `<div class="hint">${esc(mcpAccountText('mcp.accounts.none', 'No accounts yet.'))}</div>`);
+    return;
+  }
+  mcpAccountsLoaded = true;
+  mcpAccountsList = Array.isArray(data?.accounts) ? data.accounts : [];
+  mcpAccountRoles = Array.isArray(data?.roles) && data.roles.length ? data.roles : ['admin', 'operator', 'viewer'];
+  const roleSel = $('#mcpAccountRole');
+  if (roleSel) {
+    const curRole = roleSel.value;
+    roleSel.innerHTML = mcpAccountRoles.map(r => `<option value="${esc(r)}"${r === curRole ? ' selected' : ''}>${esc(mcpAccountText('mcp.accounts.role.' + r, r))}</option>`).join('');
+    if (mcpAccountRoles.includes(curRole)) roleSel.value = curRole;
+  }
+  if (createBtn) createBtn.disabled = false;
+  const createdText = a => a.created ? esc(typeof dateFmt !== 'undefined' && dateFmt?.format ? dateFmt.format(a.created) : new Date(a.created).toLocaleDateString()) : '—';
+  setHTML(listEl, mcpAccountsList.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(mcpAccountText('mcp.accounts.name', 'Name'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.role', 'Role'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.createdAt', 'Created'))}</th><th></th></tr></thead><tbody>${mcpAccountsList.map(a => `<tr><td><b>${esc(a.name)}</b>${a.disabled ? ` <span class="badge plain">${esc(mcpAccountText('mcp.accounts.disabled', 'Disabled'))}</span>` : ''}</td><td><span class="badge plain">${esc(mcpAccountText('mcp.accounts.role.' + a.role, a.role))}</span></td><td class="nowrap">${createdText(a)}</td><td class="nowrap">${a.disabled ? '' : `<button class="btn ghost sm danger" data-act="mcpDisableAccount" data-name="${esc(a.name)}">${esc(mcpAccountText('mcp.accounts.disable', 'Disable'))}</button>`}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(mcpAccountText('mcp.accounts.none', 'No accounts yet.'))}</div>`);
+}
+/**
+ * Creates an account with POST mcp/accounts {name, role, password}. Client-side checks mirror
+ * only what the server also checks (name shape, known role, 12–128 password without control
+ * characters, and the 128-character bearer cap) plus the confirm field; the typed passwords
+ * are cleared as soon as they are read, whatever happens next, and are never rendered back.
+ */
+async function createMcpAccount() {
+  const errEl = $('#mcpAccountError'), statusEl = $('#mcpAccountStatus');
+  const name = ($('#mcpAccountName')?.value || '').trim();
+  const role = $('#mcpAccountRole')?.value || '';
+  const passwordEl = $('#mcpAccountPassword'), confirmEl = $('#mcpAccountPasswordConfirm');
+  const password = passwordEl?.value || '', confirm = confirmEl?.value || '';
+  if (passwordEl) passwordEl.value = '';
+  if (confirmEl) confirmEl.value = '';
+  if (errEl) { errEl.textContent = ''; errEl.className = ''; }
+  if (statusEl) statusEl.textContent = '';
+  const showError = msg => { if (errEl) { errEl.className = 'notice bad wrap'; errEl.textContent = msg; } };
+  if (!/^[A-Za-z0-9._-]{1,32}$/.test(name)) return showError(mcpAccountText('mcp.accounts.errName', 'Give the account a short name (letters, digits, . _ -)'));
+  if (!mcpAccountRoles.includes(role)) return showError(mcpAccountText('mcp.accounts.errRole', 'Role must be one of: admin, operator, viewer'));
+  if (password.length < 12 || password.length > 128 || /[\x00-\x1f\x7f]/.test(password)) return showError(mcpAccountText('mcp.accounts.errPassword', 'Use 12–128 characters without control characters'));
+  if (('account:' + name + ':' + password).length > 128) return showError(mcpAccountText('mcp.accounts.errTooLong', 'That name and password are too long for an MCP bearer token (128 characters at most)'));
+  if (password !== confirm) return showError(mcpAccountText('mcp.accounts.errConfirm', 'Passwords do not match'));
+  const createBtn = $('#createMcpAccount'); if (createBtn) createBtn.disabled = true;
+  try {
+    const created = await api('mcp/accounts', {method: 'POST', body: {name, role, password}});
+    const nameEl = $('#mcpAccountName'); if (nameEl) nameEl.value = '';
+    await renderMcpAccounts();
+    const st = $('#mcpAccountStatus');
+    if (st) st.textContent = mcpAccountText('mcp.accounts.created', 'Account ${name} created').replace('${name}', created?.name || name);
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    const b = $('#createMcpAccount'); if (b) b.disabled = !mcpAccountsLoaded;
+  }
+}
+/** Disables an account with POST mcp/accounts/disable {name}; server errors are shown inline. */
+async function disableMcpAccount(name) {
+  const errEl = $('#mcpAccountError'), statusEl = $('#mcpAccountStatus');
+  if (errEl) { errEl.textContent = ''; errEl.className = ''; }
+  if (statusEl) statusEl.textContent = '';
+  try {
+    const updated = await api('mcp/accounts/disable', {method: 'POST', body: {name}});
+    await renderMcpAccounts();
+    const st = $('#mcpAccountStatus');
+    if (st) st.textContent = mcpAccountText('mcp.accounts.disabledDone', 'Account ${name} disabled').replace('${name}', updated?.name || name);
+    return updated;
+  } catch (e) {
+    if (errEl) { errEl.className = 'notice bad wrap'; errEl.textContent = e.message; }
+    return null;
+  }
 }
 function drawMcpTools() {
   const s = mcpx.s, tools = s.tools || [];
@@ -9413,6 +9517,12 @@ Object.assign(ACT, {
     const label = b.dataset.label;
     if (!await ask({title: `Revoke the token “${label}”?`, text: 'A client using it stops working immediately.', confirm: dt('mcp.projects.revoke', 'Revoke'), danger: true})) return;
     try { await api('mcp/tokens/revoke', {method: 'POST', body: {label}}); mcpx.s = await api('mcp/settings'); toast(dt('mcp.projects.revoked', 'Token revoked')); drawMcpProjectTokens(); } catch (e) { toast(e.message, true); }
+  },
+  async mcpDisableAccount(b) {
+    const name = b.dataset.name || '';
+    if (!name) return;
+    if (!await ask({title: mcpAccountText('mcp.accounts.disableTitle', 'Disable account “${name}”?').replace('${name}', name), text: mcpAccountText('mcp.accounts.disableText', 'This account can no longer connect.'), confirm: mcpAccountText('mcp.accounts.disable', 'Disable'), danger: true})) return;
+    await disableMcpAccount(name);
   },
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },

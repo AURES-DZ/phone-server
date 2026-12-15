@@ -619,3 +619,136 @@ test('wave10: audit anchors card renders canned anchors and the latest verdict, 
   assert.match(verdict, new RegExp(`title="${longReason}"`), 'full reason kept in the badge title');
   assert.doesNotMatch(verdict.split('</span>').slice(1).join(''), /TAILMARKER/, 'reason truncated in the visible text');
 });
+
+test('wave11: MCP accounts card sits in Clients & tokens after Tokens and creates/lists/disables through the accounts contract', async () => {
+  const tokensAt = html.indexOf('id="mcpProjectTokens"'), cardAt = html.indexOf('id="mcpAccountsCard"'), toolsAt = html.indexOf('data-mcp-pane="tools"');
+  assert.ok(tokensAt > 0 && cardAt > tokensAt && toolsAt > cardAt, 'accounts card follows Tokens in the clients pane and precedes the tools pane');
+  for (const id of ['mcpAccountsList', 'mcpAccountName', 'mcpAccountRole', 'mcpAccountPassword', 'mcpAccountPasswordConfirm', 'createMcpAccount', 'mcpAccountStatus', 'mcpAccountError'])
+    assert.ok(html.includes(`id="${id}"`), `static id ${id}`);
+  assert.match(html, /id="createMcpAccount"[^>]*\bdisabled\b/, 'create starts disabled until loaded');
+  assert.match(html, /<option value="admin">Admin<\/option><option value="operator">Operator<\/option><option value="viewer" selected>Viewer<\/option>/, 'static role select offers admin/operator/viewer, viewer preselected');
+  assert.match(html, /renderMcpAccounts\(\)/, 'MCP render and the clients sub-tab load the accounts');
+
+  const i18n11 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['mcp.accounts.title', 'mcp.accounts.hint', 'mcp.accounts.name', 'mcp.accounts.role', 'mcp.accounts.role.admin', 'mcp.accounts.role.operator', 'mcp.accounts.role.viewer', 'mcp.accounts.password', 'mcp.accounts.passwordConfirm', 'mcp.accounts.passwordHint', 'mcp.accounts.create', 'mcp.accounts.created', 'mcp.accounts.none', 'mcp.accounts.createdAt', 'mcp.accounts.disabled', 'mcp.accounts.disable', 'mcp.accounts.disableTitle', 'mcp.accounts.disableText', 'mcp.accounts.disabledDone', 'mcp.accounts.errName', 'mcp.accounts.errRole', 'mcp.accounts.errPassword', 'mcp.accounts.errTooLong', 'mcp.accounts.errConfirm'])
+    assert.ok(i18n11.split(`'${key}'`).length - 1 >= 3, `${key} translated in en/ar/pt-BR`);
+  const cat11 = slice => new Map([...slice.matchAll(/'([^']+)': '([^']*)'/g)].map(m => [m[1], m[2]]));
+  const en11 = cat11(i18n11.slice(i18n11.indexOf('en: {'), i18n11.indexOf('ar: {')));
+  const ar11 = cat11(i18n11.slice(i18n11.indexOf('ar: {'), i18n11.indexOf("'pt-BR': {")));
+  const pt11 = cat11(i18n11.slice(i18n11.indexOf("'pt-BR': {"), i18n11.indexOf('let currentLang')));
+  const ph11 = v => [...String(v || '').matchAll(/\$\{([^}]+)\}/g)].map(m => m[1]).sort();
+  for (const key of ['mcp.accounts.created', 'mcp.accounts.disableTitle', 'mcp.accounts.disabledDone']) {
+    assert.deepEqual(ph11(ar11.get(key)), ph11(en11.get(key)), `${key} ar placeholders differ`);
+    assert.deepEqual(ph11(pt11.get(key)), ph11(en11.get(key)), `${key} pt-BR placeholders differ`);
+  }
+
+  const allScript11 = html.split('<script>')[2].split('</script>')[0];
+  const start11 = allScript11.indexOf('function mcpAccountText');
+  const slice11 = allScript11.slice(start11, allScript11.indexOf('\nfunction drawMcpTools', start11));
+  assert.ok(start11 > 0 && slice11.length > 0, 'accounts slice found before drawMcpTools');
+  assert.match(slice11, /api\('mcp\/accounts'\)/, 'GET shape read');
+  assert.match(slice11, /api\('mcp\/accounts', \{method: 'POST', body: \{name, role, password\}\}\)/, 'create posts name/role/password only');
+  assert.match(slice11, /api\('mcp\/accounts\/disable', \{method: 'POST', body: \{name\}\}\)/, 'disable posts the name only');
+  const actAt11 = allScript11.indexOf('async mcpDisableAccount(b)');
+  const actSlice11 = allScript11.slice(actAt11, allScript11.indexOf('\n  mcpClient(b)', actAt11));
+  assert.ok(actAt11 > 0, 'mcpDisableAccount ACT handler found');
+  assert.match(actSlice11, /await ask\(\{title:.*danger: true\}\)/, 'disable confirms via ask()');
+  assert.match(actSlice11, /disableMcpAccount\(name\)/);
+  assert.doesNotMatch(slice11 + actSlice11, /location\.hash\s*=/, 'accounts code adds no location.hash assignment');
+  const updateAt11 = allScript11.indexOf('  async updateMod(b)');
+  assert.ok(actAt11 < updateAt11 || actAt11 > allScript11.indexOf('\n  retry:', updateAt11), 'disable handler stays out of the updateMod slice');
+  assert.doesNotMatch(allScript11.slice(updateAt11, allScript11.indexOf('\n  retry:', updateAt11)), /mcpDisableAccount/);
+  const chkAt11 = allScript11.indexOf('  async checkModUpdates(b)');
+  assert.doesNotMatch(allScript11.slice(chkAt11, allScript11.indexOf('\n  toggleMod,', chkAt11)), /mcpDisableAccount/);
+
+  const els = {}, el = sel => els[sel] ||= {innerHTML: '', textContent: '', value: '', disabled: false, className: '', onclick: null};
+  let accounts = [
+    {id: 'acct-1', name: 'alice', role: 'viewer', disabled: false, created: 1700000000000, version: 1},
+    {id: 'acct-2', name: 'bob', role: 'admin', disabled: true, created: 1700000001000, version: 2},
+  ];
+  let failCreate = false;
+  const calls = [];
+  const postCount = () => calls.filter(c => c.opts?.method === 'POST').length;
+  const ctx = vm.createContext({
+    $: sel => el(sel),
+    setHTML: (node, h) => { node.innerHTML = h; return true; },
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    tx: (k, f) => f,
+    dateFmt: {format: v => 'T' + v},
+    api: async (path, opts) => {
+      calls.push({path, opts});
+      if (path === 'mcp/accounts' && opts?.method === 'POST') {
+        if (failCreate) throw Object.assign(new Error('An account with that name already exists'), {status: 400});
+        const acct = {id: 'acct-new', name: opts.body.name, role: opts.body.role, disabled: false, created: 1700000002000, version: 1};
+        accounts = [...accounts, acct];
+        return {...acct};
+      }
+      if (path === 'mcp/accounts/disable' && opts?.method === 'POST') {
+        const acct = accounts.find(a => a.name === opts.body.name);
+        if (!acct) throw Object.assign(new Error('No such account'), {status: 404});
+        acct.disabled = true; acct.version += 1;
+        return {...acct};
+      }
+      if (path === 'mcp/accounts') return {accounts: accounts.map(a => ({...a})), roles: ['admin', 'operator', 'viewer']};
+      throw new Error('unexpected ' + path);
+    },
+  });
+  vm.runInContext(slice11 + '\nthis.renderMcpAccounts = renderMcpAccounts; this.disableMcpAccount = disableMcpAccount;', ctx);
+  await ctx.renderMcpAccounts();
+  const list = () => el('#mcpAccountsList').innerHTML;
+  assert.deepEqual(calls.map(c => c.path), ['mcp/accounts']);
+  assert.match(list(), /<b>alice<\/b>/, 'enabled account name listed');
+  assert.match(list(), /badge plain">viewer/, 'role badge shown for alice');
+  assert.match(list(), /T1700000000000/, 'created date formatted for alice');
+  assert.match(list(), /data-act="mcpDisableAccount" data-name="alice"/, 'enabled account offers Disable');
+  assert.equal((list().match(/mcpDisableAccount/g) || []).length, 1, 'disabled account offers no Disable button');
+  assert.match(list(), /<b>bob<\/b> <span class="badge plain">Disabled<\/span>/, 'disabled badge shown for bob');
+  assert.match(list(), /badge plain">admin/, 'role badge shown for bob');
+  assert.equal(typeof el('#createMcpAccount').onclick, 'function', 'create wired like svcProt save');
+  assert.equal(el('#createMcpAccount').disabled, false, 'create enabled after load');
+
+  const posts0 = postCount();
+  el('#mcpAccountName').value = 'carol'; el('#mcpAccountRole').value = 'operator';
+  el('#mcpAccountPassword').value = 'carol-password-12'; el('#mcpAccountPasswordConfirm').value = 'carol-password-99';
+  await el('#createMcpAccount').onclick();
+  assert.equal(postCount(), posts0, 'confirm mismatch posts nothing');
+  assert.match(el('#mcpAccountError').textContent, /Passwords do not match/);
+  assert.equal(el('#mcpAccountPassword').value, '', 'password cleared after a rejected submit');
+  assert.equal(el('#mcpAccountPasswordConfirm').value, '', 'confirm cleared after a rejected submit');
+
+  el('#mcpAccountPassword').value = 'short12'; el('#mcpAccountPasswordConfirm').value = 'short12';
+  await el('#createMcpAccount').onclick();
+  assert.equal(postCount(), posts0, 'weak password posts nothing (server rule mirrored)');
+  assert.match(el('#mcpAccountError').textContent, /Use 12–128 characters without control characters/);
+
+  el('#mcpAccountPassword').value = 'carol-password-12'; el('#mcpAccountPasswordConfirm').value = 'carol-password-12';
+  await el('#createMcpAccount').onclick();
+  const createPost = calls.find(c => c.path === 'mcp/accounts' && c.opts?.method === 'POST');
+  assert.ok(createPost, 'create POST sent');
+  assert.deepEqual(JSON.parse(JSON.stringify(createPost.opts.body)), {name: 'carol', role: 'operator', password: 'carol-password-12'});
+  assert.equal(el('#mcpAccountPassword').value, '', 'password cleared after create');
+  assert.equal(el('#mcpAccountPasswordConfirm').value, '', 'confirm cleared after create');
+  assert.equal(el('#mcpAccountName').value, '', 'name cleared after create');
+  assert.match(el('#mcpAccountStatus').textContent, /Account carol created/, 'status line reports the create');
+  assert.match(list(), /<b>carol<\/b>/, 'list re-read after create');
+  assert.doesNotMatch(list(), /carol-password-12/, 'the password is never rendered back');
+
+  failCreate = true;
+  el('#mcpAccountName').value = 'carol'; el('#mcpAccountRole').value = 'viewer';
+  el('#mcpAccountPassword').value = 'carol-password-12'; el('#mcpAccountPasswordConfirm').value = 'carol-password-12';
+  await el('#createMcpAccount').onclick();
+  assert.match(el('#mcpAccountError').textContent, /An account with that name already exists/, 'server 400 shown inline verbatim');
+  assert.match(el('#mcpAccountError').className, /notice bad/);
+  assert.equal(el('#mcpAccountPassword').value, '', 'password cleared after a server rejection too');
+
+  const disabledAlice = await ctx.disableMcpAccount('alice');
+  assert.equal(disabledAlice.disabled, true);
+  const disablePost = calls.find(c => c.path === 'mcp/accounts/disable');
+  assert.deepEqual(JSON.parse(JSON.stringify(disablePost.opts.body)), {name: 'alice'});
+  assert.match(list(), /<b>alice<\/b> <span class="badge plain">Disabled<\/span>/, 'list re-read with alice disabled');
+  assert.match(el('#mcpAccountStatus').textContent, /Account alice disabled/);
+
+  assert.equal(await ctx.disableMcpAccount('nobody'), null, 'failed disable returns null');
+  assert.match(el('#mcpAccountError').textContent, /No such account/, 'disable failure shown inline');
+  assert.match(el('#mcpAccountError').className, /notice bad/);
+});
