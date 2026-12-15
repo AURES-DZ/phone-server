@@ -1,7 +1,7 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T15:18:48.255Z",
+  "generatedAt": "2026-12-15T15:26:46.739Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 44,
     "roadmapPartial": 105,
-    "notesNeedingCheck": 119
+    "notesNeedingCheck": 120
   },
   "missions": [
     {
@@ -894,6 +894,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تصحيحا مراقبة على بندي §26 وClean-slate (TokenHarbor مربوط فعلياً + مفتاح PKCS12 مولّد)",
+      "status": "Open — planned (roadmap only, 15 December 2026); التصحيحان مطبقان توثيقياً، ولا تغيير توقيع/ربط جديد في هذه الدفعة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "أمر مستخدم جذري: كنس homedroid إلى phoneserver فوراً (موجة تنفيذية عاجلة بعد §26)",
