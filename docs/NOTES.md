@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.49 — next (unreleased, 14 December 2026)
 
+### «هل فهم الامر اني لا أريد toggles» — تصحيح: إضافة toggles لتشغيل وإيقاف الخدمات مطلوبة، وقاعدة منع الـ redirect لا تحل محلها
+- **Report:** «هل فهم الامر اني لا أريد toggles "العناصر تعمل في مكانها دون " العكس تماما انا اريد إضافة toggles لتشغيل و إيقاف الخدمات»
+- **Cause:** صياغة بند «العناصر تعمل في مكانها دون نقل إلى control panel» وعرض حالته بجانب بند الـ toggles قد تُقرأ خطأً كأن المطلوب إصلاح العناصر الموجودة فقط أو الاستغناء عن الـ toggles، بينما قصد الـ maintainer العكس تماماً: إضافة toggles جديدة لتشغيل وإيقاف الخدمات في الواجهة نفسها. بند الـ toggles نفسه معلّم `[~]` جزئياً أصلاً في الـ roadmap، لكن نصّ البندين لم يكن حاسماً في أن الـ toggles تُضاف ولا تُستبدل بالقاعدة العامة.
+- **Fix:** وُضّح في هذا التغيير نصّا بندي «Every visible element works in place» و«Service start/stop toggle switches» في قسم yourPhones بـ`docs/ROADMAP.md`: الـ toggles تحكّمات تُضاف إلى بطاقات/صفوف الخدمات، وقاعدة منع النقل إلى control panel لا تحل محلها بل هي التي تفرضها عملياً. سُجّل هذا التصحيح هنا، وحُدّث دليل بند `TASK-001-25` في الـ ledger، وأُعيد التحقق من عدّادات الـ roadmap (`tools/roadmap-count.mjs --check`) وإعادة توليد `docs/status.json` بـ`tools/handoff.mjs` في نفس التغيير. لا تنفيذ ميزة في هذا التغيير؛ حالة البند تبقى `[~]` كما هي في الـ roadmap حتى يكتمل العمل ويتحقق على جهاز.
+- **Status:** Open — clarification recorded (15 December 2026); toggle feature remains partial [~] in ROADMAP, no completion/device claim in this change.
+
+
 ### «صفحة control panel مازلت بحيرة جدا عند فتحها» + «عند التوجه إلى اسفل صفحة يتم تحديث الصفحة ويرجع المستخدم إلى نقطة البداية»
 - **Report:** «صفحة control panel مازلت بحيرة جدا عند فتحها تأخذ وقت طويلا حتى تبدا في العرض» و«عند استخدام هاتف و تصفح control panel و التوجه إلى اسفل صفحة من قسم ما يتم تحديث الصفحة اليا لسبب ما و يرجع المستخدم إلى نقطة البداية في القسم».
 - **Cause:** التمهيد كان ينتظر: سكربت i18n ‏(192KB) بلا `defer` وبلا مسار إنتاج أصلاً (404)، وتنفيذ ~9266 سطر قبل أول طلب حالة، و`refreshDockStrip` يطلق طلبات قبل المصادقة، و`settings` متسلسلة قبل أي رسم، و`paintWidgets` بـ await، وبوابة الكلاستر تؤخر `route()`. القفز للأعلى: `showPhoneTab` يستدعي `scrollIntoView` على شريط التبويبات في كل poll ‏(5s) في الهاتف، وكل poll يعيد بناء DOM بلا حفظ تمرير، و`visibilitychange` يعيد البناء فوراً بلا throttle، ومراقب تحديث النسخة يعيد تحميل الصفحة من أي تبويب.

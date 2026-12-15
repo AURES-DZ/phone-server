@@ -312,6 +312,7 @@ really supports) so no new dead controls are built.
 - [~] Every visible element works in place — no control-panel redirect as the action:
   - An element shown in the app performs its task in the app, or states inline why it is unavailable on this phone/cluster.
   - Leaving the app for the control panel happens only from the explicit control-panel card/action.
+  - Clarification (15 December 2026, maintainer): this rule does not replace adding service start/stop toggles — the toggles are the concrete in-place controls for services (dedicated toggle item below); elements must work in place AND services must gain toggles.
 - [ ] Radical card rebuild so cards carry out the various tasks inside the app:
   - Rebuild the cards around tasks (service, phone/cluster and task cards) instead of bouncing the user between screens.
   - Each card shows real state and its actions where the task is presented, following the master page pattern above.
@@ -327,6 +328,7 @@ really supports) so no new dead controls are built.
 - [~] Service start/stop toggle switches:
   - Toggle controls start/stop services directly from the interface, with immediate state feedback.
   - A failed start/stop is reported on the card itself; no silent no-op and no forced page reload.
+  - Clarification (15 December 2026, maintainer): these toggles are controls to ADD on the service cards/rows — the opposite of treating the no-redirect rule above as a substitute for them.
 - [ ] Per-service password designation:
   - The user can designate which services require a password to be opened and/or controlled.
   - Protected actions ask once for that service; services not so designated stay one-tap.
