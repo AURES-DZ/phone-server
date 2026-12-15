@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T14:15:33.256Z",
+  "generatedAt": "2026-12-15T15:09:27.484Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 41,
+    "roadmapOpen": 42,
     "roadmapPartial": 105,
-    "notesNeedingCheck": 116
+    "notesNeedingCheck": 117
   },
   "missions": [
     {
@@ -778,6 +778,11 @@
       "text": "Local smart assistant via ai module (provider-matrix, role-separated):"
     },
     {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "Best small/fast web model integration: routed provider chain with local emergency fallback:"
+    },
+    {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
       "text": "A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a"
@@ -879,6 +884,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "أمر مستخدم عبر المراقبة (رفع محدود للتوقف): بند دمج أفضل نموذج ويب صغير/سريع (PROVIDERS_STUDY §26)",
+      "status": "Open — planned (roadmap only, 15 December 2026); الرفع المحدود لا يشمل أي تنفيذ آخر وبقية المشاريع تبقى موقوفة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "إغلاق بحثي: تقرير Databases (حكم #226 حرفياً) + تحقق قرارات PR#24 والموجة الحادية والعشرين تقنياً",

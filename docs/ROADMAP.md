@@ -34,7 +34,7 @@ when they are stale.
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 1
-- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 1
+- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 2
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 4, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 129 done, 105 in progress, 41 open.
+**Totals:** 129 done, 105 in progress, 42 open.
 
 ### Status snapshot
 
@@ -72,7 +72,7 @@ when they are stale.
 | Identity & releases | 5 | 0 | 0 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 4 | 1 | 1 |
-| MCP (AI control) & OpenCode | 8 | 0 | 1 |
+| MCP (AI control) & OpenCode | 8 | 0 | 2 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 4 | 0 |
@@ -1361,6 +1361,12 @@ itself; the feature they touch keeps its item further up this file.
   - Role separation is a hard rule, not a prompt instruction: assistant context = caller certificate level (gateway item) intersected with account scopes, enforced server-side on every data access (child queries can never surface sibling/parent data; technician only within delegation and not after expiry); no cross-account conversation memory (per-account context isolation, cleared on logout/account switch); every assistant data access audit-logged like any MCP operation; assistant-originated actions remain drafts until an authorized human approves them through the normal audited paths.
   - Acceptance: role-matrix tests in JVM/Node mocks (child prompt probing sibling data denied and audited; external-provider payload redaction fixtures proving no child-identifying data leaves; local-only mode with providers disabled still answers from local state; draft -> diff -> approve -> audit flow); dashboard assistant card parity including Arabic/RTL surface and TalkBack names for approval controls. Device check listed explicitly: a real ai-llama answer on the phone for a why-blocked question plus a holiday-draft approval cycle — never claimed from CI.
   - Sequencing (research proposal, 15 December 2026): P2 after the shield-diagnostics item (it needs the role-scoped MCP data surface) and after wave 18; provider-matrix consumption rules follow the exec station's adopted v3 plan, this item owns only the role-separation and approval contract on the phone. No code in the recording change.
+
+- [ ] Best small/fast web model integration: routed provider chain with local emergency fallback:
+  - Selection criteria (PROVIDERS_STUDY sections 26.2/24.5, free-only chain): quality gate first (fastest model scoring >= 70 in the BenchLM/Artificial Analysis summary), then first-token latency/throughput, tool-use and reliable JSON, context size, and free availability through an already-linked account with no new paid key. Winner for the web/coding head: DeepSeek V4.1 Flash taken via the device's already-linked NVIDIA account (active by probe) — explicitly NOT paid direct DeepSeek, which is deleted from the automatic chain (24.5). Faster-but-weak models below the quality gate (gpt-oss-120b class, ungraded speed leaders) are rejected for agent work.
+  - Integration map on shipped tech (study 26.3, no parallel system): (1) the shipped 1.0.18 routing chain (requested model -> ordered chain -> single fallback per task slot default/chat/brief/coding) with DeepSeek V4.1 Flash as coding/default head, plus the shipped 1.0.21 health endpoint (`POST /api/ai/providers/<id>/health`) and its remaining dashboard button; (2) shipped MCP permission matrix + read-only test console + per-client limits and the Local smart assistant contract above (role-separated, drafts need approval, never silent apply) as the consumption norms; (3) the literal automatic descent of 24.1 consumed by that chain — same model -> other account -> other provider -> lesser model in the task slot -> local emergency -> hard stop — restricted to verified-free pools only (24.5: in-app free tiers, device NVIDIA account, TokenHarbor :free once rotated and linked), with paid/subscription-gated providers deleted from the automatic chain; (4) Gemma 4 E2B Q4_0 via ai-llama as the local emergency-light default (measured on this phone ~11 tok/s cold including wake, 16.2 tok/s warm decode), with the GPU path kept as its separate existing item (llama.cpp Adreno crash) and no GPU claim before re-measurement on this device.
+  - Acceptance gates: JVM/Node tests for chain order, health-driven descent, dashboard health-button parity including Arabic; a Models census plus one small completion probe per account before activation (Models 200 alone never counts as working — accounts failing the probe stay out of their pools, recorded; study 24.2/24.4) covering hit count + completion per account; a real-device check (web-model chat through the preset on the phone, local Gemma answer with the network path disabled, and a descent exercise by blocking the head account in a test profile) — never claimed from CI; disk/RAM re-measurement before any new local download (the phone was 96-97% full at study time and the 3.35 GB Gemma model is already present, so no new download without free-space proof and a delete rollback).
+  - Secrets and scope: no secret values in code, docs, or logs — references only; TokenHarbor linking remains pending its unfilled secret card (rotated value entered only there, then the Models+completion gate per study 24.4/25.2 before it can enter a pool); paid-per-token providers stay out of the automatic chain (24.5). Sequencing (research proposal, 15 December 2026): execute in later waves after wave 21's product items at the execution station's ordering; the presets/routing/health slices already shipped (1.0.17/1.0.18/1.0.21) are inputs, this item is the unified selection + descent integration slice. No code in the recording change.
 
 ## Modules: databases, connected presets and full UI localization (requested 11 December 2026)
 - [~] A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a
