@@ -71,10 +71,10 @@ class McpScopeMatrixTest {
             McpCore.TOOLS.first { it.name == name }.write
         })
 
-        // Exec group alone unlocks run_command and adb_shell among write tools.
+        // Exec group alone unlocks run_command, adb_shell, install_apk and shizuku_shell.
         val execWrites = names(setOf("read", "write", "shell"))
             .filter { name -> McpCore.TOOLS.first { it.name == name }.write }.toSet()
-        assertEquals(setOf("run_command", "adb_shell"), execWrites)
+        assertEquals(setOf("run_command", "adb_shell", "install_apk", "shizuku_shell"), execWrites)
 
         // Project-pinned: exactly the project tools its scopes cover.
         assertEquals(

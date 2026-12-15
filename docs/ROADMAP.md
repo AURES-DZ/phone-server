@@ -541,6 +541,19 @@ default wherever the phone's privileges allow it — and say plainly where Andro
   - **Progress (1.0.49):** validation core (`validateStagedApk`: package/signer/path/downgrade rules)
     shipped with tests; `install()` already rejects wrong package/signer — a generalized arbitrary-
     path endpoint is not yet built, so no new surface was invented.
+  - **Progress (MCP endpoint, 15 December 2026):** `install_apk` MCP tool shipped over the Shizuku
+    bridge (`write` + `shell` scopes): shared-storage `.apk` paths only (`ShizukuShellCore`
+    normalization, `/sdcard/` → `/storage/emulated/0/`), `mode=replace` reuses
+    `ShizukuBridge.installApk`, `mode=fresh` reads the package from the APK archive and uninstalls
+    it first through the allowlist validator. Companion `shizuku_shell` tool (same scopes) runs a
+    strict allowlist only — `pm install/uninstall/path/list`, `am start/force-stop`, filtered
+    `logcat -d`, `dumpsys package/activity`, `uiautomator dump`, `screencap -p` — with named
+    refusals (`shell-metachar`, `command-not-allowlisted`, per-grammar reasons) since the bridge
+    execs via `sh -c`; every call is audit-recorded by the MCP layer. JVM tests for every grammar
+    and refusal plus the scope-matrix set. **Device check NOT VERIFIED:** first real use (install
+    Sanad fresh via `install_apk`, run it, filtered `logcat -d`, `screencap`) remains to be done on
+    the phone and is never claimed from CI. Dashboard-side staged picker + explicit confirmation UX
+    still remain open under this item.
 - [ ] Silent-by-default everywhere else:
   - Module installs/updates and runtime downloads already run unattended (Alpine scripts);
     formalize as a catalog contract: install/update scripts must never prompt, failures

@@ -909,6 +909,8 @@ class Mcp(
             call("POST", "/api/shizuku/grant")
             "Shizuku permission dialog requested on the phone"
         }
+        "install_apk" -> installApkTool(a)
+        "shizuku_shell" -> shizukuShellTool(a)
         "adb_shell" -> adbShell(a)
         "device_admin" -> {
             val action = a.getString("action")
@@ -952,6 +954,74 @@ class Mcp(
             a.getString("project"), a.getString("action"), a.optString("args"), confined = confined,
         ).toString()
         else -> throw McpCore.ToolError("Unknown tool ${tool.name}")
+    }
+
+    /**
+     * install_apk: the generalized staged-APK endpoint over Shizuku. The path must be a
+     * shared-storage `.apk` ([ShizukuShellCore.normalizeSharedApkPath]); mode=fresh reads
+     * the package from the APK archive itself and uninstalls it (through the allowlist
+     * validator) before reinstalling, so a stale install with leftover state cannot shadow
+     * the new build. Scope (write+shell) is enforced by runTool before dispatch, and the
+     * call is audit-recorded there like every tool.
+     */
+    private fun installApkTool(a: JSONObject): String {
+        val path = ShizukuShellCore.normalizeSharedApkPath(a.optString("path"))
+            ?: throw McpCore.ToolError("path must be an absolute .apk in shared storage (/sdcard/... or /storage/emulated/0/...)")
+        val mode = a.optString("mode", "replace")
+        if (mode !in setOf("replace", "fresh")) throw McpCore.ToolError("mode must be replace or fresh")
+        val file = java.io.File(path)
+        if (!file.isFile) throw McpCore.ToolError("No APK file at $path")
+        if (!ShizukuBridge.ready()) {
+            return JSONObject().put("ok", false).put("ready", false)
+                .put("error", "Shizuku isn't connected or not granted; install Shizuku, start it, and grant Phone Server permission")
+                .toString()
+        }
+        var pkg: String? = null
+        if (mode == "fresh") {
+            pkg = runCatching { ctx.packageManager.getPackageArchiveInfo(path, 0)?.packageName }.getOrNull()
+                ?.takeIf { ShizukuShellCore.isPackage(it) }
+                ?: throw McpCore.ToolError("Could not read a package name from $path; refusing a fresh install")
+            val uninstall = ShizukuShellCore.validate("pm uninstall $pkg")
+            val r = ShizukuBridge.exec(uninstall.command!!)
+            if (r != null && !r.ok && !r.output.contains("not installed", ignoreCase = true)) {
+                return JSONObject().put("ok", false).put("ready", true).put("mode", mode).put("package", pkg)
+                    .put("error", "fresh uninstall failed: ${r.output.take(300)}").toString()
+            }
+        }
+        val error = ShizukuBridge.installApk(file)
+        return JSONObject().put("ok", error == null).put("ready", true).put("mode", mode)
+            .apply { pkg?.let { put("package", it) } }
+            .apply { error?.let { put("error", it) } }
+            .toString()
+    }
+
+    /**
+     * shizuku_shell: one allowlisted command as the Shizuku shell user. Validation is
+     * [ShizukuShellCore] (the exec path is `sh -c`, so the allowlist is the boundary);
+     * anything outside it throws ToolError, which runTool audit-records with the reason.
+     * Output is capped at 64 KiB like adb_shell.
+     */
+    private fun shizukuShellTool(a: JSONObject): String {
+        val verdict = ShizukuShellCore.validate(a.optString("command"))
+        if (!verdict.ok) {
+            throw McpCore.ToolError("refused (${verdict.reason}): command is outside the Shizuku allowlist")
+        }
+        val command = verdict.command!!
+        if (!ShizukuBridge.ready()) {
+            return JSONObject().put("ok", false).put("ready", false).put("command", command)
+                .put("error", "Shizuku isn't connected or not granted; install Shizuku, start it, and grant Phone Server permission")
+                .toString()
+        }
+        val timeoutMs = a.optLong("timeoutMs", McpCore.ADB_SHELL_DEFAULT_TIMEOUT_MS).coerceIn(1_000, McpCore.ADB_SHELL_MAX_TIMEOUT_MS)
+        val result = ShizukuBridge.exec(command, timeoutMs)
+            ?: return JSONObject().put("ok", false).put("ready", true).put("command", command)
+                .put("error", "Shizuku stopped between the readiness check and the run; the command did not run")
+                .toString()
+        val output = result.output.take(McpCore.ADB_SHELL_MAX_OUTPUT_CHARS)
+        return JSONObject().put("ok", result.ok).put("ready", true).put("exit", result.exit)
+            .put("command", command).put("output", output)
+            .put("truncated", result.output.length > output.length)
+            .toString()
     }
 
     /**

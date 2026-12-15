@@ -304,6 +304,14 @@ object McpCore {
             required = listOf("package", "action")), write = true, group = "device"),
         Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Phone Server can use shell-level control.", schema()),
         Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true, group = "device"),
+        Tool("install_apk", "Install APK via Shizuku", "Installs an APK already in shared storage through Shizuku (the on-device silent path). mode=replace installs or updates in place (keeps app data); mode=fresh uninstalls the APK's package first, then installs. The package is read from the APK itself for fresh. Needs Shizuku granted; a successful install restarts Phone Server if the APK is Phone Server itself.", schema(
+            "path" to string("Absolute APK path in shared storage, e.g. /sdcard/Download/app.apk", maxLength = 512),
+            "mode" to string("replace or fresh", "^(replace|fresh)$", 16),
+            required = listOf("path")), write = true, group = "shell"),
+        Tool("shizuku_shell", "Shizuku shell (allowlisted)", "Runs one allowlisted shell command as the Shizuku user: pm install/uninstall/path/list, am start/force-stop, logcat -d with a tag/level filter or -t lines, dumpsys package/activity, uiautomator dump, screencap -p. Everything else is refused before anything runs; refusals and runs are audit-logged. Output is capped at 64 KiB.", schema(
+            "command" to string("The single allowlisted command line", maxLength = ShizukuShellCore.MAX_COMMAND_CHARS),
+            "timeoutMs" to integer("Timeout in milliseconds", 1, 120_000, 20_000),
+            required = listOf("command")), write = true, group = "shell"),
         Tool("adb_shell", "ADB shell", "Runs one shell command on this phone over the paired local ADB connection, as the shell user. Local ADB must be enabled and paired on the phone itself (default off); until then it reports ready:false and runs nothing. Local ADB carries no exit status today, so the result is always ok:false with exitKnown:false — the output is still returned. Output is capped at 64 KiB.", schema(
             "command" to string("Shell command line to run as the shell user", maxLength = ADB_SHELL_MAX_COMMAND),
             "timeoutMs" to integer("Timeout in milliseconds", 1, 120_000, 20_000),
