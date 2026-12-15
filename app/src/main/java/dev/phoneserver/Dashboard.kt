@@ -77,6 +77,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             )
         }
         notify.event("server.started", "Phone Server is online", "The dashboard and its modules are running.")
+        startHibernationEvaluator()
         domains.start()
         ddns.start()
         repeater.resume()
@@ -92,6 +93,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         Jobs.onFinished = null
         AppUpdates.onChecked = null
         notify.stop()
+        stopHibernationEvaluator()
         routines.stop()
         repeater.suspend()
         ddns.stop()
@@ -580,6 +582,94 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
 
+    /**
+     * LAN DNS forwarder endpoints (ROADMAP "LAN DNS forwarding on port 53"), delegated from
+     * [route] like the ddns branch in it. Reachable only through route()'s existing gates
+     * — `authorized()` in [handle] for dashboard callers (plus MCP's own token dispatch and
+     * paired-peer mTLS in Cluster, exactly as for every sibling route) — so this adds no new
+     * unauthenticated surface. The privilege tier is always server-side ([Root.available],
+     * the cached `su` probe, as at the phone/shell route below), never taken from the
+     * request body, so a caller cannot claim the root tier for a :53 bind. Config is
+     * validated before anything is saved: [DnsForwardCore.bindPlan] refuses unusable ports
+     * and [DnsForwardCore.validateChain] refuses an empty upstream chain or one pointing
+     * back at this listener. The bridge binds sockets but runs no DNS self-query, so the
+     * enable/config responses carry the bridge status verbatim plus a note saying answering
+     * LAN clients is not verified — never a claim that DNS works beyond the bind.
+     */
+    private fun dnsForward(r: Request, seg: List<String>): Response = when {
+        r.method == "GET" && seg == listOf("status") -> Response.json(DnsForwardBridge.status(ctx))
+        r.method == "POST" && seg == listOf("enable") -> dnsForwardEnable(r)
+        r.method == "POST" && seg == listOf("config") -> dnsForwardConfig(r)
+        else -> Response.error(404, "No such DNS forwarding endpoint")
+    }
+
+    /** Server-side privilege tier for the forwarder; the request body can never pick this. */
+    private fun dnsForwardTier(): DnsForwardCore.PrivilegeTier =
+        if (Root.available) DnsForwardCore.PrivilegeTier.ROOT else DnsForwardCore.PrivilegeTier.UNROOTED
+
+    /** Bridge status as-is, plus the honesty note (the bridge itself runs no self-query). */
+    private fun dnsForwardStatusWithNote(status: JSONObject): JSONObject = status.put("note",
+        "Listening state only: no DNS self-query was run, so whether LAN clients get " +
+            "answers is not verified by this endpoint.")
+
+    private fun dnsForwardEnable(r: Request): Response {
+        val body = r.json()
+        if (!body.has("enabled")) return Response.error(400, "enabled (true or false) is required")
+        val on = body.optBoolean("enabled")
+        val tier = dnsForwardTier()
+        DnsForwardBridge.setEnabled(ctx, on, tier)
+        val status = DnsForwardBridge.status(ctx)
+        val running = status.optBoolean("running")
+        mcp.auditEvent(r.client, "dashboard", "dns_forward.enable",
+            JSONObject().put("enabled", on).put("tier", tier.wireName)
+                .put("running", running).put("mode", status.optString("mode")),
+            if (on && !running) status.optString("lastError").takeIf { it.isNotEmpty() } else null)
+        return Response.json(dnsForwardStatusWithNote(status))
+    }
+
+    private fun dnsForwardConfig(r: Request): Response {
+        val body = r.json()
+        val tier = dnsForwardTier()
+        val port = if (body.has("port")) body.optInt("port", -1) else DnsForwardBridge.port(ctx)
+        val loopbackOnly = if (body.has("loopbackOnly")) body.optBoolean("loopbackOnly")
+            else DnsForwardBridge.loopbackOnly(ctx)
+        val upstreamsCsv: String? = when {
+            !body.has("upstreams") -> null
+            body.opt("upstreams") is JSONArray -> {
+                val list = body.optJSONArray("upstreams")!!
+                val parts = mutableListOf<String>()
+                for (i in 0 until list.length()) {
+                    val entry = list.opt(i) as? String
+                        ?: return Response.error(400, "Each upstream must be a \"host:port\" string")
+                    parts += entry
+                }
+                parts.joinToString(",")
+            }
+            body.opt("upstreams") is String -> body.optString("upstreams")
+            else -> return Response.error(400, "upstreams must be a \"host:port\" string or a list of \"host:port\" strings")
+        }
+        val plan = DnsForwardCore.bindPlan(port, tier, loopbackOnly)
+        if (!plan.attemptBind) return Response.error(400, plan.reason)
+        val parsed = DnsForwardCore.parseUpstreams(upstreamsCsv ?: DnsForwardBridge.upstreamsCsv(ctx))
+        val validation = DnsForwardCore.validateChain(parsed, plan.bindAddress, plan.bindPort)
+        if (!validation.ok) return Response.error(400,
+            "DNS upstream chain refused (${validation.error}): it must be non-empty and must never " +
+                "point back at this listener (${plan.bindAddress}:${plan.bindPort}).")
+        val canonical = validation.upstreams.joinToString(",") { DnsForwardCore.wire(it) }
+        DnsForwardBridge.setConfig(ctx, port, loopbackOnly, canonical)
+        val status = DnsForwardBridge.status(ctx)
+        val running = status.optBoolean("running")
+        val shown = JSONArray()
+        for (u in validation.upstreams) shown.put(DnsForwardCore.wire(u))
+        mcp.auditEvent(r.client, "dashboard", "dns_forward.config",
+            JSONObject().put("port", port).put("loopbackOnly", loopbackOnly)
+                .put("upstreams", shown).put("tier", tier.wireName)
+                .put("running", running).put("mode", status.optString("mode")),
+            if (status.optBoolean("enabled") && !running)
+                status.optString("lastError").takeIf { it.isNotEmpty() } else null)
+        return Response.json(dnsForwardStatusWithNote(status))
+    }
+
     /** The API itself; [peer] is set when another phone in the cluster sent the request. */
     private fun route(r: Request, peer: Peer? = null): Response {
         // The write choke point for every caller that reaches the API without handle():
@@ -608,6 +698,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "cluster" -> clusterRoute(r, seg.drop(1))
             seg.firstOrNull() == "network" -> network.handle(r, seg.drop(1))
             seg.firstOrNull() == "ddns" -> ddns.handle(r, seg.drop(1))
+            seg.firstOrNull() == "dns-forward" -> dnsForward(r, seg.drop(1))
             r.method == "GET" && seg == listOf("domains", "services") ->
                 Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys, check = r.query["check"] == "1"))
             r.method == "POST" && seg == listOf("domains", "services") ->
@@ -953,6 +1044,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "PUT" && seg == listOf("services-protection") -> saveServicesProtection(r)
             r.method == "GET" && seg == listOf("notify-policies") -> Response.json(notifyPoliciesJson())
             r.method == "PUT" && seg == listOf("notify-policies") -> saveNotifyPolicies(r)
+            r.method == "GET" && seg == listOf("hibernation") -> Response.json(hibernationJson())
+            r.method == "PUT" && seg == listOf("hibernation") -> saveHibernation(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "services" && seg[2] == "logs" -> logs(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "restart" ->
                 protectedServiceAction(r, seg[1], "restart") { restart(it) }
@@ -1287,6 +1380,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         families += MetricsCore.Family("phoneserver_job_running", "1 while a background job is running.",
             samples = listOf(MetricsCore.Sample("phoneserver_job_running", value = if (Jobs.running) 1.0 else 0.0)))
+        runCatching {
+            val sleeping = ServerService.supervisor?.daemons?.count { it.sleeping } ?: 0
+            families += MetricsCore.Family("phoneserver_hibernation_sleeping_elements",
+                "Supervisor elements currently hibernation-sleeping.",
+                samples = listOf(MetricsCore.Sample("phoneserver_hibernation_sleeping_elements", value = sleeping.toDouble())))
+            val saved = hibStats.values.sumOf { it.savedMinutes }
+            families += MetricsCore.Family("phoneserver_hibernation_saved_minutes_total",
+                "Whole minutes hibernation-sleeping elements have spent asleep this session (always-on counterfactual).",
+                samples = listOf(MetricsCore.Sample("phoneserver_hibernation_saved_minutes_total", value = saved.toDouble())))
+        }
         // RED metrics for the HTTP layer (all Http servers share HttpMetrics; see MetricsCore
         // for the cardinality budget). Pure rendering of a snapshot, so it cannot fail a scrape.
         families += MetricsCore.histogramFamilies(HttpMetrics.snapshot())
@@ -1296,7 +1399,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private fun servicesJson() = jsonArray(
         StateOrderCore.sort(
             ServerService.supervisor?.daemons.orEmpty().map { d ->
-                JSONObject().put("name", d.spec.name).put("state", d.state.name.lowercase()).put("restarts", d.restarts)
+                JSONObject().put("name", d.spec.name).put("state", d.wireState).put("restarts", d.restarts)
+                    .put("sleeping", d.sleeping)
             },
             state = { it.getString("state") },
             name = { it.getString("name") },
@@ -1309,16 +1413,394 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     private fun serviceJson(o: JSONObject, name: String): JSONObject {
         val d = daemon(name) ?: return o.put("state", "stopped")
-        return o.put("state", d.state.name.lowercase()).put("restarts", d.restarts)
+        return o.put("state", d.wireState).put("restarts", d.restarts)
     }
 
     /** Aggregate state of an app's processes: the least healthy one wins. */
     private fun appState(o: JSONObject, a: AppDef): JSONObject {
         val ds = a.serviceNames.map(::daemon)
         if (ds.any { it == null }) return o.put("state", "stopped")
-        val order = listOf("running", "starting", "stopped", "backoff")
-        val worst = ds.filterNotNull().maxByOrNull { order.indexOf(it.state.name.lowercase()) }!!
-        return o.put("state", worst.state.name.lowercase()).put("restarts", ds.sumOf { it!!.restarts })
+        // "sleeping" sits between starting and stopped (healthy idle, item text): a
+        // sleeping process is worse than a starting one, better than stopped/backoff.
+        val order = listOf("running", "starting", "sleeping", "stopped", "backoff")
+        val worst = ds.filterNotNull().maxByOrNull { order.indexOf(it.wireState) }!!
+        return o.put("state", worst.wireState).put("restarts", ds.sumOf { it!!.restarts })
+            .also { o -> hibernationJsonFor(a)?.let { o.put("hibernation", it) } }
+    }
+
+    // --- Module hibernation (ROADMAP "Module hibernation: idle sleep with
+    // wake-on-first-request") ---------------------------------------------------------
+    // Policy lives in IdlePolicyCore; this block is the shell: last-activity tracking, a
+    // periodic evaluator that sleeps idle opted-in elements, and the single-flight
+    // wake-on-first-request gate. Sleeping is a Supervisor.Daemon substate surfaced as
+    // the wire state "sleeping" — never STOPPED, which stays explicit-stop-only.
+
+    /** Per-element savings counters for this session (wakes/latency/saved minutes). */
+    private class HibStats {
+        @Volatile var savedMinutes = 0L
+        @Volatile var wakes = 0
+        @Volatile var lastLatencyMs = 0L
+    }
+
+    private data class WakeOutcome(val ok: Boolean, val reason: String, val latencyMs: Long)
+
+    /** Last dashboard-visible activity per daemon spec name (epoch ms). */
+    private val hibLastActivity = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val hibStats = java.util.concurrent.ConcurrentHashMap<String, HibStats>()
+
+    /** Daemons the evaluator has already seeded a baseline for while running. */
+    private val hibObservedRunning = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** Single-flight wake futures per app id: concurrent first requests join one wake. */
+    private val hibWakeInFlight = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CompletableFuture<WakeOutcome>>()
+    private val hibWakeFailures = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val hibWakeRetryAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    @Volatile private var hibEvaluatorRunning = false
+    private var hibEvaluatorThread: Thread? = null
+
+    private fun hibStat(id: String) = hibStats.getOrPut(id) { HibStats() }
+
+    private fun recordHibActivity(serviceName: String, atMs: Long = System.currentTimeMillis()) {
+        hibLastActivity[serviceName] = atMs
+    }
+
+    private fun recordHibActivityForApp(app: AppDef, atMs: Long = System.currentTimeMillis()) {
+        app.serviceNames.forEach { recordHibActivity(it, atMs) }
+    }
+
+    /**
+     * Seeds the conservative unknown-activity baseline: the first evaluation pass that
+     * observes a daemon RUNNING records that observation as its last activity, so an
+     * element that has never been seen running stays unknown (and therefore awake).
+     */
+    private fun seedHibActivity(d: Supervisor.Daemon, nowMs: Long) {
+        if (d.state == Supervisor.State.RUNNING && hibObservedRunning.add(d.spec.name)) {
+            hibLastActivity.putIfAbsent(d.spec.name, nowMs)
+        } else if (d.state != Supervisor.State.RUNNING) {
+            hibObservedRunning.remove(d.spec.name)
+        }
+    }
+
+    private fun hibElement(
+        app: AppDef,
+        lastActivityAtMs: Long?,
+        enabled: Boolean = cfg.hibernationEnabled && app.id in cfg.hibernationElements,
+    ) = IdlePolicyCore.Element(
+        id = app.id,
+        kind = if (app.port > 0) IdlePolicyCore.ElementKind.NETWORK_DAEMON else IdlePolicyCore.ElementKind.BACKGROUND_JOB,
+        lastActivityAtMs = lastActivityAtMs,
+        lastActivityKind = IdlePolicyCore.ActivityKind.HEALTH_SUCCESS.takeIf { lastActivityAtMs != null },
+        thresholdMs = cfg.hibernationThresholds[app.id] ?: IdlePolicyCore.DEFAULT_THRESHOLD_MS,
+        enabled = enabled,
+        // No catalog field declares safe-stop support yet, so the explicit per-element
+        // opt-in is the only sleep path today (stateful DBs included).
+        safeStopDeclared = false,
+        optIn = app.id in cfg.hibernationElements,
+        haCritical = app.id in cfg.haApps,
+        pinned = app.id in cfg.hibernationPinned,
+    )
+
+    /** The `hibernation:{...}` module field, or null when there is nothing to show. */
+    private fun hibernationJsonFor(app: AppDef): JSONObject? {
+        val ds = app.serviceNames.mapNotNull(::daemon)
+        val sleeping = ds.filter { it.sleeping }
+        val stats = hibStats[app.id]
+        if (sleeping.isEmpty() && (stats == null || stats.wakes == 0)) return null
+        val o = JSONObject()
+            .put("sleeping", sleeping.isNotEmpty())
+            .put("savedMinutes", stats?.savedMinutes ?: 0L)
+            .put("wakes", stats?.wakes ?: 0)
+            .put("lastWakeLatencyMs", stats?.lastLatencyMs ?: 0L)
+        if (sleeping.isNotEmpty()) {
+            val first = sleeping.minByOrNull { it.sleepStartedAtMs } ?: sleeping.first()
+            o.put("sinceMs", first.sleepStartedAtMs)
+                .put("reason", first.sleepReason)
+                .put("wakeError", sleeping.firstOrNull { it.wakeFailureReason.isNotEmpty() }
+                    ?.wakeFailureReason?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
+        }
+        return o
+    }
+
+    private fun startHibernationEvaluator() {
+        hibEvaluatorRunning = true
+        hibEvaluatorThread = Thread({
+            while (hibEvaluatorRunning) {
+                runCatching { evaluateHibernationOnce() }
+                try {
+                    Thread.sleep(HIBERNATION_EVAL_MS)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }, "hibernation").apply { isDaemon = true; start() }
+    }
+
+    private fun stopHibernationEvaluator() {
+        hibEvaluatorRunning = false
+        hibEvaluatorThread?.interrupt()
+        hibEvaluatorThread = null
+    }
+
+    /**
+     * One sleep-evaluation pass over installed catalog apps (built-in core daemons are
+     * never slept this wave: the dashboard/MCP line is hard-exempt in the core, and the
+     * rest have no per-element opt-in surface). Runs on the evaluator thread only —
+     * never inside the polled status endpoints, which must stay network-I/O free.
+     */
+    private fun evaluateHibernationOnce() {
+        val now = System.currentTimeMillis()
+        val blockers = IdlePolicyCore.Blockers(jobRunning = Jobs.running || BackupJob.running)
+        for (app in apps.catalog) {
+            if (!apps.isInstalled(app) || cfg.isDisabled(app.id)) continue
+            val ds = app.serviceNames.mapNotNull(::daemon)
+            if (ds.isEmpty()) continue
+            ds.forEach { seedHibActivity(it, now) }
+            if (ds.any { it.sleeping } || ds.any { it.state != Supervisor.State.RUNNING }) continue
+            val stamps = ds.map { hibLastActivity[it.spec.name] }
+            val last = if (stamps.any { it == null }) null else stamps.filterNotNull().maxOrNull()
+            val decision = IdlePolicyCore.decide(hibElement(app, last), now, blockers)
+            if (decision.kind == IdlePolicyCore.Decision.Kind.SLEEP) {
+                sleepApp(app, ds, decision, "system")
+            }
+        }
+    }
+
+    /**
+     * Sleeps every daemon of [app] gracefully (Supervisor.sleepNow), verifies the
+     * module port was released, audits, and meters nothing yet (savings land on wake,
+     * from the recorded sleep start). Returns false when a daemon would not die.
+     */
+    private fun sleepApp(
+        app: AppDef,
+        ds: List<Supervisor.Daemon>,
+        decision: IdlePolicyCore.Decision,
+        client: String,
+    ): Boolean {
+        var allDead = true
+        for (d in ds) {
+            if (!d.sleepNow(decision.reason)) allDead = false
+        }
+        val portReleased = app.port <= 0 || !ServiceNames.reachable(app.port, 300)
+        val args = JSONObject().put("module", app.id).put("reason", decision.reason)
+            .put("idleMs", decision.idleMs).put("portReleased", portReleased).put("sleeping", allDead)
+        val error = when {
+            !allDead -> "a process did not stop"
+            !portReleased -> "port ${app.port} is still listening after sleep"
+            else -> null
+        }
+        mcp.auditEvent(client, "dashboard", "hibernation.sleep", args, error)
+        Jobs.line("${app.name} sleeping after ${decision.idleMs / 60_000} min idle" + (error?.let { " ($it)" } ?: ""))
+        return allDead
+    }
+
+    /**
+     * Manual "sleep now" (module action): reuses the policy by evaluating the element
+     * as if it had been idle exactly its threshold, so permanent exceptions, opt-in
+     * and the active-job guard still apply — only the idle wait is waived.
+     */
+    private fun sleepModuleNow(app: AppDef, client: String): Response {
+        val ds = app.serviceNames.mapNotNull(::daemon)
+        if (ds.isEmpty()) return Response.error(404, "no module ${app.id}")
+        if (ds.any { it.sleeping }) return Response.ok()
+        val threshold = (cfg.hibernationThresholds[app.id] ?: IdlePolicyCore.DEFAULT_THRESHOLD_MS)
+            .let(IdlePolicyCore::normalizeThresholdMs)
+            .takeIf { it > 0 } ?: IdlePolicyCore.DEFAULT_THRESHOLD_MS
+        val now = System.currentTimeMillis()
+        val element = hibElement(app, now - threshold)
+        val decision = IdlePolicyCore.decide(element, now, IdlePolicyCore.Blockers(Jobs.running || BackupJob.running))
+        if (decision.kind != IdlePolicyCore.Decision.Kind.SLEEP) {
+            return Response.error(409, "Cannot sleep ${app.name} now: ${decision.reason}")
+        }
+        val ok = sleepApp(app, ds, decision.copy(reason = "manual"), client)
+        return if (ok) Response.ok() else Response.error(502, "Sleeping ${app.name} failed: a process did not stop")
+    }
+
+    /** Battery/thermal inputs for a wake decision, read once per wake attempt. */
+    private fun hibWakeBlockers(): IdlePolicyCore.Blockers {
+        val device = runCatching { Device(ctx) }.getOrNull()
+        val saver = runCatching {
+            ctx.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
+        }.getOrDefault(false)
+        val low = device != null && !device.charging && device.batteryPercent in 0..20
+        return IdlePolicyCore.Blockers(
+            batterySaverOrLow = saver || low,
+            thermalThrottled = device?.hot == true,
+        )
+    }
+
+    /**
+     * Wake-on-first-request gate, single-flight per app: the first caller starts the
+     * wake, concurrent callers join the same future inside the core's 15 s hard cap —
+     * no thundering herd, and no request hangs past the cap. Only ever called for a
+     * module's own HTTP surface (the dashboard Open redirect / explicit wake action);
+     * dashboard, status, settings and health paths never pass through here.
+     */
+    private fun wakeSleeping(app: AppDef, client: String): WakeOutcome {
+        val sleepingDs = app.serviceNames.mapNotNull(::daemon).filter { it.sleeping }
+        if (sleepingDs.isEmpty()) return WakeOutcome(true, IdlePolicyCore.REASON_WAKE, 0L)
+        val flight = java.util.concurrent.CompletableFuture<WakeOutcome>()
+        hibWakeInFlight[app.id]?.let { existing ->
+            return try {
+                existing.get(IdlePolicyCore.WAKE_HARD_CAP_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+            } catch (_: Exception) {
+                WakeOutcome(false, "timeout", IdlePolicyCore.WAKE_HARD_CAP_MS)
+            }
+        }
+        val raced = hibWakeInFlight.putIfAbsent(app.id, flight)
+        if (raced != null) {
+            return try {
+                raced.get(IdlePolicyCore.WAKE_HARD_CAP_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+            } catch (_: Exception) {
+                WakeOutcome(false, "timeout", IdlePolicyCore.WAKE_HARD_CAP_MS)
+            }
+        }
+        try {
+            val outcome = wakeSleepingNow(app, sleepingDs, client)
+            flight.complete(outcome)
+            return outcome
+        } catch (e: Exception) {
+            val outcome = WakeOutcome(false, e.message ?: e.javaClass.simpleName, 0L)
+            flight.complete(outcome)
+            return outcome
+        } finally {
+            hibWakeInFlight.remove(app.id, flight)
+        }
+    }
+
+    private fun wakeSleepingNow(
+        app: AppDef,
+        sleepingDs: List<Supervisor.Daemon>,
+        client: String,
+    ): WakeOutcome {
+        val now = System.currentTimeMillis()
+        val element = hibElement(app, lastActivityAtMs = null, enabled = true)
+        val decision = IdlePolicyCore.wakeDecision(
+            element, now,
+            nextRetryAtMs = hibWakeRetryAt[app.id] ?: 0L,
+            blockers = hibWakeBlockers(),
+        )
+        if (!decision.wake) {
+            sleepingDs.forEach { it.noteWakeFailure(decision.reason) }
+            mcp.auditEvent(client, "dashboard", "hibernation.wake_deferred",
+                JSONObject().put("module", app.id).put("reason", decision.reason), decision.reason)
+            Jobs.line("${app.name} wake deferred (${decision.reason})")
+            return WakeOutcome(false, decision.reason, 0L)
+        }
+        val sleptFrom = sleepingDs.minOf { it.sleepStartedAtMs }
+        val started = System.currentTimeMillis()
+        sleepingDs.forEach { it.startNow() }
+        val deadline = started + IdlePolicyCore.WAKE_HARD_CAP_MS
+        var awake = false
+        while (System.currentTimeMillis() < deadline) {
+            if (sleepingDs.all { it.state == Supervisor.State.RUNNING }) {
+                awake = true
+                break
+            }
+            try {
+                Thread.sleep(HIBERNATION_WAKE_POLL_MS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                break
+            }
+        }
+        val latency = System.currentTimeMillis() - started
+        if (awake) {
+            val stats = hibStat(app.id)
+            stats.savedMinutes += IdlePolicyCore.minutesBetween(sleptFrom, started)
+            stats.wakes += 1
+            stats.lastLatencyMs = latency
+            hibWakeFailures.remove(app.id)
+            hibWakeRetryAt.remove(app.id)
+            sleepingDs.forEach { recordHibActivity(it.spec.name) }
+            mcp.auditEvent(client, "dashboard", "hibernation.wake",
+                JSONObject().put("module", app.id).put("latencyMs", latency)
+                    .put("sleptMinutes", IdlePolicyCore.minutesBetween(sleptFrom, started)), null)
+            Jobs.line("${app.name} woke in ${latency} ms")
+            return WakeOutcome(true, IdlePolicyCore.REASON_WAKE, latency)
+        }
+        // Named failure, never a Failing loop: back off, record the reason on the
+        // daemon, and put the still-down daemons back to sleep.
+        val failures = (hibWakeFailures[app.id] ?: 0) + 1
+        hibWakeFailures[app.id] = failures
+        hibWakeRetryAt[app.id] = System.currentTimeMillis() + IdlePolicyCore.retryBackoffMs(failures)
+        sleepingDs.filter { it.state != Supervisor.State.RUNNING }.forEach { d ->
+            d.noteWakeFailure("timeout")
+            runCatching { d.sleepNow("wake-failed") }
+        }
+        mcp.auditEvent(client, "dashboard", "hibernation.wake_failed",
+            JSONObject().put("module", app.id).put("reason", "timeout").put("failures", failures), "timeout")
+        Jobs.line("${app.name} did not wake within ${IdlePolicyCore.WAKE_HARD_CAP_MS / 1000} s")
+        return WakeOutcome(false, "timeout", latency)
+    }
+
+    /** `GET /api/hibernation`: master switch + per-element settings for installed catalog apps. */
+    private fun hibernationJson(): JSONObject {
+        val elements = apps.catalog.filter { apps.isInstalled(it) }.map { app ->
+            val ds = app.serviceNames.mapNotNull(::daemon)
+            val pinned = app.id in cfg.hibernationPinned
+            JSONObject()
+                .put("id", app.id)
+                .put("name", app.name)
+                .put("on", app.id in cfg.hibernationElements)
+                .put("thresholdMs", cfg.hibernationThresholds[app.id] ?: IdlePolicyCore.DEFAULT_THRESHOLD_MS)
+                .put("pinned", pinned)
+                .put("exempt", IdlePolicyCore.isHardExempt(app.id) || app.id in cfg.haApps || pinned)
+                .put("sleeping", ds.any { it.sleeping })
+                .put("savedMinutes", hibStats[app.id]?.savedMinutes ?: 0L)
+                .put("wakes", hibStats[app.id]?.wakes ?: 0)
+        }
+        return JSONObject()
+            .put("enabled", cfg.hibernationEnabled)
+            .put("defaultThresholdMs", IdlePolicyCore.DEFAULT_THRESHOLD_MS)
+            .put("minThresholdMs", IdlePolicyCore.MIN_THRESHOLD_MS)
+            .put("maxThresholdMs", IdlePolicyCore.MAX_THRESHOLD_MS)
+            .put("elements", jsonArray(elements))
+    }
+
+    /**
+     * `PUT /api/hibernation {enabled?, elements: {id: {on, thresholdMs, pinned}}}`:
+     * every id is validated against the catalog and every threshold normalized by the
+     * core before anything is persisted; the change is audit-logged.
+     */
+    private fun saveHibernation(r: Request): Response {
+        val body = r.json()
+        val rawElements = body.optJSONObject("elements")
+        val parsed = LinkedHashMap<String, Triple<Boolean?, Long?, Boolean?>>()
+        if (rawElements != null) {
+            for (key in rawElements.keys()) {
+                val app = apps.catalog.firstOrNull { it.id == key }
+                    ?: return Response.error(400, "Unknown module id: $key")
+                val entry = rawElements.optJSONObject(key)
+                    ?: return Response.error(400, "Hibernation settings for $key must be an object")
+                val threshold = if (entry.has("thresholdMs")) {
+                    IdlePolicyCore.normalizeThresholdMs(entry.optLong("thresholdMs", -1L))
+                } else null
+                parsed[key] = Triple(
+                    if (entry.has("on")) entry.optBoolean("on") else null,
+                    threshold,
+                    if (entry.has("pinned")) entry.optBoolean("pinned") else null,
+                )
+            }
+        }
+        if (body.has("enabled")) cfg.hibernationEnabled = body.optBoolean("enabled")
+        if (rawElements != null) {
+            val elements = cfg.hibernationElements.toMutableSet()
+            val pinned = cfg.hibernationPinned.toMutableSet()
+            val thresholds = cfg.hibernationThresholds.toMutableMap()
+            for ((id, change) in parsed) {
+                change.first?.let { if (it) elements.add(id) else elements.remove(id) }
+                change.second?.let { thresholds[id] = it }
+                change.third?.let { if (it) pinned.add(id) else pinned.remove(id) }
+            }
+            cfg.hibernationElements = elements
+            cfg.hibernationThresholds = thresholds
+            cfg.hibernationPinned = pinned
+        }
+        mcp.auditEvent(r.client, "dashboard", "hibernation.settings_set",
+            JSONObject().put("enabled", cfg.hibernationEnabled)
+                .put("elements", jsonArray(parsed.keys.sorted())), null)
+        return Response.json(hibernationJson())
     }
 
     // /api/status and /api/overview are polled every few seconds (often several overlapping
@@ -1486,6 +1968,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         return JSONObject().put("core", sortedModules(core)).put("apps", sortedModules(catalog))
             .put("job", job())
+            .put("hibernation", hibernationJson())
             .put("updateChecking", AppUpdates.checking)
     }
 
@@ -1735,6 +2218,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private fun restart(name: String): Response {
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
         d.restart()
+        recordHibActivity(name)
         // A restart can follow a delete and reinstall, which wipes AdGuard's client list; register
         // the names again instead of waiting for the periodic reconciliation.
         if (name == "adguard") republishNames()
@@ -1757,6 +2241,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             return Response.json(JSONObject().put("ok", true).put("enabled", true))
         }
         d.startNow()
+        recordHibActivity(name)
         if (name == "adguard") republishNames()
         return Response.ok()
     }
@@ -1887,6 +2372,19 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private fun moduleOpen(id: String, r: Request): Response {
         val app = apps.catalog.firstOrNull { it.id == id && apps.isInstalled(it) }
             ?: return Response.error(404, "That module isn't installed")
+        // Wake-on-first-request gate: this Open redirect is the one dashboard-visible
+        // choke point for a module's own HTTP surface (basic-auth modules are opened
+        // through here; plain modules are reached on their own port, which no
+        // dashboard code can gate — see the hibernation report). A sleeping module
+        // wakes single-flight first; failure is a named 502, never a hang. Dashboard,
+        // status, settings and health paths never come through here.
+        if (app.serviceNames.mapNotNull(::daemon).any { it.sleeping }) {
+            val outcome = wakeSleeping(app, r.client)
+            if (!outcome.ok) {
+                return Response.error(502, "${app.name} is sleeping and could not wake (${outcome.reason})")
+            }
+        }
+        recordHibActivityForApp(app)
         val spec = openSpec(app)
         val host = requestHost(r)
         val tailnet = if (spec?.host.equals("tailnet", ignoreCase = true))
@@ -1996,6 +2494,18 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             "enable", "disable" -> {
                 cfg.setDisabled(app.id, action == "disable")
                 ServerService.restart(ctx)
+            }
+            "sleep" -> {
+                if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
+                return sleepModuleNow(app, r.client)
+            }
+            "wake" -> {
+                if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
+                val outcome = wakeSleeping(app, r.client)
+                if (!outcome.ok) {
+                    return Response.error(502, "${app.name} is sleeping and could not wake (${outcome.reason})")
+                }
+                return Response.json(modules())
             }
             else -> return Response.error(400, "unknown action $action")
         }
@@ -2874,6 +3384,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         /** Freeze window for the status/overview aggregate caches (see cachedStatusBytes). */
         const val AGGREGATE_CACHE_WINDOW_MS = 3_000L
 
+        /** Hibernation evaluator cadence: one idle pass per minute is plenty at a 5-minute minimum threshold. */
+        private const val HIBERNATION_EVAL_MS = 60_000L
+
+        /** Wake-gate poll interval while waiting for a sleeping daemon to reach RUNNING. */
+        private const val HIBERNATION_WAKE_POLL_MS = 100L
+
 
         /** Weak validator for jsonWithEtag: quoted SHA-256 hex of the exact body bytes. */
         internal fun etagFor(body: ByteArray): String {
@@ -2920,4 +3436,5 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         )
     }
 }
+
 
