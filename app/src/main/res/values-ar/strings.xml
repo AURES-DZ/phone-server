@@ -90,6 +90,9 @@
     <string name="cluster_empty_members">لا توجد هواتف أخرى بعد. أضف هاتفاً من لوحة التحكم.</string>
     <string name="cluster_offline">غير متصل</string>
     <string name="cluster_edition">الإصدار</string>
+    <string name="cluster_wake_alive">مستمع التنبيه: يعمل</string>
+    <string name="cluster_wake_stopped">مستمع التنبيه: متوقف</string>
+    <string name="cluster_wake_needs">مستمع التنبيه: يحتاج استثناء تحسين البطارية</string>
     <string name="cluster_run">تشغيل</string>
     <string name="cluster_confirm_title">تشغيل %1$s؟</string>
     <string name="cluster_confirm_body">الخطورة %1$s. سينفذ بالضبط: %2$s</string>

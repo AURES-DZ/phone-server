@@ -84,6 +84,9 @@
     <string name="cluster_empty_members">Ainda não há outros telefones. Adicione um pelo painel.</string>
     <string name="cluster_offline">offline</string>
     <string name="cluster_edition">Edição</string>
+    <string name="cluster_wake_alive">Listener de ativação: ativo</string>
+    <string name="cluster_wake_stopped">Listener de ativação: parado</string>
+    <string name="cluster_wake_needs">Listener de ativação: precisa de isenção da otimização de bateria</string>
     <string name="cluster_run">Executar</string>
     <string name="cluster_confirm_title">Executar %1$s?</string>
     <string name="cluster_confirm_body">Risco %1$s. Vai fazer exatamente: %2$s</string>

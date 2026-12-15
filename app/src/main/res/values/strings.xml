@@ -90,6 +90,9 @@
     <string name="cluster_empty_members">No other phones yet. Add one from the dashboard.</string>
     <string name="cluster_offline">offline</string>
     <string name="cluster_edition">Edition</string>
+    <string name="cluster_wake_alive">Wake listener: alive</string>
+    <string name="cluster_wake_stopped">Wake listener: stopped</string>
+    <string name="cluster_wake_needs">Wake listener: needs battery-optimization exemption</string>
     <string name="cluster_run">Run</string>
     <string name="cluster_confirm_title">Run %1$s?</string>
     <string name="cluster_confirm_body">Risk %1$s. It will do exactly: %2$s</string>

@@ -110,6 +110,25 @@ test("wake lifecycle (mock): alive -> stopped (kill/disable) -> re-armed alive; 
   assert.equal(refused.data.reason, 'unknown-peer');
 });
 
+test("wake listener: native app parity (ClusterActivity status line, en/ar/pt strings)", () => {
+  const act = read("app/src/main/java/dev/phoneserver/ClusterActivity.kt");
+  assert.match(act, /WakeListenerService\.statusJson\(this\)/, "native self card reads the same status source");
+  assert.match(act, /R\.string\.cluster_wake_alive/, "alive word from resources");
+  assert.match(act, /R\.string\.cluster_wake_needs/, "needs-permission word from resources");
+  assert.match(act, /R\.string\.cluster_wake_stopped/, "stopped word from resources");
+  for (const [file, alive] of [
+    ["app/src/main/res/values/strings.xml", "Wake listener: alive"],
+    ["app/src/main/res/values-ar/strings.xml", "مستمع التنبيه: يعمل"],
+    ["app/src/main/res/values-pt-rBR/strings.xml", "Listener de ativação: ativo"],
+  ]) {
+    const xml = read(file);
+    assert.match(xml, /name="cluster_wake_alive"/, `${file} alive`);
+    assert.match(xml, new RegExp(alive.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `${file} alive text`);
+    assert.match(xml, /name="cluster_wake_needs"/, `${file} needs`);
+    assert.match(xml, /name="cluster_wake_stopped"/, `${file} stopped`);
+  }
+});
+
 test("wake listener: ServerService re-arms it on every start", () => {
   const server = read("app/src/main/java/dev/phoneserver/ServerService.kt");
   assert.match(server, /WakeListenerService\.ensure\(this\)/, "ensure called from ServerService.onCreate");

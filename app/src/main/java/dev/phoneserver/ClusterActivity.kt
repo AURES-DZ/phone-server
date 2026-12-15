@@ -109,6 +109,16 @@ class ClusterActivity : MobileActivity() {
         selfRow.setTitle(self?.optString("name").orEmpty().ifEmpty { getString(R.string.cluster_self) })
         val bits = mutableListOf("Phone Server ${self?.optString("version").orEmpty()}")
         edition?.optString("mode")?.let { bits.add(getString(R.string.cluster_edition) + ": " + it) }
+        // Wake-listener parity with the dashboard cluster card: same state words
+        // from the same status source (WakeListenerService heartbeat file).
+        val wakeState = WakeListenerService.statusJson(this).optString("state")
+        val wakeLabel = when (wakeState) {
+            "alive" -> getString(R.string.cluster_wake_alive)
+            "needs-permission" -> getString(R.string.cluster_wake_needs)
+            "stopped" -> getString(R.string.cluster_wake_stopped)
+            else -> null
+        }
+        wakeLabel?.let { bits.add(it) }
         (self?.optJSONArray("ips")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList())
             .let { if (it.isNotEmpty()) bits.add(it.joinToString(", ")) }
         selfRow.setSupporting(bits.joinToString(" · "))
