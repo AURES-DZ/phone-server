@@ -149,6 +149,19 @@
                 android:value="Runs user-configured server daemons (SSH, web server, tunnels, Tailscale)" />
         </service>
 
+        <!-- Permanent lightweight wake listener: separate :wake process so the
+             signed-wake UDP socket on 8899 survives the dashboard UI closing;
+             starts ServerService on a verified wake from a paired phone. -->
+        <service
+            android:name=".WakeListenerService"
+            android:exported="false"
+            android:process=":wake"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Listens for signed wake requests from paired cluster phones and starts the server service" />
+        </service>
+
         <!-- Optional Shizuku bridge: gives the user's explicit grant shell-level app control. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

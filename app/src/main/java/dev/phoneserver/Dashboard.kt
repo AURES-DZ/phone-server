@@ -902,6 +902,14 @@ class Dashboard(private val ctx: Context) {
                 TelemetryService.detailJson(ctx, seg[2])?.let { Response.json(it) } ?: Response.error(404, "unknown fingerprint")
             r.method == "GET" && seg == listOf("telemetry", "alerts") ->
                 Response.json(JSONObject().put("alerts", TelemetryService.alertsJson(ctx, r.query["since"]?.toLongOrNull() ?: 0L)))
+            r.method == "GET" && seg == listOf("wake-listener") ->
+                Response.json(WakeListenerService.statusJson(ctx), headers = mapOf("Cache-Control" to "no-store"))
+            r.method == "POST" && seg == listOf("wake-listener") -> {
+                val on = r.json().optBoolean("enabled", true)
+                mcp.auditEvent(r.client, "dashboard", "wake_listener.set", JSONObject().put("enabled", on))
+                WakeListenerService.setEnabled(ctx, on)
+                Response.json(WakeListenerService.statusJson(ctx))
+            }
             r.method == "GET" && seg == listOf("phone", "admin") ->
                 Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
             r.method == "GET" && seg == listOf("developer", "folder") -> {

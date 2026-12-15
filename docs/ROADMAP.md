@@ -38,14 +38,14 @@ when they are stale.
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 5, open 1
-- [High availability](#high-availability) — done 2, in progress 2, open 2
+- [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 130 done, 107 in progress, 46 open.
+**Totals:** 130 done, 108 in progress, 45 open.
 
 ### Status snapshot
 
@@ -76,7 +76,7 @@ when they are stale.
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 5 | 1 |
-| High availability | 2 | 2 | 2 |
+| High availability | 2 | 3 | 1 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
@@ -1578,12 +1578,13 @@ itself; the feature they touch keeps its item further up this file.
   - Acceptance: in-repo hosting design recorded (topology, replica lag/failover semantics, vault escrow encrypted per the Cloud item, offline policy continuity with no Internet); JVM/mock tests for the role-mapping matrix including standby elevation only under HA lease and replica divergence detection; dashboard + app Hub card parity (Primary / Standby / Active / down states distinct, Arabic included); a vault-restore-to-spare-profile drill in the mock harness. Device check listed explicitly: a real father<->mother failover cycle on two phones (standby promotes with banner, policies intact, demotes on father return with no dual leaders) — never claimed from CI or remotely.
   - Sequencing (research proposal, 15 December 2026, at the maintainer's request via the monitoring session): after wave 18 (cluster-join trust) and the trusted MCP gateway item, before Accounts cluster replication (hub roles are its first consumer); NAS/MiniPC hosting is a separate later design item. No code in the recording change.
 
-- [ ] Permanent lightweight wake listener for cluster-triggered app start:
+- [~] Permanent lightweight wake listener for cluster-triggered app start:
   - Inventory first (no duplication): ModuleWakeGateway already wakes sleeping MODULES through the dashboard Open choke point and direct ports (gateway listener per sleeping port); WakeOnLan only wakes other LAN computers; ServerService is the foreground service whose lifecycle follows UI close/process kill/force-stop; BootWatchdog + BootReceiver + periodic alarms exist for keepalive/boot; cluster presence today is mDNS discovery (_phoneserver._tcp) + HA lease/heartbeat + Mosquitto module. This item is materially different: a minimal always-listening component that survives the Phone Server UI/process being closed so cluster peers can wake the whole app — not module sleep, not LAN-PC wake.
   - Design: a dedicated-port lightweight listener (no collision with existing ports 8090/8091/8800/8801/1053 — exact port chosen in design review and recorded in BRANDING/ports inventory) running the smallest feasible component (separate lightweight process/service surface minimized to socket + verifier + starter, all DNS/business logic stays in ServerService), with automatic periodic re-arm (system alarm/worker re-checks listener liveness and revives it whenever Android permits). Wake protocol is small and signed: paired-cluster identity (existing device certificates), nonce + <=60 s expiry, source-scope check (LAN/tailnet only per firewall preset), replay cache — no open wake for arbitrary senders.
   - Honest Android limits table (recorded in BRANDING/design before build): UI closed but process alive = works; process killed by swipe/LMK = listener dies with the app, re-arm via alarm/worker gives minutes-scale revival, not instant; Force-Stop = everything stops until the user opens the app (impossible, stated plainly with battery-exemption/autostart guidance per OEM); reboot = deferred start via boot receiver/alarm subject to Android 12+ foreground-start restrictions; battery saver/Doze may defer alarms (inexact windows) — no false promises, and the dashboard shows the current reachability honestly.
   - Resource budget (measured, acceptance): listener RAM <= 8 MB, idle CPU < 0.5%, battery < 1%/day attributable, measured on device over 24h (dumpsys meminfo + batterystats) before flip; UI states Alive / Stopped / Needs-permission (battery exemption or OEM autostart) with remediation hints; every wake attempt audit-logged (sender fingerprint, nonce outcome, result) into AuditCore.
   - Acceptance: JVM core tests for the wake-protocol verifier (valid, expired, replayed nonce, wrong signer, out-of-scope source all named refusals); listener lifecycle tests in mock (start/re-arm after simulated kill, port-conflict refusal); dashboard/app listener-state parity shots incl. Arabic; device checks listed explicitly per limits-table row (UI-closed wake, killed-process re-arm latency, force-stop honesty check, reboot path) — never claimed from CI. Sequencing: after the aggregator item; before Accounts cluster replication only if the execution station reorders with a stated reason. No code in the recording change.
+  - Progress (receiver slice shipped by proxy execution, 15 December 2026): `WakeProtocolCore` (signed UDP protocol on the dedicated clear port 8899, SHA256withECDSA over the paired device key, 60 s expiry, single-use nonce cache, LAN/CGNAT source scope, signed ack; named refusals `unknown-device`/`expired`/`replay`/`bad-signature`/`cert-mismatch`/`unsupported-action`), `WakeListenerService` (separate `:wake` process, `specialUse` foreground service mirroring ServerService, heartbeat status file, port-conflict surfaces `bind-failed` instead of a crash loop, every attempt audit-logged via `Mcp.auditEvent` + Jobs line), re-arm from `ServerService.onCreate` (`WakeListenerService.ensure`, no-op unless enabled and a peer is paired), `GET/POST /api/wake-listener`, cluster-page wake card with en/ar/pt keys + mock parity, `WakeProtocolCoreTest` (valid/expired/replay/wrong-signer/unknown/cert-mismatch/scope/ack/state words) + `tests/wake-listener.test.cjs`. Remaining before `[x]`: sender-side trigger (paired phone sends the wake + verifies the ack), native-app state parity, lifecycle mock for kill/re-arm latency, and the device checks named above incl. the 24 h resource soak (RAM <= 8 MB, CPU < 0.5%, battery < 1%/day) — all NOT VERIFIED on device.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.

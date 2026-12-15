@@ -1697,6 +1697,12 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <div class="hint" style="margin-top:8px" data-i18n="cluster.nearby.found">Nearby phones</div><div id="nbFound"></div>
         <div class="hint hidden" id="nbNone" data-i18n="cluster.nearby.none">No nearby phones found yet.</div>
       </div>
+      <div class="card pad" id="clWake">
+        <b data-i18n="cluster.wake.title">Wake listener</b>
+        <div class="hint" id="wbState" style="margin-top:6px">…</div>
+        <div class="hint" data-i18n="cluster.wake.hint">A paired phone can wake this server with a signed request on UDP 8899. If this phone is force-stopped, nothing can wake it until you open the app again.</div>
+        <div class="row"><span class="grow" data-i18n="cluster.wake.enabled">Wake listener on</span><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Wake listener on" data-act="wakeSet" id="wbOn"></button></div>
+      </div>
       <h2 data-i18n="cl.ctl.title">Control center</h2>
       <div class="card pad stack" id="clControl">
         <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
@@ -5594,6 +5600,7 @@ async function renderCluster() {
   try { ed = await api('cluster/edition', {local: true}); } catch (e) {}
   setHTML($('#clEdition'), editionCard(ed));
   nearbyPaint(c);
+  wakePaint();
   renderControlCenter(c);
   setHTML($('#clMembers'), c.members.map(m => memberCard(m, healthById.get(m.id))).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
       <div>No other phones yet. Install Phone Server on another phone on this network and add it here.</div>
@@ -5604,6 +5611,14 @@ async function renderCluster() {
   await renderPlacement(c);
   await renderHa(ha);
 }
+
+async function wakePaint(){const box=$('#wbState');if(!box)return;let w=null;try{w=await api('wake-listener',{local:true})}catch(e){}
+if(!w){box.textContent=dt('cluster.wake.unavailable','Wake listener status unavailable.');return}
+const W={alive:['cluster.wake.alive','Alive — listening for signed wakes'],'needs-permission':['cluster.wake.needs','Needs permission — exempt this app from battery optimization so the listener stays alive']};
+let t=W[w.state]?dt(W[w.state][0],W[w.state][1]):dt('cluster.wake.stopped','Stopped');
+if(w.lastWakeAt)t+=' · '+dt('cluster.wake.last','Last wake')+' '+new Date(w.lastWakeAt).toLocaleString();
+if(w.lastReject)t+=' · '+dt('cluster.wake.lastReject','Last refusal')+': '+w.lastReject;
+box.textContent=t;const sw=$('#wbOn');if(sw)setSwitch(sw,!!w.enabled)}
 
 /** Lease timeline line. */
 function timelineEventText(e) {
@@ -6907,6 +6922,7 @@ const ACT = {
   pairAnswer: b => run(api(`cluster/requests/${encodeURIComponent(b.dataset.id)}/${b.dataset.answer}`, {method: 'POST', local: true}),
     b.dataset.answer === 'approve' ? 'Phone added to the cluster' : 'Request rejected'),
   async nearbySet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('cluster/nearby',{method:'POST',body:{[b.dataset.key]:on}})}catch(e){toast(e.message||e,true)}renderCluster()},
+  async wakeSet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('wake-listener',{method:'POST',body:{enabled:on}})}catch(e){toast(e.message||e,true)}wakePaint()},
   manageNode(b) { setNode(b.dataset.id); location.hash = '#overview'; },
   placeApp: b => placeApp(b.dataset.kind, b.dataset.id),
   rtNew: b => newRoutine(b),

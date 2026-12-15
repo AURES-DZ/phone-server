@@ -185,6 +185,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         // Re-arm the keepalive on every start: the alarm is one-shot, and an OEM that kills the
         // process would otherwise disarm the only thing that brings the server back.
         if (Config(this).autostart) runCatching { BootWatchdog.schedule(this) }
+        // Re-arm the permanent wake listener (no-op unless enabled and a peer is paired):
+        // a paired phone can then wake this server with a signed datagram on UDP 8899.
+        runCatching { WakeListenerService.ensure(this) }
         worker.execute(::launch)
         dashboard = Dashboard(this).also {
             try {

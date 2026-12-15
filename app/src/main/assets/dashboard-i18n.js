@@ -621,6 +621,12 @@
       'cluster.nearby.refused': 'Join requests are refused — turn on Accept join requests to review nearby phones.',
       'cluster.nearby.unavailable': 'Nearby join controls are not available on this phone yet.',
       'cluster.nearby.found': 'Nearby phones', 'cluster.nearby.none': 'No nearby phones found yet.',
+      'cluster.wake.title': 'Wake listener', 'cluster.wake.enabled': 'Wake listener on',
+      'cluster.wake.hint': 'A paired phone can wake this server with a signed request on UDP 8899. If this phone is force-stopped, nothing can wake it until you open the app again.',
+      'cluster.wake.alive': 'Alive — listening for signed wakes', 'cluster.wake.stopped': 'Stopped',
+      'cluster.wake.needs': 'Needs permission — exempt this app from battery optimization so the listener stays alive',
+      'cluster.wake.last': 'Last wake', 'cluster.wake.lastReject': 'Last refusal',
+      'cluster.wake.unavailable': 'Wake listener status unavailable.',
       // Network naming
       'network.discoveryHint': "mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class=\"mono\">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.",
       // Overview service switch + protected-services settings
@@ -1280,6 +1286,12 @@
       'cluster.nearby.refused': 'تُرفض طلبات الانضمام — فعّل «قبول طلبات الانضمام» لمراجعة الهواتف القريبة.',
       'cluster.nearby.unavailable': 'عناصر التحكم في الانضمام القريب غير متاحة على هذا الهاتف بعد.',
       'cluster.nearby.found': 'الهواتف القريبة', 'cluster.nearby.none': 'لم يتم العثور على هواتف قريبة بعد.',
+      'cluster.wake.title': 'مستمع التنبيه', 'cluster.wake.enabled': 'مستمع التنبيه مفعّل',
+      'cluster.wake.hint': 'يمكن لهاتف مقترن تنبيه هذا الخادم بطلب موقّع على UDP 8899. إذا تم إيقاف هذا الهاتف قسرًا، لا شيء يستطيع تنبيهه حتى تفتح التطبيق مرة أخرى.',
+      'cluster.wake.alive': 'يعمل — يستمع لطلبات التنبيه الموقّعة', 'cluster.wake.stopped': 'متوقف',
+      'cluster.wake.needs': 'يحتاج إلى إذن — استثنِ هذا التطبيق من تحسين البطارية ليبقى المستمع عاملًا',
+      'cluster.wake.last': 'آخر تنبيه', 'cluster.wake.lastReject': 'آخر رفض',
+      'cluster.wake.unavailable': 'حالة مستمع التنبيه غير متاحة.',
       // Network naming
       'network.discoveryHint': 'فحوص mDNS وSSDP وTCP لشبكة الهاتف المحلية /24 أو أصغر، مع الموجه نفسه. قد لا تُكتشف الأجهزة الصامتة. تُنشر الأجهزة المسماة كـ<span class="mono">&lt;name&gt;.home.arpa</span> في AdGuard Home عند تشغيله.',
       // Overview service switch + protected-services settings
@@ -1939,6 +1951,12 @@
       'cluster.nearby.refused': 'As solicitações de entrada são recusadas — ative Aceitar solicitações de entrada para revisar os telefones próximos.',
       'cluster.nearby.unavailable': 'Os controles de entrada por proximidade ainda não estão disponíveis neste telefone.',
       'cluster.nearby.found': 'Telefones próximos', 'cluster.nearby.none': 'Nenhum telefone próximo encontrado ainda.',
+      'cluster.wake.title': 'Listener de ativação', 'cluster.wake.enabled': 'Listener de ativação ligado',
+      'cluster.wake.hint': 'Um telefone emparelhado pode ativar este servidor com um pedido assinado na UDP 8899. Se este telefone for forçado a parar, nada o pode ativar até abrir a app novamente.',
+      'cluster.wake.alive': 'Ativo — a escutar pedidos de ativação assinados', 'cluster.wake.stopped': 'Parado',
+      'cluster.wake.needs': 'Precisa de permissão — isente esta app da otimização de bateria para o listener se manter ativo',
+      'cluster.wake.last': 'Última ativação', 'cluster.wake.lastReject': 'Última recusa',
+      'cluster.wake.unavailable': 'Estado do listener de ativação indisponível.',
       // Network naming
       'network.discoveryHint': 'Verificações mDNS, SSDP e TCP da rede local /24 ou menor do celular, mais o próprio roteador. Aparelhos silenciosos podem não ser encontrados. Aparelhos nomeados são publicados como <span class="mono">&lt;name&gt;.home.arpa</span> no AdGuard Home quando ele está rodando.',
       // Overview service switch + protected-services settings

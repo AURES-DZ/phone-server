@@ -64,6 +64,21 @@ test("specialUse keeps the permission and the subtype Android 14 requires", () =
   assert.ok(declaredTypes(serviceBlock("ServerService")).has("specialUse"));
 });
 
+test("the wake listener only asks for foreground types its manifest declares", () => {
+  const block = serviceBlock("WakeListenerService");
+  const declared = declaredTypes(block);
+  const source = fs.readFileSync("app/src/main/java/dev/phoneserver/WakeListenerService.kt", "utf8");
+  const used = usedTypes(source);
+  assert.ok(used.length > 0, "wake listener needs an explicit foreground service type");
+  for (const type of used) {
+    assert.ok(
+      [...declared].some(t => camelToConstant[t] === type),
+      `WakeListenerService requests ${type} but the manifest only declares ${[...declared].join("|") || "nothing"}`,
+    );
+  }
+  assert.match(block, /PROPERTY_SPECIAL_USE_FGS_SUBTYPE/, "specialUse subtype present");
+});
+
 test("camera services declare camera and microphone before asking for them", () => {
   for (const [name, file] of [["CameraService", "app/src/main/java/dev/phoneserver/CameraService.kt"],
     ["DesktopWebcamService", "app/src/main/java/dev/phoneserver/DesktopWebcamService.kt"]]) {

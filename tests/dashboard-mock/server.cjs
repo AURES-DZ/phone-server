@@ -137,6 +137,7 @@ function dnsForwardStatus(st) {
 }
 function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku, dbRegistryOptions} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
+  const wakeListener = {state: 'alive', port: 8899, enabled: true, hasPeers: true, batteryExempt: true, lastWakeAt: 0, lastReject: '', lastError: '', updatedAt: Date.now()};
   // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
   if (shizuku) extras.shizuku = shizuku;
   // Wave-21 registry knobs: password readability / app.ini texts / descriptor overrides.
@@ -683,6 +684,16 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       // Mirrors Dashboard's developer-folder status shape (path/access/exists/resolved/guest/default).
       return send(res, {path: '/storage/emulated/0/Projects', access: true, exists: true,
         resolved: '/storage/emulated/0/Projects', guest: 'phone/', default: '/storage/emulated/0/Projects'});
+    }
+    if (s[0] === 'wake-listener') {
+      // Mirrors Dashboard: GET status heartbeat, POST {enabled} toggles the listener.
+      if (method === 'GET') return send(res, {...wakeListener, updatedAt: Date.now()});
+      if (method === 'POST') {
+        wakeListener.enabled = b.enabled !== false;
+        wakeListener.state = wakeListener.enabled ? 'alive' : 'stopped';
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'wake_listener.set', args: JSON.stringify({enabled: wakeListener.enabled}), ok: true});
+        return send(res, wakeListener);
+      }
     }
     if (s[0] === 'cluster') {
       if (method === 'GET' && s.length === 1) return send(res, clusterJson());
