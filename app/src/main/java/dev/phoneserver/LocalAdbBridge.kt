@@ -63,14 +63,19 @@ import javax.net.ssl.X509TrustManager
  *
  * Where the wire stops (honest limits — never dressed up as success):
  *
- * - SPAKE2 pairing is NOT implemented: there is no pairing-code entry path in this build and
- *   no code is ever stored. [startPairing] generates/keeps the keypair, then feeds
- *   [LocalAdbCore.Event.PAIRING_FAILED] back through the state machine, so the bridge stays
- *   UNPAIRED and [ready] stays false. First pairing remains an on-device check.
+ * - SPAKE2 pairing core IS implemented and vector-tested ([Spake2Core]: BoringSSL SPAKE25519
+ *   over Edwards25519, HKDF peer-info key, pairing-packet/PeerInfo framing), but the bridge
+ *   still cannot complete a pairing in this build: there is no pairing-code entry path (no
+ *   code is accepted or stored here) and the pairing-socket client (TLS exporter bytes +
+ *   PeerInfo exchange over `_adb-tls-pairing`) is not wired, so the password material the
+ *   core needs cannot be formed here. [startPairing] therefore still generates/keeps the
+ *   keypair, then feeds [LocalAdbCore.Event.PAIRING_FAILED] back through the state machine:
+ *   the bridge stays UNPAIRED and [ready] stays false. First pairing remains an on-device
+ *   check; adbd interoperability of the core is not claimed from JVM vectors alone.
  * - Shell exit status is unavailable over the v1 `shell:` service, and the v2 exit-packet
  *   semantics are not device-verified here, so [exec] never reports `ok` (exit is always -1,
  *   "unknown"). Callers must fall through to the next tier; resolving exit semantics must
- *   land together with SPAKE2 pairing, before any phone can report paired.
+ *   land together with the pairing-socket client, before any phone can report paired.
  * - The CNXN property payload format adbd expects is sent well-formed but is unverified
  *   against a real adbd; a bad reply simply fails the connect (backoff), never a false
  *   CONNECTED.
@@ -292,15 +297,23 @@ object LocalAdbBridge {
     }
 
     /**
-     * SPAKE2 stop boundary: pairing transport is not implemented in this build, so opening
-     * the pairing service fails the ceremony through the core (PAIRING_CODE_WAITING ->
-     * UNPAIRED) instead of pretending to wait for a code. A future SPAKE2 implementation
-     * replaces this body only: on real approval it must persist `pairedAt` in the metadata
-     * and feed [LocalAdbCore.Event.PAIRING_APPROVED]; on a wrong code or timeout it feeds
-     * [LocalAdbCore.Event.PAIRING_FAILED]. No pairing code is accepted or stored here.
+     * SPAKE2 stop boundary: the [Spake2Core] PAKE, HKDF peer-info key, and pairing-packet/
+     * PeerInfo framing are implemented and JVM-vector-tested, but this bridge still cannot
+     * run the exchange — there is no pairing-code entry path supplying a code, and the
+     * pairing-socket client (pairing-port discovery, TLS exporter bytes for
+     * [Spake2Core.passwordMaterialForCode], PeerInfo exchange) is not wired in this build.
+     * Opening the pairing service therefore fails the ceremony through the core
+     * (PAIRING_CODE_WAITING -> UNPAIRED) instead of pretending to wait for a code. The future
+     * socket client replaces this body only: behind the same default-off enable pref it must
+     * form the password material from the entered code + TLS exporter, run the exchange via
+     * [Spake2Core], persist `pairedAt` in the metadata ONLY on a successful PeerInfo
+     * exchange, and feed [LocalAdbCore.Event.PAIRING_APPROVED]; on a wrong code or timeout it
+     * feeds [LocalAdbCore.Event.PAIRING_FAILED]. No pairing code is accepted or stored here.
      */
     private fun failPairing(ctx: Context) {
-        lastError = "Local ADB pairing (SPAKE2) is not available in this build; nothing was paired. " +
+        lastError = "Local ADB pairing (SPAKE2) cannot complete in this build; nothing was paired. " +
+            "The SPAKE2 core is implemented and tested, but this build has no pairing-code entry " +
+            "and the pairing-socket client (TLS exporter + PeerInfo exchange) is not wired yet. " +
             "First pairing is an on-device check that remains to be done."
         feed(ctx, LocalAdbCore.Event.PAIRING_FAILED)
     }
@@ -335,7 +348,8 @@ object LocalAdbBridge {
 
     /**
      * Starts the pairing ceremony through the core. Today this honestly fails: the keypair
-     * is generated/kept, then SPAKE2 unavailability returns the bridge to UNPAIRED.
+     * is generated/kept, then the SPAKE2 stop boundary ([failPairing] — no code-entry path
+     * and no pairing-socket client wired yet, see its KDoc) returns the bridge to UNPAIRED.
      */
     fun startPairing(ctx: Context): Pair<Boolean, String> {
         val app = ctx.applicationContext
@@ -661,7 +675,7 @@ object LocalAdbBridge {
             .put("deviceName", metadata?.deviceName ?: JSONObject.NULL)
             .put("peerFingerprint", peerFingerprint ?: JSONObject.NULL)
             .put("trustedSsids", trustedSsids(app).size)
-            .put("pairing", "spake2-unavailable")
+            .put("pairing", "spake2-core-not-wired")
             .put("error", lastError ?: JSONObject.NULL)
     }
 

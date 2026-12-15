@@ -53,9 +53,9 @@ changes are caching, conditionality, or a longer interval where the data changes
 | Caddy balancer | every 5 min | unchanged, returns before any peer request when no balanced deployment exists | only clusters with balanced deployments pay |
 | Routines | every 30 s | unchanged, returns when AI is disabled | scheduled morning briefs need minute accuracy |
 | DDNS | every 5 min | unchanged, returns when no domain is configured | only configured domains pay |
-| Dashboard polling | 5 s while the page is visible | unchanged cadence; stops on `visibilitychange`, resumes on return only if a full interval elapsed, and skips a cycle while the user is typing in the section | a hidden tab does no polling, and returning to it does not rebuild the section twice |
+| Dashboard polling | 5 s while the page is visible, plus parallel timers (inspector 8 s, dock 10 s, cluster 30 s, logs 2.5 s, transfers/update 1.5 s, clocks 1 s) | unchanged cadences, now on one coordinator (`Polls`): a single 250 ms local tick fires only due polls — no requests while the tab is hidden or while a form field in the section is being edited, identical in-flight GETs share one request, and the 1 s clocks run only while a clock is visible | a hidden or being-edited tab makes no polling requests (named exempt fast paths aside), and returning resumes only polls that are due |
 | Native Overview | 2 s while resumed | unchanged; removed on `onPause` | it is not a background poller |
-| Dock clock | one tick per second (or minute) | unchanged; only while dock mode is shown | dock mode is an always-on display by design |
+| Dock clock | one tick per second (or minute) | unchanged; the coordinator ticks clocks only while one is visible (kiosk header, screensaver, or an Overview clock widget) | dock mode is an always-on display by design |
 | Camera | wake lock held while the service was armed | wake lock only while live view, monitoring or a capture is active | an armed camera waiting for a remote command must not keep the CPU up |
 | Motion recorder / capture | only while recording | unchanged | it is doing the work the user asked for |
 
@@ -67,7 +67,11 @@ changes are caching, conditionality, or a longer interval where the data changes
 - **Camera monitoring / live view** keeps the camera open. Arm it only when needed.
 - **Dock mode** keeps the screen on. It is a kiosk feature, not an idle mode.
 - **The web dashboard** keeps a browser tab awake while it is visible. Closing or hiding the tab
-  stops the 5 s poll.
+  stops every non-exempt dashboard poll (page, inspector, dock, cluster list, logs, transfers);
+  typing in a form field pauses the section's polls until the field is left. The named exempt
+  fast paths keep running hidden by design: the active-job 1.5 s poll (so progress and completion
+  are not missed during an install/update/backup), camera live view, the MCP audit stream and
+  the terminal.
 - **Large installs and backups** are CPU- and network-heavy by nature; they now hold the locks
   while they run, then release them.
 

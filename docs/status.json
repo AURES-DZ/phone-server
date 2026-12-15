@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T07:03:29.229Z",
+  "generatedAt": "2026-12-15T07:14:51.041Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 44,
-    "roadmapPartial": 91,
-    "notesNeedingCheck": 90
+    "roadmapOpen": 40,
+    "roadmapPartial": 94,
+    "notesNeedingCheck": 91
   },
   "missions": [
     {
@@ -275,17 +275,12 @@
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "open",
-      "text": "Shrink the single-file parse path without splitting the file:"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
       "text": "Paint before boot finishes: stale-while-revalidate first screen:"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "One visibility-aware polling coordinator for every dashboard timer:"
+      "state": "partial",
+      "text": "One visibility-aware polling coordinator for every dashboard timer: **Progress (1.0.49):** all surface pollers folded into one `Polls` coordinator (hidden/editing silence, surface gates, named exemptions for job-fast/camera/audit/terminal, in-flight GET dedupe"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -379,13 +374,13 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "Service toggle on the app card face, one guarded control-panel exit (completes the tails above):"
+      "state": "partial",
+      "text": "Service toggle on the app card face, one guarded control-panel exit (completes the tails above): **Progress (1.0.49):** inventory complete — no card-face switch or home-row switch exists today (switches live only in the Manage sheet; adding card switches is ne"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "Material feedback contract for app toggles: pending, revert-on-failure, Undo:"
+      "state": "partial",
+      "text": "Material feedback contract for app toggles: pending, revert-on-failure, Undo: **Progress (1.0.49):** pending/settle wired in AppsActivity and the cluster-member site (row disabled in flight, revert honored on failure/cancel, Undo offered only for unprotected s"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -955,9 +950,14 @@
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node) وCI؛ فحوص الجهاز الأربعة أعلاه متبقية (+ جولة إعادة تشغيل لسياسات الإشعارات على جهاز حقيقي). CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 الحادية عشرة: غلاف Local ADB، ذيلا ServiceControlCore، واجهة الحسابات، تشخيص INP",
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً وCI؛ فحوص الجهاز الخمسة أعلاه متبقية (+ اقتران ADB الفعلي عند تنفيذ SPAKE2). CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 الثانية عشرة: U4 تقليص مسار التحليل، منسّق استطلاع واحد، SPAKE2 نقي، بوابة INP ‏p75",
+      "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً وCI (Kotlin الـSPAKE2 أول ترجمة له في CI)؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
       "release": "1.0.48 — 14 December 2026",

@@ -2633,17 +2633,68 @@ function setHTML(el, html) {
 function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function stored(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
-/** Calls the managed phone's API; `local` calls this phone's own (logins, the cluster), `at` a given phone (null: this one). */
+/**
+ * One scheduler for every dashboard timer (ROADMAP: visibility-aware polling).
+ * Polls.register(name, ms, fn, {exempt, editAware, when}): ms may be a function
+ * (dynamic intervals like POLL[tab]); <= 0 disables. A due poll fires only when
+ * its `when` surface gate passes and — unless exempt — the tab is visible and
+ * the user is not typing in a form field (the same guard refresh() uses).
+ * Exempt names are the fast paths that must keep running hidden: active jobs,
+ * camera live view, the MCP audit stream, the terminal, the update-install
+ * watch and mic listening.
+ */
+const Polls = (() => {
+  const defs = new Map();
+  let timer = 0;
+  const isEditing = () => { const ae = document.activeElement; return !!ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || '') && !!ae.closest?.('[data-view]'); };
+  function tick(now = Date.now()) {
+    for (const d of defs.values()) {
+      if (d.running) continue;
+      const ms = typeof d.ms === 'function' ? d.ms() : d.ms;
+      if (!(ms > 0) || now - d.last < ms) continue;
+      if (d.when && !d.when()) continue;
+      const exempt = typeof d.exempt === 'function' ? d.exempt() : d.exempt;
+      if (!exempt && (document.hidden || (d.editAware !== false && isEditing()))) continue;
+      d.last = now; d.running = true;
+      Promise.resolve().then(d.fn).catch(() => {}).finally(() => { d.running = false; });
+    }
+  }
+  function loop() { tick(); timer = setTimeout(loop, 250); }
+  document.addEventListener?.('visibilitychange', () => { if (!document.hidden) tick(); });
+  return {
+    EXEMPT: ['job-fast', 'camera-live', 'audit-live', 'terminal', 'update-install', 'listen-audio'],
+    isEditing,
+    register(name, ms, fn, o = {}) {
+      const d = defs.get(name);
+      if (d) Object.assign(d, {ms, fn, exempt: o.exempt, editAware: o.editAware, when: o.when});
+      else defs.set(name, {ms, fn, exempt: o.exempt, editAware: o.editAware, when: o.when, last: Date.now(), running: false});
+      if (!timer) loop();
+      return () => defs.delete(name);
+    },
+    unregister: name => defs.delete(name),
+    mark: name => { const d = defs.get(name); if (d) d.last = Date.now(); },
+    tick,
+  };
+})();
+
+const apiInflight = new Map();
+/** Calls the managed phone's API; `local` calls this phone's own (logins, the cluster), `at` a given phone (null: this one). Concurrent identical GETs share one in-flight request (dock, inspector and page often ask for `overview` together). */
 async function api(path, {method = 'GET', body, local = false, at} = {}) {
   const base = local || path === 'login' || path === 'logout' ? '/api/' : at !== undefined ? (at ? `/api/nodes/${encodeURIComponent(at)}/` : '/api/') : apiBase();
-  const res = await fetch(base + path, {
-    method, body: body === undefined ? undefined : JSON.stringify(body),
-    headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
-  });
-  if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), {status: res.status});
-  return data;
+  const key = method === 'GET' && body === undefined ? base + path : null;
+  if (key && apiInflight.has(key)) return apiInflight.get(key);
+  const p = (async () => {
+    const res = await fetch(base + path, {
+      method, body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
+    });
+    if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), {status: res.status});
+    return data;
+  })();
+  if (key) { apiInflight.set(key, p); p.then(() => apiInflight.delete(key), () => apiInflight.delete(key)); }
+  return p;
 }
 function toast(msg, bad = false) {
   const t = document.createElement('div');
@@ -3292,7 +3343,7 @@ function renderRecentPages() {
     return `<a href="#${t}" data-tab="${t}">${icon}<span class="nav-label">${esc(label)}</span></a>`;
   }).join('');
 }
-let tab = 'overview', authed = false, pollTimer = 0, seq = 0, busyJob = false;
+let tab = 'overview', authed = false, seq = 0, busyJob = false;
 // Legacy hash redirects: map old hashes to new structure
 const REDIRECTS = {
   'direct-share': 'shares',
@@ -3394,7 +3445,7 @@ addEventListener('hashchange', route);
 
 let lastRefreshAt = 0;
 async function refresh() {
-  clearTimeout(pollTimer);
+  Polls.mark('page');
   if (!authed) return;
   const my = ++seq;
   lastRefreshAt = Date.now();
@@ -3432,22 +3483,26 @@ async function refresh() {
   // Poll re-renders swap DOM nodes; if the browser clamped/dropped our scroll position
   // while doing so (and the user didn't scroll somewhere else), put it back.
   if (my === seq && window.scrollY < keepY - 2) window.scrollTo(0, keepY);
-  if (my !== seq || document.hidden) return; // a newer refresh owns the schedule
-  const ms = (busyJob || (tab === 'modules' && modules?.updateChecking)) && tab !== 'files' ? 1500 : POLL[tab];
-  if (ms) pollTimer = setTimeout(refresh, ms);
+  // No re-arm here: Polls.mark('page') at entry already reset the coordinator's
+  // clock, so the next page poll lands one interval after this refresh.
 }
+// The page poll: per-tab cadence from POLL, 1.5s while a job or a module-update
+// check runs. That fast path is exempt (Polls.EXEMPT 'job-fast'): it keeps
+// reporting progress while the tab is hidden; refresh() itself still refuses
+// to rebuild a section the user is editing, so even then no request is sent.
+const jobFast = () => (busyJob || (tab === 'modules' && modules?.updateChecking)) && tab !== 'files';
+Polls.register('page', () => jobFast() ? 1500 : (POLL[tab] || 0), refresh, {exempt: jobFast, when: () => authed});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { clearTimeout(pollTimer); return; }
-  // Returning to the tab must not rebuild the section if a poll just ran.
-  const wait = Math.max(0, (POLL[tab] || 5000) - (Date.now() - lastRefreshAt));
-  if (wait === 0) refresh(); else pollTimer = setTimeout(refresh, wait);
+  // Returning to the tab must not rebuild the section if a poll just ran:
+  // Polls.tick() only fires polls that are due, the rest wait out the remainder.
+  if (!document.hidden) Polls.tick();
 });
 
 function showLogin() {
   setSidebar(false, false);
   stopListening(); if (typeof stopMcpAuditLive === 'function') stopMcpAuditLive(); settingsLoaded = false; modCheckedNode = Symbol();
   ['#currentPassword', '#newPassword', '#confirmPassword'].forEach(id => $(id).value = '');
-  authed = false; clearTimeout(pollTimer);
+  authed = false; // the coordinator's 'page' poll gates on authed
   $('#appView').classList.add('hidden'); $('#loginView').classList.remove('hidden');
   $('#password').focus();
 }
@@ -4811,7 +4866,6 @@ function depCreated(r) {
 // ---- End Deployments -------------------------------------------------------------------
 
 // ---- Logs ------------------------------------------------------------------------------
-let logTimer = 0;
 async function showLogs(svc, name) {
   $('#logTitle').textContent = name + ' · logs';
   const pre = $('#logBody'); pre.textContent = 'Loading…';
@@ -4824,9 +4878,9 @@ async function showLogs(svc, name) {
     } catch (e) { pre.textContent = e.message; }
   };
   $('#logs').showModal(); await load(); pre.scrollTop = pre.scrollHeight;
-  clearInterval(logTimer); logTimer = setInterval(load, 2500);
+  Polls.register('logs', 2500, load, {editAware: false});
 }
-$('#logs').addEventListener('close', () => clearInterval(logTimer));
+$('#logs').addEventListener('close', () => Polls.unregister('logs'));
 
 // ---- Files -----------------------------------------------------------------------------
 const files = {root: stored('filesRoot'), path: '', entries: [], sort: 'name', desc: false, uploads: [], active: null};
@@ -4969,7 +5023,7 @@ $('#fRoot').onchange = e => {
 };
 
 // Copies between phones run on the receiving phone; follow them here until they finish.
-const xfer = {watch: [], timer: 0};
+const xfer = {watch: []};
 async function transferDialog(p, dir, move) {
   const name = p.split('/').pop(), dlg = $('#modal'), form = $('#modalForm');
   const targets = clusterPhones().filter(x => x.id !== node);
@@ -5004,7 +5058,6 @@ async function transferDialog(p, dir, move) {
   dlg.returnValue = ''; dlg.showModal();
 }
 async function pollTransfers() {
-  clearTimeout(xfer.timer);
   const phones = [...new Set(xfer.watch.map(w => w.at))];
   const lists = await Promise.all(phones.map(at => api('files/transfers', {at}).catch(() => [])));
   const items = xfer.watch.map(w => ({w, t: lists[phones.indexOf(w.at)].find(t => t.id === w.id)})).filter(x => x.t);
@@ -5022,7 +5075,7 @@ async function pollTransfers() {
   // A finished move empties a folder here: show it.
   if (items.some(x => x.t.state === 'done' && x.t.move && !x.w.seen && x.w.from === node && tab === 'files')) refresh();
   items.forEach(x => { if (x.t.state !== 'running') x.w.seen = true; });
-  if (running.length) xfer.timer = setTimeout(pollTransfers, 1500);
+  if (running.length) Polls.register('transfers', 1500, pollTransfers); else Polls.unregister('transfers');
 }
 $('#fPick').onchange = e => { queueUploads([...e.target.files].map(file => ({file}))); e.target.value = ''; };
 $('#fPickDir').onchange = e => { queueUploads([...e.target.files].map(file => ({file, rel: file.webkitRelativePath}))); e.target.value = ''; };
@@ -5154,7 +5207,7 @@ async function loadCluster() {
   drawNodes();
   return cluster;
 }
-setInterval(() => { if (authed && !document.hidden && tab !== 'cluster') loadCluster(); }, 30000);
+Polls.register('cluster-list', 30000, loadCluster, {when: () => authed && tab !== 'cluster'});
 function drawNodes() {
   const ms = cluster?.members || [];
   $$('[data-nodesel]').forEach(sel => {
@@ -5647,9 +5700,9 @@ function addPhone() {
       || `<div class="row hint">${cluster?.discovering ? '<span class="spinner"></span>Looking for phones on this network…' : 'No other phones found automatically. Enter the address shown in its Phone Server app.'}</div>`);
   };
   draw();
-  const timer = setInterval(() => loadCluster().then(draw), 2500);
+  Polls.register('pair-discover', 2500, () => loadCluster().then(draw), {editAware: false});
   dlg.onclose = () => {
-    clearInterval(timer);
+    Polls.unregister('pair-discover');
     const v = form.elements.value.value.trim();
     if (dlg.returnValue === 'ok' && v) pairWith(v);
   };
@@ -6993,7 +7046,7 @@ function markDock() { $$('#dock a').forEach(a => a.dataset.dock === tab ? a.setA
  * current, red = something needs attention (failed check, offline server). Also shows the
  * percentage of a running tool download/backup, the cluster size and the HA state.
  */
-let dockTicker = null, dockTicks = 0, dockUpdateCache = null, dockHaCache = null;
+let dockTicks = 0, dockUpdateCache = null, dockHaCache = null;
 async function refreshDockStrip() {
   const strip = $('#dockStrip');
   if (!strip || (typeof authed !== 'undefined' && !authed)) return;
@@ -7031,9 +7084,8 @@ async function refreshDockStrip() {
   setHTML(strip, parts.join(''));
 }
 function startDockStrip() {
-  if (dockTicker) return;
   refreshDockStrip();
-  dockTicker = setInterval(refreshDockStrip, 10000);
+  Polls.register('dock', 10000, refreshDockStrip);
 }
 new MutationObserver(() => { if (prefs.layout.shell === 'kiosk') buildDock(); }).observe($('.nav'), {attributes: true, attributeFilter: ['class'], subtree: true});
 // Show that the menu scrolls: fade the cut-off edges and offer a chevron (hidden scrollbar, see .nav).
@@ -7093,11 +7145,9 @@ function paintInspector(d) {
     + `<div class="insp-row"><span>Temperature</span><b>${formatTemp(m.cpuTemp ?? s.batteryTemp, prefs.units.temp)}</b></div>`);
   setHTML($('#inspServices'), d.services.map(v => `<div class="insp-row"><span class="dot ${esc(v.state)}"></span><span class="ellipsis">${esc(v.name)}</span><b class="hint">${esc(v.state)}</b></div>`).join(''));
 }
-let inspTimer = 0;
-setInterval(async () => { // the Overview page feeds it itself; elsewhere poll gently
-  if (prefs.layout.shell !== 'split' || !authed || document.hidden || tab === 'overview' || innerWidth < 1181) return;
-  try { paintInspector(await api('overview')); } catch (e) {}
-}, 8000);
+// The Overview page feeds the inspector itself; elsewhere poll gently.
+Polls.register('inspector', 8000, async () => { try { paintInspector(await api('overview')); } catch (e) {} },
+  {when: () => prefs.layout.shell === 'split' && authed && tab !== 'overview' && innerWidth >= 1181});
 
 // ---- Clocks: kiosk header, screensaver, clock widgets ----
 function tickClocks() {
@@ -7106,10 +7156,15 @@ function tickClocks() {
   if (stage === 'saver') $('[data-sclock]').textContent = formatClock(now, c24);
   $$('[data-wclock]').forEach(el => { el.textContent = formatClock(now, c24, el.dataset.wclock === '1'); const d = el.nextElementSibling; if (d) d.textContent = now.toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long'}); });
 }
-setInterval(() => { if (!document.hidden) tickClocks(); }, 1000);
+// The 1s tick only runs while a clock is actually on screen: the kiosk header
+// clock, the screensaver clock, or a clock widget on the Overview page.
+function clockVisible() {
+  return stage === 'saver' || prefs.layout.shell === 'kiosk' || (tab === 'overview' && $$('[data-wclock]').length > 0);
+}
+Polls.register('clocks', 1000, tickClocks, {editAware: false, when: clockVisible});
 
 // ---- OLED care: pixel shift, screensaver, dimmed chrome, keep awake, widget swap ----
-let beat = 0, stage = 'active', lastInput = Date.now(), driftTick = 0, wakeLock = null, swapStep = 0, shiftTimer = 0, idleTimer = 0, swapTimer = 0;
+let beat = 0, stage = 'active', lastInput = Date.now(), driftTick = 0, wakeLock = null, swapStep = 0;
 function setStage(s) {
   stage = s;
   document.body.classList.toggle('saver-on', s === 'saver'); document.body.classList.toggle('idle-dim', s === 'dim');
@@ -7142,11 +7197,10 @@ async function syncWakeLock() {
   } catch (e) { wakeLock = null; }
 }
 function setupOled() {
-  clearInterval(shiftTimer); clearInterval(idleTimer); clearInterval(swapTimer);
-  applyShift(); shiftTimer = setInterval(applyShift, 60000);
-  idleTimer = setInterval(() => { const next = idleStage(Date.now() - lastInput, prefs); if (next !== stage) setStage(next); else if (stage === 'saver' && ++beat % 6 === 0) moveSaver(); }, 5000);
+  applyShift(); Polls.register('oled-shift', 60000, applyShift, {editAware: false});
+  Polls.register('oled-idle', 5000, () => { const next = idleStage(Date.now() - lastInput, prefs); if (next !== stage) setStage(next); else if (stage === 'saver' && ++beat % 6 === 0) moveSaver(); }, {editAware: false});
   if (idleStage(0, prefs) === 'active' && stage !== 'active') setStage('active');
-  swapTimer = setInterval(() => { swapStep++; swapWidgets(); }, 600000);
+  Polls.register('oled-swap', 600000, () => { swapStep++; swapWidgets(); });
   swapWidgets(); syncWakeLock();
 }
 
@@ -7749,11 +7803,11 @@ refresh = async function() {
     api('network/enabled').then(d => { if (target === node) $('[data-network-nav]').classList.toggle('hidden', !d.enabled); }).catch(() => {});
     return refreshBeforeNetwork();
   }
-  clearTimeout(pollTimer);
+  if (typeof Polls !== 'undefined') Polls.mark('page');
   const my = ++seq;
   try { await renderNetwork(); if (my === seq) noteNodeError(null); }
   catch (e) { if (my === seq) noteNodeError(e); }
-  finally { if (my === seq && authed && tab === 'network' && !document.hidden) pollTimer = setTimeout(refresh, POLL.network); }
+  finally { if (my === seq && authed && tab === 'network' && typeof Polls !== 'undefined') Polls.mark('page'); }
 };
 // ---- End Network ----
 
@@ -8327,7 +8381,7 @@ function formDialog({title, body, confirm = 'Save', wide = false, danger = false
 }
 /** Shows long text (a cell, a log, a snippet) in the shared wide dialog. */
 function showText(title, text) {
-  clearInterval(logTimer); $('#logTitle').textContent = title; $('#logBody').textContent = text; $('#logs').showModal();
+  if (typeof Polls !== 'undefined') Polls.unregister('logs'); $('#logTitle').textContent = title; $('#logBody').textContent = text; $('#logs').showModal();
 }
 /** A key/value row editor line (headers, environment). */
 const kvRow = (k = '', v = '', {kp = 'Name', vp = 'Value', mono = true} = {}) => `<div class="rowedit" data-row>
@@ -8835,7 +8889,7 @@ CHG.rlHost = t => { rl.host = t.value; refresh(); };
 CHG.rlLimit = t => { rl.limit = +t.value; refresh(); };
 Object.assign(ACT, {
   rlStatus(b) { rl.status = b.dataset.s; $$('#rlChips button').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); },
-  rlAuto(b) { rl.auto = !isOn(b); setSwitch(b, rl.auto); POLL['request-logs'] = rl.auto ? 4000 : 0; if (rl.auto) refresh(); else clearTimeout(pollTimer); },
+  rlAuto(b) { rl.auto = !isOn(b); setSwitch(b, rl.auto); POLL['request-logs'] = rl.auto ? 4000 : 0; if (rl.auto) refresh(); },
   rlRefresh: () => refresh(),
 });
 registerPage('request-logs', renderRequestLogs, 0);
@@ -9693,7 +9747,7 @@ const MP_ICONS = {
 const mpIcon = (name, style = '') => `<svg class="i" viewBox="0 0 24 24"${style ? ` style="${esc(style)}"` : ''}>${MP_ICONS[name] || MP_ICONS.grid}</svg>`;
 const mpAssetUrl = id => apiBase() + 'macropads/assets/' + encodeURIComponent(id);
 const mpFace = (b, style = '') => b.image ? `<img class="mpimg" src="${esc(mpAssetUrl(b.image))}" alt="" style="${esc(style)}">` : b.emoji ? `<span class="mpemoji" style="${esc(style)}">${esc(b.emoji)}</span>` : mpIcon(b.icon, style);
-const mp = {model: null, saved: '', computers: [], pi: 0, pg: 0, sel: '', loaded: false, pair: null, timer: 0, rec: null, drag: '', look: 'deck', fonts: {}};
+const mp = {model: null, saved: '', computers: [], pi: 0, pg: 0, sel: '', loaded: false, pair: null, rec: null, drag: '', look: 'deck', fonts: {}};
 const mpProf = () => mp.model.profiles[mp.pi] || mp.model.profiles[0];
 const mpPage = () => mpProf().pages[mp.pg] || mpProf().pages[0];
 const mpBtn = () => mpPage().buttons.find(b => b.id === mp.sel);
@@ -9716,16 +9770,16 @@ function drawComputers() {
 }
 const dkHostPort = () => node ? `${hostFor()}${location.port ? ':' + location.port : ''}` : location.host;
 function drawPair() {
-  const p = mp.pair, el = $('#dkPair'); clearInterval(mp.timer);
+  const p = mp.pair, el = $('#dkPair'); Polls.unregister('pair-count');
   if (!p) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="card pad stack"><div class="paircode" aria-live="polite"><span class="pair-code big">${esc(fmtCode(p.code))}</span><span class="hint" id="dkCount"></span></div>
     <p style="margin:0">On the computer, install <b>Phone Server Desktop</b>, open a terminal and run:</p>${copyLine(pairCommand(dkHostPort(), p.code), 'Command copied')}
     <div class="row" style="flex-wrap:wrap"><a class="btn" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases" target="_blank" rel="noopener">${icon('download')}Download Phone Server Desktop</a>
       <button class="btn ghost" data-act="dkPair">New code</button><button class="btn ghost" data-act="dkPairClose">Done</button></div>
     <div class="hint">The code works once and expires after 5 minutes. The computer connects to this address, so it must be able to reach the phone (same Wi-Fi, Tailscale, or a tunnel).</div></div>`;
-  const tick = () => { const left = Math.max(0, Math.round((p.expires - Date.now()) / 1000)), c = $('#dkCount'); if (!c) return clearInterval(mp.timer);
+  const tick = () => { const left = Math.max(0, Math.round((p.expires - Date.now()) / 1000)), c = $('#dkCount'); if (!c) return Polls.unregister('pair-count');
     c.textContent = left ? `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Expired. Make a new code.'; c.style.color = left ? '' : 'var(--bad)'; $('.pair-code', el).style.opacity = left ? '' : '.35'; };
-  tick(); mp.timer = setInterval(tick, 1000);
+  tick(); Polls.register('pair-count', 1000, tick, {editAware: false});
 }
 // The editor
 function drawMp() {
@@ -12059,7 +12113,8 @@ $('#settingsForm').onsubmit = async e => {
 };
 
 // ---- App updates -----------------------------------------------------------------------
-let update = null, updateTimer = 0, updateVersion = null, waitingForUpdate = false;
+let update = null, updateVersion = null, waitingForUpdate = false;
+const updPoll = () => { if (tab === 'updates') renderUpdate(); };
 function showUpdatePill(u) {
   $$('[data-update-pill]').forEach(a => {
     a.classList.toggle('hidden', !u?.available);
@@ -12133,12 +12188,12 @@ function updTransportLabel(u) {
   }
 }
 async function renderUpdate(refresh = false) {
-  clearTimeout(updateTimer);
+  Polls.unregister('update-busy');
   const box = $('#updateBox');
   try { update = await api('update' + (refresh ? '?refresh=1' : '')); }
   catch (e) {
     const msg = waitingForUpdate ? 'Android is installing the update; the server restarts on the new version in a moment…' : e.message;
-    if (waitingForUpdate) updateTimer = setTimeout(() => tab === 'updates' && renderUpdate(), 2000);
+    if (waitingForUpdate) Polls.register('update-busy', 2000, updPoll);
     renderUpdateModules();
     return setHTML(box, `<div class="notice ${waitingForUpdate ? 'info' : ''}">${waitingForUpdate ? '<span class="spinner"></span>' : icon('alert')}<span>${esc(msg)}</span></div>`);
   }
@@ -12243,7 +12298,7 @@ async function renderUpdate(refresh = false) {
     try { await api('update/prefs', {method: 'POST', body: {reset: true}}); toast('Recommended update settings restored'); } catch (e) { toast(e.message, true); }
     renderUpdate();
   };
-  if (busy) updateTimer = setTimeout(() => tab === 'updates' && renderUpdate(), 1500);
+  if (busy) Polls.register('update-busy', 1500, updPoll);
   if (u.state === 'installing' || u.state === 'confirm') waitForNewVersion();
   renderUpdateModules();
 }

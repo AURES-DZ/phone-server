@@ -504,9 +504,18 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     /** i18n catalogue bundle, revalidated by ETag like the page itself (changes with the app). */
     private fun i18nScriptResponse(r: Request): Response {
         val etag = "\"${ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime}\""
-        val headers = mapOf("ETag" to etag, "Cache-Control" to "no-cache")
+        val headers = mapOf("ETag" to etag, "Cache-Control" to "no-cache", "Vary" to "Accept-Encoding")
         if (r.headers["if-none-match"] == etag) return Response(304, ByteArray(0), "text/javascript; charset=utf-8", headers)
-        return Response(200, i18nScript, "text/javascript; charset=utf-8", headers)
+        val gzip = r.headers["accept-encoding"].orEmpty().contains("gzip")
+        return Response(
+            200, if (gzip) i18nGzip else i18nScript, "text/javascript; charset=utf-8",
+            if (gzip) headers + ("Content-Encoding" to "gzip") else headers,
+        )
+    }
+
+    /** Gzipped once like [pageGzip], so repeat requests serve the identical cached bytes. */
+    private val i18nGzip by lazy {
+        java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(i18nScript) } }.toByteArray()
     }
     private val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()

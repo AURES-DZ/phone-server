@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const zlib = require('node:zlib');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'app/src/main/assets/dashboard.html'), 'utf8');
@@ -56,12 +57,29 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
   assert.deepEqual([...missing], [], `dashboard scripts reference missing ids: ${[...missing].join(', ')}`);
 });
 
+// Decreasing-only budgets (ROADMAP U4): lower a budget when the measured size falls;
+// raise one only with a measured first-paint reason. Measured 15 December 2026:
+// raw 1,076,347 B, gzip 301,219 B (zlib gzipSync), inline-script 841,368 B (4 blocks);
+// each new budget is ceil(measured * 1.02). The raw cap is unchanged from before U4.
+const DASHBOARD_RAW_BUDGET = 1_150_000;
+const DASHBOARD_GZIP_BUDGET = 307_244;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 858_196;
+
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at
   // 1,150,000 bytes (~1.03 MB measured at the firewall-presets/live-audit wave, leaving
   // headroom for small features). Raise only with a measured first-paint reason.
   const bytes = Buffer.byteLength(html, 'utf8');
-  assert.ok(bytes < 1_150_000, `dashboard.html is ${bytes} bytes, over the 1,150,000-byte budget`);
+  assert.ok(bytes < DASHBOARD_RAW_BUDGET, `dashboard.html is ${bytes} bytes, over the ${DASHBOARD_RAW_BUDGET}-byte budget`);
+});
+
+test('perf budget: dashboard gzip and inline-script bytes stay under their decreasing budgets', () => {
+  const gzipBytes = zlib.gzipSync(Buffer.from(html, 'utf8')).length;
+  assert.ok(gzipBytes <= DASHBOARD_GZIP_BUDGET,
+    `dashboard.html gzips to ${gzipBytes} bytes, over the ${DASHBOARD_GZIP_BUDGET}-byte gzip budget`);
+  const inlineBytes = inlineScripts(html).reduce((sum, block) => sum + Buffer.byteLength(block.code, 'utf8'), 0);
+  assert.ok(inlineBytes <= DASHBOARD_INLINE_SCRIPT_BUDGET,
+    `dashboard.html inline scripts total ${inlineBytes} bytes, over the ${DASHBOARD_INLINE_SCRIPT_BUDGET}-byte inline-script budget`);
 });
 
 test('perf budget: the i18n catalogue is deferred and no external script blocks the head', () => {

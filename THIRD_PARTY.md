@@ -23,8 +23,10 @@ are the patch files in `native/patches/`.
 
 The marks in `app/src/main/assets/module-icons` identify the corresponding upstream projects.
 They belong to their respective owners. The SVG sources linked below were rasterized to PNG
-at their original aspect ratios for the dashboard. Their license texts are also bundled in
-[`module-icons/LICENSES.txt`](app/src/main/assets/module-icons/LICENSES.txt).
+at their original aspect ratios for the dashboard. Their license texts are kept in
+[`docs/module-icons-LICENSES.txt`](docs/module-icons-LICENSES.txt). (Moved out of the APK
+assets on 15 December 2026: the `/module-icons/` route serves `.png` files only, so the
+text file was never served at runtime; the attribution remains here.)
 
 | Local asset | Upstream artwork | Upstream license |
 |-------------|------------------|------------------|

@@ -931,3 +931,49 @@ test('wave7: the deferred i18n catalogue self-inits and resolves the saved langu
   const navPt = load({stored: {}, nav: 'pt-BR', readyState: 'complete'});
   assert.equal(navPt.context.window.DashboardI18n.currentLang(), 'pt-BR');
 });
+
+test('wave12: 60-second simulated run counts requests per surface and stays quiet hidden/editing', async () => {
+  // Acceptance proxy for the Playwright 60 s harness (visual-check scenario is
+  // specified in the wave report): drive the real Polls slice with a fake clock
+  // at the real cadences and count firings per surface.
+  const pollsAt = script.indexOf('const Polls =');
+  const slice = script.slice(pollsAt, script.indexOf('\nconst apiInflight', pollsAt));
+  assert.ok(pollsAt > 0 && slice.includes('register(name, ms, fn'), 'Polls slice found');
+  const doc = {hidden: false, activeElement: null, addEventListener() {}};
+  const ctx = vm.createContext({document: doc, setTimeout: () => 1, clearTimeout() {}});
+  vm.runInContext(slice + '\nthis.Polls = Polls;', ctx);
+  const counts = {page: 0, inspector: 0, dock: 0, cluster: 0, clocks: 0, jobFast: 0};
+  let busy = false;
+  ctx.Polls.register('page', () => busy ? 1500 : 5000, () => { counts.page++; }, {exempt: () => busy});
+  ctx.Polls.register('inspector', 8000, () => { counts.inspector++; });
+  ctx.Polls.register('dock', 10000, () => { counts.dock++; });
+  ctx.Polls.register('cluster-list', 30000, () => { counts.cluster++; });
+  ctx.Polls.register('clocks', 1000, () => { counts.clocks++; }, {editAware: false, when: () => false});
+  ctx.Polls.register('job-fast', 1500, () => { counts.jobFast++; }, {exempt: true});
+  const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
+  const base = Date.now();
+  const drive = async (fromMs, toMs) => {
+    for (let t = fromMs; t <= toMs; t += 250) { ctx.Polls.tick(base + t); await flush(); }
+  };
+  await drive(250, 60000);
+  assert.deepEqual(counts, {page: 12, inspector: 7, dock: 6, cluster: 2, clocks: 0, jobFast: 40},
+    '60 s visible: one plan per surface at its cadence, gated clocks stay off');
+  const total60 = Object.values(counts).reduce((a, b) => a + b, 0);
+  assert.equal(total60, 67, 'declared 60 s request cap for this surface mix');
+
+  const beforeHidden = {...counts};
+  doc.hidden = true;
+  await drive(60250, 120000);
+  for (const k of ['page', 'inspector', 'dock', 'cluster', 'clocks'])
+    assert.equal(counts[k], beforeHidden[k], `${k} makes zero requests while hidden`);
+  assert.equal(counts.jobFast, beforeHidden.jobFast + 40, 'exempt job fast path keeps its 1.5 s cadence hidden');
+  assert.equal(counts.page, beforeHidden.page, 'page poll stays quiet hidden while no job runs');
+
+  doc.hidden = false;
+  doc.activeElement = {tagName: 'TEXTAREA', closest: () => ({})};
+  const beforeEdit = {...counts};
+  await drive(120250, 150000);
+  for (const k of ['page', 'inspector', 'dock', 'cluster', 'clocks'])
+    assert.equal(counts[k], beforeEdit[k], `${k} makes zero requests while editing`);
+  doc.activeElement = null;
+});

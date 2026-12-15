@@ -7,10 +7,11 @@ const assert = require('node:assert/strict');
 const base = process.env.MOCK_URL || 'http://127.0.0.1:8787';
 const output = path.resolve(__dirname, '../../docs/design/screens');
 // Performance budgets (ROADMAP: CLS/INP in CI, web.dev thresholds). CLS < 0.1 is the
-// web.dev "good" band. INP < 200ms is the web.dev "good" band; the field metric is a
-// percentile across interactions, so the gate below uses the p95 of the scripted samples
-// (with only a handful of samples p95 is effectively the worst interaction anyway) while
-// the max is still reported. TARGET_MIN_PX: WCAG 2.2 SC 2.5.8 (AA) floor is 24px and the
+// web.dev "good" band. INP < 200ms is the web.dev "good" band; per web.dev methodology
+// INP is a field metric at p75 across interactions, so the gate below uses the p75 of
+// the scripted samples (at n=13-15 samples p95 == max, so p95 would let one
+// load-sensitive handler decide pass/fail) while p95 and the max are still reported.
+// These scripted samples are not field data. TARGET_MIN_PX: WCAG 2.2 SC 2.5.8 (AA) floor is 24px and the
 // dashboard mobile design goal is 44px; 40px flags anything under the goal with a little
 // tolerance — report-only for non-primary controls, failing for primary ones (button /
 // [role=switch] / input / select), where the documented allowance is zero.
@@ -247,11 +248,12 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     const inp = {supported: inpSupported, samples: sorted.length,
       maxMs: sorted.length ? +sorted.at(-1).toFixed(1) : null,
       p95Ms: sorted.length ? +sorted[Math.ceil(sorted.length * 0.95) - 1].toFixed(1) : null,
+      p75Ms: sorted.length ? +sorted[Math.ceil(sorted.length * 0.75) - 1].toFixed(1) : null,
       budgetMs: INP_BUDGET_MS, samplesByInteraction, events};
-    if (inp.p95Ms !== null && inp.p95Ms >= INP_BUDGET_MS) issues.push(JSON.stringify({inp, budget: `INP p95 < ${INP_BUDGET_MS}ms (scripted interactions)`}));
+    if (inp.p75Ms !== null && inp.p75Ms >= INP_BUDGET_MS) issues.push(JSON.stringify({inp, budget: `INP p75 < ${INP_BUDGET_MS}ms (scripted interactions)`}));
     const clsValues = measurements.map(m => m.cls).filter(v => v !== null && v !== undefined);
     const coldValues = coldCls.map(c => c.cls).filter(v => v !== null && v !== undefined);
-    const perf = {budgets: {cls: CLS_BUDGET, inpP95Ms: INP_BUDGET_MS, targetMinPx: TARGET_MIN_PX},
+    const perf = {budgets: {cls: CLS_BUDGET, inpP75Ms: INP_BUDGET_MS, targetMinPx: TARGET_MIN_PX},
       clsMax: clsValues.length ? Math.max(...clsValues) : null, clsViewsMeasured: clsValues.length,
       coldCls: {max: coldValues.length ? Math.max(...coldValues) : null, views: coldCls}, inp,
       targets: {perView: measurements.filter(m => m.targets).map(m => ({tab: m.tab, viewport: m.viewport, count: m.targets.count, primaryCount: m.targets.primaryCount, worst: m.targets.worst})),

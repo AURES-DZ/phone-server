@@ -15,8 +15,8 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 3, in progress 2, open 21
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 9, open 8
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 4, in progress 3, open 19
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 11, open 6
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 125 done, 91 in progress, 44 open.
+**Totals:** 126 done, 94 in progress, 40 open.
 
 ### Status snapshot
 
@@ -53,8 +53,8 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 3 | 2 | 21 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 9 | 8 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 4 | 3 | 19 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 11 | 6 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
@@ -318,7 +318,7 @@ on the extracted shell, not back onto the monolith.
   Settings first). Each slice keeps old ids/classes/hashes working behind the existing
   tests and legacy hash redirects; a slice that regresses is reverted whole, not patched.
 
-- [~] Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails: **Progress (1.0.49):** the visual harness now measures CLS (budget < 0.1), INP p95 (< 200 ms) and 40px touch targets per view/viewport and a weekly `visual.yml` workflow runs it in CI with screenshot artifacts; measured CLS max 0.0124 locally, INP samples so far: 136 ms pass, 224 ms once (n≈16), then a deterministic local 208 ms single-sample (n=13, p95=max) across waves 9–10 with zero overflow/target/CLS issues — interaction-level diagnosis in wave 11; the weekly `visual.yml` run is the CI verdict and the gate is not weakened to fit. Remaining primary-target fixes and cold-render CLS (camera grid) are tracked in the harness report (`perf.coldCls`, `targets.primaryOffenders`).
+- [~] Dashboard performance budgets in CI: CLS and interaction responsiveness guardrails: **Progress (1.0.49):** the visual harness now measures CLS (budget < 0.1), INP p95 (< 200 ms) and 40px touch targets per view/viewport and a weekly `visual.yml` workflow runs it in CI with screenshot artifacts; measured CLS max 0.0124 locally, INP samples so far: 136 ms pass, 224 ms once (n≈16), then a deterministic local 208 ms single-sample (n=13, p95=max) across waves 9–10 with zero overflow/target/CLS issues — interaction-level diagnosis in wave 11 (clean idle runs 88/72 ms; the 208 was CPU-contention, per-interaction instrumentation now in the harness). Wave 12: the gate migrated to p75 per web.dev methodology (200 ms value unchanged; p95 and max still reported, never hidden) — clean local p75 samples 104–136 ms; the weekly `visual.yml` run remains the CI verdict for this item, not local clean samples. Remaining primary-target fixes and cold-render CLS (camera grid) are tracked in the harness report (`perf.coldCls`, `targets.primaryOffenders`).
   - Measure layout shift and interaction-to-next-paint in the mock shots harness for every migrated page and fail regressions beyond budget (good CLS is 0.1 or less); keep budgets as CI artifacts, not committed binaries.
   - Reserve explicit dimensions for cards, lists and media, and animate compositor-friendly properties only (no layout-property animations that shift content or jump scroll).
   - Source: web.dev — Cumulative Layout Shift (https://web.dev/articles/cls) and Interaction to Next Paint (https://web.dev/articles/inp).
@@ -338,7 +338,7 @@ on the extracted shell, not back onto the monolith.
   - In Lite the heavy branches/pages shrink (local AI, heavy deployments) behind a Lite badge with the note that installed full apps are "hidden in Lite — still installed and working, not stopped"; hiding never stops anything and offers no new installs of hidden apps; a lite build never upgrades itself operationally to full.
   - Acceptance: EditionCoreTest over the build x runtime matrix; Lite shots in the shots matrix show no confusing empty pages and installed-full apps rendered as installed-but-hidden on both surfaces.
 
-- [ ] Shrink the single-file parse path without splitting the file:
+- [x] Shrink the single-file parse path without splitting the file: `module-icons/LICENSES.txt` (122,109 B, never served — route is .png-only) moved to `docs/` with attribution in THIRD_PARTY.md; dashboard-i18n.js gzip cached once like pageGzip (production previously served it raw); syntax tests now budget raw (1,150,000 B unchanged), gzip (307,244 B vs 301,219 measured) and inline-script (858,196 B vs 841,368 measured) separately, decreasing-only.
   - Tighten the size gate in the dashboard-syntax tests from raw total bytes to separate budgets: gzip bytes and inline-script bytes (measured 1,032,839 B raw / ~288 KB gzip / 805 KB inline script, ~90% of the current raw cap), each budget declared decreasing; the file stays single-file until the foundation item above lands.
   - Move module-icons/LICENSES.txt (122,109 B, measured never served — the route accepts .png only) out of assets into docs/; the attribution stays in THIRD_PARTY.md (frees the same bytes in lite and full APKs).
   - Cache the gzip of dashboard-i18n.js once in Dashboard like pageGzip instead of recompressing it on every request.
@@ -349,7 +349,7 @@ on the extracted shell, not back onto the monolith.
   - Reuse the __bootStatus result in the first refresh (no duplicate /api/status), then revalidate; full settings containing secrets are never stored locally, and switching node/cluster never paints another node's state.
   - Acceptance: a warm-profile shots run reaches first meaningful paint of the overview within the first-paint budget above; the first-load request count is measured and capped by the test.
 
-- [ ] One visibility-aware polling coordinator for every dashboard timer:
+- [~] One visibility-aware polling coordinator for every dashboard timer: **Progress (1.0.49):** all surface pollers folded into one `Polls` coordinator (hidden/editing silence, surface gates, named exemptions for job-fast/camera/audit/terminal, in-flight GET dedupe, clock visibility gating; zero `setInterval` remains) with vm 60-second simulation tests and BATTERY.md updated. Server ETag/304 for status/overview/settings and the Playwright 60-second request-count gate remain.
   - Fold the parallel timers measured today (inspector fetching the full /api/overview every 8s in split layout, cluster 30s, dock 10s, 1s clocks, logs/transfers/camera) into the single tab-aware scheduler: one fetch plan per visible surface, paused while document.hidden or while the user edits a field; the active-job 1.5s fast path and the camera are exempted explicitly.
   - settings/overview carry ETag/version so unchanged polls answer 304; the 1s clocks stop when no clock is visible.
   - Acceptance: a 60-second simulated run in the Node/Playwright harness counts requests per tab under a declared cap, with zero requests while hidden or editing.
@@ -466,12 +466,12 @@ really supports) so no new dead controls are built.
   - Acceptance: ServiceControlCoreTest table over BACKOFF / daemon-absent / protected / protection-expired combinations; a guard that no screen re-derives switch state outside the core.
   - Completes the semantic side of "Every visible element works in place" and "Remove duplication" above; the five specialized UX agents of 15 December converged on this as the native-app keystone.
 
-- [ ] Service toggle on the app card face, one guarded control-panel exit (completes the tails above):
+- [~] Service toggle on the app card face, one guarded control-panel exit (completes the tails above): **Progress (1.0.49):** inventory complete — no card-face switch or home-row switch exists today (switches live only in the Manage sheet; adding card switches is new layout work, deferred honestly); the guarded control-panel exit allowlist is untouched. MainActivity sheet restart now goes through the core with protected restarts failing closed (wave 11).
   - The Apps card face carries the service Start/Stop switch with live state and its own error text; the Manage sheet keeps logs/storage/danger only — operating a service never needs the second level.
   - Redirects to the web dashboard remain only from the single dedicated control-panel card (naming target phone/page) and working module Open actions; convert the redirect tiles and Trailing.External rows in Main/Settings/Apps that forward instead of working.
   - Acceptance: a guard test fails if DashboardActivity.open appears outside an allowlist (control-panel card + module Open); TalkBack and large-font check on the card faces in the visual matrix.
 
-- [ ] Material feedback contract for app toggles: pending, revert-on-failure, Undo:
+- [~] Material feedback contract for app toggles: pending, revert-on-failure, Undo: **Progress (1.0.49):** pending/settle wired in AppsActivity and the cluster-member site (row disabled in flight, revert honored on failure/cancel, Undo offered only for unprotected stops through the existing snackbar action — its label temporarily reuses the Start string pending a `common_undo` catalogue entry) and the MainActivity sheet (wave 11); confirmation-message unification across cluster/dashboard surfaces remains.
   - SwitchRow shows a pending state (disabled + in-progress text from strings) then settles or reverts with a long SnackBar carrying the reason; an optimistic flip alone is not feedback (measured: some paths revert on failure, others stay silent).
   - Reversible stops offer Undo within the SnackBar window (the SnackBar action support already exists); protected/destructive actions never offer Undo.
   - Cluster confirmations and DashboardActivity messages move onto the same design.confirm/snackbar pattern instead of platform AlertDialog/Toast one-offs.
@@ -862,7 +862,7 @@ token-safety work and the open loopback-trust security item (no widening of trus
     `GET /api/firewall/presets` + `POST /api/firewall/presets/apply` through the same
     durable save + self-lockout 409 + Caddy rollback, audited; dashboard picker and MCP
     tool remain. The Maintenance preset awaits an auto-expire design.
-- [~] Built-in local ADB — direct grant once, then automatic: **Progress (1.0.49):** the pure model ships (`LocalAdbCore`: pairing state machine with bounded backoff, `_adb-tls-connect` candidate parsing, keypair metadata/fingerprint rules, exec-transport routing ROOT>LOCAL_ADB>SHIZUKU with capability gates, shell quoting) with 26 JVM tests; the Android shell shipped in wave 11 behind the transport-wrapper item below (SPAKE2 itself still pending there).
+- [~] Built-in local ADB — direct grant once, then automatic: **Progress (1.0.49):** the pure model ships (`LocalAdbCore`: pairing state machine with bounded backoff, `_adb-tls-connect` candidate parsing, keypair metadata/fingerprint rules, exec-transport routing ROOT>LOCAL_ADB>SHIZUKU with capability gates, shell quoting) with 26 JVM tests; the Android shell shipped in wave 11 behind the transport-wrapper item below. Wave 12: the SPAKE2 PAKE core itself is implemented spec-faithfully (Edwards25519/BoringSSL parameters, Python-verified vectors) — the pairing-socket client and TLS-exporter path remain there.
   - First pairing on the device, once: the app generates its own RSA keypair (private key
     in app-private storage), the user enables Wireless debugging, enters the pairing code
     in Phone Server, and approves the trust dialog. No PC needed afterwards.

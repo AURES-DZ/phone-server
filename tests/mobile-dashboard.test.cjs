@@ -752,3 +752,109 @@ test('wave11: MCP accounts card sits in Clients & tokens after Tokens and create
   assert.match(el('#mcpAccountError').textContent, /No such account/, 'disable failure shown inline');
   assert.match(el('#mcpAccountError').className, /notice bad/);
 });
+
+test('wave12: Polls coordinator skips hidden/editing, exempts fast paths, dedupes GETs and gates clocks', async () => {
+  const pollsAt = full.indexOf('const Polls =');
+  const pollsSlice = full.slice(pollsAt, full.indexOf('\nfunction toast', pollsAt));
+  assert.ok(pollsAt > 0 && pollsSlice.includes('async function api'), 'Polls + api slice found');
+  const flush12 = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+  const doc12 = {hidden: false, activeElement: null, addEventListener() {}};
+  const seen12 = [];
+  const ctx12 = vm.createContext({
+    document: doc12,
+    setTimeout: () => 1, clearTimeout() {},
+    apiBase: () => '/api/',
+    showLogin() { throw new Error('must not log out'); },
+    fetch: async path => { seen12.push(path); return {status: 200, ok: true, json: async () => ({path})}; },
+  });
+  vm.runInContext(pollsSlice + '\nthis.Polls = Polls; this.api = api;', ctx12);
+  const Polls12 = ctx12.Polls;
+  assert.deepEqual([...Polls12.EXEMPT], ['job-fast', 'camera-live', 'audit-live', 'terminal', 'update-install', 'listen-audio'],
+    'exemptions are a named list in code');
+
+  let probe12 = 0;
+  Polls12.register('probe', 1000, () => { probe12++; });
+  const t0 = Date.now();
+  Polls12.tick(t0 + 500); await flush12();
+  assert.equal(probe12, 0, 'not due before its interval');
+  Polls12.tick(t0 + 1500); await flush12();
+  assert.equal(probe12, 1, 'due poll fires while visible');
+  Polls12.tick(t0 + 2000); await flush12();
+  assert.equal(probe12, 1, 'interval runs from the last firing, not from registration');
+  doc12.hidden = true;
+  Polls12.tick(t0 + 60000); await flush12();
+  assert.equal(probe12, 1, 'non-exempt polls make no requests while hidden');
+  doc12.hidden = false;
+  Polls12.tick(t0 + 61000); await flush12();
+  assert.equal(probe12, 2, 'overdue poll fires on return');
+
+  const inView = {tagName: 'INPUT', closest: () => ({})};
+  doc12.activeElement = inView;
+  Polls12.tick(t0 + 90000); await flush12();
+  assert.equal(probe12, 2, 'polls pause while the user edits a field in the section');
+  doc12.activeElement = {tagName: 'INPUT', closest: () => null};
+  Polls12.tick(t0 + 91000); await flush12();
+  assert.equal(probe12, 3, 'a field outside any section does not block polls');
+  doc12.activeElement = null;
+
+  let fast12 = 0;
+  Polls12.register('job-fast-probe', 1500, () => { fast12++; }, {exempt: true});
+  doc12.hidden = true;
+  Polls12.tick(t0 + 120000); await flush12();
+  assert.equal(fast12, 1, 'exempt active-job fast path runs while hidden');
+  doc12.activeElement = inView;
+  Polls12.tick(t0 + 122000); await flush12();
+  assert.equal(fast12, 2, 'exempt fast path also runs while editing');
+  doc12.hidden = false; doc12.activeElement = null;
+
+  let gated12 = 0;
+  Polls12.register('surface-probe', 1000, () => { gated12++; }, {when: () => false});
+  Polls12.tick(t0 + 200000); await flush12();
+  assert.equal(gated12, 0, 'the when gate keeps a poll off its hidden surface');
+
+  // In-flight GET dedupe: two surfaces asking for `overview` at once share one fetch.
+  seen12.length = 0;
+  let release12;
+  ctx12.fetch = () => { seen12.push('/api/overview'); return new Promise(r => { release12 = r; }); };
+  const a12 = ctx12.api('overview'), b12 = ctx12.api('overview');
+  assert.equal(seen12.length, 1, 'concurrent identical GETs share one request');
+  release12({status: 200, ok: true, json: async () => ({ok: 1})});
+  assert.deepEqual(await a12, {ok: 1});
+  assert.deepEqual(await b12, {ok: 1});
+  const c12 = ctx12.api('overview');
+  assert.equal(seen12.length, 2, 'dedupe is in-flight only: a later GET fetches again');
+  release12({status: 200, ok: true, json: async () => ({ok: 2})});
+  assert.deepEqual(await c12, {ok: 2});
+  ctx12.fetch = async path => { seen12.push(path); return {status: 200, ok: true, json: async () => ({})}; };
+  await Promise.all([ctx12.api('x', {method: 'POST', body: {}}), ctx12.api('x', {method: 'POST', body: {}})]);
+  assert.equal(seen12.filter(p => p.endsWith('/x')).length, 2, 'POSTs are never deduped');
+
+  // Clock gating: the 1s tick runs only while a clock is visible.
+  const clockAt = full.indexOf('function clockVisible()');
+  const clockFn = full.slice(clockAt, full.indexOf('\nPolls.register(\'clocks\'', clockAt));
+  const clockCtx = vm.createContext({stage: 'active', prefs: {layout: {shell: 'rail'}}, tab: 'modules', $$: () => []});
+  vm.runInContext(clockFn + '\nthis.clockVisible = clockVisible;', clockCtx);
+  assert.equal(clockCtx.clockVisible(), false, 'no clock on the Modules tab');
+  clockCtx.tab = 'overview';
+  assert.equal(clockCtx.clockVisible(), false, 'Overview without a clock widget does not tick');
+  clockCtx.$$ = () => [{}];
+  assert.equal(clockCtx.clockVisible(), true, 'Overview with a clock widget ticks');
+  clockCtx.tab = 'modules'; clockCtx.$$ = () => [];
+  clockCtx.prefs.layout.shell = 'kiosk';
+  assert.equal(clockCtx.clockVisible(), true, 'kiosk header clock ticks');
+  clockCtx.prefs.layout.shell = 'rail'; clockCtx.stage = 'saver';
+  assert.equal(clockCtx.clockVisible(), true, 'screensaver clock ticks');
+  assert.match(full, /Polls\.register\('clocks', 1000, tickClocks, \{editAware: false, when: clockVisible\}\)/);
+
+  // One-coordinator inventory: every former surface timer is registered, none keeps its own interval.
+  for (const name of ['page', 'cluster-list', 'dock', 'inspector', 'clocks', 'logs', 'pair-discover', 'transfers', 'update-busy', 'oled-shift', 'oled-idle', 'oled-swap', 'pair-count'])
+    assert.ok(full.includes(`Polls.register('${name}'`), `${name} poll is coordinator-registered`);
+  assert.doesNotMatch(full, /setInterval\(/, 'no standalone setInterval pollers remain');
+  assert.doesNotMatch(full, /pollTimer/, 'the old page-poll timeout chain is gone');
+  assert.match(full, /Polls\.mark\('page'\)/, 'manual refreshes reset the coordinator clock');
+  assert.match(full, /exempt: jobFast/, 'the busy-job fast path is explicitly exempt');
+  const updAt = full.indexOf('  async updateMod(b)');
+  assert.doesNotMatch(full.slice(updAt, full.indexOf('\n  retry:', updAt)), /Polls/, 'updateMod slice untouched by the coordinator');
+  const chkAt = full.indexOf('  async checkModUpdates(b)');
+  assert.doesNotMatch(full.slice(chkAt, full.indexOf('\n  toggleMod,', chkAt)), /Polls/, 'checkModUpdates slice untouched by the coordinator');
+});
