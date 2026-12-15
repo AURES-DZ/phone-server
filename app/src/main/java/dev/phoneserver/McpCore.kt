@@ -81,7 +81,7 @@ object McpCore {
 
     /** Groups that gate write tools; a write tool also needs "write". */
     val WRITE_GROUPS = setOf("files", "shell", "git", "services", "network", "device", "cluster",
-        "firewall", "tailscale", "device-admin")
+        "firewall", "tailscale", "device-admin", "telemetry")
 
     val ALL_SCOPES = setOf("read", "write") + WRITE_GROUPS
 
@@ -271,7 +271,7 @@ object McpCore {
             "queueDepth" to integer("Queue depth at report time", 0, 1000000, 0),
             "version" to string("Tool version", null, 32),
             "seq" to integer("Per-tool monotonic sequence", 0, 2000000000, 0),
-            required = listOf("v", "toolId", "taskType", "startedAt", "durationMs", "outcome", "seq")), write = true, group = "status"),
+            required = listOf("v", "toolId", "taskType", "startedAt", "durationMs", "outcome", "seq")), write = true, group = "telemetry"),
         Tool("module_action", "Module action", "Installs, updates or removes a catalog module. Installs and updates run as a job, one at a time.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "action" to string("install, update or remove", "^(install|update|remove)$", 16),
