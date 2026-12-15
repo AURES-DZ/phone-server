@@ -116,3 +116,28 @@ test('phone control owns power and Shizuku, and the new features have setup guid
   }
   assert.ok(!html.includes('<your-tailnet>'), 'MCP must show the real Tailscale address, not a placeholder');
 });
+
+test('mobile drawer reopens at the top and the footer junk stays hidden on phones', () => {
+  const t = setup();
+  t.$('.nav').scrollTop = 240;
+  t.$('#navToggle').onclick();
+  assert.equal(t.$('.nav').scrollTop, 0, 'opening the drawer resets the nav scroll to the top');
+  // Safe-area rules must come AFTER the unguarded .side/main rules to win the cascade.
+  const sideSafe = html.lastIndexOf('env(safe-area-inset-top)');
+  assert.ok(sideSafe > html.indexOf('.side { grid-row: 1 / 3;'), 'safe-area .side padding must override the base rule');
+  assert.match(html, /main \{ padding: 24px 16px calc\(80px \+ env\(safe-area-inset-bottom\)\); \}/, 'main bottom padding must clear the mobile bar');
+  assert.doesNotMatch(html, /main \{ padding: 24px 16px 48px; \}/, 'the old 48px rule that hid content under the bar is gone');
+  assert.match(html, /\.side-foot \.sig, #sideDevice, \.side-foot \.update-pill \{ display: none; \}/, 'signature/device/update pill stay out of the phone drawer');
+  assert.match(html, /\.side\[data-more\] \.nav \{ -webkit-mask-image: none; mask-image: none; \}/, 'no top fade ghosting on mobile');
+  assert.match(html, /\.mobile-bar\[hidden\] \{ display: none !important; \}/, 'hidden attribute must beat the mobile-bar display rule');
+  assert.doesNotMatch(html, /\[dir="rtl"\] html\[data-layout=/, 'dead RTL selectors can never match');
+});
+
+test('poll refresh never rebuilds under the user and preserves scroll', () => {
+  const body = html.slice(html.indexOf('async function refresh()'), html.indexOf("document.addEventListener('visibilitychange'"));
+  assert.match(body, /activeElement/, 'editing guard reads the focused element');
+  assert.match(body, /INPUT\|TEXTAREA\|SELECT/, 'form fields pause the poll');
+  assert.match(body, /window\.scrollY < keepY - 2/, 'scroll position is restored after a render clamped it');
+  assert.match(html, /html, body \{ overscroll-behavior: none; \}/, 'pull-to-refresh cannot reload the page');
+  assert.match(html, /<script src="\/dashboard-i18n\.js" defer>/, 'i18n bundle must not block first paint');
+});

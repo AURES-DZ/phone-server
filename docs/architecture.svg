@@ -57,7 +57,7 @@
 <text class="label" x="40" y="468">ANDROID PHONE · NO ROOT</text>
 <rect id="cluster" class="green" x="40" y="510" width="520" height="150" rx="14"/>
 <text class="h" x="60" y="542">Cluster on this phone · :8801</text>
-<text class="m" x="60" y="570">mDNS discovery: _homedroid._tcp</text>
+<text class="m" x="60" y="570">mDNS discovery: _phoneserver._tcp</text>
 <text class="m" x="60" y="598">6-digit pairing code; pin certificates</text>
 <text class="m" x="60" y="626">Move apps with data; copy files phone to phone</text>
 <path id="peer-link" class="arrow" d="M300,390 L300,510" marker-start="url(#a)"/>

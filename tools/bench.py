@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Measures Homedroid on a phone: idle RAM and CPU, battery, network, transcoding, thermals, uptime.
+"""Measures Phone Server on a phone: idle RAM and CPU, battery, network, transcoding, thermals, uptime.
 
-Runs on your computer and talks to the phone over adb and Homedroid's SSH server, so the
-phone needs USB debugging, Homedroid running, and your SSH key added in the app.
+Runs on your computer and talks to the phone over adb and Phone Server's SSH server, so the
+phone needs USB debugging, Phone Server running, and your SSH key added in the app.
 
     tools/bench.py                          # everything except the long tests
     tools/bench.py --battery-minutes 30     # also measure battery use over 30 idle minutes
@@ -21,7 +21,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-PKG = "dev.homedroid"
+PKG = "dev.phoneserver"
 SSH_PORT = 8022
 
 
@@ -36,7 +36,7 @@ class Phone:
         return subprocess.run(self.adb_base + list(args), capture_output=True, text=True, check=check).stdout
 
     def sh(self, script, timeout=600):
-        """Runs a shell script on the phone as Homedroid (mksh, with `alpine` available)."""
+        """Runs a shell script on the phone as Phone Server (mksh, with `alpine` available)."""
         r = subprocess.run(self.ssh_base + [script], capture_output=True, text=True, timeout=timeout,
                            stdin=subprocess.DEVNULL)
         if r.returncode != 0 and not r.stdout:
@@ -48,7 +48,7 @@ class Phone:
             self.adb("forward", f"tcp:{port}", f"tcp:{port}")
 
 
-# Processes owned by Homedroid's uid: CPU ticks (utime+stime) and PSS in kB, one line each.
+# Processes owned by Phone Server's uid: CPU ticks (utime+stime) and PSS in kB, one line each.
 PROBE = r"""
 for d in /proc/[0-9]*; do
   [ -O "$d" ] || continue
@@ -105,7 +105,7 @@ def measure_battery(phone, minutes):
         u = "u0a" + str(int(uid.group(1)) - 10000)
         m = re.search(rf"Uid {u}: ([\d.]+)", stats)
         mah = float(m.group(1)) if m else None
-    return {"minutes": minutes, "homedroid_mah": mah, "battery_level_drop_percent": level0 - level1,
+    return {"minutes": minutes, "phoneserver_mah": mah, "battery_level_drop_percent": level0 - level1,
             "mah_per_hour": round(mah * 60 / minutes, 1) if mah is not None else None}
 
 
@@ -137,7 +137,7 @@ def measure_network(phone, mb=256):
             while chunk := r.read(1 << 20):
                 n += len(chunk)
         down = n / (1 << 20) / (time.time() - t0)
-        payload = Path("/tmp/homedroid-bench.bin")
+        payload = Path("/tmp/phoneserver-bench.bin")
         payload.write_bytes(b"\0" * (mb << 20))
         t0 = time.time()
         with payload.open("rb") as f:
@@ -153,7 +153,7 @@ def measure_network(phone, mb=256):
 # 1080p H.264 source (made once with Jellyfin's FFmpeg), then transcoded the way Jellyfin does.
 SOURCE = ("alpine -c 'test -f /tmp/bench-1080p.mkv || /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error "
           "-f lavfi -i testsrc2=d=30:s=1920x1080:r=30 -c:v libx264 -preset veryfast -b:v 10M /tmp/bench-1080p.mkv'")
-HW = ("alpine -c '/usr/local/lib/homedroid/ffmpeg -hide_banner -nostats -stats_period 1 -progress pipe:1 "
+HW = ("alpine -c '/usr/local/lib/phoneserver/ffmpeg -hide_banner -nostats -stats_period 1 -progress pipe:1 "
       "-i /tmp/bench-1080p.mkv -vf scale=1280:720,format=nv12 -c:v h264_v4l2m2m -b:v 4M -g 90 -f mpegts -y /dev/null'")
 SW = ("alpine -c '/usr/lib/jellyfin-ffmpeg/ffmpeg -hide_banner -nostats -progress pipe:1 -i /tmp/bench-1080p.mkv "
       "-vf scale=1280:720 -c:v libx264 -preset veryfast -b:v 4M -f mpegts -y /dev/null'")

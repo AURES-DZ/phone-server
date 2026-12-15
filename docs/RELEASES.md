@@ -57,7 +57,7 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 2. Name it (for example `mecheri-labs`), use the maintainer's e-mail for billing.
 3. **Settings → General → Danger Zone → Transfer** on the repository, to the new organisation.
 4. Re-add the repository secrets there: `PHONE_SERVER_KEYSTORE_B64`, `PHONE_SERVER_KEYSTORE_PASSWORD`,
-   `HOMEDROID_KEY_ALIAS`, `HOMEDROID_KEY_PASSWORD`, `SYNC_TOKEN`.
+   `PHONESERVER_KEY_ALIAS`, `PHONESERVER_KEY_PASSWORD`, `SYNC_TOKEN`.
 5. Change `REPO` in `Updater.kt` to the new `owner/name`, and release once from there.
 
 ## Shipped

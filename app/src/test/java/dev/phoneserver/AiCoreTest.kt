@@ -97,7 +97,7 @@ class AiCoreTest {
     @Test fun presetsCoverTheCommonServices() {
         val ids = AiCore.PRESETS.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        for (id in listOf("openai", "gemini", "openrouter", "groq", "deepseek", "mistral", "xai", "ollama", "lmstudio", "custom")) {
+        for (id in listOf("openai", "gemini", "openrouter", "groq", "deepseek", "mistral", "nvidia", "xai", "ollama", "lmstudio", "custom")) {
             assertNotNull(id, AiCore.preset(id))
         }
         for (p in AiCore.PRESETS) {

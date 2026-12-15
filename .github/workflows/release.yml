@@ -20,7 +20,7 @@ jobs:
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
 
@@ -29,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
           # Take the newest patch: stdlib advisories (net/http) are fixed in a Go patch release.
@@ -58,10 +58,10 @@ jobs:
 
       - name: Build signed APKs
         env:
-          PHONE_SERVER_KEYSTORE_B64: ${{ secrets.PHONE_SERVER_KEYSTORE_B64 || secrets.HOMEDROID_KEYSTORE_B64 }}
-          PHONE_SERVER_KEYSTORE_PASSWORD: ${{ secrets.PHONE_SERVER_KEYSTORE_PASSWORD || secrets.HOMEDROID_KEYSTORE_PASSWORD }}
-          PHONE_SERVER_KEY_ALIAS: ${{ secrets.PHONE_SERVER_KEY_ALIAS || secrets.HOMEDROID_KEY_ALIAS }}
-          PHONE_SERVER_KEY_PASSWORD: ${{ secrets.PHONE_SERVER_KEY_PASSWORD || secrets.HOMEDROID_KEY_PASSWORD }}
+          PHONE_SERVER_KEYSTORE_B64: ${{ secrets.PHONE_SERVER_KEYSTORE_B64 || secrets.PHONESERVER_KEYSTORE_B64 || secrets.HOMEDROID_KEYSTORE_B64 }}
+          PHONE_SERVER_KEYSTORE_PASSWORD: ${{ secrets.PHONE_SERVER_KEYSTORE_PASSWORD || secrets.PHONESERVER_KEYSTORE_PASSWORD || secrets.HOMEDROID_KEYSTORE_PASSWORD }}
+          PHONE_SERVER_KEY_ALIAS: ${{ secrets.PHONE_SERVER_KEY_ALIAS || secrets.PHONESERVER_KEY_ALIAS || secrets.HOMEDROID_KEY_ALIAS }}
+          PHONE_SERVER_KEY_PASSWORD: ${{ secrets.PHONE_SERVER_KEY_PASSWORD || secrets.PHONESERVER_KEY_PASSWORD || secrets.HOMEDROID_KEY_PASSWORD }}
         run: |
           test -n "$PHONE_SERVER_KEYSTORE_B64" || { echo "signing secrets are missing" >&2; exit 1; }
           echo "$PHONE_SERVER_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"

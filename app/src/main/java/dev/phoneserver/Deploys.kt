@@ -194,7 +194,7 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
     }
 
     /** A new deploy hook token for [id]; only its hash is kept, so this is the one time it's seen. */
-    fun issueToken(id: String): String = DeployHooksCore.newSecret("hd_").also { t -> change(id) { it.put("tokenHash", DeployHooksCore.hash(t)) } }
+    fun issueToken(id: String): String = DeployHooksCore.newSecret("ps_").also { t -> change(id) { it.put("tokenHash", DeployHooksCore.hash(t)) } }
 
     /** A new GitHub webhook secret for [id], returned this once. */
     fun issueWebhookSecret(id: String): String = DeployHooksCore.newSecret("whsec_").also { s -> change(id) { it.put("webhookSecret", s) } }
@@ -209,7 +209,7 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
     fun remove(id: String) = synchronized(LOCK) { save(all().filterNot { it.id == id }) }
 
     fun state(d: Deploy, alpine: Alpine): DeployState {
-        fun read(name: String) = listOf("srv/.ps", "srv/.homedroid").asSequence()
+        fun read(name: String) = listOf("srv/.ps", "srv/.phoneserver").asSequence()
             .map { File(alpine.root, "$it/${d.id}.$name") }.firstOrNull { it.exists() }?.readText()?.trim()
         return DeployState(read("commit"), read("runtime"), read("root"), read("error"))
     }
@@ -229,7 +229,7 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
     fun pipeline(d: Deploy, alpine: Alpine): List<PipelineStep> {
         if (d.pipeline.isNotEmpty()) return d.pipeline
         // 1.0.34 renamed the folder; a project created before that still works from the old name.
-        for (name in listOf(".ps", ".homedroid")) {
+        for (name in listOf(".ps", ".phoneserver")) {
             val dir = File(alpine.root, "srv/${d.id}/$name")
             val f = File(dir, "pipeline.json")
             // Read from outside proot: a link in the project could point anywhere on the phone.
@@ -329,7 +329,7 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
 
     fun removeFiles(d: Deploy, alpine: Alpine) {
         alpine.removeGuest("srv/${d.id}", "srv/.ps/${d.id}.upload")
-        for (dir in listOf("srv/.ps", "srv/.homedroid")) File(alpine.root, dir).listFiles { f -> f.name.startsWith("${d.id}.") }?.forEach { it.delete() }
+        for (dir in listOf("srv/.ps", "srv/.phoneserver")) File(alpine.root, dir).listFiles { f -> f.name.startsWith("${d.id}.") }?.forEach { it.delete() }
         dataDir(d.id).deleteRecursively()
     }
 

@@ -55,7 +55,10 @@ object Updater {
         private set
 
     fun json(ctx: Context, refresh: Boolean): JSONObject {
-        if (refresh || System.currentTimeMillis() - checkedAt > CHECK_EVERY_MS) check(ctx)
+        // Explicit refresh checks inline; a stale interval kicks the background check
+        // instead of holding this (polled, dock-visible) request on GitHub I/O.
+        if (refresh) check(ctx)
+        else if (System.currentTimeMillis() - checkedAt > CHECK_EVERY_MS) maybeCheckAsync(ctx, force = true)
         // Dismissing Android's prompt doesn't always report back; don't wait on it forever.
         if (state == "confirm" && System.currentTimeMillis() - confirmSince > 10 * 60_000L) state = "idle"
         val current = installed(ctx)

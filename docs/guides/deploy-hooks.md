@@ -2,9 +2,12 @@
 
 **Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/)
 
+Deploy to Phone Server from CI with a per-deployment token or webhook secret, without the control
+panel password.
+
 Every deployment has its own deploy token and GitHub webhook secret. They're shown once, when
 the deployment is created or when you make new ones (`POST /api/deploys/<id>/token`); the
-phone keeps only a hash of the token. With them, CI can deploy without the dashboard password:
+phone keeps only a hash of the token. With them, CI can deploy without the control panel password:
 
 | Endpoint | Auth | Does |
 |----------|------|------|
@@ -17,17 +20,24 @@ replicated deployment) the rollout to the other phones are done: `200 {"ok":true
 or `500 {"ok":false,"error":"…"}` so the CI job fails. Without it the answer is
 `{"ok":true,"queued":true}` straight away.
 
-Wrong or missing tokens get `401`. After 5 failures from one address, or 50 in all, hooks
-answer `429` for 15 minutes (the dashboard login is not affected).
+> ⚠️ Warning: Wrong or missing tokens get `401`. After 5 failures from one address, or 50 in all, hooks
+> answer `429` for 15 minutes (the control panel login is not affected).
 
-The phone has to be reachable from the CI runner: through the Cloudflare Tunnel module with a
-public hostname for the dashboard port (8800), or Tailscale (for example the
-`tailscale/github-action` step) for a private address.
+## Before you start
+
+- Create the deployment and save its deploy token and GitHub webhook secret. They are shown once,
+  when the deployment is created or when you make new ones (`POST /api/deploys/<id>/token`).
+- Make the phone reachable from the CI runner: through the Cloudflare Tunnel module with a public
+  hostname for the control panel port (8800), or Tailscale (for example the
+  `tailscale/github-action` step) for a private address.
+- Have the token and the phone's address available to CI (for example as the
+  `PHONE_SERVER_TOKEN` and `PHONE_SERVER_URL` secrets or variables used below).
 
 ## GitHub Actions: redeploy from Git
 
-Save the token as the `PHONE_SERVER_TOKEN` secret and the phone's address (such as
-`https://deploy.example.com`) as `PHONE_SERVER_URL`.
+1. Save the token as the `PHONE_SERVER_TOKEN` secret and the phone's address (such as
+   `https://deploy.example.com`) as `PHONE_SERVER_URL`.
+2. Add the workflow below.
 
 ```yaml
 name: Deploy
@@ -47,8 +57,8 @@ jobs:
 
 ## GitHub Actions: build in CI, upload the result
 
-For a deployment created with `"source": "upload"`. The phone then only installs dependencies
-and starts it; set `"runtime": "static"` to serve a built site with Caddy.
+Use this workflow for a deployment created with `"source": "upload"`. The phone then only installs
+dependencies and starts it; set `"runtime": "static"` to serve a built site with Caddy.
 
 ```yaml
 name: Build and deploy
@@ -74,10 +84,12 @@ jobs:
             "${{ secrets.PHONE_SERVER_URL }}/hooks/deploy/my-app/artifact?wait=1"
 ```
 
-Send the archive with a length (`--data-binary @file`); chunked uploads aren't accepted. An
-archive holding a single top folder (like GitHub's `repo-main/`) is unpacked from inside it.
-Only files and folders are unpacked: links are skipped, and paths leaving the project fail the
-upload. Executable bits survive in tar files but not in zip files.
+> ⚠️ Warning: Send the archive with a length (`--data-binary @file`); chunked uploads are not
+> accepted. Paths leaving the project fail the upload.
+
+An archive holding a single top folder (like GitHub's `repo-main/`) is unpacked from inside it.
+Only files and folders are unpacked: links are skipped. Executable bits survive in tar files but
+not in zip files.
 
 ## GitLab CI and CircleCI
 
@@ -113,20 +125,21 @@ workflows:
 
 ## GitHub webhook (no CI at all)
 
-In the repository: Settings → Webhooks → Add webhook.
-
-- Payload URL: `https://<phone address>/hooks/github/my-app`
-- Content type: `application/json` (form-encoded payloads are refused)
-- Secret: the deployment's webhook secret
-- Events: just the push event
+1. In the repository, go to **Settings → Webhooks → Add webhook**.
+2. Set **Payload URL** to `https://<phone address>/hooks/github/my-app`.
+3. Set **Content type** to `application/json` (form-encoded payloads are refused).
+4. Set **Secret** to the deployment's webhook secret.
+5. Set **Events** to just the push event.
 
 The ping GitHub sends on saving answers `{"ok":true,"pong":true}`.
 
 ## Pipelines
 
-A `.homedroid/pipeline.json` in the project (or `pipeline` in the deployment's settings, which
+A `.phoneserver/pipeline.json` in the project (or `pipeline` in the deployment's settings, which
 takes precedence) lists steps to run after installing and building, before the new version
-starts. A failing step stops the deploy and the previous version keeps running.
+starts.
+
+> ⚠️ Warning: A failing step stops the deploy and the previous version keeps running.
 
 ```json
 {
@@ -139,3 +152,14 @@ starts. A failing step stops the deploy and the previous version keeps running.
 
 Steps run in `/srv/<id>` inside Alpine with the deployment's environment. The last 20 runs,
 with each step's status, time and output, are kept and listed by `GET /api/deploys/<id>/runs`.
+
+## Troubleshooting
+
+- **`401`:** wrong or missing tokens get `401`.
+- **`429`:** after 5 failures from one address, or 50 in all, hooks answer `429` for 15 minutes
+  (the control panel login is not affected).
+- **An upload is rejected:** send the archive with a length (`--data-binary @file`); chunked
+  uploads are not accepted. Paths leaving the project fail the upload.
+- **A webhook payload is refused:** use `application/json`; form-encoded payloads are refused.
+- **A deploy stops in the pipeline:** a failing step stops the deploy and the previous version
+  keeps running.

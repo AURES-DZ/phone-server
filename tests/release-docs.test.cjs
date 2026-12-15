@@ -25,9 +25,9 @@ function fixture(t, version = '0.9.6.5-beta') {
     '',
     '## Download',
     '',
-    `Homedroid is **${n} beta**.`,
-    `[homedroid-${version}-arm64-v8a.apk](https://github.com/x/y/releases/download/v${version}/homedroid-${version}-arm64-v8a.apk)`,
-    `[desktop](https://github.com/x/y/releases/download/v${version}/homedroid-desktop-v${version}-linux-x86_64.tar.gz)`,
+    `Phone Server is **${n} beta**.`,
+    `[phoneserver-${version}-arm64-v8a.apk](https://github.com/x/y/releases/download/v${version}/phoneserver-${version}-arm64-v8a.apk)`,
+    `[desktop](https://github.com/x/y/releases/download/v${version}/phoneserver-desktop-v${version}-linux-x86_64.tar.gz)`,
     'Version 10.9.6.5 and 0.9.6.50 are other versions.',
     '',
   ].join('\n'));
@@ -63,9 +63,9 @@ test('links, labels and dates move to the new release; history stays', async t =
   assert.equal(r.from, '0.9.6.5-beta'); assert.equal(r.to, '0.9.6.6-beta');
   const readme = f.read('README.md');
   assert.match(readme, /\[Download 0\.9\.6\.6 beta\]\(https:\/\/github\.com\/x\/y\/releases\/tag\/v0\.9\.6\.6-beta\)/);
-  assert.match(readme, /releases\/download\/v0\.9\.6\.6-beta\/homedroid-0\.9\.6\.6-beta-arm64-v8a\.apk/);
-  assert.match(readme, /homedroid-desktop-v0\.9\.6\.6-beta-linux-x86_64/);
-  assert.match(readme, /Homedroid is \*\*0\.9\.6\.6 beta\*\*/);
+  assert.match(readme, /releases\/download\/v0\.9\.6\.6-beta\/phoneserver-0\.9\.6\.6-beta-arm64-v8a\.apk/);
+  assert.match(readme, /phoneserver-desktop-v0\.9\.6\.6-beta-linux-x86_64/);
+  assert.match(readme, /Phone Server is \*\*0\.9\.6\.6 beta\*\*/);
   assert.match(readme, /Last updated: 5 December 2026\./);
   assert.match(readme, /\*\*0\.9\.6\.5 beta\*\* fixes things/, "What's new is hand-written history");
   assert.match(readme, /Version 10\.9\.6\.5 and 0\.9\.6\.50 are other versions/);
@@ -123,7 +123,7 @@ test('the README and the website link to exactly the files a complete release mu
   for (const file of ['README.md', 'site/index.html']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     // Desktop companions are versioned and pinned separately from the phone release.
-    const linked = [...text.matchAll(/releases\/download\/v[^/]+\/([^)"'\s<]+)/g)].map(m => m[1]).filter(n => !/\.mp4$/.test(n) && !/^(homedroid|phone-server)-desktop-/.test(n));
+    const linked = [...text.matchAll(/releases\/download\/v[^/]+\/([^)"'\s<]+)/g)].map(m => m[1]).filter(n => !/\.mp4$/.test(n) && !/^(phoneserver|phone-server)-desktop-/.test(n));
     for (const n of linked) assert.ok(names.includes(n), `${file} links ${n}, which release-docs doesn't wait for`);
     for (const n of names) assert.ok(linked.includes(n), `${file} doesn't link ${n}`);
   }
@@ -172,7 +172,7 @@ test('--any moves the docs back to an older published release (the untagged vers
   assert.throws(() => release(f.root, 'v0.9.6.4-beta', {date: '2026-11-30'}), /older/);
   const r = release(f.root, 'v0.9.6.4-beta', {date: '2026-11-30', any: true});
   assert.equal(r.to, '0.9.6.4-beta');
-  assert.match(f.read('README.md'), /releases\/download\/v0\.9\.6\.4-beta\/homedroid-0\.9\.6\.4-beta-arm64-v8a\.apk/);
+  assert.match(f.read('README.md'), /releases\/download\/v0\.9\.6\.4-beta\/phoneserver-0\.9\.6\.4-beta-arm64-v8a\.apk/);
   assert.match(f.read('site/index.html'), /<time datetime="2026-11-30">30 November 2026<\/time> · 0\.9\.6\.4-beta/);
   assert.match(f.read('tools/marketing/check-site.mjs'), /softwareVersion!=='0\.9\.6\.4-beta'/);
 });

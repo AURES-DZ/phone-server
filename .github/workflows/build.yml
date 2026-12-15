@@ -22,7 +22,7 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v4
         with:
@@ -48,7 +48,7 @@ jobs:
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Gitleaks
@@ -60,14 +60,14 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         id: go
         with:
           go-version: stable
@@ -111,4 +111,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: phone-server-apks
-          path: app/build/outputs/apk/release/*.apk
+          # With product flavors the APKs land under app/build/outputs/apk/<flavor>/<buildType>/,
+          # so glob the whole tree (same as release.yml; IR-007).
+          path: app/build/outputs/apk/**/app-*-release.apk
+          # An empty artifact used to pass silently; now it fails the build loudly.
+          if-no-files-found: error

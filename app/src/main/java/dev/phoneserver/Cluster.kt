@@ -51,6 +51,11 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     private val recovery = Executors.newFixedThreadPool(2) { r -> Thread(r, "cluster-recover").apply { isDaemon = true } }
     private val scanner = Executors.newFixedThreadPool(6) { r -> Thread(r, "cluster-probe").apply { isDaemon = true } }
     private val recovering = ConcurrentHashMap<String, Long>()
+    // Per-peer live-endpoint tables (LivenessCore, keyed by candidate host): successful
+    // calls record an RTT sample, failed ones a miss, and candidates are then tried
+    // best-first with anti-flap stickiness instead of always in discovery order.
+    private val livenessLock = Any()
+    private val livenessTables = HashMap<String, LivenessCore.Table>()
     @Volatile private var tailnetCache: Pair<Long, List<Pair<String, String>>>? = null
     val discovery = Discovery(ctx, this)
 
@@ -339,34 +344,75 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         return JSONObject().put("left", true).put("told", told).put("failed", JSONArray(failed))
     }
 
+    /** [p]'s candidate hosts with the fastest live endpoint (per LivenessCore) first. */
+    private fun orderedCandidates(p: Peer): List<String> {
+        val hosts = p.candidates()
+        if (hosts.size <= 1) return hosts
+        val now = System.currentTimeMillis()
+        val best = synchronized(livenessLock) {
+            val t = (livenessTables[p.id] ?: LivenessCore.Table()).chooseBest(now)
+            livenessTables[p.id] = t
+            t.best
+        } ?: return hosts
+        if (best !in hosts) return hosts
+        return listOf(best) + hosts.filter { it != best }
+    }
+
+    /** Records one call outcome for ([peerId], [host]) in the peer's LivenessCore table. */
+    private fun livenessSample(peerId: String, host: String, rttMs: Double?) {
+        if (host.isEmpty()) return
+        val now = System.currentTimeMillis()
+        synchronized(livenessLock) {
+            val t = livenessTables[peerId] ?: LivenessCore.Table()
+            livenessTables[peerId] = t.recordSample(host, rttMs, now).chooseBest(now)
+        }
+    }
+
     /** A JSON call to member [p]'s API, made by this phone. */
     fun peerJson(p: Peer, method: String, path: String, body: JSONObject? = null, readTimeoutMs: Int = 30_000): Pair<Int, JSONObject> {
         if (method == "GET" || method == "HEAD") {
             var last: Exception? = null
-            for (host in p.candidates()) {
+            for (host in orderedCandidates(p)) {
+                val started = System.nanoTime()
                 try {
                     val reply = PeerHttp.json(identity, host, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
+                    livenessSample(p.id, host, (System.nanoTime() - started) / 1_000_000.0)
                     state.seen(p, host)
                     return reply
-                } catch (e: Exception) { last = e }
+                } catch (e: Exception) {
+                    livenessSample(p.id, host, null)
+                    last = e
+                }
             }
             recoverAsync(p)
             throw last ?: IOException("${p.name}'s address isn't known yet")
         }
-        val reply = PeerHttp.json(identity, p.address, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
-        state.seen(p, p.address)
-        return reply
+        val started = System.nanoTime()
+        try {
+            val reply = PeerHttp.json(identity, p.address, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
+            livenessSample(p.id, p.address, (System.nanoTime() - started) / 1_000_000.0)
+            state.seen(p, p.address)
+            return reply
+        } catch (e: Exception) {
+            livenessSample(p.id, p.address, null)
+            throw e
+        }
     }
 
     /** A streamed GET from member [p], such as an app's data; close it when done. */
     fun peerStream(p: Peer, path: String): PeerResponse {
         var last: Exception? = null
-        for (host in p.candidates()) {
+        for (host in orderedCandidates(p)) {
+            val started = System.nanoTime()
             try {
                 val reply = PeerHttp.request(identity, host, p.port, p.fingerprint, "GET", path, readTimeoutMs = 120_000)
+                livenessSample(p.id, host, (System.nanoTime() - started) / 1_000_000.0)
                 state.seen(p, host)
                 return reply
-            } catch (e: Exception) { last = e }
+            } catch (e: Exception) {
+                livenessSample(p.id, host, null)
+                last = e
+            }
         }
         recoverAsync(p)
         throw last ?: IOException("${p.name}'s address isn't known yet")
@@ -613,10 +659,10 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             private set
 
         private val FORWARD = listOf("content-type", "range", "upgrade", "connection", "sec-websocket-key", "sec-websocket-version")
-        private val RETURN = listOf("content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
+        private val RETURN = listOf("location", "content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
             "x-frame", "retry-after", "upgrade", "connection", "sec-websocket-accept",
-            "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note",
-            "x-homedroid-model", "x-homedroid-where", "x-homedroid-note")
+            "x-homedroid-model", "x-homedroid-where", "x-homedroid-note",
+            "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note")
 
         private fun canonical(h: String) = h.split('-').joinToString("-") { it.replaceFirstChar(Char::uppercase) }
 
@@ -643,7 +689,7 @@ class ClusterReceiver : BroadcastReceiver() {
 }
 
 /**
- * Finds other Phone Server phones on the local network with mDNS (_homedroid._tcp), and keeps
+ * Finds other Phone Server phones on the local network with mDNS (_phoneserver._tcp), and keeps
  * members' addresses current when their IP changes. Searches only on demand, briefly.
  */
 class Discovery(private val ctx: Context, private val cluster: Cluster) {
@@ -751,7 +797,7 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
                         val id = i.attributes["id"]?.toString(Charsets.UTF_8)
                         val host = i.host?.hostAddress
                         if (id != null && Peer.ID.matches(id) && host != null && Peer.validHost(host) && id != cluster.state.id) {
-                            found[id] = Found(id, i.serviceName.removePrefix("Phone Server ").removePrefix("Homedroid "), host, i.port, System.currentTimeMillis())
+                            found[id] = Found(id, i.serviceName.removePrefix("Phone Server ").removePrefix("Phone Server "), host, i.port, System.currentTimeMillis())
                             cluster.onDiscovered(id, host, i.port)
                         }
                         resolveNext()

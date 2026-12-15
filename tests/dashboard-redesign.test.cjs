@@ -24,12 +24,12 @@ test('release notes become a tidy grouped changelog', () => {
   vm.runInContext(fn + '\nthis.releaseNotesHtml = releaseNotesHtml;', context);
   const body = [
     "## What's Changed",
-    '* fix: serialize apk runs by @beta700 in https://github.com/beta700/homedroid/pull/21',
-    '* feat: update center by @beta700 in https://github.com/beta700/homedroid/pull/22',
-    '* chore: release 0.9.8.2 (9082) by @beta700 in https://github.com/beta700/homedroid/pull/24',
-    '**Full Changelog**: https://github.com/beta700/homedroid/compare/v0.9.8.1...v0.9.8.2',
+    '* fix: serialize apk runs by @beta700 in https://github.com/beta700/phoneserver/pull/21',
+    '* feat: update center by @beta700 in https://github.com/beta700/phoneserver/pull/22',
+    '* chore: release 0.9.8.2 (9082) by @beta700 in https://github.com/beta700/phoneserver/pull/24',
+    '**Full Changelog**: https://github.com/beta700/phoneserver/compare/v0.9.8.1...v0.9.8.2',
   ].join('\n');
-  const html = context.releaseNotesHtml(body, '0.9.8.2', 'https://github.com/beta700/homedroid/releases/tag/v0.9.8.2');
+  const html = context.releaseNotesHtml(body, '0.9.8.2', 'https://github.com/beta700/phoneserver/releases/tag/v0.9.8.2');
   assert.match(html, /3 changes in 0\.9\.8\.2/);
   assert.match(html, />New</);
   assert.match(html, />Fixes</);
@@ -191,7 +191,7 @@ test('the Mosquitto card localizes connection details and reads them on demand',
     esc: s => String(s ?? '').replaceAll('<', '&lt;'), icon: () => '', badge: () => '', GUIDES: {},
     hostFor: () => 'remote-phone.local', toast: message => errors.push(message), navigator: {language: 'pt-BR'},
     window: {DashboardI18n: {currentLang: () => 'pt-BR', t: () => null}},
-    api: async path => { requests.push(path); return {port: 18830, username: 'homedroid', password: '<secret>'}; },
+    api: async path => { requests.push(path); return {port: 18830, username: 'phoneserver', password: '<secret>'}; },
     $: selector => selector === '#modal' ? dialog : form,
   });
   vm.runInContext(script.slice(start, end), ctx);
@@ -419,7 +419,7 @@ test('deleting a library takes a typed word on top of the checkbox, for remove a
   const start = script.indexOf('function libraryCheck(x)');
   const slice = script.slice(start, script.indexOf('async function toggleMod', start));
   assert.ok(start > 0);
-  const media = {id: 'jellyfin', name: 'Jellyfin', storageLabel: 'Media library', storageDir: '/storage/emulated/0/Homedroid/Media', sharedWith: ['qBittorrent', 'Radarr']};
+  const media = {id: 'jellyfin', name: 'Jellyfin', storageLabel: 'Media library', storageDir: '/storage/emulated/0/Phone Server/Media', sharedWith: ['qBittorrent', 'Radarr']};
   const setup = answers => {
     const asked = [], calls = [], toasts = [];
     const ctx = vm.createContext({
@@ -435,7 +435,7 @@ test('deleting a library takes a typed word on top of the checkbox, for remove a
   let s = setup([{checks: [false, true], value: ''}, {checks: [], value: 'DELETE'}]);
   await s.removeMod(media);
   assert.equal(s.asked.length, 2);
-  assert.match(s.asked[1].text, /\/storage\/emulated\/0\/Homedroid\/Media/);
+  assert.match(s.asked[1].text, /\/storage\/emulated\/0\/Phone Server\/Media/);
   assert.match(s.asked[1].text, /qBittorrent and Radarr use it too/);
   assert.equal(s.asked[1].input.placeholder, 'delete');
   assert.deepEqual(JSON.parse(JSON.stringify(s.calls)), [{path: 'modules/jellyfin/remove', body: {deleteData: true, deleteLibrary: true, confirmLibrary: 'DELETE'}}]);
@@ -466,7 +466,7 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   const guidesSlice = script.slice(script.indexOf('const GUIDES ='), script.indexOf('/** The address this dashboard'));
   const guideCtx = vm.createContext({
     lanIp: () => '192.168.1.20',
-    tsDns: () => 'homedroid.tail1234.ts.net',
+    tsDns: () => 'phoneserver.tail1234.ts.net',
     sshPort: () => 8022,
     esc: s => String(s ?? ''),
     ext: (url, label) => `<a href="${url}">${label}</a>`,
@@ -485,7 +485,7 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   assert.match(combined, /ssh -L 8443:127\.0\.0\.1:8443/);
   assert.match(combined, /ws:\/\//);
   assert.match(combined, /cat \/var\/lib\/vaultwarden\/\.admin-token/);
-  assert.match(combined, /homedroid\.tail1234\.ts\.net:8443/);
+  assert.match(combined, /phoneserver\.tail1234\.ts\.net:8443/);
   assert.match(combined, /\/admin/);
   assert.match(combined, /Self-hosted/);
 

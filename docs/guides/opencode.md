@@ -1,5 +1,7 @@
 # OpenCode on Phone Server
 
+Use OpenCode on the phone itself, or connect an external OpenCode client to Phone Server over MCP.
+
 There are two ways to use OpenCode with Phone Server:
 
 - **Run OpenCode on the phone** as a module. It gets a browser UI on port 4096 and works directly
@@ -9,53 +11,57 @@ There are two ways to use OpenCode with Phone Server:
 
 Both can be used at the same time.
 
+## Before you start
+
+- Use a 64-bit phone (`arm64`) or the `x86_64` build for the on-phone module. It is not available
+  on 32-bit ARM.
+- Choose a model that supports tool calls if you want the agent to edit files or run commands.
+
 ## 1. Run OpenCode on the phone
 
 ### Install the module
 
-In the dashboard open **Modules → AI → OpenCode** and press **Install**. The module needs a 64-bit
-phone (`arm64`) or the `x86_64` build; it is not available on 32-bit ARM. The download is about
-230 MB and is checked against the SHA-512 integrity published by the npm registry before it is
-unpacked.
+1. Open **Modules → AI → OpenCode** in the control panel.
+2. Press **Install**.
 
-The install also adds `git`, `bash` and `ripgrep`, so the agent can inspect and change a repository
-and run its tests.
+The module download is about 230 MB and is checked against the SHA-512 integrity published by the
+npm registry before it is unpacked. The install also adds `git`, `bash` and `ripgrep`, so the agent
+can inspect and change a repository and run its tests.
 
 ### Open the web UI
 
-Press **Open** on the OpenCode card, or browse to:
+1. Press **Open** on the OpenCode card. That link signs you in automatically; browsing to
+   `http://<phone-ip>:4096` directly stops at a login prompt every time.
 
-```
-http://<phone-ip>:4096
-```
+2. Only if the one-tap link is unavailable, read the password with **Connection details** on
+   the OpenCode card, then sign in at `http://<phone-ip>:4096` with username `opencode` and
+   that password.
 
-The username is `opencode`. The password is generated on first install and is never written to the
-module log. Read it with **Connection details** on the OpenCode card, or from SSH:
+The password is generated on first install and is never written to the module log.
 
-```sh
-cat /var/lib/opencode/password
-```
-
-Treat that password like an SSH key: anyone who has it can edit your projects and run commands on
-the phone. Reach the UI over the LAN or Tailscale; do not publish port 4096 on the internet.
+> ⚠️ Warning: Treat that password like an SSH key: anyone who has it can edit your projects and run
+> commands on the phone. Reach the UI over the LAN or Tailscale; do not publish port 4096 on the
+> internet.
 
 ### Projects
 
-OpenCode starts in `/mnt/homedroid/projects`, the same workspace used by SSH and MCP. Create a
-project in the dashboard, or point **Settings → Developer workspace** at a shared folder such as
+OpenCode starts in `/mnt/phoneserver/projects`, the same workspace used by SSH and MCP. Create a
+project in the control panel, or point **Settings → Developer workspace** at a shared folder such as
 `/sdcard/Projects` so the agent sees the files you already edit on the phone.
 
 ### Connect a model
 
-In OpenCode's settings add a provider key (OpenAI, Anthropic, OpenRouter, Groq and others), or use
+In OpenCode's settings, add a provider key (OpenAI, Anthropic, OpenRouter, Groq and others), or use
 the local **llama.cpp** server:
 
-- Base URL: `http://127.0.0.1:8090/v1`
-- API key: anything, or leave it empty
-- Model: the model name shown in the AI page
+| Setting | Value |
+| ------- | ----- |
+| Base URL | `http://127.0.0.1:8090/v1` |
+| API key | Anything, or leave it empty |
+| Model | The model name shown in the AI page |
 
-Choose a model that supports tool calls. A model without tool support can chat, but it cannot edit
-files or run commands.
+> 💡 Tip: Choose a model that supports tool calls. A model without tool support can chat, but it
+> cannot edit files or run commands.
 
 ### Updates and data
 
@@ -69,11 +75,10 @@ OpenCode can also run on your laptop while Phone Server provides the tools over 
 
 ### Turn on the MCP endpoint
 
-In Phone Server → **MCP**:
-
-- turn on **MCP**,
-- turn on **Allow write** (needed for file edits, `run_command` and `git`),
-- copy the **token**.
+1. Open **MCP** in Phone Server.
+2. Turn on **MCP**.
+3. Turn on **Allow write** (needed for file edits, `run_command` and `git`).
+4. Copy the **token**.
 
 The endpoint is `http://127.0.0.1:8800/mcp` on the phone, or
 `http://<phone-ip>:8800/mcp` over the LAN / `http://<phone>.ts.net:8800/mcp` over Tailscale.
@@ -105,16 +110,13 @@ If OpenCode runs outside the phone, replace `127.0.0.1` with the phone's LAN or 
 
 ### What the agent can do
 
-Read-only by default:
-
-- `list_projects`, `list_project_files`, `read_project_file`, `search_project`
-- `list_modules`, `list_services`, `get_status`, `get_jobs`, `get_diagnostics`
-
-With **Allow write**:
-
-- `write_project_file`, `apply_patch` — edit code
-- `run_command` — run builds/tests inside Alpine (install a toolchain module first)
-- `git` — status/diff/log/add/commit/checkout/push/pull
+| Access | Tools | Notes |
+| ------ | ----- | ----- |
+| Read-only by default | `list_projects`, `list_project_files`, `read_project_file`, `search_project` | |
+| Read-only by default | `list_modules`, `list_services`, `get_status`, `get_jobs`, `get_diagnostics` | |
+| With **Allow write** | `write_project_file`, `apply_patch` | Edit code |
+| With **Allow write** | `run_command` | Run builds/tests inside Alpine (install a toolchain module first) |
+| With **Allow write** | `git` | status/diff/log/add/commit/checkout/push/pull |
 
 ## Troubleshooting
 

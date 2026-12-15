@@ -124,6 +124,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val svg = ctx.assets.open("favicon.svg").use { it.readBytes() }
             return Response(200, svg, "image/svg+xml", mapOf("Cache-Control" to "max-age=86400"))
         }
+        // The dashboard head loads this deferred; it must exist in production too (a 404
+        // round-trip used to block first paint before parsing continued).
+        if (r.method == "GET" && r.path == "/dashboard-i18n.js") return i18nScriptResponse(r)
         if (r.method == "GET" && r.path.startsWith("/vendor/")) return vendor(r)
         if (r.method == "GET" && r.path.startsWith("/guides/")) return pngAsset("guides", r.path.removePrefix("/guides/"))
         if (r.method == "GET" && r.path.startsWith("/module-icons/")) {
@@ -154,12 +157,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     /**
-     * The phone itself. A genuine loopback socket is trusted, so the control panel opened inside
-     * the app (http://127.0.0.1:8800) goes straight in; every browser and tunnel visitor still
-     * needs the password. `remote` is the real socket, not `client`, which a tunnel can rewrite.
+     * In-process requests only (MCP dispatch, cluster quick actions), flagged at construction.
+     * A loopback socket address is NOT trusted: any local process can connect to 127.0.0.1 and
+     * tunnels can rewrite apparent clients, so every socket visitor — including the in-app
+     * WebView on loopback — authenticates with a session or the dashboard password.
      */
-    private fun localRequest(r: Request) = r.remote == "127.0.0.1" || r.remote == "::1" ||
-        r.remote == "0:0:0:0:0:0:0:1" || r.remote.startsWith("::ffff:127.")
+    private fun localRequest(r: Request) = r.internal
 
     private fun clusterRoute(r: Request, seg: List<String>): Response {
         // Between phones only the control center is exposed (Cluster.handle gates the rest too):
@@ -231,7 +234,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 val bytes = action.body?.toString()?.toByteArray() ?: ByteArray(0)
                 val req = Request(action.method, action.path, action.query,
                     mapOf("host" to "localhost", "content-type" to "application/json"),
-                    java.io.ByteArrayInputStream(bytes), bytes.size.toLong(), "127.0.0.1")
+                    java.io.ByteArrayInputStream(bytes), bytes.size.toLong(), "127.0.0.1", internal = true)
                 val res = route(req)
                 val text = res.stream?.let { s -> java.io.ByteArrayOutputStream().also(s).toString("UTF-8") }
                     ?: String(res.body, Charsets.UTF_8)
@@ -294,6 +297,15 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
     private val sharePage by lazy { ctx.assets.open("shares.html").use { it.readBytes() } }
     private val shareScript by lazy { ctx.assets.open("shares.js").use { it.readBytes() } }
+    private val i18nScript by lazy { ctx.assets.open("dashboard-i18n.js").use { it.readBytes() } }
+
+    /** i18n catalogue bundle, revalidated by ETag like the page itself (changes with the app). */
+    private fun i18nScriptResponse(r: Request): Response {
+        val etag = "\"${ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime}\""
+        val headers = mapOf("ETag" to etag, "Cache-Control" to "no-cache")
+        if (r.headers["if-none-match"] == etag) return Response(304, ByteArray(0), "text/javascript; charset=utf-8", headers)
+        return Response(200, i18nScript, "text/javascript; charset=utf-8", headers)
+    }
     private val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
@@ -494,8 +506,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     !PhoneControlCore.validBulkAction(action) ->
                         Response.error(400, "action must be stop, limit, clear or disable")
                     packages.isEmpty() -> Response.error(400, "Select at least one valid package")
-                    PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() ->
-                        Response.error(409, "This bulk action needs Shizuku. Grant it in Permissions, or change the apps one at a time.")
+                    PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() && !Root.available ->
+                        Response.error(409, "This bulk action needs Shizuku or root. Grant one in Permissions, or change the apps one at a time.")
                     else -> Response.json(phoneControl.bulk(action, packages))
                 }
             }
@@ -570,6 +582,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("overlay", phoneControl.hasOverlayPermission())
                 .put("exactAlarm", phoneControl.hasExactAlarmPermission())
                 .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
+                .put("tour", permissionsTour())
             )
             r.method == "POST" && seg == listOf("phone", "permissions", "request") -> {
                 val body = r.json()
@@ -831,16 +844,24 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     // --- auth ---------------------------------------------------------------------------
 
     private fun login(r: Request): Response = synchronized(auth) {
-        val password = r.json().optString("password")
+        val body = r.json()
+        val password = body.optString("password")
         val result = auth.password(r.client) { passwordMatches(password) }
-        if (result.accepted) newSession(r) else authError(result)
+        if (!result.accepted) return@synchronized authError(result)
+        // "Keep me signed in": persistent cookie for the chosen duration (Settings default,
+        // clamped 1h–30d); without it the cookie dies with the browser session while the
+        // server-side expiry still follows the same chosen/default duration.
+        val remember = body.optBoolean("remember", false)
+        val hours = body.optInt("durationHours", cfg.sessionTimeoutHours).coerceIn(1, 720)
+        newSession(r, ttlMs = hours * 3600_000L, persistent = remember)
     }
 
-    private fun newSession(r: Request): Response {
-        val token = auth.newSession()
+    private fun newSession(r: Request, ttlMs: Long = cfg.sessionTimeoutHours * 3600_000L, persistent: Boolean = true): Response {
+        val token = auth.newSession(ttlMs)
+        val maxAge = if (persistent) "; Max-Age=${ttlMs.coerceIn(1L, AuthSecurity.MAX_SESSION_MS) / 1000}" else ""
         return Response.json(
             JSONObject().put("ok", true),
-            headers = mapOf("Set-Cookie" to "$COOKIE=$token; Max-Age=${AuthSecurity.SESSION_MS / 1000}; Path=/; HttpOnly; SameSite=Strict" +
+            headers = mapOf("Set-Cookie" to "$COOKIE=$token$maxAge; Path=/; HttpOnly; SameSite=Strict" +
                 if (AuthSecurity.secureCookie(r.headers)) "; Secure" else ""),
         )
     }
@@ -869,6 +890,50 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     // --- views --------------------------------------------------------------------------
+
+    /**
+     * Live permissions-tour snapshot (PermissionsTourCore): each step's DONE/PENDING comes
+     * from its real detection input today — notifications, battery exemption, all-files
+     * access, Shizuku readiness, accessibility service, device owner. Steps the guided
+     * shell will own (OEM autostart, local ADB pairing, auto-grant sweep, Tailscale/DDNS
+     * prompt) stay PENDING until their detection exists; nothing is marked done on a tap.
+     */
+    private fun permissionsTour(): JSONObject {
+        val notifications = runCatching {
+            (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)
+                ?.areNotificationsEnabled() == true
+        }.getOrDefault(false)
+        val allFiles = runCatching {
+            android.os.Build.VERSION.SDK_INT >= 30 && android.os.Environment.isExternalStorageManager()
+        }.getOrDefault(false)
+        val accessibility = runCatching {
+            val enabled = android.provider.Settings.Secure.getString(
+                ctx.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            enabled != null && enabled.contains(ctx.packageName)
+        }.getOrDefault(false)
+        val granted = mapOf(
+            PermissionsTourCore.Step.NOTIFICATIONS to notifications,
+            PermissionsTourCore.Step.BATTERY_OPTIMIZATION to PhoneControl(ctx).isIgnoringBatteryOptimizations(),
+            PermissionsTourCore.Step.ALL_FILES_ACCESS to allFiles,
+            PermissionsTourCore.Step.SHIZUKU to ShizukuBridge.ready(),
+            PermissionsTourCore.Step.ACCESSIBILITY to accessibility,
+            PermissionsTourCore.Step.DEVICE_OWNER to PhoneAdmin.status(ctx).optBoolean("owner"),
+        )
+        val state = PermissionsTourCore.ORDER.map { step ->
+            PermissionsTourCore.StepState(
+                step,
+                if (granted[step] == true) PermissionsTourCore.Status.DONE else PermissionsTourCore.Status.PENDING,
+            )
+        }
+        return JSONObject()
+            .put("steps", JSONArray().apply {
+                state.forEach { put(JSONObject().put("step", it.step.name).put("status", it.status.name.lowercase())) }
+            })
+            .put("next", PermissionsTourCore.nextPending(state)?.name ?: JSONObject.NULL)
+            .put("complete", PermissionsTourCore.isComplete(state))
+            .put("autoGrantable", JSONArray(PermissionsTourCore.autoGrantable(state)))
+            .put("verificationPlan", JSONArray(PermissionsTourCore.verificationPlan(state)))
+    }
 
     private fun status(): JSONObject {
         val d = Device(ctx)
@@ -921,8 +986,27 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return o.put("state", worst.state.name.lowercase()).put("restarts", ds.sumOf { it!!.restarts })
     }
 
-    /** Every module the user can add or remove: built-ins and catalog apps. */
+    // /api/modules is polled every few seconds by overview, modules, dock strip and HA
+    // renders; building it scans the catalog, version files and daemon logs. A 3s cache
+    // (like Metrics) collapses those overlapping polls without hiding state changes.
+    @Volatile private var modulesCache: JSONObject? = null
+    @Volatile private var modulesCacheAt = 0L
+    private val modulesLock = Any()
+
     private fun modules(): JSONObject {
+        val now = System.currentTimeMillis()
+        modulesCache?.let { if (now - modulesCacheAt < 3_000) return it }
+        synchronized(modulesLock) {
+            val again = System.currentTimeMillis()
+            modulesCache?.let { if (again - modulesCacheAt < 3_000) return it }
+            val built = buildModules()
+            modulesCache = built; modulesCacheAt = again
+            return built
+        }
+    }
+
+    /** Every module the user can add or remove: built-ins and catalog apps. */
+    private fun buildModules(): JSONObject {
         val core = jsonArray(CORE.map { m ->
             serviceJson(
                 JSONObject()
@@ -1603,7 +1687,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         return null
     }
 
-    private fun settings() = JSONObject().put("autostart", cfg.autostart).put("cameraEnabled", cfg.cameraEnabled).put("wolEnabled", cfg.wolEnabled)
+    private fun settings() = JSONObject().put("autostart", cfg.autostart).put("sessionTimeoutHours", cfg.sessionTimeoutHours).put("cameraEnabled", cfg.cameraEnabled).put("wolEnabled", cfg.wolEnabled)
         .put("dashboardPort", cfg.dashboardPort).put("sshPort", cfg.sshPort).put("webPort", cfg.webPort)
         .put("appsDns", cfg.appsDns)
         // Status of the built-in connection services, for the Settings overview. No secrets.
@@ -1631,6 +1715,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (body.has("autostart")) {
             cfg.autostart = body.getBoolean("autostart")
             if (cfg.autostart) BootWatchdog.schedule(ctx) else BootWatchdog.cancel(ctx)
+        }
+        if (body.has("sessionTimeoutHours")) {
+            val hours = body.optInt("sessionTimeoutHours", -1)
+            if (hours !in 1..720) return Response.error(400, "Session duration must be between 1 hour and 30 days")
+            cfg.sessionTimeoutHours = hours
         }
         if (body.has("appsDns")) {
             val dns = DnsConfig.parseCustom(body.optString("appsDns"))
@@ -1700,7 +1789,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         .put("backup", JSONObject()
             .put("autoBackup", false))
             .put("security", JSONObject()
-                .put("sessionTimeoutHours", 24))
+                .put("sessionTimeoutHours", cfg.sessionTimeoutHours))
             .put("notification", JSONObject())
             .put("omniroute", JSONObject()
                 .put("baseUrl", "")
@@ -1837,7 +1926,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
         if (values.has("sessionTimeoutHours")) {
-            // placeholder
+            cfg.sessionTimeoutHours = values.optInt("sessionTimeoutHours", cfg.sessionTimeoutHours)
         }
         Response.ok()
     }
@@ -2043,8 +2132,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val live = phoneInstance ?: return null
             return synchronized(live.auth) {
                 if (phoneInstance !== live) null else {
-                    val token = live.auth.newSession()
-                    "$COOKIE=$token; Max-Age=${AuthSecurity.SESSION_MS / 1000}; Path=/; HttpOnly; SameSite=Strict"
+                    val ttlMs = live.cfg.sessionTimeoutHours * 3600_000L
+                    val token = live.auth.newSession(ttlMs)
+                    "$COOKIE=$token; Max-Age=${ttlMs.coerceIn(1L, AuthSecurity.MAX_SESSION_MS) / 1000}; Path=/; HttpOnly; SameSite=Strict"
                 }
             }
         }

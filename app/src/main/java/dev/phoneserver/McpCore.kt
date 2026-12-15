@@ -39,11 +39,16 @@ object McpCore {
     data class ScopedToken(
         val label: String, val project: String, val hash: String, val created: Long,
         val scopes: List<String> = PROJECT_SCOPES, val lastUsed: Long = 0, val expiresAt: Long? = null,
+        /** Owning account id ("" = legacy tokens issued before accounts existed). */
+        val ownerAccountId: String = "",
+        /** "local" = honored on this phone only; "cluster" = honored on every member. */
+        val validity: String = "local",
     ) {
         fun json() = JSONObject().put("label", label).put("project", project)
             .put("hint", hash.removePrefix("sha256:").take(12)).put("created", created)
             .put("scopes", JSONArray(scopes)).put("lastUsed", lastUsed)
             .put("expiresAt", expiresAt ?: JSONObject.NULL).put("expired", expired())
+            .put("account", ownerAccountId).put("validity", validity)
 
         fun expired(now: Long = System.currentTimeMillis()) = expiresAt != null && now > expiresAt
 
@@ -52,8 +57,10 @@ object McpCore {
             val PROJECT_SCOPES = listOf("read", "write", "files", "shell", "git")
 
             fun issue(label: String, project: String, token: String, created: Long,
-                      scopes: List<String> = PROJECT_SCOPES, expiresAt: Long? = null) =
-                ScopedToken(label, project, tokenHash(token), created, scopes, 0, expiresAt)
+                      scopes: List<String> = PROJECT_SCOPES, expiresAt: Long? = null,
+                      ownerAccountId: String = "", validity: String = "local") =
+                ScopedToken(label, project, tokenHash(token), created, scopes, 0, expiresAt,
+                    ownerAccountId, validity.takeIf { it == "cluster" } ?: "local")
 
             /** Parses a stored token; tokens saved before scopes existed get [PROJECT_SCOPES]. */
             fun fromJson(o: JSONObject): ScopedToken? {
@@ -64,16 +71,19 @@ object McpCore {
                     (0 until a.length()).map { a.optString(it) }.filter { it in SCOPES }
                 }?.ifEmpty { null } ?: PROJECT_SCOPES
                 val exp = if (o.isNull("expiresAt")) null else o.optLong("expiresAt").takeIf { it > 0 }
-                return ScopedToken(label, o.optString("project"), hash, o.optLong("created"), scopes, o.optLong("lastUsed"), exp)
+                return ScopedToken(label, o.optString("project"), hash, o.optLong("created"), scopes, o.optLong("lastUsed"), exp,
+                    o.optString("account"), o.optString("validity").takeIf { it == "cluster" } ?: "local")
             }
         }
     }
 
     /** Every scope a token can be granted. "read" covers read-only tools, "write" is required for any change. */
-    val SCOPES = listOf("read", "write", "files", "shell", "git", "services", "network", "device", "cluster")
+    val SCOPES = listOf("read", "write", "files", "shell", "git", "services", "network", "device", "cluster",
+        "firewall", "tailscale", "device-admin")
 
     /** Groups that gate write tools; a write tool also needs "write". */
-    val WRITE_GROUPS = setOf("files", "shell", "git", "services", "network", "device", "cluster")
+    val WRITE_GROUPS = setOf("files", "shell", "git", "services", "network", "device", "cluster",
+        "firewall", "tailscale", "device-admin")
 
     val ALL_SCOPES = setOf("read", "write") + WRITE_GROUPS
 

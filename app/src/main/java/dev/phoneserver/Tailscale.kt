@@ -63,19 +63,24 @@ class Tailscale(private val p: Paths, private val c: Config) {
     fun apply(): String? = synchronized(LOCK) {
         if (!waitForSocket()) return remember("tailscaled isn't running")
         val key = c.tailscaleAuthKey
-        if (key.isNotEmpty()) {
+        val running = state().optString("BackendState") == "Running"
+        val plan = TailscaleCore.plan(
+            hasKey = key.isNotEmpty(), running = running,
+            hostname = c.tailscaleHostname, routes = c.tailscaleRoutes,
+            tags = c.tailscaleTags, exitNode = c.tailscaleExitNode,
+            authKeyFile = authKeyFile.path,
+        )
+        // Only an explicitly provided key is written; a blank key never deletes the saved
+        // file and never resets a running node (IR-005) — SET_ONLY keeps the current login.
+        if (plan.mode == TailscaleCore.Mode.UP_WITH_KEY) {
             authKeyFile.writeText(key)
             authKeyFile.setReadable(false, false); authKeyFile.setReadable(true, true)
-        } else authKeyFile.delete()
-        val args = mutableListOf("up", "--reset", "--timeout=${if (key.isEmpty()) 5 else 45}s", "--hostname=${c.tailscaleHostname}")
-        if (key.isNotEmpty()) args += "--auth-key=file:${authKeyFile.path}"
-        if (c.tailscaleExitNode) args += "--advertise-exit-node"
-        c.tailscaleRoutes.takeIf { it.isNotEmpty() }?.let { args += "--advertise-routes=$it" }
-        c.tailscaleTags.takeIf { it.isNotEmpty() }?.let { args += "--advertise-tags=$it" }
-        val (rc, out) = cli(args, 60)
+        }
+        val (rc, out) = cli(plan.args, 60)
         // A timeout while waiting for the user to log in is expected.
-        val loginPending = "To authenticate" in out || "timeout waiting" in out
-        if (rc != 0 && !loginPending) return remember(out.lines().lastOrNull { it.isNotBlank() } ?: "tailscale up failed ($rc)")
+        val loginPending = plan.mode == TailscaleCore.Mode.UP_INTERACTIVE &&
+            ("To authenticate" in out || "timeout waiting" in out)
+        if (rc != 0 && !loginPending) return remember(out.lines().lastOrNull { it.isNotBlank() } ?: "tailscale ${plan.mode} failed ($rc)")
         return remember(applyServe())
     }
 

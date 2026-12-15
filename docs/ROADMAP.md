@@ -8,39 +8,34 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## Contents
 
-Status legend: `[x]` done, `[~]` in progress, `[ ]` open. Counts below are computed
-from the checkboxes in each section; update them in the same change that moves an item.
+Status legend: `[x]` done, `[~]` in progress, `[ ]` open. Counts and this list are generated from
+the checkboxes by `node tools/roadmap-count.mjs --write`; run it in the same change that adds or
+moves an item, and `node tools/roadmap-count.mjs --check` (run by `tests/roadmap.test.cjs`) fails
+when they are stale.
 
-- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled
-  backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) —
-  done 0, in progress 0, open 5
-- [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live
-  endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) —
-  done 0, in progress 0, open 2
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local
-  ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress
-  0, open 5
-- [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone
-  (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 0,
-  in progress 0, open 3
-- [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage
-  bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
-- [First priority — rename the `homedroid` folder everywhere (requested 12 December
-  2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
-- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 3, in progress 2, open 1
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) —
-  done 6, in progress 19, open 2
-- [Next major release — radical identity and editions (requested 10 December
-  2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
-- [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December
-  2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 4, in progress
-  2, open 2
+- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 0, in progress 0, open 11
+- [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 0, in progress 0, open 7
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 0, open 11
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 0, in progress 0, open 13
+- [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 0, open 5
+- [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 0, open 6
+- [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 0, open 7
+- [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 0, open 4
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 0, open 5
+- [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 0, open 2
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress 0, open 5
+- [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 0, open 2
+- [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
+- [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
+- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 4, in progress 2, open 0
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 19, open 2
+- [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
+- [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 4, in progress 2, open 2
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 0
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
-- [Modules: databases, connected presets and full UI localization (requested 11 December
-  2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 5, open 2
+- [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 5, open 2
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 0, open 0
 - [High availability](#high-availability) — done 2, in progress 1, open 0
@@ -50,28 +45,35 @@ from the checkboxes in each section; update them in the same change that moves a
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-
-**Totals:** 97 done, 37 in progress, 24 open.
+**Totals:** 99 done, 37 in progress, 86 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
-| Requested 14 December 2026 | 0 | 0 | 5 |
-| Requested 14 December 2026 | 0 | 0 | 2 |
-| Requested 14 December 2026 | 0 | 0 | 5 |
-| Requested 14 December 2026 | 0 | 0 | 3 |
-| Requested 13 December 2026 | 6 | 0 | 0 |
-| First priority | 0 | 0 | 1 |
-| Security fixes | 3 | 2 | 1 |
-| 1.1 → 1.2 | 6 | 19 | 2 |
-| Next major release | 2 | 2 | 1 |
-| Mission programme | 4 | 2 | 2 |
+| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 0 | 0 | 11 |
+| Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 0 | 0 | 7 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 0 | 11 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 0 | 0 | 13 |
+| Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 0 | 5 |
+| Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 0 | 6 |
+| Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 0 | 7 |
+| Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 0 | 4 |
+| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 0 | 5 |
+| Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 0 | 2 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 0 | 0 | 5 |
+| Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 0 | 2 |
+| Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
+| First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
+| Security fixes — defensive audit of 12 December 2026 | 4 | 2 | 0 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 19 | 2 |
+| Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
+| Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 4 | 2 | 2 |
 | Identity & releases | 5 | 0 | 0 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 4 | 1 | 0 |
-| MCP | 8 | 0 | 0 |
-| Modules: databases, connected presets and full UI localization | 2 | 5 | 2 |
+| MCP (AI control) & OpenCode | 8 | 0 | 0 |
+| Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 5 | 2 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 0 | 0 |
 | High availability | 2 | 1 | 0 |
@@ -79,14 +81,15 @@ from the checkboxes in each section; update them in the same change that moves a
 | Repository & public identity | 1 | 0 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
 | Update experience | 6 | 0 | 0 |
-| Hard Android limits | 0 | 0 | 0 |
-| Rebuilds | 2 | 3 | 0 |
+| Hard Android limits (design around, never hide) | 0 | 0 | 0 |
+| Rebuilds (requested 11 December 2026) | 2 | 3 | 0 |
 
 ### Release map
 
 | Release | Sections |
 | --- | --- |
 | 1.0.48 — Safety | Remote-access resilience (IR-005), Security fixes |
+| 1.0.49 — CI/release hardening | Review 15 December 2026 (asset gate, signature check, secret-name freeze, dependency batch) |
 | 1.1 — Platform | MCP rework, Unified ingress + keep-alive, 1.1 → 1.2, Mission programme |
 | 1.2 — HA & scale | Automatic service failover, High availability, Rebuilds, Modules: databases |
 | Decision owed | First priority — rename `homedroid` (see its section) |
@@ -111,6 +114,8 @@ duplicates become pointers to one canonical thread.
   rename, Rebuilds branding sweep, Next major identity): merge into a single
   checklist with the folder rename as its own release-gated step, and decide at the
   1.0.48 gate whether it ships there or is explicitly deferred to 1.2.
+  **Decided 15 December 2026: deferred to 1.2** — 1.0.48 shipped without the folder rename, and the
+  canonical checklist with the remaining migration steps is the Rebuilds item (see `docs/BRANDING.md`).
 - [ ] Priority order until 1.1 — freeze new 1.1 starts while more than 15 items are
   in progress: 1.0.48 safety (loopback trust closure, IR-005 token safety, CI action
   pinning by SHA) -> 1.1 platform (accounts local tier, MCP rebuild + live audit,
@@ -140,6 +145,40 @@ duplicates become pointers to one canonical thread.
   re-scoped, parked visibly, or split; items longer than ~120 words split into a
   parent checkbox with sub-bullets; every new section states its release target up
   front; the monthly review gate (Next major release section) runs this checklist.
+
+## Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard
+
+Verification basis: repository inspection on 15 December at `08865ef` (v1.0.48) — 45 releases,
+0 open issues, 10 open PRs, the published `v1.0.48` APK's certificate compared with `v1.0.29`
+(`apksigner verify --print-certs`). Release target: 1.0.49 hardening, owner action where noted.
+
+- [ ] **v1.0.48 shipped without its desktop bundle**: 11 assets and no `desktop-*` file, while
+  1.0.44/1.0.45/1.0.47 each have 14 with three desktop archives. The tag's `Release` run failed at
+  **Build signed APKs** (20:30) so `Desktop → publish → Wait for the release` failed with it; the
+  APKs were rebuilt later but Desktop was never re-run. Re-run `Desktop` for `v1.0.48` or ship 1.0.49
+  (**needs repository write access** — the account used for the inspection is read-only).
+- [ ] **Release gate on asset completeness and signature**: after publishing, assert every expected
+  family exists (flavour APKs, `llama-runtime-*`, desktop archives, `SHA256SUMS`) and that the APK
+  certificate SHA-256 equals the pinned `5dde3d13…` via `apksigner verify --print-certs`; fail the
+  workflow otherwise, so an asset gap cannot ship silently again.
+- [ ] **Freeze the signing-secret names**: the branding sweep dropped the legacy `HOMEDROID_*`
+  fallback and the v1.0.48 tag run died at **Build signed APKs**; `818119f` restored it. Renames must
+  keep both names until the secrets are re-created, and `release.yml`/secret names are out of scope
+  for any branding sweep.
+- [ ] **Record where the release key lives and how to recover it**: the keystore exists only as a
+  GitHub Actions secret (write-only, cannot be downloaded, and it was not found on the machine
+  inspected on 15 December). Until an offline copy exists in a password manager, losing that secret
+  means no further in-place updates over the installed device-admin app. Owner action; no automation.
+- [ ] **Dependency hygiene in one batch**: 9 Dependabot PRs (checkout, download/upload-artifact,
+  setup-java, setup-go, gradle-wrapper, AGP 9.5.3, org.json, go-jose) plus feature PR **#24**
+  (opencode v2 / OmniRoute). Merge the low-risk action/SDK bumps behind a green `Build`, keep the two
+  majors until a full run passes, and decide #24 on its own.
+- [ ] **Resume guard for a new session**: `git fetch` + `git merge --ff-only origin/my-main`, then
+  `node tools/handoff.mjs`, then read `docs/EXECUTION-MASTER-LEDGER.md`. A stale checkout (1.0.36
+  against remote 1.0.48) silently edits superseded files.
+- [ ] **Machine-checked roadmap counts**: `tools/roadmap-count.mjs --write` regenerates Contents, the
+  Status snapshot table and Totals from the checkboxes, and `--check` (run by `tests/roadmap.test.cjs`)
+  fails when one of them is stale, so the summary can no longer drift from the items.
 
 ## Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)
 
@@ -224,6 +263,58 @@ on the extracted shell, not back onto the monolith.
   primitives -> page template -> per-page migration (Overview, Modules, Files, Cluster,
   Settings first). Each slice keeps old ids/classes/hashes working behind the existing
   tests and legacy hash redirects; a slice that regresses is reverted whole, not patched.
+
+## Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode
+
+Maintainer request (14 December 2026, recorded verbatim in `docs/NOTES.md` under 1.0.48):
+improve the content of the phones/services interface in the Android app so it allows greater
+control and a better presentation, with service start/stop, clear divisions and branching, and
+realistic cluster control. This section complements the UI unification section above; it is
+recorded for later implementation by the development agent and is not implemented by the
+change that records it. First execution step: inventory the current app interface (screens,
+cards, actions, redirects to the control panel, duplicated areas, and what each phone/cluster
+really supports) so no new dead controls are built.
+
+- [ ] YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:
+  - The phones/services surface becomes a working management surface, not a landing page that forwards elsewhere.
+  - Keep existing routes, ids, tests and i18n keys working; extend them rather than inventing parallel entry points.
+- [ ] Every visible element works in place — no control-panel redirect as the action:
+  - An element shown in the app performs its task in the app, or states inline why it is unavailable on this phone/cluster.
+  - Leaving the app for the control panel happens only from the explicit control-panel card/action.
+- [ ] Radical card rebuild so cards carry out the various tasks inside the app:
+  - Rebuild the cards around tasks (service, phone/cluster and task cards) instead of bouncing the user between screens.
+  - Each card shows real state and its actions where the task is presented, following the master page pattern above.
+- [ ] A dedicated control-panel card:
+  - One clear card provides the control-panel entry, alongside the rebuilt task cards — not as a substitute for them.
+  - The card states plainly what it opens and on which phone/cluster it acts.
+- [ ] Clear divisions and clear branching (hierarchy) in the app interface:
+  - Separate phones, cluster, services, tasks and settings with one understandable hierarchy and section titles.
+  - No flat pile of equivalent entry points; the same model as the grouped navigation above.
+- [ ] Remove duplication in the app interface:
+  - Inventory the repeated screens, cards, buttons, status displays and entry points the maintainer reported.
+  - Delete or merge each duplicate to a single source; guard the result so the duplicates do not return.
+- [ ] Service start/stop toggle switches:
+  - Toggle controls start/stop services directly from the interface, with immediate state feedback.
+  - A failed start/stop is reported on the card itself; no silent no-op and no forced page reload.
+- [ ] Per-service password designation:
+  - The user can designate which services require a password to be opened and/or controlled.
+  - Protected actions ask once for that service; services not so designated stay one-tap.
+- [ ] App lock with password or PIN:
+  - Optional lock prevents opening/using the app without the password or PIN.
+  - Lock triggers (on background, idle timeout) are settings; provide a documented recovery path that never strands the phone.
+- [ ] Per-service notifications/alerts:
+  - Alerts are configured per service (which services notify, and for what), instead of one global behaviour.
+  - Alert state is visible per service in the interface; the silent-mode item below can suppress them all.
+- [ ] Realistic cluster control over all phones in the cluster — show only what the cluster really supports:
+  - Controls adapt to each phone's real capability (online, privilege tier, supported actions).
+  - Unsupported actions are hidden or disabled with the reason shown; nothing dead is rendered as if it worked.
+  - Start/stop and the other supported controls work across all phones in the cluster where supported.
+- [ ] Silent mode: background execution without showing any notification:
+  - Global silent mode runs all tasks in the background without showing notifications or popups.
+  - Results stay visible in the app's own status/log surfaces; the few cases that must interrupt (security, failure needing action) are defined explicitly.
+- [ ] Extended Arabic localization of the phones/services interface:
+  - Complete Arabic strings for the rebuilt/new surfaces, with correct RTL layout.
+  - Arabic labels for toggles, per-service alerts/passwords, app lock and cluster states, kept at parity with English in the i18n tests.
 
 ## Requested 14 December 2026 — Silent install & silent update as first-class transports
 
@@ -550,7 +641,7 @@ Incident (vivo V2109, cluster member): the native Settings auth-key field was sa
   was away from home with no recovery path. The dashboard API already has safe semantics (empty keeps the saved key, explicit `clearAuthKey`
   forgets it — `Dashboard.kt:1561-1563`); native settings does not. Full incident record to register as IR-005 under MISSION-001.
 
-- [ ] Token-field safety (1.0.48):
+- [x] Token-field safety (1.0.48): shipped in fb1cf0f (TailscaleCore blank-means-keep, no --reset while Running; regression tests) —
   - Empty means unchanged on every surface (native settings, dashboard, MCP): align `editTailscale()` and `editTunnel()` with the dashboard
     semantics; clearing a secret requires a separate explicit action with double confirmation naming the consequence.
   - No `--reset` when no key and BackendState is Running: change hostname/routes/tags via `tailscale set` only; `up --reset` only on
@@ -634,7 +725,7 @@ Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.
 regex, manual review) plus harmless live checks through the phone's MCP. No real secrets were found;
 the findings below are what needs fixing. Each item names its evidence.
 
-- [ ] **Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763`
+- [x] **Loopback must not bypass the dashboard password.** shipped in fb1cf0f (Request.internal flag; loopback socket no longer trusted) — `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763`
   (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (also
   with a `Cf-Connecting-Ip` header), while the Tailscale address returns 401. Any app on the phone can reach the dashboard this way, and a
   Cloudflare tunnel whose ingress points at `127.0.0.1:8800` would expose it to the internet once enabled (currently off). Fix: give the

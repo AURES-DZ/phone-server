@@ -95,7 +95,7 @@ class AppsTest {
         assertTrue(opencode.install.contains("cp /var/lib/opencode/password"))
         assertTrue(opencode.run.any { "P=/var/lib/opencode-credentials/password" in it })
         assertTrue(opencode.run.any { "OPENCODE_SERVER_PASSWORD=\$(cat \"\$P\")" in it })
-        assertTrue(opencode.run.any { "/mnt/homedroid/projects" in it })
+        assertTrue(opencode.run.any { "/mnt/phoneserver/projects" in it })
 
         val vw = byId.getValue("vaultwarden")
         assertEquals(8000, vw.port)

@@ -20,3 +20,11 @@ test('the roadmap still names the hard Android limits', () => {
   assert.match(text, /INSTALL_FAILED_VERSION_DOWNGRADE/);
   assert.match(text, /Device Owner/);
 });
+
+test('Contents, the Status snapshot and Totals match the checkboxes', () => {
+  // Hand-edited summaries drift; tools/roadmap-count.mjs owns them and --check refuses stale values.
+  const run = require('node:child_process').spawnSync(process.execPath, ['tools/roadmap-count.mjs', '--check'], {
+    cwd: path.join(__dirname, '..'), encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, `roadmap-count --check failed:\n${run.stdout}${run.stderr}`);
+});

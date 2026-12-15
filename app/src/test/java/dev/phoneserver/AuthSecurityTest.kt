@@ -54,6 +54,21 @@ class AuthSecurityTest {
         assertFalse(auth.session(other))
     }
 
+    @Test fun rememberedSessionOutlivesTheDefaultAndCapsAtThirtyDays() {
+        var now = 1000L
+        val auth = AuthSecurity(clock = { now })
+        val week = auth.newSession(7 * 24 * 3600_000L)
+        now += AuthSecurity.SESSION_MS + 1
+        assertTrue(auth.session(week))
+        now += 6 * 24 * 3600_000L
+        assertFalse(auth.session(week))
+        val capped = auth.newSession(Long.MAX_VALUE / 2)
+        now += AuthSecurity.MAX_SESSION_MS - 1000
+        assertTrue(auth.session(capped))
+        now += 2000
+        assertFalse(auth.session(capped))
+    }
+
     @Test fun logoutAndSessionCountAreBounded() {
         var now = 1000L
         val auth = AuthSecurity(clock = { now++ })
@@ -67,9 +82,9 @@ class AuthSecurityTest {
     }
 
     @Test fun browserWritesNeedHeaderAndWebsocketsNeedOrigin() {
-        val headers = mapOf("host" to "phone:8800", "origin" to "http://phone:8800", "x-homedroid-request" to "1")
+        val headers = mapOf("host" to "phone:8800", "origin" to "http://phone:8800", "x-phoneserver-request" to "1")
         assertTrue(AuthSecurity.browserAllowed("POST", headers))
-        assertFalse(AuthSecurity.browserAllowed("POST", headers - "x-homedroid-request"))
+        assertFalse(AuthSecurity.browserAllowed("POST", headers - "x-phoneserver-request"))
         assertFalse(AuthSecurity.browserAllowed("GET", headers + ("origin" to "http://phone:8080")))
         assertFalse(AuthSecurity.browserAllowed("GET", headers + ("origin" to "null")))
         assertFalse(AuthSecurity.browserAllowed("GET", headers + ("sec-fetch-site" to "cross-site")))
