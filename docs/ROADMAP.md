@@ -35,7 +35,7 @@ when they are stale.
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 1
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 1
-- [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
+- [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 2
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 4, open 0
 - [High availability](#high-availability) — done 2, in progress 2, open 1
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 129 done, 104 in progress, 41 open.
+**Totals:** 129 done, 104 in progress, 42 open.
 
 ### Status snapshot
 
@@ -73,7 +73,7 @@ when they are stale.
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 4 | 1 | 1 |
 | MCP (AI control) & OpenCode | 8 | 0 | 1 |
-| Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
+| Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 2 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 4 | 0 |
 | High availability | 2 | 2 | 1 |
@@ -1417,6 +1417,13 @@ itself; the feature they touch keeps its item further up this file.
   top of a restored data folder by surprise. Still to do: a full rollback of module data (not just settings). The **database dump** now
   ships: `DatabaseDump.before` writes `mariadb-dump`/`pg_dumpall` to `/mnt/homedroid/dbdump` and the `databases` category archives it
   (`DatabaseDumpCore` + test).
+
+- [ ] Databases section: register server-engine connections alongside SQLite files:
+  - Root cause (research, 15 December 2026, code-verified): the Databases page has two disjoint zones and neither enumerates database servers. The presets strip (`GET /api/databases/presets`, Dashboard.kt) only includes an installed module when it declares a `connection` block, `ModuleConnection.password()` can read its password file (canonical path inside the Alpine root, 1..129 bytes printable), and `DatabasePresetCore.preset()` knows its id (`mariadb`/`postgres` only). The files list (`GET /api/db`, Databases.list()) only returns files whose header passes `DbFiles.isSqlite` (SQLite format 3 magic, DatabasesCore). On the maintainer's phone MariaDB is installed and running on 3306 with a real `forgejo` database that Forgejo uses (DB_TYPE=mysql), yet no `.db`/`.sqlite` file exists under the forgejo/gitea data dirs — so the files zone is empty by construction and the presets strip depends on the password-file gate alone.
+  - Fix: declare connection descriptors for the database-family catalog entries (engine kind, host/port defaults, database-name source, password-file reference by name — never the value — and health probe) for mariadb/postgres, plus linked-database descriptors for forgejo/gitea resolved at runtime from their own config (Forgejo app.ini DB_TYPE/HOST/NAME -> external MySQL record; Gitea -> embedded SQLite record with its file path when present, else a named embedded state). Records are built from descriptors for installed modules and registered automatically on install/enable through the existing installed-marker provisioning, with an idempotent backfill scan on upgrade keyed by module id; uninstall removes the record while stating data is kept. There are no catalog ids literally named `database` or `local-git` — the database module is `mariadb` and local git hosting is `forgejo`/`gitea`; records must use those real ids.
+  - Visibility must not depend on password readability: a record shows engine/host/port/database/owner-module/health whether or not the password file is currently readable (the DSN copy uses the password only when readable and otherwise says unavailable by name — secret values stay out of logs and page markup beyond today's in-memory DSN behavior, Cache-Control no-store retained). The records endpoint also returns per-module skip diagnostics (not installed / no descriptor / password unavailable / descriptor invalid) so an empty section is self-explaining next time instead of silent.
+  - Acceptance: JVM core tests (descriptor validation, app.ini parse variants for mysql/sqlite/postgres, registry backfill idempotence, health-verdict mapping, password-unavailable still yields a record without a secret DSN); Node/vm page fixtures (MariaDB card 127.0.0.1:3306 healthy, Forgejo linked to the mysql `forgejo` database, Gitea embedded record, PostgreSQL absent shown nowhere as running, SQLite files zone unchanged); catalog schema tests for the new descriptor fields. Device check listed explicitly: the phone's Databases section read back with mariadb + forgejo + gitea live exactly as the 15 December live facts — never claimed from CI or remotely.
+  - Sequencing (research proposal, 15 December 2026): head of wave 21 (small, user-visible confusion) ahead of the PR-merge decisions and Hub gate ordering, unless the execution station reorders with a stated reason. No code in the investigation change.
 
 ## Phone control & security
 - [x] App consumption control: four power profiles, UsageStats app list, screen time, standby buckets, force-stop and app-info actions (1.0.8).
