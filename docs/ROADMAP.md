@@ -38,14 +38,14 @@ when they are stale.
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 2, open 2
-- [High availability](#high-availability) — done 2, in progress 1, open 0
+- [High availability](#high-availability) — done 2, in progress 1, open 1
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 128 done, 101 in progress, 38 open.
+**Totals:** 128 done, 101 in progress, 39 open.
 
 ### Status snapshot
 
@@ -76,7 +76,7 @@ when they are stale.
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 2 | 2 |
-| High availability | 2 | 1 | 0 |
+| High availability | 2 | 1 | 1 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 0 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
@@ -1480,6 +1480,14 @@ itself; the feature they touch keeps its item further up this file.
   when it returns, and the cluster page lets the user pick the phone per app (1.0.15; two-phone acceptance remains). Cluster leave now tells
   every member before clearing local state and reports `told`/`failed`, and per-peer `lastSeen` keeps keepalive from trusting a silent phone
   (1.0.15).
+
+- [ ] Nearby-device cluster join: private discovery with owner-approved signed requests:
+  - Builds on the mechanisms already shipped (no new transport or trust root): mDNS discovery (`Discovery` in Cluster.kt advertises `_phoneserver._tcp` and browses it on demand, the dashboard already lists discovered phones), the `/cluster/pair` flow (mTLS channel identity pinned by certificate fingerprint, verification code derived from both fingerprints, pending request visible on the target with a high-importance notification, approval there, polling to approved/rejected/expired, and `/cluster/remove` revocation), and manual host/port pairing, which stays unchanged. Discovery alone never joins anything.
+  - Privacy gates, both default OFF: "Discoverable on this network" (advertise() registers only while on; off unregisters both service types so the phone is invisible to browsers) and "Accept join requests" (while off, pair requests are refused loudly with the accept-disabled reason, no pending entry is created, and the refusal is audit-logged). Already-paired members are unaffected by either toggle (heartbeat/replication continue; hiding stops only new discovery and requests).
+  - Signed, expiring, anti-replay join request: the requester signs {target identity, requester fingerprint, nonce, expiry (<= 5 min), protocol} with its device identity key and presents it over the existing mTLS channel; the target verifies the signature against the channel-authenticated fingerprint, the expiry, a single-use nonce cache, and protocol match before any pending entry exists. Membership still requires explicit approval by the cluster owner/admin on the target device (pending list + verification-code comparison, as today) — there is no open or public join path, and the encrypted key exchange remains the existing pinned-certificate mTLS established at approval.
+  - Lifecycle, safe rejection and revocation: pending requests expire server-side; every outcome is audit-logged with its named reason — unknown device, expired request, bad signature, replayed nonce, duplicate membership, self-pairing, accept-disabled, hidden, rate-limited — and shown in the pending/rejected list on the target until dismissed. Revocation through the existing remove flow immediately clears that fingerprint's pending requests and discovery trust and is audit-logged; re-joining after revocation requires a fresh signed request and fresh approval, never a silent restore.
+  - Acceptance: pure-core JVM tests for request verification (valid signature, bad signature, expiry boundary, nonce replay, duplicate membership, toggles off, self-pairing); dashboard vm/mock tests (discovered device -> signed request -> pending -> approve -> member; hidden / accept-disabled / expired / bad-signature / duplicate rejections visible with reasons; revoke -> rejoin denied without new approval); dashboard + app settings parity for both toggles with localized labels (en/ar/pt). Heavy verification only in GitHub CI. Device checks listed explicitly: two real phones on one LAN run discover -> request -> approve -> join, hidden-mode invisibility, and a revoke/rejoin cycle — never claimed from CI or remotely.
+  - Sequencing (research proposal, 15 December 2026, at the maintainer's request via the monitoring session): after wave 17, as the membership-trust foundation before the 1.2 Accounts cluster replication (signed phone-local accounts already ship; cluster replication must not precede trustworthy membership); queue before hibernation's direct-access wake unless the execution station reorders with a stated reason. No code in the recording change.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
