@@ -76,8 +76,12 @@ class AuditMerkleTest {
     @Test fun inclusionDetectsTampering() {
         val proof = AuditCore.inclusionProof(five, 2)
         val leaf = AuditCore.leafHash(five[2])
-        // Tampered leaf (edited entry content).
-        val tamperedLeaf = AuditCore.leafHash(five[2].copy(detail = "forged"))
+        // Tampered leaf (edited entry content, hash recomputed over the forged detail:
+        // leafHash reads entry.hash, so a bare copy(detail=) would keep the old hash).
+        val src = five[2]
+        val tampered = src.copy(detail = "forged",
+            hash = AuditCore.hashOf(src.prevHash, src.at, src.actor, src.action, src.target, "forged"))
+        val tamperedLeaf = AuditCore.leafHash(tampered)
         assertFalse(AuditCore.verifyInclusion(tamperedLeaf, proof, roots[4], 2, 5))
         // Tampered proof node.
         val badProof = proof.toMutableList().also {
