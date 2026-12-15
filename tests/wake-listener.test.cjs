@@ -58,6 +58,58 @@ test("wake listener: dashboard mock simulates the route", () => {
   assert.match(mock, /wake_listener\.set/, "mock toggle is audit-logged like the real route");
 });
 
+test("wake sender: client, ack cert pinning, route and member button wired", () => {
+  const client = read("app/src/main/java/dev/phoneserver/WakeClient.kt");
+  assert.match(client, /WakeProtocolCore\.buildPacket\(/, "sender signs with the device key");
+  assert.match(client, /WakeProtocolCore\.parseAck\(/, "ack verified before reporting success");
+  assert.match(client, /peer\.candidates\(\)/, "every known peer address tried");
+  const svc = read("app/src/main/java/dev/phoneserver/WakeListenerService.kt");
+  assert.match(svc, /put\("cert", Base64\.getEncoder\(\)\.encodeToString\(identity\.cert\.encoded\)\)/,
+    "ack carries the receiver cert for fingerprint pinning");
+  const core = read("app/src/main/java/dev/phoneserver/WakeProtocolCore.kt");
+  assert.match(core, /fun parseAck\(/, "pure ack verifier");
+  for (const reason of ["nonce-mismatch", "cert-mismatch", "bad-signature", "expired"])
+    assert.match(core, new RegExp(`"${reason}"`), `named ack refusal ${reason}`);
+  const dash = read("app/src/main/java/dev/phoneserver/Dashboard.kt");
+  assert.match(dash, /listOf\("wake", "send"\)/, "POST /api/wake/send route");
+  assert.match(dash, /"wake\.send"/, "send audit-logged");
+  const html = read("app/src/main/assets/dashboard.html");
+  assert.match(html, /data-act="clWake"/, "member card Wake button");
+  assert.match(html, /async clWake\(b\)/, "Wake action handler");
+  const i18n = read("app/src/main/assets/dashboard-i18n.js");
+  for (const key of ["cluster.wake.send", "cluster.wake.sent", "cluster.wake.failed"])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);
+});
+
+test("wake lifecycle (mock): alive -> stopped (kill/disable) -> re-armed alive; sender ack + unknown-peer refusal", async t => {
+  const {createMockServer} = require("./dashboard-mock/server.cjs");
+  const server = createMockServer({log: () => {}, delayMs: 5, jobStepMs: 1});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const req = async (route, method = 'GET', body) => {
+    const res = await fetch(base + '/api/' + route, {method, headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
+    return {status: res.status, data: await res.json()};
+  };
+  assert.equal((await req('wake-listener')).data.state, 'alive');
+  // Simulated kill: listener disabled/stopped — dashboard shows Stopped, not Alive.
+  assert.equal((await req('wake-listener', 'POST', {enabled: false})).data.state, 'stopped');
+  assert.equal((await req('wake-listener')).data.state, 'stopped');
+  // Re-arm (ServerService start -> ensure): back to Alive.
+  assert.equal((await req('wake-listener', 'POST', {enabled: true})).data.state, 'alive');
+  // Sender: a known member acks verified; an unknown peer is refused by name.
+  const cluster = (await req('cluster')).data;
+  const member = (cluster.members || []).find(m => m.id);
+  assert.ok(member, 'mock cluster has at least one member');
+  const sent = await req('wake/send', 'POST', {peerId: member.id});
+  assert.equal(sent.data.ok, true);
+  assert.equal(sent.data.ackStatus, 'started');
+  assert.equal(sent.data.ackVerified, true);
+  const refused = await req('wake/send', 'POST', {peerId: 'deadbeefdeadbeef'});
+  assert.equal(refused.data.ok, false);
+  assert.equal(refused.data.reason, 'unknown-peer');
+});
+
 test("wake listener: ServerService re-arms it on every start", () => {
   const server = read("app/src/main/java/dev/phoneserver/ServerService.kt");
   assert.match(server, /WakeListenerService\.ensure\(this\)/, "ensure called from ServerService.onCreate");

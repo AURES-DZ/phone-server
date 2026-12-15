@@ -631,6 +631,7 @@
       'cluster.wake.alive': 'Alive — listening for signed wakes', 'cluster.wake.stopped': 'Stopped',
       'cluster.wake.needs': 'Needs permission — exempt this app from battery optimization so the listener stays alive',
       'cluster.wake.last': 'Last wake', 'cluster.wake.lastReject': 'Last refusal',
+      'cluster.wake.send': 'Wake', 'cluster.wake.sent': 'Wake sent', 'cluster.wake.failed': 'Wake refused',
       'cluster.wake.unavailable': 'Wake listener status unavailable.',
       // Network naming
       'network.discoveryHint': "mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class=\"mono\">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.",
@@ -1301,6 +1302,7 @@
       'cluster.wake.alive': 'يعمل — يستمع لطلبات التنبيه الموقّعة', 'cluster.wake.stopped': 'متوقف',
       'cluster.wake.needs': 'يحتاج إلى إذن — استثنِ هذا التطبيق من تحسين البطارية ليبقى المستمع عاملًا',
       'cluster.wake.last': 'آخر تنبيه', 'cluster.wake.lastReject': 'آخر رفض',
+      'cluster.wake.send': 'تنبيه', 'cluster.wake.sent': 'تم إرسال التنبيه', 'cluster.wake.failed': 'رُفض التنبيه',
       'cluster.wake.unavailable': 'حالة مستمع التنبيه غير متاحة.',
       // Network naming
       'network.discoveryHint': 'فحوص mDNS وSSDP وTCP لشبكة الهاتف المحلية /24 أو أصغر، مع الموجه نفسه. قد لا تُكتشف الأجهزة الصامتة. تُنشر الأجهزة المسماة كـ<span class="mono">&lt;name&gt;.home.arpa</span> في AdGuard Home عند تشغيله.',
@@ -1971,6 +1973,7 @@
       'cluster.wake.alive': 'Ativo — a escutar pedidos de ativação assinados', 'cluster.wake.stopped': 'Parado',
       'cluster.wake.needs': 'Precisa de permissão — isente esta app da otimização de bateria para o listener se manter ativo',
       'cluster.wake.last': 'Última ativação', 'cluster.wake.lastReject': 'Última recusa',
+      'cluster.wake.send': 'Ativar', 'cluster.wake.sent': 'Ativação enviada', 'cluster.wake.failed': 'Ativação recusada',
       'cluster.wake.unavailable': 'Estado do listener de ativação indisponível.',
       // Network naming
       'network.discoveryHint': 'Verificações mDNS, SSDP e TCP da rede local /24 ou menor do celular, mais o próprio roteador. Aparelhos silenciosos podem não ser encontrados. Aparelhos nomeados são publicados como <span class="mono">&lt;name&gt;.home.arpa</span> no AdGuard Home quando ele está rodando.',

@@ -5512,6 +5512,7 @@ function memberCard(m, hb) {
     ${stats}
     ${mismatch ? `<div class="notice">${icon('alert')}<span>Runs a different version than this phone (${esc(cluster.self.version)}). Update both to keep everything working.</span></div>` : ''}
     <div class="mod-foot">
+      <button class="btn sm" data-act="clWake" data-id="${esc(m.id)}">${icon('cluster')}${esc(dt('cluster.wake.send', 'Wake'))}</button>
       <button class="btn primary sm" data-act="manageNode" data-id="${esc(m.id)}" ${m.online ? '' : 'disabled'}>${icon('settings')}Manage</button>
       ${m.online && m.address ? `<a class="btn sm" href="http://${esc(m.address.includes(':') ? `[${m.address}]` : m.address)}:8800" target="_blank" rel="noopener">${icon('external')}Its dashboard</a>` : ''}
     </div></div>`;
@@ -6944,6 +6945,7 @@ const ACT = {
     b.dataset.answer === 'approve' ? 'Phone added to the cluster' : 'Request rejected'),
   async nearbySet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('cluster/nearby',{method:'POST',body:{[b.dataset.key]:on}})}catch(e){toast(e.message||e,true)}renderCluster()},
   async wakeSet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('wake-listener',{method:'POST',body:{enabled:on}})}catch(e){toast(e.message||e,true)}wakePaint()},
+  async clWake(b){b.disabled=true;try{const r=await api('wake/send',{method:'POST',body:{peerId:b.dataset.id}});if(r.ok)toast(tx('cluster.wake.sent','Wake sent')+(r.ackStatus?': '+r.ackStatus:''));else toast(tx('cluster.wake.failed','Wake refused')+': '+(r.reason||''),true)}catch(e){toast(e.message||e,true)}b.disabled=false},
   manageNode(b) { setNode(b.dataset.id); location.hash = '#overview'; },
   placeApp: b => placeApp(b.dataset.kind, b.dataset.id),
   rtNew: b => newRoutine(b),

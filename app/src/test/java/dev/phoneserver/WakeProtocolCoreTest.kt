@@ -106,6 +106,43 @@ class WakeProtocolCoreTest {
         assertFalse(WakeProtocolCore.inScope(ByteArray(16), lan))
     }
 
+    private fun ackPacket(signer: ClusterIdentity, nonce: String = "n-1", exp: Long = now + 60_000,
+                          status: String = "started", certId: ClusterIdentity = signer): ByteArray {
+        val sig = WakeProtocolCore.signAck(signer.key, nonce, status, exp)
+        return org.json.JSONObject()
+            .put("v", 1).put("nonce", nonce).put("status", status).put("exp", exp)
+            .put("cert", java.util.Base64.getEncoder().encodeToString(certId.cert.encoded))
+            .put("sig", java.util.Base64.getEncoder().encodeToString(sig))
+            .toString().toByteArray(Charsets.UTF_8)
+    }
+
+    @Test fun validAckVerifiesAgainstPinnedPeerCert() {
+        val peer = identity("peer")
+        val r = WakeProtocolCore.parseAck(ackPacket(peer), "n-1", peer.fingerprint, now)
+        assertTrue(r.verified)
+        assertEquals("started", r.status)
+    }
+
+    @Test fun ackRefusalsAreNamed() {
+        val peer = identity("peer")
+        val other = identity("other")
+        // Wrong nonce echoed back.
+        assertEquals("nonce-mismatch",
+            WakeProtocolCore.parseAck(ackPacket(peer, nonce = "n-2"), "n-1", peer.fingerprint, now).reason)
+        // Expired ack.
+        assertEquals("expired",
+            WakeProtocolCore.parseAck(ackPacket(peer, exp = now - 1), "n-1", peer.fingerprint, now).reason)
+        // Signed by a different phone than the cert claims.
+        assertEquals("bad-signature",
+            WakeProtocolCore.parseAck(ackPacket(other, certId = peer), "n-1", peer.fingerprint, now).reason)
+        // A different phone entirely than the peer we meant to wake.
+        assertEquals("cert-mismatch",
+            WakeProtocolCore.parseAck(ackPacket(other), "n-1", peer.fingerprint, now).reason)
+        // Garbage.
+        assertEquals("malformed",
+            WakeProtocolCore.parseAck("nope".toByteArray(), "n-1", peer.fingerprint, now).reason)
+    }
+
     @Test fun stateWordsCoverAliveStoppedAndNeedsPermission() {
         assertEquals("alive", WakeProtocolCore.stateFor(running = true, enabled = true, hasPeers = true, batteryExempt = false))
         assertEquals("stopped", WakeProtocolCore.stateFor(running = true, enabled = false, hasPeers = true, batteryExempt = true))

@@ -147,6 +147,51 @@ object WakeProtocolCore {
         return VerifyResult(true, null, WakeRequest(fp, certDer, nonce, exp, action))
     }
 
+    class AckResult(val status: String?, val verified: Boolean, val reason: String?)
+
+    /**
+     * Parses and verifies a wake ack {v, nonce, status, exp, cert, sig} from the
+     * listening phone: the nonce must echo ours, the ack must be unexpired, and
+     * the included certificate must fingerprint-pin to [expectedFingerprint]
+     * and verify the signature — so a spoofed ack from another host on the LAN
+     * cannot fake a wake. Verified acks carry the receiver's status word.
+     */
+    fun parseAck(packet: ByteArray, expectedNonce: String, expectedFingerprint: String, nowMs: Long): AckResult {
+        fun bad(reason: String) = AckResult(null, false, reason)
+        if (packet.size > MAX_PACKET_BYTES) return bad("too-large")
+        val o = try {
+            JSONObject(String(packet, Charsets.UTF_8))
+        } catch (_: Exception) {
+            return bad("malformed")
+        }
+        if (o.optInt("v", -1) != 1) return bad("bad-version")
+        if (o.optString("nonce") != expectedNonce) return bad("nonce-mismatch")
+        val exp = o.optLong("exp", -1)
+        if (exp < nowMs) return bad("expired")
+        val status = o.optString("status")
+        val certB64 = o.optString("cert")
+        val sigB64 = o.optString("sig")
+        if (status.isEmpty() || certB64.isEmpty() || sigB64.isEmpty()) return bad("malformed")
+        val certDer = try {
+            Base64.getDecoder().decode(certB64)
+        } catch (_: Exception) {
+            return bad("malformed-cert")
+        }
+        val cert = try {
+            CertificateFactory.getInstance("X.509").generateCertificate(certDer.inputStream()) as java.security.cert.X509Certificate
+        } catch (_: Exception) {
+            return bad("malformed-cert")
+        }
+        if (fingerprintOf(cert.encoded) != expectedFingerprint) return bad("cert-mismatch")
+        val sig = try {
+            Base64.getDecoder().decode(sigB64)
+        } catch (_: Exception) {
+            return bad("malformed-signature")
+        }
+        if (!verifyAck(cert.publicKey, expectedNonce, status, exp, sig)) return bad("bad-signature")
+        return AckResult(status, true, null)
+    }
+
     /** IPv4 source-scope check: inside any configured LAN network, or in CGNAT 100.64/10 (tailnet). */
     fun inScope(sourceIp: ByteArray, networks: List<Pair<ByteArray, ByteArray>>): Boolean {
         if (sourceIp.size != 4) return false

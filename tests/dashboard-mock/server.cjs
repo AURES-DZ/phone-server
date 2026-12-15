@@ -685,6 +685,13 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, {path: '/storage/emulated/0/Projects', access: true, exists: true,
         resolved: '/storage/emulated/0/Projects', guest: 'phone/', default: '/storage/emulated/0/Projects'});
     }
+    if (s[0] === 'wake' && s[1] === 'send' && method === 'POST') {
+      // Mirrors WakeClient.send: known peer -> verified ack; unknown -> named refusal.
+      const peer = cluster.members.find(m => m.id === b.peerId);
+      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'wake.send', args: JSON.stringify({peerId: String(b.peerId || '').slice(0, 16), ok: !!peer}), ok: !!peer});
+      if (!peer) return send(res, {ok: false, reason: 'unknown-peer'});
+      return send(res, {ok: true, ackStatus: 'started', ackVerified: true, peer: peer.name, address: peer.address || '', rttMs: 12});
+    }
     if (s[0] === 'wake-listener') {
       // Mirrors Dashboard: GET status heartbeat, POST {enabled} toggles the listener.
       if (method === 'GET') return send(res, {...wakeListener, updatedAt: Date.now()});

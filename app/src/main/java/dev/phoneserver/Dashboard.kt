@@ -915,6 +915,15 @@ class Dashboard(private val ctx: Context) {
                 WakeListenerService.setEnabled(ctx, on)
                 Response.json(WakeListenerService.statusJson(ctx))
             }
+            r.method == "POST" && seg == listOf("wake", "send") -> {
+                val peerId = r.json().optString("peerId")
+                val result = WakeClient.send(ctx, peerId)
+                val ok = result.optBoolean("ok")
+                mcp.auditEvent(r.client, "dashboard", "wake.send",
+                    JSONObject().put("peerId", peerId.take(16)).put("ok", ok),
+                    if (ok) null else result.optString("reason"))
+                Response.json(result)
+            }
             r.method == "GET" && seg == listOf("phone", "admin") ->
                 Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
             r.method == "GET" && seg == listOf("developer", "folder") -> {

@@ -260,6 +260,7 @@ class WakeListenerService : Service() {
             .put("nonce", req.nonce)
             .put("status", "started")
             .put("exp", ackExp)
+            .put("cert", Base64.getEncoder().encodeToString(identity.cert.encoded))
             .put("sig", Base64.getEncoder().encodeToString(ackSig))
             .toString().toByteArray(Charsets.UTF_8)
         runCatching {
