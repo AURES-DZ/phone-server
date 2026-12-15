@@ -133,7 +133,7 @@ class NotifyWireTest {
         // removed policies_json key.
         val two = Notify.mergeServicePolicy(overridden, "adguard", NotifyPolicyCore.Policy.NEVER)
         assertEquals(
-            mapOf("jellyfin" to NotifyPolicyCore.Policy.ERRORS_ONLY, "adguard" to NotifyPolicyCore.Policy.NEVER),
+            mapOf("jellyfin" to NotifyPolicyCore.Policy.ERRORS_ONLY),
             Notify.mergeServicePolicy(two, "adguard", NotifyPolicyCore.Policy.ALL),
         )
     }

@@ -856,7 +856,7 @@ token-safety work and the open loopback-trust security item (no widening of trus
     `GET /api/firewall/presets` + `POST /api/firewall/presets/apply` through the same
     durable save + self-lockout 409 + Caddy rollback, audited; dashboard picker and MCP
     tool remain. The Maintenance preset awaits an auto-expire design.
-- [~] Built-in local ADB — direct grant once, then automatic: **Progress (1.0.49):** the pure model ships (`LocalAdbCore`: pairing state machine with bounded backoff, `_adb-tls-connect` candidate parsing, keypair metadata/fingerprint rules, exec-transport routing ROOT>LOCAL_ADB>SHIZUKU with capability gates, shell quoting) with 18 JVM tests; the Android shell (SPAKE2 pairing, adbd TLS, NsdManager discovery) and `PhoneControl` wiring remain.
+- [~] Built-in local ADB — direct grant once, then automatic: **Progress (1.0.49):** the pure model ships (`LocalAdbCore`: pairing state machine with bounded backoff, `_adb-tls-connect` candidate parsing, keypair metadata/fingerprint rules, exec-transport routing ROOT>LOCAL_ADB>SHIZUKU with capability gates, shell quoting) with 26 JVM tests; the Android shell (SPAKE2 pairing, adbd TLS, NsdManager discovery) and `PhoneControl` wiring remain (see the transport-wrapper item).
   - First pairing on the device, once: the app generates its own RSA keypair (private key
     in app-private storage), the user enables Wireless debugging, enters the pairing code
     in Phone Server, and approves the trust dialog. No PC needed afterwards.
