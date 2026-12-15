@@ -1,7 +1,13 @@
 ﻿package dev.phoneserver
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
+import android.os.SystemClock
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -21,6 +27,10 @@ class Tailscale(private val p: Paths, private val c: Config) {
     val dir = File(p.root, "tailscale")
     private val socket = File(dir, "tailscaled.sock")
     private val authKeyFile = File(dir, "authkey")
+    // Last-known-good settings and the armed dead-man rollback (IR-005). The snapshot stores
+    // only whether an auth key is configured — never the key value itself.
+    private val lastGoodFile = File(dir, "last-good.json")
+    private val deadManFile = File(dir, "deadman.json")
 
     fun spec(): Spec {
         dir.mkdirs()
@@ -212,7 +222,271 @@ class Tailscale(private val p: Paths, private val c: Config) {
         if (dns.isNotEmpty() && c.tailscaleServe != "off" && s.optString("BackendState") == "Running") o.put("serveUrl", "https://$dns")
         if (dns.isNotEmpty() && c.tailscaleServe == "tailnet" && c.tailscaleDoh) o.put("dohUrl", "https://$dns${DohCore.PATH}")
         s.optJSONArray("Health")?.let { o.put("health", it) }
+        // Node-key watchdog: expiry/auth warnings and stale duplicate node names, derived
+        // purely from fields already read here (KeyExpiry, BackendState, Health, peer names).
+        val health = ArrayList<String>()
+        s.optJSONArray("Health")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val entry = arr.opt(i)
+                health += if (entry is JSONObject) entry.optString("text") else entry?.toString().orEmpty()
+            }
+        }
+        val peerNames = ArrayList<String>()
+        peers?.keys()?.asSequence()?.forEach { key ->
+            val peer = peers.optJSONObject(key) ?: return@forEach
+            peerNames += peer.optString("HostName").ifBlank { peer.optString("DNSName") }
+        }
+        val selfName = self?.optString("HostName").orEmpty().ifBlank { dns }
+        val backendState = s.optString("BackendState")
+        val keyExpiry = self?.optString("KeyExpiry").orEmpty()
+        val watchdog = TailscaleCore.watchdog(
+            keyExpiryIso = keyExpiry.ifEmpty { null },
+            nowMs = System.currentTimeMillis(),
+            backendState = backendState,
+            authUrl = s.optString("AuthURL"),
+            health = health,
+            selfName = selfName,
+            peerNames = peerNames,
+        )
+        o.put("keyExpiry", keyExpiry.ifEmpty { JSONObject.NULL })
+            .put("keyExpiryDays", watchdog.keyExpiryDays ?: JSONObject.NULL)
+            .put("keyWarning", watchdog.keyWarning ?: JSONObject.NULL)
+            .put("authWarning", watchdog.authWarning ?: JSONObject.NULL)
+            .put("duplicateNodes", org.json.JSONArray(watchdog.duplicateNodes))
+            .put("warnings", org.json.JSONArray(watchdog.warnings))
+        // A status check that finds the backend Running confirms a just-applied network
+        // change (DeadManCore): the phone demonstrably still talks to the tailnet.
+        noteBackendState(backendState)
         return o
+    }
+
+    // --- last-known-good snapshot, restore and the dead-man rollback (IR-005) ----------------
+    //
+    // Every network-settings save first snapshots the prior effective config (see [capture] /
+    // [onSaved], called from the dashboard save paths). A network-fatal change additionally
+    // arms a dead-man pending entry and an alarm (mirroring BootWatchdog's AlarmManager
+    // pattern): if nothing confirms the change within DeadManCore.WINDOW_MS — a later status
+    // check showing Running ([noteBackendState]) or POST /api/tailscale/confirm — the alarm
+    // receiver re-applies the snapshot, unless the node is healthy at that moment.
+
+    /** The effective config right now; only whether a key is set, never the key itself. */
+    fun capture(): TailscaleCore.Snapshot = TailscaleCore.Snapshot(
+        hostname = c.tailscaleHostname,
+        routes = c.tailscaleRoutes,
+        tags = c.tailscaleTags,
+        serve = c.tailscaleServe,
+        exitNode = c.tailscaleExitNode,
+        proxy = c.tailscaleProxy,
+        doh = c.tailscaleDoh,
+        enabled = c.tailscaleEnabled,
+        hasAuthKey = c.tailscaleAuthKey.isNotEmpty(),
+        takenAtMs = System.currentTimeMillis(),
+    )
+
+    /**
+     * Called after a settings save mutated [Config]: snapshots [before] as last-known-good
+     * when anything changed, and arms the dead-man rollback for network-fatal changes. While
+     * a rollback is already armed the older (pre-fatal) snapshot is kept, not overwritten.
+     */
+    fun onSaved(ctx: Context, before: TailscaleCore.Snapshot) {
+        val after = capture()
+        if (!TailscaleCore.needsSnapshot(before, after)) return
+        synchronized(LOCK) {
+            dir.mkdirs()
+            val armed = loadPending() != null
+            // A snapshot only counts as last-known-good from a config that was in use; merely
+            // enabling the module must not overwrite a good enabled snapshot with a disabled one.
+            if (!armed && (before.enabled || loadLastGood() == null)) writeLastGood(before)
+            if (TailscaleCore.isNetworkFatal(before, after)) {
+                val pending = DeadManCore.pending(System.currentTimeMillis())
+                writePending(pending)
+                scheduleDeadManAlarm(ctx, pending.deadlineMs)
+                Jobs.line("Tailscale: network settings changed; rolling back in ${DeadManCore.WINDOW_MS / 1000}s unless the node stays connected")
+            }
+        }
+    }
+
+    /** The saved last-known-good snapshot as JSON for the dashboard, or null. No key value. */
+    fun lastGoodJson(): JSONObject? = loadLastGood()?.let(::snapshotJson)
+
+    /** The armed dead-man rollback for the dashboard (deadline and time left), or null. */
+    fun deadManJson(): JSONObject? {
+        val pending = loadPending() ?: return null
+        val leftMs = (pending.deadlineMs - System.currentTimeMillis()).coerceAtLeast(0)
+        return JSONObject()
+            .put("deadline", pending.deadlineMs)
+            .put("secondsLeft", leftMs / 1000)
+            .put("windowSeconds", DeadManCore.WINDOW_MS / 1000)
+    }
+
+    /** Explicit confirmation from an authorized, freshly connected user; disarms the rollback. */
+    fun confirmDeadMan(ctx: Context) {
+        val wasArmed = synchronized(LOCK) {
+            val armed = loadPending() != null
+            if (armed) clearPendingLocked()
+            armed
+        }
+        if (wasArmed) {
+            cancelDeadManAlarm(ctx)
+            Jobs.line("Tailscale: dead-man rollback confirmed by the user; keeping the new settings")
+        }
+    }
+
+    /**
+     * Re-applies the last-known-good snapshot to [Config]. Returns an error, or null. The
+     * snapshot holds no key value: when it had a key and the setting now has none, the value
+     * is re-read from the authkey file an earlier apply wrote (clearing the setting does not
+     * delete that file); with no file either, the next apply starts the sign-in flow.
+     * The caller applies/restarts afterwards, like the ordinary save path (proxy changes and
+     * turning the module back on need a daemon restart).
+     */
+    fun restoreLastGood(ctx: Context): String? = synchronized(LOCK) {
+        val good = loadLastGood() ?: return "No last-known-good Tailscale settings saved yet"
+        applySnapshotLocked(ctx, good)
+        null
+    }
+
+    /** Writes [good] into the config and disarms the dead-man rollback. Caller holds [LOCK]. */
+    private fun applySnapshotLocked(ctx: Context, good: TailscaleCore.Snapshot) {
+        c.tailscaleHostname = good.hostname
+        c.tailscaleRoutes = good.routes
+        c.tailscaleTags = good.tags
+        c.tailscaleServe = good.serve
+        c.tailscaleExitNode = good.exitNode
+        c.tailscaleProxy = good.proxy
+        c.tailscaleDoh = good.doh
+        c.tailscaleEnabled = good.enabled
+        // Decide with the same core plan apply() uses: only a restore that would log in with
+        // a key needs the key value back, and it can only come from the existing authkey file.
+        val running = state().optString("BackendState") == "Running"
+        val hasKeyFile = authKeyFile.isFile && authKeyFile.length() > 0
+        val plan = TailscaleCore.restorePlan(good, hasKeyFile, running, authKeyFile.path)
+        if (plan.mode == TailscaleCore.Mode.UP_WITH_KEY && c.tailscaleAuthKey.isEmpty()) {
+            val fromFile = runCatching { authKeyFile.readText() }.getOrDefault("").trim()
+            if (fromFile.isNotEmpty()) c.tailscaleAuthKey = fromFile
+        }
+        clearPendingLocked()
+        cancelDeadManAlarm(ctx)
+        Jobs.line("Tailscale: restored last-known-good settings (${good.hostname}, serve=${good.serve}, key ${if (good.hasAuthKey) "kept" else "not configured"})")
+    }
+
+    /** Runs when the dead-man alarm fires: revert only if unconfirmed, past due and unhealthy. */
+    fun onDeadManAlarm(ctx: Context) {
+        synchronized(LOCK) {
+            val pending = loadPending() ?: return
+            val healthy = state().optString("BackendState") == "Running"
+            when (DeadManCore.decide(System.currentTimeMillis(), pending, confirmed = false, healthy = healthy)) {
+                DeadManCore.Decision.WAIT -> scheduleDeadManAlarm(ctx, pending.deadlineMs)
+                DeadManCore.Decision.REVERT -> {
+                    val good = loadLastGood()
+                    if (good == null) {
+                        clearPendingLocked()
+                        Jobs.line("Tailscale: dead-man deadline passed but no last-known-good snapshot exists; keeping current settings")
+                        return
+                    }
+                    val proxyBefore = c.tailscaleProxy
+                    val enabledBefore = c.tailscaleEnabled
+                    Jobs.line("Tailscale: no healthy connection within ${DeadManCore.WINDOW_MS / 1000}s of a network change; rolling back to last-known-good settings")
+                    applySnapshotLocked(ctx, good)
+                    // A proxy-flag or module on/off change needs the daemon restarted, exactly
+                    // like the dashboard save path; anything else is a plain re-apply.
+                    if (proxyBefore != c.tailscaleProxy || c.tailscaleEnabled != enabledBefore) {
+                        ServerService.restart(ctx)
+                    } else if (c.tailscaleEnabled) {
+                        apply()
+                    }
+                }
+                DeadManCore.Decision.CONFIRMED_KEEP, DeadManCore.Decision.KEEP_HEALTHY -> {
+                    clearPendingLocked()
+                    Jobs.line("Tailscale: rollback window passed with the node healthy; keeping the new settings")
+                }
+            }
+        }
+    }
+
+    /** A Running backend on a fresh status check confirms an armed dead-man change. */
+    private fun noteBackendState(backendState: String) {
+        if (!DeadManCore.isConfirmed(backendState, lastError)) return
+        if (loadPending() == null) return
+        synchronized(LOCK) {
+            if (loadPending() != null) {
+                clearPendingLocked()
+                Jobs.line("Tailscale: healthy status check confirmed the new settings; dead-man rollback cancelled")
+            }
+        }
+    }
+
+    // -- snapshot / pending persistence (boolean key presence only; never the key value) ---
+
+    private fun snapshotJson(s: TailscaleCore.Snapshot): JSONObject = JSONObject()
+        .put("hostname", s.hostname).put("routes", s.routes).put("tags", s.tags)
+        .put("serve", s.serve).put("exitNode", s.exitNode).put("proxy", s.proxy)
+        .put("doh", s.doh).put("enabled", s.enabled)
+        .put("hasAuthKey", s.hasAuthKey)
+        .put("takenAt", s.takenAtMs)
+
+    private fun snapshotFromJson(o: JSONObject): TailscaleCore.Snapshot = TailscaleCore.Snapshot(
+        hostname = o.optString("hostname"), routes = o.optString("routes"), tags = o.optString("tags"),
+        serve = o.optString("serve", "off"), exitNode = o.optBoolean("exitNode"),
+        proxy = o.optBoolean("proxy"), doh = o.optBoolean("doh"),
+        enabled = o.optBoolean("enabled"), hasAuthKey = o.optBoolean("hasAuthKey"),
+        takenAtMs = o.optLong("takenAt", 0),
+    )
+
+    private fun writeLastGood(s: TailscaleCore.Snapshot) {
+        dir.mkdirs()
+        writeDurably(lastGoodFile, snapshotJson(s).toString().toByteArray())
+    }
+
+    private fun loadLastGood(): TailscaleCore.Snapshot? {
+        val text = runCatching { if (lastGoodFile.isFile) lastGoodFile.readText() else null }.getOrNull() ?: return null
+        val o = runCatching { JSONObject(text) }.getOrNull() ?: return null
+        // A snapshot without a hostname is not a usable restore point.
+        if (o.optString("hostname").isEmpty()) return null
+        return snapshotFromJson(o)
+    }
+
+    private fun writePending(p: DeadManCore.Pending) {
+        dir.mkdirs()
+        val o = JSONObject().put("takenAt", p.takenAtMs).put("deadline", p.deadlineMs)
+        writeDurably(deadManFile, o.toString().toByteArray())
+    }
+
+    private fun loadPending(): DeadManCore.Pending? {
+        val text = runCatching { if (deadManFile.isFile) deadManFile.readText() else null }.getOrNull() ?: return null
+        val o = runCatching { JSONObject(text) }.getOrNull() ?: return null
+        val deadline = o.optLong("deadline", 0)
+        if (deadline <= 0) return null
+        return DeadManCore.Pending(o.optLong("takenAt", 0), deadline)
+    }
+
+    /** Caller holds [LOCK] (or accepts a plain delete racing a writer). */
+    private fun clearPendingLocked() {
+        runCatching { deadManFile.delete() }
+    }
+
+    // -- alarm scheduling, mirroring BootWatchdog's setAndAllowWhileIdle pattern ------------
+
+    private fun deadManIntent(ctx: Context) = PendingIntent.getBroadcast(
+        ctx, DEAD_MAN_REQUEST_CODE,
+        Intent(ctx, TailscaleDeadManReceiver::class.java).setAction(ACTION_DEAD_MAN),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun scheduleDeadManAlarm(ctx: Context, deadlineMs: Long) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val delayMs = (deadlineMs - System.currentTimeMillis()).coerceAtLeast(1_000)
+        runCatching {
+            am.setAndAllowWhileIdle(
+                AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + delayMs,
+                deadManIntent(ctx),
+            )
+        }
+    }
+
+    private fun cancelDeadManAlarm(ctx: Context) {
+        runCatching { ctx.getSystemService(AlarmManager::class.java)?.cancel(deadManIntent(ctx)) }
     }
 
     /**
@@ -278,6 +552,9 @@ class Tailscale(private val p: Paths, private val c: Config) {
         const val PROXY_PORT = 1055
         /** Where AdGuard Home serves plain DNS; see apps.json. */
         const val DNS_PORT = 1053
+        /** The dead-man alarm broadcast (see [TailscaleDeadManReceiver]); declared in the manifest. */
+        const val ACTION_DEAD_MAN = "dev.phoneserver.TAILSCALE_DEADMAN"
+        private const val DEAD_MAN_REQUEST_CODE = 0x5453
         private val LOCK = Any()
 
         /** The last error from applying settings, until the next successful apply. */
@@ -285,6 +562,23 @@ class Tailscale(private val p: Paths, private val c: Config) {
         private var lastError: String? = null
 
         private fun remember(error: String?) = error.also { lastError = it }
+    }
+}
+
+/** Fires when a network-fatal Tailscale change stayed unconfirmed past its dead-man window. */
+class TailscaleDeadManReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Tailscale.ACTION_DEAD_MAN) return
+        val pending = goAsync()
+        Thread({
+            try {
+                Tailscale(Paths(context), Config(context)).onDeadManAlarm(context.applicationContext)
+            } catch (e: Exception) {
+                Jobs.line("Tailscale dead-man check failed: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                pending.finish()
+            }
+        }, "tailscale-deadman").apply { isDaemon = true; start() }
     }
 }
 

@@ -24,7 +24,7 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -133,6 +133,48 @@ jobs:
             # No curated notes: generate them from the commits so "What's new" is never empty.
             gh release create "$TAG" dist/* --title "Phone Server ${TAG#v}" --generate-notes $pre
           fi
+
+      # Fail if publishing silently dropped a file or the APK is not signed by the release
+      # key. This only checks dist/ (the Desktop workflow's archives land separately, later).
+      - name: Assert release completeness and signer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # SHA-256 fingerprint of the v2 signing certificate of the release signer.
+          # Changing this means a new signing key — a deliberate act: installed apps
+          # would no longer update in place from releases signed with the old key.
+          EXPECTED_APK_CERT_SHA256: 5dde3d131794e586c5502daa090a2ad9ca1c9b231a383de68350bddc3e2914c9
+        run: |
+          version="${TAG#v}"
+          apk="phone-server-$version-arm64-v8a.apk"
+          test -d dist || { echo "dist/ is missing; cannot assert release completeness" >&2; exit 1; }
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name') || { echo "cannot list assets of release $TAG" >&2; exit 1; }
+          missing=""
+          for f in dist/*; do
+            name=$(basename "$f")
+            if ! printf '%s\n' "$assets" | grep -Fxq "$name"; then
+              missing="$missing $name"
+            fi
+          done
+          # SHA256SUMS is in dist/ and so covered above, but name it explicitly: it is the
+          # file users verify downloads against, and a missing one must be obvious in the log.
+          if ! printf '%s\n' "$assets" | grep -Fxq "SHA256SUMS"; then
+            case " $missing " in *" SHA256SUMS "*) ;; *) missing="$missing SHA256SUMS" ;; esac
+          fi
+          if [ -n "$missing" ]; then
+            echo "release $TAG is missing assets:$missing" >&2
+            echo "published assets:" >&2
+            printf '%s\n' "$assets" >&2
+            exit 1
+          fi
+          tmp=$(mktemp -d)
+          gh release download "$TAG" --pattern "$apk" --dir "$tmp"
+          test -f "$tmp/$apk" || { echo "downloaded release $TAG does not contain $apk" >&2; exit 1; }
+          actual=$(python3 tools/apk-cert-sha256.py "$tmp/$apk" | awk '{print $1}') || true
+          if [ "$actual" != "$EXPECTED_APK_CERT_SHA256" ]; then
+            echo "signer mismatch for $apk: got '${actual:-<none>}', expected $EXPECTED_APK_CERT_SHA256" >&2
+            exit 1
+          fi
+          echo "release $TAG is complete and $apk is signed by the pinned release key ($actual)"
 
       # A release created with GITHUB_TOKEN doesn't start "on: release" workflows, so start these
       # here. Both do nothing yet if the Desktop workflow hasn't uploaded its archives; it starts

@@ -44,6 +44,24 @@ class HttpBindTest {
         }
     }
 
+    @Test fun rebindKeepsAnsweringOnTheSamePort() {
+        // A fixed (currently free) port, like the dashboard's: rebind must return to it.
+        val port = java.net.ServerSocket(0).use { it.localPort }
+        val http = Http(port) { Response.ok() }
+        http.start()
+        try {
+            assertTrue(get("127.0.0.1", http.localPort).startsWith("HTTP/1.1 200"))
+            http.rebind()
+            assertTrue(http.localPort == port)
+            assertTrue(get("127.0.0.1", http.localPort).startsWith("HTTP/1.1 200"))
+            // A second rebind (two interface changes in a row) must also keep listening.
+            http.rebind()
+            assertTrue(get("127.0.0.1", http.localPort).startsWith("HTTP/1.1 200"))
+        } finally {
+            http.stop()
+        }
+    }
+
     @Test fun listensOnEveryAddressByDefault() {
         val http = Http(0) { Response.ok() }
         http.start()

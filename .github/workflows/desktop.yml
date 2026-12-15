@@ -115,7 +115,7 @@ jobs:
           cp target/release/phone-server-desktop.exe target/release/phone_server_vcam.dll README.md dist/
           cd dist && 7z a -tzip ../phone-server-desktop-$TAG-${{ matrix.platform }}.zip .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.platform }}
           path: |
@@ -156,6 +156,32 @@ jobs:
             echo "Upload failed, retrying ($i/5)"; sleep 20
           done
           exit 1
+
+      # The desktop archives are the last files to land on the release (the Release workflow
+      # publishes the APKs), so assert here — after the upload — that all three are present.
+      # Only then start the website/docs workflows below, which treat a complete release as
+      # publishable. Names match the build job: phone-server-desktop-$TAG-<platform>.{tar.gz,zip}.
+      - name: Assert desktop archives on release
+        run: |
+          expected=(
+            "phone-server-desktop-$TAG-linux-x86_64.tar.gz"
+            "phone-server-desktop-$TAG-linux-aarch64.tar.gz"
+            "phone-server-desktop-$TAG-windows-x86_64.zip"
+          )
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name') || { echo "cannot list assets of release $TAG" >&2; exit 1; }
+          missing=""
+          for name in "${expected[@]}"; do
+            if ! printf '%s\n' "$assets" | grep -Fxq "$name"; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "release $TAG is missing desktop archives:$missing" >&2
+            echo "published assets:" >&2
+            printf '%s\n' "$assets" >&2
+            exit 1
+          fi
+          echo "release $TAG contains all three desktop archives"
 
       # The site and the README move to a release only once all its files exist, and the Release
       # workflow may have finished before this upload. Whichever workflow finishes last starts

@@ -521,6 +521,21 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       const views = {status: F.status, overview: p => ({status: F.status(p), modules: F.modules(p), deploys: F.deploys(p), services: F.services(p)}), settings: F.settings, modules: F.modules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
       if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); return send(res, views[action](p)); }
     }
+    if (method === 'GET' && action === 'metrics') {
+      // Mirror Dashboard.prometheusMetrics(): Prometheus text, families in name order.
+      const esc = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+      const fam = (name, help, samples) => [`# HELP ${name} ${help}`, `# TYPE ${name} gauge`, ...samples];
+      const lines = [];
+      const backupAt = extras.backup?.done ? (extras.backup.createdAt || 0) : 0;
+      if (backupAt) lines.push(...fam('phoneserver_backup_last_run_age_seconds', 'Seconds since the last finished backup.', [`phoneserver_backup_last_run_age_seconds ${Math.max(0, Math.floor((Date.now() - backupAt) / 1000))}`]));
+      lines.push(...fam('phoneserver_build_info', 'Phone Server build information.', [`phoneserver_build_info{version="${esc(F.status(p).version)}"} 1`]));
+      const online = [cluster.self, ...cluster.members].filter(m => m.online !== false).length;
+      lines.push(...fam('phoneserver_cluster_members_online', 'Cluster members online now, including this phone.', [`phoneserver_cluster_members_online ${online}`]));
+      lines.push(...fam('phoneserver_job_running', '1 while a background job is running.', [`phoneserver_job_running ${p.job?.running ? 1 : 0}`]));
+      const svcs = F.services(p).map(d => `phoneserver_service_up{service="${esc(d.name)}"} ${d.state === 'running' ? 1 : d.state === 'starting' ? 0.5 : 0}`);
+      if (svcs.length) lines.push(...fam('phoneserver_service_up', '1 when the service is running, 0.5 while it is starting, 0 otherwise.', svcs));
+      return send(res, Buffer.from(lines.join('\n') + '\n'), 200, {'Content-Type': 'text/plain; version=0.0.4; charset=utf-8'});
+    }
     if (method === 'POST' && action === 'settings') return saveSettings(p, b, req, res);
     if (method === 'POST' && action === 'modules/check-updates') {
       if (p.job.running) fail(409, 'another install is running');

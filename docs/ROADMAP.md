@@ -13,8 +13,8 @@ the checkboxes by `node tools/roadmap-count.mjs --write`; run it in the same cha
 moves an item, and `node tools/roadmap-count.mjs --check` (run by `tests/roadmap.test.cjs`) fails
 when they are stale.
 
-- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 0, in progress 0, open 11
-- [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 0, in progress 0, open 7
+- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 1, in progress 1, open 9
+- [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 5, in progress 0, open 2
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 0, open 11
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 0, in progress 0, open 13
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 0, open 5
@@ -24,7 +24,7 @@ when they are stale.
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 0, open 5
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 0, open 2
 - [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress 0, open 5
-- [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 0, open 2
+- [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 4, in progress 2, open 0
@@ -45,14 +45,14 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 99 done, 37 in progress, 86 open.
+**Totals:** 105 done, 40 in progress, 77 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
-| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 0 | 0 | 11 |
-| Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 0 | 0 | 7 |
+| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 1 | 1 | 9 |
+| Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 5 | 0 | 2 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 0 | 11 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 0 | 0 | 13 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 0 | 5 |
@@ -62,7 +62,7 @@ when they are stale.
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 0 | 5 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 0 | 2 |
 | Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 0 | 0 | 5 |
-| Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 0 | 2 |
+| Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 4 | 2 | 0 |
@@ -121,13 +121,18 @@ duplicates become pointers to one canonical thread.
   pinning by SHA) -> 1.1 platform (accounts local tier, MCP rebuild + live audit,
   unified ingress + keep-alive) -> 1.2 (HA completion, scheduled backups, cluster
   accounts, local ADB).
-- [ ] Observability as a first-class item: Prometheus-compatible metrics endpoint
+- [~] Observability as a first-class item: Prometheus-compatible metrics endpoint
   (build/queue health, cluster liveness + RTT, replication lag, backup last-run)
   with Grafana module presets; structured error codes in cluster_status/readiness
-  instead of free-text errors only.
-- [ ] Tamper-evident audit: hash-chained append (each entry carries the previous
+  instead of free-text errors only. **Progress (1.0.49):** `GET /api/metrics` shipped
+  (`MetricsCore`: build info, per-service up, cluster members online, backup age, job
+  gauge); Grafana presets and structured error codes remain.
+- [x] Tamper-evident audit: hash-chained append (each entry carries the previous
   entry hash) with a verify command in dashboard + MCP, so the live audit view can
   prove nothing was edited or dropped. Prerequisite for shipping the `shell` scope.
+  **Shipped:** chain wired into the MCP audit log in 1.0.48 (`AuditCore`); verify command
+  added in 1.0.49 (`GET /api/mcp/audit/verify`, MCP tool `verify_audit_log`, dashboard
+  "Verify chain" button reporting the first broken entry).
 - [ ] Accessibility pass (WCAG 2.2 AA) for the dashboard shell: the rebuilt sidebar
   is the reference pattern (real buttons, arrow-key navigation, visible focus,
   reduced motion); extend to dialogs, menus and tables; theme contrast already
@@ -152,31 +157,39 @@ Verification basis: repository inspection on 15 December at `08865ef` (v1.0.48) 
 0 open issues, 10 open PRs, the published `v1.0.48` APK's certificate compared with `v1.0.29`
 (`apksigner verify --print-certs`). Release target: 1.0.49 hardening, owner action where noted.
 
-- [ ] **v1.0.48 shipped without its desktop bundle**: 11 assets and no `desktop-*` file, while
+- [x] **v1.0.48 shipped without its desktop bundle**: 11 assets and no `desktop-*` file, while
   1.0.44/1.0.45/1.0.47 each have 14 with three desktop archives. The tag's `Release` run failed at
   **Build signed APKs** (20:30) so `Desktop → publish → Wait for the release` failed with it; the
   APKs were rebuilt later but Desktop was never re-run. Re-run `Desktop` for `v1.0.48` or ship 1.0.49
   (**needs repository write access** — the account used for the inspection is read-only).
-- [ ] **Release gate on asset completeness and signature**: after publishing, assert every expected
+  **Resolved 15 December 2026:** Desktop re-run (`49420849808`, workflow_dispatch on the tag)
+  published the three desktop archives; `v1.0.48` now carries 14 assets.
+- [x] **Release gate on asset completeness and signature**: after publishing, assert every expected
   family exists (flavour APKs, `llama-runtime-*`, desktop archives, `SHA256SUMS`) and that the APK
   certificate SHA-256 equals the pinned `5dde3d13…` via `apksigner verify --print-certs`; fail the
-  workflow otherwise, so an asset gap cannot ship silently again.
-- [ ] **Freeze the signing-secret names**: the branding sweep dropped the legacy `HOMEDROID_*`
+  workflow otherwise, so an asset gap cannot ship silently again. **Implemented 15 December 2026:**
+  `Assert release completeness and signer` step in `release.yml` (dist-vs-assets exact names +
+  `tools/apk-cert-sha256.py` pin `5dde3d131794e586c5502daa090a2ad9ca1c9b231a383de68350bddc3e2914c9`,
+  openssl-verified on v1.0.47/v1.0.48) and `Assert desktop archives on release` in `desktop.yml`.
+- [x] **Freeze the signing-secret names**: the branding sweep dropped the legacy `HOMEDROID_*`
   fallback and the v1.0.48 tag run died at **Build signed APKs**; `818119f` restored it. Renames must
   keep both names until the secrets are re-created, and `release.yml`/secret names are out of scope
-  for any branding sweep.
+  for any branding sweep. **Recorded in `docs/BRANDING.md` (item 13) and `docs/RELEASE-KEY.md`.**
 - [ ] **Record where the release key lives and how to recover it**: the keystore exists only as a
   GitHub Actions secret (write-only, cannot be downloaded, and it was not found on the machine
   inspected on 15 December). Until an offline copy exists in a password manager, losing that secret
   means no further in-place updates over the installed device-admin app. Owner action; no automation.
+  Runbook written in `docs/RELEASE-KEY.md` (location, fingerprint, recovery/loss procedure);
+  the remaining step is the owner's offline export.
 - [ ] **Dependency hygiene in one batch**: 9 Dependabot PRs (checkout, download/upload-artifact,
   setup-java, setup-go, gradle-wrapper, AGP 9.5.3, org.json, go-jose) plus feature PR **#24**
   (opencode v2 / OmniRoute). Merge the low-risk action/SDK bumps behind a green `Build`, keep the two
   majors until a full run passes, and decide #24 on its own.
-- [ ] **Resume guard for a new session**: `git fetch` + `git merge --ff-only origin/my-main`, then
+- [x] **Resume guard for a new session**: `git fetch` + `git merge --ff-only origin/my-main`, then
   `node tools/handoff.mjs`, then read `docs/EXECUTION-MASTER-LEDGER.md`. A stale checkout (1.0.36
-  against remote 1.0.48) silently edits superseded files.
-- [ ] **Machine-checked roadmap counts**: `tools/roadmap-count.mjs --write` regenerates Contents, the
+  against remote 1.0.48) silently edits superseded files. **Implemented as `tools/resume-guard.sh`
+  (dirty-tree refusal, fast-forward, index regeneration, checkpoint print).**
+- [x] **Machine-checked roadmap counts**: `tools/roadmap-count.mjs --write` regenerates Contents, the
   Status snapshot table and Totals from the checkboxes, and `--check` (run by `tests/roadmap.test.cjs`)
   fails when one of them is stale, so the summary can no longer drift from the items.
 
@@ -650,8 +663,12 @@ Incident (vivo V2109, cluster member): the native Settings auth-key field was sa
     auto-revert after 90s unless a fresh network connection confirms (reuse the BootWatchdog alarm pattern).
   - Regression tests: blank native field preserves the saved key; apply-without-key while Running never invokes `--reset` (extract the
     decision into testable core logic).
-- [ ] Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface
-  already flagged in Security fixes):
+- [~] Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface
+  already flagged in Security fixes): **Progress (1.0.49, backend):** last-known-good
+  snapshot/restore (`POST /api/tailscale/restore-last-good`), 90s dead-man rollback with
+  alarm + auto-confirm on Running, full MCP `cluster_status` (live membersJson + per-peer
+  lastSeen age/last error), and dashboard/cluster socket rebind on interface change
+  (incl. VPN/tun). Remaining: on-device proof of tun delivery + subnet approval state UI.
   - Reachable via the official Tailscale app node: the dashboard is wildcard-bound (`Http.kt:139`) yet does not answer on the official app
     tunnel IP (verified live). Explicitly accept/listen on the official tun interface addresses (redetected on change) for dashboard :8800
     and cluster :8801, with normal password/session auth (never loopback trust by source interface). Then a live official node always leaves
@@ -663,7 +680,10 @@ Incident (vivo V2109, cluster member): the native Settings auth-key field was sa
     wizard warns when no off-LAN path exists and offers DuckDNS setup in one tap (`Ddns.kt` exists).
   - MCP `cluster_status` tool: full `membersJson` (candidate addresses, last connection errors, lastSeen age) and trigger probe/recover like
     the dashboard page; `ha_status` is a probe-less snapshot (`Ha.kt:104`) that hid this diagnosis for hours.
-- [ ] Diagnostics & prevention (1.1+):
+- [~] Diagnostics & prevention (1.1+): **Progress (1.0.49):** node-key watchdog fields in
+  tailscale status (`keyExpiryDays`, `keyWarning` <7d, `authWarning`, `duplicateNodes` —
+  pure `TailscaleCore` parsing, null-safe when the daemon omits fields); GuideCore
+  "Locked out remotely" scenario and the restore button in the Tailscale card remain.
   - Node-key watchdog: periodic local status check; warn before key expiry (<7 days) and on auth rejection; warn when a stale duplicate node
     exists (phone-server-s / -s-2) with a console delete link.
   - Restore last-known-good Tailscale/network settings: automatic snapshot before every network apply + one-tap restore in the Tailscale card.
