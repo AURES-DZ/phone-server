@@ -28,7 +28,7 @@ when they are stale.
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 8, in progress 0, open 0
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 20, open 2
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 20, open 3
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 127 done, 97 in progress, 40 open.
+**Totals:** 127 done, 97 in progress, 41 open.
 
 ### Status snapshot
 
@@ -66,7 +66,7 @@ when they are stale.
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 8 | 0 | 0 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 20 | 2 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 20 | 3 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 0 |
@@ -1201,6 +1201,9 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   adds the honest guidance to the AdGuard setup guide: DHCP must answer on UDP port 67, which Android forbids below 1024 without root, so
   the switch is left off on purpose; the guide gives the working router-DHCP + AdGuard-DNS alternative. Still to do (only on a rooted
   phone): a real DHCP server, which is what "working" would require.
+- [ ] LAN DNS forwarding on port 53 (router-DHCP clients must reach AdGuard):
+  - Fact (15 December 2026, `docs/MODEM_HOME_NETWORK.md`): the home router's DHCP now hands `192.168.1.5` (this phone) as DNS, but AdGuard listens on 1053 — unrooted Android cannot bind <1024, and a standard LAN client queries `<DNS-IP>:53`, where nothing answers. Deliver either (a) a local DNS listener on 53 for the LAN with proper privilege (root tier only, honestly gated), or (b) a forwarding proxy in Phone Server that accepts LAN queries on the reachable path and forwards to the AdGuard chain (1053 → upstream), so router-DHCP clients resolve without router-side port tricks.
+  - Acceptance: a real second LAN client using the DHCP-assigned DNS gets answers (device check, two devices); upstream/AdGuard outage degrades to the next chain link instead of breaking resolution; the forwarder is audited, rate-limited, and never recurses into itself; status shows listen address/port, upstream chain and last-error honestly (no fake "DNS running" when :53 is unreachable unrooted).
 
 - [~] URL-as-state deep links: shareable, back-button-safe dashboard state: **Progress (1.0.49):** hash subpaths now carry the tab strips — `#phone/<pane>`, `#ai/<tab>`, `#mcp/<tab>`, `#ssh/<terminal|ssh>` — synced via `history.replaceState` (no hashchange loop, no scroll jump) with validated in-memory/localStorage fallbacks for stale state, guarded by dashboard tests. Settings-pane and tour-step encoding shipped via the URL-as-state completion item below.
   - Encode every card/page state (phone, tab, module, settings pane, tour step) in the hash route so browser back/forward restores it and a copied link opens the same view (building on the deep card links already shipped).

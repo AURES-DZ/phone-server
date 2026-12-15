@@ -2783,6 +2783,42 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private class Core(val id: String, val name: String, val description: String, val port: Int, val service: String)
+    /**
+     * A 3s-freeze value cache mirroring the modulesCache pattern (volatile value +
+     * timestamp, double-checked under one lock so concurrent callers build once),
+     * with an injectable clock so the window edges are JVM-testable without Android
+     * (the Cluster.attemptsToStart precedent). Kept nested in Dashboard, not a *Core
+     * file, because only Dashboard's aggregate builders use it. A builder exception
+     * propagates and caches nothing, so the next call retries the build.
+     */
+    class AggregateCache<T>(
+        private val windowMs: Long,
+        private val clock: () -> Long = { System.currentTimeMillis() },
+    ) {
+        @Volatile private var value: T? = null
+        @Volatile private var builtAt = 0L
+        private val lock = Any()
+
+        fun getOrBuild(builder: () -> T): T {
+            value?.let { if (clock() - builtAt in 0 until windowMs) return it }
+            synchronized(lock) {
+                val now = clock()
+                value?.let { if (now - builtAt in 0 until windowMs) return it }
+                val built = builder()
+                value = built
+                builtAt = now
+                return built
+            }
+        }
+
+        fun invalidate() {
+            synchronized(lock) {
+                value = null
+                builtAt = 0L
+            }
+        }
+    }
+
 
     companion object {
         @Volatile private var phoneInstance: Dashboard? = null
@@ -2820,41 +2856,6 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         /** Freeze window for the status/overview aggregate caches (see cachedStatusBytes). */
         const val AGGREGATE_CACHE_WINDOW_MS = 3_000L
 
-        /**
-         * A 3s-freeze value cache mirroring the modulesCache pattern (volatile value +
-         * timestamp, double-checked under one lock so concurrent callers build once),
-         * with an injectable clock so the window edges are JVM-testable without Android
-         * (the Cluster.attemptsToStart precedent). Kept in this companion, not a *Core
-         * file, because only Dashboard's aggregate builders use it. A builder exception
-         * propagates and caches nothing, so the next call retries the build.
-         */
-        class AggregateCache<T>(
-            private val windowMs: Long,
-            private val clock: () -> Long = { System.currentTimeMillis() },
-        ) {
-            @Volatile private var value: T? = null
-            @Volatile private var builtAt = 0L
-            private val lock = Any()
-
-            fun getOrBuild(builder: () -> T): T {
-                value?.let { if (clock() - builtAt in 0 until windowMs) return it }
-                synchronized(lock) {
-                    val now = clock()
-                    value?.let { if (now - builtAt in 0 until windowMs) return it }
-                    val built = builder()
-                    value = built
-                    builtAt = now
-                    return built
-                }
-            }
-
-            fun invalidate() {
-                synchronized(lock) {
-                    value = null
-                    builtAt = 0L
-                }
-            }
-        }
 
         /** Weak validator for jsonWithEtag: quoted SHA-256 hex of the exact body bytes. */
         internal fun etagFor(body: ByteArray): String {
