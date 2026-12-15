@@ -11,7 +11,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install NDK and CMake
         run: |
@@ -25,7 +25,7 @@ jobs:
           glslc --version || echo "using the NDK shader compiler"
 
       - name: Cache sources
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: native/.work/llama/*/
           key: llama-src-${{ hashFiles('native/build-llama.sh') }}
@@ -33,7 +33,7 @@ jobs:
       - name: Build
         run: native/build-llama.sh arm64-v8a x86_64
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: llama-runtime
           path: |

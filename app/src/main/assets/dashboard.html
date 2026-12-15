@@ -440,6 +440,9 @@ dialog[open] { animation: pop .14s var(--ease); }
 .badge.ok { background: var(--ok-soft); color: var(--ok); }
 .badge.warn { background: var(--warn-soft); color: var(--warn); }
 .badge.bad { background: var(--bad-soft); color: var(--bad); }
+.tour-highlight { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tour-row-skipped { opacity: .55; }
+.tour-row-delta { border-color: var(--accent); border-radius: 8px; }
 [dir="rtl"] .upd-mod-row { flex-direction: row-reverse; }
 [dir="rtl"] .upd-mod-row .grow { text-align: right; }
 #updateBox .ipcam-actions { gap: 8px; flex-wrap: wrap; }
@@ -1568,6 +1571,10 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       </div>
 
       <div data-phone-pane="permissions" id="phonePane-permissions" role="tabpanel" aria-labelledby="phoneTab-permissions" tabindex="0" class="hidden">
+        <div class="notice info wrap hidden" id="tourBanner" role="status"><span id="tourBannerText"></span><button class="btn ghost sm" type="button" id="tourBannerDismiss" data-i18n="phone.tour.dismiss">Dismiss</button></div>
+        <div class="row"><button class="btn sm" type="button" id="tourReopen" aria-controls="tourBox" data-i18n="phone.tour.reopen">Reopen guided tour</button></div>
+        <h2 data-i18n="phone.tour.title">Guided tour</h2>
+        <div class="card pad ipcam-stack" id="tourBox" tabindex="-1"><div class="hint" data-i18n="phone.perms.loading">Checking permissions…</div></div>
         <h2 data-i18n="phone.perms.title">Permissions &amp; access</h2>
         <div class="card pad ipcam-stack" id="permsBox"><div class="hint" data-i18n="phone.perms.loading">Checking permissions…</div></div>
         <h2 data-i18n="phone.optional">Optional access</h2>
@@ -10998,10 +11005,190 @@ async function renderPermissions() {
     item('deviceAdmin', tx('phone.perms.admin', 'Device administrator'), !!(ad.active || ad.owner), false),
   ];
   setHTML(box, `<div class="stack">${rows.join('')}<div class="hint">${esc(tx('phone.perms.why', 'Android only reveals these after you grant them in the system settings screen.'))}</div></div>`);
+  renderTour(s);
   box.onclick = ev => {
     const b = ev.target.closest('[data-perm]');
     if (b) ACT.permRequest(b);
   };
+}
+
+// ---- Guided permissions tour -----------------------------------------------------------------
+// Shell over the live `tour` snapshot in GET phone/permissions: a step reads done only when the
+// server's detection says so (re-polled every 5s), never because a button was tapped. The only
+// local state is the user's own skips (terminal, greyed) and which done steps were last seen.
+const TOUR_VERSION = 1;
+const TOUR_STATE_KEY = 'ps.tour.state.v1';
+const TOUR_DONE_SEEN_KEY = 'ps.tour.doneSeen';
+// Only steps with an exact existing permRequest type get a button. NOTIFICATIONS has none:
+// `notificationAccess` opens listener settings, which is not the areNotificationsEnabled
+// detection the snapshot reports, so that step shows guidance text instead.
+const TOUR_PERM_TYPE = {BATTERY_OPTIMIZATION: 'batteryExemption', OEM_AUTOSTART: 'autostart'};
+// Prerequisites each verification check names when it fails (mirrors the server's plan rules).
+const TOUR_CHECK_STEP = {'file-write': 'ALL_FILES_ACCESS', 'shell-exec': 'SHIZUKU', 'tailnet-dashboard': 'TAILSCALE_DDNS', 'cluster-hello': 'TAILSCALE_DDNS'};
+const TOUR_STEP_TEXT = {
+  NOTIFICATIONS: ['Notifications', 'Notifications let Phone Server report jobs, updates and alerts without you opening the dashboard.'],
+  BATTERY_OPTIMIZATION: ['Battery optimisation exemption', 'Exempting Phone Server from battery optimisation keeps the server and its modules running in the background.'],
+  OEM_AUTOSTART: ['OEM autostart & background', 'OEM autostart and background screens stop the phone maker from killing Phone Server after the screen turns off.'],
+  ALL_FILES_ACCESS: ['All-files access', 'All-files access unlocks Files roots and module storage outside the folder of the app itself.'],
+  SHIZUKU: ['Shizuku', 'Shizuku gives Phone Server a shell tier for silent installs and actions Android reserves for ADB.'],
+  LOCAL_ADB_PAIRING: ['Local ADB pairing', 'Local ADB pairing gives the same shell tier without a computer, once wireless debugging is paired.'],
+  AUTO_GRANT_SWEEP: ['Auto-grant sweep', 'Once a shell tier exists, the remaining grants can be applied silently instead of through settings screens.'],
+  ACCESSIBILITY: ['Accessibility service', 'The accessibility service is optional and only needed for the adaptive-update tier.'],
+  DEVICE_OWNER: ['Device Owner', 'Device Owner is optional and advanced: it unlocks silent installs but provisioning can require a factory reset.'],
+  TAILSCALE_DDNS: ['Tailscale & DDNS', 'Tailscale and DDNS make the dashboard reachable by name from your tailnet.'],
+};
+let tourSnapshot = null, tourBannerDismissed = false, tourVerifyResults = null, tourVerifyRunning = false, tourDeltaCache = null, tourFirstVisitSeen = false;
+function tourLoadState() {
+  const raw = stored(TOUR_STATE_KEY);
+  if (raw == null) return {state: {version: TOUR_VERSION, skipped: []}, firstVisit: true};
+  try {
+    const p = JSON.parse(raw);
+    return {state: {version: Number(p.version) || 0, skipped: Array.isArray(p.skipped) ? p.skipped : []}, firstVisit: false};
+  } catch (e) { return {state: {version: TOUR_VERSION, skipped: []}, firstVisit: true}; }
+}
+function tourSaveState(state) { store(TOUR_STATE_KEY, JSON.stringify({version: state.version, skipped: state.skipped || []})); }
+function tourDoneSeen() {
+  try { const p = JSON.parse(stored(TOUR_DONE_SEEN_KEY) || 'null'); return Array.isArray(p) ? p : null; }
+  catch (e) { return null; }
+}
+function tourSkip(step) {
+  const {state} = tourLoadState();
+  if (!state.skipped.includes(step)) state.skipped.push(step);
+  state.version = TOUR_VERSION;
+  tourSaveState(state);
+  renderPermissions();
+}
+function tourStepLabel(step) { return tx('phone.tour.step.' + step + '.label', (TOUR_STEP_TEXT[step] || [])[0] || step || ''); }
+function tourStepWhy(step) { return tx('phone.tour.step.' + step + '.why', (TOUR_STEP_TEXT[step] || [])[1] || ''); }
+function tourResultRow(r) {
+  const chip = r.ok === null ? `<span class="badge">${esc(tx('phone.tour.verifyUnavailable', 'Not available yet on this phone build.'))}</span>`
+    : r.ok ? `<span class="badge running">${esc(tx('phone.tour.passed', 'Passed'))}</span>`
+    : `<span class="badge backoff">${esc(tx('phone.tour.failed', 'Failed'))}</span>`;
+  const missing = r.ok === false ? `<div class="hint">${esc(tx('phone.tour.verifyMissingStep', 'Missing step:'))} ${esc(tourStepLabel(TOUR_CHECK_STEP[r.check] || ''))}${r.detail ? ` — ${esc(r.detail)}` : ''}</div>` : '';
+  return `<div class="conn-row"><div class="grow"><b>${esc(tx('phone.tour.check.' + r.check, r.check))}</b>${missing}</div>${chip}</div>`;
+}
+/** Renders the tour card from the permissions snapshot `s.tour` (steps/next/autoGrantable/verificationPlan). */
+function renderTour(s) {
+  const box = $('#tourBox'); if (!box) return;
+  const tour = (s && s.tour) || {};
+  tourSnapshot = tour;
+  const {state, firstVisit} = tourLoadState();
+  if (firstVisit) tourFirstVisitSeen = true;
+  const steps = Array.isArray(tour.steps) ? tour.steps : [];
+  const skipped = state.skipped || [];
+  const currentDone = steps.filter(x => x.status === 'done').map(x => x.step);
+  if (tourDeltaCache == null && !firstVisit && state.version < TOUR_VERSION) {
+    const seen = tourDoneSeen();
+    if (seen) tourDeltaCache = currentDone.filter(step => !seen.includes(step));
+  }
+  if (firstVisit || state.version !== TOUR_VERSION) tourSaveState({version: TOUR_VERSION, skipped});
+  store(TOUR_DONE_SEEN_KEY, JSON.stringify(currentDone));
+  box.classList.toggle('tour-highlight', tourFirstVisitSeen);
+  const effective = x => skipped.includes(x.step) ? 'skipped' : String(x.status || 'pending').toLowerCase();
+  const complete = steps.length > 0 && steps.every(x => ['done', 'skipped'].includes(effective(x))) &&
+    effective(steps.find(x => x.step === 'NOTIFICATIONS') || {}) === 'done';
+  const nextStep = tour.next || null;
+  const statusText = {done: 'Done', pending: 'Pending', skipped: 'Skipped', blocked: 'Blocked'};
+  const statusKey = {done: 'phone.tour.done', pending: 'phone.tour.pending', skipped: 'phone.tour.skipped', blocked: 'phone.tour.blocked'};
+  const rows = steps.map(x => {
+    const step = x.step, status = effective(x);
+    const permType = TOUR_PERM_TYPE[step] || '';
+    const label = tourStepLabel(step);
+    const isNext = status === 'pending' && step === nextStep;
+    const isDelta = (tourDeltaCache || []).includes(step);
+    return `<div class="conn-row ${status === 'skipped' ? 'tour-row-skipped' : ''} ${isDelta ? 'tour-row-delta' : ''}">
+      <span class="dot ${status === 'done' ? 'running' : status === 'blocked' ? 'backoff' : ''}"></span>
+      <div class="grow"><b>${esc(label)}</b> ${isDelta ? `<span class="chip">${esc(tx('phone.tour.new', 'New'))}</span>` : ''} ${isNext ? `<span class="chip">${esc(tx('phone.tour.nextStep', 'Next step'))}</span>` : ''}
+        <div class="hint">${esc(tourStepWhy(step))}</div>
+        ${!permType && (status === 'pending' || status === 'blocked') ? `<div class="hint">${esc(tx('phone.tour.guidance', 'Use the phone settings screens or the options below, then come back — this page re-checks automatically.'))}</div>` : ''}
+      </div>
+      <span class="badge ${status === 'done' ? 'running' : status === 'blocked' ? 'backoff' : ''}">${esc(tx(statusKey[status] || 'phone.tour.pending', statusText[status] || 'Pending'))}</span>
+      ${permType && (status === 'pending' || status === 'blocked') ? `<button class="btn sm" type="button" data-perm="${esc(permType)}" aria-label="${esc(label)}: ${esc(tx('phone.perms.request', 'Open settings'))}">${esc(tx('phone.perms.request', 'Open settings'))}</button>` : ''}
+      ${status === 'pending' ? `<button class="btn ghost sm" type="button" data-tour-skip="${esc(step)}" aria-label="${esc(tx('phone.tour.skip', 'Skip'))} ${esc(label)}">${esc(tx('phone.tour.skip', 'Skip'))}</button>` : ''}
+    </div>`;
+  }).join('');
+  const autoTargets = Array.isArray(tour.autoGrantable) ? tour.autoGrantable : [];
+  const autoCmds = autoTargets.map(p => `pm grant dev.phoneserver ${p}`);
+  const autoSection = autoTargets.length ? `<div class="hint"><b>${esc(tx('phone.tour.autoTitle', 'Auto-grant sweep'))}</b></div>
+    <div class="mono" style="white-space:pre-wrap">${autoCmds.map(esc).join('\n')}</div>
+    <div class="row"><button class="btn sm" type="button" data-tour-auto aria-label="${esc(tx('phone.tour.autoRun', 'Run auto-grant'))}">${esc(tx('phone.tour.autoRun', 'Run auto-grant'))}</button></div>` : '';
+  const plan = Array.isArray(tour.verificationPlan) ? tour.verificationPlan : [];
+  const verifySection = plan.length ? `<div class="hint"><b>${esc(tx('phone.tour.verifyTitle', 'Verification checks'))}</b></div>
+    <div class="row"><button class="btn sm" type="button" data-tour-check ${tourVerifyRunning ? 'disabled' : ''}>${esc(tx('phone.tour.verifyRun', 'Run checks'))}</button></div>
+    ${tourVerifyResults ? `<div class="stack">${tourVerifyResults.map(tourResultRow).join('')}</div>` : ''}` : '';
+  setHTML(box, `<div class="stack">
+    <div class="conn-row" style="border-bottom:0;padding-bottom:0">
+      <div class="grow"><b>${esc(tx('phone.tour.title', 'Guided tour'))}</b><div class="hint">${esc(tx('phone.tour.sub', 'Step by step to full capability. A step only turns done when Android confirms it — never because a button was tapped.'))}</div></div>
+      ${complete ? `<span class="badge running">${esc(tx('phone.tour.complete', 'Tour complete'))}</span>` : ''}
+    </div>
+    ${rows}${autoSection}${verifySection}
+  </div>`);
+  const banner = $('#tourBanner');
+  if (banner) banner.classList.toggle('hidden', complete || tourBannerDismissed || !steps.length);
+  const bannerText = $('#tourBannerText');
+  if (bannerText) bannerText.textContent = tx('phone.tour.banner', 'The guided tour is not finished yet. You can resume it any time.');
+  const dismiss = $('#tourBannerDismiss');
+  if (dismiss) dismiss.onclick = () => { tourBannerDismissed = true; if (banner) banner.classList.add('hidden'); };
+  const reopen = $('#tourReopen');
+  if (reopen) reopen.onclick = () => { box.scrollIntoView({block: 'start'}); box.focus({preventScroll: true}); };
+  box.onclick = ev => {
+    const perm = ev.target.closest('[data-perm]');
+    if (perm) { ACT.permRequest(perm); return; }
+    const skip = ev.target.closest('[data-tour-skip]');
+    if (skip) { tourSkip(skip.dataset.tourSkip); return; }
+    if (ev.target.closest('[data-tour-check]')) { tourRunVerification(); return; }
+    if (ev.target.closest('[data-tour-auto]')) tourAutoGrant();
+  };
+}
+/** Auto-grant sweep: only what the snapshot offers, through the existing shell endpoint. */
+async function tourAutoGrant() {
+  const targets = (tourSnapshot && Array.isArray(tourSnapshot.autoGrantable)) ? tourSnapshot.autoGrantable : [];
+  if (!targets.length) return;
+  const cmds = targets.map(p => `pm grant dev.phoneserver ${p}`);
+  if (!await ask({title: tx('phone.tour.autoConfirm', 'Run this command on the phone?'),
+    html: `<pre class="mono" style="white-space:pre-wrap">${esc(cmds.join('\n'))}</pre>`,
+    confirm: tx('phone.tour.autoConfirmBtn', 'Run it')})) return;
+  try {
+    for (const command of cmds) await api('phone/shell', {method: 'POST', body: {command}});
+    toast(tx('phone.tour.autoDone', 'Auto-grant command sent. Checking permissions again…'));
+  } catch (e) { toast(e.message, true); }
+  renderPermissions();
+}
+/** file-write check through the existing files API (PUT into the home root, listed, then removed). */
+async function tourCheckFileWrite() {
+  const name = '.tour-check.txt';
+  const res = await fetch(`${apiBase()}files/home?path=${encodeURIComponent(name)}&overwrite=1`,
+    {method: 'PUT', headers: {'X-PhoneServer-Request': '1'}, body: 'phoneserver tour check\n'});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const listing = await api('files/home?path=');
+  const written = Array.isArray(listing?.entries) && listing.entries.some(e => e.name === name);
+  await api(`files/home?path=${encodeURIComponent(name)}`, {method: 'DELETE'}).catch(() => {});
+  if (!written) throw new Error(tx('phone.tour.verifyUnavailable', 'Not available yet on this phone build.'));
+}
+/** Verification sweep: each planned check reuses an existing endpoint; unknown checks are reported unavailable. */
+async function tourRunVerification() {
+  if (tourVerifyRunning) return;
+  const plan = (tourSnapshot && Array.isArray(tourSnapshot.verificationPlan)) ? tourSnapshot.verificationPlan.slice() : [];
+  if (!plan.length) return;
+  tourVerifyRunning = true; tourVerifyResults = null;
+  renderPermissions();
+  const results = [];
+  for (const check of plan) {
+    try {
+      let ok = false;
+      if (check === 'file-write') { await tourCheckFileWrite(); ok = true; }
+      else if (check === 'shell-exec') {
+        const r = await api('phone/shell', {method: 'POST', body: {command: 'echo phoneserver-tour-ok'}});
+        ok = String(r.output || '').includes('phoneserver-tour-ok');
+      }
+      else if (check === 'tailnet-dashboard') { await api('status'); ok = true; }
+      else if (check === 'cluster-hello') { await api('cluster', {local: true}); ok = true; }
+      else { results.push({check, ok: null, detail: ''}); continue; }
+      results.push({check, ok, detail: ''});
+    } catch (e) { results.push({check, ok: false, detail: e.message}); }
+  }
+  tourVerifyRunning = false; tourVerifyResults = results;
+  renderPermissions();
 }
 
 /** Device settings: grouped switches, sliders and selects, each disabled with its reason. */

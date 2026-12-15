@@ -130,6 +130,25 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("autostart", true)
         set(v) = prefs.edit().putBoolean("autostart", v).apply()
 
+    /** Scheduled backups (BackupScheduleCore): on/off, interval hours (1h–1y), scope preset, last run. */
+    var backupScheduleEnabled: Boolean
+        get() = prefs.getBoolean("backup_schedule_enabled", false)
+        set(v) = prefs.edit().putBoolean("backup_schedule_enabled", v).apply()
+    var backupIntervalHours: Int
+        get() = prefs.getInt("backup_interval_hours", 168).coerceIn(1, 8760)
+        set(v) = prefs.edit().putInt("backup_interval_hours", v.coerceIn(1, 8760)).apply()
+    var backupScopePreset: String
+        get() = prefs.getString("backup_scope_preset", "full") ?: "full"
+        set(v) = prefs.edit().putString("backup_scope_preset", v).apply()
+    var backupLastRunAt: Long
+        get() = prefs.getLong("backup_last_run_at", 0L)
+        set(v) = prefs.edit().putLong("backup_last_run_at", v).apply()
+
+    /** Silent mode: background work posts no notifications or popups; results stay in the app. */
+    var silentMode: Boolean
+        get() = prefs.getBoolean("silent_mode", false)
+        set(v) = prefs.edit().putBoolean("silent_mode", v).apply()
+
     /** Service names the user stopped from the dashboard; the supervisor keeps them stopped. */
     var servicesStopped: Set<String>
         get() = prefs.getStringSet("services_stopped", emptySet())!!.toSet()

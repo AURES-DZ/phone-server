@@ -175,6 +175,8 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         runCatching { ShizukuBridge.init(this) }
         scheduler.schedule({ runCatching { Power.reapplyIfNeeded(this) } }, 12, TimeUnit.SECONDS)
         scheduler.scheduleWithFixedDelay(::checkAutoDeploys, AUTO_DEPLOY_MINUTES, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
+        // Scheduled backups: hourly check, actual work on its own thread (see checkScheduledBackup).
+        scheduler.scheduleWithFixedDelay({ runCatching { checkScheduledBackup() } }, 15, 60, TimeUnit.MINUTES)
         // Phones joining or leaving change the balancer's upstreams.
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
@@ -352,6 +354,41 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
     }
 
     /** Redeploys auto-deploy apps whose branch has new commits. */
+    /** Scheduled backups: when due, run one into files/backups with a timestamped name, then prune by GFS retention. */
+    private fun checkScheduledBackup() {
+        val cfg = Config(this)
+        if (!cfg.backupScheduleEnabled || BackupJob.running) return
+        val now = System.currentTimeMillis()
+        if (!BackupScheduleCore.due(cfg.backupLastRunAt, now, cfg.backupIntervalHours, cfg.backupScheduleEnabled)) return
+        val paths = Paths(this)
+        val alpine = Alpine(this, paths)
+        if (!alpine.installed) return
+        val dir = java.io.File(filesDir, "backups").apply { mkdirs() }
+        val dest = java.io.File(dir, "backup-$now.psbackup")
+        val err = BackupJob.start(this, Apps(this, paths), cfg, alpine, paths, BackupScheduleCore.scopePreset(cfg.backupScopePreset), dest)
+        if (err != null) {
+            Jobs.line("Scheduled backup skipped: $err")
+            return
+        }
+        Thread({
+            while (BackupJob.running) Thread.sleep(5_000)
+            if (BackupJob.done) {
+                cfg.backupLastRunAt = BackupJob.finishedAt
+                runCatching { pruneBackups(dir) }
+                Jobs.line("Scheduled backup finished: ${dest.name}")
+            } else {
+                Jobs.line("Scheduled backup failed: ${BackupJob.error}")
+            }
+        }, "backup-schedule").apply { isDaemon = true; start() }
+    }
+
+    /** Deletes scheduled backups outside the GFS retention plan (BackupScheduleCore). */
+    private fun pruneBackups(dir: java.io.File) {
+        val files = dir.listFiles()?.filter { it.isFile && it.name.startsWith("backup-") && it.name.endsWith(".psbackup") } ?: return
+        val keep = BackupScheduleCore.retentionKeep(files.map { it.lastModified() }, System.currentTimeMillis())
+        files.filter { it.lastModified() !in keep }.forEach { it.delete() }
+    }
+
     private fun checkAutoDeploys() {
         if (Jobs.running) return
         val paths = Paths(this)

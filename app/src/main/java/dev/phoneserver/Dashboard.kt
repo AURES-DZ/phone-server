@@ -1910,7 +1910,10 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         .put("shizuku", JSONObject()
             .put("enabled", ShizukuBridge.ready()))
         .put("backup", JSONObject()
-            .put("autoBackup", false))
+            .put("autoBackup", cfg.backupScheduleEnabled)
+            .put("intervalHours", cfg.backupIntervalHours)
+            .put("scopePreset", cfg.backupScopePreset)
+            .put("lastRunAt", cfg.backupLastRunAt))
             .put("security", JSONObject()
                 .put("sessionTimeoutHours", cfg.sessionTimeoutHours))
             .put("notification", JSONObject())
@@ -2022,14 +2025,18 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private fun saveBackupSection(values: JSONObject): Response = synchronized(auth) {
-        if (values.has("autoBackup")) {
-            // placeholder
-        }
+        // Scheduled backups (BackupScheduleCore): the hourly scheduler check in
+        // ServerService picks these up; retention is the fixed GFS plan (7d/4w/3m).
+        if (values.has("autoBackup")) cfg.backupScheduleEnabled = values.optBoolean("autoBackup")
         if (values.has("intervalHours")) {
-            // placeholder
+            val hours = values.optInt("intervalHours", -1)
+            if (hours !in 1..8760) return Response.error(400, "Backup interval must be 1–8760 hours")
+            cfg.backupIntervalHours = hours
         }
-        if (values.has("keepDays")) {
-            // placeholder
+        if (values.has("scopePreset")) {
+            val preset = values.optString("scopePreset")
+            if (preset !in BackupScheduleCore.PRESETS) return Response.error(400, "Unknown backup scope preset")
+            cfg.backupScopePreset = preset
         }
         Response.ok()
     }

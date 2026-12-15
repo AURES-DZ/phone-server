@@ -56,6 +56,18 @@ test('the ledger is the resume point and carries the tracked state', () => {
   for (const row of rows) assert.match(row, states, `untracked state: ${row}`);
 });
 
+test('every ledger finding/incident is recorded in NOTES and task refs resolve', () => {
+  const ledger = read('docs/EXECUTION-MASTER-LEDGER.md');
+  const notes = read('docs/NOTES.md');
+  const ids = [...new Set(ledger.match(/\b(?:IR|FINDING)-\d{3}\b/g) || [])];
+  assert.ok(ids.length >= 10, `expected the full incident list, got ${ids.length}`);
+  for (const id of ids) assert.ok(notes.includes(id), `${id} is in the ledger but not recorded in docs/NOTES.md`);
+  const taskRows = ledger.split('\n').filter(l => /^\| TASK-\d{3}-\d{2} /.test(l)).map(l => /^\| (TASK-\d{3}-\d{2}) /.exec(l)[1]);
+  assert.equal(new Set(taskRows).size, taskRows.length, 'duplicate ledger task rows');
+  const refs = new Set([...read('docs/ROADMAP.md').matchAll(/TASK-\d{3}-\d{2}/g)].map(m => m[0]));
+  for (const t of refs) assert.ok(taskRows.includes(t), `${t} is referenced by the roadmap but has no ledger row`);
+});
+
 test('the roadmap tracks the mission programme with status markers', () => {
   const roadmap = read('docs/ROADMAP.md');
   assert.match(roadmap, /## Mission programme/, 'the roadmap has no mission programme section');

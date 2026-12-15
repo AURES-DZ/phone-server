@@ -27,9 +27,10 @@ object AdGuardEndpointCore {
     fun resolve(yaml: String?, host: String = "127.0.0.1"): Endpoint {
         val text = yaml.orEmpty()
         val plainPort = value(text, "http", "address")?.substringAfterLast(':')?.trim()?.toIntOrNull()
-            ?: DEFAULT_HTTP_PORT
+            ?.takeIf { it in 1..65535 } ?: DEFAULT_HTTP_PORT
         val tls = value(text, "tls", "enabled")?.equals("true", ignoreCase = true) == true
-        val httpsPort = value(text, "tls", "port_https")?.trim()?.toIntOrNull() ?: DEFAULT_HTTPS_PORT
+        val httpsPort = value(text, "tls", "port_https")?.trim()?.toIntOrNull()
+            ?.takeIf { it in 1..65535 } ?: DEFAULT_HTTPS_PORT
         val serverName = value(text, "tls", "server_name")?.trim()?.trim('"')?.takeIf { it.isNotEmpty() }
         return if (tls) Endpoint("https", host, httpsPort, serverName) else Endpoint("http", host, plainPort, null)
     }

@@ -27,6 +27,7 @@ object UpdateNotifications {
 
     /** The download finished and the user asked to install it themselves (download-only mode). */
     fun notifyReady(ctx: Context) {
+        if (Config(ctx).silentMode) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         ensureChannels(ctx)
         val b = Notification.Builder(ctx, CHANNEL)
@@ -40,6 +41,7 @@ object UpdateNotifications {
     }
 
     fun notifyAvailable(ctx: Context, version: String, notes: String, size: Long, sound: Boolean) {
+        if (Config(ctx).silentMode) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         ensureChannels(ctx)
         val text = ctx.getString(
@@ -60,6 +62,7 @@ object UpdateNotifications {
     }
 
     fun progress(ctx: Context, done: Long, total: Long) {
+        if (Config(ctx).silentMode) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         ensureChannels(ctx)
         val pct = if (total > 0) ((100 * done) / total).toInt() else 0

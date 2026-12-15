@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.PowerManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -27,6 +28,8 @@ import java.net.URL
  *
  * Android asks for confirmation on the phone (a notification opens the prompt), except on
  * Android 12 and later once Phone Server itself installed the version being replaced.
+ * Which transport may install silently is decided by [UpdateTransportCore] from the live
+ * privilege signals; this object executes the decision through the existing paths.
  */
 object Updater {
     private const val REPO = "mecheri-abdellatif-dz/phone-server"
@@ -63,6 +66,7 @@ object Updater {
         if (state == "confirm" && System.currentTimeMillis() - confirmSince > 10 * 60_000L) state = "idle"
         val current = installed(ctx)
         val l = latest
+        val tierInputs = transportInputs(ctx)
         return JSONObject()
             .put("version", current.versionName)
             .put("versionCode", current.longVersionCode)
@@ -81,8 +85,8 @@ object Updater {
             .put("total", total)
             // Without "Install unknown apps", Android shows a settings shortcut in the prompt instead.
             .put("allowed", ctx.packageManager.canRequestPackageInstalls())
-            .put("silent", Build.VERSION.SDK_INT >= 31 &&
-                ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName == ctx.packageName)
+            .put("silent", tierInputs.selfInstaller)
+            .put("transport", UpdateTransportCore.selectTransport(tierInputs).name)
     }
 
     /** Reads every published release with an APK for this phone and keeps the newest as [latest]. */
@@ -158,6 +162,33 @@ object Updater {
         val net = cm.activeNetwork ?: return false
         return cm.getNetworkCapabilities(net)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
     }
+
+    /**
+     * Live signals for [UpdateTransportCore]. Local ADB and accessibility stay false: this
+     * app has no live local-ADB shell signal and declares no accessibility service yet, so
+     * those inputs are never faked. Root is the cached [Root.available] detection.
+     */
+    private fun transportInputs(ctx: Context): UpdateTransportCore.TierInputs {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java)
+        val caps = cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+        val device = Device(ctx)
+        return UpdateTransportCore.TierInputs(
+            rootAvailable = Root.available,
+            shizukuReady = ShizukuBridge.ready(),
+            deviceOwner = PhoneAdmin.owner(ctx),
+            selfInstaller = selfInstalled(ctx),
+            canRequestInstalls = ctx.packageManager.canRequestPackageInstalls(),
+            meteredNetwork = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_METERED) == true,
+            onBatterySaverOrLow = ctx.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true,
+            batteryPercent = device.batteryPercent,
+            charging = device.charging,
+            channelStable = Config(ctx).updatePrefs.channel != UpdatePrefs.CHANNEL_BETA,
+        )
+    }
+
+    /** The "silent" test: on API 31+ this app installed the version it is replacing. */
+    private fun selfInstalled(ctx: Context): Boolean = Build.VERSION.SDK_INT >= 31 &&
+        ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName == ctx.packageName
 
     private fun abi(ctx: Context) = when (Oci.archFor(Paths(ctx).libDir)) {
         "arm64" -> "arm64-v8a"
@@ -347,9 +378,18 @@ object Updater {
         val ours = mine.signingInfo?.apkContentsSigners.orEmpty().map { it.toCharsString() }.toSet()
         if (theirs != ours) throw IOException("That APK is signed with a different key (a debug build?), so it can't update this install")
 
+        // The highest-privilege transport the live signals allow. The PackageInstaller
+        // session below is the silent path for a device owner or an API 31+ self-install,
+        // so Shizuku is skipped then — except for a downgrade, which only its `pm install
+        // -d` can do. Root, local ADB and accessibility have no APK-install backend in
+        // this codebase yet, so those tiers fall back to the paths below unchanged.
+        val transport = UpdateTransportCore.selectTransport(transportInputs(ctx))
+        Jobs.line("Update transport: ${transport.name}")
         // Shizuku installs as the shell user, which can also downgrade (`-d`) when Android
         // blocks an in-app downgrade. If it isn't granted, Android's own installer below runs.
-        if (ShizukuBridge.ready()) {
+        if ((transport != UpdateTransportCore.Transport.SILENT_PACKAGE_INSTALLER || downgrade) &&
+            ShizukuBridge.ready()
+        ) {
             Config(ctx).resumeAfterUpdate = ServerService.running
             val shizuku = ShizukuBridge.installApk(apk)
             if (shizuku == null) {

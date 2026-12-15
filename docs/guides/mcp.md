@@ -167,7 +167,9 @@ a **project token** instead: MCP → **Project tokens** → name it (`laptop`) a
 - The pin is enforced on disk, not just by name: a project folder that is a symlink resolving
   outside the workspace is rejected, and `search_project` never follows a symlinked folder or
   reads a file whose real path is outside the project. The same guard covers the README the token
-  can read as an MCP resource.
+  can read as an MCP resource. `run_command` and `git` from a project token run **confined**: inside
+  Alpine only that project folder is bound in, so the command cannot reach other projects or the
+  phone's storage (the master token's commands keep the wide workspace binds).
 - It cannot restart services, change settings, install modules or see the audit log.
 - Like the master token it only gets write access when **Allow changes** is on; otherwise it is
   read-only.

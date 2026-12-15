@@ -316,6 +316,8 @@
     <string name="settings_background">العمل في الخلفية</string>
     <string name="settings_permissions">أذونات التطبيق</string>
     <string name="settings_permissions_body">الكاميرا والميكروفون والإشعارات</string>
+    <string name="settings_silent_mode">الوضع الصامت</string>
+    <string name="settings_silent_mode_body">العمل في الخلفية دون إشعارات أو نوافذ منبثقة؛ تبقى النتائج في التطبيق</string>
     <string name="settings_storage">الوصول إلى التخزين المشترك</string>
     <string name="settings_storage_body">تخزين الهاتف وبطاقات SD وأقراص USB</string>
     <string name="settings_phantom">حافظ على موثوقية الخدمات</string>
@@ -422,6 +424,17 @@
     <string name="apps_mosquitto_description">وسيط MQTT لـHome Assistant وZigbee2MQTT وأجهزة المنزل الذكي الأخرى.</string>
     <string name="apps_mosquitto_resource_note">يزداد استهلاك الذاكرة مع الأجهزة المتصلة والرسائل في الانتظار.</string>
     <string name="apps_connection_details">المنفذ %1$d\nاسم المستخدم %2$s\nكلمة المرور الافتراضية %3$s</string>
+    <string name="apps_service_running">يعمل الآن</string>
+    <string name="apps_service_starting">بدء التشغيل…</string>
+    <string name="apps_service_stopping">جارٍ الإيقاف…</string>
+    <string name="apps_service_restarting">إعادة التشغيل…</string>
+    <string name="apps_service_stopped_you">أوقفته أنت — يبقى التطبيق مثبّتًا</string>
+    <string name="apps_service_not_running">لا يعمل</string>
+    <string name="apps_service_module_off">متوقف مع التطبيق — شغّل التطبيق أعلاه</string>
+    <string name="apps_service_stopped_attention">متوقف — شغّله للمحاولة مرة أخرى</string>
+    <string name="apps_service_started">بدأ %1$s</string>
+    <string name="apps_service_stopped_done">توقف %1$s</string>
+    <string name="apps_service_failed">تعذّر تغيير %1$s: %2$s</string>
     <string name="update_notif_channel">تحديثات التطبيق</string>
     <string name="update_notif_channel_silent">تحديثات التطبيق (صامت)</string>
     <string name="update_available_title">Phone Server %1$s متاح</string>

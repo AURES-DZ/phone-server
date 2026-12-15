@@ -371,6 +371,79 @@ class AppsActivity : MobileActivity() {
         refresh()
     }
 
+    /** The row title for one of [app]'s processes: its service name, or the app for a single process. */
+    private fun serviceLabel(app: AppDef, name: String) =
+        if (app.services.isEmpty()) app.name else name.removePrefix("${app.id}-")
+
+    /** Where one process stands; the strings keep "app off" and "process stopped" apart. */
+    private fun serviceSupporting(app: AppDef, daemon: Supervisor.Daemon?, stoppedByUser: Boolean): String {
+        if (cfg.isDisabled(app.id)) return getString(R.string.apps_service_module_off)
+        if (stoppedByUser) return getString(R.string.apps_service_stopped_you)
+        val d = daemon ?: return getString(R.string.apps_service_not_running)
+        return when (d.state) {
+            Supervisor.State.RUNNING -> getString(R.string.apps_service_running)
+            Supervisor.State.STARTING -> getString(R.string.apps_service_starting)
+            Supervisor.State.BACKOFF -> getString(R.string.apps_service_restarting)
+            Supervisor.State.STOPPED -> getString(R.string.apps_service_stopped_attention)
+        }
+    }
+
+    /**
+     * Starts or stops one process of [app], mirroring the dashboard's service start/stop
+     * (`Dashboard.startService`/`stopService`): persist in [Config.servicesStopped] first, then
+     * [Supervisor.Daemon.startNow]/[Supervisor.Daemon.stopNow]; a missing daemon (a user-stopped
+     * service has none after a server restart) comes back through a server restart.
+     */
+    private fun setServiceOn(app: AppDef, name: String, row: MobileUi.SwitchRow, on: Boolean) {
+        val label = serviceLabel(app, name)
+        val daemon = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
+        if (on) {
+            cfg.servicesStopped = cfg.servicesStopped - name
+            try {
+                if (daemon != null) daemon.startNow() else ServerService.restart(this)
+            } catch (e: Exception) {
+                cfg.servicesStopped = cfg.servicesStopped + name
+                row.set(false)
+                val msg = e.message ?: e.javaClass.simpleName
+                row.row.setSupporting(getString(R.string.apps_service_failed, label, msg))
+                design.snackbar(getString(R.string.apps_service_failed, label, msg), long = true)
+                refresh()
+                return
+            }
+            row.row.setSupporting(getString(R.string.apps_service_starting))
+            design.snackbar(getString(R.string.apps_service_started, label))
+        } else {
+            cfg.servicesStopped = cfg.servicesStopped + name
+            val d = daemon
+            if (d == null) {
+                row.row.setSupporting(getString(R.string.apps_service_stopped_you))
+                design.snackbar(getString(R.string.apps_service_stopped_done, label))
+                refresh()
+                return
+            }
+            row.row.setSupporting(getString(R.string.apps_service_stopping))
+            // stopNow joins the daemon thread (up to its grace period); keep that off the UI thread.
+            Thread({
+                val error = runCatching { d.stopNow() }.exceptionOrNull()
+                ui.post {
+                    if (error == null) {
+                        row.row.setSupporting(getString(R.string.apps_service_stopped_you))
+                        design.snackbar(getString(R.string.apps_service_stopped_done, label))
+                    } else {
+                        cfg.servicesStopped = cfg.servicesStopped - name
+                        row.set(true)
+                        val msg = error.message ?: error.javaClass.simpleName
+                        row.row.setSupporting(getString(R.string.apps_service_failed, label, msg))
+                        design.snackbar(getString(R.string.apps_service_failed, label, msg), long = true)
+                    }
+                    refresh()
+                }
+            }, "service-stop-$name").apply { isDaemon = true }.start()
+            return
+        }
+        refresh()
+    }
+
     private fun applyUpdateButton(c: Card, app: AppDef, upd: AppUpdatesCore.UpdateInfo?, busy: Boolean) {
         val status = upd?.status ?: AppUpdatesCore.STATUS_UNKNOWN
         if (c.updateVisualKey != status) {
@@ -468,10 +541,27 @@ class AppsActivity : MobileActivity() {
         }
         val busy = Jobs.running
         val g = design.group(s.body)
+        val serviceRows = mutableListOf<MobileUi.SwitchRow>()
         val run = design.switchRow(Icon.Power, "Run this app", "When it's off, it stays installed but doesn't start", !cfg.isDisabled(app.id)) { on ->
             setDisabled(app, !on)
+            for (r in serviceRows) r.setEnabled(on)
         }
         g.item(run.view)
+        // Per-process start/stop, distinct from the app switch above: stopping a service is
+        // remembered in Config.servicesStopped (the same seam the dashboard uses) and survives
+        // server restarts, while the app itself stays installed and switchable either way.
+        val daemons = ServerService.supervisor?.daemons.orEmpty().associateBy { it.spec.name }
+        val moduleOff = cfg.isDisabled(app.id)
+        for (name in app.serviceNames) {
+            val daemon = daemons[name]
+            val stoppedByUser = name in cfg.servicesStopped
+            val on = !moduleOff && !stoppedByUser && daemon != null && daemon.state != Supervisor.State.STOPPED
+            val row = design.switchRow(Icon.Play, serviceLabel(app, name), serviceSupporting(app, daemon, stoppedByUser), on) { }
+            row.onChange { onService -> setServiceOn(app, name, row, onService) }
+            row.setEnabled(!moduleOff)
+            serviceRows += row
+            g.item(row.view)
+        }
         val upd = AppUpdates.statusFor(this, apps, alpine, app)
         val (updTitle, updSub, updEnabled) = when (upd?.status) {
             AppUpdatesCore.STATUS_OUTDATED -> Triple(

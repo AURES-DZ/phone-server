@@ -13,24 +13,24 @@ the checkboxes by `node tools/roadmap-count.mjs --write`; run it in the same cha
 moves an item, and `node tools/roadmap-count.mjs --check` (run by `tests/roadmap.test.cjs`) fails
 when they are stale.
 
-- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 1, in progress 1, open 9
+- [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 1, open 5
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 1
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 0, in progress 0, open 11
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 0, in progress 0, open 13
-- [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 0, open 5
-- [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 0, open 6
-- [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 0, open 7
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 1, in progress 5, open 7
+- [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 3, open 2
+- [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 6, open 0
+- [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 3, open 4
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 0, open 4
-- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 0, open 5
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 1, open 4
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 0, open 2
 - [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 0, in progress 0, open 5
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
-- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 4, in progress 2, open 0
+- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 0, open 0
 - [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 19, open 2
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
-- [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 4, in progress 2, open 2
+- [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 0
@@ -45,30 +45,30 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 106 done, 40 in progress, 76 open.
+**Totals:** 114 done, 57 in progress, 51 open.
 
 ### Status snapshot
 
 | Section | Done | In progress | Open |
 | --- | ---: | ---: | ---: |
-| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 1 | 1 | 9 |
+| Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 1 | 5 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 1 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 0 | 0 | 11 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 0 | 0 | 13 |
-| Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 0 | 5 |
-| Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 0 | 6 |
-| Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 0 | 7 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 1 | 5 | 7 |
+| Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 3 | 2 |
+| Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 6 | 0 |
+| Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 3 | 4 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 0 | 4 |
-| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 0 | 5 |
+| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 1 | 4 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 0 | 2 |
 | Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 0 | 0 | 5 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
-| Security fixes — defensive audit of 12 December 2026 | 4 | 2 | 0 |
+| Security fixes — defensive audit of 12 December 2026 | 6 | 0 | 0 |
 | 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 19 | 2 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
-| Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 4 | 2 | 2 |
+| Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 0 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 4 | 1 | 0 |
@@ -102,25 +102,33 @@ Formatting (contents, snapshot, release map) is handled separately; this section
 changes what is tracked and in what order. No item is dropped by this revision —
 duplicates become pointers to one canonical thread.
 
-- [ ] Consolidate the HA thread into one canonical sequence: membership/liveness ->
+- [x] Consolidate the HA thread into one canonical sequence: membership/liveness ->
   ownership/terms -> replication -> hot move -> stable endpoint -> scheduled backups.
   Today the same work is tracked in the 1.1 section, High availability, Rebuilds
   (cluster rebuild) and Automatic service failover above. Keep the ordered checklist
   in one place; turn the others into references and update only the canonical copy.
-- [ ] Consolidate guides/i18n the same way: unified guides (1.1), Arabic dashboard +
+  **Done 15 December 2026:** canonical sequence recorded at the head of "Automatic service
+  failover"; the 1.1/HA/Rebuilds items remain as its execution detail.
+- [x] Consolidate guides/i18n the same way: unified guides (1.1), Arabic dashboard +
   guides (Interface), and Arabic guides (Guides & explanation) are one programme —
-  one canonical item with sub-steps, the rest become references.
-- [ ] Homedroid removal is one programme in three places (First priority folder
+  one canonical item with sub-steps, the rest become references. **Done 15 December 2026:**
+  canonical item is "Unified guides and onboarding" (1.1 → 1.2); the two Arabic-guide items
+  carry pointers to it and remain the language/RTL execution detail.
+- [x] Homedroid removal is one programme in three places (First priority folder
   rename, Rebuilds branding sweep, Next major identity): merge into a single
   checklist with the folder rename as its own release-gated step, and decide at the
-  1.0.48 gate whether it ships there or is explicitly deferred to 1.2.
+  1.0.48 gate whether it ships there or is explicitly deferred to 1.2. **Consolidated
+  15 December 2026:** the First priority item is the canonical release-gated checklist
+  (deferred to 1.2, decision below); `docs/BRANDING.md` is the protected-identifier
+  inventory every step must respect.
   **Decided 15 December 2026: deferred to 1.2** — 1.0.48 shipped without the folder rename, and the
   canonical checklist with the remaining migration steps is the Rebuilds item (see `docs/BRANDING.md`).
-- [ ] Priority order until 1.1 — freeze new 1.1 starts while more than 15 items are
+- [x] Priority order until 1.1 — freeze new 1.1 starts while more than 15 items are
   in progress: 1.0.48 safety (loopback trust closure, IR-005 token safety, CI action
   pinning by SHA) -> 1.1 platform (accounts local tier, MCP rebuild + live audit,
   unified ingress + keep-alive) -> 1.2 (HA completion, scheduled backups, cluster
-  accounts, local ADB).
+  accounts, local ADB). **Adopted 15 December 2026 in `AGENTS.md`** (priority-order rule);
+  1.0.48 safety shipped, so 1.1 platform items are next in this order.
 - [~] Observability as a first-class item: Prometheus-compatible metrics endpoint
   (build/queue health, cluster liveness + RTT, replication lag, backup last-run)
   with Grafana module presets; structured error codes in cluster_status/readiness
@@ -150,6 +158,8 @@ duplicates become pointers to one canonical thread.
   re-scoped, parked visibly, or split; items longer than ~120 words split into a
   parent checkbox with sub-bullets; every new section states its release target up
   front; the monthly review gate (Next major release section) runs this checklist.
+  **Progress (15 December 2026):** rules adopted in `AGENTS.md`; the monthly review gate
+  itself (Next major release section) remains open.
 
 ## Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard
 
@@ -296,10 +306,10 @@ change that records it. First execution step: inventory the current app interfac
 cards, actions, redirects to the control panel, duplicated areas, and what each phone/cluster
 really supports) so no new dead controls are built.
 
-- [ ] YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:
+- [~] YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:
   - The phones/services surface becomes a working management surface, not a landing page that forwards elsewhere.
   - Keep existing routes, ids, tests and i18n keys working; extend them rather than inventing parallel entry points.
-- [ ] Every visible element works in place — no control-panel redirect as the action:
+- [~] Every visible element works in place — no control-panel redirect as the action:
   - An element shown in the app performs its task in the app, or states inline why it is unavailable on this phone/cluster.
   - Leaving the app for the control panel happens only from the explicit control-panel card/action.
 - [ ] Radical card rebuild so cards carry out the various tasks inside the app:
@@ -314,13 +324,13 @@ really supports) so no new dead controls are built.
 - [ ] Remove duplication in the app interface:
   - Inventory the repeated screens, cards, buttons, status displays and entry points the maintainer reported.
   - Delete or merge each duplicate to a single source; guard the result so the duplicates do not return.
-- [ ] Service start/stop toggle switches:
+- [~] Service start/stop toggle switches:
   - Toggle controls start/stop services directly from the interface, with immediate state feedback.
   - A failed start/stop is reported on the card itself; no silent no-op and no forced page reload.
 - [ ] Per-service password designation:
   - The user can designate which services require a password to be opened and/or controlled.
   - Protected actions ask once for that service; services not so designated stay one-tap.
-- [ ] App lock with password or PIN:
+- [x] App lock with password or PIN:
   - Optional lock prevents opening/using the app without the password or PIN.
   - Lock triggers (on background, idle timeout) are settings; provide a documented recovery path that never strands the phone.
 - [ ] Per-service notifications/alerts:
@@ -330,10 +340,10 @@ really supports) so no new dead controls are built.
   - Controls adapt to each phone's real capability (online, privilege tier, supported actions).
   - Unsupported actions are hidden or disabled with the reason shown; nothing dead is rendered as if it worked.
   - Start/stop and the other supported controls work across all phones in the cluster where supported.
-- [ ] Silent mode: background execution without showing any notification:
+- [~] Silent mode: background execution without showing any notification:
   - Global silent mode runs all tasks in the background without showing notifications or popups.
   - Results stay visible in the app's own status/log surfaces; the few cases that must interrupt (security, failure needing action) are defined explicitly.
-- [ ] Extended Arabic localization of the phones/services interface:
+- [~] Extended Arabic localization of the phones/services interface:
   - Complete Arabic strings for the rebuilt/new surfaces, with correct RTL layout.
   - Arabic labels for toggles, per-service alerts/passwords, app lock and cluster states, kept at parity with English in the i18n tests.
 
@@ -344,7 +354,7 @@ Silent self-update already exists on one tier: `Updater` hands the staged APK to
 is granted; otherwise the stock installer prompt is used. Make silent delivery the
 default wherever the phone's privileges allow it — and say plainly where Android forbids it.
 
-- [ ] Tier completion for app updates (extends Adaptive self-update):
+- [~] Tier completion for app updates (extends Adaptive self-update):
   - Device Owner: silent PackageInstaller session commit.
   - Local ADB (paired): same `pm install -r` (and `-d` for rollback) over the loopback
     adbd connection from the local-ADB item; reconnects automatically after reboot when
@@ -354,12 +364,19 @@ default wherever the phone's privileges allow it — and say plainly where Andro
   - Accessibility automation stays the documented opt-in last resort (Adaptive section).
   - Stock fallback: `REQUEST_INSTALL_PACKAGES` prompt, with UI text stating silent is
     unavailable until a tier above is granted (permissions-tour steps unlock it).
-- [ ] Generalized staged-APK install (dashboard + MCP):
+  - **Progress (1.0.49):** `UpdateTransportCore` selects the tier live (device-owner/self-installer →
+    PackageInstaller, Shizuku → `pm install -r -d`); root/ADB/accessibility tiers fall back to the
+    current path until their backends land; `json()` reports `transport` +
+    audit line on install.
+- [~] Generalized staged-APK install (dashboard + MCP):
   - One `install_apk` capability reusing the Shizuku/ADB backends above: staged files only
     (updates directory or user-picked via Files), signature policy enforced (Phone Server
     updates must match the maintainer signer; arbitrary APKs additionally need the `shell`
     scope and an explicit confirmation), version/downgrade rules per tier, disk-space
     guard, post-install version readback, previous APK retained in staging for rollback.
+  - **Progress (1.0.49):** validation core (`validateStagedApk`: package/signer/path/downgrade rules)
+    shipped with tests; `install()` already rejects wrong package/signer — a generalized arbitrary-
+    path endpoint is not yet built, so no new surface was invented.
 - [ ] Silent-by-default everywhere else:
   - Module installs/updates and runtime downloads already run unattended (Alpine scripts);
     formalize as a catalog contract: install/update scripts must never prompt, failures
@@ -369,7 +386,7 @@ default wherever the phone's privileges allow it — and say plainly where Andro
 - [ ] First-provisioning path (in the permissions tour): Device Owner enrollment
   (QR or `dpm set-device-owner`, with the factory-reset warning) OR local ADB pairing —
   either one-time step unlocks silent installs for every future release.
-- [ ] Tests & drills: transport-selection tests including wrong-signer, wrong-path and
+- [~] Tests & drills: transport-selection tests including wrong-signer, wrong-path and
   downgrade-without-permit refusals; device drills per tier (silent update over the
   previous version, rollback after a failed self-check, refusal on a wrong-signer APK).
 
@@ -381,16 +398,19 @@ after the 1.0.13 package change / a backup restore — silently loses them all, 
 fail mysteriously later. Add one guided tour that brings the phone to full capability in
 dependency order, maximising auto-grants through whatever privilege tier is already held.
 
-- [ ] Tour engine (pure core + Android shell):
+- [~] Tour engine (pure core + Android shell):
   - `PermissionsTourCore`: ordered steps with detection inputs (granted / missing /
     unsupported / skipped) -> next action; JVM tests for ordering, skip rules and
     version-delta selection.
   - Each step shows why it matters (one plain sentence, EN/AR/PT), opens the exact
     Android or OEM settings screen (existing intent/OEM-screen helpers), and re-detects
     on return (`onResume`) — a step is never marked done because a button was tapped.
+  - **Progress (1.0.49):** dashboard shell shipped in Phone → Permissions (tour card from the live
+    snapshot, skip/delta persistence, verification sweep, auto-grant confirm); the Android native
+    shell and onResume re-detection remain.
   - Progress persists per step (done/skipped + tourVersion), resumable after reboot or
     process death, and re-runnable anytime from Settings.
-- [ ] Step order — unlockers first, then let the highest tier grant the rest:
+- [~] Step order — unlockers first, then let the highest tier grant the rest:
   1. Notifications + battery-optimization exemption + OEM autostart/background screens
      (existing vivo flow in Phone control).
   2. All-files access (MANAGE_EXTERNAL_STORAGE) — unlocks Files roots and module binds.
@@ -408,16 +428,18 @@ dependency order, maximising auto-grants through whatever privilege tier is alre
      with an explicit factory-reset warning; never presented as a casual step.
   8. Embedded Tailscale login + DDNS prompt (links into the readiness rows), then the
      verification sweep below.
-- [ ] Triggers: first install; major updates that introduce new permissions (tourVersion
+- [~] Triggers: first install; major updates that introduce new permissions (tourVersion
   bumps — delta tour shows only new or revoked items); after backup restore (permissions
-  do not survive reinstall); manual reopen from Settings and from readiness red rows.
-- [ ] Verification sweep at tour end: capability self-tests (write a test file in
+  do not survive reinstall); manual reopen from Settings and from readiness red rows. **Progress (1.0.49):** first-visit highlight + reopen button in the dashboard Permissions pane;
+  Android-side triggers (install/update/restore detection) remain.
+- [~] Verification sweep at tour end: capability self-tests (write a test file in
   projects/, shell echo via the highest tier, dashboard reachable by tailnet name,
-  cluster hello) producing the readiness report; failures name the exact missing step.
-- [ ] Safety & honesty rules: skipped stays visibly skipped (never green); restricted
+  cluster hello) producing the readiness report; failures name the exact missing step. **Progress (1.0.49):** dashboard sweep runs the plan via existing endpoints only (files PUT/DELETE,
+  shell echo, status, cluster) and names the missing step; unknown checks render "not available yet".
+- [~] Safety & honesty rules: skipped stays visibly skipped (never green); restricted
   permissions are guided, never faked; every auto-grant is audited (per-account once
   accounts land); the tour never requests a permission the current build does not use.
-- [ ] Tests & drills: tour-core unit tests (ordering, delta, skip, resume); intent
+- [~] Tests & drills: tour-core unit tests (ordering, delta, skip, resume); intent
   fallback tests per OEM screen; device drills on OnePlus + vivo from factory-reset
   state and from restored backup, recorded in the ledger.
 
@@ -427,14 +449,15 @@ Today an update is downloaded and then waits for a human tap in the stock instal
 The update should instead use the best transport the phone's current privileges allow,
 detected at check time, with the stock prompt only as the last fallback:
 
-- [ ] Privilege ladder (detected live, shown on the update card):
+- [~] Privilege ladder (detected live, shown on the update card):
   device-owner > paired local ADB > Shizuku shell > accessibility (opt-in only) > stock.
-  The chosen tier and the reason are recorded in the update history/audit.
+  The chosen tier and the reason are recorded in the update history/audit. **Progress (1.0.49):** `UpdateTransportCore.selectTransport` + `transport` field in update JSON;
+  dashboard update-card display and history/audit surfacing remain.
 - [ ] Download stage (all tiers): automatic on unmetered Wi-Fi (policy: metered only on
   opt-in, battery floor, quiet hours — reuse the replication scheduler's battery rules),
   resumable, SHA-256 and same-signer verification before staging (existing SHA256SUMS +
   maintainer key), disk-space guard, staged APK retained for rollback.
-- [ ] Install transports by tier:
+- [~] Install transports by tier:
   - Device owner: silent PackageInstaller commit (device-admin component already exists).
   - Local ADB (paired, see Module storage access section): `pm install -r` over the
     loopback adbd connection; `pm install -d` also unlocks rollback, which stock
@@ -446,6 +469,8 @@ detected at check time, with the stock prompt only as the last fallback:
     restricted settings for sideloaded apps and OEM variance make this the fragile,
     last-resort tier — never presented as guaranteed.
   - Stock fallback: the current system-installer prompt.
+  - **Progress (1.0.49):** device-owner/self-installer and Shizuku tiers have real backends routed;
+    ADB/accessibility tiers fall back honestly (no fake silent claim in `json()`).
 - [ ] Cluster-coordinated rollout: never update all members at once — followers first,
   verify version + heartbeat, leader/HA owner last (pause HA-owned apps around their
   member's restart). The leader announces the window through the existing cluster
@@ -456,7 +481,7 @@ detected at check time, with the stock prompt only as the last fallback:
   as a higher version, per Hard Android limits).
 - [ ] User controls: channel (stable/beta), per-tier auto-install toggles, defer/snooze,
   update history in the audit log, notifications through the existing routines.
-- [ ] Tests: transport-selection decision as pure core logic (tier detection inputs ->
+- [~] Tests: transport-selection decision as pure core logic (tier detection inputs ->
   chosen transport, downgrade rules); staged-install safety tests (wrong signer, wrong
   path, downgrade without permit are refused); device drills per tier (stock prompt,
   Shizuku silent, ADB silent, rollback) recorded in the ledger.
@@ -504,6 +529,11 @@ scheduling in HaReplicationCore; stable per-service names in ServiceNamesCore). 
 completes the path: the address moves automatically with the lease, the data strategy is
 chosen per service, and backups run on schedules.
 
+**Canonical HA sequence (Review 14 consolidation, 15 December 2026):** membership/liveness ->
+ownership/terms -> replication -> hot move -> stable endpoint -> scheduled backups. This section is
+the canonical checklist; the HA items in "1.1 → 1.2", "High availability" and "Rebuilds" are its
+execution detail and keep their own checkboxes.
+
 - [ ] Automatic address failover (finish the Stable HA endpoint item):
   - Publish the lease automatically: AdGuard rewrites + mDNS advertised by the current owner
     only, and the unified ingress (section below) switches its upstream on lease term change
@@ -534,7 +564,10 @@ chosen per service, and backups run on schedules.
     round-robin weighted by the keep-alive liveness table, ejection on failed health).
   - Stateful services stay single-owner in v1 (documented loudly); read-only DB replicas
     are a later step behind the same ingress weights. No active-active stateful writes.
-- [ ] Scheduled backup engine (extends the 1.0.26 include-selection):
+- [~] Scheduled backup engine (extends the 1.0.26 include-selection): **Progress (1.0.49):**
+  leader scheduler check hourly, interval + scope-preset settings (`BackupScheduleCore` due/GFS
+  retention 7d+4w+3m, unit-tested), timestamped files under `files/backups` with retention pruning;
+  remaining: off-phone destinations (cluster peer/LAN/WebDAV/S3), chunk-store dedupe, restore drills.
   - Profiles on the leader scheduler: daily / weekly / monthly (and custom cron), scope
     presets (full server / modules+data / settings only / per-module partial), GFS-style
     retention (e.g. 7 daily + 4 weekly + 3 monthly) over the same chunk store replication
@@ -745,7 +778,8 @@ the old paths, this is a migration with a one-release compatibility shim, not a 
   and the `homedroid` Mosquitto/MinIO users, which become `phoneserver`. Drop the legacy binds/symlinks the following release. Accept when a
   fresh install shows no `homedroid` inside Alpine, an upgraded install keeps its OpenCode workspace, module data and media stack, `grep -rI
   homedroid` (excluding the documented fallback) returns nothing user-visible, and `node --test tests/*.test.cjs` plus
-  `AppsTest`/`media-stack.test.cjs` pass.
+  `AppsTest`/`media-stack.test.cjs` pass. (Canonical homedroid-removal checklist — deferred to 1.2
+  per the Review 14 decision; the protected-identifier inventory is `docs/BRANDING.md`.)
 
 ## Security fixes — defensive audit of 12 December 2026
 
@@ -760,7 +794,7 @@ the findings below are what needs fixing. Each item names its evidence.
   in-app WebView its session cookie (`Dashboard.sessionForPhone`, `:1897`) and require it for loopback too, or use a dedicated loopback-only
   port guarded by a per-launch token; verify the tunnel ingress is the LAN/Tailscale IP, not `127.0.0.1`. Accept when loopback without a
   session returns 401 and the in-app dashboard still opens without a password.
-- [~] **Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project
+- [x] **Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project
   folder's canonical path (a symlinked project escapes), `Projects.kt:100-122` (`search()`) follows symlinked directories via `walkTopDown`,
   `Mcp.kt:121-129` (`scopedResources`) reads `README.md` directly without `resolve()`, and `Projects.kt:124-135` (`run_command`) runs a
   shell whose cwd is the project but whose proot binds cover the whole home folder and storage (`Alpine.kt:45,69,395`), contradicting
@@ -768,16 +802,20 @@ the findings below are what needs fixing. Each item names its evidence.
   `projects.read`, and run scoped `run_command` with only the project bound (or refuse it). Add JVM tests for the symlink cases and update
   the guide. **1.0.47:** `Projects.dir()` rejects a project folder whose real path is outside its workspace, `search()` no longer descends
   or reads through a symlink, the scoped README goes through `Projects.read()`, and `ProjectsCoreTest` covers both escape shapes. Remaining:
-  a scoped `run_command` still gets the wide proot bind.
+  a scoped `run_command` still gets the wide proot bind. **Closed 15 December 2026:** scoped
+  `run_command`/`git` now run confined (`Alpine.command(confined = true)` skips the home/storage
+  binds; only the project folder is bound in — `Projects.exec(confined)`), and `docs/guides/mcp.md`
+  documents the confinement.
 - [x] `serde_json` is at 1.0.157 in `desktop/Cargo.lock` (1.0.154 → 1.0.157; checksum from the crates.io index), and the desktop `check` job
   runs `rustsec/audit-check` so a regression fails the build. Both RUSTSEC-2026-0649/0650 and -0659 are fixed at this release (confirmed
   through the OSV API).
-- [~] **CI hardening.** `build.yml` trigger now includes `my-main` (fixed; green Build + Desktop runs recorded); remaining:
+- [x] **CI hardening.** `build.yml` trigger now includes `my-main` (fixed; green Build + Desktop runs recorded); remaining:
   pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `gomod`.
   **1.0.47:** `my-main` is now a `push` branch (the old trigger only listed the nonexistent `main`), and Dependabot groups both `gomod`
   manifests. `cargo` is deliberately not watched: its `windows`/`windows-core` graph makes the updater fail ("failed to select a version for
-  `windows`") and floods PRs, so `desktop.yml` runs `cargo audit` instead and the lock is refreshed by hand. Remaining: pinning every action
-  by commit SHA.
+  `windows`") and floods PRs, so `desktop.yml` runs `cargo audit` instead and the lock is refreshed by hand. **Closed 15 December
+  2026:** every action in all seven workflows is pinned by commit SHA with a `# vX` version comment
+  (Dependabot updates the comments), including `verify-phase2.yml`'s previously pinned-but-old SHAs.
 - [x] Go manifests and the build override are consistent and documented: `native/sshd/go.mod` pins `github.com/pkg/sftp` v1.13.13 (the
   release that fixes GO-2026-7077, verified through the OSV API), and `native/README.md` explains `go-security-deps.txt`, `patchdeps()` and
   the `go-jose/v3` backport so an OSV hit on the pins is understood rather than silenced.
@@ -988,11 +1026,15 @@ itself; the feature they touch keeps its item further up this file.
   `FINDING-002` (`/api/config` returns the SPA HTML), `FINDING-003` (module update/clear-data deletes `/var/lib/opencode`) recorded.
   Remaining: auth/session, MCP scope confinement, command/path safety, crypto/backup, secrets, Android surface, dashboard/web, cluster
   trust, native, dependencies/SBOM, CI, isolated tests, release gate.
-- [ ] `MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry,
+- [~] `MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry,
   exposure policy (public DENY by default), TLS/DNS management, dashboard and Android views, isolated tests. No live port, tunnel or
-  certificate change until approved.
-- [ ] Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test
-  (`TASK-002-04`), and reference the release security gate from `RELEASES.md` (`TASK-002-05`).
+  certificate change until approved. **Design recorded 15 December 2026** in `docs/NETWORK-ARCHITECTURE.md` (inventory from code,
+  Caddy-first ADR, route-registry design, DENY-default policy, TLS plan, testing/troubleshooting); implementation continues under the
+  Unified ingress items above.
+- [x] Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test
+  (`TASK-002-04`), and reference the release security gate from `RELEASES.md` (`TASK-002-05`). **Coverage test shipped in
+  `tests/missions.test.cjs`** (every ledger `IR`/`FINDING` id recorded in NOTES, unique TASK rows, roadmap TASK refs resolve);
+  release gate referenced in `docs/RELEASE-KEY.md` + `release.yml` pin step.
 
 ## Identity & releases
 - [x] Sign with the maintainer key `CN=Mecheri Abdellatif` (from 0.9.9.x).
@@ -1172,7 +1214,8 @@ itself; the feature they touch keeps its item further up this file.
   RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.14 adds
   the Device administrator, project-token, single-active HA and network-naming copy in English, Arabic and Portuguese; 1.0.21 adds Arabic
   website routes (`site/ar/`, index and FAQ, RTL) with the language selector, `hreflang` and sitemap updated. Still to do: guide page bodies
-  and the in-dashboard guide copy.
+  and the in-dashboard guide copy. (Canonical guides/i18n programme: "Unified guides and
+  onboarding" in 1.1 → 1.2; this item is its language/RTL execution detail.)
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
 - [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way,
@@ -1221,6 +1264,7 @@ itself; the feature they touch keeps its item further up this file.
   standalone Updates page, About credit and installed-first module list.
 - [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the
   Arabic website index and FAQ (RTL), and the guide bodies remain English (requested 6 December 2026).
+  (Canonical programme: "Unified guides and onboarding" in 1.1 → 1.2.)
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.

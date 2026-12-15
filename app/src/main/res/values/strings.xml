@@ -304,6 +304,8 @@
     <string name="settings_background">Background running</string>
     <string name="settings_permissions">App permissions</string>
     <string name="settings_permissions_body">Camera, microphone and notifications</string>
+    <string name="settings_silent_mode">Silent mode</string>
+    <string name="settings_silent_mode_body">Run in the background without notifications or popups; results stay in the app</string>
     <string name="settings_storage">Shared storage access</string>
     <string name="settings_storage_body">Phone storage, SD cards and USB drives</string>
     <string name="settings_phantom">Keep services reliable</string>
@@ -420,6 +422,17 @@
     <string name="apps_mosquitto_description">MQTT broker for Home Assistant, Zigbee2MQTT and other smart home devices.</string>
     <string name="apps_mosquitto_resource_note">Memory use grows with connected devices and queued messages.</string>
     <string name="apps_connection_details">Port %1$d\nUsername %2$s\nDefault password %3$s</string>
+    <string name="apps_service_running">Running now</string>
+    <string name="apps_service_starting">Starting…</string>
+    <string name="apps_service_stopping">Stopping…</string>
+    <string name="apps_service_restarting">Restarting…</string>
+    <string name="apps_service_stopped_you">Stopped by you — the app stays installed</string>
+    <string name="apps_service_not_running">Not running</string>
+    <string name="apps_service_module_off">Off with the app — turn the app on above</string>
+    <string name="apps_service_stopped_attention">Stopped — turn it on to try again</string>
+    <string name="apps_service_started">%1$s started</string>
+    <string name="apps_service_stopped_done">%1$s stopped</string>
+    <string name="apps_service_failed">Couldn\'t change %1$s: %2$s</string>
     <string name="update_notif_channel">App updates</string>
     <string name="update_notif_channel_silent">App updates (silent)</string>
     <string name="update_available_title">Phone Server %1$s is available</string>

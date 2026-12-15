@@ -136,15 +136,23 @@ class Projects(private val ctx: Context, private val paths: Paths) {
         return out
     }
 
-    /** Runs [command] in the project inside Alpine, streaming nothing but returning the output. */
-    fun exec(id: String, command: String, timeoutSec: Long): JSONObject {
+    /**
+     * Runs [command] in the project inside Alpine, streaming nothing but returning the output.
+     * [confined] (project-scoped MCP tokens) binds ONLY this project folder: the wide home and
+     * storage binds are skipped, so a scoped command cannot reach other projects or phone files.
+     */
+    fun exec(id: String, command: String, timeoutSec: Long, confined: Boolean = false): JSONObject {
         val alpine = Alpine(ctx, paths)
         if (!alpine.installed) throw IOException("Alpine isn't set up yet; install a module that uses it first")
         val project = dir(id).canonicalFile
         if (!project.isDirectory) throw IOException("no project $id")
         // Managed projects sit under paths.home, bound at /mnt/phoneserver; a shared project keeps its path.
         val workdir = if (project.path.startsWith(root.canonicalPath + File.separator)) "/mnt/phoneserver/projects/$id" else project.path
-        val argv = alpine.command(listOf("/bin/sh", "-c", command), workdir = workdir)
+        val argv = if (confined) {
+            alpine.command(listOf("/bin/sh", "-c", command), binds = listOf(project.path to workdir), workdir = workdir, confined = true)
+        } else {
+            alpine.command(listOf("/bin/sh", "-c", command), workdir = workdir)
+        }
         val pb = ProcessBuilder(argv).redirectErrorStream(true)
         pb.environment().putAll(alpine.processEnv())
         val p = pb.start()
@@ -169,10 +177,10 @@ class Projects(private val ctx: Context, private val paths: Paths) {
     }
 
     /** A few ready-made git actions; arguments are shell-quoted. */
-    fun git(id: String, action: String, args: String, timeoutSec: Long = 300): JSONObject {
+    fun git(id: String, action: String, args: String, timeoutSec: Long = 300, confined: Boolean = false): JSONObject {
         val allowed = setOf("status", "diff", "log", "add", "commit", "checkout", "branch", "switch", "push", "pull", "fetch", "init", "show", "rev-parse", "stash")
         if (action !in allowed) throw IOException("unsupported git action: $action")
         val extra = args.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ") { ProjectsCore.shellQuote(it) }
-        return exec(id, "git $action $extra".trim(), timeoutSec)
+        return exec(id, "git $action $extra".trim(), timeoutSec, confined)
     }
 }

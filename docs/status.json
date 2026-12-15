@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T00:54:23.265Z",
+  "generatedAt": "2026-12-15T03:33:58.805Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 76,
-    "roadmapPartial": 40,
-    "notesNeedingCheck": 72
+    "roadmapOpen": 51,
+    "roadmapPartial": 57,
+    "notesNeedingCheck": 73
   },
   "missions": [
     {
@@ -149,26 +149,6 @@
   "roadmap": [
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "Consolidate the HA thread into one canonical sequence: membership/liveness ->"
-    },
-    {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "Consolidate guides/i18n the same way: unified guides (1.1), Arabic dashboard +"
-    },
-    {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "Homedroid removal is one programme in three places (First priority folder"
-    },
-    {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "Priority order until 1.1 — freeze new 1.1 starts while more than 15 items are"
-    },
-    {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
       "state": "partial",
       "text": "Observability as a first-class item: Prometheus-compatible metrics endpoint"
     },
@@ -259,12 +239,12 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
+      "state": "partial",
       "text": "YourPhones app interface overhaul: richer content, greater control and better presentation in the Android app itself:"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
+      "state": "partial",
       "text": "Every visible element works in place — no control-panel redirect as the action:"
     },
     {
@@ -289,18 +269,13 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
+      "state": "partial",
       "text": "Service start/stop toggle switches:"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "open",
       "text": "Per-service password designation:"
-    },
-    {
-      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
-      "text": "App lock with password or PIN:"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -314,22 +289,22 @@
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
+      "state": "partial",
       "text": "Silent mode: background execution without showing any notification:"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
-      "state": "open",
+      "state": "partial",
       "text": "Extended Arabic localization of the phones/services interface:"
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
-      "state": "open",
+      "state": "partial",
       "text": "Tier completion for app updates (extends Adaptive self-update):"
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
-      "state": "open",
+      "state": "partial",
       "text": "Generalized staged-APK install (dashboard + MCP):"
     },
     {
@@ -344,42 +319,42 @@
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
-      "state": "open",
+      "state": "partial",
       "text": "Tests & drills: transport-selection tests including wrong-signer, wrong-path and"
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
+      "state": "partial",
       "text": "Tour engine (pure core + Android shell):"
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
+      "state": "partial",
       "text": "Step order — unlockers first, then let the highest tier grant the rest:"
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
+      "state": "partial",
       "text": "Triggers: first install; major updates that introduce new permissions (tourVersion"
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
+      "state": "partial",
       "text": "Verification sweep at tour end: capability self-tests (write a test file in"
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
+      "state": "partial",
       "text": "Safety & honesty rules: skipped stays visibly skipped (never green); restricted"
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
-      "state": "open",
+      "state": "partial",
       "text": "Tests & drills: tour-core unit tests (ordering, delta, skip, resume); intent"
     },
     {
       "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
-      "state": "open",
+      "state": "partial",
       "text": "Privilege ladder (detected live, shown on the update card):"
     },
     {
@@ -389,7 +364,7 @@
     },
     {
       "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
-      "state": "open",
+      "state": "partial",
       "text": "Install transports by tier:"
     },
     {
@@ -409,7 +384,7 @@
     },
     {
       "section": "Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins",
-      "state": "open",
+      "state": "partial",
       "text": "Tests: transport-selection decision as pure core logic (tier detection inputs ->"
     },
     {
@@ -449,8 +424,8 @@
     },
     {
       "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
-      "state": "open",
-      "text": "Scheduled backup engine (extends the 1.0.26 include-selection):"
+      "state": "partial",
+      "text": "Scheduled backup engine (extends the 1.0.26 include-selection): **Progress (1.0.49):**"
     },
     {
       "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
@@ -506,16 +481,6 @@
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
       "state": "open",
       "text": "Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "partial",
-      "text": "**Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project"
-    },
-    {
-      "section": "Security fixes — defensive audit of 12 December 2026",
-      "state": "partial",
-      "text": "**CI hardening.** `build.yml` trigger now includes `my-main` (fixed; green Build + Desktop runs recorded); remaining:"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
@@ -649,13 +614,8 @@
     },
     {
       "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
-      "state": "open",
+      "state": "partial",
       "text": "`MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry,"
-    },
-    {
-      "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
-      "state": "open",
-      "text": "Wire the coverage matrix to this roadmap automatically so a requirement without an `IR`/`FINDING`/`TASK` row fails a test"
     },
     {
       "section": "DNS & AdGuard",
@@ -770,9 +730,14 @@
       "status": "Fixed — needs device check."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "«يجب اكمال كل شيء في roadmap دون اي سؤال تحقق ثم نفذ» — موجة 1.0.49 الأولى: بوابة إصدار، مقاييس، تحقق تدقيق، إنقاذ IR-005",
       "status": "Fixed — needs device check: بنود الموجة برمجياً مكتملة ومؤكدة آلياً؛ يبقى التحقق على الجهاز (تسليم tun، حقول KeyExpiry، سلوك dead-man فعلياً، فتح OpenCode داخل التطبيق) وبنود البرامج الكاملة في الـ roadmap تُستكمل في موج"
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 الثانية: نقل التحديث الصامت، واجهة جولة الصلاحيات، واجهة التطبيق (toggles/صامت)، حصر run_command، جدولة النسخ",
+      "status": "Fixed — needs device check: مستويات النقل الصامت على جهاز فعلي، وسلوك الجولة والتبديلات والوضع الصامت في التطبيق، وحصر الأوامر فعلياً — كلها تحتاج هاتفاً؛ البرامج الكاملة المتبقية (قاعدة PR#24، نقل اللوحة لوحدات، محاكاة "
     },
     {
       "release": "1.0.48 — 14 December 2026",

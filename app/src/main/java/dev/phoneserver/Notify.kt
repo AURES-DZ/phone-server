@@ -106,8 +106,9 @@ class Notify(private val context: Context) {
 
     // --- events ---------------------------------------------------------------------------
 
-    /** Queues a push; the caller never waits for the network. */
+    /** Queues a push; the caller never waits for the network. Silent mode suppresses every automatic push. */
     fun event(id: String, title: String, body: String, severity: NotifyCore.Severity? = null) {
+        if (Config(ctx).silentMode) return
         val def = NotifyCore.event(id)
         val sev = severity ?: def?.severity ?: NotifyCore.Severity.INFO
         val tag = id
@@ -145,6 +146,10 @@ class Notify(private val context: Context) {
         tag: String,
         force: Boolean = false,
     ): JSONObject {
+        // Non-forced deliveries include the daily digest; the explicit test button (force) still sends.
+        if (!force && Config(ctx).silentMode) {
+            return JSONObject().put("ok", false).put("results", JSONObject().put("none", "silent mode"))
+        }
         val results = JSONObject()
         var attempted = false
         val route = if (force) NotifyCore.CHANNELS.toSet() else NotifyCore.channelsFor(settings(), id)

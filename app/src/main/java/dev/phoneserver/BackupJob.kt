@@ -30,9 +30,9 @@ object BackupJob {
     }
 
     @Synchronized
-    fun start(ctx: Context, apps: Apps, cfg: Config, alpine: Alpine, paths: Paths, include: Set<String> = BackupCore.ALL): String? {
+    fun start(ctx: Context, apps: Apps, cfg: Config, alpine: Alpine, paths: Paths, include: Set<String> = BackupCore.ALL, dest: File? = null): String? {
         if (running) return "A backup is already running"
-        val f = file(ctx)
+        val f = dest ?: file(ctx)
         f.delete()
         // Dump the databases first when they are wanted, so the SQL lands inside the archive.
         if ("databases" in include) DatabaseDump.before(alpine, apps)

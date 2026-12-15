@@ -35,6 +35,8 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         workdir: String = "/root",
         baseEnv: Map<String, String> = BASE_ENV,
         sysvipc: Boolean = false,
+        /** Project-scoped MCP exec: skip the home/storage binds entirely; the caller binds only its project folder. */
+        confined: Boolean = false,
     ): List<String> = buildList {
         add(paths.exe("proot"))
         addAll(listOf("-0", "--link2symlink", "--kill-on-exit", "-r", rootfs.path, "-w", workdir))
@@ -42,11 +44,11 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         for (bind in BINDS) addAll(listOf("-b", bind))
         // Android hides these from apps; programs that read them get plausible stand-ins.
         for (name in FAKE_PROC.keys + "meminfo") addAll(listOf("-b", "${File(meta, "proc/$name").path}:/proc/$name"))
-        addAll(listOf("-b", "${paths.home.path}:/mnt/homedroid", "-b", "${paths.home.path}:/mnt/phoneserver"))
+        if (!confined) addAll(listOf("-b", "${paths.home.path}:/mnt/homedroid", "-b", "${paths.home.path}:/mnt/phoneserver"))
         // Android's own userland, so bionic programs (the MediaCodec FFmpeg) run in Alpine
         // too. The lib dir keeps its real path: the linker picks its namespace from it. Not in
         // images: they may mount their own data at /data, where the lib dir would appear.
-        if (rootfs == root) {
+        if (rootfs == root && !confined) {
             for (dir in ANDROID_DIRS) if (File(dir).exists()) addAll(listOf("-b", dir))
             if (File(LINKER_CONFIG).canRead()) addAll(listOf("-b", LINKER_CONFIG))
             addAll(listOf("-b", paths.libDir.path))
@@ -56,7 +58,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         File(paths.home, "projects").mkdirs()
         // With storage access, expose each volume at the path Android makes accessible, and put the
         // phone's own storage inside the agent's workspace so OpenCode can open local files.
-        if (Storage.hasAccess(ctx)) {
+        if (!confined && Storage.hasAccess(ctx)) {
             val volumes = Storage.volumes(ctx)
             for (v in volumes) addAll(listOf("-b", v.root.path))
             // A stable path so every module can create folders and files directly on the phone:

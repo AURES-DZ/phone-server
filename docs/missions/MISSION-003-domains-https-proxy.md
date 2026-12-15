@@ -93,6 +93,17 @@ buffering so MCP and OpenCode keep working unchanged.
 `11` monitoring/failure attribution · `12` backup/restore of connectivity config ·
 `13` isolated tests (DNS/TLS/proxy/WS/SSE/uploads) · `14` documentation set.
 
+## Decision record (15 December 2026)
+
+Design consolidated in [`../NETWORK-ARCHITECTURE.md`](../NETWORK-ARCHITECTURE.md): service/protocol
+inventory from code, proxy comparison with **Caddy chosen as the one internal reverse proxy**
+(already shipped as the `web` core module generating `Caddyfile.d/ps-domains.caddy`; nginx
+optional only for raw-TCP routes), route-registry design on `ServiceNamesCore`/Domains,
+DENY-by-default exposure policy, TLS/certificate plan, and testing/troubleshooting runbook.
+Implementation continues under the roadmap's Unified ingress items; this mission stays
+PLANNED until those land and are device-verified. No live port, tunnel or certificate change
+was made by the design work.
+
 ## Acceptance
 
 All services inventoried and classified; proxy chosen (or documented as unnecessary); private access

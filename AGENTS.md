@@ -19,6 +19,16 @@ Every fault, complaint or note reported by the maintainer is tracked in `docs/NO
 (`Open`, `Fixed — needs device check`, `Fixed — verified`). Read that file before starting work;
 never delete a closed entry. `tests/notes.test.cjs` guards its structure.
 
+**Priority order until 1.1 (adopted 15 December 2026):** freeze new 1.1 starts while more than 15
+items are `[~]` in progress. Order: safety releases first (loopback trust, IR-005 token safety, CI
+pinning by SHA) → 1.1 platform (accounts local tier, MCP rebuild + live audit, unified ingress +
+keep-alive) → 1.2 (HA completion, scheduled backups, cluster accounts, local ADB). Finishing an
+started item outranks starting a new one.
+
+**Roadmap hygiene:** any `[~]` item older than two releases is re-scoped, parked visibly, or split;
+items longer than ~120 words split into a parent checkbox with sub-bullets; every new section states
+its release target up front. The monthly review gate (Next major release section) runs this checklist.
+
 ## Long-running missions and the resume point
 
 Feature work and fault work are tracked above, but multi-session programmes are tracked as

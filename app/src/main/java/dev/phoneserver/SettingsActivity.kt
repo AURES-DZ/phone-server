@@ -22,6 +22,7 @@ class SettingsActivity : MobileActivity() {
     private lateinit var burnIn: MobileUi.SwitchRow
     private lateinit var standbyAfter: MobileUi.ListRow
     private lateinit var autostart: MobileUi.SwitchRow
+    private lateinit var silent: MobileUi.SwitchRow
     private lateinit var ssh: MobileUi.SwitchRow
     private lateinit var sshPort: MobileUi.ListRow
     private lateinit var web: MobileUi.SwitchRow
@@ -102,6 +103,10 @@ class SettingsActivity : MobileActivity() {
             if (it) BootWatchdog.schedule(this) else BootWatchdog.cancel(this)
         }
         server.item(autostart.view)
+        silent = design.switchRow(Icon.VolumeMute, getString(R.string.settings_silent_mode), getString(R.string.settings_silent_mode_body), cfg.silentMode) {
+            cfg.silentMode = it
+        }
+        server.item(silent.view)
         server.item(design.listRow(Icon.Download, getString(R.string.settings_update), getString(R.string.settings_update_body)) {
             design.snackbar(getString(R.string.settings_update_checking))
             Thread {
@@ -265,6 +270,7 @@ class SettingsActivity : MobileActivity() {
         standbyAfter.setVisible(cfg.burnInProtection)
         standbyAfter.setValue(getString(R.string.settings_minutes_short, cfg.standbyMinutes))
         autostart.set(cfg.autostart, animate = false)
+        silent.set(cfg.silentMode, animate = false)
         ssh.set(cfg.sshEnabled, animate = false)
         ssh.row.setSupporting(getString(R.string.settings_ssh_support, cfg.sshPort))
         sshPort.setValue(cfg.sshPort.toString())

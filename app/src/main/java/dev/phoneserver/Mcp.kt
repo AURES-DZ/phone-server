@@ -382,13 +382,13 @@ class Mcp(
             throw McpCore.ToolError("This token can't use ${tool.name} (it needs the \"$missing\" scope)")
         }
         if (project != null) args.put("project", project)
-        exec(tool, args).also { record(client, via, tool.name, args, null) }
+        exec(tool, args, confined = scoped != null).also { record(client, via, tool.name, args, null) }
     } catch (e: Exception) {
         record(client, via, tool.name, args, e.message ?: e.javaClass.simpleName)
         throw e
     }
 
-    private fun exec(tool: McpCore.Tool, a: JSONObject): String = when (tool.name) {
+    private fun exec(tool: McpCore.Tool, a: JSONObject, confined: Boolean = false): String = when (tool.name) {
         "get_status" -> call("GET", "/api/status")
         "list_services" -> call("GET", "/api/services")
         "get_service_logs" -> {
@@ -547,10 +547,10 @@ class Mcp(
         "search_project" -> projects.search(a.getString("project"), a.getString("query"), a.optInt("maxResults", 100)).toString()
         "run_command" -> projects.exec(
             a.optString("project").ifBlank { "scratch" }, a.getString("command"),
-            if (a.has("timeoutSec")) a.optLong("timeoutSec", 120) else a.optLong("timeout", 120),
+            if (a.has("timeoutSec")) a.optLong("timeoutSec", 120) else a.optLong("timeout", 120), confined,
         ).toString()
         "git" -> projects.git(
-            a.getString("project"), a.getString("action"), a.optString("args"),
+            a.getString("project"), a.getString("action"), a.optString("args"), confined = confined,
         ).toString()
         else -> throw McpCore.ToolError("Unknown tool ${tool.name}")
     }
