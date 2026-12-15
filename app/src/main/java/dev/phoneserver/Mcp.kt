@@ -855,24 +855,6 @@ class Mcp(
             "disable" -> call("POST", "/api/adguard/tls/disable")
             else -> throw McpCore.ToolError("Unknown action $action")
         }
-        "adguard_watchdog" -> when (val action = a.getString("action")) {
-            "status" -> call("GET", "/api/adguard/watchdog")
-            "repair" -> {
-                val body = JSONObject()
-                if (a.has("force")) body.put("force", a.getBoolean("force"))
-                call("POST", "/api/adguard/watchdog", body = body)
-            }
-            else -> throw McpCore.ToolError("Unknown action $action")
-        }
-        "cleanup" -> when (val action = a.getString("action")) {
-            "scan" -> call("GET", "/api/maintenance/cleanup")
-            "apply" -> {
-                val ids = a.optJSONArray("ids") ?: throw McpCore.ToolError("apply needs the item ids from a scan")
-                val body = JSONObject().put("apply", ids)
-                call("POST", "/api/maintenance/cleanup", body = body)
-            }
-            else -> throw McpCore.ToolError("Unknown action $action")
-        }
         "set_settings" -> {
             val body = JSONObject()
             for (k in listOf("autostart", "sshPort", "appsDns")) if (a.has(k)) body.put(k, a.get(k))

@@ -300,10 +300,6 @@ class Config(ctx: Context) {
         get() = prefs.getString("projects_shared", null)?.trim()?.ifEmpty { null }
         set(v) = prefs.edit().putString("projects_shared", v?.trim().orEmpty()).apply()
 
-    /** Extra host folders the user explicitly exposed to OpenCode and the MCP file browser. */
-    var agentExtraRoots: List<String>
-        get() = AgentRootsCore.clean(prefs.getString("agent_extra_roots", "") ?: "")
-        set(v) = prefs.edit().putString("agent_extra_roots", AgentRootsCore.clean(v.joinToString("\n")).joinToString("\n")).apply()
 
     /** Whether AdGuard Home serves encrypted DNS (HTTPS admin, DoH, DoT) with a Tailscale cert. */
     var adguardTls: Boolean
@@ -687,24 +683,6 @@ class Config(ctx: Context) {
     var adguardNameSyncMinutes: Int
         get() = prefs.getInt("adguard_name_sync_min", 60).coerceIn(0, 1440)
         set(v) = prefs.edit().putInt("adguard_name_sync_min", v.coerceIn(0, 1440)).apply()
-
-    /** The permanent AdGuard guarantee (protection, filters, clients, TLS, bind hosts) runs on a schedule. */
-    var adguardWatchdogEnabled: Boolean
-        get() = prefs.getBoolean("adguard_watchdog_on", true)
-        set(v) = prefs.edit().putBoolean("adguard_watchdog_on", v).apply()
-
-    /** Minimum minutes between two repair passes, so a stubborn problem is not re-POSTed every minute. */
-    var adguardWatchdogCooldownMin: Int
-        get() = prefs.getInt("adguard_watchdog_cooldown_min", 10).coerceIn(1, 1440)
-        set(v) = prefs.edit().putInt("adguard_watchdog_cooldown_min", v.coerceIn(1, 1440)).apply()
-
-    var adguardWatchdogLastRun: Long
-        get() = prefs.getLong("adguard_watchdog_last_run", 0L)
-        set(v) = prefs.edit().putLong("adguard_watchdog_last_run", v).apply()
-
-    var adguardWatchdogLastRepair: Long
-        get() = prefs.getLong("adguard_watchdog_last_repair", 0L)
-        set(v) = prefs.edit().putLong("adguard_watchdog_last_repair", v).apply()
 
     /** Another SSH server on the phone (Termux's, for one) may already hold 8022. */
     var sshPort: Int

@@ -201,7 +201,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
         cpu: {pp: 61.4, tg: 11.8}, gpu: {pp: 142.9, tg: 17.3, device: 'Vulkan0', name: 'Adreno (TM) 740'}} : null,
       localModel: self ? 'qwen2.5-1.5b-instruct-q4_k_m.gguf' : null,
       files: self ? [{file: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', bytes: 1117320736}] : [],
-      contextSize: 4096, threads: 0, fallback: self ? 'openai/gpt-4o-mini' : '',
+      contextSize: 4096, threads: 0, fallback: self ? 'openai/gpt-4o-mini' : '', routingMode: 'MANUAL',
       chain: self ? JSON.stringify({default: ['openai/gpt-4o-mini'], chat: ['local/qwen2.5-1.5b-instruct-q4_k_m']}) : '{}',
       usage: self ? {totalRequests: 128, totalTokens: 342000, inputTokens: 260000, outputTokens: 82000, totalCost: 0.42, avgLatencyMs: 940, errors: 3,
         byProvider: {'OpenAI · gpt-4o-mini': {provider: 'OpenAI', model: 'gpt-4o-mini', requests: 96, inputTokens: 200000, outputTokens: 60000, cost: 0.39, avgLatencyMs: 820, errors: 1},
@@ -456,7 +456,7 @@ function aiJson(p) {
     localSupported: a.localSupported, runtimeInstalled: a.runtimeInstalled, runtimeOutdated: a.runtimeOutdated, runtimeBytes: a.runtimeBytes,
     runtimeAbi: 'arm64-v8a', device: a.device, devices: a.runtimeInstalled ? a.devices : [], benchmark: a.benchmark,
     localModel: a.localModel, localState, localError: localState === 'loading' ? 'Loading model' : null,
-    contextSize: a.contextSize, threads: a.threads, effectiveThreads: a.threads || 4, fallback: a.fallback,
+    contextSize: a.contextSize, threads: a.threads, effectiveThreads: a.threads || 4, fallback: a.fallback, routingMode: a.routingMode || 'MANUAL',
     modelsDir: a.modelsDir, modelsFree: free,
     modelsDirs: [{path: null, label: 'Inside the app'}, {path: '/storage/7A1B-22F0/Android/data/dev.phoneserver/files/models', label: 'SD card'}],
     files: a.files, catalog: cat, download: a.download, providers: a.providers,
@@ -659,3 +659,4 @@ module.exports = {
   aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson, servicesProtectionJson,
   frame, pcm, wav, crc32, serviceNames,
 };
+
