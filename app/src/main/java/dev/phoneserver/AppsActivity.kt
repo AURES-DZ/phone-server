@@ -51,6 +51,13 @@ class AppsActivity : MobileActivity() {
     @Volatile private var protectionFetching = false
     private val protectionCallbacks = mutableListOf<(Set<String>?, String?) -> Unit>()
 
+    // Notification policies (GET/PUT /api/notify-policies), cached like protection above so a
+    // Manage sheet reopen does not hammer the loopback API; the server store stays authoritative.
+    @Volatile private var notifyPolicies: Map<String, NotifyPolicyCore.Policy> = emptyMap()
+    @Volatile private var notifyPoliciesFetchedAt = 0L
+    @Volatile private var notifyPoliciesFetching = false
+    private val notifyPolicyCallbacks = mutableListOf<(Map<String, NotifyPolicyCore.Policy>?, String?) -> Unit>()
+
     private val ui = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() { refresh(); ui.postDelayed(this, 1000) }
@@ -61,6 +68,7 @@ class AppsActivity : MobileActivity() {
             "Its settings, accounts and database are deleted and it starts like a fresh install."
         private val ERROR = Regex("error|exception|fatal|failed|insufficient|denied", RegexOption.IGNORE_CASE)
         private const val PROTECTION_TTL_MS = 30_000L
+        private const val NOTIFY_POLICY_TTL_MS = 30_000L
     }
 
     private class Card(
@@ -550,6 +558,116 @@ class AppsActivity : MobileActivity() {
         return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }.toSet()
     }
 
+    private fun notifyPoliciesFresh() =
+        notifyPoliciesFetchedAt != 0L && System.currentTimeMillis() - notifyPoliciesFetchedAt <= NOTIFY_POLICY_TTL_MS
+
+    /**
+     * Fetches GET /api/notify-policies off the UI thread (the [fetchProtection] single-flight
+     * pattern) and hands the merged policy map (or the failure message) to every queued
+     * callback on the UI thread. The map is the server store's, parsed by the same seam
+     * [Notify.policiesFromJson] the store itself uses; unconfigured services read as ALL via
+     * [NotifyPolicyCore.policyFor], never as a UI-side default of our own.
+     */
+    private fun fetchNotifyPolicies(callback: (Map<String, NotifyPolicyCore.Policy>?, String?) -> Unit) {
+        val start = synchronized(notifyPolicyCallbacks) {
+            notifyPolicyCallbacks += callback
+            if (notifyPoliciesFetching) false else { notifyPoliciesFetching = true; true }
+        }
+        if (!start) return
+        Thread({
+            val result = runCatching { parseNotifyPolicies(api("GET", "/api/notify-policies")) }
+            val policies = result.getOrNull()
+            if (policies != null) {
+                notifyPolicies = policies
+                notifyPoliciesFetchedAt = System.currentTimeMillis()
+            }
+            val callbacks = synchronized(notifyPolicyCallbacks) {
+                notifyPoliciesFetching = false
+                notifyPolicyCallbacks.toList().also { notifyPolicyCallbacks.clear() }
+            }
+            val error = result.exceptionOrNull()?.message
+            ui.post { callbacks.forEach { it(policies, error) } }
+        }, "notify-policies").apply { isDaemon = true }.start()
+    }
+
+    /** The `policies` object of a notify-policies answer, via [Notify.policiesFromJson]. */
+    private fun parseNotifyPolicies(o: JSONObject): Map<String, NotifyPolicyCore.Policy> {
+        val raw = o.optJSONObject("policies")?.toString()
+            ?: throw IllegalStateException(getString(R.string.common_something_wrong))
+        return Notify.policiesFromJson(raw)
+    }
+
+    private fun notifyPolicyLabel(policy: NotifyPolicyCore.Policy) = getString(when (policy) {
+        NotifyPolicyCore.Policy.ALL -> R.string.apps_notify_policy_all
+        NotifyPolicyCore.Policy.ERRORS_ONLY -> R.string.apps_notify_policy_errors
+        NotifyPolicyCore.Policy.NEVER -> R.string.apps_notify_policy_never
+    })
+
+    private fun notifyPolicyDetail(policy: NotifyPolicyCore.Policy) = getString(when (policy) {
+        NotifyPolicyCore.Policy.ALL -> R.string.apps_notify_policy_all_detail
+        NotifyPolicyCore.Policy.ERRORS_ONLY -> R.string.apps_notify_policy_errors_detail
+        NotifyPolicyCore.Policy.NEVER -> R.string.apps_notify_policy_never_detail
+    })
+
+    /**
+     * The per-service policy picker for one Manage-sheet service row: the [design.choose]
+     * sheet (the storage-location pattern) over All / Errors only / Never, with the current
+     * effective policy (cache, else ALL) preselected. Picking another option saves it through
+     * [saveNotifyPolicy]; picking the current one closes without a request, as [design.choose]
+     * already guarantees.
+     */
+    private fun openNotifyPolicyPicker(sheet: MobileUi.Sheet, name: String, label: String, row: MobileUi.ListRow) {
+        val policies = listOf(
+            NotifyPolicyCore.Policy.ALL,
+            NotifyPolicyCore.Policy.ERRORS_ONLY,
+            NotifyPolicyCore.Policy.NEVER,
+        )
+        val current = NotifyPolicyCore.policyFor(name, notifyPolicies)
+        design.choose(
+            getString(R.string.apps_notify_policy_row_title, label),
+            policies.map { notifyPolicyLabel(it) to notifyPolicyDetail(it) },
+            policies.indexOf(current),
+            getString(R.string.apps_notify_policy_hint),
+        ) { i -> saveNotifyPolicy(sheet, name, label, row, policies[i]) }
+    }
+
+    /**
+     * Saves one service's policy with a single-entry PUT /api/notify-policies
+     * `{policies: {<this service>: wire}}`. The server PUT validates every entry first, then
+     * persists each named entry via [Notify.setServicePolicy] (ALL removes the entry), so one
+     * entry changes only this service and every other service's stored policy is preserved —
+     * the same store the dashboard editor reads back. The picker row is disabled while the
+     * call runs (the settleRow pending pattern in [performSetServiceOn]) and re-enabled when
+     * it settles; the row then shows the effective policy from the PUT's merged answer, and a
+     * failure leaves the previous policy shown with the error in the sheet's snackbar.
+     */
+    private fun saveNotifyPolicy(sheet: MobileUi.Sheet, name: String, label: String, row: MobileUi.ListRow, policy: NotifyPolicyCore.Policy) {
+        row.setEnabled(false)
+        val body = JSONObject().put("policies", JSONObject().put(name, policy.wireName))
+        Thread({
+            val result = runCatching { parseNotifyPolicies(api("PUT", "/api/notify-policies", body)) }
+            ui.post {
+                result.onSuccess { policies ->
+                    notifyPolicies = policies
+                    notifyPoliciesFetchedAt = System.currentTimeMillis()
+                    val effective = NotifyPolicyCore.policyFor(name, policies)
+                    row.setSupporting(notifyPolicyLabel(effective))
+                    row.view.contentDescription =
+                        getString(R.string.apps_notify_policy_row_desc, label, notifyPolicyLabel(effective))
+                    row.setEnabled(true)
+                    design.snackbar(getString(R.string.apps_notify_policy_saved, label), host = sheet.frame)
+                }
+                result.onFailure { e ->
+                    row.setEnabled(true)
+                    design.snackbar(
+                        getString(R.string.apps_notify_policy_failed, label, e.message ?: e.javaClass.simpleName),
+                        host = sheet.frame, long = true,
+                    )
+                }
+            }
+        }, "notify-policy-$name").apply { isDaemon = true }.start()
+    }
+
     /**
      * Starts or stops one process of [app]. A service designated for protection cannot use the
      * direct supervisor seam (it carries no credential), so it prompts for the service password
@@ -855,7 +973,7 @@ class AppsActivity : MobileActivity() {
     private fun stoppedSnackbar(app: AppDef, name: String, row: MobileUi.SwitchRow, label: String, settled: ServiceControlCore.Feedback) {
         if (settled.offerUndo) {
             design.snackbar(getString(R.string.apps_service_stopped_done, label),
-                actionLabel = getString(R.string.apps_service_start_action), long = true) {
+                actionLabel = getString(R.string.common_undo), long = true) {
                 row.set(true)
                 setServiceOn(app, name, row, true)
             }
@@ -972,6 +1090,8 @@ class AppsActivity : MobileActivity() {
         // server restarts, while the app itself stays installed and switchable either way.
         val daemons = ServerService.supervisor?.daemons.orEmpty().associateBy { it.spec.name }
         val moduleOff = cfg.isDisabled(app.id)
+        val notifyRows = mutableListOf<Triple<String, String, MobileUi.ListRow>>()
+        val policiesFresh = notifyPoliciesFresh()
         for (name in app.serviceNames) {
             val daemon = daemons[name]
             val stoppedByUser = name in cfg.servicesStopped
@@ -987,6 +1107,55 @@ class AppsActivity : MobileActivity() {
             row.setEnabled(!moduleOff)
             serviceRows += row
             g.item(row.view)
+            // This service's notification policy, on the bell row right under its switch row:
+            // the switch row's supporting text is not a stable seam for it (start/stop feedback
+            // overwrites that text), so the policy rides this existing listRow's supporting
+            // line instead — the current effective value, from GET /api/notify-policies when
+            // fresh, else "Checking…" until the fetch below settles. The key is the daemon
+            // name itself, the same key the dashboard editor lists for this service. The row
+            // stays editable while the app is off: the policy gates alerts, not the process.
+            val label = serviceLabel(app, name)
+            val known = if (policiesFresh) NotifyPolicyCore.policyFor(name, notifyPolicies) else null
+            lateinit var notifyRow: MobileUi.ListRow
+            notifyRow = design.listRow(
+                Icon.Bell,
+                getString(R.string.apps_notify_policy_row_title, label),
+                known?.let { notifyPolicyLabel(it) } ?: getString(R.string.apps_notify_policy_loading),
+            ) { openNotifyPolicyPicker(s, name, label, notifyRow) }
+            notifyRow.view.contentDescription = getString(
+                R.string.apps_notify_policy_row_desc, label,
+                known?.let { notifyPolicyLabel(it) } ?: getString(R.string.apps_notify_policy_loading),
+            )
+            if (known == null) notifyRow.setEnabled(false)
+            notifyRows += Triple(name, label, notifyRow)
+            g.item(notifyRow.view)
+        }
+        if (!policiesFresh) {
+            if (ServerService.supervisor != null) {
+                fetchNotifyPolicies { policies, error ->
+                    for ((name, label, notifyRow) in notifyRows) {
+                        if (error != null || policies == null) {
+                            notifyRow.setSupporting(getString(R.string.apps_notify_policy_unavailable))
+                            notifyRow.view.contentDescription = null
+                            notifyRow.setEnabled(false)
+                        } else {
+                            val policy = NotifyPolicyCore.policyFor(name, policies)
+                            notifyRow.setSupporting(notifyPolicyLabel(policy))
+                            notifyRow.view.contentDescription = getString(
+                                R.string.apps_notify_policy_row_desc, label, notifyPolicyLabel(policy))
+                            notifyRow.setEnabled(true)
+                        }
+                    }
+                    if (error != null) design.snackbar(
+                        getString(R.string.apps_notify_policy_unavailable), host = s.frame, long = true)
+                }
+            } else {
+                // No server to ask: say so on the rows instead of leaving them on "Checking…".
+                for ((_, _, notifyRow) in notifyRows) {
+                    notifyRow.setSupporting(getString(R.string.apps_notify_policy_unavailable))
+                    notifyRow.view.contentDescription = null
+                }
+            }
         }
         val upd = AppUpdates.statusFor(this, apps, alpine, app)
         val (updTitle, updSub, updEnabled) = when (upd?.status) {

@@ -786,8 +786,8 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
 
         // x-service-password rides along so a protected service can be acted on through a
         // proxying phone (/api/nodes/<id>/services/<name>/...) exactly as locally.
-        private val FORWARD = listOf("content-type", "range", "upgrade", "connection", "sec-websocket-key", "sec-websocket-version", "x-service-password")
-        private val RETURN = listOf("location", "content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
+        private val FORWARD = listOf("content-type", "range", "upgrade", "connection", "sec-websocket-key", "sec-websocket-version", "x-service-password", "if-none-match")
+        private val RETURN = listOf("location", "etag", "content-range", "accept-ranges", "content-disposition", "content-security-policy", "cache-control",
             "x-frame", "retry-after", "upgrade", "connection", "sec-websocket-accept",
             "x-homedroid-model", "x-homedroid-where", "x-homedroid-note",
             "x-phoneserver-model", "x-phoneserver-where", "x-phoneserver-note")

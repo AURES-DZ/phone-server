@@ -2678,19 +2678,38 @@ const Polls = (() => {
 })();
 
 const apiInflight = new Map();
-/** Calls the managed phone's API; `local` calls this phone's own (logins, the cluster), `at` a given phone (null: this one). Concurrent identical GETs share one in-flight request (dock, inspector and page often ask for `overview` together). */
+/** Conditional-GET cache (session-only, no TTL, in-memory only): base+path -> {etag, bodyText} for GETs that carried an ETag. The full base is part of the key, so a node switch never reuses another phone's validator; a 304 body is re-parsed from the cached text each sequential hit, so callers cannot mutate the cached copy. */
+const apiEtagCache = new Map();
+/** Calls the managed phone's API; `local` calls this phone's own (logins, the cluster), `at` a given phone (null: this one). Concurrent identical GETs share one in-flight request (dock, inspector and page often ask for `overview` together); inside that shared request a cached ETag is sent as If-None-Match and a 304 replays the cached body to every waiter. Endpoints without an ETag keep the previous behaviour exactly. */
 async function api(path, {method = 'GET', body, local = false, at} = {}) {
   const base = local || path === 'login' || path === 'logout' ? '/api/' : at !== undefined ? (at ? `/api/nodes/${encodeURIComponent(at)}/` : '/api/') : apiBase();
   const key = method === 'GET' && body === undefined ? base + path : null;
   if (key && apiInflight.has(key)) return apiInflight.get(key);
   const p = (async () => {
+    const cached = key ? apiEtagCache.get(key) : undefined;
     const res = await fetch(base + path, {
       method, body: body === undefined ? undefined : JSON.stringify(body),
-      headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
+      headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'}), ...(cached?.etag ? {'If-None-Match': cached.etag} : {})},
     });
+    let etag = null;
+    try { etag = res.headers?.get?.('etag') || res.headers?.get?.('ETag') || null; } catch { etag = null; }
+    if (res.status === 304 && cached) { try { return JSON.parse(cached.bodyText); } catch { return {}; } }
     if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
-    const data = await res.json().catch(() => ({}));
+    let data, bodyText;
+    if (typeof res.text === 'function') {
+      try { bodyText = await res.text(); } catch { bodyText = ''; }
+      if (typeof bodyText !== 'string') { try { bodyText = JSON.stringify(bodyText) ?? ''; } catch { bodyText = ''; } }
+      try { data = JSON.parse(bodyText); } catch { data = {}; }
+    } else {
+      data = typeof res.json === 'function' ? await res.json().catch(() => ({})) : {};
+      try { bodyText = JSON.stringify(data); } catch { bodyText = ''; }
+      if (typeof bodyText !== 'string') bodyText = '';
+    }
     if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), {status: res.status});
+    if (key) {
+      if (etag) apiEtagCache.set(key, {etag, bodyText});
+      else apiEtagCache.delete(key);
+    }
     return data;
   })();
   if (key) { apiInflight.set(key, p); p.then(() => apiInflight.delete(key), () => apiInflight.delete(key)); }
@@ -7050,6 +7069,8 @@ let dockTicks = 0, dockUpdateCache = null, dockHaCache = null;
 async function refreshDockStrip() {
   const strip = $('#dockStrip');
   if (!strip || (typeof authed !== 'undefined' && !authed)) return;
+  // The strip is display:none outside the kiosk shell — never fetch for an invisible surface.
+  if (document.documentElement.dataset.layout !== 'kiosk') return;
   dockTicks++;
   let o;
   try { o = await api('overview'); }
@@ -7085,7 +7106,7 @@ async function refreshDockStrip() {
 }
 function startDockStrip() {
   refreshDockStrip();
-  Polls.register('dock', 10000, refreshDockStrip);
+  Polls.register('dock', 10000, refreshDockStrip, {when: () => document.documentElement.dataset.layout === 'kiosk'});
 }
 new MutationObserver(() => { if (prefs.layout.shell === 'kiosk') buildDock(); }).observe($('.nav'), {attributes: true, attributeFilter: ['class'], subtree: true});
 // Show that the menu scrolls: fade the cut-off edges and offer a chevron (hidden scrollbar, see .nav).

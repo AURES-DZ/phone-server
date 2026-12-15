@@ -858,3 +858,93 @@ test('wave12: Polls coordinator skips hidden/editing, exempts fast paths, dedupe
   const chkAt = full.indexOf('  async checkModUpdates(b)');
   assert.doesNotMatch(full.slice(chkAt, full.indexOf('\n  toggleMod,', chkAt)), /Polls/, 'checkModUpdates slice untouched by the coordinator');
 });
+
+test('wave13: conditional GETs send If-None-Match after an ETag 200 and replay the cache on 304', async () => {
+  const pollsAt = full.indexOf('const Polls =');
+  const slice = full.slice(pollsAt, full.indexOf('\nfunction toast', pollsAt));
+  assert.ok(slice.includes('apiEtagCache') && slice.includes('If-None-Match'), 'Polls + api slice carries the ETag cache');
+  const plain13 = v => JSON.parse(JSON.stringify(v));
+  const calls13 = [];
+  let settingsBody = {sshPort: 8022, nested: {on: true}};
+  let settingsEtag = '"v1"';
+  let plainSeq = 0;
+  let hold13 = false, release13 = null;
+  const headers13 = etag => ({get: name => String(name).toLowerCase() === 'etag' ? etag : null});
+  const ctx13 = vm.createContext({
+    document: {hidden: false, activeElement: null, addEventListener() {}},
+    setTimeout: () => 1, clearTimeout() {},
+    apiBase: () => '/api/',
+    showLogin() { throw new Error('must not log out'); },
+    fetch: async (path, opts = {}) => {
+      calls13.push({path, opts});
+      if (hold13) await new Promise(r => { release13 = r; });
+      if (opts.method === 'POST') return {status: 200, ok: true, headers: headers13('"post-etag"'),
+        text: async () => JSON.stringify({saved: true}), json: async () => ({saved: true})};
+      if (path.endsWith('/settings')) {
+        if (opts.headers?.['If-None-Match'] === settingsEtag) return {status: 304, ok: false, statusText: 'Not Modified',
+          headers: headers13(settingsEtag), text: async () => '', json: async () => ({})};
+        return {status: 200, ok: true, headers: headers13(settingsEtag),
+          text: async () => JSON.stringify(settingsBody), json: async () => settingsBody};
+      }
+      if (path.endsWith('/plain')) return {status: 200, ok: true, headers: headers13(null),
+        text: async () => JSON.stringify({seq: ++plainSeq}), json: async () => ({seq: plainSeq})};
+      throw new Error('unexpected path ' + path);
+    },
+  });
+  vm.runInContext(slice + '\nthis.api = api;', ctx13);
+  const last13 = () => calls13[calls13.length - 1];
+
+  const first13 = await ctx13.api('settings');
+  assert.deepEqual(plain13(first13), {sshPort: 8022, nested: {on: true}});
+  assert.equal(last13().opts.headers['If-None-Match'], undefined, 'first GET is unconditional');
+  first13.sshPort = 1; first13.nested.on = false;
+
+  const second13 = await ctx13.api('settings');
+  assert.equal(last13().opts.headers['If-None-Match'], '"v1"', 'repeat GET sends the cached ETag');
+  assert.deepEqual(plain13(second13), {sshPort: 8022, nested: {on: true}}, '304 replays the cached body, immune to caller mutation');
+  assert.notEqual(second13, first13, '304 body is a fresh parse, not the mutated first object');
+
+  // 304 under dedupe: two concurrent waiters share one conditional fetch.
+  hold13 = true;
+  const before13 = calls13.length;
+  const a13 = ctx13.api('settings'), b13 = ctx13.api('settings');
+  assert.equal(calls13.length, before13 + 1, 'concurrent conditional GETs are deduped');
+  assert.equal(last13().opts.headers['If-None-Match'], '"v1"');
+  hold13 = false; release13();
+  assert.deepEqual(plain13(await a13), {sshPort: 8022, nested: {on: true}});
+  assert.deepEqual(plain13(await b13), {sshPort: 8022, nested: {on: true}});
+
+  // A different base (another node) must not reuse this phone's validator.
+  await ctx13.api('settings', {at: 'n1'});
+  assert.equal(last13().path, '/api/nodes/n1/settings');
+  assert.equal(last13().opts.headers['If-None-Match'], undefined, 'node-scoped key: no cross-node ETag reuse');
+  await ctx13.api('settings', {at: 'n1'});
+  assert.equal(last13().opts.headers['If-None-Match'], '"v1"', 'the node has its own cache entry after its first 200');
+
+  // POSTs are never conditional and never populate the GET cache.
+  await ctx13.api('settings', {method: 'POST', body: {sshPort: 9999}});
+  assert.equal(last13().opts.method, 'POST');
+  assert.equal(last13().opts.headers['If-None-Match'], undefined, 'POST sends no If-None-Match');
+  await ctx13.api('settings');
+  assert.equal(last13().opts.headers['If-None-Match'], '"v1"', 'POST ETag was not cached over the GET entry');
+
+  // A 200 carrying a new ETag replaces the cache entry.
+  settingsEtag = '"v2"'; settingsBody = {sshPort: 2222, nested: {on: false}};
+  assert.deepEqual(plain13(await ctx13.api('settings')), settingsBody);
+  assert.equal(last13().opts.headers['If-None-Match'], '"v1"', 'changed settings are revalidated with the old ETag first');
+  assert.deepEqual(plain13(await ctx13.api('settings')), settingsBody);
+  assert.equal(last13().opts.headers['If-None-Match'], '"v2"', 'next GET sends the replacement ETag and gets the 304 replay');
+
+  // Endpoints without an ETag are unchanged: every GET fetches, never conditional.
+  assert.deepEqual(plain13(await ctx13.api('plain')), {seq: 1});
+  assert.equal(last13().opts.headers['If-None-Match'], undefined);
+  assert.deepEqual(plain13(await ctx13.api('plain')), {seq: 2}, 'no-ETag endpoint is never replayed from cache');
+  assert.equal(last13().opts.headers['If-None-Match'], undefined);
+
+  // Legacy mocks without text()/headers (the wave-12/vm pattern) still work via json().
+  ctx13.fetch = async (path, opts = {}) => { calls13.push({path, opts}); return {status: 200, ok: true, json: async () => ({legacy: 1})}; };
+  assert.deepEqual(plain13(await ctx13.api('legacy')), {legacy: 1});
+  assert.deepEqual(plain13(await ctx13.api('legacy')), {legacy: 1});
+  assert.equal(calls13.filter(c => c.path.endsWith('/legacy')).length, 2, 'json-only responses are fetched every time');
+  assert.equal(last13().opts.headers['If-None-Match'], undefined, 'json-only responses stay unconditional');
+});

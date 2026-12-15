@@ -468,6 +468,25 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         )
     }
 
+    /**
+     * Conditional GET for the small, cfg-derived JSON documents (settings): the validator is
+     * the SHA-256 of the exact body bytes served by this call, so it changes only when the
+     * document changes. Weak (`W/`) because Http.write may gzip the same document
+     * transparently. Node-scoped by URL, not by value: the dashboard keys its cache by the
+     * per-node base URL, so two phones with identical settings sharing one opaque tag is
+     * harmless. Callers must invoke this only downstream of [authorized] (see [handle]):
+     * a 304 must never leak to an unauthenticated visitor.
+     */
+    private fun jsonWithEtag(r: Request, body: JSONObject): Response {
+        val bytes = body.toString().toByteArray(Charsets.UTF_8)
+        val etag = etagFor(bytes)
+        val headers = mapOf("ETag" to etag, "Cache-Control" to "no-cache")
+        if (r.method == "GET" && etagMatches(r.headers["if-none-match"], etag)) {
+            return Response(304, ByteArray(0), "application/json", headers)
+        }
+        return Response(200, bytes, "application/json", headers)
+    }
+
     /** Third-party files (xterm.js), gzipped once; the page asks for them with a version, so cache them long. */
     private val vendorCache = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
 
@@ -560,15 +579,20 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "firewall" -> firewall.handle(r, seg.drop(1))
             seg.firstOrNull() == "ui" && seg.getOrNull(1) == "prefs" -> uiPrefs.handle(r, seg.drop(2))
             seg.firstOrNull() == "vault" -> vaultRoute(r, seg.drop(1))
+            // No ETag on status/overview yet: status() carries per-second volatile fields
+            // (uptime, battery, RAM, metrics) and its "version" is the app version, not a
+            // payload revision, so a validator would never 304 (or worse, stale-304). Add
+            // jsonWithEtag here once the 3s server cache (see modules()) freezes the
+            // aggregate body; the hash of the cached bytes then 304s correctly.
             r.method == "GET" && seg == listOf("status") -> Response.json(status())
             r.method == "GET" && seg == listOf("metrics") -> prometheusMetrics()
             // Everything the overview shows, in one request instead of four.
             r.method == "GET" && seg == listOf("overview") -> Response.json(
                 JSONObject().put("status", status()).put("modules", modules()).put("deploys", deploysJson()).put("services", servicesJson())
             )
-            r.method == "GET" && seg == listOf("settings") -> Response.json(settings())
+            r.method == "GET" && seg == listOf("settings") -> jsonWithEtag(r, settings())
             r.method == "POST" && seg == listOf("settings") -> saveSettings(r)
-            r.method == "GET" && seg == listOf("settings", "all") -> Response.json(allSettings())
+            r.method == "GET" && seg == listOf("settings", "all") -> jsonWithEtag(r, allSettings())
             r.method == "POST" && seg == listOf("settings", "section") -> saveSection(r)
             r.method == "GET" && seg == listOf("modules") -> {
                 if (r.query["check"] == "1") AppUpdates.maybeCheckAsync(ctx, force = false)
@@ -2720,6 +2744,32 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         /** Cluster rollout: version poll interval and the per-member wait bound (see [clusterUpdateRollout]). */
         private const val ROLLOUT_POLL_MS = 10_000L
         private const val ROLLOUT_MEMBER_TIMEOUT_MS = 10 * 60_000L
+
+        /** Weak validator for jsonWithEtag: quoted SHA-256 hex of the exact body bytes. */
+        internal fun etagFor(body: ByteArray): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(body)
+            val hex = StringBuilder(digest.size * 2)
+            for (b in digest) {
+                val v = b.toInt() and 0xff
+                hex.append("0123456789abcdef"[v ushr 4]).append("0123456789abcdef"[v and 0xf])
+            }
+            return "W/\"" + hex + "\""
+        }
+
+        /** RFC 9110 If-None-Match weak comparison: comma list, `*`, optional W/ prefixes. */
+        internal fun etagMatches(ifNoneMatch: String?, etag: String): Boolean {
+            val current = normalizeEtag(etag) ?: return false
+            return ifNoneMatch?.split(',')?.any { candidate ->
+                val c = normalizeEtag(candidate)
+                c == "*" || c == current
+            } == true
+        }
+
+        private fun normalizeEtag(v: String): String? {
+            var s = v.trim()
+            if (s.startsWith("W/") || s.startsWith("w/")) s = s.substring(2).trim()
+            return s.ifEmpty { null }
+        }
 
         private const val COOKIE = "ps_session"
         /** Sessions set before 1.0.34; accepted so a dashboard tab is not logged out by the rename. */
