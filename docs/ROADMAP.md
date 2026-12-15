@@ -28,7 +28,7 @@ when they are stale.
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 8, in progress 0, open 0
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 21, open 2
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 21, open 3
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 130 done, 107 in progress, 45 open.
+**Totals:** 130 done, 107 in progress, 46 open.
 
 ### Status snapshot
 
@@ -66,7 +66,7 @@ when they are stale.
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 8 | 0 | 0 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 21 | 2 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 21 | 3 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 1 |
@@ -1154,6 +1154,14 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   the `disk.low` and `module.down` events, per-event channel routing, and a **webhook** (`notify/settings` `webhook`, validated as http(s)
   and POSTed as a JSON event) and a **daily digest** (`notify/settings` `digest` as HH:mm: one summary a day of the last day's events,
   `NotifyCore.digestDue` tested). Still to do: the dashboard fields for routing, webhook and digest.
+
+- [ ] Alerts & notifications service on the phone: central signed alert inbox with routed delivery:
+  - Builds on the shipped notification stack (no parallel system): NotifyCore (quiet hours, cooldowns, event enablement, daily digest due logic), NotifyPolicyCore (per-service All/Errors/Never policies persisted and consulted by every notifier, silent decision, per-service channel importance), Android notification channels, ntfy/Telegram/webhook transports, and the wave-10 policy editor card. Remaining gaps this item closes: the dashboard routing/webhook/digest fields are still incomplete (item above), and there is no central inbox for alerts originating outside this phone.
+  - v1 ingest: `POST /api/alerts` authenticated (dashboard token/session or MCP token, behind the existing API auth gates) carrying a signed source from the allowlist {monitor, phone, sanad, aures, wasl, modem, ci} and fields {source, severity info|warning|critical, title, body, dedupKey}. External sources authenticate with HMAC-SHA256 over `source|severity|title|body|dedupKey|timestamp` using a per-source secret held only in device SecretStore (provisioned/shown once from the dashboard, never in repo/logs; 5-minute timestamp window, replay rejected); locally authenticated dashboard/MCP posts may use source `phone` without the HMAC. Unknown source, bad signature, expired timestamp, unknown fields, oversize or secret-shaped payloads are rejected loudly and audit-logged.
+  - Routing reuses NotifyPolicyCore/NotifyCore decisions literally: total silent suppresses every channel (the alert is still filed in the inbox as suppressed and audited, never sent); quiet hours suppress info while critical passes (warning follows the existing NotifyCore quiet semantics unchanged); cooldown is per dedupKey (repeats inside the window count as one notification, suppressed attempts counted); minimum-severity and per-event enablement settings apply as today. Delivery goes to the existing channels by severity/source — Android notification (per-service channels/importance), ntfy, Telegram, webhook JSON — each attempt audit-logged with its result, a failed channel never blocks the others.
+  - Dashboard inbox: an alerts inbox card (newest first, severity/source filters, ack and clear actions) backed by a bounded store (cap 500 alerts, 30-day retention) recording source/severity/title/body/dedupKey/outcome/timestamps with no secret values; every ingest, decision, delivery, ack and clear is audit-logged. Complete the missing dashboard fields for routing (per-event/source routing), webhook URL and daily digest time, wired load/save round-trip to the existing notify/settings backend with current defaults preserved. Add a Test alert button (source=phone, severity=warning, unique dedupKey per tap).
+  - Acceptance: JVM core tests (unauthorized/bad-signature/expired source rejected and audited; same dedupKey inside cooldown yields exactly one notification; silenced source stored-suppressed with no send; critical passes quiet hours while info is suppressed; warning follows existing quiet semantics); Node/vm tests (inbox render/ack/clear wiring, settings fields load/save round-trip, test-alert button posts the documented shape); full CI green literal verdict required. Device check listed explicitly: a real POST /api/alerts from an external source arrives as an Android notification on the OnePlus phone and as an ntfy delivery, is acked from the inbox, and a quiet-hours info alert is suppressed while a critical one passes — never claimed before it occurs.
+  - Sequencing (research record, 15 December 2026, at the maintainer's request via monitoring): record now; design + implement v1 after the Aggregator P2 gate passes (its ingest/summary patterns are reused for alert metrics), without interrupting that gate; dashboard fields completion ships in the same batch. No code in the recording change.
 - [~] AI and MCP control: provider presets and model discovery shipped in 1.0.17 — OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI,
   Together, Fireworks, Ollama, LM Studio and a custom OpenAI-compatible endpoint, each with a key link and `/models` discovery; multiple
   providers can be connected at once, the chat picker filters out models the user hides per provider, and sessions can be created, renamed,

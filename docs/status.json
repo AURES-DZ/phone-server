@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T18:24:41.918Z",
+  "generatedAt": "2026-12-15T18:46:16.697Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 45,
+    "roadmapOpen": 46,
     "roadmapPartial": 107,
-    "notesNeedingCheck": 128
+    "notesNeedingCheck": 129
   },
   "missions": [
     {
@@ -664,6 +664,11 @@
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
+      "state": "open",
+      "text": "Alerts & notifications service on the phone: central signed alert inbox with routed delivery:"
+    },
+    {
+      "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
       "text": "AI and MCP control: provider presets and model discovery shipped in 1.0.17 — OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI,"
     },
@@ -909,6 +914,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer عبر المراقبة: خدمة تنبيهات وإشعارات على الهاتف (بند موحد + تصميم v1 بعد بوابة P2)",
+      "status": "Open — planned (roadmap only, 15 December 2026); بوابة P2 (بناء #250 على كوميت المجمع) ما زالت جارية عند التسجيل فلا ادعاء اجتياز لها هنا."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تنفيذ بالوكالة (شريحة P2 الأولى): مجمّع تقارير عنق الزجاجة — استقبال موقّع وتجميع وعتبات وملخص مراقبة",
