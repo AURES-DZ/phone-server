@@ -22,6 +22,7 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
     private val prefs = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE)
     private val inboxFile = File(ctx.filesDir, "alerts-inbox.json")
     private val notify: Notify = notify
+    private val secrets = SecretStore(ctx.getSharedPreferences("config", Context.MODE_PRIVATE))
     private val worker = Executors.newSingleThreadExecutor { r ->
         Thread(r, "alerts").apply { isDaemon = true }
     }
@@ -46,7 +47,7 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
             audit(r.client, alert.source, JSONObject().put("dedupKey", alert.dedupKey), "missing-signature-headers")
             return Response.error(401, "unauthorized")
         }
-        val secret = SecretStore.get("alert_$source")
+        val secret = secrets.get("alert_$source")
         if (secret == null) {
             audit(r.client, alert.source, JSONObject().put("dedupKey", alert.dedupKey), "source-not-provisioned")
             return Response.error(401, "unauthorized")
@@ -64,7 +65,8 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
 
     // --- dashboard-authenticated management ----------------------------------------------
 
-    fun api(r: Request, seg: List<String>): Response = when {
+    fun api(r: Request, seg: List<String>): Response {
+        return when {
         r.method == "GET" && seg == listOf("inbox") ->
             Response.json(JSONObject().put("alerts", JSONArray(inbox())), headers = mapOf("Cache-Control" to "no-store"))
         r.method == "POST" && seg == listOf("inbox", "ack") -> {
@@ -83,7 +85,7 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
         r.method == "GET" && seg == listOf("sources") -> {
             val list = JSONArray()
             for (s in AlertCore.SOURCES.sorted()) {
-                list.put(JSONObject().put("source", s).put("configured", SecretStore.get("alert_$s") != null))
+                list.put(JSONObject().put("source", s).put("configured", secrets.get("alert_$s") != null))
             }
             Response.json(JSONObject().put("sources", list))
         }
@@ -92,7 +94,7 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
             if (source !in AlertCore.SOURCES) return Response.error(400, "unknown source")
             val secret = ByteArray(32).also(SecureRandom()::nextBytes)
                 .joinToString("") { "%02x".format(it) }
-            SecretStore.put("alert_$source", secret)
+            secrets.put("alert_$source", secret)
             audit(r.client, source, JSONObject().put("provisioned", true), null)
             Response.json(JSONObject().put("source", source).put("secret", secret)
                 .put("note", "Shown once; store it in the source's secret store. Rotating invalidates the old one."))
@@ -104,6 +106,8 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
             Response.json(fileViaGate(alert))
         }
         else -> Response.error(404, "unknown alerts route")
+        }
+    }
     }
 
     // --- gate + inbox ---------------------------------------------------------------------
@@ -116,7 +120,7 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
      * bump the entry's repeat counter — exactly one notification per cooldown.
      */
     @Synchronized
-    private fun fileViaGate(alert: Alert): JSONObject {
+    private fun fileViaGate(alert: AlertCore.Alert): JSONObject {
         val now = System.currentTimeMillis()
         val settings = notify.alertSettings()
         val policy = Notify.decideFor(ctx, alert.source, "alert." + alert.source, alert.severity,
@@ -180,7 +184,7 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
             .put("reason", decision.reason).put("id", entry.optString("id"))
     }
 
-    private fun entryId(alert: Alert, now: Long): String =
+    private fun entryId(alert: AlertCore.Alert, now: Long): String =
         AlertCore.sign("id", alert, now).take(20) + "-" + now.toString(36)
 
     @Synchronized

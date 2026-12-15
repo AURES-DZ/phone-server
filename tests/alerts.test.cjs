@@ -24,7 +24,8 @@ test("alerts: ingest bypasses the session gate but management routes keep it", (
 
 test("alerts: service verifies HMAC per source and audits refusals", () => {
   const svc = read("app/src/main/java/dev/phoneserver/Alerts.kt");
-  assert.match(svc, /SecretStore\.get\("alert_\$source"\)/, "per-source secret from SecretStore");
+  assert.match(svc, /secrets\.get\("alert_\$source"\)/, "per-source secret from SecretStore");
+  assert.match(svc, /SecretStore\(ctx\.getSharedPreferences\("config"/, "secret store backed by the config prefs like Config");
   assert.match(svc, /AlertCore\.verify\(secret, alert, ts, sig/, "HMAC verified before filing");
   assert.match(svc, /auditEvent\(client, "alerts", "alert\.ingest:\$source"/, "attempts audit-logged");
   assert.match(svc, /Notify\.decideFor\(ctx, alert\.source/, "policy gate keyed by source");
