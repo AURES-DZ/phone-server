@@ -1160,3 +1160,93 @@ test('wave14: wiring keeps one /api/status probe, passes settings into the first
   const edBody = full.slice(full.indexOf('async editionSet(b)'), full.indexOf('\n  pairFound:', full.indexOf('async editionSet(b)')));
   assert.match(edBody, /bootEdition = r\.mode \|\| mode; clearBootSnapshot\(\);/, 'edition switch clears the snapshot and records the new edition');
 });
+
+// ---- Wave 15: catalog readiness badge (append-only) ----
+// Server contract (sibling change, modules()): per app `readiness:{blocked:Boolean,
+// reason:""|"root"|"shizuku"|"abi"|"prereq"|"storage"}`. Missing field (old server) = ready.
+test('wave15: modCard renders the gray not-runnable badge, disables run actions, tolerates missing readiness', () => {
+  const allScript = html.split('<script>')[2].split('</script>')[0];
+  const start = allScript.indexOf('function modCard(x)');
+  assert.ok(start > 0, 'modCard slice found');
+  const slice = allScript.slice(start, allScript.indexOf('\nfunction modResources', start));
+  assert.match(slice, /x\.readiness/, 'card reads the readiness contract');
+  assert.match(slice, /badge notrunnable/, 'card renders the notrunnable badge class');
+  const ctx = vm.createContext({
+    modules: {job: {running: false}},
+    moduleConnectionLocale: () => 'en', moduleConnectionCopy: {en: {connection: 'Connection'}},
+    MODULE_SIGNIN: {}, GUIDES: {}, VIDEO_GUIDES: {},
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    tx: (k, f) => f, icon: () => '', moduleAvatar: () => '',
+    modText: (x, f) => x[f] || '', storageLabelText: () => 'Storage', modResources: () => '',
+    modGuideBtn: () => '', tailscaleInfo: () => '', modOpenUrl: () => 'http://127.0.0.1:1/',
+    modUpdateBtn: () => '', badge: s => `<span class="badge ${s}">${s}</span>`,
+  });
+  vm.runInContext(slice + '\nthis.modCard = modCard;', ctx);
+  const base = {id: 'appx', name: 'App X', description: 'Desc', kind: 'app', port: 8090};
+
+  // Blocked (root), not installed: gray badge with named reason, Install disabled with title.
+  const blocked = ctx.modCard({...base, installed: false, enabled: true, readiness: {blocked: true, reason: 'root'}});
+  assert.match(blocked, /<span class="badge notrunnable" title="[^"]*Needs root on this phone[^"]*">Not runnable here · Needs root on this phone<\/span>/, 'gray badge carries base + named reason');
+  assert.match(blocked, /data-act="install"[^>]*disabled[^>]*title="[^"]*Needs root/, 'Install disabled, badge reason as title');
+  assert.doesNotMatch(blocked, /mod-blocked-note/, 'data-kept note is installed-only');
+
+  // Ready (blocked:false) and missing-field tolerance (old server): no badge, Install enabled.
+  for (const [label, extra] of [['ready explicit', {readiness: {blocked: false, reason: ''}}], ['missing field', {}], ['empty object', {readiness: {}}]]) {
+    const out = ctx.modCard({...base, installed: false, enabled: true, ...extra});
+    assert.doesNotMatch(out, /notrunnable/, `${label}: no readiness badge`);
+    assert.doesNotMatch(out, /data-act="install"[^>]*disabled/, `${label}: Install stays enabled`);
+  }
+  // Blocked with no/unknown reason: base badge only, no crash.
+  const baseOnly = ctx.modCard({...base, installed: false, enabled: true, readiness: {blocked: true, reason: ''}});
+  assert.match(baseOnly, /badge notrunnable"[^>]*>Not runnable here<\/span>/, 'unknown reason falls back to base text');
+  assert.match(baseOnly, /data-act="install"[^>]*disabled/, 'base-only blocked still disables Install');
+
+  // Installed + blocked + running: badge + data-kept note, Open disabled, switch still
+  // enabled (turning OFF stays possible), safe data actions untouched.
+  const inst = ctx.modCard({...base, installed: true, enabled: true, state: 'running', readiness: {blocked: true, reason: 'shizuku'}});
+  assert.match(inst, /badge notrunnable" title="[^"]*Needs Shizuku/, 'installed blocked shows the badge');
+  assert.match(inst, /mod-blocked-note">Its data is kept; it is not removed\.<\/div>/, 'installed blocked says its data is kept');
+  assert.doesNotMatch(inst, /modOpenUrl|href="http:\/\/127\.0\.0\.1:1\/"/, 'no live Open link for a blocked running app');
+  assert.match(inst, /<button class="btn primary sm" disabled title="[^"]*Needs Shizuku[^"]*">Open<\/button>/, 'Open rendered disabled with the reason');
+  assert.doesNotMatch(inst, /data-act="toggleMod"[^>]*disabled/, 'an enabled blocked app can still be turned off');
+  assert.match(inst, /data-act="modExport"/, 'Export data action untouched');
+  assert.match(inst, /data-act="removeMod"/, 'Remove action untouched');
+  assert.match(inst, /badge running/, 'existing state badge preserved beside the readiness badge');
+
+  // Installed + blocked + off: the switch (turn-on) is disabled with the reason as title.
+  const off = ctx.modCard({...base, installed: true, enabled: false, readiness: {blocked: true, reason: 'abi'}});
+  assert.match(off, /data-act="toggleMod"[^>]*disabled[^>]*>|disabled[^>]*data-act="toggleMod"/, 'turn-on switch disabled when blocked');
+  assert.match(off, /title="Not runnable here · Not built for this phone/, 'switch title names the reason');
+});
+
+test('wave15: notrunnable gray is a distinct token from running/starting/stopped, readiness keys translated everywhere', () => {
+  const running = html.match(/\.badge\.running \{[^}]*\}/)[0];
+  const starting = html.match(/\.badge\.starting, \.badge\.building \{[^}]*\}/)[0];
+  const blockedRule = html.match(/\.badge\.notrunnable \{[^}]*\}/)[0];
+  assert.ok(blockedRule, 'notrunnable rule exists');
+  assert.doesNotMatch(blockedRule, /--ok|--warn|--bad/, 'blocked gray never reuses running/amber/error tokens');
+  assert.match(blockedRule, /border: 1px dashed var\(--line-2\)/, 'dashed gray outline distinguishes it from the solid stopped badge');
+  assert.notEqual(blockedRule, running); assert.notEqual(blockedRule, starting);
+  assert.doesNotMatch(html.match(/\.badge\.backoff, \.badge\.failed \{[^}]*\}/)[0], /notrunnable/, 'blocked class is not folded into failed/backoff');
+  assert.match(html, /\.badge\.notrunnable::before \{ background: transparent; box-shadow: inset 0 0 0 2px currentColor; \}/, 'hollow dot (stopped badge keeps the solid dot)');
+  assert.match(html, /\.badge\.notrunnable \{ background: Canvas; color: CanvasText; border-style: dashed; \}/, 'forced-colors keeps the dashed distinction');
+
+  const i18n15 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['readiness.blocked', 'readiness.root', 'readiness.shizuku', 'readiness.abi', 'readiness.prereq', 'readiness.storage', 'readiness.dataKept'])
+    assert.ok(i18n15.split(`'${key}'`).length - 1 >= 3, `${key} translated in en/ar/pt-BR`);
+
+  for (const [label, file] of [['en', 'app/src/main/res/values/strings.xml'], ['ar', 'app/src/main/res/values-ar/strings.xml'], ['pt-BR', 'app/src/main/res/values-pt-rBR/strings.xml']]) {
+    const xml = fs.readFileSync(file, 'utf8');
+    for (const key of ['apps_readiness_blocked', 'apps_readiness_root', 'apps_readiness_shizuku', 'apps_readiness_abi', 'apps_readiness_prereq', 'apps_readiness_storage', 'apps_readiness_data_kept'])
+      assert.match(xml, new RegExp(`<string name="${key}">[^<]+</string>`), `${key} present in ${label} strings`);
+  }
+
+  const appsKt = fs.readFileSync('app/src/main/java/dev/phoneserver/AppsActivity.kt', 'utf8');
+  assert.match(appsKt, /parseReadiness\(api\("GET", "\/api\/modules"\)\)/, 'AppsActivity reads readiness from GET /api/modules');
+  assert.match(appsKt, /optJSONObject\("readiness"\)/, 'missing readiness field tolerated (ready)');
+  assert.match(appsKt, /setStroke\(design\.dp\(1\), p\.outline, design\.dpf\(4f\), design\.dpf\(3f\)\)/, 'Android badge is a dashed-outline gray pill, distinct from the solid state pill');
+  assert.match(appsKt, /c\.install\.isEnabled = !busy && !blocked/, 'Install disabled when blocked');
+  assert.match(appsKt, /c\.turnOn\.isEnabled = !busy && !blocked/, 'Turn-on disabled when blocked');
+  assert.match(appsKt, /c\.open\.isEnabled = !blocked/, 'Open disabled when blocked');
+  assert.match(appsKt, /contentDescription = spoken\.takeIf/, 'TalkBack speaks badge + buttons descriptions');
+});

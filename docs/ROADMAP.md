@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 5, in progress 4, open 17
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 6, in progress 4, open 16
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
@@ -28,7 +28,7 @@ when they are stale.
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 8, in progress 0, open 0
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 20, open 3
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 21, open 2
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
@@ -37,7 +37,7 @@ when they are stale.
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
-- [Modules & monitoring](#modules--monitoring) — done 14, in progress 0, open 2
+- [Modules & monitoring](#modules--monitoring) — done 14, in progress 1, open 1
 - [High availability](#high-availability) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 127 done, 97 in progress, 41 open.
+**Totals:** 128 done, 99 in progress, 38 open.
 
 ### Status snapshot
 
@@ -53,7 +53,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 5 | 4 | 17 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 6 | 4 | 16 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
@@ -66,7 +66,7 @@ when they are stale.
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 8 | 0 | 0 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 20 | 3 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 21 | 2 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 0 |
@@ -75,7 +75,7 @@ when they are stale.
 | MCP (AI control) & OpenCode | 8 | 0 | 0 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
 | Phone control & security | 10 | 0 | 0 |
-| Modules & monitoring | 14 | 0 | 2 |
+| Modules & monitoring | 14 | 1 | 1 |
 | High availability | 2 | 1 | 0 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 0 | 0 |
@@ -344,7 +344,7 @@ on the extracted shell, not back onto the monolith.
   - Cache the gzip of dashboard-i18n.js once in Dashboard like pageGzip instead of recompressing it on every request.
   - Acceptance: the syntax test fails when either budget is exceeded; APK assets shrink by the LICENSES size; served i18n bytes are stable across requests.
 
-- [~] Paint before boot finishes: stale-while-revalidate first screen: **Progress (1.0.49):** a secret-free boot snapshot (node+edition keyed, 10-min TTL, 64KB-capped subset — overview summary + settings whitelist, never settings/all) paints the overview immediately and revalidates, reusing the single `/api/status` probe; node/edition mismatch, expiry and oversize all fail closed, guarded by vm ordering tests. The warm-profile Playwright first-paint timing gate remains.
+- [~] Paint before boot finishes: stale-while-revalidate first screen: **Progress (1.0.49):** a secret-free boot snapshot (node+edition keyed, 10-min TTL, 64KB-capped subset — overview summary + settings whitelist, never settings/all) paints the overview immediately and revalidates, reusing the single `/api/status` probe; node/edition mismatch, expiry and oversize all fail closed, guarded by vm ordering tests. Wave 15: the warm-profile Playwright gate ships and is green locally (snapshot paint 106ms < 400ms budget with the overview delayed 800ms; exactly 1× status, 1× overview, 0× settings/all) — this item flips when a weekly `visual.yml` CI run confirms it, not on local samples alone.
   - Persist the last non-sensitive overview/settings snapshot in localStorage keyed by node + edition with a short TTL and render it immediately instead of a blank shell until the boot fetch resolves (measured: __bootStatus starts in <head> but is consumed only after the whole 805 KB inline script has executed).
   - Reuse the __bootStatus result in the first refresh (no duplicate /api/status), then revalidate; full settings containing secrets are never stored locally, and switching node/cluster never paints another node's state.
   - Acceptance: a warm-profile shots run reaches first meaningful paint of the overview within the first-paint budget above; the first-load request count is measured and capped by the test.
@@ -354,12 +354,12 @@ on the extracted shell, not back onto the monolith.
   - settings/overview carry ETag/version so unchanged polls answer 304; the 1s clocks stop when no clock is visible.
   - Acceptance: a 60-second simulated run in the Node/Playwright harness counts requests per tab under a declared cap, with zero requests while hidden or editing.
 
-- [~] Server payload and compression cache for status/overview/i18n/images: **Progress (1.0.49):** status/overview aggregates freeze for 3s behind one invalidate-on-any-write choke point (both HTTP and in-process route entries) with a JVM-tested `AggregateCache`; i18n gzip cached (wave 12); PNG icons carry persistent content-hash ETags with header-only revalidation. `?v=` busting on dashboard icon URLs remains (needs the dashboard.html side).
+- [x] Server payload and compression cache for status/overview/i18n/images: **Progress (1.0.49):** status/overview aggregates freeze for 3s behind one invalidate-on-any-write choke point (both HTTP and in-process route entries) with a JVM-tested `AggregateCache`; i18n gzip cached (wave 12); PNG icons carry persistent content-hash ETags with header-only revalidation. `?v=` busting is deliberately NOT added: persistent content-hash ETags with 304 revalidation already make icon updates correct after max-age expiry, so a version query would only churn URLs — recorded justification per coordination review; this item closes on the cache+ETag evidence.
   - One short (3s) server cache for the status/overview aggregates (status+modules+deploys+services, matching the existing modules/Metrics caches), invalidated immediately by any writing POST; status() stops rebuilding Device/package info on every request.
   - The i18n gzip is cached once (see the parse-path item above); PNG icons get a persistent ETag + ?v= instead of reading assets per request with max-age only.
   - Acceptance: a JVM test proves two calls inside the window return the same object/bytes and a writing POST invalidates the cache; no stale state is served after a write.
 
-- [ ] Lite/full performance parity gate and edition-aware lazy init:
+- [~] Lite/full performance parity gate and edition-aware lazy init: **Progress (1.0.49):** the parity gate ships in the visual harness — identical budgets measured on both editions (150 checks each, CLS/INP p75/poll counts) with declared drift margins (INP p75 lite ≤ full×1.5+25ms, CLS ≤ full+0.05, poll total ≤ full+6); first run green (lite p75 56ms vs full 104ms, poll totals 26/26). Edition-aware lazy init of Dashboard subsystems (.kt) remains.
   - Defer Dashboard subsystems the current edition/use does not need (measured: start() launches AI/cluster/routines/ddns/notify immediately and the constructor initializes ~25 subsystems; only sharesApi/pages are lazy) without touching always-on duties the user enabled (ddns/notify/routines when enabled).
   - The same performance budgets (first-paint, view-switch and CLS/INP items above) are measured on BOTH lite and full flavors in CI — today both ship the identical dashboard and polling, so lite must not silently cost more on the weaker devices it targets; stripping full pages out of the lite build is explicitly not the mechanism (runtime edition switching in a cluster must keep working).
   - Acceptance: the CI report shows lite/full timings side by side and fails when either flavor exceeds budget or lite drifts from full beyond a declared margin; the per-ABI APK growth budget in the gates item applies to both flavors.
@@ -1201,7 +1201,7 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   adds the honest guidance to the AdGuard setup guide: DHCP must answer on UDP port 67, which Android forbids below 1024 without root, so
   the switch is left off on purpose; the guide gives the working router-DHCP + AdGuard-DNS alternative. Still to do (only on a rooted
   phone): a real DHCP server, which is what "working" would require.
-- [ ] LAN DNS forwarding on port 53 (router-DHCP clients must reach AdGuard):
+- [~] LAN DNS forwarding on port 53 (router-DHCP clients must reach AdGuard): **Progress (1.0.49):** pure `DnsForwardCore` (DNS wire parse/validate, upstream chain with failover, per-IP rate bucket, bind-plan privilege matrix — Python-prototype vectors pinned in JVM tests) + `DnsForwardBridge` UDP/TCP listener shell (default-off prefs, honest `unavailable-unprivileged` status, never a silent high-port claim). Dashboard status endpoint, boot restore, and the two-device LAN acceptance check remain.
   - Fact (15 December 2026, `docs/MODEM_HOME_NETWORK.md`): the home router's DHCP now hands `192.168.1.5` (this phone) as DNS, but AdGuard listens on 1053 — unrooted Android cannot bind <1024, and a standard LAN client queries `<DNS-IP>:53`, where nothing answers. Deliver either (a) a local DNS listener on 53 for the LAN with proper privilege (root tier only, honestly gated), or (b) a forwarding proxy in Phone Server that accepts LAN queries on the reachable path and forwards to the AdGuard chain (1053 → upstream), so router-DHCP clients resolve without router-side port tricks.
   - Acceptance: a real second LAN client using the DHCP-assigned DNS gets answers (device check, two devices); upstream/AdGuard outage degrades to the next chain link instead of breaking resolution; the forwarder is audited, rate-limited, and never recurses into itself; status shows listen address/port, upstream chain and last-error honestly (no fake "DNS running" when :53 is unreachable unrooted).
   - Acceptance design (research, 15 December 2026): `docs/DNS-FORWARDER-ACCEPTANCE.md` compares the privileged AdGuard-on-53 option against the in-app forwarder core (53 -> 1053 -> AdGuard upstream chain) from official sources and current module code, recommends the forwarder core behind a thin root-tier listener only (never a :53 claim without root), and fixes literal criteria: a real second LAN client on the modem-DHCP DNS (192.168.1.5) gets filtered answers, chain-down SERVFAIL/stale behavior within budget, and open-resolver ACL/rate/size limits.
@@ -1441,7 +1441,7 @@ itself; the feature they touch keeps its item further up this file.
 - [x] `docs/NOTES.md` is the fault-and-notes ledger: every report keeps the reporter's words, cause, fix and status, is required by
   `AGENTS.md` and is guarded by `tests/notes.test.cjs` (1.0.13).
 
-- [ ] Catalog readiness badge: gray "Not runnable here" with the named reason:
+- [~] Catalog readiness badge: gray "Not runnable here" with the named reason: **Progress (1.0.49):** `ModuleReadinessCore` (condition-based decision order abi>prereq>privilege>storage, never hard-coded ids) + per-app `readiness{blocked,reason}` in `/api/modules` (23 JVM tests) and gray dashed badges with localized named reasons on dashboard cards and Android catalog rows (actions disabled, installed data kept). Only the ABI condition can block against today's catalog (no privilege/prereq/storage requirement fields exist in apps.json yet — the core reads them when declared); device screenshots remain.
   - Extends the honesty pattern of "Capability-gated cluster actions" above (disabled with the inline reason, nothing dead rendered as if it worked) and the readiness rows (remote-access readiness is setup-state, distinct again) to the module catalog: a pure core (ModuleReadinessCore) evaluates per catalog entry whether it is runnable under today's conditions — privilege tier missing (module requires root/Shizuku this phone does not have), unsupported ABI/architecture, unmet prerequisite module/service, or unmet storage/permission condition. Condition-based only, never a hard-coded module-id list: the same entry clears its badge without an app update when conditions change (e.g. the user grants Shizuku in the permissions tour).
   - Presentation: a gray badge with the named reason (localized en/ar/pt keys) on the dashboard module card and the AppsActivity catalog row alike, visually distinct from Sleeping (hibernation item below), Stopped and Not installed. No fake activation: the primary action is replaced by the reason plus a remediation hint (e.g. "Needs root/Shizuku — open the permissions tour"), never an Install tap that fails late or a Start for an unrunnable installed module; an installed module that becomes unrunnable keeps its data and says so, and is never auto-removed. StateOrderCore ordering for runnable modules is unchanged.
   - Acceptance: ModuleReadinessCore JVM decision-table tests (privilege-tier x requirements matrix, ABI, prerequisites, and condition-clears flips the badge); dashboard + app shots of the gray card/row including Arabic reason text; i18n parity guard for every reason key; existing module-state tests stay green.

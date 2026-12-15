@@ -1384,6 +1384,19 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 m.service,
             )
         })
+        // Catalog readiness (ModuleReadinessCore): live signals read once per rebuild; the
+        // 3s modules() cache above bounds how stale they can be. Requirements come only
+        // from fields that exist today (AppDef.arches) — no catalog field yet declares a
+        // privilege tier, a prerequisite module or a hard phone-storage need, so those
+        // core conditions carry their defaults here and never block.
+        val readinessCaps = ModuleReadinessCore.Capabilities(
+            rootAvailable = Root.available,
+            shizukuReady = ShizukuBridge.ready(),
+            deviceOwner = PhoneAdmin.owner(ctx),
+            abiList = android.os.Build.SUPPORTED_ABIS.toList(),
+            installedIds = apps.installed().map { it.id }.toSet(),
+            storageGranted = Storage.hasAccess(ctx),
+        )
         val catalog = jsonArray(apps.catalogFor(cfg.editionMode).map { a ->
             val installed = apps.isInstalled(a)
             val o = JSONObject()
@@ -1410,6 +1423,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .apply {
                     if (a.i18n.isNotEmpty()) put("i18n", JSONObject(a.i18n.mapValues { JSONObject(it.value) }))
                 }
+            val readiness = ModuleReadinessCore.evaluate(
+                ModuleReadinessCore.Requirements(arches = a.arches),
+                readinessCaps,
+            )
+            o.put("readiness", JSONObject().put("blocked", readiness.blocked).put("reason", readiness.reason))
             if (installed) {
                 AppUpdates.statusFor(ctx, apps, alpine, a)?.let { o.put("update", it.toJson()) }
             }

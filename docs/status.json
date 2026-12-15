@@ -1,14 +1,14 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T08:35:09.555Z",
+  "generatedAt": "2026-12-15T08:39:04.229Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 41,
-    "roadmapPartial": 97,
+    "roadmapOpen": 38,
+    "roadmapPartial": 99,
     "notesNeedingCheck": 100
   },
   "missions": [
@@ -280,12 +280,7 @@
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "partial",
-      "text": "Server payload and compression cache for status/overview/i18n/images: **Progress (1.0.49):** status/overview aggregates freeze for 3s behind one invalidate-on-any-write choke point (both HTTP and in-process route entries) with a JVM-tested `AggregateCache`; i1"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "Lite/full performance parity gate and edition-aware lazy init:"
+      "text": "Lite/full performance parity gate and edition-aware lazy init: **Progress (1.0.49):** the parity gate ships in the visual harness — identical budgets measured on both editions (150 checks each, CLS/INP p75/poll counts) with declared drift margins (INP p75 lite"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -719,8 +714,8 @@
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
-      "state": "open",
-      "text": "LAN DNS forwarding on port 53 (router-DHCP clients must reach AdGuard):"
+      "state": "partial",
+      "text": "LAN DNS forwarding on port 53 (router-DHCP clients must reach AdGuard): **Progress (1.0.49):** pure `DnsForwardCore` (DNS wire parse/validate, upstream chain with failover, per-IP rate bucket, bind-plan privilege matrix — Python-prototype vectors pinned in JVM"
     },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
@@ -799,8 +794,8 @@
     },
     {
       "section": "Modules & monitoring",
-      "state": "open",
-      "text": "Catalog readiness badge: gray \"Not runnable here\" with the named reason:"
+      "state": "partial",
+      "text": "Catalog readiness badge: gray \"Not runnable here\" with the named reason: **Progress (1.0.49):** `ModuleReadinessCore` (condition-based decision order abi>prereq>privilege>storage, never hard-coded ids) + per-app `readiness{blocked,reason}` in `/api/modules` (2"
     },
     {
       "section": "Modules & monitoring",
@@ -839,11 +834,6 @@
     }
   ],
   "notesNeedingCheck": [
-    {
-      "release": "1.0.49 — next (unreleased, 14 December 2026)",
-      "title": "وثيقة قبول بحثية: إعادة توجيه DNS للشبكة المحلية (53 ← 1053)",
-      "status": "Open — planned (docs only, 15 December 2026); وثيقة القبول منجزة بحثياً، والتنفيذ لاحق في دفعته."
-    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحقق بحثي من إغلاق الموجة الرابعة عشرة + ترشيح رأس السادسة عشرة (السبات)",
@@ -1020,9 +1010,14 @@
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 الرابعة عشرة: إكمال اقتران SPAKE2 بالمقبس، رسم SWR الأول، كاش 3s، أداة MCP adb_shell",
       "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 الخامسة عشرة: بوابة تكافؤ lite/full، مُحوّل DNS للشبكة، شارة جاهزية الكتالوج، بوابة SWR الدافئة",
+      "status": "Fixed — needs device check: الاختبارات الآلية خضراء محلياً (Node + بصري كامل) وCI؛ فحوص الجهاز أعلاه متبقية. CI: يُسجل رقمه في إشعار جلسة التنسيق بعد الدفع."
     },
     {
       "release": "1.0.48 — 14 December 2026",

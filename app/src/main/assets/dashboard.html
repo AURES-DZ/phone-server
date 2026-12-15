@@ -201,6 +201,9 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .badge.starting, .badge.building { background: var(--warn-soft); color: var(--warn); }
 .badge.starting::before, .badge.building::before { animation: pulse 1.2s ease-in-out infinite; }
 .badge.backoff, .badge.failed { background: var(--bad-soft); color: var(--bad); }
+.badge.notrunnable { background: var(--surface-2); color: var(--muted); border: 1px dashed var(--line-2); height: auto; min-height: 21px; white-space: normal; text-align: start; }
+.badge.notrunnable::before { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+.mod-blocked-note { color: var(--muted); font-size: calc(12.5px * var(--fs)); }
 @keyframes pulse { 50% { opacity: .25; } }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.running { background: var(--ok); } .dot.starting { background: var(--warn); } .dot.backoff { background: var(--bad); }
@@ -1400,6 +1403,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
   .badge, .dot { forced-color-adjust: none; border: 1px solid CanvasText; }
   .badge.running, .dot.running { background: Highlight; color: HighlightText; }
   .badge.backoff, .dot.backoff { background: Canvas; color: CanvasText; }
+  .badge.notrunnable { background: Canvas; color: CanvasText; border-style: dashed; }
   #langSelect:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
   .menu button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
   .recorder:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
@@ -3992,31 +3996,44 @@ function modCard(x) {
 
   const busy = modules.job.running;
   const locale = moduleConnectionLocale(), copy = moduleConnectionCopy[locale];
-  const state = !x.installed ? `<span class="badge plain">${esc(tx('mod.notInstalled', 'Not installed'))}</span>` : !x.enabled ? `<span class="badge">${esc(tx('mod.off', 'off'))}</span>` : badge(x.state, x.restarts);
+  // Catalog readiness (server ModuleReadinessCore via modules()): missing readiness on an old
+  // server reads as ready, so the card is unchanged there. A blocked entry keeps its card and
+  // its safe data actions (export/import/clear/remove/update/guide); only the actions that
+  // would run it (Install, Open, turning it on) are disabled, with the reason as the title.
+  const blockedR = x.readiness && x.readiness.blocked ? x.readiness : null;
+  const readinessReasons = {root: 'Needs root on this phone', shizuku: 'Needs Shizuku — grant it in Phone control → Permissions', abi: "Not built for this phone's CPU", prereq: 'Needs another module installed first', storage: 'Storage or permission is not available — check Storage'};
+  const blockedReason = blockedR ? (readinessReasons[blockedR.reason] ? tx('readiness.' + blockedR.reason, readinessReasons[blockedR.reason]) : '') : '';
+  const blockedText = blockedR ? tx('readiness.blocked', 'Not runnable here') : '';
+  const blockedTitle = blockedR ? blockedText + (blockedReason ? ' · ' + blockedReason : '') + (x.installed ? ' · ' + tx('readiness.dataKept', 'Its data is kept; it is not removed.') : '') : '';
+  const blockedBadge = blockedR ? `<span class="badge notrunnable" title="${esc(blockedTitle)}">${esc(blockedText + (blockedReason ? ' · ' + blockedReason : ''))}</span>` : '';
+  const state = (!x.installed ? `<span class="badge plain">${esc(tx('mod.notInstalled', 'Not installed'))}</span>` : !x.enabled ? `<span class="badge">${esc(tx('mod.off', 'off'))}</span>` : badge(x.state, x.restarts)) + blockedBadge;
   const chips = [];
   if (x.port) chips.push(`<span class="chip">${icon('port')}${esc(tx('mod.port', 'Port'))} ${x.port}</span>`);
   if (x.size) chips.push(`<span class="chip">${icon('download')}${esc(x.size)}</span>`);
   if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || tx('mod.insideApp', 'Inside the app'))}">${icon('disk')}<span class="ellipsis">${esc(storageLabelText(x))}: ${esc(x.storageDir || tx('mod.insideApp', 'inside the app'))}</span></span>`);
-  const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false;
+  const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !blockedR;
+  const blockedOpen = blockedR && x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false;
   return `<div class="card mod" id="mod-${esc(x.id)}">
     <div class="mod-head">
       ${moduleAvatar(x.id)}
       <div class="grow"><div class="title ellipsis">${esc(modText(x, 'name'))}</div>${state}</div>
-      ${x.installed ? `<button class="switch" role="switch" aria-checked="${x.enabled}" aria-label="${esc(modText(x, 'name'))} ${esc(x.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off'))}" title="${esc(x.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleMod" data-id="${esc(x.id)}"></button>` : ''}
+      ${x.installed ? `<button class="switch" role="switch" aria-checked="${x.enabled}" aria-label="${esc(modText(x, 'name'))} ${esc(x.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off'))}" title="${esc(blockedR && !x.enabled ? blockedTitle : x.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleMod" data-id="${esc(x.id)}" ${blockedR && !x.enabled ? 'disabled' : ''}></button>` : ''}
     </div>
     <div class="desc">${esc(modText(x, 'description'))}</div>
     ${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}
     ${modResources(x.resources)}
+    ${blockedR && x.installed ? `<div class="mod-blocked-note">${esc(tx('readiness.dataKept', 'Its data is kept; it is not removed.'))}</div>` : ''}
     ${x.notice ? `<div class="notice">${icon('alert')}<span>${esc(x.notice)}</span></div>` : ''}
     ${x.kind === 'app' && x.installed && x.update?.status === 'error' ? `<div class="notice">${icon('alert')}<span>Couldn't check for updates: ${esc(x.update.error || 'check failed')}</span></div>` : ''}
     ${x.id === 'tailscale' && x.enabled ? tailscaleInfo(x.tailscale) : ''}
     <div class="mod-foot">
-      ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}${esc(tx('mod.install', 'Install'))}</button>` : ''}
-      ${x.id === 'camera' && x.enabled ? `<a class="btn ghost sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>` : ''}
-      ${x.id === 'ai' && x.enabled ? `<a class="btn ghost sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
-      ${x.id === 'wol' && x.enabled ? `<a class="btn ghost sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy || blockedR ? 'disabled' : ''}${blockedR ? ` title="${esc(blockedTitle)}"` : ''}>${icon('download')}${esc(tx('mod.install', 'Install'))}</button>` : ''}
+      ${x.id === 'camera' && x.enabled ? (blockedR ? `<button class="btn ghost sm" disabled title="${esc(blockedTitle)}">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</button>` : `<a class="btn ghost sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>`) : ''}
+      ${x.id === 'ai' && x.enabled ? (blockedR ? `<button class="btn ghost sm" disabled title="${esc(blockedTitle)}">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</button>` : `<a class="btn ghost sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>`) : ''}
+      ${x.id === 'wol' && x.enabled ? (blockedR ? `<button class="btn ghost sm" disabled title="${esc(blockedTitle)}">${icon('power')}${esc(tx('mod.open', 'Open'))}</button>` : `<a class="btn ghost sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>`) : ''}
       ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}${esc(tx('mod.logs', 'Logs'))}</button>` : ''}
       ${openable ? `<a class="btn primary sm" href="${esc(modOpenUrl(x))}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${blockedOpen ? `<button class="btn primary sm" disabled title="${esc(blockedTitle)}">${icon('external')}${esc(tx('mod.open', 'Open'))}</button>` : ''}
       ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn ghost sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
       ${x.id === 'tailscale' && x.enabled ? `<button class="btn ghost sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
       ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}

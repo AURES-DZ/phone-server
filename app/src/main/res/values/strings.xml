@@ -553,4 +553,12 @@
         <item quantity="one">%1$d update</item>
         <item quantity="other">%1$d updates</item>
     </plurals>
+    <!-- Catalog readiness: gray "Not runnable here" badge, reason named (server modules() contract). -->
+    <string name="apps_readiness_blocked">Not runnable here</string>
+    <string name="apps_readiness_root">Needs root on this phone</string>
+    <string name="apps_readiness_shizuku">Needs Shizuku — grant it in Phone control → Permissions</string>
+    <string name="apps_readiness_abi">Not built for this phone\'s CPU</string>
+    <string name="apps_readiness_prereq">Needs another module installed first</string>
+    <string name="apps_readiness_storage">Storage or permission is not available — check Storage</string>
+    <string name="apps_readiness_data_kept">Its data is kept; it is not removed.</string>
 </resources>

@@ -573,4 +573,12 @@
         <item quantity="many">%1$d تحديثاً</item>
         <item quantity="other">%1$d تحديث</item>
     </plurals>
+    <!-- Catalog readiness: gray "Not runnable here" badge, reason named (server modules() contract). -->
+    <string name="apps_readiness_blocked">غير قابل للتشغيل هنا</string>
+    <string name="apps_readiness_root">يحتاج إلى روت على هذا الهاتف</string>
+    <string name="apps_readiness_shizuku">يحتاج إلى Shizuku — امنحه في «التحكم في الهاتف» ثم «الأذونات»</string>
+    <string name="apps_readiness_abi">غير مبني لمعالج هذا الهاتف</string>
+    <string name="apps_readiness_prereq">يحتاج إلى وحدة أخرى مثبتة أولاً</string>
+    <string name="apps_readiness_storage">التخزين أو الإذن غير متاح — تحقق من التخزين</string>
+    <string name="apps_readiness_data_kept">بياناته محفوظة ولا يُزال.</string>
 </resources>

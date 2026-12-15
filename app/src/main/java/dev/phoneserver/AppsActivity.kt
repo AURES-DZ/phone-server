@@ -58,6 +58,15 @@ class AppsActivity : MobileActivity() {
     @Volatile private var notifyPoliciesFetching = false
     private val notifyPolicyCallbacks = mutableListOf<(Map<String, NotifyPolicyCore.Policy>?, String?) -> Unit>()
 
+    // Catalog readiness (server ModuleReadinessCore via GET /api/modules, cached per refresh
+    // cycle like protection above): app id -> wire reason ("root"/"shizuku"/"abi"/"prereq"/
+    // "storage") for entries the server reports blocked. An old server without the field, or
+    // a fetch that has not landed yet, reads as ready — never as blocked.
+    @Volatile private var readinessBlocked: Map<String, String> = emptyMap()
+    @Volatile private var readinessFetchedAt = 0L
+    @Volatile private var readinessFetchAttemptAt = 0L
+    @Volatile private var readinessFetching = false
+
     private val ui = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() { refresh(); ui.postDelayed(this, 1000) }
@@ -69,6 +78,7 @@ class AppsActivity : MobileActivity() {
         private val ERROR = Regex("error|exception|fatal|failed|insufficient|denied", RegexOption.IGNORE_CASE)
         private const val PROTECTION_TTL_MS = 30_000L
         private const val NOTIFY_POLICY_TTL_MS = 30_000L
+        private const val READINESS_TTL_MS = 30_000L
     }
 
     private class Card(
@@ -84,6 +94,8 @@ class AppsActivity : MobileActivity() {
         val turnOn: UiButton,
         val update: UiButton,
         val manage: UiButton,
+        val readinessBadge: TextView,
+        var readinessReason: String = "",
         var installed: Boolean = false,
         var updateVisualKey: String = "",
         var rank: Int = StateOrderCore.NOT_INSTALLED,
@@ -299,6 +311,18 @@ class AppsActivity : MobileActivity() {
                 tooltipText = resources.summary
             }, design.lp(top = Space.XS))
         }
+        // Gray readiness badge: dashed outline on the highest surface, no dot — distinct from
+        // the state pill (solid container + dot: Running/Stopped/Available) and from any
+        // sleeping treatment. Shown only while the server reports this entry blocked; the
+        // card, its state pill and its safe data actions stay exactly as they were.
+        val readinessBadge = design.text(getString(R.string.apps_readiness_blocked), TypeStyle.LabelMedium, p.onSurfaceVariant).apply {
+            visibility = View.GONE
+            setPadding(design.dp(Space.SM), design.dp(2), design.dp(Space.SM), design.dp(2))
+            background = design.shape(p.surfaceHighest, Shape.FULL).apply {
+                setStroke(design.dp(1), p.outline, design.dpf(4f), design.dpf(3f))
+            }
+        }
+        box.addView(readinessBadge, design.lp(top = Space.SM))
         val notice = design.text("", TypeStyle.BodySmall).apply {
             setPadding(design.dp(Space.MD), design.dp(Space.SM + 2), design.dp(Space.MD), design.dp(Space.SM + 2)); visibility = View.GONE
             setTextIsSelectable(true)
@@ -357,7 +381,7 @@ class AppsActivity : MobileActivity() {
             actions.addView(b, design.lp(0, -2, 1f, start = Space.XXS, end = Space.XXS))
         }
         box.addView(actions, design.lp(top = Space.SM))
-        cards += Card(app, box, pill, notice, progress, storageRow, storage, install, open, turnOn, update, manage)
+        cards += Card(app, box, pill, notice, progress, storageRow, storage, install, open, turnOn, update, manage, readinessBadge)
         return box
     }
 
@@ -386,6 +410,7 @@ class AppsActivity : MobileActivity() {
 
     private fun refresh() {
         refreshProtection()
+        refreshReadiness()
         val busy = Jobs.running
         val running = ServerService.supervisor?.daemons.orEmpty().associateBy { it.spec.name }
         var installedCount = 0
@@ -411,6 +436,22 @@ class AppsActivity : MobileActivity() {
                 d.state == Supervisor.State.STOPPED -> c.pill.set("Stopped", Tone.Neutral)
                 else -> c.pill.set("Needs attention", Tone.Error)
             }
+            // Readiness is its own axis, shown on the badge below the state pill and never
+            // replacing it: a missing/absent server field reads as ready (no badge), an
+            // installed-but-blocked app keeps its card, state and safe actions untouched.
+            val blockedWire = readinessBlocked[app.id]
+            val blocked = blockedWire != null
+            val badgeText = if (blocked) readinessBadgeText(blockedWire) else ""
+            val spoken = if (blocked) badgeText + if (installed) " " + getString(R.string.apps_readiness_data_kept) else "" else ""
+            if (c.readinessReason != spoken) {
+                c.readinessReason = spoken
+                c.readinessBadge.setTextIfChanged(badgeText)
+                c.readinessBadge.contentDescription = spoken.takeIf { it.isNotEmpty() }
+                c.install.contentDescription = spoken.takeIf { it.isNotEmpty() }
+                c.open.contentDescription = spoken.takeIf { it.isNotEmpty() }
+                c.turnOn.contentDescription = spoken.takeIf { it.isNotEmpty() }
+            }
+            c.readinessBadge.setVisibleIfChanged(blocked)
             c.progress.setVisibleIfChanged(mine)
             // A crash loop is useless without its reason; some apps print something worth showing (a first password).
             val problem = if (installed && !off && d?.state == Supervisor.State.BACKOFF) lastError(d) else ""
@@ -442,7 +483,13 @@ class AppsActivity : MobileActivity() {
             c.update.setVisibleIfChanged(installed)
             c.manage.setVisibleIfChanged(installed)
             if (installed) applyUpdateButton(c, app, upd, busy)
-            for (b in listOf(c.install, c.turnOn, c.manage)) if (b.isEnabled == busy) b.isEnabled = !busy
+            // Blocked entries get no fake activation: Install/Open/Turn-on stay disabled with
+            // the badge (and its TalkBack description) as the explanation. Manage/Update are
+            // safe data actions that never run the module, so they keep their old behaviour.
+            c.install.isEnabled = !busy && !blocked
+            c.turnOn.isEnabled = !busy && !blocked
+            c.open.isEnabled = !blocked
+            if (c.manage.isEnabled == busy) c.manage.isEnabled = !busy
             c.installed = installed
             val rank = StateOrderCore.rank(d?.state?.name?.lowercase(), installed, !off)
             if (rank != c.rank) {
@@ -513,6 +560,62 @@ class AppsActivity : MobileActivity() {
             Supervisor.State.BACKOFF -> getString(R.string.apps_service_restarting)
             Supervisor.State.STOPPED -> getString(R.string.apps_service_stopped_attention)
         }
+    }
+
+    /** "Not runnable here" plus the named reason, for a known wire reason; base text alone otherwise. */
+    private fun readinessBadgeText(reason: String?): String {
+        val base = getString(R.string.apps_readiness_blocked)
+        val named = when (reason) {
+            "root" -> getString(R.string.apps_readiness_root)
+            "shizuku" -> getString(R.string.apps_readiness_shizuku)
+            "abi" -> getString(R.string.apps_readiness_abi)
+            "prereq" -> getString(R.string.apps_readiness_prereq)
+            "storage" -> getString(R.string.apps_readiness_storage)
+            else -> null
+        }
+        return if (named.isNullOrEmpty()) base else "$base · $named"
+    }
+
+    /** The blocked map of a GET /api/modules answer: id -> wire reason. Missing fields are ready. */
+    private fun parseReadiness(o: JSONObject): Map<String, String> {
+        val out = mutableMapOf<String, String>()
+        for (key in listOf("apps", "core")) {
+            val arr = o.optJSONArray(key) ?: continue
+            for (i in 0 until arr.length()) {
+                val entry = arr.optJSONObject(i) ?: continue
+                val id = entry.optString("id").takeIf { it.isNotEmpty() } ?: continue
+                val r = entry.optJSONObject("readiness") ?: continue
+                if (r.optBoolean("blocked")) out[id] = r.optString("reason")
+            }
+        }
+        return out
+    }
+
+    private fun readinessFresh() =
+        readinessFetchedAt != 0L && System.currentTimeMillis() - readinessFetchedAt <= READINESS_TTL_MS
+
+    /**
+     * Keeps the readiness map current from refresh(); single-flight on the UI thread (the
+     * protection pattern, minus callbacks: a landed fetch simply re-runs refresh()). A failed
+     * fetch leaves the previous map — empty at first, i.e. ready — and retries after the TTL.
+     */
+    private fun refreshReadiness() {
+        if (readinessFresh() || readinessFetching || ServerService.supervisor == null) return
+        val now = System.currentTimeMillis()
+        if (now - readinessFetchAttemptAt < READINESS_TTL_MS) return
+        readinessFetchAttemptAt = now
+        readinessFetching = true
+        Thread({
+            val result = runCatching { parseReadiness(api("GET", "/api/modules")) }
+            ui.post {
+                readinessFetching = false
+                result.onSuccess { blocked ->
+                    readinessBlocked = blocked
+                    readinessFetchedAt = System.currentTimeMillis()
+                    refresh()
+                }
+            }
+        }, "module-readiness").apply { isDaemon = true }.start()
     }
 
     private fun protectionFresh() =

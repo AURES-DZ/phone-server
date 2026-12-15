@@ -16,11 +16,89 @@ const output = path.resolve(__dirname, '../../docs/design/screens');
 // tolerance — report-only for non-primary controls, failing for primary ones (button /
 // [role=switch] / input / select), where the documented allowance is zero.
 const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
+// ---- Lite/full parity gate (ROADMAP: "Lite/full performance parity gate and
+// edition-aware lazy init", harness half). The SAME budget measurements below
+// (per-view overflow/CLS/targets, scripted INP, the 60 s poll budget) run under
+// BOTH editions on the same mock phone and are reported side by side in
+// perf.editions + perf.parity. Each edition must pass the absolute budgets on
+// its own, and Lite must not drift from Full beyond these declared margins:
+//   INP p75:  lite <= full * 1.5 + 25ms. Clean-run p75 baselines measured on
+//     this harness are 72-136ms with single-sample contention spikes to
+//     208-224ms (waves 11-12), so back-to-back runs on one machine differ by
+//     tens of ms from CPU contention alone; 1.5x + 25ms fixed slack absorbs
+//     that noise while still catching a Lite-only regression when Full is
+//     fast (full 100ms -> lite limit 175ms, inside the 200ms absolute budget;
+//     the absolute budget gates separately when Full itself is slow).
+//   CLS max:  lite <= full + 0.05 (half the 0.1 budget). Warm clsMax baselines
+//     are <=0.0124 and Lite serves a SMALLER catalog payload, so >0.05 growth
+//     is a real layout shift, not decode jitter (views are warmed up first).
+//   Poll total (60 s Overview window): lite <= full + 6. Honest boundary
+//     jitter from the POLL cadences already derived below: the window edge can
+//     capture one extra tick per family versus the other run — page tick =
+//     settings+overview (2), dock tick = overview+backup/status (2) plus at
+//     most one sub-tick fetch (update/ha fire on 1-in-6 / 1-in-3 dock ticks),
+//     cluster tick (1) = 6 worst case. The absolute per-edition caps
+//     (pollCaps/totalCap) gate simultaneously, so this margin only has to
+//     absorb alignment, not hide a new poller.
+// Edition switch mechanism (what the real dashboard reads): GET /api/settings
+// carries `edition` (Dashboard.kt settings()) — consumed by the boot-snapshot
+// keying (noteBootSettings -> bootEdition / ps.bootEdition) — GET /api/status
+// carries it too, GET /api/cluster/edition reports {mode} for the cluster UI
+// card, and catalog filtering is server-side (Dashboard.modules() serves
+// apps.catalogFor(cfg.editionMode)). The mock mirrors all of it in server.cjs
+// (editionSettings/editionModules; default Full, so older runs are unchanged),
+// so the harness switches edition with the real POST /api/cluster/edition on
+// a throwaway bootstrap login, verifies settings.edition, then measures in a
+// fresh context (no cross-edition localStorage snapshot reuse).
+const PARITY_INP_FACTOR = 1.5, PARITY_INP_SLACK_MS = 25, PARITY_CLS_SLACK = 0.05, PARITY_POLL_TOTAL_MARGIN = 6;
+// ---- SWR warm gate (ROADMAP: "Paint before boot finishes", deferred harness
+// part). A warm-profile load must paint the overview from the boot snapshot
+// (ps.bootSnap.v1, seeded through the real save path) BEFORE the revalidating
+// /api/overview resolves, within SWR_PAINT_BUDGET_MS of the navigation
+// responseStart (commit proxy, performance.now timeline). Probe on this
+// machine measured ~155ms nav-start-to-paint (~130ms after responseStart)
+// with an 800ms-delayed overview, so 400ms leaves >2x headroom for CI noise
+// while still proving paint is not serialized behind the network.
+const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
 (async () => {
   fs.mkdirSync(output, {recursive: true});
   const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox']});
-  const issues = [], measurements = [], targetOffenders = [];
-  try {
+  // Switch the mock phone's edition through the real dashboard contract, on a
+  // throwaway bootstrap login, and verify the payload the dashboard reads
+  // (GET /api/settings `edition`). Also clears server-side ui prefs and the
+  // sshPort/appsDns the previous run's interactions changed, so the measured
+  // run starts from the same baseline a fresh mock would give it.
+  async function switchEdition(mode) {
+    const boot = await browser.newContext({viewport: {width: 1440, height: 1000}, colorScheme: 'dark', reducedMotion: 'reduce'});
+    try {
+      const bp = await boot.newPage();
+      await bp.goto(base);
+      await bp.locator('#password').fill('demo');
+      await bp.locator('#loginForm button[type=submit]').click();
+      await bp.locator('#ovServices .item').first().waitFor();
+      const r = await bp.evaluate(async m => {
+        const hdrs = {'Content-Type': 'application/json', 'X-PhoneServer-Request': '1'};
+        const set = await fetch('/api/cluster/edition', {method: 'POST', headers: hdrs, body: JSON.stringify({mode: m})});
+        const setBody = await set.json().catch(() => ({}));
+        await fetch('/api/ui/prefs', {method: 'DELETE', headers: {'X-PhoneServer-Request': '1'}}).catch(() => {});
+        await fetch('/api/settings', {method: 'POST', headers: hdrs, body: JSON.stringify({sshPort: 8022, appsDns: ''})}).catch(() => {});
+        const s = await (await fetch('/api/settings')).json().catch(() => ({}));
+        return {status: set.status, mode: setBody.mode, settingsEdition: s.edition};
+      }, mode);
+      assert.equal(r.settingsEdition, mode, `mock did not switch to ${mode} edition via POST /api/cluster/edition: ${JSON.stringify(r)}`);
+      assert.equal(r.mode, mode, `cluster/edition did not confirm ${mode}: ${JSON.stringify(r)}`);
+    } finally { await boot.close(); }
+  }
+  // One full measurement pass for one edition: the original single-edition
+  // harness body, unchanged except that screenshots are written only for the
+  // Full pass (tracked full-edition artifacts must not be overwritten by the
+  // Lite pass) and steps whose target control does not exist in this edition
+  // are skipped and recorded (perf.inp.skippedInteractions) instead of
+  // timing out — Lite's catalog hides the installed full-edition apps, so
+  // there is no updateMod control to click there.
+  async function runEdition(edition, {shots}) {
+    const issues = [], measurements = [], targetOffenders = [], inpSkipped = [];
+    await switchEdition(edition);
     const context = await browser.newContext({viewport: {width: 1440, height: 1000}, colorScheme: 'dark', reducedMotion: 'reduce'});
     const page = await context.newPage();
     page.on('pageerror', e => issues.push(e.message));
@@ -124,7 +202,7 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
           await page.locator(`[data-view="${tab}"]`).waitFor({state: 'visible'});
           const measure = await page.evaluate(() => ({width: innerWidth, scrollWidth: document.documentElement.scrollWidth, error: document.querySelector('#loadStatus').textContent,
             clsSupported: window.__clsSupported, cls: window.__clsSupported ? +window.__cls.toFixed(4) : null}));
-          const entry = {tab, mobile: vp.width < 861, viewport: vp.name, theme, ...measure};
+          const entry = {edition, tab, mobile: vp.width < 861, viewport: vp.name, theme, ...measure};
           // WCAG target sizes at mobile viewports (dark pass only — theme does not change
           // geometry): visible interactive elements under TARGET_MIN_PX in either dimension.
           // Inline prose links (display:inline or inside a paragraph) are text, not targets.
@@ -145,14 +223,14 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
               small.sort((a, b) => a.w * a.h - b.w * b.h);
               return {count: small.length, primaryCount: small.filter(x => x.primary).length, worst: small.slice(0, 5)};
             }, TARGET_MIN_PX);
-            entry.targets.worst.filter(w => w.primary).forEach(w => targetOffenders.push({tab, viewport: vp.name, ...w}));
+            entry.targets.worst.filter(w => w.primary).forEach(w => targetOffenders.push({edition, tab, viewport: vp.name, ...w}));
             if (entry.targets.primaryCount) issues.push(JSON.stringify({tab, viewport: vp.name, theme, smallPrimaryTargets: entry.targets.primaryCount, worst: entry.targets.worst.filter(w => w.primary)}));
           }
           measurements.push(entry);
           if (measure.scrollWidth > measure.width || measure.error) issues.push(JSON.stringify({tab, viewport: vp.name, theme, ...measure}));
           if (measure.cls !== null && measure.cls >= CLS_BUDGET) issues.push(JSON.stringify({tab, viewport: vp.name, theme, cls: measure.cls, budget: `CLS < ${CLS_BUDGET}`}));
           // Representative screens (desktop + 390px); every view still receives overflow/runtime checks above at all viewports.
-          if (vp.shot && ['overview', 'modules', 'files', 'cluster', 'settings', 'ai', 'ssh'].includes(tab)) await page.screenshot({path: path.join(output, `${tab}-${vp.shot}-${theme}.png`)});
+          if (shots && vp.shot && ['overview', 'modules', 'files', 'cluster', 'settings', 'ai', 'ssh'].includes(tab)) await page.screenshot({path: path.join(output, `${tab}-${vp.shot}-${theme}.png`)});
         }
       }
     }
@@ -180,7 +258,7 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     assert.ok(await firstLink.isVisible(), 'first nav link is not visible in the open drawer');
     const linkBox = await firstLink.boundingBox();
     assert.ok(linkBox && linkBox.x >= -1 && linkBox.x + linkBox.width <= 390 + 1, `first nav link escapes the viewport: ${JSON.stringify(linkBox)}`);
-    await page.screenshot({path: path.join(output, 'navigation-mobile-dark.png')});
+    if (shots) await page.screenshot({path: path.join(output, 'navigation-mobile-dark.png')});
     await inpMark('drawer.Escape.keydown');
     await page.keyboard.press('Escape');
     await page.setViewportSize({width: 1440, height: 1000});
@@ -188,7 +266,7 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     await page.keyboard.press('Control+k');
     await inpMark('palette.fill.settings');
     await page.locator('#commandInput').fill('settings');
-    await page.screenshot({path: path.join(output, 'command-palette-dark.png')});
+    if (shots) await page.screenshot({path: path.join(output, 'command-palette-dark.png')});
     await inpMark('palette.Enter.navigateSettings');
     await page.keyboard.press('Enter'); await page.waitForFunction(() => location.hash.startsWith('#settings'), null, {timeout: 15000});
     await inpMark('settings.fill.sshPort');
@@ -206,13 +284,19 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     await page.locator('#termStart').click(); await page.locator('#termState').filter({hasText: 'Connected to the phone shell'}).waitFor();
     await inpMark('terminal.type.whoami+Enter');
     await page.keyboard.type('whoami'); await page.keyboard.press('Enter');
-    await page.screenshot({path: path.join(output, 'terminal-connected-dark.png')});
+    if (shots) await page.screenshot({path: path.join(output, 'terminal-connected-dark.png')});
     await inpMark('terminal.stop.click');
     await page.locator('#termStop').click();
     await page.evaluate(() => { location.hash = 'modules'; });
-    await inpMark('modules.updateMod.click');
-    await page.locator('[data-act=updateMod]:not([disabled])').first().click(); await page.locator('#jobBox').filter({hasText: 'Updating'}).waitFor();
-    await page.screenshot({path: path.join(output, 'module-update-dark.png')});
+    // Lite hides the installed full-edition apps from the catalog, so there may
+    // be no enabled updateMod control to click: skip honestly (recorded in
+    // perf.inp.skippedInteractions) instead of timing out the Lite pass.
+    const updateBtn = page.locator('[data-act=updateMod]:not([disabled])');
+    if (await updateBtn.count()) {
+      await inpMark('modules.updateMod.click');
+      await updateBtn.first().click(); await page.locator('#jobBox').filter({hasText: 'Updating'}).waitFor();
+      if (shots) await page.screenshot({path: path.join(output, 'module-update-dark.png')});
+    } else inpSkipped.push('modules.updateMod.click — no enabled updateMod control in this edition (catalog hides installed full-edition apps)');
     // Reset settings after the interaction checks.
     await context.request.post(base + '/api/settings', {data: {sshPort: 8022, appsDns: ''}});
     // INP approximation: Event Timing entries (processing duration) for the discrete
@@ -249,7 +333,7 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
       maxMs: sorted.length ? +sorted.at(-1).toFixed(1) : null,
       p95Ms: sorted.length ? +sorted[Math.ceil(sorted.length * 0.95) - 1].toFixed(1) : null,
       p75Ms: sorted.length ? +sorted[Math.ceil(sorted.length * 0.75) - 1].toFixed(1) : null,
-      budgetMs: INP_BUDGET_MS, samplesByInteraction, events};
+      budgetMs: INP_BUDGET_MS, samplesByInteraction, skippedInteractions: inpSkipped, events};
     if (inp.p75Ms !== null && inp.p75Ms >= INP_BUDGET_MS) issues.push(JSON.stringify({inp, budget: `INP p75 < ${INP_BUDGET_MS}ms (scripted interactions)`}));
     // ---- Poll-budget scenario (ROADMAP: one visibility-aware polling coordinator;
     // the Playwright 60-second request-count gate). Wave-12 spec budget on the
@@ -263,11 +347,10 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     // using the same rule per poller (floor(60s / interval) + 1, the +1 the spec
     // already uses for the 5s page poll):
     //   page 5000ms .......... <=13 firings: settings <=13, overview-from-page <=13
-    //   dock 10000ms ......... <=7 firings (refreshDockStrip; registered with no
-    //     `when` gate, so it fetches even though #dockStrip is CSS display:none
-    //     outside the kiosk shell): overview +<=7, backup/status <=7, update <=2
-    //     (fetched only on dock ticks == 1 mod 6, cache warm from boot), ha <=3
-    //     (ticks == 1 mod 3; <=3 of any 7 consecutive ticks)
+    //   dock 10000ms ......... kiosk-gated since wave 13 (when: layout kiosk +
+    //     an in-function guard): 0 firings on Overview in sidebar/split shells;
+    //     in kiosk it would add overview +<=7, backup/status <=7, update <=2
+    //     (fetched only on dock ticks == 1 mod 6), ha <=3 (ticks == 1 mod 3)
     //   cluster-list 30000ms . <=3 by the same +1 rule (2 nominal)
     //   inspector 8000ms ..... 0 on Overview: its `when` gate excludes the
     //     overview tab (renderOverview feeds the inspector from the page fetch),
@@ -279,12 +362,9 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     //     below before counting starts
     // Derived caps: overview <=20 (13+7), settings <=13, cluster <=3,
     // backup/status <=7, update <=2, ha <=3, total <=48. Nominal expectation:
-    // page 12 (settings 12 + overview 12) + cluster-list 2 + dock 6 ticks
-    // (overview 6 + backup/status 6 + update 1 + ha 2) = 41. The wave-12 spec
-    // budget is still computed and reported (specBudget/specPass): under it the
-    // ungated dock poll is the excess over spec on overview/total — gating dock
-    // to the kiosk shell would bring the run under spec, but that dashboard
-    // change is deliberately not made here (the integration wave decides).
+    // page 12 (settings 12 + overview 12) + cluster-list 2 + dock 0 (kiosk-gated)
+    // = 26 measured in wave 15 (specPass true). The wave-12 spec budget is still
+    // computed and reported (specBudget/specPass).
     // Hidden/editing silence is asserted at zero unconditionally, per ROADMAP.
     const POLL_WINDOW_S = 60;
     const pollSpec = {'/api/overview': 13, '/api/settings': 13, '/api/cluster': 2, total: 30};
@@ -369,13 +449,136 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
       jobHiddenPhase: {skipped: true, reason: 'mock module jobs finish in ~4s (12 lines x 350ms, fixtures.startJob) — too short to hide mid-job reliably'}};
     const clsValues = measurements.map(m => m.cls).filter(v => v !== null && v !== undefined);
     const coldValues = coldCls.map(c => c.cls).filter(v => v !== null && v !== undefined);
-    const perf = {budgets: {cls: CLS_BUDGET, inpP75Ms: INP_BUDGET_MS, targetMinPx: TARGET_MIN_PX},
+    const perf = {edition, budgets: {cls: CLS_BUDGET, inpP75Ms: INP_BUDGET_MS, targetMinPx: TARGET_MIN_PX},
       clsMax: clsValues.length ? Math.max(...clsValues) : null, clsViewsMeasured: clsValues.length,
       coldCls: {max: coldValues.length ? Math.max(...coldValues) : null, views: coldCls}, inp, pollBudget,
       targets: {perView: measurements.filter(m => m.targets).map(m => ({tab: m.tab, viewport: m.viewport, count: m.targets.count, primaryCount: m.targets.primaryCount, worst: m.targets.worst})),
         primaryOffenders: targetOffenders.sort((a, b) => a.w * a.h - b.w * b.h).slice(0, 10)}};
+    await context.close();
+    return {issues, measurements, perf};
+  }
+  // ---- SWR warm-profile gate -------------------------------------------------
+  // Seed ps.bootSnap.v1 through the real save path (a normal login whose
+  // renderOverview calls saveBootOverview), then reload the SAME context with
+  // /api/overview artificially delayed. An init-script MutationObserver stamps
+  // performance.now() the moment the overview paints from the snapshot
+  // (#ovSub filled by paintOverview — the wave-14 first-paint path). Pass =
+  // paint before the delayed response resolves AND paintMs (paintAt minus the
+  // navigation responseStart, the commit proxy on the performance timeline)
+  // under budget AND exactly 1x /api/status (the <head> probe, reused — no
+  // duplicate), 1x /api/overview, 0x /api/settings/all in the reload window
+  // (the window closes ~1.2 s after paint, before the 5 s page poll can add
+  // a second overview).
+  async function runSwrWarm() {
+    const context = await browser.newContext({viewport: {width: 1440, height: 1000}, colorScheme: 'dark', reducedMotion: 'reduce'});
+    try {
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', e => pageErrors.push(e.message));
+      await page.goto(base);
+      await page.locator('#password').fill('demo');
+      await page.locator('#loginForm button[type=submit]').click();
+      await page.locator('#ovServices .item').first().waitFor();
+      await page.waitForFunction(() => !!localStorage.getItem('ps.bootSnap.v1'), null, {timeout: 15000}).catch(() => {});
+      const snapshot = await page.evaluate(() => {
+        let r = null; try { r = JSON.parse(localStorage.getItem('ps.bootSnap.v1') || 'null'); } catch (e) {}
+        return {seeded: !!r && r.v === 1 && !!r.overview, edition: r?.edition || null, nodeKey: r?.nodeKey || null, ageMs: r ? Date.now() - r.at : null};
+      });
+      await page.addInitScript(() => {
+        window.__swrPaintAt = null; window.__swrPaintSel = null;
+        const check = () => {
+          if (window.__swrPaintAt !== null) return;
+          const ovSub = document.querySelector('#ovSub');
+          if (ovSub && ovSub.textContent.trim()) { window.__swrPaintAt = performance.now(); window.__swrPaintSel = '#ovSub'; return; }
+          const sd = document.querySelector('#sideDevice');
+          if (sd && sd.textContent.trim()) { window.__swrPaintAt = performance.now(); window.__swrPaintSel = '#sideDevice'; return; }
+          if (document.querySelector('#ovServices .item')) { window.__swrPaintAt = performance.now(); window.__swrPaintSel = '#ovServices .item'; }
+        };
+        const obs = new MutationObserver(check);
+        const start = () => { obs.observe(document.documentElement, {childList: true, subtree: true, characterData: true}); check(); };
+        if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+      });
+      const counts = {};
+      let counting = false, overviewResolved = false;
+      page.on('request', r => {
+        if (!counting) return;
+        try { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) counts[u.pathname] = (counts[u.pathname] || 0) + 1; } catch (e) {}
+      });
+      await page.route('**/api/overview', async route => {
+        await new Promise(res => setTimeout(res, SWR_OVERVIEW_DELAY_MS));
+        overviewResolved = true;
+        await route.continue();
+      });
+      counting = true;
+      await page.reload({waitUntil: 'domcontentloaded'});
+      await page.waitForFunction(() => window.__swrPaintAt !== null, null, {timeout: 15000}).catch(() => {});
+      const paintBeforeOverviewResolved = !overviewResolved;
+      const paint = await page.evaluate(() => {
+        const nav = performance.getEntriesByType('navigation')[0];
+        return {paintAt: window.__swrPaintAt ?? null, sel: window.__swrPaintSel || null, responseStart: nav ? nav.responseStart : null};
+      }).catch(() => ({paintAt: null, sel: null, responseStart: null}));
+      await page.waitForTimeout(1200);
+      counting = false;
+      await page.unroute('**/api/overview').catch(() => {});
+      const paintMs = paint.paintAt !== null && paint.responseStart !== null ? +(paint.paintAt - paint.responseStart).toFixed(1) : null;
+      const statusRequests = counts['/api/status'] || 0;
+      const overviewRequests = counts['/api/overview'] || 0;
+      const settingsAllRequests = counts['/api/settings/all'] || 0;
+      const pass = snapshot.seeded && paintMs !== null && paintMs < SWR_PAINT_BUDGET_MS
+        && paintBeforeOverviewResolved && statusRequests === 1 && overviewRequests === 1 && settingsAllRequests === 0;
+      return {paintMs, paintMsSinceNavStart: paint.paintAt !== null ? +paint.paintAt.toFixed(1) : null,
+        statusRequests, overviewRequests, settingsAllRequests, settingsRequests: counts['/api/settings'] || 0,
+        pass, budgetMs: SWR_PAINT_BUDGET_MS, delayMs: SWR_OVERVIEW_DELAY_MS,
+        paintBeforeOverviewResolved, paintSelector: paint.sel, snapshot, pageErrors};
+    } finally { await context.close(); }
+  }
+  const editionSummary = r => ({edition: r.perf.edition, checks: r.measurements.length, issues: r.issues,
+    clsMax: r.perf.clsMax, clsViewsMeasured: r.perf.clsViewsMeasured,
+    coldClsMax: r.perf.coldCls.max, coldCls: r.perf.coldCls.views,
+    inp: {supported: r.perf.inp.supported, samples: r.perf.inp.samples, p75Ms: r.perf.inp.p75Ms, p95Ms: r.perf.inp.p95Ms, maxMs: r.perf.inp.maxMs, skippedInteractions: r.perf.inp.skippedInteractions},
+    pollBudget: {total: r.perf.pollBudget.total, pass: r.perf.pollBudget.pass, specPass: r.perf.pollBudget.specPass,
+      countsByPath: r.perf.pollBudget.countsByPath, hiddenRequests: r.perf.pollBudget.hiddenRequests, editingRequests: r.perf.pollBudget.editingRequests},
+    primaryTargetOffenders: r.perf.targets.primaryOffenders.length});
+  try {
+    const full = await runEdition('full', {shots: true});
+    const lite = await runEdition('lite', {shots: false});
+    // Leave the mock in Full (the state CI/other harnesses expect) before SWR.
+    await switchEdition('full').catch(() => {});
+    const issues = [...full.issues, ...lite.issues];
+    const measurements = [...full.measurements, ...lite.measurements];
+    const editions = {full: editionSummary(full), lite: editionSummary(lite)};
+    const fInp = full.perf.inp.p75Ms, lInp = lite.perf.inp.p75Ms;
+    const inpLimit = fInp !== null && fInp !== undefined ? +(fInp * PARITY_INP_FACTOR + PARITY_INP_SLACK_MS).toFixed(1) : null;
+    const clsLimit = full.perf.clsMax !== null ? +(full.perf.clsMax + PARITY_CLS_SLACK).toFixed(4) : null;
+    const pollLimit = full.perf.pollBudget.total + PARITY_POLL_TOTAL_MARGIN;
+    const parityChecks = {
+      inpP75: {fullMs: fInp ?? null, liteMs: lInp ?? null, limit: inpLimit,
+        pass: fInp == null || lInp == null ? null : lInp <= inpLimit},
+      clsMax: {full: full.perf.clsMax, lite: lite.perf.clsMax, limit: clsLimit,
+        pass: full.perf.clsMax === null || lite.perf.clsMax === null ? null : lite.perf.clsMax <= clsLimit},
+      pollTotal60s: {full: full.perf.pollBudget.total, lite: lite.perf.pollBudget.total, limit: pollLimit,
+        pass: lite.perf.pollBudget.total <= pollLimit},
+    };
+    const parity = {
+      margins: {inpP75: `lite <= full*${PARITY_INP_FACTOR}+${PARITY_INP_SLACK_MS}ms`, clsMax: `lite <= full+${PARITY_CLS_SLACK}`,
+        pollTotal60s: `lite <= full+${PARITY_POLL_TOTAL_MARGIN}`,
+        derivation: 'INP: clean p75 baselines 72-136ms with contention spikes 208-224ms (waves 11-12), so back-to-back-run noise is tens of ms; 1.5x+25ms absorbs it and the 200ms absolute budget still gates. CLS: warm baselines <=0.0124 and Lite payload is smaller, 0.05 slack is half the 0.1 budget. Poll: one extra tick per cadence family at the window edge — page 2 + dock 2 + one sub-tick fetch 1 + cluster 1 = 6; absolute per-edition caps gate simultaneously. Null INP/CLS (API unsupported) reports pass=null, never a fabricated zero.'},
+      drift: {
+        inpP75Ms: fInp != null && lInp != null ? +(lInp - fInp).toFixed(1) : null,
+        clsMax: full.perf.clsMax !== null && lite.perf.clsMax !== null ? +(lite.perf.clsMax - full.perf.clsMax).toFixed(4) : null,
+        coldClsMax: full.perf.coldCls.max !== null && lite.perf.coldCls.max !== null ? +(lite.perf.coldCls.max - full.perf.coldCls.max).toFixed(4) : null,
+        pollTotal60s: lite.perf.pollBudget.total - full.perf.pollBudget.total,
+      },
+      checks: parityChecks,
+      pass: Object.values(parityChecks).every(c => c.pass !== false),
+    };
+    if (!parity.pass) issues.push(JSON.stringify({editionParity: {drift: parity.drift, checks: parityChecks}}));
+    const swrWarm = await runSwrWarm().catch(e => ({paintMs: null, statusRequests: null, overviewRequests: null,
+      settingsAllRequests: null, pass: false, error: String(e && e.message || e)}));
+    if (!swrWarm.pass) issues.push(JSON.stringify({swrWarm}));
+    const perf = {...full.perf, editions, parity, swrWarm};
     fs.writeFileSync(path.join(output, 'browser-report.json'), JSON.stringify({issues, measurements, perf}, null, 2) + '\n');
-    console.log(JSON.stringify({screens: output, checks: measurements.length, issues, clsMax: perf.clsMax, inp, pollBudget: perf.pollBudget}, null, 2));
+    console.log(JSON.stringify({screens: output, checks: measurements.length, issues, clsMax: perf.clsMax, inp: perf.inp, pollBudget: perf.pollBudget, editions, parity, swrWarm}, null, 2));
     assert.deepEqual(issues, []);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

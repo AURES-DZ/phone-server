@@ -58,6 +58,18 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
   if (shizuku) extras.shizuku = shizuku;
   const directShare = S.createDirectShare();
+  // Edition-aware settings/catalog (wave 15, U8 parity gate; additive, default Full):
+  // mirrors Dashboard.kt — settings() carries cfg.editionMode, and modules() serves
+  // apps.catalogFor(cfg.editionMode), i.e. Lite drops apps.json entries marked
+  // "edition": "full" (EditionCore.isCoreApp keeps the rest). The edition itself is
+  // switched at runtime through the existing POST /api/cluster/edition route below
+  // (p.edition on the self phone + members; status().edition already follows it).
+  // Installed-but-hidden apps are only removed from the catalog payload, never
+  // stopped: services() still lists their daemons, as on the phone.
+  const liteAppIds = new Set(JSON.parse(fs.readFileSync(path.join(F.ASSETS, 'apps.json'), 'utf8'))
+    .filter(a => a.edition !== 'full').map(a => a.id));
+  const editionModules = p => { const m = F.modules(p); return (p.edition || 'full') === 'lite' ? {...m, apps: m.apps.filter(a => liteAppIds.has(a.id))} : m; };
+  const editionSettings = p => ({...F.settings(p), edition: p.edition || 'full'});
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const phones = () => [cluster.self, ...cluster.members];
   const phoneById = id => need(phones().find(p => p.id === id), 'No such phone');
@@ -608,7 +620,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }
     }
     if (method === 'GET') {
-      const views = {status: F.status, overview: p => ({status: F.status(p), modules: F.modules(p), deploys: F.deploys(p), services: F.services(p)}), settings: F.settings, modules: F.modules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
+      const views = {status: F.status, overview: p => ({status: F.status(p), modules: editionModules(p), deploys: F.deploys(p), services: F.services(p)}), settings: editionSettings, modules: editionModules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
       if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); const payload = views[action](p); return send(res, action === 'update' ? {...payload, transport: p.update.transport || 'STOCK_PROMPT'} : payload); }
     }
     if (method === 'GET' && action === 'metrics') {
@@ -648,7 +660,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
           }
         }, delayMs);
       }
-      return send(res, F.modules(p));
+      return send(res, editionModules(p));
     }
     if (method === 'POST' && action === 'modules/update-all') {
       if (p.job.running) fail(409, 'another install is running');
