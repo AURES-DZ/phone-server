@@ -178,7 +178,7 @@ object Updater {
             deviceOwner = PhoneAdmin.owner(ctx),
             selfInstaller = selfInstalled(ctx),
             canRequestInstalls = ctx.packageManager.canRequestPackageInstalls(),
-            meteredNetwork = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_METERED) == true,
+            meteredNetwork = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false,
             onBatterySaverOrLow = ctx.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true,
             batteryPercent = device.batteryPercent,
             charging = device.charging,
