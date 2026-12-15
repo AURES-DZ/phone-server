@@ -17,7 +17,7 @@ on every installed phone, and a backup restore — never lose it silently.
   the maintainer to re-enter the values; there is no API path around that.
 - The certificate in every release so far: subject
   `C=DZ, OU=Fork, O=Homedroid, CN=Mecheri Abdellatif`, valid 2026-12-05 → 2054-04-22,
-  SHA-256 `5dde3d131794e586c5502daa090a2ad9ca1c9b231a383de68350bddc3e2914c9`.
+  SHA-256 `1995e571e0f58819bb903f860084974b2896b499dedae89b7e52a83628c54b1c`.
   Verify any published APK with `python3 tools/apk-cert-sha256.py app.apk`; the release
   workflow asserts this pin after publishing (see the "Assert release completeness and
   signer" step in `.github/workflows/release.yml`).
@@ -49,3 +49,14 @@ secret breaks in-place updates for every install.
 - Never rename the Actions secrets in a sweep. `release.yml` and the secret names are
   out of scope for branding work (`docs/BRANDING.md`).
 - Changing the pinned fingerprint is a deliberate, reviewed act: it means a new signer.
+
+## Clean-slate key (15 December 2026)
+
+The operative signing key is the master PKCS#12 key generated on the
+owner's device via openssl (subject `C=DZ, CN=Mecheri Abdellatif,
+O=Mecheri Abdellatif`, fingerprint `19:95:E5:71:E0:F5:88:19:BB:90:3F:86:00:84:97:4B:28:96:B4:99:DE:DA:E8:9B:7E:52:A8:36:28:C5:4B:1C`,
+valid until 2056-12-07), transferred by the maintainer into the
+`PHONE_SERVER_KEYSTORE_*` GitHub secrets (alias `mecheri-signing`).
+No keystore material or password ever enters this repo. The legacy
+`HOMEDROID_*` secret fallbacks in release.yml are dropped only after the
+first successful clean signed build under the new key.

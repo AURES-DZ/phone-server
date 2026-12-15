@@ -142,7 +142,7 @@ jobs:
           # SHA-256 fingerprint of the v2 signing certificate of the release signer.
           # Changing this means a new signing key — a deliberate act: installed apps
           # would no longer update in place from releases signed with the old key.
-          EXPECTED_APK_CERT_SHA256: 5dde3d131794e586c5502daa090a2ad9ca1c9b231a383de68350bddc3e2914c9
+          EXPECTED_APK_CERT_SHA256: 1995e571e0f58819bb903f860084974b2896b499dedae89b7e52a83628c54b1c
         run: |
           version="${TAG#v}"
           apk="phone-server-$version-arm64-v8a.apk"

@@ -1,7 +1,7 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T16:44:29.593Z",
+  "generatedAt": "2026-12-15T16:55:54.574Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 43,
     "roadmapPartial": 106,
-    "notesNeedingCheck": 124
+    "notesNeedingCheck": 125
   },
   "missions": [
     {
@@ -765,7 +765,7 @@
     {
       "section": "Identity & releases",
       "state": "open",
-      "text": "Clean-slate release reset: new owner signing key, PHONE_SERVER_* secrets, version restart:"
+      "text": "Clean-slate release reset: new owner signing key, PHONE_SERVER_* secrets, version restart: **Progress (1.0.49):** pin switched — release.yml + RELEASE-KEY.md now pin the transferred cert `19:95:E5:71:…:4B:1C` (full fingerprint read from the public certificate "
     },
     {
       "section": "DNS & AdGuard",
@@ -894,6 +894,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تنفيذ بالوكالة (خطوة 4): تبديل بصمة التوقيع إلى مفتاح Clean-slate المنقول",
+      "status": "Open — planned (roadmap only, 15 December 2026); تبديل البصمة منفذ توثيقياً بانتظار حكم CI، والإطلاق النظيف وفحصاه لاحقان صراحة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تنفيذ بالوكالة (خطوة 3): كنس homedroid الجذري منفذ في شجرة الشحن",
