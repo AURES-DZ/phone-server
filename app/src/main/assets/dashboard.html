@@ -7070,7 +7070,7 @@ async function refreshDockStrip() {
   const strip = $('#dockStrip');
   if (!strip || (typeof authed !== 'undefined' && !authed)) return;
   // The strip is display:none outside the kiosk shell — never fetch for an invisible surface.
-  if (document.documentElement.dataset.layout !== 'kiosk') return;
+  if (typeof document !== 'undefined' && document.documentElement?.dataset?.layout !== 'kiosk') return;
   dockTicks++;
   let o;
   try { o = await api('overview'); }
