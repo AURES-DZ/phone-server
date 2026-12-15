@@ -860,6 +860,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
             r.method == "POST" && seg == listOf("backup", "sql-import") -> importSqlDumps()
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
+            r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "db-test" -> dbTest(seg[1], r)
             // A top-level link: 302 to the module's real URL, with Basic credentials in the URL when
             // the catalog declares them (OpenCode; IR-001). A plain <a> works in every browser.
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "open" -> moduleOpen(seg[1], r)
@@ -1633,6 +1634,49 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             .put("openHost", open?.host ?: JSONObject.NULL)
             .put("username", connection.resolveUsername(alpine.root))
             .put("password", password).put("label", connection.label),
+            headers = mapOf("Cache-Control" to "no-store"))
+    }
+
+    /**
+     * `POST /api/modules/<id>/db-test`: tests a database module's connection values without ever
+     * taking a password — one sent in the body is rejected, never read into a plan, log or
+     * response. With the module's own stored superuser credential (read inside Alpine by the
+     * client command itself, see [DbTestCore]/[Databases.testDb]) the check is a real login;
+     * otherwise it is an honest TCP-only probe of the loopback endpoint. Auth is the same as
+     * every /api route: [handle] calls [authorized] before [route], and this handler audits
+     * like the other module actions. Body: `{host?, port?, username? (or user), database?}` —
+     * omitted values fall back to the installed module's preset.
+     */
+    private fun dbTest(id: String, r: Request): Response {
+        val app = apps.catalog.firstOrNull { it.id == id && apps.isInstalled(it) }
+            ?: return Response.error(404, "That module isn't installed")
+        if (DatabasePresetCore.preset(id, app.name, app.port, "") == null)
+            return Response.error(404, "No database connection to test for ${app.name}")
+        val body = r.json()
+        if (body.has("password"))
+            return Response.error(400, "Passwords are never accepted here. Test with the values saved on this phone, or check the TCP endpoint only.")
+        val stored = app.connection?.password(alpine.root)
+        val plan = try {
+            DbTestCore.plan(
+                engine = id,
+                host = body.optString("host").ifBlank { null },
+                port = if (body.has("port")) body.optInt("port", -1) else 0,
+                user = body.optString("username").ifBlank { body.optString("user") }.ifBlank { null },
+                database = body.optString("database").ifBlank { null },
+                defaultPort = app.port,
+                storedCredentialAvailable = stored != null,
+            )
+        } catch (e: IllegalArgumentException) {
+            return Response.error(400, e.message ?: "invalid request")
+        }
+        val result = databases.testDb(plan, stored)
+        mcp.auditEvent(r.client, "dashboard", "db.test", JSONObject()
+            .put("module", id).put("engine", plan.engine).put("kind", result.kind).put("ok", result.ok)
+            .put("port", plan.port).put("detail", result.detailCode), if (result.ok) null else result.detailCode)
+        return Response.json(JSONObject()
+            .put("ok", result.ok).put("kind", result.kind).put("engine", plan.engine)
+            .put("host", plan.host).put("port", plan.port).put("user", plan.user).put("database", plan.database)
+            .put("latencyMs", result.latencyMs).put("detailCode", result.detailCode).put("detail", result.detail),
             headers = mapOf("Cache-Control" to "no-store"))
     }
 

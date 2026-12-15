@@ -14,6 +14,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.RandomAccessFile
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.nio.file.Files
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -83,6 +85,37 @@ class Databases(
     fun close() {
         synchronized(this) { docs?.close(); docs = null }
         timer.shutdownNow()
+    }
+
+    /**
+     * Runs one [DbTestCore] plan. A TCP plan is a loopback socket connect with the plan's short
+     * timeout. A client plan runs inside Alpine through the same shell path as the database
+     * dumps ([Alpine.run]); the module's password is read from its own file by the guest shell
+     * (see [DbTestCore]) and [secret] is passed only so any echo of it can be scrubbed from the
+     * detail — it is never logged or returned.
+     */
+    fun testDb(plan: DbTestCore.Plan, secret: String?): DbTestCore.Result {
+        val started = System.nanoTime()
+        fun elapsed() = (System.nanoTime() - started) / 1_000_000
+        return if (plan.kind == DbTestCore.KIND_TCP) {
+            val connected = try {
+                Socket().use { s -> s.connect(InetSocketAddress(plan.host, plan.port), plan.timeoutMs); true }
+            } catch (_: Exception) {
+                false
+            }
+            DbTestCore.interpretTcp(plan, connected, elapsed())
+        } else {
+            val out = StringBuilder()
+            val rc = try {
+                alpine.run(plan.script.orEmpty()) { line ->
+                    if (out.length < 8192) out.append(line).append('\n')
+                }
+            } catch (e: Exception) {
+                out.append(e.javaClass.simpleName).append(": ").append(e.message ?: "could not run the client")
+                -1
+            }
+            DbTestCore.interpret(plan, rc, out.toString(), elapsed(), secret)
+        }
     }
 
     private fun guard(block: () -> Response): Response = try {

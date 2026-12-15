@@ -247,3 +247,76 @@ test('wave8: row click focuses that step; skipping the focused step advances or 
   assert.equal(t.hash(), '#phone/permissions');
   assert.equal(t.assigns(), 0);
 });
+
+// ---- Wave 9: route-note keys, in-tour NOTIFICATIONS priming (append-only) ----
+const w9Keys = ['route.settings.unknownPane', 'phone.tour.unknownStep',
+  'phone.tour.step.NOTIFICATIONS.prime', 'phone.tour.step.NOTIFICATIONS.primeState'];
+function w9Catalog(slice) { return new Map([...slice.matchAll(/'([^']+)': '([^']*)'/g)].map(m => [m[1], m[2]])); }
+function w9Placeholders(v) { return [...String(v || '').matchAll(/\$\{([^}]+)\}/g)].map(m => m[1]).sort(); }
+
+test('wave9: new route/tour keys exist in en, ar and pt-BR with placeholder parity', () => {
+  const en = w9Catalog(i18n.slice(i18n.indexOf('en: {'), i18n.indexOf('ar: {')));
+  const ar = w9Catalog(i18n.slice(i18n.indexOf('ar: {'), i18n.indexOf("'pt-BR': {")));
+  const pt = w9Catalog(i18n.slice(i18n.indexOf("'pt-BR': {"), i18n.indexOf('let currentLang')));
+  for (const key of w9Keys) {
+    assert.ok(en.get(key)?.trim(), `${key} missing in en`);
+    assert.ok(ar.get(key)?.trim(), `${key} missing in ar`);
+    assert.ok(pt.get(key)?.trim(), `${key} missing in pt-BR`);
+    assert.deepEqual(w9Placeholders(ar.get(key)), w9Placeholders(en.get(key)), `${key} ar placeholders differ from en`);
+    assert.deepEqual(w9Placeholders(pt.get(key)), w9Placeholders(en.get(key)), `${key} pt-BR placeholders differ from en`);
+  }
+  assert.deepEqual(w9Placeholders(en.get('route.settings.unknownPane')), ['name', 'pane']);
+  assert.deepEqual(w9Placeholders(en.get('phone.tour.unknownStep')), ['name']);
+  assert.deepEqual(w9Placeholders(en.get('phone.tour.step.NOTIFICATIONS.prime')), [], 'prime is a plain sentence');
+  assert.deepEqual(w9Placeholders(en.get('phone.tour.step.NOTIFICATIONS.primeState')), ['state']);
+});
+
+test('wave9: settings and tour stale notes use the single new keys, not fragment composition', () => {
+  const settingsFn = html.slice(html.indexOf('function showSettingsTab'), html.indexOf("$('#settingsTabs').onclick"));
+  assert.match(settingsFn, /typeof tx === 'function'/, 'settings note keeps its typeof tx guard for vm slices');
+  assert.match(settingsFn, /t\('route\.settings\.unknownPane', 'Unknown settings pane "\$\{name\}" — showing \$\{pane\} instead\.'\)\.replace\('\$\{name\}', bad\)\.replace\('\$\{pane\}', paneTitle\)/);
+  assert.doesNotMatch(settingsFn, /phone\.unknown.*\$\{bad\}/, 'old fragment-composed settings note is gone');
+  assert.match(tour, /phone\.tour\.unknownStep/);
+  assert.match(tour, /\.replace\('\$\{name\}', tourRouteNote\)/, 'unknownStep interpolates the bogus id via the placeholder pattern');
+  assert.doesNotMatch(tour.slice(tour.indexOf('${tourRouteNote ?')), /verifyMissingStep.*tourRouteNote/, 'stale-step note no longer composes verifyMissingStep + raw id');
+  assert.match(tour, /phone\.tour\.verifyMissingStep/, 'verification failures still name the missing step with the old key');
+});
+
+test('wave9: NOTIFICATIONS priming renders before the step action, with detected state, only while pending/blocked', () => {
+  const pendingSnap = {tour: {steps: [
+    {step: 'NOTIFICATIONS', status: 'pending'},
+    {step: 'BATTERY_OPTIMIZATION', status: 'pending'},
+  ], next: 'NOTIFICATIONS', autoGrantable: [], verificationPlan: []}};
+  const t = wave8TourCtx();
+  t.exports.showTourHash('tour', undefined);
+  t.exports.renderTour(pendingSnap);
+  const rendered = t.els.tourBox._html;
+  assert.match(rendered, /data-tour-prime="NOTIFICATIONS"/, 'priming block is inside the NOTIFICATIONS step');
+  assert.match(rendered, /Before you allow notifications:/, 'priming benefit copy renders (tx fallback in the vm harness)');
+  assert.match(rendered, /change or turn this off later/, 'priming says it can be changed later');
+  assert.match(rendered, /silent or quiet-hours/, 'priming carries the silent-mode note');
+  assert.match(rendered, /Detected state: Pending\./, 'priming shows the detected state from the snapshot status');
+  const primeAt = rendered.indexOf('data-tour-prime="NOTIFICATIONS"');
+  const skipAt = rendered.indexOf('data-tour-skip="NOTIFICATIONS"');
+  assert.ok(skipAt > primeAt, 'priming appears before the NOTIFICATIONS step action (skip button) in the row');
+  assert.ok(rendered.indexOf('data-tour-row="NOTIFICATIONS"') < primeAt, 'priming stays inside its own step row');
+  assert.match(tour, /phone\.tour\.step\.NOTIFICATIONS\.prime/, 'source primes with the new catalogue key');
+  assert.ok(tour.indexOf('phone.tour.step.NOTIFICATIONS.prime') < tour.indexOf('data-perm="'), 'source defines priming before the perm action button template');
+  // Done and locally-skipped states show no priming (honesty: skipped stays visibly skipped).
+  const done = wave8TourCtx();
+  done.exports.renderTour({tour: {steps: [{step: 'NOTIFICATIONS', status: 'done'}], next: null, autoGrantable: [], verificationPlan: []}});
+  assert.doesNotMatch(done.els.tourBox._html, /data-tour-prime=/, 'no priming once Android reports done');
+  const skippedCtx = wave8TourCtx();
+  skippedCtx.exports.renderTour(pendingSnap);
+  skippedCtx.exports.tourSkip('NOTIFICATIONS');
+  skippedCtx.exports.renderTour(pendingSnap);
+  assert.doesNotMatch(skippedCtx.els.tourBox._html, /data-tour-prime=/, 'no priming on a locally skipped step');
+  assert.match(skippedCtx.els.tourBox._html, /tour-row-skipped/, 'skipped step stays visibly skipped');
+});
+
+test('wave9: stale tour step note renders the unknownStep sentence naming the bogus id', () => {
+  const t = wave8TourCtx();
+  t.exports.showTourHash('tour', 'BOGUS_STEP');
+  t.exports.renderTour(w8Snapshot);
+  assert.match(t.els.tourBox._html, /Missing step: "BOGUS_STEP" is not a tour step — showing the current step instead\./);
+});

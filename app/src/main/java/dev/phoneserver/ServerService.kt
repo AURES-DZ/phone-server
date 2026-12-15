@@ -385,7 +385,8 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
     /**
      * After a scheduled backup succeeds: seal it (SHA-256 sidecar + read-only), copy it to
      * one cluster peer over the mTLS channel with a hash check (the off-phone copy of the
-     * 3-2-1 rule), then prune by retention. Every step is best-effort and reported in Jobs —
+     * 3-2-1 rule), copy the latest audit anchor beside it (see [writeAuditAnchorSidecar]),
+     * then prune by retention. Every step is best-effort and reported in Jobs —
      * a peer failure never deletes or blocks the local copy.
      */
     private fun finishScheduledBackup(cfg: Config, dir: java.io.File, dest: java.io.File) {
@@ -397,7 +398,32 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         }
         if (cfg.backupPeerCopy) runCatching { copyBackupToPeer(cfg, dest, hash) }
         runCatching { dest.setReadOnly() }
+        writeAuditAnchorSidecar(dir)
         pruneBackups(dir)
+    }
+
+    /**
+     * Copies the latest stored audit anchor (the "audit_anchors" preferences Mcp maintains,
+     * read read-only here) into the backups [dir] as `audit-anchor-<count>-<root8>.json`,
+     * so the latest off-phone checkpoint travels with the backup listing. The sidecar is
+     * deliberately not sealed — the SHA-256 sidecar and read-only seal above cover the
+     * backup file only — and it is not pruned: [pruneBackups] matches `backup-*.psbackup`
+     * files only, so anchor sidecars remain, bounded at one file per distinct anchor root
+     * (re-exporting the same checkpoint overwrites the same sidecar). Best-effort like the
+     * other sealing steps: with no stored anchor there is nothing to write.
+     */
+    private fun writeAuditAnchorSidecar(dir: java.io.File) {
+        try {
+            val raw = getSharedPreferences(AuditCore.ANCHOR_PREFS, Context.MODE_PRIVATE)
+                .getString(AuditCore.ANCHOR_PREFS_KEY, null) ?: return
+            val latest = AuditCore.anchorsFromJsonText(raw).lastOrNull() ?: return
+            if (latest.root.length < 8) return
+            val name = "audit-anchor-${latest.entries}-${latest.root.take(8)}.json"
+            java.io.File(dir, name).writeText(AuditCore.anchorToJson(latest).toString() + "\n")
+            Jobs.line("Scheduled backup audit anchor sidecar: $name")
+        } catch (_: Exception) {
+            // Best-effort: the anchor remains in this phone's own store regardless.
+        }
     }
 
     private fun copyBackupToPeer(cfg: Config, dest: java.io.File, expectedHash: String?) {
@@ -448,7 +474,11 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Deletes scheduled backups outside the GFS retention plan (BackupScheduleCore). */
+    /**
+     * Deletes scheduled backups outside the GFS retention plan (BackupScheduleCore). The
+     * `backup-*.psbackup` pattern deliberately leaves audit-anchor sidecars (and `.sha256`
+     * files of pruned backups' siblings) untouched — see [writeAuditAnchorSidecar].
+     */
     private fun pruneBackups(dir: java.io.File) {
         val files = dir.listFiles()?.filter { it.isFile && it.name.startsWith("backup-") && it.name.endsWith(".psbackup") } ?: return
         val keep = BackupScheduleCore.retentionKeep(files.map { it.lastModified() }, System.currentTimeMillis())

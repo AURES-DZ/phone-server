@@ -442,3 +442,65 @@ test('wave8: settings click and arrow-key handlers switch, sync and keep focus w
   assert.equal(t.tabs.find(x => x.dataset.settingsTab === 'recovery')._focused, true, 'arrow key keeps focus on the newly selected tab');
   assert.equal(t.assigns(), 0, 'handlers never assign location.hash');
 });
+
+// ---- Wave 9: unknown-pane key, focus appearance + forced-colors (append-only) ----
+test('wave9: invalid settings pane note uses route.settings.unknownPane with naming placeholders', () => {
+  const t = wave8Ctx('#settings');
+  t.go('#settings/nope');
+  assert.match(t.noteEl.textContent, /Unknown settings pane "nope" — showing server instead\./, 'note is the single catalogue sentence with name+pane filled');
+  assert.equal(t.hash(), '#settings/server');
+  const show = html.slice(html.indexOf('function showSettingsTab'), html.indexOf("$('#settingsTabs').onclick"));
+  assert.match(show, /route\.settings\.unknownPane/);
+  assert.match(show, /typeof tx === 'function'/, 'typeof tx guard kept for vm slices');
+});
+
+test('wave9: focus appearance is not obscured and every outline:none carries a compensation', () => {
+  assert.match(html, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; scroll-margin: 12px 8px;/, 'global focus ring keeps scroll-margin so sticky chrome cannot cover it');
+  assert.doesNotMatch(html, /outline:\s*none\s*!important/);
+  const noneRules = [...html.matchAll(/\{[^}]*outline:\s*none[^}]*\}/g)].map(m => m[0]);
+  assert.equal(noneRules.length, 4, `expected the four audited outline:none sites, found ${noneRules.length}: ${noneRules.join(' | ')}`);
+  const lang = html.match(/#langSelect:focus \{[^}]*\}/)[0];
+  assert.match(lang, /box-shadow:/, '#langSelect:focus compensates with a shadow ring in the same rule');
+  const recorder = html.match(/\.recorder \{[^}]*\}/)[0];
+  assert.match(recorder, /border: 2px dashed/, '.recorder compensates with its dashed border in the same rule');
+  assert.match(html, /\.recorder:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; \}/, '.recorder regains a focus ring under :focus-visible');
+  assert.match(html, /\.rel-node:hover \.rel-box, \.rel-node:focus-visible \.rel-box \{ stroke: var\(--accent\); stroke-width: 2; \}/, '.rel-node compensates with the .rel-box focus stroke');
+  const menuNone = html.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
+  const menuFocus = html.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
+  assert.ok(menuNone > 0 && menuFocus > menuNone, 'menu buttons compensate via background plus the later :focus-visible outline (wave 7 contract)');
+});
+
+test('wave9: forced-colors block maps focus, borders, selected and switch states to system colours', () => {
+  const start = html.indexOf('@media (forced-colors: active)');
+  assert.ok(start > 0, 'forced-colors media block exists');
+  const fc = html.slice(start, html.indexOf('</style>', start));
+  assert.match(fc, /:focus-visible \{ outline: 2px solid Highlight; outline-offset: 2px; \}/, 'focus outline uses Highlight');
+  assert.match(fc, /border: 1px solid CanvasText;/, 'borders use CanvasText');
+  assert.match(fc, /\[aria-selected="true"\][^}]*background: Highlight; color: HighlightText;/, 'selected tabs/options use Highlight/HighlightText');
+  assert.match(fc, /\[aria-pressed="true"\]/, 'pressed buttons are covered');
+  assert.match(fc, /\.switch\[aria-checked="true"\] \{ background: Highlight;/, 'checked switch uses Highlight');
+  assert.match(fc, /\.switch\[aria-checked="true"\]::after \{ background: HighlightText; \}/, 'checked switch knob uses HighlightText');
+  assert.match(fc, /\.badge, \.dot \{ forced-color-adjust: none; border: 1px solid CanvasText; \}/, 'badges/dots keep colour meaning via forced-color-adjust:none + border');
+  assert.match(fc, /\.badge\.running, \.dot\.running \{ background: Highlight; color: HighlightText; \}/);
+  assert.match(fc, /\.badge\.backoff, \.dot\.backoff \{ background: Canvas; color: CanvasText; \}/);
+  assert.match(fc, /#langSelect:focus-visible \{ outline: 2px solid Highlight;/, 'lang select focus survives forced colours (shadow alone would vanish)');
+  assert.match(fc, /\.recorder:focus-visible \{ outline: 2px solid Highlight;/);
+  assert.match(fc, /\.rel-node:focus-visible \.rel-box \{ stroke: Highlight;/);
+  assert.match(fc, /Canvas/, 'the block names the Canvas system colour');
+  assert.equal((html.match(/@media \(forced-colors: active\)/g) || []).length, 1, 'exactly one forced-colors block');
+});
+
+test('wave9: route.settings.unknownPane exists in all dashboard catalogues with placeholder parity', () => {
+  const i18n9 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const cat = slice => new Map([...slice.matchAll(/'([^']+)': '([^']*)'/g)].map(m => [m[1], m[2]]));
+  const en = cat(i18n9.slice(i18n9.indexOf('en: {'), i18n9.indexOf('ar: {')));
+  const ar = cat(i18n9.slice(i18n9.indexOf('ar: {'), i18n9.indexOf("'pt-BR': {")));
+  const pt = cat(i18n9.slice(i18n9.indexOf("'pt-BR': {"), i18n9.indexOf('let currentLang')));
+  const ph = v => [...String(v || '').matchAll(/\$\{([^}]+)\}/g)].map(m => m[1]).sort();
+  for (const key of ['route.settings.unknownPane']) {
+    assert.ok(en.get(key)?.trim() && ar.get(key)?.trim() && pt.get(key)?.trim(), `${key} must exist in en/ar/pt-BR`);
+    assert.deepEqual(ph(ar.get(key)), ph(en.get(key)), `${key} ar placeholders differ`);
+    assert.deepEqual(ph(pt.get(key)), ph(en.get(key)), `${key} pt-BR placeholders differ`);
+    assert.deepEqual(ph(en.get(key)), ['name', 'pane']);
+  }
+});

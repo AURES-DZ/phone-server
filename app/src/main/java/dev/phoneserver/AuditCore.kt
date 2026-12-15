@@ -1,5 +1,6 @@
 package dev.phoneserver
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 import javax.crypto.Mac
@@ -338,4 +339,304 @@ object AuditCore {
         prevHash = o.getString("prevHash"),
         hash = o.getString("hash"),
     )
+
+    // --- Checkpoint anchors: off-phone copies of signed checkpoints ------------------------
+    //
+    // An [Anchor] is one exported checkpoint ({root, entries, head, at, signature?, signing})
+    // plus a [Anchor.source] label ("local" for this phone's own checkpoints, the origin
+    // phone's name for one received over the cluster channel). Exporting/ingesting anchors
+    // lives in Mcp (SharedPreferences store, peer transport); this section is the pure model,
+    // its JSON form, the store merge rule, and verification of an anchor against a presented
+    // log. Verification is fail-closed and never throws: malformed input yields a verdict
+    // whose reason code (see the ANCHOR_REASON_* constants) names the anchor it judged.
+    //
+    // Verdict codes: OK_EXTENSION (the anchor is a prefix checkpoint of this log: its root
+    // folds by consistency proof into the current root, its head is the hash-chain head at
+    // that count, and its signature checks when a key is supplied and one is present),
+    // ROLLBACK (a local-lineage anchor claims more entries than this log has, so this log
+    // was truncated past the checkpoint), TAMPERED (root/head/signature mismatch on a
+    // local-lineage anchor), UNRELATED (a peer-origin anchor whose log lineages differ from
+    // this phone's — cluster phones keep separate logs, so a peer anchor normally cannot be
+    // compared against this log at all; the origin phone compares against its own), and
+    // MALFORMED (unparseable anchor fields). Callers must pass key=null for peer-origin
+    // anchors: a peer signature is made with the peer's device key, which this phone does
+    // not have, so checking it here would report every honest peer anchor as TAMPERED.
+
+    /** Verdict code: the anchor is a valid prefix checkpoint of the presented log. */
+    const val ANCHOR_OK_EXTENSION = "OK_EXTENSION"
+    /** Verdict code: a local anchor claims more entries than the presented log has. */
+    const val ANCHOR_ROLLBACK = "ROLLBACK"
+    /** Verdict code: root, head or signature of a local anchor does not match the log. */
+    const val ANCHOR_TAMPERED = "TAMPERED"
+    /** Verdict code: a peer-origin anchor from a different log lineage than the presented log. */
+    const val ANCHOR_UNRELATED = "UNRELATED"
+    /** Verdict code: the anchor itself is malformed. */
+    const val ANCHOR_MALFORMED = "MALFORMED"
+    /** Inclusion verdict code: the entry is proven inside the anchor's tree. */
+    const val ANCHOR_INCLUSION_HIT = "INCLUSION_HIT"
+    /** Inclusion verdict code: no such proof against the anchor's tree. */
+    const val ANCHOR_INCLUSION_MISS = "INCLUSION_MISS"
+
+    // Deterministic reason codes embedded at the start of every verdict reason; the rest of
+    // the reason names the anchor (entries/head/root-prefix) and the presented log size.
+    const val ANCHOR_REASON_MALFORMED_ROOT = "MALFORMED_ROOT"
+    const val ANCHOR_REASON_MALFORMED_HEAD = "MALFORMED_HEAD"
+    const val ANCHOR_REASON_MALFORMED_COUNT = "MALFORMED_COUNT"
+    const val ANCHOR_REASON_MALFORMED_SIGNATURE = "MALFORMED_SIGNATURE"
+    const val ANCHOR_REASON_MALFORMED_INPUT = "MALFORMED_INPUT"
+    const val ANCHOR_REASON_UNSUPPORTED_SIGNING = "UNSUPPORTED_SIGNING"
+    const val ANCHOR_REASON_BAD_SIGNATURE = "BAD_SIGNATURE"
+    const val ANCHOR_REASON_ROOT_MISMATCH = "ROOT_MISMATCH"
+    const val ANCHOR_REASON_HEAD_MISMATCH = "HEAD_MISMATCH"
+    const val ANCHOR_REASON_COUNT_AHEAD = "COUNT_AHEAD"
+    const val ANCHOR_REASON_PREFIX_MISMATCH = "PREFIX_MISMATCH"
+    const val ANCHOR_REASON_CONSISTENCY_FAIL = "CONSISTENCY_FAIL"
+    const val ANCHOR_REASON_CHAIN_BROKEN = "CHAIN_BROKEN"
+    const val ANCHOR_REASON_NOT_INCLUDED = "NOT_INCLUDED"
+    const val ANCHOR_REASON_INDEX_OUTSIDE_ANCHOR = "INDEX_OUTSIDE_ANCHOR"
+    const val ANCHOR_REASON_ANCHOR_BEYOND_LOG = "ANCHOR_BEYOND_LOG"
+
+    /** [Anchor.source] of a checkpoint made by this phone. */
+    const val ANCHOR_SOURCE_LOCAL = "local"
+    /** SharedPreferences file holding the stored anchors (Mcp writes, ServerService reads). */
+    const val ANCHOR_PREFS = "audit_anchors"
+    /** SharedPreferences key of the anchors JSON array inside [ANCHOR_PREFS]. */
+    const val ANCHOR_PREFS_KEY = "anchors"
+    /** How many anchors the store keeps; the oldest are dropped first. */
+    const val MAX_ANCHORS = 50
+
+    /**
+     * One exported audit checkpoint: the Merkle [root] over the first [entries] entries, the
+     * hash-chain [head] at that count, when it was taken ([at], epoch millis), and its
+     * HMAC [signature]/[signing] when the device key was available. [source] is "local" for
+     * this phone's own checkpoints and the origin phone's name for a received one.
+     */
+    data class Anchor(
+        val root: String,
+        val entries: Int,
+        val head: String,
+        val at: Long,
+        val signature: String? = null,
+        val signing: String = "none",
+        val source: String = "",
+    ) {
+        /** True when the anchor carries an HMAC-SHA256 signature. */
+        val signed: Boolean get() = signature != null && signing.trim().lowercase() == "hmac-sha256"
+    }
+
+    /** Outcome of [verifyAnchorAgainstLog]: a verdict [code] and a reason naming the anchor. */
+    data class AnchorVerdict(val code: String, val reason: String) {
+        /** True only for [ANCHOR_OK_EXTENSION]. */
+        val ok: Boolean get() = code == ANCHOR_OK_EXTENSION
+        fun json(): JSONObject = JSONObject().put("code", code).put("ok", ok).put("reason", reason)
+    }
+
+    /** Outcome of [verifyAnchorInclusion]: hit/miss plus a reason naming the anchor checkpoint. */
+    data class InclusionVerdict(val hit: Boolean, val code: String, val reason: String) {
+        fun json(): JSONObject = JSONObject().put("hit", hit).put("code", code).put("reason", reason)
+    }
+
+    private fun anchorShapeOk(a: Anchor): Boolean =
+        a.entries >= 0 && hex32(a.root.trim().lowercase()) != null && hex32(a.head.trim().lowercase()) != null
+
+    /** The anchor for the checkpoint over [entries] taken at [at], signed with [key] when given. */
+    fun anchorOf(entries: List<Entry>, at: Long, key: ByteArray? = null, source: String = ANCHOR_SOURCE_LOCAL): Anchor {
+        val root = merkleRoot(entries)
+        val head = entries.lastOrNull()?.hash ?: GENESIS
+        val signature = try {
+            if (key != null && key.isNotEmpty()) checkpointSignature(key, root, entries.size, head) else null
+        } catch (_: Exception) { null }
+        return Anchor(root, entries.size, head, at, signature, if (signature != null) "hmac-sha256" else "none", source)
+    }
+
+    /** The public JSON form of an anchor (the shape checkpoint export and ingest exchange). */
+    fun anchorToJson(a: Anchor): JSONObject = JSONObject()
+        .put("root", a.root)
+        .put("entries", a.entries)
+        .put("head", a.head)
+        .put("at", a.at)
+        .put("signed", a.signed)
+        .put("signature", a.signature ?: JSONObject.NULL)
+        .put("signing", a.signing)
+        .put("source", a.source)
+
+    /**
+     * Parses one anchor object tolerantly: root/head must be 32-byte hex and entries a
+     * non-negative count ("count" is accepted as an alias); signature/signing/at/source
+     * default when absent. Returns null for anything else — callers fail closed on null.
+     */
+    fun anchorFromJson(o: JSONObject?): Anchor? {
+        if (o == null) return null
+        return try {
+            val entriesLong = when {
+                o.has("entries") -> o.optLong("entries", -1L)
+                o.has("count") -> o.optLong("count", -1L)
+                else -> return null
+            }
+            if (entriesLong < 0L || entriesLong > Int.MAX_VALUE.toLong()) return null
+            val root = o.optString("root").trim().lowercase()
+            val head = o.optString("head").trim().lowercase()
+            if (hex32(root) == null || hex32(head) == null) return null
+            val signature = (o.opt("signature") as? String)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            val signing = o.optString("signing").trim().lowercase()
+                .ifBlank { if (signature != null) "hmac-sha256" else "none" }
+            Anchor(root, entriesLong.toInt(), head, o.optLong("at", 0L), signature, signing,
+                o.optString("source").trim())
+        } catch (_: Exception) { null }
+    }
+
+    /** Parses [text] as one anchor, or null when it is not a well-shaped anchor object. */
+    fun anchorFromJsonText(text: String?): Anchor? {
+        if (text.isNullOrBlank()) return null
+        return try { anchorFromJson(JSONObject(text)) } catch (_: Exception) { null }
+    }
+
+    /** The anchors as a JSON array (the stored form in the audit_anchors preferences). */
+    fun anchorsToJson(anchors: List<Anchor>): JSONArray = JSONArray().apply {
+        anchors.forEach { put(anchorToJson(it)) }
+    }
+
+    /** The valid anchors in [arr], in order; malformed items are skipped, never thrown on. */
+    fun anchorsFromJsonArray(arr: JSONArray?): List<Anchor> {
+        if (arr == null) return emptyList()
+        val out = mutableListOf<Anchor>()
+        for (i in 0 until arr.length()) {
+            try { anchorFromJson(arr.optJSONObject(i))?.let { out += it } } catch (_: Exception) { /* skip */ }
+        }
+        return out
+    }
+
+    /** The valid anchors stored in [text] (a JSON array), or an empty list when unparseable. */
+    fun anchorsFromJsonText(text: String?): List<Anchor> {
+        if (text.isNullOrBlank()) return emptyList()
+        return try { anchorsFromJsonArray(JSONArray(text)) } catch (_: Exception) { emptyList() }
+    }
+
+    /**
+     * The store after adding [incoming]: malformed anchors are dropped, an anchor with the
+     * same root+entries replaces the stored one (and moves to the end, most recent last),
+     * and the result keeps at most [cap] anchors, dropping the oldest first.
+     */
+    fun mergeAnchors(existing: List<Anchor>, incoming: Anchor, cap: Int = MAX_ANCHORS): List<Anchor> {
+        val kept = existing.filter { anchorShapeOk(it) }
+        if (!anchorShapeOk(incoming)) return kept.takeLast(cap.coerceAtLeast(1))
+        val key = incoming.root.trim().lowercase() + "|" + incoming.entries
+        val rest = kept.filter { (it.root.trim().lowercase() + "|" + it.entries) != key }
+        return (rest + incoming).takeLast(cap.coerceAtLeast(1))
+    }
+
+    /** The "<reason> anchor entries=… head=… root=…" prefix every verdict reason starts from. */
+    private fun anchorNamed(reason: String, anchor: Anchor, root: String, head: String): String =
+        "$reason anchor entries=${anchor.entries} head=${head.take(8)} root=${root.take(8)}"
+
+    /**
+     * Verifies [anchor] against the presented log [entries], optionally checking its
+     * signature with the checkpoint [key] (pass null for a peer-origin anchor, whose
+     * signature was made with the peer's own key; see the section comment). Never throws:
+     * malformed anchors, a broken presented chain, tampered roots/heads/signatures, a log
+     * shorter than a local anchor, and incomparable peer anchors all fail closed with a
+     * coded verdict whose reason names the anchor.
+     */
+    fun verifyAnchorAgainstLog(anchor: Anchor, entries: List<Entry>, key: ByteArray? = null): AnchorVerdict {
+        fun verdict(code: String, reason: String) = AnchorVerdict(code, reason)
+        return try {
+            val root = anchor.root.trim().lowercase()
+            val head = anchor.head.trim().lowercase()
+            if (hex32(root) == null)
+                return verdict(ANCHOR_MALFORMED, anchorNamed(ANCHOR_REASON_MALFORMED_ROOT, anchor, root, head))
+            if (hex32(head) == null)
+                return verdict(ANCHOR_MALFORMED, anchorNamed(ANCHOR_REASON_MALFORMED_HEAD, anchor, root, head))
+            if (anchor.entries < 0)
+                return verdict(ANCHOR_MALFORMED, anchorNamed(ANCHOR_REASON_MALFORMED_COUNT, anchor, root, head))
+            if (!verify(entries))
+                return verdict(ANCHOR_TAMPERED, anchorNamed(ANCHOR_REASON_CHAIN_BROKEN, anchor, root, head) +
+                    " presented entries=${entries.size}")
+            // Signature: verified whenever one is present and a key was supplied.
+            val signature = anchor.signature?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            val signing = anchor.signing.trim().lowercase()
+                .ifBlank { if (signature != null) "hmac-sha256" else "none" }
+            if (signing !in setOf("none", "hmac-sha256"))
+                return verdict(ANCHOR_MALFORMED, anchorNamed(ANCHOR_REASON_UNSUPPORTED_SIGNING, anchor, root, head))
+            if (signing == "hmac-sha256" && signature == null)
+                return verdict(ANCHOR_MALFORMED, anchorNamed(ANCHOR_REASON_MALFORMED_SIGNATURE, anchor, root, head))
+            if (signature != null) {
+                if (hex32(signature) == null)
+                    return verdict(ANCHOR_TAMPERED, anchorNamed(ANCHOR_REASON_BAD_SIGNATURE, anchor, root, head))
+                if (key != null && key.isNotEmpty()) {
+                    val expected = checkpointSignature(key, root, anchor.entries, head)
+                    if (!MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8),
+                            signature.toByteArray(Charsets.UTF_8)))
+                        return verdict(ANCHOR_TAMPERED, anchorNamed(ANCHOR_REASON_BAD_SIGNATURE, anchor, root, head))
+                }
+            }
+            // A peer-origin anchor describes that phone's log, not this one (see section comment).
+            val peerOrigin = anchor.source.isNotBlank() && anchor.source != ANCHOR_SOURCE_LOCAL
+            val count = anchor.entries
+            val size = entries.size
+            if (count == 0) {
+                if (root != merkleRoot(emptyList()))
+                    return verdict(if (peerOrigin) ANCHOR_UNRELATED else ANCHOR_TAMPERED,
+                        anchorNamed(ANCHOR_REASON_ROOT_MISMATCH, anchor, root, head) + " presented entries=$size")
+                if (head != GENESIS)
+                    return verdict(if (peerOrigin) ANCHOR_UNRELATED else ANCHOR_TAMPERED,
+                        anchorNamed(ANCHOR_REASON_HEAD_MISMATCH, anchor, root, head) + " presented entries=$size")
+                return verdict(ANCHOR_OK_EXTENSION,
+                    anchorNamed(ANCHOR_OK_EXTENSION, anchor, root, head) + " presented entries=$size")
+            }
+            if (count > size) {
+                return if (peerOrigin)
+                    verdict(ANCHOR_UNRELATED, anchorNamed(ANCHOR_REASON_PREFIX_MISMATCH, anchor, root, head) +
+                        " presented entries=$size")
+                else
+                    verdict(ANCHOR_ROLLBACK, anchorNamed(ANCHOR_REASON_COUNT_AHEAD, anchor, root, head) +
+                        " presented entries=$size")
+            }
+            if (head != entries[count - 1].hash.lowercase())
+                return verdict(if (peerOrigin) ANCHOR_UNRELATED else ANCHOR_TAMPERED,
+                    anchorNamed(if (peerOrigin) ANCHOR_REASON_PREFIX_MISMATCH else ANCHOR_REASON_HEAD_MISMATCH,
+                        anchor, root, head) + " presented entries=$size")
+            if (root != merkleRoot(entries.take(count)))
+                return verdict(if (peerOrigin) ANCHOR_UNRELATED else ANCHOR_TAMPERED,
+                    anchorNamed(if (peerOrigin) ANCHOR_REASON_PREFIX_MISMATCH else ANCHOR_REASON_ROOT_MISMATCH,
+                        anchor, root, head) + " presented entries=$size")
+            // The anchor is this log's prefix checkpoint; let the RFC 6962 consistency fold
+            // prove the prefix root grows append-only into the current root.
+            val proof = consistencyProof(entries, count, size)
+            if (!verifyConsistency(root, merkleRoot(entries), count, size, proof))
+                return verdict(ANCHOR_TAMPERED, anchorNamed(ANCHOR_REASON_CONSISTENCY_FAIL, anchor, root, head) +
+                    " presented entries=$size")
+            verdict(ANCHOR_OK_EXTENSION,
+                anchorNamed(ANCHOR_OK_EXTENSION, anchor, root, head) + " presented entries=$size")
+        } catch (_: Exception) {
+            AnchorVerdict(ANCHOR_MALFORMED, ANCHOR_REASON_MALFORMED_INPUT)
+        }
+    }
+
+    /**
+     * Inclusion of entry [index] (0-based) in the tree [anchor] commits to, reusing
+     * [verifyInclusion] over the presented log's prefix of the anchor's size. The verdict
+     * reason always names the checkpoint (its entries/head) judged. Never throws.
+     */
+    fun verifyAnchorInclusion(anchor: Anchor, entries: List<Entry>, index: Int): InclusionVerdict {
+        val root = anchor.root.trim().lowercase()
+        val head = anchor.head.trim().lowercase()
+        fun miss(reason: String) = InclusionVerdict(false, ANCHOR_INCLUSION_MISS,
+            "$reason anchor entries=${anchor.entries} head=${head.take(8)} root=${root.take(8)} index=$index")
+        return try {
+            if (hex32(root) == null) return miss(ANCHOR_REASON_MALFORMED_ROOT)
+            if (hex32(head) == null) return miss(ANCHOR_REASON_MALFORMED_HEAD)
+            val count = anchor.entries
+            if (count <= 0) return miss(ANCHOR_REASON_MALFORMED_COUNT)
+            if (index !in 0 until count) return miss(ANCHOR_REASON_INDEX_OUTSIDE_ANCHOR)
+            if (count > entries.size) return miss(ANCHOR_REASON_ANCHOR_BEYOND_LOG)
+            if (head != entries[count - 1].hash.lowercase()) return miss(ANCHOR_REASON_HEAD_MISMATCH)
+            val prefix = entries.take(count)
+            if (!verifyInclusion(leafHash(entries[index]), inclusionProof(prefix, index), root, index, count))
+                return miss(ANCHOR_REASON_NOT_INCLUDED)
+            InclusionVerdict(true, ANCHOR_INCLUSION_HIT,
+                "$ANCHOR_INCLUSION_HIT anchor entries=$count head=${head.take(8)} root=${root.take(8)} index=$index")
+        } catch (_: Exception) {
+            miss(ANCHOR_REASON_MALFORMED_INPUT)
+        }
+    }
 }

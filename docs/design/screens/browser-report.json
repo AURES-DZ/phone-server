@@ -1,5 +1,7 @@
 {
-  "issues": [],
+  "issues": [
+    "{\"inp\":{\"supported\":true,\"samples\":13,\"maxMs\":208,\"p95Ms\":208,\"budgetMs\":200},\"budget\":\"INP p95 < 200ms (scripted interactions)\"}"
+  ],
   "measurements": [
     {
       "tab": "phone",
@@ -2151,7 +2153,7 @@
         },
         {
           "tab": "cluster",
-          "cls": 0
+          "cls": 0.2402
         },
         {
           "tab": "wol",
@@ -2215,7 +2217,7 @@
         },
         {
           "tab": "domains",
-          "cls": 0.0785
+          "cls": 0.1131
         },
         {
           "tab": "request-logs",
@@ -2249,9 +2251,9 @@
     },
     "inp": {
       "supported": true,
-      "samples": 14,
-      "maxMs": 128,
-      "p95Ms": 128,
+      "samples": 13,
+      "maxMs": 208,
+      "p95Ms": 208,
       "budgetMs": 200
     },
     "targets": {

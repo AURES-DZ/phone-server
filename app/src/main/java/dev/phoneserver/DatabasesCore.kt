@@ -283,4 +283,188 @@ object DbFiles {
         .maxByOrNull { it.first.length }?.second
 }
 
+/**
+ * Test-connection plans for database modules (`POST /api/modules/<id>/db-test`), without Android
+ * so the JVM tests cover validation, quoting and result reading.
+ *
+ * A plan never carries a password: there is no password input at all. When the values name the
+ * module's own superuser and that module's generated credential is stored on this phone, the
+ * plan is a real client login (`mariadb … --execute='SELECT 1'` / `psql -c 'SELECT 1'`, the same
+ * clients [DatabaseDumpCore] already uses) and the guest shell reads the password from the
+ * module's own password file at run time — the value never appears in argv, logs or responses,
+ * exactly as the dump scripts do it. In every other case (a different user, no stored credential,
+ * an engine with no client invocation in the codebase) the plan is TCP-only and the result says
+ * so: a listening socket is not a login.
+ *
+ * Hosts are loopback only — `127.0.0.1`, `localhost`, `::1` — matching the presets
+ * ([DatabasePresetCore] always points at `127.0.0.1` on this phone). Anything else is rejected
+ * here, in pure code, before any socket or process exists.
+ */
+object DbTestCore {
+    const val KIND_TCP = "TCP"
+    const val KIND_CLIENT_PING = "CLIENT_PING"
+    const val TIMEOUT_TCP_MS = 3000
+    const val TIMEOUT_CLIENT_MS = 5000
+    const val MAX_DETAIL = 200
+
+    // The guest-side password sources, as the shell fragments the existing dump scripts use.
+    // These name files inside Alpine; the values stay there.
+    const val MARIADB_PASSWORD_FILE = "/var/lib/mariadb/.initial-password"
+    const val POSTGRES_PASSWORD_FILE = "/var/lib/postgres/password"
+    private const val MARIADB_PASSWORD_ARG = "--password=\"\$(cat $MARIADB_PASSWORD_FILE)\""
+    private const val POSTGRES_PASSWORD_ENV = "PGPASSWORD=\"\$(cat $POSTGRES_PASSWORD_FILE)\""
+
+    class Plan(
+        val engine: String,
+        val kind: String,
+        val host: String,
+        val port: Int,
+        val user: String,
+        val database: String,
+        /** The client invocation as an argv list; empty for a TCP plan. The password-file
+         *  substitution element is a shell fragment, rendered raw only in [script]. */
+        val argv: List<String>,
+        /** The Alpine shell line that runs [argv] (house single-quoting), or null for TCP. */
+        val script: String?,
+        val timeoutMs: Int,
+        val storedCredential: Boolean,
+    )
+
+    class Result(val ok: Boolean, val kind: String, val latencyMs: Long, val detailCode: String, val detail: String)
+
+    private val LOOPBACK = setOf("127.0.0.1", "localhost", "::1")
+    private val USER = Regex("[A-Za-z0-9_][A-Za-z0-9_@.\\-]{0,63}")
+    private val DATABASE = Regex("[A-Za-z0-9_][A-Za-z0-9_.\\-]{0,127}")
+
+    /** The database engine a module id speaks, or null when it is not a database module. */
+    fun engineOf(id: String): String? = when (id.trim().lowercase()) {
+        "mariadb", "mysql" -> "mariadb"
+        "postgres", "postgresql" -> "postgres"
+        else -> null
+    }
+
+    fun defaultUser(engine: String): String = when (engine) {
+        "mariadb" -> "root"
+        "postgres" -> "postgres"
+        else -> ""
+    }
+
+    fun defaultDatabase(engine: String): String = when (engine) {
+        "postgres" -> "postgres"
+        else -> ""
+    }
+
+    private fun displayName(engine: String): String = when (engine) {
+        "mariadb" -> "MariaDB"
+        "postgres" -> "PostgreSQL"
+        else -> engine
+    }
+
+    /**
+     * The plan for one test. [port] <= 0 means "the module's own port" ([defaultPort]).
+     * [storedCredentialAvailable] is whether this phone holds the module's generated password;
+     * it only ever enables a client login for that module's superuser, never a supplied one.
+     */
+    fun plan(
+        engine: String,
+        host: String?,
+        port: Int,
+        user: String?,
+        database: String?,
+        defaultPort: Int,
+        storedCredentialAvailable: Boolean,
+    ): Plan {
+        val eng = engineOf(engine) ?: engine.trim().lowercase()
+        val h = (host?.trim()?.trim('[', ']')?.lowercase()).takeUnless { it.isNullOrEmpty() } ?: "127.0.0.1"
+        require(h in LOOPBACK) { "host must be 127.0.0.1, localhost or ::1 on this phone" }
+        val p = if (port > 0) port else defaultPort
+        require(p in 1..65535) { "port must be between 1 and 65535" }
+        val givenUser = user?.trim().orEmpty()
+        require(givenUser.isEmpty() || USER.matches(givenUser)) { "invalid username" }
+        val u = givenUser.ifEmpty { defaultUser(eng) }
+        val givenDb = database?.trim().orEmpty()
+        require(givenDb.isEmpty() || DATABASE.matches(givenDb)) { "invalid database name" }
+        val db = givenDb.ifEmpty { defaultDatabase(eng) }
+
+        // A client login is only honest with the credential that belongs to the named user:
+        // this module's stored superuser password, and only for that superuser.
+        val client = eng in setOf("mariadb", "postgres") && storedCredentialAvailable && u == defaultUser(eng)
+        if (!client) return Plan(eng, KIND_TCP, h, p, u, db, emptyList(), null, TIMEOUT_TCP_MS, false)
+
+        val argv = when (eng) {
+            "mariadb" -> ArrayList<String>().apply {
+                add("mariadb"); add("--host=$h"); add("--port=$p"); add("--user=$u")
+                add(MARIADB_PASSWORD_ARG); add("--connect-timeout=3")
+                if (db.isNotEmpty()) add(db)
+                add("--execute=SELECT 1")
+            }
+            else -> ArrayList<String>().apply {
+                add("su-exec"); add("postgres"); add("psql")
+                add("--host=$h"); add("--port=$p"); add("--username=$u"); add("--dbname=$db")
+                add("--no-password"); add("-v"); add("ON_ERROR_STOP=1"); add("-c"); add("SELECT 1")
+            }
+        }
+        val quoted = argv.joinToString(" ") { a -> if (a == MARIADB_PASSWORD_ARG) a else shellQuote(a) }
+        val script = if (eng == "postgres") "$POSTGRES_PASSWORD_ENV $quoted" else quoted
+        return Plan(eng, KIND_CLIENT_PING, h, p, u, db, argv, script, TIMEOUT_CLIENT_MS, true)
+    }
+
+    /** Client output on one line: the password warning dropped, [secret] scrubbed, bounded. */
+    fun sanitize(output: String, secret: String? = null): String {
+        var text = output
+        if (!secret.isNullOrEmpty()) text = text.replace(secret, "***")
+        return text.lines()
+            .filter { !it.contains("password on the command line", ignoreCase = true) }
+            .joinToString(" ")
+            .replace(Regex("[\\u0000-\\u001F\\u007F]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .take(MAX_DETAIL)
+    }
+
+    private fun failureDetail(code: String, output: String, secret: String?): String {
+        val clean = sanitize(output, secret)
+        if (clean.isNotEmpty()) return clean
+        return when (code) {
+            "auth_failed" -> "The server refused the login. Check the user and the stored password on this phone."
+            "unknown_database" -> "The server answered, but that database does not exist."
+            "client_unavailable" -> "The database client is not installed on this phone."
+            "unreachable" -> "Could not connect to the server."
+            else -> "The client reported an error without details."
+        }
+    }
+
+    private fun codeFor(lower: String): String = when {
+        "not found" in lower && ("mariadb" in lower || "psql" in lower || "su-exec" in lower) -> "client_unavailable"
+        "access denied" in lower || "password authentication failed" in lower ||
+            "28p01" in lower || "1045" in lower || "authentication failed" in lower -> "auth_failed"
+        "unknown database" in lower || "does not exist" in lower -> "unknown_database"
+        "can't connect" in lower || "could not connect" in lower || "connection refused" in lower ||
+            "failed to connect" in lower || "timed out" in lower || "timeout" in lower ||
+            "name or service not known" in lower || "no route to host" in lower ||
+            "network is unreachable" in lower -> "unreachable"
+        else -> "client_error"
+    }
+
+    /** Reads a client-ping run: exit code decides, output only explains a failure. */
+    fun interpret(plan: Plan, exitCode: Int, output: String, latencyMs: Long, secret: String? = null): Result {
+        if (plan.kind == KIND_TCP) return interpretTcp(plan, exitCode == 0, latencyMs)
+        if (exitCode == 0) return Result(true, plan.kind, latencyMs, "ok",
+            "Connected to ${displayName(plan.engine)} at ${plan.host}:${plan.port} as ${plan.user}; SELECT 1 succeeded.")
+        val code = codeFor(output.lowercase())
+        return Result(false, plan.kind, latencyMs, code, failureDetail(code, output, secret))
+    }
+
+    /** Reads a TCP probe: honest about never checking the login. */
+    fun interpretTcp(plan: Plan, connected: Boolean, latencyMs: Long): Result =
+        if (connected) Result(true, KIND_TCP, latencyMs, "tcp_ok",
+            "TCP connection to ${plan.host}:${plan.port} succeeded. Login not checked: passwords are never " +
+                "accepted here, and no stored credential for this user is available on this phone.")
+        else Result(false, KIND_TCP, latencyMs, "unreachable",
+            "Could not connect to ${plan.host}:${plan.port} within ${plan.timeoutMs} ms.")
+
+    /** House single-quoting (ProjectsCore/MailCore): '…' with '\'' for a quote. */
+    private fun shellQuote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
+}
+
 

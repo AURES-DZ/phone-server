@@ -645,6 +645,33 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, {port: a.def.port, username: a.def.connection.username || '', password: 'mock-default-password',
         label: a.def.connection.label || 'Default password'}, 200, {'Cache-Control': 'no-store'});
     }
+    if (method === 'POST' && s[0] === 'modules' && s.length === 3 && s[2] === 'db-test') {
+      // Mirror Dashboard.dbTest + DbTestCore: loopback only, passwords never accepted, a real
+      // client login (CLIENT_PING) only for the module's stored superuser, TCP-only otherwise.
+      const a = need(p.apps.find(x => x.def.id === s[1] && x.installed), "That module isn't installed");
+      if (!['mariadb', 'postgres'].includes(a.def.id)) fail(404, `No database connection to test for ${a.def.name}`);
+      if ('password' in b) fail(400, 'Passwords are never accepted here. Test with the values saved on this phone, or check the TCP endpoint only.');
+      const host = String(b.host ?? '').trim().toLowerCase().replace(/^\[|\]$/g, '') || '127.0.0.1';
+      if (!['127.0.0.1', 'localhost', '::1'].includes(host)) fail(400, 'host must be 127.0.0.1, localhost or ::1 on this phone');
+      const defUser = a.def.id === 'mariadb' ? 'root' : 'postgres';
+      const user = String(b.username ?? b.user ?? '').trim() || defUser;
+      if (!/^[A-Za-z0-9_][A-Za-z0-9_@.\-]{0,63}$/.test(user)) fail(400, 'invalid username');
+      const port = b.port === undefined ? a.def.port : b.port;
+      if (!Number.isInteger(port) || port < 1 || port > 65535) fail(400, 'port must be between 1 and 65535');
+      const database = String(b.database ?? '').trim() || (a.def.id === 'postgres' ? 'postgres' : '');
+      if (database && !/^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}$/.test(database)) fail(400, 'invalid database name');
+      const client = user === defUser;
+      const reachable = port === a.def.port;
+      const kind = client ? 'CLIENT_PING' : 'TCP';
+      const latencyMs = reachable ? 9 : 3000;
+      const detailCode = reachable ? (client ? 'ok' : 'tcp_ok') : 'unreachable';
+      const engineName = a.def.id === 'mariadb' ? 'MariaDB' : 'PostgreSQL';
+      const detail = !reachable ? `Could not connect to ${host}:${port} within 3000 ms.`
+        : client ? `Connected to ${engineName} at ${host}:${port} as ${user}; SELECT 1 succeeded.`
+        : `TCP connection to ${host}:${port} succeeded. Login not checked: passwords are never accepted here, and no stored credential for this user is available on this phone.`;
+      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'db.test', args: JSON.stringify({module: a.def.id, engine: a.def.id, kind, ok: reachable, port, detail: detailCode}), ok: reachable, ...(reachable ? {} : {error: detailCode})});
+      return send(res, {ok: reachable, kind, engine: a.def.id, host, port, user, database, latencyMs, detailCode, detail}, 200, {'Cache-Control': 'no-store'});
+    }
     if (method === 'POST' && s[0] === 'modules' && s.length === 3) return send(res, moduleAction(p, s[1], s[2], b));
     if (s[0] === 'services' && s.length === 3 && s[1] === 'solver' && s[2] === 'logs' && method === 'GET') {
       return send(res, {name: 'solver', lines: p.solverEnabled ? ['04:12:01 Listening on 127.0.0.1:8191', '04:12:09 GET example.org (up to 60s)', '04:12:09   page: challenge', '04:12:13   page: clear', '04:12:13   page ready, 2 cookies (cf_clearance included)', '04:12:13 example.org: answered in 4120 ms'] : []});

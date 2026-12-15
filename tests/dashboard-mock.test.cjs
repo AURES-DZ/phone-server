@@ -890,3 +890,73 @@ test('svcToggle sits in the safe ACT zone and the module-update slices stay inta
   assert.match(chkSlice, /modules\/update-all/);
   assert.doesNotMatch(chkSlice, /svcToggle/);
 });
+
+// ---- Database test-connection: POST /api/modules/<id>/db-test (appended) -------------------------
+
+test('db-test runs a client ping for the stored superuser, TCP-only for other users, and never takes a password', async t => {
+  const f = await fixture(t);
+  // Auth is the shared /api gate, and nothing is installed yet.
+  assert.equal((await f.request('modules/mariadb/db-test', 'POST', {}, false)).status, 401);
+  assert.equal((await f.request('modules/mariadb/db-test', 'POST', {})).status, 404);
+  // Jellyfin is installed but is not a database module.
+  assert.equal((await f.request('modules/jellyfin/db-test', 'POST', {})).status, 404);
+  assert.equal((await f.request('modules/mariadb/install', 'POST')).status, 200);
+  await f.waitFor('job', data => !data.running);
+
+  const ping = await f.request('modules/mariadb/db-test', 'POST', {});
+  assert.equal(ping.status, 200);
+  assert.equal(ping.headers.get('cache-control'), 'no-store');
+  assert.deepEqual({...ping.data, latencyMs: 0, detail: ''}, {
+    ok: true, kind: 'CLIENT_PING', engine: 'mariadb', host: '127.0.0.1', port: 3306,
+    user: 'root', database: '', latencyMs: 0, detailCode: 'ok', detail: '',
+  });
+  assert.equal(typeof ping.data.latencyMs, 'number');
+  assert.match(ping.data.detail, /SELECT 1 succeeded/);
+
+  // A non-superuser cannot use the stored credential: honest TCP-only labelling.
+  const tcp = await f.request('modules/mariadb/db-test', 'POST', {username: 'alice', database: 'gitea'});
+  assert.equal(tcp.status, 200);
+  assert.equal(tcp.data.kind, 'TCP');
+  assert.equal(tcp.data.detailCode, 'tcp_ok');
+  assert.equal(tcp.data.database, 'gitea');
+  assert.match(tcp.data.detail, /Login not checked/);
+
+  // Right user, wrong port: the client ping reports unreachable after the plan timeout.
+  const down = await f.request('modules/mariadb/db-test', 'POST', {port: 3307});
+  assert.equal(down.status, 200);
+  assert.deepEqual({...down.data, detail: ''}, {
+    ok: false, kind: 'CLIENT_PING', engine: 'mariadb', host: '127.0.0.1', port: 3307,
+    user: 'root', database: '', latencyMs: 3000, detailCode: 'unreachable', detail: '',
+  });
+
+  // Validation: loopback hosts only, sane port/user/database, and passwords are refused outright.
+  for (const body of [
+    {host: '8.8.8.8'}, {host: '192.168.1.5'}, {host: 'db; rm -rf /'},
+    {port: 0}, {port: 70000}, {port: '3306'}, {username: 'bad user!'}, {database: 'bad/name'},
+  ]) assert.equal((await f.request('modules/mariadb/db-test', 'POST', body)).status, 400, JSON.stringify(body));
+  // A blank host falls back to the preset's loopback address, like an omitted one.
+  const blankHost = await f.request('modules/mariadb/db-test', 'POST', {host: ''});
+  assert.equal(blankHost.status, 200);
+  assert.equal(blankHost.data.host, '127.0.0.1');
+  const withPassword = await f.request('modules/mariadb/db-test', 'POST', {password: 'hunter2-secret'});
+  assert.equal(withPassword.status, 400);
+  assert.match(withPassword.data.error, /never accepted/);
+  assert.doesNotMatch(JSON.stringify(withPassword.data), /hunter2-secret/);
+
+  // Postgres defaults to its own superuser/database.
+  assert.equal((await f.request('modules/postgres/install', 'POST')).status, 200);
+  await f.waitFor('job', data => !data.running);
+  const pg = await f.request('modules/postgres/db-test', 'POST', {host: 'localhost'});
+  assert.equal(pg.status, 200);
+  assert.equal(pg.data.kind, 'CLIENT_PING');
+  assert.equal(pg.data.user, 'postgres');
+  assert.equal(pg.data.database, 'postgres');
+  assert.equal(pg.data.port, 5432);
+  assert.match(pg.data.detail, /Connected to PostgreSQL at localhost:5432 as postgres/);
+
+  // Every attempt that reached a plan is audited, and no password ever lands in the log.
+  const audit = (await f.request('mcp/audit')).data.entries.filter(e => e.tool === 'db.test');
+  assert.ok(audit.length >= 4, 'db.test audit entries recorded');
+  assert.ok(audit.every(e => e.via === 'dashboard'));
+  assert.doesNotMatch(JSON.stringify(audit), /hunter2-secret/);
+});

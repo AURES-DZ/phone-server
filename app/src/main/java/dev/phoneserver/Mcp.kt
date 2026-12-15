@@ -43,6 +43,8 @@ class Mcp(
     private val sessions = ConcurrentHashMap<String, Session>()
     /** Serializes account read-modify-write cycles, so a create cannot overwrite a disable. */
     private val accountsLock = Any()
+    /** Serializes audit-anchor store read-modify-write cycles (see [storeAnchor]). */
+    private val anchorsLock = Any()
     private val pending = LinkedHashMap<String, Pending>()
     private val rnd = SecureRandom()
     private val projects by lazy { Projects(ctx, Paths(ctx)) }
@@ -415,6 +417,9 @@ class Mcp(
             seg == listOf("audit", "verify") && r.method == "GET" -> Response.json(verifyAudit())
             seg == listOf("audit", "checkpoint") && r.method == "GET" -> auditCheckpoint(r, append = false, fromPeer = fromPeer)
             seg == listOf("audit", "checkpoint") && r.method == "POST" -> auditCheckpoint(r, append = true, fromPeer = fromPeer)
+            seg == listOf("audit", "checkpoint", "export") && r.method == "POST" -> auditCheckpointExport(r, body, fromPeer = fromPeer)
+            seg == listOf("audit", "checkpoint", "anchors") && r.method == "GET" -> auditCheckpointAnchors()
+            seg == listOf("audit", "checkpoint", "anchor") && r.method == "POST" -> auditCheckpointAnchor(r, body, fromPeer = fromPeer)
             seg == listOf("audit", "stream") && r.method == "GET" -> auditStream(r)
             // The dashboard's test console: read-only tools really run; changing tools are only validated.
             seg == listOf("test") && r.method == "POST" -> {
@@ -875,6 +880,14 @@ class Mcp(
     }
 
     /**
+     * The signed checkpoint anchor over [entries] at [at]: root/head/signature shared by
+     * [auditCheckpoint] and the off-phone export ([auditCheckpointExport]), so both commit
+     * to exactly the same checkpoint. Runs under the audit lock (see [checkpointKeyBytes]).
+     */
+    @Synchronized private fun checkpointAnchor(entries: List<AuditCore.Entry>, at: Long = System.currentTimeMillis()): AuditCore.Anchor =
+        AuditCore.anchorOf(entries, at, checkpointKeyBytes(), AuditCore.ANCHOR_SOURCE_LOCAL)
+
+    /**
      * `GET|POST /api/mcp/audit/checkpoint`: a signed checkpoint over the audit chain —
      * `{entries, root, head, at, signed, signature, signing, index, entryId, leafHash,
      * inclusionProof}`, where root is the RFC 6962-style [AuditCore.merkleRoot] over the
@@ -897,17 +910,18 @@ class Mcp(
             ?: return Response.error(400, "index must be a whole number")
         if (entries.isEmpty() && requested != null) return Response.error(400, "the audit log is empty")
         if (entries.isNotEmpty() && index !in entries.indices) return Response.error(400, "index is outside the audit log")
-        val root = AuditCore.merkleRoot(entries)
-        val head = entries.lastOrNull()?.hash ?: AuditCore.GENESIS
-        val signature = checkpointKeyBytes()?.let { AuditCore.checkpointSignature(it, root, entries.size, head) }
+        val anchor = checkpointAnchor(entries)
+        val root = anchor.root
+        val head = anchor.head
+        val signature = anchor.signature
         val out = JSONObject()
-            .put("entries", entries.size)
+            .put("entries", anchor.entries)
             .put("root", root)
             .put("head", head)
-            .put("at", System.currentTimeMillis())
-            .put("signed", signature != null)
+            .put("at", anchor.at)
+            .put("signed", anchor.signed)
             .put("signature", signature ?: JSONObject.NULL)
-            .put("signing", if (signature != null) "hmac-sha256" else "none")
+            .put("signing", anchor.signing)
         if (entries.isEmpty()) {
             out.put("index", -1).put("entryId", JSONObject.NULL)
                 .put("leafHash", JSONObject.NULL).put("inclusionProof", JSONArray())
@@ -926,6 +940,151 @@ class Mcp(
                 if (written != null && written.action == "audit_checkpoint") written.id else JSONObject.NULL)
         }
         return Response.json(out)
+    }
+
+    // --- audit checkpoint anchors: off-phone export, local store, peer ingest -------------
+    //
+    // An anchor is one signed checkpoint (see AuditCore.Anchor) copied off this phone so
+    // history at or below it cannot be regenerated undetected on this phone alone: the
+    // origin phone verifies its own anchors against its log (OK_EXTENSION / ROLLBACK /
+    // TAMPERED), and a peer keeping an origin anchor can later compare it against a
+    // checkpoint the origin presents. Anchors live in the "audit_anchors" preferences as a
+    // JSON array (AuditCore.ANCHOR_PREFS), capped at AuditCore.MAX_ANCHORS by root+entries
+    // dedupe (AuditCore.mergeAnchors); ServerService copies the latest into backup dirs.
+
+    private fun anchorStorePrefs() = ctx.getSharedPreferences(AuditCore.ANCHOR_PREFS, Context.MODE_PRIVATE)
+
+    /** The stored anchors, oldest first; an unreadable store reads as empty, never throws. */
+    private fun storedAnchors(): List<AuditCore.Anchor> = synchronized(anchorsLock) { storedAnchorsLocked() }
+
+    private fun storedAnchorsLocked(): List<AuditCore.Anchor> {
+        val raw = try { anchorStorePrefs().getString(AuditCore.ANCHOR_PREFS_KEY, null) } catch (_: Exception) { null }
+        return AuditCore.anchorsFromJsonText(raw)
+    }
+
+    /** Adds [anchor] to the store (deduped by root+entries, capped); true when it persisted. */
+    private fun storeAnchor(anchor: AuditCore.Anchor): Boolean = synchronized(anchorsLock) {
+        try {
+            val merged = AuditCore.mergeAnchors(storedAnchorsLocked(), anchor, AuditCore.MAX_ANCHORS)
+            anchorStorePrefs().edit()
+                .putString(AuditCore.ANCHOR_PREFS_KEY, AuditCore.anchorsToJson(merged).toString())
+                .commit()
+        } catch (_: Exception) { false }
+    }
+
+    /**
+     * `POST /api/mcp/audit/checkpoint/export {peerId?}`: computes the current signed
+     * checkpoint ([checkpointAnchor], the same one GET/POST checkpoint returns), stores it
+     * locally, then best-effort sends it to a cluster peer's anchor-ingest route over the
+     * authenticated mTLS channel ([Cluster.peerJson]) — the named peer when [peerId] is
+     * given (by id or name), else the most recently seen peer. The local store is the
+     * anchor of record: a peer that is offline or refuses is reported in `peerErrors` and
+     * never fails the export (the same best-effort style as scheduled-backup peer copies).
+     * Only this phone's dashboard may export ([fromPeer] cluster calls are refused, like
+     * token management); the anchor itself carries only public checkpoint fields. The
+     * export action is recorded in the audit log after the anchor is taken, so the stored
+     * anchor covers the log up to (not including) that entry. Answers
+     * `{exportedTo, peerErrors, stored, retained, anchor}`.
+     */
+    private fun auditCheckpointExport(r: Request, body: JSONObject, fromPeer: Boolean): Response {
+        if (fromPeer) return Response.error(403, "Only this phone's dashboard can export audit checkpoints")
+        val anchor = checkpointAnchor(auditEntries())
+        val stored = storeAnchor(anchor)
+        val exportedTo = JSONArray()
+        val peerErrors = JSONObject()
+        val cluster = Cluster.instance
+        val peers = cluster?.state?.peers() ?: emptyList()
+        val peerId = body.optString("peerId").trim()
+        var target: Peer? = null
+        if (peerId.isNotEmpty()) {
+            target = peers.firstOrNull { it.id == peerId || it.name.equals(peerId, ignoreCase = true) }
+            if (target == null) peerErrors.put(peerId, "No cluster peer called $peerId")
+        } else {
+            target = peers.filter { it.lastSeen > 0 }.maxByOrNull { it.lastSeen }
+        }
+        if (target != null && cluster != null) {
+            // The origin name travels with the anchor so the receiving phone can label it;
+            // transport trust comes from the mTLS peer channel, not from this string.
+            val origin = Peer.cleanName(cluster.name).ifEmpty { "peer" }
+            val payload = AuditCore.anchorToJson(anchor).put("origin", origin)
+            try {
+                val (status, reply) = cluster.peerJson(target, "POST", "/api/mcp/audit/checkpoint/anchor",
+                    payload, readTimeoutMs = 10_000)
+                if (status in 200..299) exportedTo.put(target.name)
+                else peerErrors.put(target.name, reply.optString("error").ifBlank { "HTTP $status" })
+            } catch (e: Exception) {
+                peerErrors.put(target.name, e.message ?: "peer unreachable")
+            }
+        }
+        record(r.client, "dashboard", "audit_checkpoint_export",
+            JSONObject().put("root", anchor.root).put("entries", anchor.entries).put("head", anchor.head)
+                .put("exported", exportedTo.length()).put("stored", stored), null)
+        return Response.json(JSONObject()
+            .put("exportedTo", exportedTo)
+            .put("peerErrors", peerErrors)
+            .put("stored", stored)
+            .put("retained", storedAnchors().size)
+            .put("anchor", AuditCore.anchorToJson(anchor)))
+    }
+
+    /**
+     * `GET /api/mcp/audit/checkpoint/anchors`: the stored anchors (oldest first), the latest
+     * one, its verification verdict against the current log (signed anchors are checked
+     * with this phone's checkpoint key; a peer-origin latest is checked with no key, which
+     * reports UNRELATED while this phone's log is a different lineage), and how many are
+     * retained. Read-only like GET checkpoint, so an authenticated cluster peer may call it.
+     */
+    private fun auditCheckpointAnchors(): Response {
+        val anchors = storedAnchors()
+        val latest = anchors.lastOrNull()
+        val verdict = latest?.let { a ->
+            synchronized(this) {
+                val key = if (a.source.isBlank() || a.source == AuditCore.ANCHOR_SOURCE_LOCAL) checkpointKeyBytes() else null
+                AuditCore.verifyAnchorAgainstLog(a, auditEntries(), key)
+            }
+        }
+        return Response.json(JSONObject()
+            .put("anchors", AuditCore.anchorsToJson(anchors))
+            .put("latest", latest?.let { AuditCore.anchorToJson(it) } ?: JSONObject.NULL)
+            .put("latestVerdict", verdict?.json() ?: JSONObject.NULL)
+            .put("retained", anchors.size))
+    }
+
+    /**
+     * `POST /api/mcp/audit/checkpoint/anchor`: ingest one exported anchor. Authorized
+     * exactly like the neighboring audit routes: an authenticated cluster peer
+     * ([fromPeer], already verified over mTLS by the cluster channel) or this phone's
+     * logged-in dashboard — no wider trust than auditCheckpoint. Semantics are
+     * store-first, verify-if-comparable: the shape is validated tolerantly (root/head/
+     * entries required, everything else defaults), the anchor is stored labelled with its
+     * origin (`origin` in the payload, else its `source`, else the transport's label),
+     * and the verdict is its verification against THIS phone's log when comparable. A peer
+     * phone's log legitimately differs, so a peer anchor usually verdicts UNRELATED here;
+     * it is kept so that phone can later detect this origin rolling back when the origin
+     * presents a shorter/different checkpoint — anchoring is judged on the origin phone.
+     * Answers `{stored, verdict, anchor, retained}`; a malformed shape is a 400.
+     */
+    private fun auditCheckpointAnchor(r: Request, body: JSONObject, fromPeer: Boolean): Response {
+        val parsed = AuditCore.anchorFromJson(body)
+            ?: return Response.error(400, "Send an audit anchor with root, head and entries (see POST /api/mcp/audit/checkpoint/export)")
+        val origin = Peer.cleanName(body.optString("origin")).ifEmpty { Peer.cleanName(parsed.source) }
+            .ifEmpty { if (fromPeer) "cluster peer" else AuditCore.ANCHOR_SOURCE_LOCAL }
+        val anchor = parsed.copy(source = origin)
+        val verdict = synchronized(this) {
+            // A local-lineage anchor is checked with this phone's key; a peer anchor was
+            // signed with the peer's key, which this phone cannot check (see AuditCore).
+            val key = if (origin == AuditCore.ANCHOR_SOURCE_LOCAL) checkpointKeyBytes() else null
+            AuditCore.verifyAnchorAgainstLog(anchor, auditEntries(), key)
+        }
+        val stored = storeAnchor(anchor)
+        record(r.client, if (fromPeer) "cluster" else "dashboard", "audit_checkpoint_anchor",
+            JSONObject().put("root", anchor.root).put("entries", anchor.entries).put("head", anchor.head)
+                .put("source", anchor.source).put("verdict", verdict.code), null)
+        return Response.json(JSONObject()
+            .put("stored", stored)
+            .put("verdict", verdict.json())
+            .put("anchor", AuditCore.anchorToJson(anchor))
+            .put("retained", storedAnchors().size))
     }
 
     @Synchronized private fun auditTail(limit: Int): JSONArray = JSONArray().apply {

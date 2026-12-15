@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 3, in progress 1, open 22
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 3, in progress 2, open 21
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 3, in progress 10, open 8
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
@@ -23,11 +23,11 @@ when they are stale.
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 0
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 3, open 2
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 4, open 1
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
-- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 1, open 1
+- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 2, open 0
 - [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 20, open 2
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 121 done, 90 in progress, 47 open.
+**Totals:** 121 done, 93 in progress, 44 open.
 
 ### Status snapshot
 
@@ -53,7 +53,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 3 | 1 | 22 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 3 | 2 | 21 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 3 | 10 | 8 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
@@ -61,11 +61,11 @@ when they are stale.
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 0 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
-| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 3 | 2 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 4 | 1 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
-| Security fixes — defensive audit of 12 December 2026 | 6 | 1 | 1 |
+| Security fixes — defensive audit of 12 December 2026 | 6 | 2 | 0 |
 | 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 20 | 2 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
@@ -389,7 +389,7 @@ on the extracted shell, not back onto the monolith.
   - Any essential/spacing exception is documented per control instead of failing silently.
   - Acceptance: an extended static CSS test in mobile-dashboard tests simulates cascade order/specificity and scans inline styles; 200%-zoom shots show no clipped Arabic labels.
 
-- [ ] Focus appearance, non-obscured focus and forced-colors support:
+- [~] Focus appearance, non-obscured focus and forced-colors support: **Progress (1.0.49):** `:focus-visible` ring hardened (scroll-margin so sticky chrome cannot obscure it, recorder ring fixed) and a forced-colors block maps selected/pressed/checked/badges/focus to system colors; statically asserted in tests — a Windows High Contrast visual pass remains.
   - Enforcement follow-up to the same WCAG measurement item: remove the measured outline:none spots (.menu, #langSelect with soft shadow only, .recorder with tabindex=0 and an invisible focus change) behind the one 2px focus indicator; add scroll-padding so focused elements are never hidden under the fixed bars/mobile bar (WCAG 2.4.11); add @media (forced-colors:active) with Highlight for the focus indicator.
   - Acceptance: the prefs test is extended to focus-indicator contrast (>=3:1) on all 13 skins; a grep guard against uncompensated outline:none; a TalkBack/WHCM device check is listed explicitly (Node cannot verify these).
 
@@ -597,7 +597,7 @@ dependency order, maximising auto-grants through whatever privilege tier is alre
   fallback tests per OEM screen; device drills on OnePlus + vivo from factory-reset
   state and from restored backup, recorded in the ledger.
 
-- [~] Permission priming inside the tour (rationale before the system dialog): **Progress (1.0.49):** the cold first-launch notification request is gone; a rationale sheet (benefit, silent-mode note, Not now/Continue, deferred per app version) now precedes the system dialog, shown only after the app-lock gate. Per-category channels added (`updates_progress` LOW beside the existing ids) with a channel-settings deep link. Folding the sheet into the guided tour itself and device dialog checks remain.
+- [~] Permission priming inside the tour (rationale before the system dialog): **Progress (1.0.49):** the cold first-launch notification request is gone; a rationale sheet (benefit, silent-mode note, Not now/Continue, deferred per app version) now precedes the system dialog, shown only after the app-lock gate. Per-category channels added (`updates_progress` LOW beside the existing ids) with a channel-settings deep link. Wave 9: the dashboard tour's NOTIFICATIONS step now primes in place (benefit, detected state, change-later/silent notes) before its action; the Android sheet remains the app-side entry. Device dialog checks remain.
   - Each tour step primes first (what the permission does, why this phone needs it, current detected state) and only then triggers the system prompt from the user's own tap; no permission is requested cold at first launch.
   - The notification permission is asked late and in context, after the user has seen the benefit (tour/alerts step), with the system rationale shown when the platform requires it; denial keeps the step visibly skipped/blocked with a recovery path.
   - Source: Android Developers — Notification runtime permission best practices / wait until the user is familiar with the app (https://developer.android.com/develop/ui/compose/notifications/notification-permission).
@@ -856,7 +856,7 @@ token-safety work and the open loopback-trust security item (no widening of trus
     `GET /api/firewall/presets` + `POST /api/firewall/presets/apply` through the same
     durable save + self-lockout 409 + Caddy rollback, audited; dashboard picker and MCP
     tool remain. The Maintenance preset awaits an auto-expire design.
-- [ ] Built-in local ADB — direct grant once, then automatic:
+- [~] Built-in local ADB — direct grant once, then automatic: **Progress (1.0.49):** the pure model ships (`LocalAdbCore`: pairing state machine with bounded backoff, `_adb-tls-connect` candidate parsing, keypair metadata/fingerprint rules, exec-transport routing ROOT>LOCAL_ADB>SHIZUKU with capability gates, shell quoting) with 18 JVM tests; the Android shell (SPAKE2 pairing, adbd TLS, NsdManager discovery) and `PhoneControl` wiring remain.
   - First pairing on the device, once: the app generates its own RSA keypair (private key
     in app-private storage), the user enables Wireless debugging, enters the pairing code
     in Phone Server, and approves the trust dialog. No PC needed afterwards.
@@ -1016,12 +1016,12 @@ the findings below are what needs fixing. Each item names its evidence.
   minified vendor bundle allowlisted by path, everything else still fails). Verified locally with Gitleaks 8.30.1 over the current history:
   *no leaks found*.
 
-- [~] Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade): **Progress (1.0.49):** RFC 6962-style Merkle tree over the audit chain (root + inclusion proofs, consistency proofs in the pure core) with HMAC-signed checkpoints via `GET|POST /api/mcp/audit/checkpoint` (signing key in SecretStore, unsigned ships as `signed:false` rather than plaintext fallback). Off-phone checkpoint export/anchoring remains.
+- [~] Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade): **Progress (1.0.49):** RFC 6962-style Merkle tree over the audit chain (root + inclusion proofs, consistency proofs in the pure core) with HMAC-signed checkpoints via `GET|POST /api/mcp/audit/checkpoint` (signing key in SecretStore, unsigned ships as `signed:false` rather than plaintext fallback). Off-phone export/anchoring shipped in wave 9 (see the export item below); this item closes with it.
   - Add periodic signed checkpoints over the AuditCore chain (tree size + head hash + time, signed with the device key) and export each checkpoint off-phone (cluster peer or backup manifest) so regenerating the tail after a checkpoint is detectable, not just editing one entry.
   - Extend `verify_audit_log` with logarithmic inclusion proofs (was entry X logged?) and consistency proofs (is this history an append-only extension of that checkpoint?), pure Kotlin in AuditCore.
   - Source: RFC 6962 Certificate Transparency — Signed Tree Heads and Merkle consistency proofs (https://www.rfc-editor.org/info/rfc6962/).
 
-- [ ] Audit checkpoint export off-phone and anchoring verification:
+- [~] Audit checkpoint export off-phone and anchoring verification: **Progress (1.0.49):** signed checkpoints now export to a cluster peer (mTLS ingest route, store-first verify-if-comparable) and persist locally (50-cap anchor store), latest anchor rides beside each sealed scheduled backup as a sidecar, and `verifyAnchorAgainstLog`/`verifyAnchorInclusion` name rollback/tamper/inclusion verdicts in the pure core (9 JVM tests). Periodic/scheduled export triggering and a dashboard anchors view remain.
   - Completes "Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade)" above: the Merkle tree, inclusion/consistency proofs and HMAC-signed checkpoints ship (1.0.49 progress), but off-phone export/anchoring remains — periodically export each signed checkpoint (tree size + head hash + time + signature) to a cluster peer and/or into the backup manifest, so history at or below a checkpoint cannot be regenerated undetected on the phone alone.
   - Verification against the anchor: extend the pure AuditCore verify path (JVM-tested) so a presented log is checked against an exported checkpoint — a consistency proof that it is an append-only extension of that checkpoint and an inclusion proof for a sampled entry; a rolled-back or regenerated tail, or a tampered head hash, fails verification with the checkpoint named in the error.
   - Acceptance: JVM tests for export/import round-trip, consistency accept, rollback-reject and tamper-reject, and inclusion hit/miss against an exported checkpoint; an operator note in the audit docs that exported checkpoints follow backup retention (never deleted together with the phone log).
@@ -1314,8 +1314,7 @@ itself; the feature they touch keeps its item further up this file.
   connection settings with the values that actually exist (host `127.0.0.1`, port, user, password, database name) and **test the connection
   before saving** — Gitea/Forgejo, Grafana, Immich, Memos, Radicale and every module whose guide today asks the user to type a database URL
   by hand. Presets are read from what is installed, never guessed, and a module without a database keeps working on its bundled SQLite. **Progress (1.0.49):** presets surface in the dashboard (Databases page copy-connection-string and
-  deployment env-form fill); per-module external config pages keep their own forms (test-connection
-  before saving remains open).
+  deployment env-form fill); per-module external config pages keep their own forms. Wave 9: test-connection shipped — `POST /api/modules/<id>/db-test` (MariaDB/PostgreSQL client ping via the module's own credentials, TCP-only honest fallback, passwords never accepted) with a Test button on dashboard preset rows; one-click fill in external pages remains.
 - [x] Every module with a login page offers **Connection details**: generated credentials where the install creates them (AdGuard Home,
   OpenCode, MinIO), and a plain note where it does not (Memos, Immich and Home Assistant create their first account in the web UI; Gonic
   starts as `admin`/`admin`, change it in the UI) (1.0.23).

@@ -154,7 +154,7 @@ const CLS_BUDGET = 0.1, INP_BUDGET_MS = 200, TARGET_MIN_PX = 40;
     await page.keyboard.press('Escape');
     await page.setViewportSize({width: 1440, height: 1000});
     await page.keyboard.press('Control+k'); await page.locator('#commandInput').fill('settings'); await page.screenshot({path: path.join(output, 'command-palette-dark.png')});
-    await page.keyboard.press('Enter'); await page.waitForURL('**/#settings');
+    await page.keyboard.press('Enter'); await page.waitForFunction(() => location.hash.startsWith('#settings'), null, {timeout: 15000});
     await page.locator('#settingsSshPort').fill('2222'); await page.locator('#settingsAppsDns').fill('1.1.1.1, 9.9.9.9'); await page.locator('#saveSettings').click(); await page.locator('#settingsMessage').filter({hasText: 'Settings saved'}).waitFor();
     await page.evaluate(() => { location.hash = 'ssh'; }); await page.locator('[data-ssh-tab="ssh"]').click(); await page.locator('#sshCmd').filter({hasText: '2222'}).waitFor();
     await page.locator('[data-ssh-tab="terminal"]').click(); await page.locator('#termStart').click(); await page.locator('#termState').filter({hasText: 'Connected to the phone shell'}).waitFor(); await page.keyboard.type('whoami'); await page.keyboard.press('Enter');

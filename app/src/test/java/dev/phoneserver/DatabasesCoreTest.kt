@@ -156,5 +156,130 @@ class DatabasesCoreTest {
         assertNull(DbFiles.owner("root/x.db", owners))
         assertEquals("All", DbFiles.owner("anything.db", listOf("" to "All")))
     }
+
+    @Test fun dbTestPlansClientPingForStoredSuperuser() {
+        val maria = DbTestCore.plan("mariadb", null, 0, null, null, 3306, storedCredentialAvailable = true)
+        assertEquals(DbTestCore.KIND_CLIENT_PING, maria.kind)
+        assertEquals("127.0.0.1", maria.host)
+        assertEquals(3306, maria.port)
+        assertEquals("root", maria.user)
+        assertEquals("", maria.database)
+        assertTrue(maria.storedCredential)
+        assertEquals(DbTestCore.TIMEOUT_CLIENT_MS, maria.timeoutMs)
+        assertEquals("mariadb", maria.argv[0])
+        assertTrue(maria.argv.contains("--host=127.0.0.1"))
+        assertTrue(maria.argv.contains("--port=3306"))
+        assertTrue(maria.argv.contains("--user=root"))
+        assertTrue(maria.argv.contains("--connect-timeout=3"))
+        assertTrue(maria.argv.contains("--execute=SELECT 1"))
+        assertFalse(maria.argv.contains(""))
+        // The password is a guest-side file substitution, never a value in the plan.
+        assertTrue(maria.argv.any { it.contains(DbTestCore.MARIADB_PASSWORD_FILE) })
+        assertTrue(maria.script!!.contains(DbTestCore.MARIADB_PASSWORD_FILE))
+        assertTrue(maria.script!!.contains("'--host=127.0.0.1'"))
+
+        val withDb = DbTestCore.plan("mariadb", "localhost", 3306, "root", "gitea", 3306, storedCredentialAvailable = true)
+        assertEquals("localhost", withDb.host)
+        assertEquals("gitea", withDb.database)
+        assertTrue(withDb.argv.contains("gitea"))
+
+        val pg = DbTestCore.plan("postgres", null, 0, null, null, 5432, storedCredentialAvailable = true)
+        assertEquals(DbTestCore.KIND_CLIENT_PING, pg.kind)
+        assertEquals("postgres", pg.user)
+        assertEquals("postgres", pg.database)
+        assertEquals(listOf("su-exec", "postgres", "psql"), pg.argv.take(3))
+        assertTrue(pg.argv.contains("--dbname=postgres"))
+        assertTrue(pg.argv.contains("--no-password"))
+        assertTrue(pg.script!!.startsWith("PGPASSWORD=\"\$(cat ${DbTestCore.POSTGRES_PASSWORD_FILE})\""))
+        assertEquals("postgres", DbTestCore.engineOf("postgresql"))
+        assertEquals("mariadb", DbTestCore.engineOf("mysql"))
+        assertNull(DbTestCore.engineOf("jellyfin"))
+    }
+
+    @Test fun dbTestFallsBackToTcpWithoutStoredSuperuser() {
+        // Another user's login can never borrow the stored superuser password.
+        val other = DbTestCore.plan("mariadb", null, 3306, "alice", null, 3306, storedCredentialAvailable = true)
+        assertEquals(DbTestCore.KIND_TCP, other.kind)
+        assertEquals("alice", other.user)
+        assertTrue(other.argv.isEmpty())
+        assertNull(other.script)
+        assertFalse(other.storedCredential)
+        assertEquals(DbTestCore.TIMEOUT_TCP_MS, other.timeoutMs)
+
+        // No stored credential on this phone: honest TCP even for the superuser.
+        val noStored = DbTestCore.plan("postgres", null, 5432, "postgres", null, 5432, storedCredentialAvailable = false)
+        assertEquals(DbTestCore.KIND_TCP, noStored.kind)
+
+        // An engine with no client invocation in the codebase is TCP-only too.
+        val unknown = DbTestCore.plan("redis", null, 6379, null, null, 6379, storedCredentialAvailable = true)
+        assertEquals(DbTestCore.KIND_TCP, unknown.kind)
+        assertEquals(6379, unknown.port)
+    }
+
+    @Test fun dbTestValidationIsLoopbackAndShellSafe() {
+        assertEquals("localhost", DbTestCore.plan("mariadb", "LOCALHOST", 3306, null, null, 3306, false).host)
+        assertEquals("::1", DbTestCore.plan("mariadb", "[::1]", 3306, null, null, 3306, false).host)
+        assertEquals("127.0.0.1", DbTestCore.plan("mariadb", " ", 3306, null, null, 3306, false).host)
+        for (bad in listOf("8.8.8.8", "192.168.1.5", "0.0.0.0", "db.internal", "db; rm -rf /", "127.0.0.1' --execute='x", "a b"))
+            assertThrows(bad, IllegalArgumentException::class.java) {
+                DbTestCore.plan("mariadb", bad, 3306, null, null, 3306, false)
+            }
+        assertThrows(IllegalArgumentException::class.java) { DbTestCore.plan("mariadb", null, 70000, null, null, 3306, false) }
+        assertThrows(IllegalArgumentException::class.java) { DbTestCore.plan("mariadb", null, 3306, null, null, 0, false) }
+        for (badUser in listOf("bad user", "a'b", "a;rm", "-root", "x".repeat(65)))
+            assertThrows(badUser, IllegalArgumentException::class.java) {
+                DbTestCore.plan("mariadb", null, 3306, badUser, null, 3306, false)
+            }
+        for (badDb in listOf("bad/name", "a b", "a'b", "a;DROP"))
+            assertThrows(badDb, IllegalArgumentException::class.java) {
+                DbTestCore.plan("postgres", null, 5432, null, badDb, 5432, false)
+            }
+    }
+
+    @Test fun dbTestResultsAreClassifiedAndSanitized() {
+        val maria = DbTestCore.plan("mariadb", null, 3306, null, null, 3306, storedCredentialAvailable = true)
+        val ok = DbTestCore.interpret(maria, 0, "1\n1 row in set (0.00 sec)", 12)
+        assertTrue(ok.ok)
+        assertEquals("ok", ok.detailCode)
+        assertEquals(12L, ok.latencyMs)
+        assertTrue(ok.detail.contains("SELECT 1 succeeded"))
+
+        val denied = DbTestCore.interpret(maria, 1,
+            "ERROR 1045 (28000): Access denied for user 'root'@'127.0.0.1' (using password: YES)", 40)
+        assertFalse(denied.ok)
+        assertEquals("auth_failed", denied.detailCode)
+        assertTrue(denied.detail.contains("Access denied"))
+
+        val pg = DbTestCore.plan("postgres", null, 5432, null, null, 5432, storedCredentialAvailable = true)
+        assertEquals("auth_failed", DbTestCore.interpret(pg, 1,
+            "psql: error: FATAL: password authentication failed for user \"postgres\"", 5).detailCode)
+        assertEquals("unknown_database", DbTestCore.interpret(pg, 1,
+            "psql: error: FATAL: database \"nope\" does not exist", 5).detailCode)
+        assertEquals("unreachable", DbTestCore.interpret(pg, 1,
+            "psql: error: connection to server at \"127.0.0.1\", port 5432 failed: Connection refused", 5).detailCode)
+        assertEquals("client_unavailable", DbTestCore.interpret(maria, 127,
+            "/bin/sh: mariadb: not found", 5).detailCode)
+        assertEquals("client_error", DbTestCore.interpret(maria, 2, "something odd", 5).detailCode)
+
+        // The password warning line is dropped and a leaked secret value is scrubbed and bounded.
+        val clean = DbTestCore.sanitize(
+            "WARNING: Using a password on the command line interface can be insecure.\nAccess denied for s3cr3t! " + "x".repeat(500),
+            "s3cr3t!")
+        assertFalse(clean.contains("s3cr3t"))
+        assertFalse(clean.contains("command line interface"))
+        assertTrue(clean.length <= DbTestCore.MAX_DETAIL)
+        val scrubbed = DbTestCore.interpret(maria, 1, "Access denied near s3cr3t!", 5, "s3cr3t!")
+        assertFalse(scrubbed.detail.contains("s3cr3t"))
+
+        val tcpPlan = DbTestCore.plan("mariadb", null, 3306, "alice", null, 3306, storedCredentialAvailable = true)
+        val tcpOk = DbTestCore.interpretTcp(tcpPlan, true, 7)
+        assertTrue(tcpOk.ok)
+        assertEquals("tcp_ok", tcpOk.detailCode)
+        assertTrue(tcpOk.detail.contains("Login not checked"))
+        val tcpDown = DbTestCore.interpretTcp(tcpPlan, false, DbTestCore.TIMEOUT_TCP_MS.toLong())
+        assertFalse(tcpDown.ok)
+        assertEquals("unreachable", tcpDown.detailCode)
+        assertEquals("TCP", tcpDown.kind)
+    }
 }
 

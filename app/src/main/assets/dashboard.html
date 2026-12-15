@@ -88,7 +88,7 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .mono { font-family: var(--font-mono); font-size: calc(12.5px * var(--fs)); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus { outline-color: var(--accent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; scroll-margin: 12px 8px; border-radius: 6px; }
 
 /* One navigation sidebar: persistent on desktop, a modal drawer on phones.
    Logical properties throughout so RTL mirrors without physical overrides. */
@@ -1191,6 +1191,7 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .kchip { display: inline-flex; align-items: center; gap: 4px; padding-block: 3px; padding-inline-start: 10px; padding-inline-end: 4px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2); font: 600 calc(12.5px * var(--fs)) var(--font-mono); }
 .kchip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; }
 .recorder { padding: 14px; text-align: center; border: 2px dashed var(--accent); border-radius: var(--r-sm); background: var(--accent-soft); font-weight: 650; outline: none; }
+.recorder:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .seqsteps { display: flex; flex-direction: column; gap: 10px; }
 .seqstep { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
 @media (max-width: 860px) { .tabs button, .tabs a { min-height: 44px; } .mpkey svg.i { width: 22px; height: 22px; }
@@ -1388,6 +1389,22 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 #langSelect option { direction: ltr; } /* keep option text LTR for readability */
 
 @media (max-width: 640px) { .mrow { grid-template-columns: minmax(0, 1fr) auto; } .mrow .ml { grid-column: 1 / -1; } .todo li { flex-wrap: wrap; } .todo li .btn { margin-inline-start: 0; } }
+/* Forced colours: system colours (Canvas/CanvasText/Highlight) carry borders, focus and
+   selected states, so nothing depends on a theme colour surviving the forced palette. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .card, .btn, .badge, .chip, .switch, input, select, textarea, dialog, .menu, .tabs button, .fchips button { border: 1px solid CanvasText; }
+  .nav a[aria-current="page"], .tabs [aria-selected="true"], .fchips button[aria-selected="true"], .dash-tabs button[aria-selected="true"], .command-option[aria-selected="true"], button[aria-pressed="true"] { background: Highlight; color: HighlightText; border-color: Highlight; }
+  .switch[aria-checked="true"] { background: Highlight; border-color: Highlight; }
+  .switch[aria-checked="true"]::after { background: HighlightText; }
+  .badge, .dot { forced-color-adjust: none; border: 1px solid CanvasText; }
+  .badge.running, .dot.running { background: Highlight; color: HighlightText; }
+  .badge.backoff, .dot.backoff { background: Canvas; color: CanvasText; }
+  #langSelect:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .menu button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  .recorder:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .rel-node:focus-visible .rel-box { stroke: Highlight; stroke-width: 2; }
+}
 </style>
 </head>
 <body>
@@ -8339,7 +8356,7 @@ async function dbLoadPresets() {
 function drawDbPresets() {
   const el = $('#dbxPresets'); if (!el) return;
   const list = dbx.presets || [];
-  setHTML(el, list.length ? `<div class="card pad stack" style="margin-bottom:14px"><div><b>${esc(tx('db.presets.title', 'Database connection presets'))}</b><div class="hint">${esc(tx('db.presets.hint', 'Copy a ready-made connection string for another app or deployment. Copying changes nothing on this phone.'))}</div></div>${list.map(p => `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><span class="grow"><b>${esc(p.name)}</b> <span class="mono hint">${esc(p.user)}@${esc(p.host)}:${esc(p.port)}${p.database ? '/' + esc(p.database) : ''}</span></span><button class="btn sm" data-act="dbPresetCopy" data-id="${esc(p.id)}">${icon('copy')}${esc(tx('db.presets.copyDsn', 'Copy connection string'))}</button></div>`).join('')}</div>` : '');
+  setHTML(el, list.length ? `<div class="card pad stack" style="margin-bottom:14px"><div><b>${esc(tx('db.presets.title', 'Database connection presets'))}</b><div class="hint">${esc(tx('db.presets.hint', 'Copy a ready-made connection string for another app or deployment. Copying changes nothing on this phone.'))}</div></div>${list.map(p => `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><span class="grow"><b>${esc(p.name)}</b> <span class="mono hint">${esc(p.user)}@${esc(p.host)}:${esc(p.port)}${p.database ? '/' + esc(p.database) : ''}</span></span><button class="btn sm" data-act="dbTest" data-id="${esc(p.id)}">${icon('check')}${esc(tx('db.presets.test', 'Test connection'))}</button><button class="btn sm" data-act="dbPresetCopy" data-id="${esc(p.id)}">${icon('copy')}${esc(tx('db.presets.copyDsn', 'Copy connection string'))}</button></div>`).join('')}</div>` : '');
 }
 async function dbLoadList(refresh) {
   try { dbx.list = await api('db' + (refresh ? '?refresh=1' : '')); drawDbList(); }
@@ -8522,6 +8539,14 @@ $('#dbxBody').addEventListener('keydown', e => {
 Object.assign(ACT, {
   dbRescan() { $('#dbxItems').innerHTML = skeletons(3); dbLoadList(true); dbPresetsCache = null; dbLoadPresets(); },
   async dbPresetCopy(b) { const p = (await loadDbPresets()).find(x => x.id === b.dataset.id); if (p?.dsn) copyText(p.dsn, tx('db.presets.copied', 'Connection string copied')); },
+  async dbTest(b) {
+    const id = b.dataset.id; b.disabled = true;
+    try {
+      const r = await api(`modules/${id}/db-test`, {method: 'POST', body: JSON.stringify({})});
+      toast(r.ok ? tx('db.presets.testOk', 'Connection works') + ` (${r.latencyMs} ms, ${r.kind})` : `${tx('db.presets.testFail', 'Connection failed')}: ${r.detail || r.detailCode || ''}`, !r.ok);
+    } catch (e) { toast(`${tx('db.presets.testFail', 'Connection failed')}: ${e.message || e}`, true); }
+    b.disabled = false;
+  },
   dbTab(b) {
     dbx.tab = b.dataset.t; drawDbPane();
     if (dbx.tab === 'data' && !dbx.rows) dbLoadRows();
@@ -11524,10 +11549,17 @@ function renderTour(s) {
     const isNext = status === 'pending' && step === nextStep;
     const isDelta = (tourDeltaCache || []).includes(step);
     const isFocus = tourOpen && step === focusStep;
+    // In-tour priming for NOTIFICATIONS (notice it extends the step's why-sentence above):
+    // benefit, change-it-later and silent-mode notes, plus the detected state from the
+    // snapshot (effective status), all shown before any action button in this row.
+    const prime = step === 'NOTIFICATIONS' && (status === 'pending' || status === 'blocked')
+      ? `<div class="hint" data-tour-prime="NOTIFICATIONS">${esc(tx('phone.tour.step.NOTIFICATIONS.prime', 'Before you allow notifications: they let Phone Server report finished jobs, waiting updates and urgent alerts while you are away. Android asks on the phone itself, you can change or turn this off later in Android settings, and silent or quiet-hours notification settings still control how and when alerts appear.'))} ${esc(tx('phone.tour.step.NOTIFICATIONS.primeState', 'Detected state: ${state}.').replace('${state}', tx(statusKey[status] || 'phone.tour.pending', statusText[status] || 'Pending')))}</div>`
+      : '';
     return `<div class="conn-row ${status === 'skipped' ? 'tour-row-skipped' : ''} ${isDelta ? 'tour-row-delta' : ''} ${isFocus ? 'tour-row-focus' : ''}" data-tour-row="${esc(step)}"${isFocus ? ' aria-current="step"' : ''}>
       <span class="dot ${status === 'done' ? 'running' : status === 'blocked' ? 'backoff' : ''}"></span>
       <div class="grow"><b>${esc(label)}</b> ${isDelta ? `<span class="chip">${esc(tx('phone.tour.new', 'New'))}</span>` : ''} ${isNext ? `<span class="chip">${esc(tx('phone.tour.nextStep', 'Next step'))}</span>` : ''}
         <div class="hint">${esc(tourStepWhy(step))}</div>
+        ${prime}
         ${!permType && (status === 'pending' || status === 'blocked') ? `<div class="hint">${esc(tx('phone.tour.guidance', 'Use the phone settings screens or the options below, then come back — this page re-checks automatically.'))}</div>` : ''}
       </div>
       <span class="badge ${status === 'done' ? 'running' : status === 'blocked' ? 'backoff' : ''}">${esc(tx(statusKey[status] || 'phone.tour.pending', statusText[status] || 'Pending'))}</span>
@@ -11549,7 +11581,7 @@ function renderTour(s) {
       <div class="grow"><b>${esc(tx('phone.tour.title', 'Guided tour'))}</b><div class="hint">${esc(tx('phone.tour.sub', 'Step by step to full capability. A step only turns done when Android confirms it — never because a button was tapped.'))}</div></div>
       ${complete ? `<span class="badge running">${esc(tx('phone.tour.complete', 'Tour complete'))}</span>` : ''}
     </div>
-    ${tourRouteNote ? `<div class="hint" role="status">${esc(tx('phone.tour.verifyMissingStep', 'Missing step:'))} ${esc(tourRouteNote)}</div>` : ''}
+    ${tourRouteNote ? `<div class="hint" role="status">${esc(tx('phone.tour.unknownStep', 'Missing step: "${name}" is not a tour step — showing the current step instead.').replace('${name}', tourRouteNote))}</div>` : ''}
     ${rows}${autoSection}${verifySection}
   </div>`);
   const banner = $('#tourBanner');
@@ -11736,7 +11768,8 @@ function showSettingsTab(id) {
   const note = typeof $ === 'function' ? $('#settingsRouteNote') : null;
   if (note) {
     const t = (k, f) => typeof tx === 'function' ? tx(k, f) : f;
-    note.textContent = bad ? `${t('phone.unknown', 'unknown')}: ${bad} — ${t('settings.' + settingsTab + '.title', settingsTab)}` : '';
+    const paneTitle = t('settings.' + settingsTab + '.title', settingsTab);
+    note.textContent = bad ? t('route.settings.unknownPane', 'Unknown settings pane "${name}" — showing ${pane} instead.').replace('${name}', bad).replace('${pane}', paneTitle) : '';
   }
   // Keep #settings/<pane> in step: replaceState via the router helper when present; the
   // direct hash assignment only runs in partial harnesses that slice this section alone.
