@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T09:56:44.040Z",
+  "generatedAt": "2026-12-15T10:00:51.712Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 38,
+    "roadmapOpen": 39,
     "roadmapPartial": 101,
-    "notesNeedingCheck": 106
+    "notesNeedingCheck": 107
   },
   "missions": [
     {
@@ -588,6 +588,11 @@
       "text": "SPAKE2 pairing completion: TLS exporter binding and ready() gating: **Progress (1.0.49):** pairing-socket client implemented over a manual SSLEngine TLS channel to `_adb-tls-pairing` candidates (core-validated), exporter via `SSLEngines.exportKeyingMaterial` ("
     },
     {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "Trusted universal MCP gateway: single phone CA with per-project mTLS client certificates:"
+    },
+    {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
       "state": "partial",
       "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface"
@@ -844,6 +849,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer عبر المراقبة: MCP عام موثوق بشهادة مركزية وحيدة على الهاتف (تصنيف: فكرة شاملة عابرة للمشاريع)",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا تنفيذ برمجي في هذا التغيير."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "طلب الـmaintainer عبر المراقبة: اقتران الكلستر عبر اكتشاف الأجهزة القريبة",
