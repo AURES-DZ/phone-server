@@ -37,7 +37,7 @@ when they are stale.
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
-- [Modules & monitoring](#modules--monitoring) — done 14, in progress 1, open 1
+- [Modules & monitoring](#modules--monitoring) — done 14, in progress 1, open 2
 - [High availability](#high-availability) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 128 done, 99 in progress, 38 open.
+**Totals:** 128 done, 99 in progress, 39 open.
 
 ### Status snapshot
 
@@ -75,7 +75,7 @@ when they are stale.
 | MCP (AI control) & OpenCode | 8 | 0 | 0 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
 | Phone control & security | 10 | 0 | 0 |
-| Modules & monitoring | 14 | 1 | 1 |
+| Modules & monitoring | 14 | 1 | 2 |
 | High availability | 2 | 1 | 0 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 0 | 0 |
@@ -1455,6 +1455,12 @@ itself; the feature they touch keeps its item further up this file.
   - Audit and savings metrics: every sleep/wake/wake-failed event audit-logged with idle duration and reason; per-element and total savings metered and metric-exported — RAM-hours saved (sampled resident size x slept duration, labeled an estimate), runtime minutes saved against the always-on counterfactual, wake count and cold-boot latency histogram — shown on the module card/inspector.
   - Acceptance: IdlePolicyCore JVM tests (default/range clamping, threshold boundaries per element type, exception override, active-job guard, battery/thermal guards); Supervisor mock integration tests (port released, data intact, state-restored restart, single-flight concurrent wakes); dashboard-mock gateway test (sleeping module -> first request -> wake -> response within budget, wake failure -> named error) with Sleeping/Stopped/Not-runnable badge parity shots; BATTERY.md updated (sleeping elements hold no wake locks and power_status.server stays truthful, per the polling/power rule). Device check listed explicitly: a real module sleep -> first-request wake cycle on a phone with measured cold-boot latency and RAM before/after — never claimed from CI or remotely.
   - Sequencing (research record, 15 December 2026, at the maintainer's request via the monitoring session): P2 efficiency, opt-in default OFF until the device check passes on one light module; queue after wave 15 and the gray readiness badge above, before the 1.2 Accounts cluster tier, unless the execution station reorders with a stated reason. No code in the recording change.
+
+- [ ] Catalog requirement fields: declared conditions for readiness evaluation:
+  - Completes "Catalog readiness badge" above (ModuleReadinessCore + gray badges shipped in wave 15, but only the ABI condition can block today because apps.json declares no privilege/prerequisite/storage requirements yet): declare per-module requirement fields in the catalog schema — minimum privilege tier (plain / shizuku / owner / root, as applicable), supported ABI list, prerequisite module ids, and minimum free storage where relevant. Every field optional (absent = no condition, never a hard-coded module-id list in the core); the existing decision order abi > prereq > privilege > storage is unchanged.
+  - Schema governance: the apps.json schema tests validate the new fields (known tiers, ABI values from the build targets, prerequisite ids that exist in the catalog, no cycles in the prerequisite graph); declare fields first only for modules whose install/run scripts genuinely require them today (audited from the scripts, not guessed), and update docs/MODULES-INVENTORY.md per entry as fields land.
+  - Acceptance: ModuleReadinessCore JVM decision-table tests extended per new condition type (missing privilege blocks with the named reason, missing prerequisite blocks, and clearing the condition flips the badge live without an app update); dashboard + app shots of privilege/prerequisite gray badges including Arabic reason text; catalog schema tests green in CI; installed-but-blocked modules keep their data stated (existing behavior retained).
+  - Sequencing (research proposal, 15 December 2026, after wave 16): a small schema + core batch that makes the shipped gray badge meaningful beyond ABI; queue after hibernation (wave-16 head) and before the 1.2 Accounts cluster tier unless the execution station reorders with a stated reason. No code in the recording change.
 
 ## High availability
 - [x] Cluster reachability across networks: phones advertise every local IPv4 (Tailscale first), members persist alternate addresses,
