@@ -776,13 +776,17 @@ object LocalAdbBridge {
                     SSLEngineResult.HandshakeStatus.FINISHED,
                     SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING -> return
                     SSLEngineResult.HandshakeStatus.NEED_WRAP -> wrapIntoNet(ByteBuffer.wrap(ByteArray(0)))
-                    SSLEngineResult.HandshakeStatus.NEED_UNWRAP_DATA -> {
+                    SSLEngineResult.HandshakeStatus.NEED_TASK -> {
+                        var task = engine.delegatedTask
+                        while (task != null) { task.run(); task = engine.delegatedTask }
+                    }
+                    SSLEngineResult.HandshakeStatus.NEED_UNWRAP -> {
                         if (!netIn.hasRemaining() && !fillNetIn()) {
                             throw IOException("pairing TLS handshake closed by peer")
                         }
                         unwrapStep()
                     }
-                    SSLEngineResult.HandshakeStatus.NEED_UNWRAP_AGAIN -> unwrapStep()
+                    else -> unwrapStep() // NEED_UNWRAP_AGAIN where the stub exposes it
                 }
             }
             throw IOException("pairing TLS handshake did not complete")
@@ -809,7 +813,7 @@ object LocalAdbBridge {
                 val before = src.position()
                 val result = wrapIntoNet(src)
                 if (result.status == SSLEngineResult.Status.BUFFER_OVERFLOW) continue
-                if (src.position() == before && result.bytesProduced == 0) {
+                if (src.position() == before && result.bytesProduced() == 0) {
                     throw IOException("pairing TLS send stalled")
                 }
             }
