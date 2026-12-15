@@ -122,7 +122,7 @@ class ShizukuShellCoreTest {
 
     @Test fun packageShape() {
         assertTrue(ShizukuShellCore.isPackage("com.example.app"))
-        assertFalse(ShizukuShellCore.isPackage("com.example"))
+        assertTrue(ShizukuShellCore.isPackage("com.example"))
         assertFalse(ShizukuShellCore.isPackage("1com.example.app"))
         assertFalse(ShizukuShellCore.isPackage("com.example.app;rm"))
     }

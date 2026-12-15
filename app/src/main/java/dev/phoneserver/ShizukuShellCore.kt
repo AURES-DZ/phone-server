@@ -62,7 +62,7 @@ object ShizukuShellCore {
         val raw = rawCommand.trim()
         if (raw.isEmpty()) return no("empty-command")
         if (raw.length > MAX_COMMAND_CHARS) return no("command-too-long")
-        if (raw.any { it.code < 0x20 || METACHARS.contains(it) }) return no("shell-metachar")
+        if (raw.any { (it.code < 0x20 && it != '\t') || METACHARS.contains(it) }) return no("shell-metachar")
         val tokens = raw.split(Regex("\\s+"))
         if (tokens.any { !TOKEN.matches(it) }) return no("bad-token")
         return when (tokens[0]) {
