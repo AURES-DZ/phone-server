@@ -565,6 +565,16 @@ class Config(ctx: Context) {
         get() = prefs.getInt("mcp_rate", 0)
         set(v) = prefs.edit().putInt("mcp_rate", v.coerceIn(0, 600)).apply()
 
+    /**
+     * The trusted MCP gateway (see [PhoneCa]): when on, the phone CA may issue per-project
+     * mTLS client certificates and presented certificates are checked against the registry.
+     * Off (the default) creates no CA files and changes no MCP behavior; the Bearer and
+     * account paths are unchanged either way — there is no mTLS listener in this slice.
+     */
+    var mcpGatewayEnabled: Boolean
+        get() = prefs.getBoolean("mcp_gateway", false)
+        set(v) = prefs.edit().putBoolean("mcp_gateway", v).apply()
+
     /** The MCP clients' bearer token, made on first use. */
     var mcpToken: String
         get() {

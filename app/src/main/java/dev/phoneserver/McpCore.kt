@@ -603,6 +603,80 @@ object McpCore {
 
         private fun idOf(m: Any?): Any? = (m as? JSONObject)?.opt("id")?.takeIf { it is String || it is Number }
     }
+
+    // --- trusted gateway: certificate permission levels (see PhoneCa) -------------------------
+
+    const val CERT_LEVEL_L0 = "L0"
+    const val CERT_LEVEL_L1 = "L1"
+    const val CERT_LEVEL_L2 = "L2"
+    val CERT_LEVELS = listOf(CERT_LEVEL_L0, CERT_LEVEL_L1, CERT_LEVEL_L2)
+    const val CERT_DEFAULT_VALIDITY_DAYS = 30
+    const val CERT_MAX_VALIDITY_DAYS = 30
+
+    /** The admin-chosen level for a new certificate; blank defaults to L0, unknown names are refused (null). */
+    fun normalizeCertLevel(given: String?): String? {
+        val v = given?.trim()?.uppercase().orEmpty()
+        return if (v.isEmpty()) CERT_LEVEL_L0 else v.takeIf { it in CERT_LEVELS }
+    }
+
+    /**
+     * The scopes a certificate level may ever hold, before intersection with the admin's
+     * request and with the existing scope/disabled-tool matrix at call time: L0 analyze/read
+     * only; L1 operate (restart/redeploy/module tools live in the "services" group); L2
+     * restricted edit (settings/network/files/git edits) — never shell, device-admin,
+     * cluster or tailnet administration.
+     */
+    fun certLevelScopes(level: String): Set<String> = when (level) {
+        CERT_LEVEL_L1 -> setOf("read", "write", "services")
+        CERT_LEVEL_L2 -> setOf("read", "write", "services", "network", "files", "git")
+        else -> setOf("read")
+    }
+
+    /**
+     * The scopes recorded phone-side for an issued certificate: the level ceiling intersected
+     * with the admin-requested scopes (null request = the whole ceiling). Null when [level]
+     * is unknown or the intersection would drop "read". Fixed at issuance by the phone admin;
+     * nothing the client presents can widen it.
+     */
+    fun certScopesFor(level: String, requested: Collection<String>?): List<String>? {
+        if (level !in CERT_LEVELS) return null
+        val ceiling = certLevelScopes(level)
+        val out = if (requested == null) ceiling else ceiling.intersect(requested.filter { it in SCOPES }.toSet())
+        if ("read" !in out) return null
+        return out.sorted()
+    }
+
+    /** Certificate validity in days, clamped to the short-lived bound (default 30, never more). */
+    fun certValidityDays(requested: Int): Int =
+        if (requested <= 0) CERT_DEFAULT_VALIDITY_DAYS else requested.coerceIn(1, CERT_MAX_VALIDITY_DAYS)
+
+    /** The gateway outcome for one request; the DENY_* names are the audited refusal reasons. */
+    enum class GatewayAuth {
+        BEARER, CERT_OK, DENY_EXPIRED, DENY_REVOKED, DENY_WRONG_CA, DENY_MALFORMED,
+        DENY_NOT_YET_VALID, DENY_UNKNOWN_CERT,
+    }
+
+    /**
+     * The gateway decision for one request. [fingerprint] is the client-certificate fingerprint
+     * the TLS layer proved for this connection (null on today's plain-HTTP dashboard port),
+     * and [verdict] the named outcome for it ("OK", "EXPIRED", "REVOKED", "WRONG_CA",
+     * "MALFORMED", "NOT_YET_VALID", "UNKNOWN"). Gateway off, or no certificate presented by
+     * the transport, keeps the existing Bearer path unchanged — this slice has no mTLS
+     * listener, so there is no CA profile to refuse a downgrade on yet. A certificate that
+     * *was* presented is never downgraded to Bearer: any non-OK verdict is refused by name.
+     */
+    fun gatewayDecision(gatewayEnabled: Boolean, fingerprint: String?, verdict: String?): GatewayAuth {
+        if (!gatewayEnabled || fingerprint.isNullOrEmpty()) return GatewayAuth.BEARER
+        return when (verdict) {
+            "OK" -> GatewayAuth.CERT_OK
+            "EXPIRED" -> GatewayAuth.DENY_EXPIRED
+            "REVOKED" -> GatewayAuth.DENY_REVOKED
+            "WRONG_CA" -> GatewayAuth.DENY_WRONG_CA
+            "NOT_YET_VALID" -> GatewayAuth.DENY_NOT_YET_VALID
+            "MALFORMED" -> GatewayAuth.DENY_MALFORMED
+            else -> GatewayAuth.DENY_UNKNOWN_CERT
+        }
+    }
 }
 
 

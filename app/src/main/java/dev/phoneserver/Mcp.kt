@@ -50,6 +50,8 @@ class Mcp(
     private val projects by lazy { Projects(ctx, Paths(ctx)) }
     /** Request timestamps per client for the optional per-minute limit. */
     private val hits = ConcurrentHashMap<String, MutableList<Long>>()
+    /** The phone CA and its issued-certificate registry (see [PhoneCa]); nothing is generated until first issuance. */
+    private val phoneCa by lazy { PhoneCa(File(ctx.filesDir, "phone-ca")) }
 
     init { instance = this }
 
@@ -68,15 +70,46 @@ class Mcp(
         if (!cfg.mcpEnabled) return Response.error(404, "The MCP server is off; turn it on in the dashboard")
         // The origin checks alone (GET needs no custom header): stops DNS rebinding and other sites.
         if (!AuthSecurity.browserAllowed("GET", r.headers)) return Response.error(403, "Cross-origin requests are not allowed")
-        val given = AuthSecurity.bearer(r.headers) ?: return unauthorized("Send the MCP token as: Authorization: Bearer <token>")
+        // Trusted-gateway certificates (see PhoneCa): the fingerprint is Request.peer, which
+        // Http sets only from a completed TLS handshake's presented client certificate. The
+        // dashboard port is plain HTTP, so this is null for /mcp today and the branch stays
+        // dormant with the Bearer path below unchanged. A presented certificate is checked
+        // against the phone-side registry and refused by name (unknown/revoked/expired) —
+        // never downgraded to Bearer. Chain verification belongs to the future TLS
+        // terminator's trust manager (PhoneCa.verifyClientCert); no header is trusted here.
+        var certScoped: McpCore.ScopedToken? = null
+        if (cfg.mcpGatewayEnabled) {
+            val fingerprint = gatewayCertFingerprint(r)
+            val verdict = certRegistryVerdict(fingerprint)
+            when (McpCore.gatewayDecision(true, fingerprint, verdict)) {
+                McpCore.GatewayAuth.CERT_OK -> {
+                    val token = certScopedToken(fingerprint!!)
+                    if (token == null) {
+                        record(r.client, "mcp-gateway", "cert-auth", JSONObject(), "certificate refused: UNKNOWN")
+                        return Response.error(403, "Certificate refused (UNKNOWN); renewal or reissue on the phone is required")
+                    }
+                    certScoped = token
+                }
+                McpCore.GatewayAuth.BEARER -> {}
+                else -> {
+                    record(r.client, "mcp-gateway", "cert-auth", JSONObject(), "certificate refused: $verdict")
+                    return Response.error(403, "Certificate refused ($verdict); renewal or reissue on the phone is required")
+                }
+            }
+        }
+        val given = if (certScoped != null) "" else AuthSecurity.bearer(r.headers)
+            ?: return unauthorized("Send the MCP token as: Authorization: Bearer <token>")
         // Account credentials (account:<name>:<password>) have a distinct prefix and never
         // fall through to scoped/main tokens. PBKDF2 runs inside the guard lambda, so an
         // address in cooldown is refused without paying for password hashing.
-        val isAccount = given.startsWith(AccountsCore.ACCOUNT_PREFIX)
+        val isAccount = certScoped == null && given.startsWith(AccountsCore.ACCOUNT_PREFIX)
         var accountScoped: McpCore.ScopedToken? = null
         // Expired tokens never authenticate (they stay listed in the dashboard for revocation).
         val scoped = if (isAccount) null else McpCore.scopedMatch(given, cfg.scopedTokens)
-        val result = guard.password(r.client) {
+        // A certificate already proved possession of its private key in the TLS handshake,
+        // so it goes through the guard only for its cooldown bookkeeping ({ true } never
+        // counts a failure); the rate limit further down applies to it like any client.
+        val result = if (certScoped != null) guard.password(r.client) { true } else guard.password(r.client) {
             if (isAccount) {
                 accountScoped = accountScopedToken(given)
                 accountScoped != null
@@ -91,7 +124,7 @@ class Mcp(
         }
         // The synthesized account token (if any) takes the scoped-token path below unchanged;
         // only stored scoped tokens get a last-used stamp (accounts have none).
-        val effectiveScoped = accountScoped ?: scoped
+        val effectiveScoped = certScoped ?: accountScoped ?: scoped
         if (accountScoped == null) scoped?.let { touchScoped(it.label) }
         val limit = cfg.mcpRateLimit
         if (limit > 0) {
@@ -109,7 +142,9 @@ class Mcp(
         return when {
             r.path == "/mcp" && r.method == "POST" -> reply(server(r.client, effectiveScoped).handle(String(r.body, Charsets.UTF_8)))
             r.path == "/mcp" -> Response(405, ByteArray(0), headers = mapOf("Allow" to "POST"))
-            r.path == "/mcp/sse" && r.method == "GET" -> openStream(given)
+            r.path == "/mcp/sse" && r.method == "GET" ->
+                if (certScoped != null) Response.error(403, "Certificates use POST /mcp; the SSE transport needs a bearer session")
+                else openStream(given)
             r.path == "/mcp/messages" && r.method == "POST" -> {
                 val s = sessions[r.query["sessionId"].orEmpty()]?.takeIf { McpCore.tokenMatches(given, it.token) }
                     ?: return Response.error(404, "No such session; open /mcp/sse again")
@@ -154,6 +189,86 @@ class Mcp(
     private fun accountStillValid(token: String): Boolean {
         val (name, password) = AccountsCore.parseAccountCredential(token) ?: return false
         return AccountsCore.authenticate(AccountsCore.parseAccounts(cfg.accountsJson), name, password) != null
+    }
+
+    // --- trusted gateway (PhoneCa): certificate seam helpers + CA admin -----------------------
+    //
+    // The fingerprint here is Request.peer, which Http sets only from a completed TLS
+    // handshake's presented client certificate. The dashboard port is plain HTTP, so this is
+    // null for /mcp today. When an mTLS listener lands it must chain-verify the leaf with
+    // PhoneCa.verifyClientCert in its trust manager before a fingerprint may reach this code —
+    // a header is never accepted as proof, by design.
+
+    private fun gatewayCertFingerprint(r: Request): String? = r.peer?.takeIf { it.isNotEmpty() }
+
+    /** Registry verdict for a presented fingerprint: OK, REVOKED, EXPIRED or UNKNOWN ([McpCore.gatewayDecision]). */
+    private fun certRegistryVerdict(fingerprint: String?): String {
+        if (fingerprint.isNullOrEmpty()) return "UNKNOWN"
+        val rec = runCatching { phoneCa.findByFingerprint(fingerprint) }.getOrNull() ?: return "UNKNOWN"
+        return when {
+            rec.revoked -> "REVOKED"
+            rec.expired() -> "EXPIRED"
+            else -> "OK"
+        }
+    }
+
+    /** The scoped-token view of an issued certificate: recorded project + admin-fixed level/scopes from issuance. */
+    private fun certScopedToken(fingerprint: String): McpCore.ScopedToken? {
+        val rec = runCatching { phoneCa.findByFingerprint(fingerprint) }.getOrNull() ?: return null
+        if (rec.revoked || rec.expired()) return null
+        return McpCore.ScopedToken(label = "cert:${rec.project}", project = rec.project, hash = "",
+            created = rec.created, scopes = rec.scopes)
+    }
+
+    private fun caStatus(): JSONObject {
+        // Fail loud on a half-present/corrupt CA rather than reporting an empty registry.
+        val fingerprint = phoneCa.peekFingerprint()
+        val issued = if (fingerprint != null) phoneCa.issued() else emptyList()
+        return JSONObject()
+            .put("enabled", cfg.mcpGatewayEnabled)
+            .put("caFingerprint", fingerprint ?: JSONObject.NULL)
+            .put("issued", JSONArray().apply { issued.forEach { put(it.json()) } })
+    }
+
+    /**
+     * Issues a certificate for a client CSR: the admin (dashboard session, never a peer phone)
+     * names the project and level (default L0) with a justification recorded in the registry
+     * and the audit log; the client keeps its private key and receives only the signed PEM.
+     * Rotation overlap needs no ceremony — issue the replacement while the old one is valid.
+     */
+    private fun caIssue(r: Request, body: JSONObject): Response {
+        if (!cfg.mcpGatewayEnabled) return Response.error(403, "The trusted MCP gateway is off; enable it in the MCP settings first")
+        val project = body.optString("project").trim()
+        if (!Regex("^[A-Za-z0-9._-]{1,64}$").matches(project))
+            return Response.error(400, "Give the certificate a short project name (letters, digits, . _ -)")
+        val level = McpCore.normalizeCertLevel(body.optString("level"))
+            ?: return Response.error(400, "level must be one of: ${McpCore.CERT_LEVELS.joinToString()}")
+        val requested = if (body.has("scopes")) {
+            val arr = body.optJSONArray("scopes") ?: return Response.error(400, "scopes must be a list of scope names")
+            (0 until arr.length()).map { arr.optString(it) }
+        } else null
+        val scopes = McpCore.certScopesFor(level, requested)
+            ?: return Response.error(400, "scopes must include \"read\" and stay within level $level (${McpCore.certLevelScopes(level).sorted().joinToString()})")
+        val csrText = body.optString("csrB64").ifBlank { body.optString("csr") }
+        if (csrText.isBlank())
+            return Response.error(400, "csrB64 (the client's base64 DER CSR) is required; the client generates its keypair, the phone never sees the private key")
+        val csrDer = try { PhoneCa.decodeCsrB64(csrText) }
+        catch (e: IllegalArgumentException) { return Response.error(400, e.message ?: "bad CSR") }
+        val days = McpCore.certValidityDays(body.optInt("validityDays", 0))
+        val justification = body.optString("justification").take(200)
+        return try {
+            val (certDer, rec) = phoneCa.issue(csrDer, project, level, scopes, justification, days)
+            auditEvent(r.client, "dashboard", "ca.issue", JSONObject().put("project", project)
+                .put("level", level).put("scopes", JSONArray(scopes)).put("fingerprint", rec.fingerprint)
+                .put("expiresAt", rec.expiresAt).put("justification", justification), null)
+            Response.json(JSONObject().put("project", rec.project).put("level", rec.level)
+                .put("fingerprint", rec.fingerprint).put("expiresAt", rec.expiresAt)
+                .put("certPem", PhoneCa.pemOf(certDer)).put("caFingerprint", phoneCa.caFingerprint))
+        } catch (e: IllegalArgumentException) {
+            Response.error(400, e.message ?: "bad CSR")
+        } catch (_: Exception) {
+            Response.error(500, "The phone CA is unavailable")
+        }
     }
 
     private fun server(client: String, scoped: McpCore.ScopedToken? = null) = McpCore.Server(
@@ -288,9 +403,10 @@ class Mcp(
         return when {
             seg == listOf("settings") && r.method == "GET" -> Response.json(settings())
             seg == listOf("settings") && r.method == "POST" -> {
-                for (k in listOf("enabled", "allowWrite")) if (body.has(k) && body.opt(k) !is Boolean) return Response.error(400, "$k must be true or false")
+                for (k in listOf("enabled", "allowWrite", "gatewayEnabled")) if (body.has(k) && body.opt(k) !is Boolean) return Response.error(400, "$k must be true or false")
                 if (body.has("enabled")) cfg.mcpEnabled = body.getBoolean("enabled")
                 if (body.has("allowWrite")) cfg.mcpAllowWrite = body.getBoolean("allowWrite")
+                if (body.has("gatewayEnabled")) cfg.mcpGatewayEnabled = body.getBoolean("gatewayEnabled")
                 if (body.has("disabled")) {
                     val arr = body.optJSONArray("disabled") ?: return Response.error(400, "disabled must be a list of tool names")
                     val known = McpCore.TOOLS.map { it.name }.toSet()
@@ -414,6 +530,21 @@ class Mcp(
                     }
                 }
             }
+            // Phone CA administration (see PhoneCa): same gate as tokens/accounts — this
+            // phone's dashboard session only, never a cluster peer. The CA key never leaves
+            // the phone; issuance returns only the signed certificate.
+            seg == listOf("ca", "status") && fromPeer -> Response.error(403, "Only this phone's dashboard can see its CA status")
+            seg == listOf("ca", "issue") && fromPeer -> Response.error(403, "Only this phone's dashboard can issue certificates")
+            seg == listOf("ca", "revoke") && fromPeer -> Response.error(403, "Only this phone's dashboard can revoke certificates")
+            seg == listOf("ca", "status") && r.method == "GET" -> Response.json(caStatus())
+            seg == listOf("ca", "issue") && r.method == "POST" -> caIssue(r, body)
+            seg == listOf("ca", "revoke") && r.method == "POST" -> {
+                val fingerprint = body.optString("fingerprint").trim()
+                if (fingerprint.isEmpty()) return Response.error(400, "fingerprint is required")
+                if (!phoneCa.revoke(fingerprint)) return Response.error(404, "No issued certificate with that fingerprint")
+                auditEvent(r.client, "dashboard", "ca.revoke", JSONObject().put("fingerprint", fingerprint), null)
+                Response.json(caStatus())
+            }
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))
             seg == listOf("audit", "verify") && r.method == "GET" -> Response.json(verifyAudit())
@@ -467,6 +598,8 @@ class Mcp(
         return JSONObject()
             .put("enabled", cfg.mcpEnabled)
             .put("allowWrite", cfg.mcpAllowWrite)
+            .put("gatewayEnabled", cfg.mcpGatewayEnabled)
+            .put("caFingerprint", runCatching { phoneCa.peekFingerprint() }.getOrNull() ?: JSONObject.NULL)
             .put("versions", JSONArray(McpCore.VERSIONS))
             .put("urls", JSONArray(hosts.map { "http://$it:$port/mcp" }))
             .put("sseUrls", JSONArray(hosts.map { "http://$it:$port/mcp/sse" }))
