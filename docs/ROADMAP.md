@@ -16,7 +16,7 @@ when they are stale.
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 3, in progress 2, open 21
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 9, open 7
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 9, open 8
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 125 done, 91 in progress, 43 open.
+**Totals:** 125 done, 91 in progress, 44 open.
 
 ### Status snapshot
 
@@ -54,7 +54,7 @@ when they are stale.
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 3 | 2 | 21 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 9 | 7 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 9 | 8 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
@@ -498,6 +498,12 @@ really supports) so no new dead controls are built.
   - Gate the remaining notifiers (cluster, power, camera — measured on the wave-8 tree: NotifyPolicyCore is consulted only in Notify.kt and UpdateNotifications.kt) behind the same one silent decision, with the explicit critical list staying visible in the in-app log instead of interrupting; add the grep-audit guard that no notify() path bypasses the policy.
   - Acceptance: NotifyPolicyCoreTest extended over the service x silent x critical matrix for the newly gated notifiers; silencing one service leaves other services (including cluster/power/camera events) intact; global silent shows zero notifications while in-app log/status keeps updating; editor round-trip (set -> restart -> policy intact) covered by JVM/Node tests as applicable.
   - Sequencing (research proposal, 15 December 2026, after wave 9): finishing this started [~] item outranks the remaining ServiceControlCore cluster-member site and the Accounts cluster replication, which queue next in that order unless the execution station reorders with a stated reason (Accounts cluster tier stays 1.2 scope); heavy verification runs only in GitHub CI.
+
+- [ ] Mirror the notify-policy editor in the Android app (Manage sheet + service row):
+  - Follows the accepted deviation recorded in "NotifyPolicyCore completion" above: policies are edited today only via the dashboard Settings editor card (`PUT /api/notify-policies`). Mirror the same per-service All/Errors/Never editor in the app — on the service row (bell/switch) and in the Manage sheet — writing through the identical API and store (`Notify.setServicePolicy`), so dashboard and app edits are one dataset, never two stores.
+  - Row state comes from the ServiceControlCore/NotifyPolicyCore decisions (no second policy logic in the UI layer); an app-made change takes effect on the next notify() decision without restart, and global silent stays visible in-app with zero shade notifications (the foreground-service exemption is unchanged by Android design).
+  - Acceptance: app-path round-trip (set policy in the app -> `GET /api/notify-policies` reflects it -> survives restart), localized labels (en/ar/pt) with TalkBack names on the row control, the dashboard editor reflecting an app-made change, and the existing notify-guard test staying green.
+  - Sequencing (research proposal, 15 December 2026, after wave 12): a small UX completion of a closed item's recorded deviation; queue it after wave 12 (parse-path shrink, polling coordinator, SPAKE2, p75 gate) and alongside the card-face batch unless the execution station reorders with a stated reason.
 
 ## Requested 14 December 2026 — Silent install & silent update as first-class transports
 

@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T06:54:39.737Z",
+  "generatedAt": "2026-12-15T07:03:29.229Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 43,
+    "roadmapOpen": 44,
     "roadmapPartial": 91,
-    "notesNeedingCheck": 89
+    "notesNeedingCheck": 90
   },
   "missions": [
     {
@@ -396,6 +396,11 @@
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "open",
       "text": "App lock completion: password-or-PIN choice with a never-stranding recovery:"
+    },
+    {
+      "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
+      "state": "open",
+      "text": "Mirror the notify-policy editor in the Android app (Manage sheet + service row):"
     },
     {
       "section": "Requested 14 December 2026 — Silent install & silent update as first-class transports",
@@ -819,6 +824,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تحقق بحثي من إغلاق الموجة الحادية عشرة + اقتراح البند التالي (مرآة محرر NotifyPolicy في التطبيق)",
+      "status": "Open — planned (roadmap only, 15 December 2026); تحقق الموجة الحادية عشرة بحثياً مكتمل، وبند الاقتراح التالي بانتظار التنفيذ بعد الموجة الثانية عشرة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحقق وحكم بحثي من إغلاق الموجة العاشرة (قبول قلْبَي Notify وMerkle مع تحفظات توثيقية)",
