@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 7, in progress 3, open 16
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 7, in progress 3, open 17
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 129 done, 105 in progress, 44 open.
+**Totals:** 129 done, 105 in progress, 45 open.
 
 ### Status snapshot
 
@@ -53,7 +53,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 7 | 3 | 16 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 7 | 3 | 17 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
@@ -392,6 +392,12 @@ on the extracted shell, not back onto the monolith.
 - [~] Focus appearance, non-obscured focus and forced-colors support: **Progress (1.0.49):** `:focus-visible` ring hardened (scroll-margin so sticky chrome cannot obscure it, recorder ring fixed) and a forced-colors block maps selected/pressed/checked/badges/focus to system colors; statically asserted in tests — a Windows High Contrast visual pass remains.
   - Enforcement follow-up to the same WCAG measurement item: remove the measured outline:none spots (.menu, #langSelect with soft shadow only, .recorder with tabindex=0 and an invisible focus change) behind the one 2px focus indicator; add scroll-padding so focused elements are never hidden under the fixed bars/mobile bar (WCAG 2.4.11); add @media (forced-colors:active) with Highlight for the focus indicator.
   - Acceptance: the prefs test is extended to focus-indicator contrast (>=3:1) on all 13 skins; a grep guard against uncompensated outline:none; a TalkBack/WHCM device check is listed explicitly (Node cannot verify these).
+
+- [ ] Vault section orphaned: #vault route falls back to Overview (missing POLL/nav/registration):
+  - Fault (monitoring literal check + code verification, 15 December 2026): the served dashboard.html contains the vault view (`data-view="vault"`), `renderVault()` and a working reveal flow, and the backend works (the `mecheri-signing-master` entry was deposited and its restore verified) — but the section is unreachable: `route()` selects the tab with `tab = t in POLL ? t : 'overview'` (dashboard.html), the POLL literal lists 13 pages with no `vault`, no `registerPage('vault', ...)` call exists anywhere (registrations end at shares), and no sidebar element carries `data-tab="vault"` (nor a `nav.vault` i18n key in any catalogue). Opening `#vault` therefore always lands on Overview.
+  - Fix (structural wiring only, no backend change): add `vault: 0` to the POLL literal (load-on-demand like settings/files, no polling); add `registerPage('vault', renderVault, 0)` alongside the other page registrations; add the sidebar nav item `<a href="#vault" data-tab="vault">` in the System group after Settings with a `nav.vault` label; add the `nav.vault` key to all three dashboard catalogues (en/ar/pt).
+  - Acceptance: a hash-routing test in the dashboard suite (vm: `#vault` selects the vault tab, the vault section becomes visible, the nav link gets aria-current, and the page title/breadcrumb read Vault — while an unknown hash still falls back to Overview); the entries list renders a deposited entry (mock `vault/entries` fixture); the Reveal flow works end-to-end in the mock (reveal confirm, password held in memory only); i18n parity guard covers `nav.vault` in en/ar/pt; existing route/nav tests stay green.
+  - Sequencing (research record, 15 December 2026): urgent small fix at the head of the next execution batch (escalated to the user; execution at the execution session's fix or by the user's branch order), ahead of wave-21 product items unless the execution station reorders with a stated reason. No code in the recording change.
 
 ## Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode
 
