@@ -115,7 +115,7 @@ class MetricsHistogramTest {
                 sumSeconds = 1.0, count = 4L)
         }
         val families = MetricsCore.histogramFamilies(snapshots)
-        val series = families.flatMap { it.samples.size }
+        val series = families.map { it.samples.size }
         // Counter: 8 routes x 4 codes = 32. Histogram: 8 x (11 buckets + +Inf + _sum + _count) = 112.
         assertEquals(32 + 112, series.sum())
         assertEquals(8, MetricsCore.ROUTE_CLASSES.size)
