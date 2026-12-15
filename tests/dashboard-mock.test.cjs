@@ -673,3 +673,26 @@ test('MCP scoped tokens: create with scopes/expiry, update, revoke, audit', asyn
   const audit = (await f.request('mcp/audit')).data.entries.map(e => e.tool);
   for (const ev of ['token.create', 'token.update', 'token.revoke']) assert.ok(audit.includes(ev), ev);
 });
+test('mock serves Prometheus metrics and verifies the audit chain', async t => {
+  const f = await fixture(t);
+  assert.equal((await fetch(f.base + '/api/metrics')).status, 401);
+  const res = await fetch(f.base + '/api/metrics', {headers: {Authorization: 'Bearer demo'}});
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/plain; version=0\.0\.4/);
+  const text = await res.text();
+  assert.match(text, /# HELP phoneserver_build_info Phone Server build information\./);
+  assert.match(text, /# TYPE phoneserver_build_info gauge/);
+  assert.match(text, /phoneserver_build_info\{version="[^"]+"\} 1/);
+  assert.match(text, /phoneserver_service_up\{service="[^"]+"\} (1|0\.5|0)/);
+  assert.match(text, /phoneserver_job_running 0/);
+  assert.match(text, /phoneserver_cluster_members_online [0-9]+/);
+  const audit = await f.request('mcp/audit/verify');
+  assert.equal(audit.status, 200);
+  assert.equal(audit.data.ok, true);
+  assert.equal(audit.data.brokenAt, -1);
+  assert.equal(audit.data.entriesChecked, audit.data.entries);
+  assert.ok((await f.request('mcp/settings')).data.tools.some(x => x.name === 'verify_audit_log'), 'verify_audit_log is listed');
+  const ran = await f.request('mcp/test', 'POST', {name: 'verify_audit_log', args: {}});
+  assert.equal(ran.status, 200);
+  assert.equal(ran.data.ok, true);
+});

@@ -56,6 +56,9 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     // best-first with anti-flap stickiness instead of always in discovery order.
     private val livenessLock = Any()
     private val livenessTables = HashMap<String, LivenessCore.Table>()
+    // Last connection error per peer id, in memory only: shown by membersJson() (and the MCP
+    // cluster_status tool) so an unreachable member says *why*, not just "offline".
+    private val lastErrors = ConcurrentHashMap<String, String>()
     @Volatile private var tailnetCache: Pair<Long, List<Pair<String, String>>>? = null
     val discovery = Discovery(ctx, this)
 
@@ -69,6 +72,9 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         instance = this
         discovery.advertise()
     }
+
+    /** Rebinds the cluster listener after an interface change (see Http.rebind). */
+    fun rebindHttp() = runCatching { http.rebind() }
 
     fun stop() {
         if (instance === this) instance = null
@@ -358,6 +364,15 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         return listOf(best) + hosts.filter { it != best }
     }
 
+    /** Remembers why the last call to [p] failed; cleared by the next successful one. */
+    private fun notePeerError(p: Peer, e: Exception) {
+        lastErrors[p.id] = (e.message ?: e.javaClass.simpleName).take(200)
+    }
+
+    private fun notePeerOk(id: String) {
+        lastErrors.remove(id)
+    }
+
     /** Records one call outcome for ([peerId], [host]) in the peer's LivenessCore table. */
     private fun livenessSample(peerId: String, host: String, rttMs: Double?) {
         if (host.isEmpty()) return
@@ -378,9 +393,11 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                     val reply = PeerHttp.json(identity, host, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
                     livenessSample(p.id, host, (System.nanoTime() - started) / 1_000_000.0)
                     state.seen(p, host)
+                    notePeerOk(p.id)
                     return reply
                 } catch (e: Exception) {
                     livenessSample(p.id, host, null)
+                    notePeerError(p, e)
                     last = e
                 }
             }
@@ -392,9 +409,11 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             val reply = PeerHttp.json(identity, p.address, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
             livenessSample(p.id, p.address, (System.nanoTime() - started) / 1_000_000.0)
             state.seen(p, p.address)
+            notePeerOk(p.id)
             return reply
         } catch (e: Exception) {
             livenessSample(p.id, p.address, null)
+            notePeerError(p, e)
             throw e
         }
     }
@@ -408,9 +427,11 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 val reply = PeerHttp.request(identity, host, p.port, p.fingerprint, "GET", path, readTimeoutMs = 120_000)
                 livenessSample(p.id, host, (System.nanoTime() - started) / 1_000_000.0)
                 state.seen(p, host)
+                notePeerOk(p.id)
                 return reply
             } catch (e: Exception) {
                 livenessSample(p.id, host, null)
+                notePeerError(p, e)
                 last = e
             }
         }
@@ -477,6 +498,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             for ((future, host) in futures) {
                 if (runCatching { future.get(4, TimeUnit.SECONDS) }.getOrDefault(false)) {
                     state.seen(p, host)
+                    notePeerOk(p.id)
                     Jobs.line("Cluster: ${p.name} is reachable again at $host")
                     return
                 }
@@ -498,8 +520,11 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         val futures = state.peers().map { p ->
             p to pool.submit<JSONObject> {
                 try {
-                    JSONObject().put("online", true).put("status", peerStatus(p))
+                    val status = peerStatus(p)
+                    notePeerOk(p.id)
+                    JSONObject().put("online", true).put("status", status)
                 } catch (e: Exception) {
+                    notePeerError(p, e)
                     discovery.discover()
                     recoverAsync(p)
                     JSONObject().put("online", false).put("error", e.message ?: e.javaClass.simpleName)
@@ -507,10 +532,17 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             }
         }
         val out = JSONArray()
+        val now = System.currentTimeMillis()
         for ((p, f) in futures) {
-            val o = try { f.get(8, TimeUnit.SECONDS) } catch (_: Exception) { JSONObject().put("online", false).put("error", "No answer") }
+            val o = try { f.get(8, TimeUnit.SECONDS) } catch (_: Exception) {
+                lastErrors[p.id] = "No answer"
+                JSONObject().put("online", false).put("error", "No answer")
+            }
             out.put(o.put("id", p.id).put("name", p.name).put("model", p.model).put("address", p.address).put("port", p.port)
                 .put("addresses", JSONArray().apply { p.candidates().forEach { put(it) } })
+                .put("lastSeen", p.lastSeen)
+                .put("lastSeenAgeMs", if (p.lastSeen > 0) now - p.lastSeen else JSONObject.NULL)
+                .put("lastError", lastErrors[p.id] ?: o.optString("error").takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
                 .put("fingerprint", p.fingerprint.take(16)))
         }
         cached = System.currentTimeMillis() to out
@@ -581,8 +613,10 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                     if (ws) 0 else r.length, if (!ws && r.length > 0) { out -> if (!r.bodyTo(out)) throw IOException("upload cut off") } else null,
                     timeoutMs = 4000, readTimeoutMs = if (ws) 0 else 120_000)
                 state.seen(p, host)
+                notePeerOk(p.id)
                 break
             } catch (e: Exception) {
+                notePeerError(p, e)
                 last = e
             }
         }

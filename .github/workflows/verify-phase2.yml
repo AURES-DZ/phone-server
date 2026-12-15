@@ -29,7 +29,7 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           # With product flavors the APKs land under app/build/outputs/apk/<flavor>/<buildType>/,
           # so search the whole tree instead of one directory (same as release.yml; IR-007).
-          APK=$(find app/build/outputs/apk -type f -name 'app-*-release.apk' | sort | head -1)
+          APK=$(find app/build/outputs/apk -type f -name 'app-*-release*.apk' | sort | head -1)
           if [ -z "$APK" ]; then
             echo "FAIL: no release APK was built under app/build/outputs/apk"
             exit 1

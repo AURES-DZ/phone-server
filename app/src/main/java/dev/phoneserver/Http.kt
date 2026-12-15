@@ -126,20 +126,24 @@ class Http(
     private val port: Int,
     /** With TLS (the cluster port), clients must present a certificate; see [ClusterTls]. */
     private val tls: javax.net.ssl.SSLContext? = null,
-    threads: Int = 16,
+    private val threads: Int = 16,
     /** The address to listen on; every interface when null. */
     private val bindAddress: java.net.InetAddress? = null,
     private val handler: (Request) -> Response,
 ) {
-    private val pool = ThreadPoolExecutor(threads, threads, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(32))
+    private var pool = ThreadPoolExecutor(threads, threads, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(32))
     private val clients = ConcurrentHashMap.newKeySet<Socket>()
-    private val leases = Executors.newSingleThreadScheduledExecutor()
+    private var leases = Executors.newSingleThreadScheduledExecutor()
     private var socket: ServerSocket? = null
 
     /** The port actually bound, e.g. when started on port 0. */
     val localPort get() = socket?.localPort ?: port
 
+    @Synchronized
     fun start() {
+        if (socket?.isClosed == false) return // already listening; rebind() handles re-listening
+        if (pool.isShutdown) pool = ThreadPoolExecutor(threads, threads, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(32))
+        if (leases.isShutdown) leases = Executors.newSingleThreadScheduledExecutor()
         val server = (tls?.serverSocketFactory?.createServerSocket() ?: ServerSocket()).apply {
             reuseAddress = true
             (this as? javax.net.ssl.SSLServerSocket)?.let(ClusterTls::configureServer)
@@ -170,6 +174,28 @@ class Http(
         leases.shutdownNow()
         clients.forEach { try { it.close() } catch (_: IOException) {} }
         clients.clear()
+    }
+
+    /**
+     * Closes the listening socket and binds it again on the same address/port, so interfaces
+     * that appeared after the first bind (e.g. the official Tailscale app's tun interface)
+     * are listened on too. Established client sockets and the worker pool are left alone;
+     * only a connection attempted in the brief gap between close and bind can be refused.
+     */
+    @Synchronized
+    fun rebind() {
+        runCatching { socket?.close() }
+        socket = null
+        try {
+            start()
+        } catch (_: Exception) {
+            try {
+                Thread.sleep(300)
+                start()
+            } catch (_: Exception) {
+                // Still bound to nothing: the next interface change retries the rebind.
+            }
+        }
     }
 
     private fun serve(client: Socket) = client.use {

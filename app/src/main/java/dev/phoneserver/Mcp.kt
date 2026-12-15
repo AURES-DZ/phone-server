@@ -312,6 +312,7 @@ class Mcp(
             }
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))
+            seg == listOf("audit", "verify") && r.method == "GET" -> Response.json(verifyAudit())
             // The dashboard's test console: read-only tools really run; changing tools are only validated.
             seg == listOf("test") && r.method == "POST" -> {
                 if (fromPeer) return Response.error(403, "Only this phone's dashboard can test tools")
@@ -423,6 +424,7 @@ class Mcp(
         "get_settings" -> call("GET", "/api/settings")
         "get_jobs" -> call("GET", "/api/job")
         "get_audit_log" -> call("GET", "/api/mcp/audit", mapOf("limit" to a.optInt("limit", 50).toString()))
+        "verify_audit_log" -> call("GET", "/api/mcp/audit/verify")
         "list_updates" -> {
             val app = JSONObject(call("GET", "/api/update", mapOf("refresh" to "1")))
             val mods = JSONObject(call("GET", "/api/modules"))
@@ -481,6 +483,9 @@ class Mcp(
             "Configuration updated"
         }
         "ha_status" -> call("GET", "/api/ha")
+        // Full membersJson (live probe, candidate addresses, lastSeen age, last errors) —
+        // the same payload the dashboard cluster page shows, not a probe-less snapshot.
+        "cluster_status" -> call("GET", "/api/cluster")
         "ha_analyze" -> call("GET", "/api/ha/analyze")
         "ha_recommend" -> call("GET", "/api/ha/recommend", mapOf("focus" to a.optString("focus", "all")))
         "set_ha" -> {
@@ -689,6 +694,45 @@ class Mcp(
             audit.appendText(line.toString() + "\n")
             auditPrevHash = hash; auditNextId = id + 1L
         } catch (_: Exception) {}
+    }
+
+    /**
+     * Recomputes the audit hash chain from the log file. Returns `{ok, entries, brokenAt,
+     * entriesChecked}`: `ok` only when every non-blank line parses as a chained entry and
+     * [AuditCore.verify] passes; `brokenAt` is the id of the first entry that breaks the chain
+     * (for a malformed line, its id if readable else the next expected id), or -1 when intact;
+     * `entries` is the number of chained entries parsed; `entriesChecked` is how many were
+     * examined up to the first break (all of them when intact).
+     */
+    @Synchronized fun verifyAudit(): JSONObject {
+        val lines = try { audit.readLines() } catch (_: Exception) { emptyList() }
+        val entries = mutableListOf<AuditCore.Entry>()
+        var prevHash = AuditCore.GENESIS
+        var brokenAt = -1L
+        var checked = 0L
+        var malformed = false
+        for (line in lines) {
+            if (line.isBlank()) continue
+            val entry = try { AuditCore.fromJson(JSONObject(line)) } catch (_: Exception) { null }
+            if (entry == null) {
+                malformed = true
+                if (brokenAt == -1L) {
+                    val malformedId = try { JSONObject(line).optLong("id", 0L) } catch (_: Exception) { 0L }
+                    brokenAt = malformedId.takeIf { it > 0 } ?: ((entries.lastOrNull()?.id ?: 0L) + 1L)
+                }
+                continue
+            }
+            entries += entry
+            if (brokenAt != -1L) continue
+            checked++
+            val intact = entry.prevHash == prevHash &&
+                entry.hash == AuditCore.hashOf(entry.prevHash, entry.at, entry.actor, entry.action, entry.target, entry.detail)
+            if (!intact) brokenAt = entry.id else prevHash = entry.hash
+        }
+        val ok = !malformed && brokenAt == -1L && AuditCore.verify(entries)
+        return JSONObject().put("ok", ok).put("entries", entries.size)
+            .put("brokenAt", brokenAt)
+            .put("entriesChecked", if (ok) entries.size.toLong() else checked)
     }
 
     @Synchronized private fun auditTail(limit: Int): JSONArray = JSONArray().apply {

@@ -2,7 +2,10 @@
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -48,9 +51,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
     // .ts.net certificate terminating TLS in front of it.
     private val doh = Http(Doh.PORT, threads = 4, bindAddress = java.net.InetAddress.getLoopbackAddress(), handler = Doh::route)
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    @Volatile private var lastInterfaceRebindMs = 0L
 
     fun start() {
         http.start()
+        watchInterfaces()
         runCatching { doh.start() }
         phoneInstance = this
         ai.start()
@@ -89,9 +95,50 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         network.stop()
         databases.close()
         cluster.stop()
+        networkCallback?.let { cb ->
+            runCatching { ctx.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
+            networkCallback = null
+        }
         DesktopLink.closeIfInitialized()
         http.stop()
         doh.stop()
+    }
+
+    /**
+     * Rebinds the wildcard dashboard/cluster listeners when interfaces come or go — notably
+     * when the official Tailscale app's VPN (tun) interface appears, after which the dashboard
+     * must answer on that address too (IR-005). A VPN-transport request is included so VPN
+     * callbacks fire, not only the default network's. Auth is untouched: requests arriving on
+     * a tun address still need the dashboard password/session like any other non-loopback
+     * visitor; the loopback DoH listener is deliberately not rebound.
+     */
+    private fun watchInterfaces() {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = rebindHttpSoon()
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = rebindHttpSoon()
+        }
+        val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+            .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+            .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+            .build()
+        runCatching {
+            cm.registerNetworkCallback(request, cb)
+            networkCallback = cb
+        }
+    }
+
+    /** Debounced rebind off the callback thread; established connections are not dropped. */
+    private fun rebindHttpSoon() {
+        val now = System.currentTimeMillis()
+        if (now - lastInterfaceRebindMs < 5_000) return
+        lastInterfaceRebindMs = now
+        Thread({
+            runCatching { http.rebind() }
+            runCatching { cluster.rebindHttp() }
+        }, "http-rebind").apply { isDaemon = true; start() }
     }
 
     private fun shareNetworks(): List<Cidr> = runCatching {
@@ -350,6 +397,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "ui" && seg.getOrNull(1) == "prefs" -> uiPrefs.handle(r, seg.drop(2))
             seg.firstOrNull() == "vault" -> vaultRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("status") -> Response.json(status())
+            r.method == "GET" && seg == listOf("metrics") -> prometheusMetrics()
             // Everything the overview shows, in one request instead of four.
             r.method == "GET" && seg == listOf("overview") -> Response.json(
                 JSONObject().put("status", status()).put("modules", modules()).put("deploys", deploysJson()).put("services", servicesJson())
@@ -956,6 +1004,50 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             .put("version", ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName)
             .put("metrics", Metrics.sample(ctx))
             .put("node", JSONObject().put("id", cluster.state.id).put("name", cluster.name))
+    }
+
+    /**
+     * `GET /api/metrics`: the Prometheus exposition document ([MetricsCore.format]). The build
+     * info and job gauge always render; services, cluster members and the last-backup age are
+     * added best-effort so one unavailable source never breaks a scrape.
+     */
+    private fun prometheusMetrics(): Response {
+        val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+            .getOrNull().orEmpty().ifEmpty { "unknown" }
+        val families = mutableListOf(
+            MetricsCore.Family("phoneserver_build_info", "Phone Server build information.",
+                samples = listOf(MetricsCore.Sample("phoneserver_build_info", mapOf("version" to version), 1.0))),
+        )
+        runCatching {
+            val services = ServerService.supervisor?.daemons.orEmpty().map { d ->
+                MetricsCore.Sample("phoneserver_service_up", mapOf("service" to d.spec.name),
+                    MetricsCore.serviceUpValue(d.state.name))
+            }
+            if (services.isNotEmpty()) families += MetricsCore.Family("phoneserver_service_up",
+                "1 when the service is running, 0.5 while it is starting, 0 otherwise.", samples = services)
+        }
+        // Members online: this phone plus peers seen within the HA fail-after window.
+        runCatching {
+            val windowMs = cfg.haFailAfter * 1000L
+            val now = System.currentTimeMillis()
+            val online = 1 + cluster.state.peers().count { it.lastSeen > 0 && now - it.lastSeen <= windowMs }
+            families += MetricsCore.Family("phoneserver_cluster_members_online",
+                "Cluster members online now, including this phone.",
+                samples = listOf(MetricsCore.Sample("phoneserver_cluster_members_online", value = online.toDouble())))
+        }
+        runCatching {
+            val backupAt = BackupJob.finishedAt.takeIf { it > 0 }
+                ?: BackupJob.file(ctx).takeIf { it.isFile }?.lastModified()?.takeIf { it > 0 }
+            if (backupAt != null) {
+                val ageSeconds = (System.currentTimeMillis() - backupAt).coerceAtLeast(0L) / 1000.0
+                families += MetricsCore.Family("phoneserver_backup_last_run_age_seconds",
+                    "Seconds since the last finished backup.",
+                    samples = listOf(MetricsCore.Sample("phoneserver_backup_last_run_age_seconds", value = ageSeconds)))
+            }
+        }
+        families += MetricsCore.Family("phoneserver_job_running", "1 while a background job is running.",
+            samples = listOf(MetricsCore.Sample("phoneserver_job_running", value = if (Jobs.running) 1.0 else 0.0)))
+        return Response(200, MetricsCore.format(families).toByteArray(Charsets.UTF_8), MetricsCore.CONTENT_TYPE)
     }
 
     private fun servicesJson() = jsonArray(
@@ -1603,8 +1695,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 cfg.setDisabled("tunnel", !on)
             }
             "tailscale" -> {
+                // Turning the module off is network-fatal (IR-005): snapshot before, arm the
+                // dead-man rollback after, exactly like a settings save. (When turning it on,
+                // saveTailscale above already recorded any setting changes.)
+                val before = tailscale.capture()
                 if (on) saveTailscale(r.json())?.let { return it }
                 cfg.tailscaleEnabled = on
+                tailscale.onSaved(ctx, before)
             }
         }
         return null
@@ -1626,6 +1723,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         .put("doh", cfg.tailscaleDoh)
         .put("dohPath", DohCore.PATH)
         .put("proxyPort", Tailscale.PROXY_PORT)
+        // Last-known-good snapshot + armed dead-man rollback (IR-005); booleans only, no key value.
+        .put("lastGood", tailscale.lastGoodJson() ?: JSONObject.NULL)
+        .put("deadMan", tailscale.deadManJson() ?: JSONObject.NULL)
         .put("status", if (cfg.tailscaleEnabled) tailscale.status() else JSONObject().put("state", "Stopped"))
 
     private fun tailscaleRoute(r: Request, seg: List<String>): Response {
@@ -1633,6 +1733,25 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (r.method != "POST") return Response.error(404, "No such Tailscale endpoint")
         // The DoH self-test only needs AdGuard Home, so it runs even before Tailscale is up.
         if (seg == listOf("doh-test")) return dohTest()
+        // Confirming a network change and restoring the last-known-good settings must also
+        // work when the change turned Tailscale off (that is exactly when they are needed);
+        // reaching this authorized endpoint over a fresh connection is itself a confirmation.
+        if (seg == listOf("confirm")) {
+            tailscale.confirmDeadMan(ctx)
+            return Response.ok()
+        }
+        if (seg == listOf("restore-last-good")) {
+            val proxyBefore = cfg.tailscaleProxy
+            tailscale.restoreLastGood(ctx)?.let { return Response.error(500, it) }
+            // Same apply/restart split as an ordinary save: a proxy-flag change or turning
+            // the module back on needs the daemon restarted, the rest is a plain re-apply.
+            if (proxyBefore != cfg.tailscaleProxy || (cfg.tailscaleEnabled && daemon("tailscaled") == null)) {
+                ServerService.restart(ctx)
+            } else if (cfg.tailscaleEnabled) {
+                background { tailscale.apply() }
+            }
+            return Response.ok()
+        }
         if (!cfg.tailscaleEnabled || daemon("tailscaled") == null) return Response.error(409, "Turn on the Tailscale module first")
         when (seg) {
             emptyList<String>() -> {
@@ -1663,6 +1782,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** Validates and saves Tailscale settings present in [body]; returns an error, or null. */
     private fun saveTailscale(body: JSONObject): Response? {
+        // Snapshot the prior effective config before mutating anything (IR-005 last-known-good
+        // + dead-man rollback); only a fully validated save below records it via onSaved.
+        val before = tailscale.capture()
         val host = body.optString("hostname", cfg.tailscaleHostname).trim().lowercase()
         if (!Regex("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?").matches(host)) {
             return Response.error(400, "Use letters, digits and dashes for the device name")
@@ -1684,6 +1806,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         // An empty key keeps the saved one; "clearAuthKey" forgets it.
         body.optString("authKey").trim().takeIf { it.isNotEmpty() }?.let { cfg.tailscaleAuthKey = it }
         if (body.optBoolean("clearAuthKey")) cfg.tailscaleAuthKey = ""
+        tailscale.onSaved(ctx, before)
         return null
     }
 

@@ -3,8 +3,8 @@
 The single place that answers "what is happening now". Any session, on any machine, resumes here.
 Every state change lands in the same commit as the work it describes.
 
-**Last checkpoint:** 14 December 2026 · repo `my-main` @ `6e3d93f` (1.0.47 published; two roadmap updates reviewed) · phone `1.0.45` · OpenCode module
-`opencode-ai 1.19.6` on :4096 (running, 0 restarts)
+**Last checkpoint:** 15 December 2026 · repo `my-main` (1.0.48 published with desktop bundle restored, 14 assets; 1.0.49 wave in progress: release gate, metrics/audit-verify, IR-005 rescue backend, Dependabot batch) · OpenCode module
+`opencode-ai 1.19.6` on :4096 (running, 0 restarts, at last check)
 
 ## Current checkpoint
 
@@ -13,12 +13,12 @@ a backlog.
 
 ```
 Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
-Current phase:     1.0.47 published (GitHub release `v1.0.47`, run `49261970981`, 14 assets); device checks pending
-Current task:      TASK-001-19 (module open URL) — device check after 1.0.47; TASK-001-22 (IR-005 token safety) — PLANNED for 1.0.48
+Current phase:     1.0.48 published (14 assets incl. desktop re-run); 1.0.49 wave on my-main (CI green): fast boot/no-jump, mobile sidebar+responsive, MCP/AI tabs, honest permission tiers + root control, remembered sessions, release asset/signer gate, Prometheus metrics, audit verify, IR-005 rescue backend (LKG + dead-man + full cluster_status + socket rebind + key watchdog)
+Current task:      Device verification of the 1.0.49 wave (NOTES 1.0.49 entries); TASK-001-10 OpenCode device check; TASK-001-24 verify rerun after the unsigned-APK glob fix
 Current agent:     orchestrator
-Current skill:     debugging, code-review, security-audit
-Current tools:     phone-server MCP (read-only) through a local stdio bridge, git, node, gitleaks, OSV API
-Next task:         TASK-001-22 (IR-005 token safety) → TASK-004-02 (loopback auth review) → TASK-001-10
+Current skill:     debugging, code-review, security-audit, web-frontend, performance
+Current tools:     phone-server MCP (read-only) through a local stdio bridge, git (API pushes from the sandbox), node, gitleaks, OSV API, parallel subagents per section
+Next task:         PR #24 rebase-or-close decision → permissions-tour Android shell → TASK-001-25 app-interface inventory (first step) → silent-install/adaptive-update transports
 Remaining blockers: no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind
 Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column
 ```
@@ -49,8 +49,8 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-19 | Every module card opens its real admin URL (AdGuard HTTPS 8443) | ACCEPTED (fix + tests) | catalog `open` block (`scheme`/`port`/`host`/`config`); `ModuleOpenCore.effective` resolves `auto` through `AdGuardEndpointCore` (TLS on → https/8443, off → http/3000); `host: "tailnet"` picks MagicDNS for the certificate; dashboard `appUrl`, connection sheet and `AppsActivity` share it; `ModuleOpenCoreTest` 11 cases; run `49254237525` green; `FINDING-004` |
 | TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
-| TASK-001-22 | **Tailscale token-field safety (IR-005)**: blank = unchanged, no `--reset` while Running, dead-man rollback, core tests | PLANNED | FINDING-008; target 1.0.48 |
-| TASK-001-23 | Keep the resume index in step with docs commits (IR-006) | VERIFYING | `2834f65` regenerates `docs/status.json` at `46621b7`; Build #113 `Dashboard and helper tests` green |
+| TASK-001-22 | **Tailscale token-field safety (IR-005)**: blank = unchanged, no `--reset` while Running, dead-man rollback, core tests | VERIFYING | Token safety shipped 1.0.48 (`fb1cf0f`); rescue backend shipped in the 1.0.49 wave (LKG snapshot/restore, 90s dead-man, full cluster_status, socket rebind, key watchdog); device checks remain (blank-save while Running, tun delivery, key-expiry fields) |
+| TASK-001-23 | Keep the resume index in step with docs commits (IR-006) | ACCEPTED | `2834f65` regenerates `docs/status.json` at `46621b7`; Build #113 `Dashboard and helper tests` green; handoff test + `roadmap-count --check` guard both indexes in CI since |
 | TASK-001-24 | **Verify Phase 2 APK path (IR-007)**: glob the flavor dirs in verify-phase2.yml and the build.yml artifact | VERIFYING | fix pushed on `my-main`; re-run update-branch on #7/#4 and watch `verify` |
 | TASK-001-25 | **App phones/services (yourPhones) interface overhaul**: in-app working controls with no control-panel redirect, radical card rebuild plus a dedicated control-panel card, clear divisions and hierarchy, remove app-interface duplication, service start/stop toggles, per-service password designation, app password/PIN lock, per-service alerts, realistic control of all phones in the cluster showing only really supported capabilities, silent background mode with no notifications, extended Arabic localization | PLANNED | Request recorded verbatim in `docs/NOTES.md` (1.0.48, 14 Dec 2026); new `docs/ROADMAP.md` section with 13 open items; implementation deferred to the development agent after a current-UI inventory — not started in the recording change |
 | TASK-001-30 | Dashboard section-by-section control audit | PENDING | — |

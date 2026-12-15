@@ -292,7 +292,7 @@ const need = (v, m = 'Not found') => v || fail(404, m);
 
 // ---- MCP -------------------------------------------------------------------------------------
 const MCP_TOOLS = [['get_status', 'Phone status', 0], ['list_services', 'List services', 0], ['get_service_logs', 'Service logs', 0], ['restart_service', 'Restart service', 1], ['list_modules', 'List modules', 0],
-  ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0]];
+  ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0], ['verify_audit_log', 'Verify audit log', 0]];
 /** Mirrors McpCore.SCOPES. */
 const MCP_SCOPES = ['read', 'write', 'files', 'shell', 'git', 'services', 'network', 'device', 'cluster'];
 /** Mirrors McpCore.normalizeScopes: unknown scopes dropped, "read" always required. */
@@ -339,7 +339,7 @@ function mcpRoute(x, p, s, method, b, res, send) {
     if (!b.args || typeof b.args !== 'object' || Array.isArray(b.args)) fail(400, 'Arguments must be a JSON object');
     if (tool[2]) return send(res, {ok: true, dryRun: true, result: 'The arguments are valid. Tools that change the phone are not run from the test console; approve them in the agent or call them from a client.'});
     m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'test', tool: tool[0], args: JSON.stringify(b.args), ok: true});
-    return send(res, {ok: true, result: tool[0] === 'get_status' ? JSON.stringify({battery: 82, storageFreeMb: 123456}) : 'ok'});
+    return send(res, {ok: true, result: tool[0] === 'get_status' ? JSON.stringify({battery: 82, storageFreeMb: 123456}) : tool[0] === 'verify_audit_log' ? JSON.stringify({ok: true, entries: m.audit.length, brokenAt: -1, entriesChecked: m.audit.length}) : 'ok'});
   }
   if (a === 'token') { if (method === 'POST') m.token = 'ps_' + hex(40); return send(res, {token: m.token}); }
   if (a === 'tokens') {
@@ -386,6 +386,7 @@ function mcpRoute(x, p, s, method, b, res, send) {
     return send(res, {ok: true});
   }
   if (a === 'audit') return send(res, {entries: m.audit.slice(-(+x.auditLimit || 100))});
+  if (a === 'audit/verify' && method === 'GET') return send(res, {ok: true, entries: m.audit.length, brokenAt: -1, entriesChecked: m.audit.length});
   if (a === 'agent/pending') return send(res, {pending: m.pending});
   if (a === 'agent' && method === 'POST') {
     const text = String(b.message || '').trim();

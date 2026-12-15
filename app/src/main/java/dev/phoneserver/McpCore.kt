@@ -218,6 +218,7 @@ object McpCore {
         Tool("get_jobs", "Jobs", "The job running now (install, update, deploy): title, progress and recent lines.", schema()),
         Tool("get_audit_log", "MCP audit log", "The last tools called through MCP and their outcome, for security review.", schema(
             "limit" to integer("How many entries", 1, 1000, 50))),
+        Tool("verify_audit_log", "Verify audit log", "Recomputes the audit log's hash chain and reports whether it is intact, with the first broken entry id if not.", schema()),
         Tool("module_action", "Module action", "Installs, updates or removes a catalog module. Installs and updates run as a job, one at a time.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "action" to string("install, update or remove", "^(install|update|remove)$", 16),
@@ -231,6 +232,7 @@ object McpCore {
             "sshPort" to integer("SSH port (1024-65535)", 1024, 65535, 8022),
             "appsDns" to string("Comma-separated DNS servers for app installs, or empty for automatic", maxLength = 128)), write = true, group = "services"),
         Tool("ha_status", "High availability", "Which cluster node currently runs each highly-available app, and who is the leader.", schema()),
+        Tool("cluster_status", "Cluster status", "Every cluster member probed live like the dashboard cluster page: online state, candidate addresses, last-seen age and last connection error per member.", schema()),
         Tool("set_ha", "Set high availability", "Marks an app highly-available (run on one cluster node, fail over to the next) or not.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "on" to bool("True to make it highly available", true),

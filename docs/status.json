@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-14T23:59:43.869Z",
+  "generatedAt": "2026-12-15T00:20:48.409Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 86,
-    "roadmapPartial": 37,
-    "notesNeedingCheck": 71
+    "roadmapOpen": 77,
+    "roadmapPartial": 40,
+    "notesNeedingCheck": 72
   },
   "missions": [
     {
@@ -35,12 +35,12 @@
   ],
   "checkpoint": {
     "Current mission": "MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel",
-    "Current phase": "1.0.47 published (GitHub release `v1.0.47`, run `49261970981`, 14 assets); device checks pending",
-    "Current task": "TASK-001-19 (module open URL) — device check after 1.0.47; TASK-001-22 (IR-005 token safety) — PLANNED for 1.0.48",
+    "Current phase": "1.0.48 published (14 assets incl. desktop re-run); 1.0.49 wave on my-main (CI green): fast boot/no-jump, mobile sidebar+responsive, MCP/AI tabs, honest permission tiers + root control, remembered sessions, release asset/signer gate, Prometheus metrics, audit verify, IR-005 rescue backend (LKG + dead-man + full cluster_status + socket rebind + key watchdog)",
+    "Current task": "Device verification of the 1.0.49 wave (NOTES 1.0.49 entries); TASK-001-10 OpenCode device check; TASK-001-24 verify rerun after the unsigned-APK glob fix",
     "Current agent": "orchestrator",
-    "Current skill": "debugging, code-review, security-audit",
-    "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git, node, gitleaks, OSV API",
-    "Next task": "TASK-001-22 (IR-005 token safety) → TASK-004-02 (loopback auth review) → TASK-001-10",
+    "Current skill": "debugging, code-review, security-audit, web-frontend, performance",
+    "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git (API pushes from the sandbox), node, gitleaks, OSV API, parallel subagents per section",
+    "Next task": "PR #24 rebase-or-close decision → permissions-tour Android shell → TASK-001-25 app-interface inventory (first step) → silent-install/adaptive-update transports",
     "Remaining blockers": "no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind",
     "Completion": "11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column"
   },
@@ -169,13 +169,8 @@
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
+      "state": "partial",
       "text": "Observability as a first-class item: Prometheus-compatible metrics endpoint"
-    },
-    {
-      "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
-      "state": "open",
-      "text": "Tamper-evident audit: hash-chained append (each entry carries the previous"
     },
     {
       "section": "Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas",
@@ -205,37 +200,12 @@
     {
       "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
       "state": "open",
-      "text": "**v1.0.48 shipped without its desktop bundle**: 11 assets and no `desktop-*` file, while"
-    },
-    {
-      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
-      "state": "open",
-      "text": "**Release gate on asset completeness and signature**: after publishing, assert every expected"
-    },
-    {
-      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
-      "state": "open",
-      "text": "**Freeze the signing-secret names**: the branding sweep dropped the legacy `HOMEDROID_*`"
-    },
-    {
-      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
-      "state": "open",
       "text": "**Record where the release key lives and how to recover it**: the keystore exists only as a"
     },
     {
       "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
       "state": "open",
       "text": "**Dependency hygiene in one batch**: 9 Dependabot PRs (checkout, download/upload-artifact,"
-    },
-    {
-      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
-      "state": "open",
-      "text": "**Resume guard for a new session**: `git fetch` + `git merge --ff-only origin/my-main`, then"
-    },
-    {
-      "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
-      "state": "open",
-      "text": "**Machine-checked roadmap counts**: `tools/roadmap-count.mjs --write` regenerates Contents, the"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
@@ -529,13 +499,13 @@
     },
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
-      "state": "open",
+      "state": "partial",
       "text": "Rescue paths (1.1; under MISSION-003 exposure policy — tailnet only, public DENY by default; must not widen the loopback-trust surface"
     },
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
-      "state": "open",
-      "text": "Diagnostics & prevention (1.1+):"
+      "state": "partial",
+      "text": "Diagnostics & prevention (1.1+): **Progress (1.0.49):** node-key watchdog fields in"
     },
     {
       "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
@@ -800,9 +770,14 @@
       "status": "Fixed — needs device check: سجّل الدخول بتذكّر 7 أيام، أغلق المتصفح وعد بعد دقائق؛ وبدون تذكّر تموت الكوكيز بإغلاق المتصفح. تنبيه: الكوكيز لكل عنوان، فالدخول عبر IP لا يغطي اسم Tailscale."
     },
     {
-      "release": "1.0.48 — 14 December 2026",
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "«الكثير من البطاقات تأخذ الى control panel يجب تصحيحها و تحسين محتواها»",
       "status": "Fixed — needs device check."
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "«يجب اكمال كل شيء في roadmap دون اي سؤال تحقق ثم نفذ» — موجة 1.0.49 الأولى: بوابة إصدار، مقاييس، تحقق تدقيق، إنقاذ IR-005",
+      "status": "Fixed — needs device check: بنود الموجة برمجياً مكتملة ومؤكدة آلياً؛ يبقى التحقق على الجهاز (تسليم tun، حقول KeyExpiry، سلوك dead-man فعلياً، فتح OpenCode داخل التطبيق) وبنود البرامج الكاملة في الـ roadmap تُستكمل في موج"
     },
     {
       "release": "1.0.48 — 14 December 2026",

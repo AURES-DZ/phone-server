@@ -2369,7 +2369,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
       </div>
       </div>
       <div data-mcp-pane="audit" id="mcpPane-audit" role="tabpanel" aria-labelledby="mcpTab-audit" class="hidden">
-        <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" aria-label="Filter audit log" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button></div>
+        <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" aria-label="Filter audit log" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditVerify">Verify chain</button><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button></div>
         <div class="card" id="mcpAudit" style="margin-top:10px"></div>
       </div>
     </section>
@@ -9047,6 +9047,13 @@ Object.assign(ACT, {
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),
+  async mcpAuditVerify() {
+    try {
+      const r = await api('mcp/audit/verify');
+      if (r.ok) toast(`Audit chain OK (${r.entries} entries)`);
+      else toast(`BROKEN at entry ${r.brokenAt}`, true);
+    } catch (e) { toast(e.message, true); }
+  },
   notifyHistory: () => { notifyHistoryOpen = !notifyHistoryOpen; renderNotify(); },
   shellRun: async () => {
     const cmd = ($('#shellCmd')?.value || '').trim();

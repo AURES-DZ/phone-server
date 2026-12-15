@@ -182,6 +182,12 @@
         <receiver android:name=".Updater$UpdateReceiver" android:exported="false" />
         <receiver android:name=".UpdateActionReceiver" android:exported="false" />
         <receiver android:name=".ClusterReceiver" android:exported="false" />
+        <!-- Dead-man rollback alarm for network-fatal Tailscale changes (IR-005). -->
+        <receiver android:name=".TailscaleDeadManReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="dev.phoneserver.TAILSCALE_DEADMAN" />
+            </intent-filter>
+        </receiver>
         <!-- Optional device administrator: lock, erase and reset the password from this app. -->
         <receiver android:name=".PhoneAdminReceiver" android:exported="true"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
