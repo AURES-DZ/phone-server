@@ -16,7 +16,7 @@ when they are stale.
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 3, in progress 1, open 22
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 3, in progress 10, open 7
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 3, in progress 10, open 8
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 121 done, 90 in progress, 46 open.
+**Totals:** 121 done, 90 in progress, 47 open.
 
 ### Status snapshot
 
@@ -54,7 +54,7 @@ when they are stale.
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 3 | 1 | 22 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 3 | 10 | 7 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 3 | 10 | 8 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
@@ -492,6 +492,12 @@ really supports) so no new dead controls are built.
   - Measured on the current tree the shipped lock is PIN-only (AppLock.kt / LockActivity: PIN hashing and backoff, no password mode), although "App lock with password or PIN" above is marked done: add the choice at activation (numeric PIN or password, same PBKDF2 hashing, the input mode swaps in LockActivity), keeping idle/background timeouts and the optional biometric.
   - A one-time recovery code shown once at activation, stored hashed and documented in the activation sheet — a forgotten PIN/password can never strand the phone (the recovery path the done item above already requires).
   - Acceptance: AppLockCoreTest for verify/backoff/recovery in both modes; manual check that the lock screen never exposes content (FLAG_SECURE) in either mode.
+
+- [ ] NotifyPolicyCore completion: policy editor, store writing, and gating every notifier:
+  - Completes "NotifyPolicyCore: per-service alert policy and one silent decision for every notifier" above (pure core ships; both main notifiers consult the one decision since wave 8): add the policy editor UI (Manage sheet + per-service row bell/switch) and writing the policy store, so user-set per-service events/severity/channel importance persist and take effect — today policies can be parsed and consulted but not edited or saved from the interface.
+  - Gate the remaining notifiers (cluster, power, camera — measured on the wave-8 tree: NotifyPolicyCore is consulted only in Notify.kt and UpdateNotifications.kt) behind the same one silent decision, with the explicit critical list staying visible in the in-app log instead of interrupting; add the grep-audit guard that no notify() path bypasses the policy.
+  - Acceptance: NotifyPolicyCoreTest extended over the service x silent x critical matrix for the newly gated notifiers; silencing one service leaves other services (including cluster/power/camera events) intact; global silent shows zero notifications while in-app log/status keeps updating; editor round-trip (set -> restart -> policy intact) covered by JVM/Node tests as applicable.
+  - Sequencing (research proposal, 15 December 2026, after wave 9): finishing this started [~] item outranks the remaining ServiceControlCore cluster-member site and the Accounts cluster replication, which queue next in that order unless the execution station reorders with a stated reason (Accounts cluster tier stays 1.2 scope); heavy verification runs only in GitHub CI.
 
 ## Requested 14 December 2026 — Silent install & silent update as first-class transports
 
