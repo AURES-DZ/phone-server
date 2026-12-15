@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T10:10:42.203Z",
+  "generatedAt": "2026-12-15T10:18:46.714Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 39,
+    "roadmapOpen": 44,
     "roadmapPartial": 101,
-    "notesNeedingCheck": 108
+    "notesNeedingCheck": 110
   },
   "missions": [
     {
@@ -538,6 +538,11 @@
       "text": "Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO): **Progress (1.0.49):** pure `CloudBackupCore` ships — target model/validation, manifest verdicts, retention planner that NEVER deletes the last complete verified copy (incompl"
     },
     {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Cloud Drive transport: OAuth destinations with resumable sealed uploads:"
+    },
+    {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
       "state": "partial",
       "text": "Unified ingress — Caddy first, nginx optional: **Progress (1.0.49):** `IngressCore` route registry + Caddy generation (byte-identical delegate) and nginx TCP-only snippets shipped with tests; live routing unification remains."
@@ -591,6 +596,11 @@
       "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
       "state": "open",
       "text": "Trusted universal MCP gateway: single phone CA with per-project mTLS client certificates:"
+    },
+    {
+      "section": "Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB",
+      "state": "open",
+      "text": "Family Shield diagnostics via the trusted MCP gateway (consumer contract):"
     },
     {
       "section": "Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)",
@@ -758,6 +768,16 @@
       "text": "Automatic naming survives AdGuard TLS (reported 14 December 2026: «لم يتم تمرير اسم الجهاز الذي قام بالاستعلام … 127.72.53.126»). When"
     },
     {
+      "section": "DNS & AdGuard",
+      "state": "open",
+      "text": "Home DNS gateway integration with the modem plan (no modem change now):"
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "Local smart assistant via ai module (provider-matrix, role-separated):"
+    },
+    {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
       "text": "A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a"
@@ -823,6 +843,11 @@
       "text": "Nearby-device cluster join: private discovery with owner-approved signed requests:"
     },
     {
+      "section": "High availability",
+      "state": "open",
+      "text": "Family Hub hosting on Phone Server (father primary, mother standby replica):"
+    },
+    {
       "section": "Interface & localisation",
       "state": "partial",
       "text": "Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full"
@@ -849,6 +874,16 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer عبر المراقبة: بنود درع الأسرة على Phone Server (Hub/Gateway/MCP/AI) — تصميم وبوابات",
+      "status": "Open — planned (roadmap only, 15 December 2026); تحقق الموجة السابعة عشرة بحثياً مكتمل، ولا تنفيذ برمجي في هذه التذكرة."
+    },
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تحقق بحثي من إغلاق الموجة السابعة عشرة + اقتراح البند التالي (ناقل Cloud Drive)",
+      "status": "Open — planned (roadmap only, 15 December 2026); تحقق الموجة السابعة عشرة بحثياً مكتمل، والتنفيذ يواصل الثامنة عشرة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "أمر المراقبة: خطة طوارئ واستعادة أساسية — نسخة Phone (قسم «طوارئ واستعادة»)",

@@ -21,9 +21,9 @@ when they are stale.
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
-- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 7, open 0
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
-- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 6, open 2
+- [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 6, open 3
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
@@ -33,19 +33,19 @@ when they are stale.
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
-- [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 0
-- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
+- [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 1
+- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 1
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 3, open 1
-- [High availability](#high-availability) — done 2, in progress 1, open 1
+- [High availability](#high-availability) — done 2, in progress 1, open 2
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 129 done, 101 in progress, 39 open.
+**Totals:** 129 done, 101 in progress, 44 open.
 
 ### Status snapshot
 
@@ -59,9 +59,9 @@ when they are stale.
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
-| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 7 | 0 |
+| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 7 | 1 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
-| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 6 | 2 |
+| Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 6 | 3 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
@@ -71,12 +71,12 @@ when they are stale.
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 0 |
 | Data & recovery | 5 | 0 | 0 |
-| DNS & AdGuard | 4 | 1 | 0 |
-| MCP (AI control) & OpenCode | 8 | 0 | 0 |
+| DNS & AdGuard | 4 | 1 | 1 |
+| MCP (AI control) & OpenCode | 8 | 0 | 1 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 3 | 1 |
-| High availability | 2 | 1 | 1 |
+| High availability | 2 | 1 | 2 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 0 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
@@ -773,6 +773,12 @@ execution detail and keep their own checkboxes.
   - Acceptance: JVM core tests for encryption round-trip and tamper rejection, retention pruning that can never remove the last good generation, manifest mismatch detection, and provider-secret redaction in logs/audit; dashboard vm/mock states for ok / auth-expired / quota / checksum-failed destinations; a sandbox restore-drill test in the mock harness; heavy verification only in GitHub CI. Device check listed explicitly: a real Google Drive round-trip (and one WebDAV or S3 endpoint) plus a drill restore onto a spare profile/second phone — never claimed from CI or remotely.
   - Sequencing (research record, 15 December 2026, at the maintainer's request via the monitoring session): recorded now, executed in a later batch after wave 15 and the 1.1 platform priorities under the freeze rule (95 items in progress), unless the maintainer reprioritizes; completing this started backup line outranks new 1.2 starts.
 
+- [ ] Cloud Drive transport: OAuth destinations with resumable sealed uploads:
+  - Completes "Cloud backup targets" above (pure CloudBackupCore and the WebDAV transport shipped in waves 16-17 — seal -> upload -> verify -> retention deletes with SecretStore credentials; the sandbox restore drill lands in wave 18): add Google Drive as the next destination type behind the same target model, sealing, manifest and retention core — on-device OAuth consent (device flow), access/refresh tokens only in SecretStore and never logged or exported, and the connected account shown masked on the dashboard destination card. S3/MinIO client follows Drive under the same core (endpoint/bucket/prefix, keys in SecretStore), unless the execution station reorders providers with a stated reason.
+  - Transport semantics identical to WebDAV's: chunked/resumable uploads (Drive resumable sessions; S3 multipart) with backoff and early-cancel safety, server-side manifest verification after upload before any retention delete, and per-destination health verdicts (auth-expired / quota / unreachable / checksum-mismatch) audit-logged and shown on the destination card — never a silent skip, and a failed destination never deletes the last good copy locally or remotely. The core's plain-http loopback-only rule for credentialed endpoints is unchanged.
+  - Acceptance: CloudBackupCore JVM tests extended for Drive target validation, token-expiry verdict mapping, and the resumable-session state machine (protocol-determined vectors pinned where applicable); mock transport tests with fault injection (expired token mid-upload, quota exceeded, corrupt chunk -> named health verdict and no retention delete of the last good copy); dashboard destination-card states for Drive (connected / auth-expired / quota) including Arabic labels. Heavy verification only in GitHub CI. Device check listed explicitly: a real Google Drive round-trip (small generation seal -> upload -> verify -> sandbox drill restore) with the user's own account on a phone — never claimed from CI or remotely.
+  - Sequencing (research proposal, 15 December 2026, after wave 18): the next provider slice of the cloud item, landing after the wave-18 restore drill proves the WebDAV path end-to-end; queue before the 1.2 Accounts cluster tier unless the execution station reorders with a stated reason. No code in the recording change.
+
 ## Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint
 
 Access today: Tailscale Serve/Funnel and the dashboard port publish each phone directly;
@@ -913,6 +919,12 @@ token-safety work and the open loopback-trust security item (no widening of trus
   - Audit and strict rejection: every operation through this gateway is audit-logged into the existing Merkle-chained audit (certificate subject/project, level, tool, redacted argument hash, decision, result, duration). No certificate, expired, revoked, wrong-CA/self-signed, insufficient level, or bearer-only attempt on the CA profile is refused loudly with the named reason in audit and metrics — no anonymous or public fallback, connection-attempt rate limiting per fingerprint/IP, and exposure only through the existing firewall-preset/tailnet/serve profiles with mTLS still mandatory.
   - Acceptance: JVM CA-core tests (issue/verify chain, expiry, revocation, rotation overlap, level-to-scope mapping incl. L0 denied operate/edit calls, wrong-CA rejection); dashboard cert-admin tests (issue per project/session defaulting to L0, immediate revoke effect, rotation, audit list showing allowed and denied operations with reasons); security negatives in the mock harness (no-cert, expired, revoked, bearer-only-on-CA-profile, and level-downgrade attempts all refused and audited); a consumer-contract fixture test rendering Sanad-shaped logs/faults and a Phone diagnosis sample in the envelope. Heavy verification only in GitHub CI. Device checks listed explicitly: an external client device holding an issued certificate analyzes Phone service logs and Sanad results when available, revocation takes effect within a minute, and rotation completes without client outage — never claimed from CI or remotely.
   - Sequencing (research proposal, 15 December 2026, at the maintainer's request via the monitoring session; classified a comprehensive cross-project idea): P1, part of the 1.1 MCP platform priority — queue after wave 17 and ahead of the hibernation direct-access wake (P2 efficiency) and the 1.2 Accounts cluster replication (whose trust model should reuse this CA), unless the execution station reorders with a stated reason. Consumer adaptations land in the Sanad/AURES repos under their own rules; this phone item owns the CA, levels, envelope schema versioning, and audit contract. No code in the recording change.
+
+- [ ] Family Shield diagnostics via the trusted MCP gateway (consumer contract):
+  - Consumer side of "Trusted universal MCP gateway" above (that item owns the CA, levels, envelope schema versions and audit contract — not repeated here): Phone-side tools/resources through which shield clients/agents publish and parents query structured diagnostics — per-member protection status, policy-sync verdicts, check results, redacted log tails, structured faults {code, severity, component, remediation hint} and why-blocked explanations (proposal section 13, Explainable Protection) — all in the versioned envelope. Binding first use cases remain Sanad logs/results when its side is available and Phone service diagnosis; AURES consumption stays deferred behind its Phase 0.5/freeze rules with the standard unchanged.
+  - Role-scoped visibility enforced server-side at the gateway: father/admin sees family-wide state; mother/operator sees supervised members and pending approvals; child/viewer sees only their own status and requests (never sibling or parent data); technician sees only the delegated subset and loses all access at delegation expiry. Reads default to L0; operate/edit only per certificate level intersected with existing scopes (gateway item), and every query is audit-logged with certificate subject and level.
+  - Acceptance: mock shield-client fixtures rendering envelope status/why-blocked answers in the dashboard (parent and child views); role-visibility matrix tests (child -> sibling data denied, technician -> undelegated denied, expired delegation denied, each audited with its named reason); contract fixture test for the envelope as consumed from a Sanad-shaped client sample. Device check listed explicitly: a real shield client (Sanad first when available) publishes through the gateway and a parent reads the why-blocked answer end-to-end — never claimed from CI.
+  - Sequencing (research proposal, 15 December 2026): immediately after the trusted MCP gateway item lands (P1 chain), before the Hub hosting item's external clients depend on it; adaptations live in the Sanad/AURES repos under their own rules, this item owns only the Phone-side consumption surface. No code in the recording change.
 
 ## Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)
 
@@ -1322,6 +1334,12 @@ itself; the feature they touch keeps its item further up this file.
 - [x] LAN/gateway device discovery and naming: the default gateway is discovered and reverse-resolved, names survive a rescan in the
   `network` prefs, and the dashboard shows the gateway hostname (1.0.14).
 
+- [ ] Home DNS gateway integration with the modem plan (no modem change now):
+  - Integration item linking the shipped "LAN DNS forwarding" item and `docs/DNS-FORWARDER-ACCEPTANCE.md` (recommendation: forwarder core behind a root-tier listener only) to the modem plan in `docs/MODEM_HOME_NETWORK.md` section 12 (Family server fit confirmed against the official source, 53<-1053 alternatives ranked by engineering honesty for this modem+phone, rollback values 12.3, literal execution steps when the modem returns 12.4, no-model monitor 12.5). Family-gateway role per the proposal (sections 2, 6.7-6.8): whole-home DNS through the AdGuard chain for router-DHCP clients including TV/console-class devices by router DNS only, with no per-app monitoring promises. No modem or DHCP change is made by this item — the modem is currently disconnected and its plan exists; the section-12.4 steps remain owner-run at the modem session when it returns.
+  - Hard gate: the household DHCP DNS handout must not be pointed at this phone until the LAN DNS item's two-device acceptance passes on the real phone (privileged listener proven by successful bind + LAN-IP self-test, then a second client answered). Until then status stays honest (unavailable-unprivileged / not-yet-proven) with the secondary DHCP slot as fallback, and the open-resolver constraints of the acceptance doc apply verbatim (LAN-subnet-only recursion, rate limits, EDNS size caps, non-LAN sources dropped and counted).
+  - Acceptance: the two-device modem-DHCP check itself (second LAN client via 192.168.1.5 gets filtered answers, chain-down stale/SERVFAIL behavior per the acceptance doc, recovery without restart) recorded as device evidence; rollback rehearsed in mock (hand DHCP DNS back to the fallback slot, listener off, clients resolve via secondary); gateway enable/disable and outage degradation audit-logged with honest listen/upstream/last-error status. Modem-side steps are executed by their owner session only; research never claims remote modem changes.
+  - Sequencing (research proposal, 15 December 2026): design/linkage now; execution gated on the LAN DNS item's device check and the modem's return (12.4 steps), after wave 18. No code or modem change in the recording change.
+
 ## MCP (AI control) & OpenCode
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
 - [x] OpenCode module (1.0.18): npm `opencode-ai` installed from the musl platform package with SHA-512 verification, a generated password,
@@ -1337,6 +1355,12 @@ itself; the feature they touch keeps its item further up this file.
   (`list_files`, `read_text_file`, `write_text_file`, `search_files`, `run_command`, `git`), stored as a SHA-256 hash, creatable and
   revocable from the dashboard or MCP (1.0.14).
 - [x] `opencode` shown in the MCP card with a copy-paste `opencode.json` config and a connection status read from the audit log (1.0.14).
+
+- [ ] Local smart assistant via ai module (provider-matrix, role-separated):
+  - Assistant surface over the existing on-device ai-llama module consuming the adopted provider matrix (exec-station v3 plan) without redefining it: answers about family/device state (why is this blocked, schedule conflicts, policy drafts per proposal section 10) are composed from role-scoped MCP data only, cite their sources (device state / policy refs), and prepare actions as drafts with diffs for human approval — never silent policy application. Default inference is on-device; external providers from the matrix are used only when the caller's role consents per provider, payloads are minimized and secret/PII-redacted, and the answer is labeled with provider and data class sent.
+  - Role separation is a hard rule, not a prompt instruction: assistant context = caller certificate level (gateway item) intersected with account scopes, enforced server-side on every data access (child queries can never surface sibling/parent data; technician only within delegation and not after expiry); no cross-account conversation memory (per-account context isolation, cleared on logout/account switch); every assistant data access audit-logged like any MCP operation; assistant-originated actions remain drafts until an authorized human approves them through the normal audited paths.
+  - Acceptance: role-matrix tests in JVM/Node mocks (child prompt probing sibling data denied and audited; external-provider payload redaction fixtures proving no child-identifying data leaves; local-only mode with providers disabled still answers from local state; draft -> diff -> approve -> audit flow); dashboard assistant card parity including Arabic/RTL surface and TalkBack names for approval controls. Device check listed explicitly: a real ai-llama answer on the phone for a why-blocked question plus a holiday-draft approval cycle — never claimed from CI.
+  - Sequencing (research proposal, 15 December 2026): P2 after the shield-diagnostics item (it needs the role-scoped MCP data surface) and after wave 18; provider-matrix consumption rules follow the exec station's adopted v3 plan, this item owns only the role-separation and approval contract on the phone. No code in the recording change.
 
 ## Modules: databases, connected presets and full UI localization (requested 11 December 2026)
 - [~] A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a
@@ -1497,6 +1521,12 @@ itself; the feature they touch keeps its item further up this file.
   - Lifecycle, safe rejection and revocation: pending requests expire server-side; every outcome is audit-logged with its named reason — unknown device, expired request, bad signature, replayed nonce, duplicate membership, self-pairing, accept-disabled, hidden, rate-limited — and shown in the pending/rejected list on the target until dismissed. Revocation through the existing remove flow immediately clears that fingerprint's pending requests and discovery trust and is audit-logged; re-joining after revocation requires a fresh signed request and fresh approval, never a silent restore.
   - Acceptance: pure-core JVM tests for request verification (valid signature, bad signature, expiry boundary, nonce replay, duplicate membership, toggles off, self-pairing); dashboard vm/mock tests (discovered device -> signed request -> pending -> approve -> member; hidden / accept-disabled / expired / bad-signature / duplicate rejections visible with reasons; revoke -> rejoin denied without new approval); dashboard + app settings parity for both toggles with localized labels (en/ar/pt). Heavy verification only in GitHub CI. Device checks listed explicitly: two real phones on one LAN run discover -> request -> approve -> join, hidden-mode invisibility, and a revoke/rejoin cycle — never claimed from CI or remotely.
   - Sequencing (research proposal, 15 December 2026, at the maintainer's request via the monitoring session): after wave 17, as the membership-trust foundation before the 1.2 Accounts cluster replication (signed phone-local accounts already ship; cluster replication must not precede trustworthy membership); queue before hibernation's direct-access wake unless the execution station reorders with a stated reason. No code in the recording change.
+
+- [ ] Family Hub hosting on Phone Server (father primary, mother standby replica):
+  - Phone-side hosting design for the Family Shield proposal (sections 2, 8, 11 of FAMILY_SHIELD_PROPOSAL_NOTES.md), adapted to this device only: the Phone Server hosts the family hub bundle — policy store, device/member registry, family sync over the existing cluster replication channel (mTLS peer copy), telemetry/sync over the existing Mosquitto MQTT module, audit through the existing Merkle-chained AuditCore + live audit stream, and vault state (hub policies, recovery key escrow) through the existing scheduled + cloud backups. Father's phone is the Primary hub (fast first-setup), mother's phone is the Standby replica elevated only through the existing HA lease/quorum (never a dual hub; standby-active semantics per proposal 3.4). A NAS/MiniPC hub host remains a future external design (proposal 6.8/11) and is explicitly out of scope for this device until a later item.
+  - Roles map onto the existing account system without a parallel identity: father = admin, mother = operator with standby elevation only while HA lease holder, child = restricted own-status view, technician = delegated, expiring scoped access (AccountsCore roles admin/operator/viewer + MCP levels from the trusted-gateway item). Hub-critical components (DNS/AdGuard chain, MQTT broker, audit, hub itself) join the IdlePolicyCore never-sleep exemptions; hub exposure follows firewall presets only (LAN/Tailnet by default, public DENY).
+  - Acceptance: in-repo hosting design recorded (topology, replica lag/failover semantics, vault escrow encrypted per the Cloud item, offline policy continuity with no Internet); JVM/mock tests for the role-mapping matrix including standby elevation only under HA lease and replica divergence detection; dashboard + app Hub card parity (Primary / Standby / Active / down states distinct, Arabic included); a vault-restore-to-spare-profile drill in the mock harness. Device check listed explicitly: a real father<->mother failover cycle on two phones (standby promotes with banner, policies intact, demotes on father return with no dual leaders) — never claimed from CI or remotely.
+  - Sequencing (research proposal, 15 December 2026, at the maintainer's request via the monitoring session): after wave 18 (cluster-join trust) and the trusted MCP gateway item, before Accounts cluster replication (hub roles are its first consumer); NAS/MiniPC hosting is a separate later design item. No code in the recording change.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
