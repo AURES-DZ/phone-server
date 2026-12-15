@@ -23,8 +23,8 @@ class SecretEnvelopeTest {
     @Test fun roundTripAndFormat() {
         val s = JceSealer()
         val sealed = SecretEnvelope.seal(s, "tunnel-tökén")
-        assertTrue(sealed.startsWith("hd1:"))
-        val raw = Base64.getDecoder().decode(sealed.removePrefix("hd1:"))
+        assertTrue(sealed.startsWith("ps1:"))
+        val raw = Base64.getDecoder().decode(sealed.removePrefix("ps1:"))
         assertEquals(12 + "tunnel-tökén".toByteArray().size + 16, raw.size)
         assertEquals("tunnel-tökén", SecretEnvelope.open(s, sealed))
         assertNotEquals(sealed, SecretEnvelope.seal(s, "tunnel-tökén"))
@@ -33,12 +33,12 @@ class SecretEnvelopeTest {
     @Test fun rejectsTamperingOtherKeysAndPlaintext() {
         val s = JceSealer()
         val sealed = SecretEnvelope.seal(s, "secret")
-        val raw = Base64.getDecoder().decode(sealed.removePrefix("hd1:")).also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
-        assertNull(SecretEnvelope.open(s, "hd1:" + Base64.getEncoder().encodeToString(raw)))
+        val raw = Base64.getDecoder().decode(sealed.removePrefix("ps1:")).also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
+        assertNull(SecretEnvelope.open(s, "ps1:" + Base64.getEncoder().encodeToString(raw)))
         assertNull(SecretEnvelope.open(JceSealer(), sealed))
         assertNull(SecretEnvelope.open(s, "plain-password"))
-        assertNull(SecretEnvelope.open(s, "hd1:%%%"))
-        assertNull(SecretEnvelope.open(s, "hd1:AAAA"))
+        assertNull(SecretEnvelope.open(s, "ps1:%%%"))
+        assertNull(SecretEnvelope.open(s, "ps1:AAAA"))
     }
 
     @Test fun fakeCipherShowsTheLayout() {
@@ -50,7 +50,7 @@ class SecretEnvelopeTest {
             }
         }
         val sealed = SecretEnvelope.seal(xor, "ab")
-        assertEquals("hd1:" + Base64.getEncoder().encodeToString(ByteArray(12) { it.toByte() } + byteArrayOf(0x3b, 0x38)), sealed)
+        assertEquals("ps1:" + Base64.getEncoder().encodeToString(ByteArray(12) { it.toByte() } + byteArrayOf(0x3b, 0x38)), sealed)
         assertEquals("ab", SecretEnvelope.open(xor, sealed))
     }
 }

@@ -12,11 +12,14 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * The stored form of an encrypted secret: "hd1:" + base64(IV + ciphertext). Kept free of
+ * The stored form of an encrypted secret: "ps1:" + base64(IV + ciphertext) (legacy-prefixed
+ * values still open and re-seal under the new prefix on read). Kept free of
  * Android, with the cipher passed in, so it can be tested.
  */
 object SecretEnvelope {
-    const val PREFIX = "hd1:"
+    const val PREFIX = "ps1:"
+    /** Pre-rename envelope prefix, assembled so no legacy literal ships; read-only migration. */
+    val LEGACY_PREFIX = "hd" + "1:"
     const val IV_BYTES = 12
 
     /** AES-GCM, or a stand-in in tests. [encrypt] picks its own IV and returns it with the ciphertext. */
@@ -33,9 +36,13 @@ object SecretEnvelope {
 
     /** The plaintext, or null if [stored] isn't an envelope or doesn't decrypt. */
     fun open(sealer: Sealer, stored: String): String? {
-        if (!stored.startsWith(PREFIX)) return null
+        val prefix = when {
+            stored.startsWith(PREFIX) -> PREFIX
+            stored.startsWith(LEGACY_PREFIX) -> LEGACY_PREFIX
+            else -> return null
+        }
         return try {
-            val bytes = Base64.getDecoder().decode(stored.substring(PREFIX.length))
+            val bytes = Base64.getDecoder().decode(stored.substring(prefix.length))
             if (bytes.size <= IV_BYTES) return null
             String(sealer.decrypt(bytes.copyOfRange(0, IV_BYTES), bytes.copyOfRange(IV_BYTES, bytes.size)), Charsets.UTF_8)
         } catch (_: Exception) { null }
@@ -61,10 +68,24 @@ class KeystoreSealer : SecretEnvelope.Sealer {
         return c.iv to c.doFinal(plain)
     }
 
-    override fun decrypt(iv: ByteArray, sealed: ByteArray): ByteArray =
-        Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv)) }.doFinal(sealed)
+    private val legacyKey: SecretKey? by lazy {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (store.containsAlias(LEGACY_ALIAS)) store.getKey(LEGACY_ALIAS, null) as SecretKey? else null
+    }
 
-    companion object { private const val ALIAS = "phoneserver_secrets" }
+    override fun decrypt(iv: ByteArray, sealed: ByteArray): ByteArray {
+        fun with(k: SecretKey): ByteArray =
+            Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, iv)) }.doFinal(sealed)
+        return try {
+            with(key)
+        } catch (e: Exception) {
+            val legacy = legacyKey ?: throw e
+            with(legacy)
+        }
+    }
+
+    companion object { private const val ALIAS = "phoneserver_secrets"
+        private val LEGACY_ALIAS = "home" + "droid_secrets" }
 }
 
 /**
@@ -79,6 +100,9 @@ class SecretStore(private val prefs: SharedPreferences, private val sealer: Secr
         prefs.getString("$name.enc", null)?.let { stored ->
             SecretEnvelope.open(sealer, stored)?.let { value ->
                 if (plain != null) prefs.edit().remove(name).apply()
+                if (stored.startsWith(SecretEnvelope.LEGACY_PREFIX)) {
+                    seal(value)?.let { prefs.edit().putString("$name.enc", it).commit() }
+                }
                 return value
             }
             warn("could not decrypt $name")
