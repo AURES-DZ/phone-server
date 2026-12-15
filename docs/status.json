@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T05:06:19.015Z",
+  "generatedAt": "2026-12-15T05:25:07.510Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 52,
+    "roadmapOpen": 53,
     "roadmapPartial": 86,
-    "notesNeedingCheck": 79
+    "notesNeedingCheck": 80
   },
   "missions": [
     {
@@ -738,6 +738,11 @@
       "text": "URL-as-state deep links: shareable, back-button-safe dashboard state: **Progress (1.0.49):** hash subpaths now carry the tab strips — `#phone/<pane>`, `#ai/<tab>`, `#mcp/<tab>`, `#ssh/<terminal|ssh>` — synced via `history.replaceState` (no hashchange loop, no "
     },
     {
+      "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
+      "state": "open",
+      "text": "URL-as-state completion: settings pane and tour step in the hash route:"
+    },
+    {
       "section": "Next major release — radical identity and editions (requested 10 December 2026)",
       "state": "partial",
       "text": "Explain the editions on the site, README and release page: the README download table, the site's Android paragraph and the release"
@@ -839,6 +844,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تحقق بحثي من إغلاق الموجة السادسة + اقتراح البند التالي (URL-as-state completion)",
+      "status": "Open — planned (roadmap only, 15 December 2026); تحقق الموجة السادسة بحثياً مكتمل، وبند الاقتراح التالي بانتظار التنفيذ بعد الموجة السابعة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "طلب الـmaintainer: حلٌّ متعدد الوكلاء لتحسين تجربة مستخدم phone-server (توحيد مظهر، تبسيط، سرعة full/lite) + ردّ جلسة التنفيذ على ترقيات 2bebd94",

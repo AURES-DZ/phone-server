@@ -28,7 +28,7 @@ when they are stale.
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 1, open 0
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 20, open 2
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 20, open 3
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 117 done, 86 in progress, 52 open.
+**Totals:** 117 done, 86 in progress, 53 open.
 
 ### Status snapshot
 
@@ -66,7 +66,7 @@ when they are stale.
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 6 | 1 | 0 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 20 | 2 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 20 | 3 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 0 |
@@ -1168,6 +1168,12 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   - Encode every card/page state (phone, tab, module, settings pane, tour step) in the hash route so browser back/forward restores it and a copied link opens the same view (building on the deep card links already shipped).
   - Unknown or stale state falls back to Overview with an inline note instead of a blank page; route/state round-trips are covered by dashboard tests.
   - Source: MDN — History API / URL state with pushState and popstate (https://developer.mozilla.org/en-US/docs/Web/API/History_API).
+
+- [ ] URL-as-state completion: settings pane and tour step in the hash route:
+  - Completes the remaining tail of "URL-as-state deep links" above (phone/ai/mcp/ssh hash subpaths shipped in 1.0.49 via replaceState): encode the active Settings pane (and its sub-tabs) and the permissions-tour step in the hash route with the same sync discipline — no hashchange loop, no scroll jump, no focus loss.
+  - Browser back/forward and a copied link restore the exact pane/step; an unknown or stale settings/tour value falls back to the section default with the inline note, never a blank page (the same fallback contract as the shipped subpaths).
+  - Acceptance: dashboard vm/mock tests round-trip every settings pane and tour step (write hash -> reload -> same view, focus retained), stale-value cases show the fallback plus note, and the existing phone/ai/mcp/ssh route tests stay green.
+  - Sequencing (research proposal, 15 December 2026): land after wave 7's dashboard items (Arabic bootstrap, target-size enforcement) so the route change rides the same dashboard test pass; finishing this started item outranks new starts while the in-progress count is above the freeze threshold (AGENTS priority rule).
 
 ## Next major release — radical identity and editions (requested 10 December 2026)
 
