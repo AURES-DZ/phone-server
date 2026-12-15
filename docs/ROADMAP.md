@@ -27,7 +27,7 @@ when they are stale.
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
-- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 1, open 0
+- [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 6, in progress 1, open 1
 - [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 6, in progress 20, open 3
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 120 done, 89 in progress, 47 open.
+**Totals:** 120 done, 89 in progress, 48 open.
 
 ### Status snapshot
 
@@ -65,7 +65,7 @@ when they are stale.
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
-| Security fixes — defensive audit of 12 December 2026 | 6 | 1 | 0 |
+| Security fixes — defensive audit of 12 December 2026 | 6 | 1 | 1 |
 | 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 6 | 20 | 3 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
@@ -1014,6 +1014,12 @@ the findings below are what needs fixing. Each item names its evidence.
   - Add periodic signed checkpoints over the AuditCore chain (tree size + head hash + time, signed with the device key) and export each checkpoint off-phone (cluster peer or backup manifest) so regenerating the tail after a checkpoint is detectable, not just editing one entry.
   - Extend `verify_audit_log` with logarithmic inclusion proofs (was entry X logged?) and consistency proofs (is this history an append-only extension of that checkpoint?), pure Kotlin in AuditCore.
   - Source: RFC 6962 Certificate Transparency — Signed Tree Heads and Merkle consistency proofs (https://www.rfc-editor.org/info/rfc6962/).
+
+- [ ] Audit checkpoint export off-phone and anchoring verification:
+  - Completes "Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade)" above: the Merkle tree, inclusion/consistency proofs and HMAC-signed checkpoints ship (1.0.49 progress), but off-phone export/anchoring remains — periodically export each signed checkpoint (tree size + head hash + time + signature) to a cluster peer and/or into the backup manifest, so history at or below a checkpoint cannot be regenerated undetected on the phone alone.
+  - Verification against the anchor: extend the pure AuditCore verify path (JVM-tested) so a presented log is checked against an exported checkpoint — a consistency proof that it is an append-only extension of that checkpoint and an inclusion proof for a sampled entry; a rolled-back or regenerated tail, or a tampered head hash, fails verification with the checkpoint named in the error.
+  - Acceptance: JVM tests for export/import round-trip, consistency accept, rollback-reject and tamper-reject, and inclusion hit/miss against an exported checkpoint; an operator note in the audit docs that exported checkpoints follow backup retention (never deleted together with the phone log).
+  - Sequencing (research proposal, 15 December 2026, after wave 8): finishing this started security item outranks new starts under the freeze rule (89 items in progress); all heavy verification runs only in GitHub CI.
 
 ## 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)
 

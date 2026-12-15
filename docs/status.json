@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T05:35:13.384Z",
+  "generatedAt": "2026-12-15T05:43:10.733Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 47,
+    "roadmapOpen": 48,
     "roadmapPartial": 89,
-    "notesNeedingCheck": 81
+    "notesNeedingCheck": 82
   },
   "missions": [
     {
@@ -613,6 +613,11 @@
       "text": "Audit log signed checkpoints with inclusion/consistency proofs (Merkle upgrade): **Progress (1.0.49):** RFC 6962-style Merkle tree over the audit chain (root + inclusion proofs, consistency proofs in the pure core) with HMAC-signed checkpoints via `GET|POST /a"
     },
     {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "Audit checkpoint export off-phone and anchoring verification:"
+    },
+    {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
       "text": "Complete Phone control into one centre covering Overview, Apps, Permissions, Device and Automation: device settings (Wi-Fi, data,"
@@ -829,6 +834,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تحقق بحثي من إغلاق الموجة السابعة + اقتراح البند التالي (تصدير نقاط تفتيش Merkle خارج الهاتف)",
+      "status": "Open — planned (roadmap only, 15 December 2026); تحقق الموجة السابعة بحثياً مكتمل، وبند الاقتراح التالي بانتظار التنفيذ بعد الموجة الثامنة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحقق بحثي من إغلاق الموجة السادسة + اقتراح البند التالي (URL-as-state completion)",
