@@ -164,11 +164,11 @@ object ModuleReadinessCore {
 
     /** Declared architectures, normalized like [normalizeArch]; blanks drop out. */
     fun parseArches(raw: Iterable<String>?): List<String> =
-        raw.orEmpty().map(::normalizeArch).filter { it.isNotEmpty() }.distinct()
+        (raw ?: emptyList()).map(::normalizeArch).filter { it.isNotEmpty() }.distinct()
 
     /** Declared prerequisite ids: trimmed, blanks dropped, duplicates collapsed. */
     fun parsePrerequisites(raw: Iterable<String>?): List<String> =
-        raw.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        (raw ?: emptyList()).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     /**
      * The privilege tier a raw catalog value declares: `"root"` (also `"root-or-shizuku"` /
