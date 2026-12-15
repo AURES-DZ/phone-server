@@ -20,6 +20,8 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.time.Instant
 
 /**
  * Updates the app from the web dashboard: downloads the APK for this phone's CPU from the
@@ -67,12 +69,18 @@ object Updater {
         val current = installed(ctx)
         val l = latest
         val tierInputs = transportInputs(ctx)
+        val installedEpoch = epochForCert(ownCertSha256(ctx))
+        val latestEpoch = l?.let { epochForPublishedIso(it.optString("published")) } ?: installedEpoch
+        val decision = decideUpdate(current.versionName ?: "", installedEpoch, l?.optString("version"), latestEpoch)
         return JSONObject()
             .put("version", current.versionName)
             .put("versionCode", current.longVersionCode)
             .put("latest", l ?: JSONObject.NULL)
             .put("releases", catalog ?: JSONArray())
-            .put("available", l != null && newer(l.getString("version"), current.versionName ?: ""))
+            .put("available", decision == UpdateDecision.UPDATE_AVAILABLE)
+            .put("epoch", installedEpoch.name.lowercase())
+            .put("latestEpoch", latestEpoch.name.lowercase())
+            .put("cleanInstallRequired", decision == UpdateDecision.CLEAN_INSTALL_REQUIRED)
             .put("checkError", checkError ?: JSONObject.NULL)
             .put("checkedAt", checkedAt / 1000)
             .put("state", state)
@@ -101,7 +109,11 @@ object Updater {
             if (all.length() == 0) throw IOException("no release with an APK yet")
             catalog = all
             latest = all.getJSONObject(0)
-            updateAvailable = newer(latest!!.optString("version"), installed(ctx).versionName ?: "")
+            val inst = installed(ctx)
+            updateAvailable = decideUpdate(
+                inst.versionName ?: "", epochForCert(ownCertSha256(ctx)),
+                latest!!.optString("version"), epochForPublishedIso(latest!!.optString("published")),
+            ) == UpdateDecision.UPDATE_AVAILABLE
             checkError = null
             afterCheck(ctx, prefs)
         } catch (e: Exception) {
@@ -123,7 +135,11 @@ object Updater {
     private fun afterCheck(ctx: Context, prefs: UpdatePrefs) {
         val l = latest ?: return
         val version = l.optString("version")
-        if (!newer(version, installed(ctx).versionName ?: "")) return
+        val inst = installed(ctx)
+        if (decideUpdate(
+                inst.versionName ?: "", epochForCert(ownCertSha256(ctx)),
+                version, epochForPublishedIso(l.optString("published")),
+            ) != UpdateDecision.UPDATE_AVAILABLE) return
         if (prefs.notify) {
             UpdateNotifications.notifyAvailable(ctx, version, l.optString("notes"), l.optLong("size"), prefs.sound)
         }
@@ -271,6 +287,11 @@ object Updater {
         if (pick == null) {
             return if (version.isNullOrBlank()) "No APK in the latest release"
             else "Version $version is not in the release list; press Check now and try again"
+        }
+        // Never even download across a signing epoch change: Android would refuse the
+        // install anyway, and the honest path is the documented clean install.
+        if (epochForCert(ownCertSha256(ctx)) != epochForPublishedIso(pick.optString("published"))) {
+            return "A clean install is required: this build and release ${pick.optString("version")} use different signing epochs, so Android cannot update in place. Follow docs/CLEAN-UPDATE-TRIAL.md."
         }
         val url = pick.optString("apk").takeIf { it.startsWith("https://") }
             ?: return "No APK in release ${pick.optString("version")}"
@@ -500,6 +521,17 @@ object Updater {
     private fun installed(ctx: Context): PackageInfo =
         ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
 
+    /** SHA-256 (lowercase hex) of this build's own signing certificate, or null. */
+    private fun ownCertSha256(ctx: Context): String? = try {
+        val info = installed(ctx)
+        @Suppress("DEPRECATION")
+        val sigs = info.signingInfo?.apkContentsSigners ?: info.signatures
+        val bytes = sigs?.firstOrNull()?.toByteArray() ?: return null
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    } catch (_: Exception) {
+        null
+    }
+
     /** Copies a downgrade APK to app storage so a computer can install it with `adb install -d`. */
     private fun copyForAdb(ctx: Context, apk: File, version: String?): File? = try {
         val dir = File(ctx.getExternalFilesDir(null), "updates").also { it.mkdirs() }
@@ -530,6 +562,51 @@ object Updater {
             .fold(null as JSONObject?) { best, r ->
                 if (best == null || newer(r.getString("tag_name").removePrefix("v"), best.getString("tag_name").removePrefix("v"))) r else best
             }
+
+    // --- Signing epochs (clean-slate reset) -------------------------------------------
+    //
+    // The 2026 clean-slate reset renumbered releases (legacy 1.0.48 -> clean 1.0.0) AND
+    // changed the signing key, so a legacy install can never update in place to a clean
+    // release (Android refuses a different signer) and a numeric "1.0.48 > 1.0.0" compare
+    // across the reset is meaningless. Epochs are therefore explicit: the installed epoch
+    // comes from this build's own signing certificate, a release's epoch from its publish
+    // time (every release published from the reset onward is clean-signed; before it,
+    // legacy-signed). Updates are only ever offered inside one epoch.
+
+    enum class Epoch { LEGACY, CLEAN }
+
+    /** SHA-256 of the clean-slate signing certificate (docs/RELEASE-KEY.md), lowercase hex. */
+    const val CLEAN_CERT_SHA256 = "1995e571e0f58819bb903f860084974b2896b47edae89b7e52a83628994b1c"
+
+    /** Publish instant of the first clean-epoch release (v1.0.0, 2026-12-15T17:46:58Z). */
+    const val CLEAN_EPOCH_START_MS = 1_797_356_818_000L
+
+    fun epochForCert(sha256Hex: String?): Epoch =
+        if (sha256Hex?.trim()?.lowercase()?.replace(":", "") == CLEAN_CERT_SHA256) Epoch.CLEAN else Epoch.LEGACY
+
+    fun epochForPublished(publishedAtMs: Long): Epoch =
+        if (publishedAtMs >= CLEAN_EPOCH_START_MS) Epoch.CLEAN else Epoch.LEGACY
+
+    fun epochForPublishedIso(iso: String?): Epoch = try {
+        epochForPublished(Instant.parse(iso).toEpochMilli())
+    } catch (_: Exception) {
+        // The release catalog only carries post-reset releases today; an unparseable date
+        // on a catalog entry is treated as current-epoch rather than blocking updates.
+        Epoch.CLEAN
+    }
+
+    enum class UpdateDecision { UPDATE_AVAILABLE, UP_TO_DATE, CLEAN_INSTALL_REQUIRED }
+
+    /**
+     * The one update decision, epoch-aware: cross-epoch is always
+     * [UpdateDecision.CLEAN_INSTALL_REQUIRED] (never an in-place update across a signing
+     * change); inside one epoch it is the plain [newer] compare.
+     */
+    fun decideUpdate(installedVersion: String, installedEpoch: Epoch, latestVersion: String?, latestEpoch: Epoch): UpdateDecision {
+        if (latestVersion.isNullOrEmpty()) return UpdateDecision.UP_TO_DATE
+        if (installedEpoch != latestEpoch) return UpdateDecision.CLEAN_INSTALL_REQUIRED
+        return if (newer(latestVersion, installedVersion)) UpdateDecision.UPDATE_AVAILABLE else UpdateDecision.UP_TO_DATE
+    }
 
     /** "0.8.10" > "0.8.9"; a pre-release suffix only breaks ties. */
     fun newer(a: String, b: String): Boolean {

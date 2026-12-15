@@ -30,6 +30,51 @@ class UpdaterTest {
         assertTrue(Updater.newer("0.9.10-beta", "0.9.9-beta"))
     }
 
+    // --- Signing epochs: the clean-slate reset (legacy 1.0.48 -> clean 1.0.0) -------------
+
+    @Test fun epochClassificationByCertAndPublishTime() {
+        assertEquals(Updater.Epoch.CLEAN, Updater.epochForCert(Updater.CLEAN_CERT_SHA256))
+        assertEquals(Updater.Epoch.CLEAN, Updater.epochForCert(Updater.CLEAN_CERT_SHA256.uppercase()))
+        assertEquals(Updater.Epoch.CLEAN, Updater.epochForCert("19:95:${Updater.CLEAN_CERT_SHA256.substring(4)}"))
+        assertEquals(Updater.Epoch.LEGACY, Updater.epochForCert("5dde3d13deadbeef"))
+        assertEquals(Updater.Epoch.LEGACY, Updater.epochForCert(null))
+        assertEquals(Updater.Epoch.LEGACY, Updater.epochForCert(""))
+        assertEquals(Updater.Epoch.CLEAN, Updater.epochForPublished(Updater.CLEAN_EPOCH_START_MS))
+        assertEquals(Updater.Epoch.LEGACY, Updater.epochForPublished(Updater.CLEAN_EPOCH_START_MS - 1))
+        assertEquals(Updater.Epoch.CLEAN, Updater.epochForPublishedIso("2026-12-15T17:46:58Z"))
+        assertEquals(Updater.Epoch.LEGACY, Updater.epochForPublishedIso("2026-12-14T00:00:00Z"))
+    }
+
+    @Test fun updateDecisionMatrixAcrossEpochs() {
+        // Legacy installed (1.0.48, old key) vs every clean latest: never an in-place update,
+        // whatever the numbers say (1.0.48 "newer than" 1.0.0 is meaningless across epochs).
+        for (latest in listOf("1.0.0", "1.0.1", "1.0.49", "1.1.0")) {
+            assertEquals("legacy 1.0.48 vs clean $latest",
+                Updater.UpdateDecision.CLEAN_INSTALL_REQUIRED,
+                Updater.decideUpdate("1.0.48", Updater.Epoch.LEGACY, latest, Updater.Epoch.CLEAN))
+        }
+        // Reverse direction is equally not an in-place update.
+        assertEquals(Updater.UpdateDecision.CLEAN_INSTALL_REQUIRED,
+            Updater.decideUpdate("1.0.0", Updater.Epoch.CLEAN, "1.0.48", Updater.Epoch.LEGACY))
+        // Inside the clean epoch: newer latest is an update, equal/older is up to date.
+        assertEquals(Updater.UpdateDecision.UPDATE_AVAILABLE,
+            Updater.decideUpdate("1.0.0", Updater.Epoch.CLEAN, "1.0.1", Updater.Epoch.CLEAN))
+        assertEquals(Updater.UpdateDecision.UP_TO_DATE,
+            Updater.decideUpdate("1.0.1", Updater.Epoch.CLEAN, "1.0.1", Updater.Epoch.CLEAN))
+        assertEquals(Updater.UpdateDecision.UP_TO_DATE,
+            Updater.decideUpdate("1.0.2", Updater.Epoch.CLEAN, "1.0.1", Updater.Epoch.CLEAN))
+        // Inside the legacy epoch the plain compare still governs.
+        assertEquals(Updater.UpdateDecision.UPDATE_AVAILABLE,
+            Updater.decideUpdate("1.0.47", Updater.Epoch.LEGACY, "1.0.48", Updater.Epoch.LEGACY))
+        assertEquals(Updater.UpdateDecision.UP_TO_DATE,
+            Updater.decideUpdate("1.0.48", Updater.Epoch.LEGACY, "1.0.48", Updater.Epoch.LEGACY))
+        // No latest at all: nothing to offer, never a clean-install demand.
+        assertEquals(Updater.UpdateDecision.UP_TO_DATE,
+            Updater.decideUpdate("1.0.48", Updater.Epoch.LEGACY, null, Updater.Epoch.CLEAN))
+        assertEquals(Updater.UpdateDecision.UP_TO_DATE,
+            Updater.decideUpdate("1.0.48", Updater.Epoch.LEGACY, "", Updater.Epoch.CLEAN))
+    }
+
     @Test fun listsEveryReleaseNewestFirstWithTheAbiApk() {
         val list = JSONArray().put(release("v0.9.3-beta")).put(release("v0.9.10-beta")).put(release("v0.8.4", pre = false))
         val out = Updater.releases(list, "arm64-v8a")
