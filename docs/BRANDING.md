@@ -74,6 +74,11 @@ phones already running**, which is why a few persisted identifiers wait for a mi
     `native/sshd/main.go`'s comment. Build-time only; rename when the patch is next rebased.
 12. **Marketing/dev scripts** (`tools/marketing/*`: `HD_PASSWORD`, `/tmp/homedroid-*`). Developer
     machines only; harmless.
+13. **GitHub Actions signing secrets `HOMEDROID_KEYSTORE_*` / `HOMEDROID_KEY_*`** (`.github/workflows/release.yml`).
+    Action secret values are write-only through the API — they cannot be read back and re-created
+    under `PHONE_SERVER_*` names without the maintainer re-entering them. Until that happens the
+    workflow keeps the `HOMEDROID_*` names as its final fallback; dropping it breaks release signing
+    («signing secrets are missing», run 49385567462).
 
 ## Rule for new work
 

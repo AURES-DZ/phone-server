@@ -409,6 +409,15 @@ class Config(ctx: Context) {
             }
         }
 
+    /**
+     * Default dashboard session lifetime in hours (Settings → Server → security), clamped to
+     * 1h–30d. The login form may pick a shorter/longer remembered duration up to the same cap;
+     * see AuthSecurity.MAX_SESSION_MS.
+     */
+    var sessionTimeoutHours: Int
+        get() = prefs.getInt("session_timeout_hours", 24).coerceIn(1, 720)
+        set(v) = prefs.edit().putInt("session_timeout_hours", v.coerceIn(1, 720)).apply()
+
     /** The built-in MCP server (see [Mcp]); off until the user turns it on. */
     var mcpEnabled: Boolean
         get() = prefs.getBoolean("mcp", false)

@@ -15,6 +15,8 @@ import org.json.JSONObject
 object PhoneControlCore {
     /** Available through a normal Android API, a system dialog or a device-admin path. */
     const val PLAIN = "plain"
+    /** No direct mechanism: the action only opens the relevant system settings panel. */
+    const val PANEL = "panel"
     /** Available only with Shizuku (the ADB bridge). */
     const val SHIZUKU = "shizuku"
     /** Available only as the device owner. */
@@ -45,6 +47,7 @@ object PhoneControlCore {
         val id: String,
         val group: String,
         val plain: Boolean = false,
+        val panel: Boolean = false,
         val admin: Boolean = false,
         val shizuku: Boolean = false,
         val owner: Boolean = false,
@@ -58,8 +61,8 @@ object PhoneControlCore {
         Entry("clear", "apps", plain = true, shizuku = true, root = true),
         Entry("permission", "apps", plain = true),
         Entry("uninstall", "apps", plain = true),
-        Entry("network", "device", plain = true, shizuku = true, root = true),
-        Entry("hotspot", "device", plain = true, shizuku = true, root = true),
+        Entry("network", "device", panel = true, shizuku = true, root = true),
+        Entry("hotspot", "device", panel = true, shizuku = true, root = true),
         Entry("display", "device", plain = true, shizuku = true, root = true),
         Entry("volume", "device", plain = true, shizuku = true, root = true),
         Entry("dnd", "device", plain = true, shizuku = true, root = true),
@@ -71,15 +74,20 @@ object PhoneControlCore {
 
     /** True when the action can run right now with the capabilities the phone reports. */
     private fun available(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean): Boolean =
-        e.plain || (e.admin && adminActive) || (e.shizuku && shizukuReady) || (e.owner && deviceOwner) || (e.root && rootReady)
+        e.plain || e.panel || (e.admin && adminActive) || (e.shizuku && shizukuReady) || (e.owner && deviceOwner) || (e.root && rootReady)
 
-    /** The mechanism usable right now, deepest first: a plain path, then admin, root, Shizuku, owner. */
+    /**
+     * The mechanism the code will actually use right now, strongest first: root, Shizuku,
+     * owner, then a plain API/admin path, and only then a settings panel. (Returning PLAIN
+     * first used to mask the real tier — and claimed panel-only toggles "worked now".)
+     */
     private fun mode(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean): String = when {
-        e.plain -> PLAIN
-        e.admin && adminActive -> PLAIN
         e.root && rootReady -> ROOT
         e.shizuku && shizukuReady -> SHIZUKU
         e.owner && deviceOwner -> OWNER
+        e.admin && adminActive -> PLAIN
+        e.plain -> PLAIN
+        e.panel -> PANEL
         else -> NONE
     }
 

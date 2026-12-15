@@ -6,11 +6,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Message
 import android.view.View
 import android.view.WindowInsets
 import android.webkit.*
 import android.widget.LinearLayout
 import android.widget.Toast
+import java.io.File
 import java.util.concurrent.Executors
 
 /** Uses the existing local dashboard and its expiring HttpOnly session, without a JS bridge. */
@@ -19,6 +21,11 @@ class DashboardActivity : MobileActivity() {
         private val pages = setOf("overview", "modules", "files", "ai", "deploys", "cluster", "camera", "phone", "ssh", "settings", "updates")
         fun open(activity: Activity, page: String) {
             activity.startActivity(Intent(activity, DashboardActivity::class.java).putExtra("page", page))
+        }
+        /** Opens a Basic-auth module page (userinfo URL) inside this WebView, where
+         *  onReceivedHttpAuthRequest can answer its challenges (IR-001 follow-up). */
+        fun openModule(activity: Activity, url: String) {
+            activity.startActivity(Intent(activity, DashboardActivity::class.java).putExtra("module_url", url))
         }
     }
     private lateinit var web: WebView
@@ -29,6 +36,8 @@ class DashboardActivity : MobileActivity() {
     private lateinit var retry: android.widget.Button
     private lateinit var base: String
     private var port = 8800
+    /** Loopback ports of installed Basic-auth modules, resolved once per screen (catalog parse). */
+    private var basicPortsCache: Set<Int>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,6 +84,7 @@ class DashboardActivity : MobileActivity() {
             setBackgroundColor(design.background)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.setSupportMultipleWindows(true)
             settings.allowFileAccess = false
             settings.allowContentAccess = true // User-selected document uploads.
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -83,6 +93,10 @@ class DashboardActivity : MobileActivity() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val url = request.url.toString()
                     if (PhoneSettings.isPanelUrl(url, port)) return false
+                    // Basic-auth module pages (OpenCode on loopback) load HERE: diverting them
+                    // to the system browser made onReceivedHttpAuthRequest unreachable and the
+                    // login depended on intent-userinfo surviving, which looped the prompt.
+                    if (PhoneSettings.isInternalModuleUrl(url, port, basicModulePorts())) return false
                     if (request.isForMainFrame && request.url.scheme in setOf("http", "https")) {
                         runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
                     }
@@ -91,24 +105,39 @@ class DashboardActivity : MobileActivity() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) showError("The control panel is unavailable. Start the server or retry the connection.")
                 }
-                // A module page that lands in this WebView with HTTP Basic (OpenCode) is answered
-                // with its catalog account instead of showing a credential dialog (IR-001).
+                // A Basic-auth module page in this WebView (OpenCode) is answered with the
+                // catalog account of the module whose effective port matches the loading
+                // page — loopback only, never guessed by id (IR-001 follow-up).
                 override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
-                    val paths = Paths(this@DashboardActivity)
-                    val apps = Apps(this@DashboardActivity, paths)
-                    val alpine = Alpine(this@DashboardActivity, paths)
-                    val accounts = apps.catalog.filter {
-                        apps.isInstalled(it) && it.connection != null && it.open?.auth.equals("basic", ignoreCase = true)
-                    }.mapNotNull { app ->
-                        val connection = app.connection ?: return@mapNotNull null
-                        val password = connection.password(alpine.root) ?: return@mapNotNull null
-                        Triple(app.id, connection.resolveUsername(alpine.root), password)
-                    }
-                    val account = accounts.firstOrNull { it.first == "opencode" } ?: accounts.singleOrNull()
-                    if (account != null) handler.proceed(account.second, account.third) else handler.cancel()
+                    val account = if (PhoneSettings.isLoopbackHost(host)) basicAccountFor(view.url?.toString()) else null
+                    if (account != null) handler.proceed(account.first, account.second) else handler.cancel()
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                // target="_blank" module links (Open) must land in THIS WebView, where the
+                // Basic-auth handler can answer — a throwaway popup captures the first
+                // navigation and hands internal URLs to the main view.
+                override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                    val popup = WebView(this@DashboardActivity).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
+                                val url = request.url.toString()
+                                if (PhoneSettings.isInternalModuleUrl(url, port, basicModulePorts())) view.loadUrl(url)
+                                else if (request.url.scheme in setOf("http", "https")) {
+                                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                                }
+                                v.destroy()
+                                return true
+                            }
+                        }
+                    }
+                    val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                    transport.webView = popup
+                    resultMsg.sendToTarget()
+                    return true
+                }
                 override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                     upload?.onReceiveValue(null); upload = callback
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -154,6 +183,43 @@ class DashboardActivity : MobileActivity() {
         else showError("Start your server to use the control panel on this phone.")
     }
 
+    /** Effective listen port of a catalog entry (open-block override, else its plain port). */
+    private fun effectivePort(app: AppDef, alpine: Alpine): Int {
+        val yaml = app.open?.config?.let { rel -> File(alpine.root, rel.trimStart('/')) }
+            ?.takeIf { it.isFile }?.readText()
+        return ModuleOpenCore.effective(app.open, yaml)?.port ?: app.port
+    }
+
+    /** Loopback ports of Basic-auth modules, cached for this screen's lifetime. */
+    private fun basicModulePorts(): Set<Int> {
+        basicPortsCache?.let { return it }
+        val paths = Paths(this)
+        val apps = Apps(this, paths)
+        val alpine = Alpine(this, paths)
+        val ports = apps.catalog
+            .filter { it.open?.auth.equals("basic", ignoreCase = true) }
+            .map { effectivePort(it, alpine) }
+            .toSet()
+        basicPortsCache = ports
+        return ports
+    }
+
+    /** Catalog account for the Basic module whose effective port matches [url], if any. */
+    private fun basicAccountFor(url: String?): Pair<String, String>? {
+        val urlPort = url?.let { PhoneSettings.urlPort(it) } ?: return null
+        val paths = Paths(this)
+        val apps = Apps(this, paths)
+        val alpine = Alpine(this, paths)
+        for (app in apps.catalog) {
+            if (!apps.isInstalled(app) || !app.open?.auth.equals("basic", ignoreCase = true)) continue
+            if (effectivePort(app, alpine) != urlPort) continue
+            val connection = app.connection ?: continue
+            val password = connection.password(alpine.root) ?: continue
+            return connection.resolveUsername(alpine.root) to password
+        }
+        return null
+    }
+
     private fun connect() {
         if (starting) return
         starting = true; retry.isEnabled = false; web.visibility = View.GONE
@@ -177,8 +243,13 @@ class DashboardActivity : MobileActivity() {
                     CookieManager.getInstance().setCookie(base, cookie) {
                         if (!isFinishing && !isDestroyed) {
                             message.visibility = View.GONE; retry.visibility = View.GONE; web.visibility = View.VISIBLE
-                            val page = intent.getStringExtra("page").takeIf { it in pages } ?: "overview"
-                            web.loadUrl("$base/#$page")
+                            val moduleUrl = intent.getStringExtra("module_url")
+                            if (moduleUrl != null && PhoneSettings.isInternalModuleUrl(moduleUrl, port, basicModulePorts())) {
+                                web.loadUrl(moduleUrl)
+                            } else {
+                                val page = intent.getStringExtra("page").takeIf { it in pages } ?: "overview"
+                                web.loadUrl("$base/#$page")
+                            }
                         }
                     }
                 }.onFailure { showError(it.message ?: "Could not connect to your phone. Try again.") }

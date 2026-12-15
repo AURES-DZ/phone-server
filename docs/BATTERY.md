@@ -53,7 +53,7 @@ changes are caching, conditionality, or a longer interval where the data changes
 | Caddy balancer | every 5 min | unchanged, returns before any peer request when no balanced deployment exists | only clusters with balanced deployments pay |
 | Routines | every 30 s | unchanged, returns when AI is disabled | scheduled morning briefs need minute accuracy |
 | DDNS | every 5 min | unchanged, returns when no domain is configured | only configured domains pay |
-| Dashboard polling | 5 s while the page is visible | unchanged; stops on `visibilitychange` and resumes on return | a hidden tab does no polling |
+| Dashboard polling | 5 s while the page is visible | unchanged cadence; stops on `visibilitychange`, resumes on return only if a full interval elapsed, and skips a cycle while the user is typing in the section | a hidden tab does no polling, and returning to it does not rebuild the section twice |
 | Native Overview | 2 s while resumed | unchanged; removed on `onPause` | it is not a background poller |
 | Dock clock | one tick per second (or minute) | unchanged; only while dock mode is shown | dock mode is an always-on display by design |
 | Camera | wake lock held while the service was armed | wake lock only while live view, monitoring or a capture is active | an armed camera waiting for a remote command must not keep the CPU up |

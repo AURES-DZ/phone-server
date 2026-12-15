@@ -15,9 +15,14 @@ try {
   d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'ps-dark' : 'ps-light';
   if (p.layout && /^[a-z]{3,8}$/.test(p.layout.shell || '')) d.dataset.layout = p.layout.shell;
 } catch (_) {}</script>
-<script src="/dashboard-i18n.js"></script>
+<script src="/dashboard-i18n.js" defer></script>
 <script>/* i18n: init language before first paint (localStorage 'hd.lang' or navigator) */
-try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}</script>
+try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}
+/* Boot probe: start the auth/status round-trip NOW, in parallel with parsing the rest of
+   this file, instead of issuing it after ~9k lines execute. Consumed at the end. */
+window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '1'}})
+  .then(r => { if (!r.ok) throw new Error('boot'); return r.json(); });
+window.__bootStatus.catch(() => {});</script>
 <style>
 @font-face { font-family: 'JetBrains Mono'; src: url('/vendor/JetBrainsMono-Regular.woff2?v=2.304') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 /* Design tokens. Colour tokens come from the active theme (see Themes below); the rest follow the Customize panel. */
@@ -109,6 +114,7 @@ main { min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 48px; max-width: 1180p
 .breadcrumbs .sep { color: var(--line-2); }
 .breadcrumbs .current { color: var(--text); font-weight: 500; }
 h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin: 28px 0 10px; }
+.card > h2:first-child, .pad > h2:first-child { margin-top: 0; }
 @media (max-width: 860px) {
   .shell { display: block; }
   .side { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40; display: flex; flex-direction: column; width: min(300px, calc(100vw - 48px)); height: 100dvh; overflow: hidden; padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateX(calc(-100% - 8px)); transition: transform .2s var(--ease), visibility .2s; box-shadow: var(--pop); }
@@ -118,8 +124,15 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
   .side-foot { flex: none; }
   body.nav-open { overflow: hidden; }
   .side .brand { padding-bottom: 12px; }
-  .btn.side-close { display: inline-flex; margin-left: auto; }
+  .btn.side-close { display: inline-flex; margin-inline-start: auto; }
   .side .nav a { min-height: 44px; }
+  /* Mobile drawer: no top fade (it ghosted the first rows when the nav was scrolled),
+     Recent is capped and scrolls on its own, and the footer junk (signature, device
+     string, update pill) stays hidden so .nav keeps room to breathe. */
+  .side[data-more] .nav { -webkit-mask-image: none; mask-image: none; }
+  .side > .ng[data-group="recent"] { flex: none; max-height: 34dvh; overflow-y: auto; }
+  .side-foot .sig, #sideDevice, .side-foot .update-pill { display: none; }
+  .mobile-bar[hidden] { display: none !important; }
   /* Single scroll container is .nav (above); drawer and footer never scroll. */
   .nav-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 39; border: 0; border-radius: 0; background: rgba(8,10,14,.48); padding: 0; cursor: pointer; }
   .top { display: flex; position: sticky; top: 0; z-index: 5; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -146,7 +159,7 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font-weight: 550; font-size: calc(13.5px * var(--fs)); cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, color .12s; text-decoration: none !important; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font-weight: 550; font-size: calc(13.5px * var(--fs)); cursor: pointer; white-space: nowrap; max-width: 100%; transition: background .12s, border-color .12s, color .12s; text-decoration: none !important; }
 .btn:hover { background: var(--hover); }
 .btn:active { transform: translateY(.5px); }
 .btn:disabled { opacity: .5; cursor: default; pointer-events: none; }
@@ -270,6 +283,8 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 /* One button style per role on every card: primary = the single main action, ghost = the rest. */
 .mod-foot .btn, .mod-foot a.btn { min-height: 32px; }
 .mod-foot .btn.ghost:not(.icon) { padding: 0 8px; }
+.mod { scroll-margin-top: 96px; }
+.mod.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
 .job { margin-bottom: 20px; overflow: hidden; }
 .job-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; }
 .job pre { border-radius: 0; max-height: 260px; border-top: 1px solid var(--line); }
@@ -319,14 +334,14 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 }
 
 /* Overlays */
-dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); box-shadow: var(--pop); }
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: var(--pop); }
 dialog.wide { width: min(920px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgba(8,10,14,.45); }
 dialog[open] { animation: pop .14s var(--ease); }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } }
 .dlg-head { display: flex; align-items: center; gap: 10px; padding: 16px 12px 6px 18px; }
 .dlg-head h3 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 650; flex: 1; }
-.dlg-body { padding: 6px 18px 4px; display: flex; flex-direction: column; gap: 12px; color: var(--text-2); }
+.dlg-body { padding: 6px 18px 4px; display: flex; flex-direction: column; gap: 12px; color: var(--text-2); overflow-y: auto; min-height: 0; max-height: calc(100dvh - 170px); }
 /* The confirm button comes first in the markup, so Enter confirms; it still shows on the right. */
 .dlg-foot { display: flex; flex-direction: row-reverse; gap: 8px; padding: 16px 18px; }
 .menu { position: fixed; z-index: 20; min-width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--pop); padding: 4px; animation: pop .1s var(--ease); }
@@ -371,7 +386,7 @@ dialog[open] { animation: pop .14s var(--ease); }
 /* Setup guides */
 .guide-body { padding: 4px 18px 0; display: flex; flex-direction: column; gap: 12px; color: var(--text-2); min-height: 280px; }
 .guide-body h4 { margin: 0; font-size: calc(15px * var(--fs)); color: var(--text); }
-.guide-body ol, .guide-body ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.guide-body ol, .guide-body ul { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; }
 .guide-body p { margin: 0; }
 .guide-shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--code); }
 .guide-step { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: .07em; }
@@ -406,7 +421,7 @@ dialog[open] { animation: pop .14s var(--ease); }
 .wn-head { font-weight: 600; margin-bottom: 6px; }
 .wn-group { margin-top: 6px; }
 .wn-title { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #8a8f98); }
-.wn ul { margin: 2px 0 0; padding-left: 18px; }
+.wn ul { margin: 2px 0 0; padding-inline-start: 18px; }
 .wn li { margin: 2px 0; }
 .wn-pr { font-size: 12px; opacity: .75; text-decoration: none; }
 .wn-changelog { display: inline-block; margin-top: 8px; font-size: 13px; }
@@ -637,9 +652,12 @@ dialog { border-radius: var(--radius-lg); }
   .top .nodesel { max-width: min(60vw, 280px); min-width: 0; flex: 1; }
   .top .nodesel select { text-overflow: ellipsis; min-height: 44px; font-size: calc(14px * var(--fs)); }
   .top > .grow { display: none; }
-  /* Drawer padding/scroll live in the first max-width:860px block (single source). */
+  /* Drawer padding/scroll live in the first max-width:860px block (single source).
+     The safe-area rules MUST stay here (last in source order): the unguarded .side/main
+     rules above otherwise silently override them and the bottom bar covers content. */
   .side > .nodesel { display: none; }
-  main { padding: 24px 16px 48px; }
+  .side { padding-top: calc(var(--space-5) + env(safe-area-inset-top)); padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+  main { padding: 24px 16px calc(80px + env(safe-area-inset-bottom)); }
   .page-head { margin-bottom: 24px; }
   .page-head h1 { font-size: calc(26px * var(--fs)); }
   .pad, .mod, .stat { padding: 20px; }
@@ -701,7 +719,8 @@ html[data-nature="dark"][data-bg="grain"] body::before { opacity: .35; }
 html[data-tnum="1"] .stat .v, html[data-tnum="1"] .stat .s, html[data-tnum="1"] .member .mini b, html[data-tnum="1"] .wnum { font-variant-numeric: tabular-nums; }
 html[data-tnum="0"] .stat .v, html[data-tnum="0"] .ftable td { font-variant-numeric: normal; }
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-body { line-height: var(--lh); font-family: var(--font-sans); overflow-x: hidden; }
+body { line-height: var(--lh); font-family: var(--font-sans); overflow-x: hidden; overflow-x: clip; }
+html, body { overscroll-behavior: none; }
 h1, h2, h3, .brand, .stat .v, .dlg-head h3, .mod .title { font-family: var(--font-head); }
 h1, .stat .v, .brand { font-weight: var(--hw); }
 .mono, pre, .pair-code { font-family: var(--font-mono); }
@@ -776,8 +795,9 @@ html[data-width="full"] main { max-width: none; }
   html[data-layout="split"] .shell { grid-template-columns: 248px minmax(0, 1fr); }
   html[data-layout="split"] #inspector { display: none; }
 }
-/* Kiosk: big touch tiles for a wall-mounted tablet */
-@media (min-width: 600px) {
+/* Kiosk: big touch tiles for a wall-mounted tablet. Starts at the drawer breakpoint:
+   at 600px a landscape phone lost its sidebar and toggle entirely. */
+@media (min-width: 861px) {
   html[data-layout="kiosk"] .shell { display: block; }
   html[data-layout="kiosk"] .side, html[data-layout="kiosk"] #navToggle, html[data-layout="kiosk"] #sidebarCollapse, html[data-layout="kiosk"] .context-label, html[data-layout="kiosk"] #navBackdrop { display: none !important; }
   html[data-layout="kiosk"] { --fs: calc(var(--fscale) * 1.15); }
@@ -837,7 +857,7 @@ html[data-layout="kiosk"] #dockStrip { display: flex; align-items: center; gap: 
 .wbig { font-size: clamp(30px, 5vw, 52px); font-weight: var(--hw); letter-spacing: -.04em; line-height: 1.05; font-family: var(--font-head); }
 .wbig small { font-size: .38em; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .wnotes { white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
-.wnotes ul { margin: 4px 0; padding-left: 20px; } .wnotes p { margin: 0 0 6px; } .wnotes h4 { margin: 6px 0 2px; font-size: var(--text-base); }
+.wnotes ul { margin: 4px 0; padding-inline-start: 20px; } .wnotes p { margin: 0 0 6px; } .wnotes h4 { margin: 6px 0 2px; font-size: var(--text-base); }
 .wnotes code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-family: var(--font-mono); font-size: .92em; }
 .wlinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .wlinks a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--text); min-width: 0; }
@@ -877,6 +897,7 @@ html[data-ov="list"] .stat { flex-direction: row; align-items: center; gap: 16px
 html[data-ov="list"] .stat:first-child { border-top: 0; }
 html[data-ov="list"] .stat .k { width: 150px; flex: none; } html[data-ov="list"] .stat .v { font-size: var(--text-xl); width: 140px; flex: none; }
 html[data-ov="list"] .stat .meter, html[data-ov="list"] .stat .spark { flex: 1 1 0; min-width: 60px; max-width: 480px; } html[data-ov="list"] .stat .s { flex: 1 1 0; min-width: 0; }
+@media (max-width: 860px) { html[data-ov="list"] .stat { flex-wrap: wrap; } html[data-ov="list"] .stat .k, html[data-ov="list"] .stat .v { width: auto; flex: 1 1 auto; } }
 @media (min-width: 1560px) {
   html[data-ov="list"] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-ov="list"] .stat:nth-child(-n+2) { border-top: 0; }
@@ -984,6 +1005,7 @@ label.check.slim { padding: 6px 10px; white-space: nowrap; }
   .tpick, .tpick.small { grid-template-columns: 1fr; }
 }
 .notice.bad { background: var(--bad-soft); }
+.card p, .hint { overflow-wrap: anywhere; }
 .notice.bad svg.i { color: var(--bad); }
 .copyline, .codeblock { position: relative; background: var(--code); border-radius: var(--r-sm); }
 .copyline { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; min-width: 0; }
@@ -1005,6 +1027,12 @@ label.check.slim { padding: 6px 10px; white-space: nowrap; }
 .dtable .r { text-align: right; font-variant-numeric: tabular-nums; }
 .dtable .nowrap, .nowrap { white-space: nowrap; }
 .gridwrap { overflow: auto; max-height: 70vh; border-radius: inherit; }
+@media (max-width: 640px) { .dtable th { white-space: normal; } .dtable td { overflow-wrap: anywhere; } }
+/* Shares transfer table (shares.html carries the same rules standalone). */
+.transfer-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.transfer-table th, .transfer-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.transfer-table .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.transfer-table .bar > div { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
 .reqcell { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge.s2 { background: var(--ok-soft); color: var(--ok); } .badge.s3 { background: var(--accent-soft); color: var(--accent); }
 .badge.s4 { background: var(--warn-soft); color: var(--warn); } .badge.s5, .badge.s1 { background: var(--bad-soft); color: var(--bad); }
@@ -1028,7 +1056,7 @@ details > summary { cursor: pointer; }
 .domhelp > summary { font-weight: 600; }
 .guide-cols { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); margin-top: 14px; }
 .guide-cols h4 { margin: 0 0 8px; }
-.guide-cols ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--text-2); }
+.guide-cols ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; color: var(--text-2); }
 .ddns-state { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .avatar.ddns-duckdns { background: #de8b00; } .avatar.ddns-cloudflare { background: #e5722c; }
 /* Databases */
@@ -1068,7 +1096,7 @@ details > summary { cursor: pointer; }
 @media (max-width: 760px) { .dox { grid-template-columns: 1fr; } .doxcols { flex-direction: row; overflow-x: auto; } .doxcol { white-space: nowrap; } }
 .doc { margin-bottom: 10px; overflow: hidden; }
 .doc-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
-.docjson { border-radius: 0; max-height: 260px; background: none; white-space: pre; }
+.docjson { border-radius: 0; max-height: 260px; background: none; white-space: pre; overflow: auto; }
 textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflow: auto; }
 .rows .skeleton { margin: 0; }
 /* MCP */
@@ -1096,6 +1124,7 @@ textarea.jsoned { min-height: 220px; resize: vertical; white-space: pre; overflo
 .logpre { border-radius: 0; max-height: 360px; border-top: 1px solid var(--line); }
 /* Desktop & MacroPads */
 .pair-code.big { font-size: calc(46px * var(--fs)); letter-spacing: .18em; }
+@media (max-width: 640px) { .pair-code { white-space: normal; overflow-wrap: anywhere; font-size: calc(22px * var(--fs)); } .pair-code.big { font-size: calc(34px * var(--fs)); } }
 .paircode { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .mpwork { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 980px) { .mpwork { grid-template-columns: 1fr; } }
@@ -1158,7 +1187,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--ba
 .mode[aria-checked="true"] .mode-dot { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, var(--surface) 5px); }
 .mode-sum { color: var(--text-2); font-size: var(--text-sm); line-height: 1.55; }
 .mode-need { font-size: var(--text-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
-.plainlist { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.55; }
+.plainlist { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.55; }
 .mode .plainlist { font-size: var(--text-xs); }
 .grid2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); align-items: start; }
 .mrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); min-height: 40px; }
@@ -1174,9 +1203,9 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--ba
 .portrow.phead::before { content: ""; width: 9px; flex: none; }
 .pn { white-space: nowrap; flex: none; }
 .todo { margin: 0; padding: 0; list-style: none; counter-reset: todo; display: grid; }
-.todo li { counter-increment: todo; display: flex; gap: 12px; align-items: flex-start; padding: 12px 0 12px 36px; border-top: 1px solid var(--line); position: relative; }
+.todo li { counter-increment: todo; display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; padding-inline-start: 36px; border-top: 1px solid var(--line); position: relative; }
 .todo li:first-child { border-top: 0; }
-.todo li::before { content: counter(todo); position: absolute; left: 0; top: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: var(--text-xs); display: grid; place-items: center; }
+.todo li::before { content: counter(todo); position: absolute; inset-inline-start: 0; top: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: var(--text-xs); display: grid; place-items: center; }
 .todo li > div { flex: 1; min-width: 0; } .todo li .btn { flex: none; }
 .dnsgrid { grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); align-items: start; }
 .dnsrec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -1192,7 +1221,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--ba
 .chk-title { font-weight: 600; }
 .chk-fix { margin-top: 6px; font-size: var(--text-sm); color: var(--text-2); background: var(--surface-2); border-radius: var(--r-sm); padding: 7px 10px; }
 .setgroup { display: flex; flex-direction: column; }
-.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--text-2); line-height: 1.6; }
+.steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; color: var(--text-2); line-height: 1.6; }
 .steps .codeblock { margin-top: 6px; }
 textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: auto; }
 .rpgrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(430px, 100%), 1fr)); align-items: start; }
@@ -1209,7 +1238,6 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 
 /* RTL support — applies when <html dir="rtl"> is set */
 [dir="rtl"] { text-align: right; }
-[dir="rtl"] .row { flex-direction: row-reverse; }
 [dir="rtl"] .col { flex-direction: column-reverse; }
 [dir="rtl"] .grid { direction: rtl; }
 [dir="rtl"] .field { direction: rtl; }
@@ -1218,7 +1246,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .tabs { flex-direction: row-reverse; }
 [dir="rtl"] .nav { direction: rtl; }
 [dir="rtl"] .side-foot { direction: rtl; }
-[dir="rtl"] .side-foot .row { flex-direction: row-reverse; }
+[dir="rtl"] .side-foot .row { direction: rtl; }
 [dir="rtl"] .brand { direction: rtl; }
 [dir="rtl"] .context-label { direction: rtl; }
 [dir="rtl"] .command-trigger { direction: rtl; }
@@ -1306,9 +1334,9 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .font-preview { direction: rtl; }
 [dir="rtl"] .widget-gallery { direction: rtl; }
 [dir="rtl"] .nav-collapsed .brand-name, [dir="rtl"] .nav-collapsed .nav-label, [dir="rtl"] .nav-collapsed .nav-group, [dir="rtl"] .nav-collapsed .nav .count { display: none; }
-[dir="rtl"] html[data-layout="rail"] .brand-name, [dir="rtl"] html[data-layout="rail"] .nav-label, [dir="rtl"] html[data-layout="rail"] .side-foot, [dir="rtl"] html[data-layout="rail"] .nav .count { display: none; }
-[dir="rtl"] html[data-layout="topbar"] .side-foot { margin: 0; flex-direction: row-reverse; border: 0; padding: 0; }
-[dir="rtl"] html[data-layout="topbar"] .side-foot .hint, [dir="rtl"] html[data-layout="topbar"] .side-foot .update-pill { display: none; }
+html[dir="rtl"][data-layout="rail"] .brand-name, html[dir="rtl"][data-layout="rail"] .nav-label, html[dir="rtl"][data-layout="rail"] .side-foot, html[dir="rtl"][data-layout="rail"] .nav .count { display: none; }
+html[dir="rtl"][data-layout="topbar"] .side-foot { margin: 0; flex-direction: row-reverse; border: 0; padding: 0; }
+html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-layout="topbar"] .side-foot .update-pill { display: none; }
 
 /* Language selector styling */
 #langSelect { appearance: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 28px 6px 10px; font-size: var(--text-sm); color: var(--text); cursor: pointer; }
@@ -1404,6 +1432,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     <div class="brand"><img src="/favicon.svg" alt="">Phone Server</div>
     <div class="muted">Enter the dashboard password shown in the Phone Server app on your phone.</div>
     <label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input id="loginRemember" type="checkbox" style="width:auto"><span data-i18n="login.remember">Keep me signed in on this device</span></label>
+    <label class="field hidden" id="loginDurationWrap"><span data-i18n="login.duration">Stay signed in for</span><select id="loginDuration"><option value="1" data-i18n="login.dur1h">1 hour</option><option value="24" selected data-i18n="login.dur24h">24 hours</option><option value="168" data-i18n="login.dur7d">7 days</option><option value="720" data-i18n="login.dur30d">30 days</option></select></label>
     <div id="loginError" class="hint" style="color:var(--bad)"></div>
     <button class="btn primary" type="submit" style="height:38px">Log in</button>
   </form>
@@ -1639,6 +1669,15 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     <section data-view="ai" class="hidden">
       <div class="page-head"><div class="grow"><h1>AI</h1><div class="sub">Chat with a model on this phone or a cloud service you connect, and use them from your other apps.</div></div></div>
       <div id="aiOff"></div>
+      <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" style="margin-bottom:12px">
+        <button type="button" role="tab" id="aiTab-chat" aria-controls="aiPane-chat" data-ai-tab="chat" aria-selected="true" tabindex="0">Chat</button>
+        <button type="button" role="tab" id="aiTab-models" aria-controls="aiPane-models" data-ai-tab="models" aria-selected="false" tabindex="-1">Models</button>
+        <button type="button" role="tab" id="aiTab-providers" aria-controls="aiPane-providers" data-ai-tab="providers" aria-selected="false" tabindex="-1">Providers</button>
+        <button type="button" role="tab" id="aiTab-ondevice" aria-controls="aiPane-ondevice" data-ai-tab="ondevice" aria-selected="false" tabindex="-1">On this phone</button>
+        <button type="button" role="tab" id="aiTab-automation" aria-controls="aiPane-automation" data-ai-tab="automation" aria-selected="false" tabindex="-1">Automation</button>
+        <button type="button" role="tab" id="aiTab-usage" aria-controls="aiPane-usage" data-ai-tab="usage" aria-selected="false" tabindex="-1">Usage &amp; API</button>
+      </div>
+      <div data-ai-pane="chat" id="aiPane-chat" role="tabpanel" aria-labelledby="aiTab-chat">
       <div class="row ai-sessionbar" style="margin-bottom:10px;flex-wrap:wrap">
         <label class="field grow" style="margin:0;min-width:12rem"><span data-i18n="ai.session">Chat session</span>
           <select id="aiSession" aria-label="Chat session"></select></label>
@@ -1660,7 +1699,9 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </form>
       </div>
 
-      <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0">Routines</h2>
+      </div>
+      <div data-ai-pane="automation" id="aiPane-automation" role="tabpanel" aria-labelledby="aiTab-automation" class="hidden">
+      <div class="row" style="margin-top:4px"><h2 class="grow" style="margin:0">Routines</h2>
         <button class="btn primary sm" data-act="rtNew">New routine</button></div>
       <p class="hint" style="margin:6px 0 10px">Scheduled tasks: read news, the weather, your phones and unread email, then brief you by voice, in Briefs below, or as a push to your phone. Routines only read; they can't send email or act for you.</p>
       <div class="grid" id="rtList"></div>
@@ -1721,6 +1762,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </div>
       </details>
 
+      </div>
+      <div data-ai-pane="ondevice" id="aiPane-ondevice" role="tabpanel" aria-labelledby="aiTab-ondevice" class="hidden">
       <h2>On this phone</h2>
       <div class="card pad ipcam-stack">
         <div id="aiLocalStatus"></div>
@@ -1732,6 +1775,11 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <label class="field">Models are kept<select name="modelsDir"></select></label>
           <div style="align-self:end"><button class="btn" type="submit">Save</button></div>
         </form>
+      </div>
+      </div>
+      <div data-ai-pane="models" id="aiPane-models" role="tabpanel" aria-labelledby="aiTab-models" class="hidden">
+      <h2>Models</h2>
+      <div class="card pad ipcam-stack">
         <div id="aiDownload"></div>
         <div id="aiCatalog"></div>
         
@@ -1744,6 +1792,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="hint">Models run on the phone's CPU with llama.cpp. Bigger models answer better but slower, use more memory and make the phone warm. You can also upload a .gguf file to <b>AI models</b> in Files.</div>
       </div>
 
+      </div>
+      <div data-ai-pane="providers" id="aiPane-providers" role="tabpanel" aria-labelledby="aiTab-providers" class="hidden">
       <h2>Cloud services</h2>
       <div class="card">
         <div id="aiProviders"></div>
@@ -1778,9 +1828,10 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </div>
       </div>
 
+      </div>
+      <div data-ai-pane="usage" id="aiPane-usage" role="tabpanel" aria-labelledby="aiTab-usage" class="hidden">
       <h2>Usage & Cost</h2>
       <div class="card">
-        <div class="section-head"><h2>Usage &amp; Cost</h2></div>
         <div class="grid" style="gap:16px">
           <div class="stat">
             <div class="k">Total Requests</div>
@@ -1800,6 +1851,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           </div>
         </div>
         <div class="section-head" style="margin-top:24px"><h2>Per Provider</h2></div>
+        <div class="card" style="overflow-x:auto">
         <table class="ftable" id="aiUsageTable">
           <thead>
             <tr>
@@ -1814,12 +1866,14 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           </thead>
           <tbody id="aiUsageBody"></tbody>
         </table>
+        </div>
         <div class="hint" style="margin-top:12px">Data is stored locally on this phone. Reset clears all counters.</div>
         <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="aiUsageReset">Reset Counters</button></div>
       </div>
 
       <h2>Use from other apps</h2>
       <div class="card pad ipcam-stack" id="aiConnect"></div>
+      </div>
     </section>
 
     <section data-view="cameras" class="hidden">
@@ -1922,6 +1976,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <label class="field">New password<input id="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password"></label>
           <label class="field">Confirm new password<input id="confirmPassword" type="password" maxlength="128" autocomplete="new-password"></label>
           <div class="hint">Use 12–128 characters. The current password remains visible in the phone app. Changing it signs out other browser sessions.</div>
+          <label class="field">Session duration<select id="settingsSessionHours"><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select><span class="hint">Default signed-in length. At login, «Keep me signed in» can extend it up to 30 days on that device.</span></label>
           <div class="row ipcam-actions"><button class="btn primary" id="saveSettings" type="submit">Save settings</button></div>
           <div id="settingsMessage" role="status"></div>
         </form>
@@ -2141,10 +2196,12 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
               <circle class="fg" cx="24" cy="24" r="21"></circle>
             </svg>
             <div class="progress-text" id="progressText"></div>
+            <div style="overflow-x:auto">
             <table class="transfer-table" id="transferTable" hidden>
               <thead><tr><th data-i18n="share.step3.file">File</th><th data-i18n="share.step3.size">Size</th><th data-i18n="share.step3.progress">Progress</th><th data-i18n="share.step3.speed">Speed</th><th data-i18n="share.step3.actions">Actions</th></tr></thead>
               <tbody id="transferBody"></tbody>
             </table>
+            </div>
             <div class="empty" id="transferDone" hidden data-i18n="share.step3.done">All files transferred successfully.</div>
             <div class="toolbar">
               <button class="btn" type="button" id="back3Btn" data-i18n="share.back">Back</button>
@@ -2273,16 +2330,29 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 
     <section data-view="mcp" class="hidden">
       <div class="page-head"><div class="grow"><h1>MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg>Setup guide</button><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/" target="_blank" rel="noopener">Video guide</a></div>
+      <div class="fchips" id="mcpTabs" role="tablist" aria-label="MCP sections" style="margin-bottom:12px">
+        <button type="button" role="tab" id="mcpTab-server" aria-controls="mcpPane-server" data-mcp-tab="server" aria-selected="true" tabindex="0">Server</button>
+        <button type="button" role="tab" id="mcpTab-clients" aria-controls="mcpPane-clients" data-mcp-tab="clients" aria-selected="false" tabindex="-1">Clients &amp; tokens</button>
+        <button type="button" role="tab" id="mcpTab-tools" aria-controls="mcpPane-tools" data-mcp-tab="tools" aria-selected="false" tabindex="-1" data-i18n="mcp.matrix.title">Tool permissions</button>
+        <button type="button" role="tab" id="mcpTab-agent" aria-controls="mcpPane-agent" data-mcp-tab="agent" aria-selected="false" tabindex="-1">Agent<span class="count hidden" id="mcpPendingCount"></span></button>
+        <button type="button" role="tab" id="mcpTab-audit" aria-controls="mcpPane-audit" data-mcp-tab="audit" aria-selected="false" tabindex="-1">Audit log</button>
+      </div>
+      <div class="chips" id="mcpStatusChips" style="margin-bottom:12px"></div>
+      <div data-mcp-pane="server" id="mcpSetup" role="tabpanel" aria-labelledby="mcpTab-server">
       <div id="mcpSettings"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
-      <div id="mcpSetup">
         <h2>Server addresses</h2><div id="mcpEndpoints"></div>
         <h2>Token</h2><div id="mcpToken"></div>
-        <h2 data-i18n="mcp.tok.title">Tokens</h2><div id="mcpProjectTokens"></div>
-        <h2>Connect a client</h2><div id="mcpClients"></div>
       </div>
-      <h2 data-i18n="mcp.matrix.title">Tool permissions</h2><div id="mcpTools"></div>
-      <h2 data-i18n="mcp.test.title">Test a tool</h2><div id="mcpTest"></div>
-      <h2>Agent</h2>
+      <div data-mcp-pane="clients" id="mcpPane-clients" role="tabpanel" aria-labelledby="mcpTab-clients" class="hidden">
+        <h2>Connect a client</h2><div id="mcpClients"></div>
+        <h2 data-i18n="mcp.tok.title">Tokens</h2><div id="mcpProjectTokens"></div>
+      </div>
+      <div data-mcp-pane="tools" id="mcpPane-tools" role="tabpanel" aria-labelledby="mcpTab-tools" class="hidden">
+        <h2 data-i18n="mcp.matrix.title">Tool permissions</h2><div id="mcpTools"></div>
+        <h2 data-i18n="mcp.test.title">Test a tool</h2><div id="mcpTest"></div>
+      </div>
+      <div data-mcp-pane="agent" id="mcpPane-agent" role="tabpanel" aria-labelledby="mcpTab-agent" class="hidden">
+        <h2>Agent</h2>
       <div id="mcpPending"></div>
       <div class="card ai-chat">
         <div class="job-head" style="flex-wrap:wrap"><select id="mcpModel" aria-label="Model" style="width:auto;max-width:100%"></select><span class="hint grow">Uses the same tools. Anything that changes something asks you first.</span><button class="btn ghost sm" data-act="mcpNew">New chat</button></div>
@@ -2290,14 +2360,17 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="ai-log" id="mcpLog" aria-live="polite"></div>
         <form class="ai-input" id="mcpForm"><textarea id="mcpText" rows="2" placeholder="Ask about your phone…" aria-label="Message"></textarea><button class="btn primary" id="mcpSend" type="submit">Send</button></form>
       </div>
-      <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0">Audit log</h2><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button></div>
-      <div class="card" id="mcpAudit" style="margin-top:10px"></div>
       <h2 style="margin-top:28px" data-i18n="dev.folder.title">Phone folder for the agent</h2>
       <div class="card pad ipcam-stack">
         <div class="hint" data-i18n="dev.folder.hint">OpenCode and the developer tools see this folder as "phone/" inside their workspace, even after OpenCode is reinstalled. Set it to a folder on this phone, like /storage/emulated/0/Projects. The rest of the phone is still reachable at its real path (/storage/emulated/0).</div>
         <label class="field"><span data-i18n="dev.folder.path">Folder on the phone</span><input id="devFolder" placeholder="/storage/emulated/0/Projects" autocomplete="off" spellcheck="false"></label>
         <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderPrepare" data-i18n="dev.folder.create">Create the folder</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
         <div class="hint" id="devFolderStatus"></div>
+      </div>
+      </div>
+      <div data-mcp-pane="audit" id="mcpPane-audit" role="tabpanel" aria-labelledby="mcpTab-audit" class="hidden">
+        <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" aria-label="Filter audit log" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button></div>
+        <div class="card" id="mcpAudit" style="margin-top:10px"></div>
       </div>
     </section>
 
@@ -2926,8 +2999,23 @@ function setSidebar(open, restoreFocus = true) {
   else { side.removeAttribute('role'); side.removeAttribute('aria-modal'); }
   $('main').inert = sidebarOpen;
   $('.top').inert = sidebarOpen;
-  if (sidebarOpen) $('#navClose').focus();
-  else if (wasOpen && restoreFocus && mobile) $('#navToggle').focus();
+  if (sidebarOpen) {
+    // Always reopen at the top of the menu: route() used to leave .nav scrolled to the
+    // active group, so the drawer showed its middle/bottom with top items cut off.
+    const nav = $('.nav');
+    if (nav) nav.scrollTop = 0;
+    if (typeof syncNavScroll === 'function') syncNavScroll();
+    // Kill any OLED pixel-shift instantly (its 4s transition keeps fixed positioning
+    // broken while it animates away, covering the screen with an off-screen drawer).
+    const av = $('#appView');
+    if (av && av.style) {
+      av.style.transition = 'none'; av.style.transform = '';
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { av.style.transition = ''; });
+      else av.style.transition = '';
+    }
+    $('#navClose').focus({preventScroll: true});
+  }
+  else if (wasOpen && restoreFocus && mobile) $('#navToggle').focus({preventScroll: true});
   // Show/hide mobile bottom bar
   const mobileBar = $('#mobileBar');
   if (mobileBar) mobileBar.hidden = !mobile || sidebarOpen;
@@ -2989,6 +3077,13 @@ function syncNavGroups() {
     }
   });
 }
+/** Scrolls the sidebar's own container to [el] — never the window: scrollIntoView on a
+ *  link inside the hidden drawer used to yank the page (issue: jump-to-top on refresh). */
+function scrollNavTo(el) {
+  const nav = $('.nav');
+  if (!el || !nav) return;
+  nav.scrollTop = Math.max(0, nav.scrollTop + el.getBoundingClientRect().top - nav.getBoundingClientRect().top - 8);
+}
 function openNavGroup(id, scroll) {
   if (!navAccordion()) { syncNavGroups(); return; }
   $$('.nav .ng[data-group]').forEach(ng => {
@@ -2998,7 +3093,7 @@ function openNavGroup(id, scroll) {
   navOpenGroup = id || '';
   store(NAV_OPEN_KEY, navOpenGroup);
   syncNavGroups();
-  if (id && scroll) $(`.nav .ng[data-group="${id}"] .nav-group`)?.scrollIntoView({block: 'nearest'});
+  if (id && scroll) scrollNavTo($(`.nav .ng[data-group="${id}"] .nav-group`));
 }
 function toggleNavGroup(ng) {
   if (!navGroupHead(ng)) return;
@@ -3126,7 +3221,7 @@ function route() {
     settingsLoaded = false; settingsDirty.clear(); $('#settingsMessage').textContent = '';
   }
   $$('[data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('.nav a[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
+  scrollNavTo($('.nav a[aria-current="page"]'));
   revealActiveNavGroup();
   $$('[data-view]').forEach(s => s.classList.toggle('hidden', s.dataset.view !== tab));
   updateBreadcrumbs();
@@ -3143,22 +3238,41 @@ function route() {
   closeMenu();
   document.title = ($('[data-view="' + tab + '"] h1')?.textContent || 'Overview') + ' · ' + dashTitle(); markDock();
   refresh();
+  // Deep links like #modules/mod-adguard (Settings rows, Overview widget): once the
+  // cards render, scroll the requested card into view and flash it.
+  if (tab === 'modules' && rest[0]) {
+    const targetId = rest[0].startsWith('mod-') ? rest[0] : 'mod-' + rest[0];
+    const tryScroll = n => {
+      const el = document.getElementById(targetId);
+      if (el) { el.scrollIntoView({block: 'start'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); }
+      else if (n > 0) setTimeout(() => tryScroll(n - 1), 200);
+    };
+    setTimeout(() => tryScroll(12), 60);
+  }
 }
 addEventListener('hashchange', route);
 
+let lastRefreshAt = 0;
 async function refresh() {
   clearTimeout(pollTimer);
   if (!authed) return;
   const my = ++seq;
+  lastRefreshAt = Date.now();
   $('#refreshState').textContent = 'Refreshing…';
+  // Never rebuild a section the user is typing in (search boxes, forms, HA selects):
+  // node replacement clobbers the field and throws the page back to the top.
+  const ae = document.activeElement;
+  const editing = !!ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || '') && !!ae.closest?.('[data-view]');
+  const keepY = window.scrollY;
   try {
-    if (tab === 'cluster') await renderCluster();
+    if (editing) { /* skip this cycle; the poll timer below still re-arms */ }
+    else if (tab === 'cluster') await renderCluster();
     else if (tab === 'cameras') await renderWall();
-    else if (tab === 'ai') { await renderAi(); await renderNotify(); }
+    else if (tab === 'ai') await Promise.all([renderAi(), renderNotify()]);
     else {
-      const settings = await api('settings');
-      if (my !== seq || !authed) return;
-      if (!syncCameraNavigation(settings)) return;
+      // Settings feed only nav visibility — fetch it in parallel with the section
+      // loader instead of serializing first paint behind it.
+      const settingsP = api('settings').catch(() => null);
       if (pageLoaders[tab]) await pageLoaders[tab]();
       else if (tab === 'camera') await renderCamera();
       else if (tab === 'wol') await renderWol();
@@ -3169,14 +3283,25 @@ async function refresh() {
       else if (tab === 'deploys') await renderDeploys();
       else if (tab === 'files') await renderFiles();
       else await renderSsh();
+      const settings = await settingsP;
+      if (my !== seq || !authed) return;
+      if (settings && !syncCameraNavigation(settings)) return;
     }
     if (my === seq) noteNodeError(null);
   } catch (e) { if (my === seq) noteNodeError(e); /* polling stays quiet otherwise; actions report their own errors */ }
+  // Poll re-renders swap DOM nodes; if the browser clamped/dropped our scroll position
+  // while doing so (and the user didn't scroll somewhere else), put it back.
+  if (my === seq && window.scrollY < keepY - 2) window.scrollTo(0, keepY);
   if (my !== seq || document.hidden) return; // a newer refresh owns the schedule
   const ms = (busyJob || (tab === 'modules' && modules?.updateChecking)) && tab !== 'files' ? 1500 : POLL[tab];
   if (ms) pollTimer = setTimeout(refresh, ms);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(pollTimer); else refresh(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTimeout(pollTimer); return; }
+  // Returning to the tab must not rebuild the section if a poll just ran.
+  const wait = Math.max(0, (POLL[tab] || 5000) - (Date.now() - lastRefreshAt));
+  if (wait === 0) refresh(); else pollTimer = setTimeout(refresh, wait);
+});
 
 function showLogin() {
   setSidebar(false, false);
@@ -3196,8 +3321,10 @@ function showApp() {
     window.DashboardI18n.initLanguageSelector?.();
     window.DashboardI18n.translatePage?.();
   }
-  // A phone remembered from last time may have left the cluster: check before showing it.
-  if (node) loadCluster().finally(route); else { loadCluster(); route(); }
+  // Route immediately: a remembered node that left the cluster can hold loadCluster()
+  // for seconds (peer probes), and first paint must not wait behind it. loadCluster
+  // re-routes to a valid node of its own when the remembered one is gone.
+  loadCluster(); route();
 }
 // Text built in JavaScript (module descriptions, the phone's app list) must follow the same
 // language choice as the static page, not stay in the language it was first rendered in.
@@ -3208,10 +3335,11 @@ document.addEventListener('langchange', () => {
     else if (tab === 'phone') renderPhone();
   } catch (_) {}
 });
+$('#loginRemember').onchange = e => { $('#loginDurationWrap').classList.toggle('hidden', !e.target.checked); };
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.submitter; if (btn) btn.disabled = true;
-  try { await api('login', {method: 'POST', body: {password: $('#password').value}}); $('#password').value = ''; $('#loginError').textContent = ''; showApp(); }
+  try { await api('login', {method: 'POST', body: {password: $('#password').value, remember: $('#loginRemember').checked, durationHours: Number($('#loginDuration').value || 24)}}); $('#password').value = ''; $('#loginError').textContent = ''; showApp(); }
   catch (err) { $('#loginError').textContent = err.message; }
   finally { if (btn) btn.disabled = false; }
 };
@@ -3566,13 +3694,6 @@ function modText(x, field) {
   if (!x) return '';
   return (x.i18n && x.i18n[modLang()] && x.i18n[modLang()][field]) || x[field] || '';
 }
-function modRunBtn(x, busy) {
-  if (!x.installed) return '';
-  const start = !x.enabled || x.state === 'stopped';
-  return `<button class="btn ghost sm" data-act="toggleMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}
-    title="${esc(start ? tx('mod.startHint', 'Start it and keep it on after a restart') : tx('mod.pauseHint', 'Stop it until you start it again'))}">${icon(start ? 'play' : 'pause')}${esc(start ? tx('mod.start', 'Start') : tx('mod.pause', 'Pause'))}</button>`;
-}
-
 // One guide entry point: the in-dashboard steps when they exist, otherwise the video page.
 function modGuideBtn(x) {
   const id = x.id === 'ntfy' && GUIDES.notify ? 'notify' : x.id;
@@ -3589,7 +3710,7 @@ function modCard(x) {
   if (x.size) chips.push(`<span class="chip">${icon('download')}${esc(x.size)}</span>`);
   if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || tx('mod.insideApp', 'Inside the app'))}">${icon('disk')}<span class="ellipsis">${esc(storageLabelText(x))}: ${esc(x.storageDir || tx('mod.insideApp', 'inside the app'))}</span></span>`);
   const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false;
-  return `<div class="card mod">
+  return `<div class="card mod" id="mod-${esc(x.id)}">
     <div class="mod-head">
       ${moduleAvatar(x.id)}
       <div class="grow"><div class="title ellipsis">${esc(modText(x, 'name'))}</div>${state}</div>
@@ -3603,7 +3724,6 @@ function modCard(x) {
     ${x.id === 'tailscale' && x.enabled ? tailscaleInfo(x.tailscale) : ''}
     <div class="mod-foot">
       ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}${esc(tx('mod.install', 'Install'))}</button>` : ''}
-      ${modRunBtn(x, busy)}
       ${x.id === 'camera' && x.enabled ? `<a class="btn ghost sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>` : ''}
       ${x.id === 'ai' && x.enabled ? `<a class="btn ghost sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
       ${x.id === 'wol' && x.enabled ? `<a class="btn ghost sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
@@ -3655,18 +3775,19 @@ function drawModuleList() {
     // available, so new catalog entries land under their own group instead of disappearing
     // into one flat list.
     let html;
-    if (!cat && !query && selector === '#modApps' && matches.length > 1
-      && ($('#modSort')?.value || 'state') === 'state') {
+    const byState = ($('#modSort')?.value || 'state') === 'state';
+    if (byState && selector === '#modApps' && matches.length > 1) {
       const installed = matches.filter(x => x.installed);
       const available = matches.filter(x => !x.installed);
       const parts = [];
       if (installed.length) {
         // Running modules lead (the user asked for that), then anything needing attention, then
-        // updates and what is stopped. A module appears in exactly one group.
+        // updates and what is stopped. A module appears in exactly one group, and a RUNNING
+        // module stays in Running even when an update exists (its card carries the badge).
         const attention = installed.filter(x => x.enabled && (x.state === 'backoff' || x.state === 'error'));
-        const pending = installed.filter(x => !attention.includes(x) && x.update?.status === 'outdated');
-        const running = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && x.enabled && x.state === 'running');
-        const stopped = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && !(x.enabled && x.state === 'running'));
+        const running = installed.filter(x => !attention.includes(x) && x.enabled && x.state === 'running');
+        const pending = installed.filter(x => !attention.includes(x) && !running.includes(x) && x.update?.status === 'outdated');
+        const stopped = installed.filter(x => !attention.includes(x) && !running.includes(x) && !pending.includes(x));
         parts.push(`<div class="mod-cat-head"><b>${esc(tx('modules.installed', 'Installed'))}</b><span class="hint">${installed.length}</span></div>`);
         for (const [title, list] of [[tx('mod.group.running', 'Running'), running], [tx('mod.group.attention', 'Needs attention'), attention], [tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
           if (!list.length) continue;
@@ -3682,6 +3803,19 @@ function drawModuleList() {
           last = c;
         }
         parts.push(modCard(x));
+      }
+      html = parts.join('');
+    } else if (byState && selector === '#modCore' && matches.length > 1
+      && matches.some(x => x.enabled && (x.state === 'running' || x.state === 'backoff' || x.state === 'error'))) {
+      // Core modules get the same state grouping (Running / Needs attention / Stopped).
+      const attention = matches.filter(x => x.enabled && (x.state === 'backoff' || x.state === 'error'));
+      const running = matches.filter(x => !attention.includes(x) && x.enabled && x.state === 'running');
+      const stopped = matches.filter(x => !attention.includes(x) && !running.includes(x));
+      const parts = [];
+      for (const [title, list] of [[tx('mod.group.running', 'Running'), running], [tx('mod.group.attention', 'Needs attention'), attention], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
+        if (!list.length) continue;
+        parts.push(`<div class="mod-cat-head sub"><b>${esc(title)}</b><span class="hint">${list.length}</span></div>`);
+        parts.push(list.map(modCard).join(''));
       }
       html = parts.join('');
     } else {
@@ -3987,7 +4121,7 @@ const GUIDES = {
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step1.title', 'Install the module') : 'Install the module'; }, html: () => `
       <p>${tx('guide.opencode.step1.text', 'Open Modules → AI → OpenCode and press Install. It needs a 64-bit phone (arm64) or the x86_64 build; the download is about 230 MB and is verified against the npm registry before it is unpacked.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step2.title', 'Open the web UI') : 'Open the web UI'; }, html: () => `
-      <p>${tx('guide.opencode.step2.text', 'Press Open on the OpenCode card, or browse to port 4096 on the phone address. The username is opencode; the password was generated on the phone. Press Connection details on the card to read it.')}</p>
+      <p>${tx('guide.opencode.step2.text', 'Press Open on the OpenCode card — that link signs you in automatically. Browsing straight to port 4096 only reaches a login prompt. If you ever need the credentials by hand, Connection details on the card shows them (username opencode).')}</p>
       <p class="hint">${tx('guide.opencode.step2.hint', 'Treat this password like an SSH key: anyone with it can edit your projects and run commands on the phone.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step3.title', 'Pick a project') : 'Pick a project'; }, html: () => `
       <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/phoneserver/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
@@ -5181,7 +5315,7 @@ async function renderHa(pre) {
     : s.mode === 'witness' ? dt('ha.mode.witness', 'Witness')
     : dt('ha.mode.auto', 'Automatic (three or more phones)');
   $('#clHaStatus').textContent = `${s.members}/${s.known || s.members} ${dt('ha.status.online', 'phones online')} · ${modeLabel} · ${dt('ha.quorum.label', 'majority')} ${s.quorum}`;
-  $('#clHaSingle').innerHTML = `<div class="conn-row">
+  setHTML($('#clHaSingle'), `<div class="conn-row">
     <div class="grow"><b>${esc(dt('ha.single.title', 'Only one active copy'))}</b><div class="hint">${s.singleActive
       ? esc(dt('ha.single.on', 'On: follower phones stop their copy, so only the leader serves the app. A brief outage happens during failover.'))
       : esc(dt('ha.single.off', 'Off: a follower keeps its copy running and the leader is promoted after a failover. Nothing is stopped.'))}</div></div>
@@ -5204,7 +5338,7 @@ async function renderHa(pre) {
         <select data-change="haWitnessPhone" aria-label="${esc(dt('ha.witness.staticPhone', 'Static witness phone'))}">
           <option value="">${esc(dt('ha.witness.selectPhone', 'Select a phone'))}</option>
           ${phones.filter(p => p.id !== s.selfId).map(p => `<option value="${esc(p.id)}" ${s.witnessPhone === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-        </select></label>` : ''}</div>`;
+        </select></label>` : ''}</div>`);
   let apps = [];
   try { apps = (await api('modules')).apps.filter(a => a.installed); } catch (_) {}
   const ha = new Map((s.apps || []).map(a => [a.id, a]));
@@ -5247,9 +5381,9 @@ async function renderHa(pre) {
         <div class="hint mono">${esc(dt('ha.app.termLabel', 'Term ${term}')).replace('${term}', h?.term ?? 0)} · ${esc(dt('ha.app.healthyLabel', '${healthy} of ${needed} answering')).replace('${healthy}', h?.healthy ?? 0).replace('${needed}', h?.needed ?? 0)}</div>
       </div>` : ''}</div>`;
   };
-  $('#clHaApps').innerHTML = apps.map(appCard).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
+  setHTML($('#clHaApps'), apps.map(appCard).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
     <div>${esc(dt('ha.app.empty', 'No apps installed on this phone yet.'))}</div>
-    <div style="margin-top:12px"><button class="btn primary" data-act="modulesPage">${icon('plus')}Go to modules</button></div></div>`;
+    <div style="margin-top:12px"><button class="btn primary" data-act="modulesPage">${icon('plus')}Go to modules</button></div></div>`);
 }
 
 function selfPhone() {
@@ -5440,9 +5574,9 @@ function msgHtml(m) {
   return `<div class="ai-msg ${m.role}${m.error ? ' error' : ''}">${m.error ? esc(m.error) : m.content ? md(m.content) : '<span class="spinner"></span>'}${meta}</div>`;
 }
 function drawChat() {
-  const log = $('#aiLog'), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
-  log.innerHTML = aiState.msgs.map(msgHtml).join('') || `<div class="empty">${icon('sparkle')}<div>Pick a model and ask something. Answers stream in as they're written.</div></div>`;
-  if (atEnd) log.scrollTop = log.scrollHeight;
+  const log = $('#aiLog'), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30, keepTop = log.scrollTop;
+  setHTML(log, aiState.msgs.map(msgHtml).join('') || `<div class="empty">${icon('sparkle')}<div>Pick a model and ask something. Answers stream in as they're written.</div></div>`);
+  log.scrollTop = atEnd ? log.scrollHeight : keepTop;
 }
 async function aiSend(text) {
   const model = $('#aiModel').value;
@@ -5524,8 +5658,17 @@ $('#aiSession').onchange = e => aiSelectSession(e.target.value);
 
 const FIT = {fits: ['plain', 'Fits'], tight: ['starting', 'Tight on memory'], 'too-big': ['backoff', 'Too big for this phone'], 'no-space': ['backoff', 'Not enough space']};
 const fits = (ramMb, total) => ramMb < total * 0.55 ? ['running', 'Fits this phone'] : ramMb < total * 0.75 ? ['starting', 'Tight on memory'] : ['backoff', 'Too big for this phone'];
+let aiSubTab = stored('ps.ai.tab') || 'chat';
+function showAiTab(id) {
+  aiSubTab = ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage'].includes(id) ? id : 'chat';
+  store('ps.ai.tab', aiSubTab);
+  $$('#aiTabs [data-ai-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.aiTab === aiSubTab)));
+  $$('[data-ai-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.aiPane !== aiSubTab));
+}
+$('#aiTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-ai-tab]'); if (b) showAiTab(b.dataset.aiTab); });
 async function renderAi() {
   aiLoad();
+  showAiTab(aiSubTab);
   const [s, routineData, briefs] = await Promise.all([api('ai'), api('ai/routines'), api('ai/briefs')]);
   aiState.s = s; renderRoutines(s, routineData, briefs);
   setHTML($('#aiOff'), s.enabled ? '' : `<div class="notice info wrap" style="margin-bottom:16px">${icon('sparkle')}<span>AI is off on this phone. Turn it on to chat and to open the API for your other apps.</span><button class="btn primary sm" data-act="aiEnable">Turn on AI</button></div>`);
@@ -5563,28 +5706,26 @@ async function renderAi() {
     ? `<div><div class="row hint" style="margin-bottom:6px"><span class="grow">${d.state === 'checking' ? 'Checking' : 'Downloading'} ${esc(d.name)}: ${bytes(d.done)}${d.total ? ' of ' + bytes(d.total) : ''}</span><button class="btn ghost sm" data-act="aiCancel">Cancel</button></div>
         <div class="meter"><i style="width:${d.total ? Math.max(2, 100 * d.done / d.total) : 2}%"></i></div></div>`
     : d.state === 'failed' ? `<div class="notice">${icon('alert')}<span>Downloading ${esc(d.name)} failed: ${esc(d.error)}. Downloading it again resumes where it stopped.</span></div>` : '');
-  if (!s.localSupported) return setHTML($('#aiCatalog'), ''), renderAiCloud(s);
-  const busy = d && (d.state === 'running' || d.state === 'checking');
-  const extra = s.files.filter(x => !s.catalog.some(c => c.file === x.file));
-  // The recommendation first: the best model this phone runs comfortably and quickly enough.
-  const catalog = [...s.catalog].sort((a, b) => b.recommended - a.recommended);
-  setHTML($('#aiCatalog'), `<div class="card" style="box-shadow:none">${catalog.map(c => {
-    const [cls, fit] = c.recommended ? ['running', 'Recommended for this phone'] : FIT[c.fit] || fits(c.ramMb, s.ramTotalMb);
-    const why = [bytes(c.bytes), c.reason || c.note].filter(Boolean).join(' · ');
-    return `<div class="item"${c.recommended ? ' style="background:var(--ok-soft)"' : ''}><div class="grow"><div class="name">${esc(c.name)}</div><div class="hint">${esc(why)}</div></div>
-      <span class="badge ${cls}" title="Needs about ${(c.ramMb / 1024).toFixed(1)} GB of RAM${c.wordsPerSecond ? `; about ${c.wordsPerSecond.toFixed(1)} words/s here` : ''}">${fit}</span>
-      ${c.downloaded ? `<button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(c.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button>`
-        : `<button class="btn ${c.recommended ? 'primary ' : ''}sm" data-act="aiDownload" data-id="${esc(c.id)}" ${busy || c.fit === 'no-space' ? 'disabled' : ''}>${icon('download')}Download</button>`}</div>`;
-  }).join('')}${extra.map(x => `<div class="item"><div class="grow"><div class="name">${esc(x.file)}</div><div class="hint">${bytes(x.bytes)} · added by you</div></div>
-      <button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(x.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button></div>`).join('')}</div>`);
-  // Load AI usage data
-  try {
-    const usage = await api('ai/usage');
-    renderAiUsage(usage);
-  } catch (err) {
-    console.warn('Failed to load AI usage:', err);
+  if (!s.localSupported) setHTML($('#aiCatalog'), '');
+  else {
+    const busy = d && (d.state === 'running' || d.state === 'checking');
+    const extra = s.files.filter(x => !s.catalog.some(c => c.file === x.file));
+    // The recommendation first: the best model this phone runs comfortably and quickly enough.
+    const catalog = [...s.catalog].sort((a, b) => b.recommended - a.recommended);
+    setHTML($('#aiCatalog'), `<div class="card" style="box-shadow:none">${catalog.map(c => {
+      const [cls, fit] = c.recommended ? ['running', 'Recommended for this phone'] : FIT[c.fit] || fits(c.ramMb, s.ramTotalMb);
+      const why = [bytes(c.bytes), c.reason || c.note].filter(Boolean).join(' · ');
+      return `<div class="item"${c.recommended ? ' style="background:var(--ok-soft)"' : ''}><div class="grow"><div class="name">${esc(c.name)}</div><div class="hint">${esc(why)}</div></div>
+        <span class="badge ${cls}" title="Needs about ${(c.ramMb / 1024).toFixed(1)} GB of RAM${c.wordsPerSecond ? `; about ${c.wordsPerSecond.toFixed(1)} words/s here` : ''}">${fit}</span>
+        ${c.downloaded ? `<button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(c.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button>`
+          : `<button class="btn ${c.recommended ? 'primary ' : ''}sm" data-act="aiDownload" data-id="${esc(c.id)}" ${busy || c.fit === 'no-space' ? 'disabled' : ''}>${icon('download')}Download</button>`}</div>`;
+    }).join('')}${extra.map(x => `<div class="item"><div class="grow"><div class="name">${esc(x.file)}</div><div class="hint">${bytes(x.bytes)} · added by you</div></div>
+        <button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(x.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button></div>`).join('')}</div>`);
   }
-  // Render model manager list
+  // Usage, downloaded models and cloud render regardless of local-runtime support (a
+  // phone that cannot run models locally still tracks cloud usage here), without making
+  // the model/cloud paints wait behind the usage round-trip.
+  api('ai/usage').then(renderAiUsage).catch(err => console.warn('Failed to load AI usage:', err));
   renderAiModels(s);
   renderAiCloud(s);
 }
@@ -6213,6 +6354,15 @@ const ACT = {
     if (!(await ask({title: `Stop ${b.dataset.name}?`, text: 'It stays stopped, also after a server restart, until you start it again.', confirm: 'Stop', danger: true}))) return;
     run(api(`services/${encodeURIComponent(b.dataset.svc)}/stop`, {method: 'POST'}), 'Stopping ' + b.dataset.name);
   },
+  // Overview service-row switch = the owning module's persisted on/off (same dialogs and
+  // endpoint as the module card switch, so Tailscale/Tunnel setup still happens).
+  async toggleSvcMod(b) {
+    if (!modules) modules = await api('modules').catch(() => null);
+    if (modules && findMod(b.dataset.id)) return toggleMod(b);
+    const x = [...(ovData?.modules?.core || []), ...(ovData?.modules?.apps || [])].find(m => m.id === b.dataset.id);
+    if (!x) { toast('Module not found', true); return; }
+    run(api(`modules/${x.id}/${x.enabled ? 'disable' : 'enable'}`, {method: 'POST', body: {}}), `Turning ${x.enabled ? 'off' : 'on'} ${x.name}`);
+  },
   toggleJob(b) { const el = b.closest('#jobBox, #depJob'); el._open = !el.querySelector('pre'); el._html = null; refresh(); },
   install(b) { const x = findMod(b.dataset.id); run(api(`modules/${x.id}/install`, {method: 'POST'}), `Installing ${x.name}`); },
   modConnection: b => showModuleConnection(b.dataset.id),
@@ -6641,7 +6791,7 @@ function markDock() { $$('#dock a').forEach(a => a.dataset.dock === tab ? a.setA
 let dockTicker = null, dockTicks = 0, dockUpdateCache = null, dockHaCache = null;
 async function refreshDockStrip() {
   const strip = $('#dockStrip');
-  if (!strip) return;
+  if (!strip || (typeof authed !== 'undefined' && !authed)) return;
   dockTicks++;
   let o;
   try { o = await api('overview'); }
@@ -6768,7 +6918,9 @@ function onInput(e) {
 ['pointerdown', 'keydown', 'touchstart'].forEach(t => addEventListener(t, onInput, {capture: true}));
 ['wheel', 'pointermove'].forEach(t => addEventListener(t, () => { if (stage !== 'active' || Date.now() - lastInput > 2000) onInput(); }, {capture: true, passive: true}));
 function applyShift() {
-  const on = prefs.oled.shift && !document.body.classList.contains('nav-open'), o = shiftOffset(Date.now() / 60000);
+  // Never transform #appView on narrow screens: a transformed ancestor becomes the
+  // containing block for fixed descendants, breaking the drawer/backdrop geometry.
+  const on = prefs.oled.shift && !narrowScreen.matches && !document.body.classList.contains('nav-open'), o = shiftOffset(Date.now() / 60000);
   $('#appView').style.transform = on && (o.x || o.y) ? `translate(${o.x}px, ${o.y}px)` : '';
 }
 new MutationObserver(applyShift).observe(document.body, {attributes: true, attributeFilter: ['class']});
@@ -7026,10 +7178,12 @@ function paintServices(el, d) {
   setHTML($('#ovSvcHead', el), `Services · ${running} of ${services.length} running${crashing ? ' · <span style="color:var(--bad)">some keep crashing</span>' : ''}`);
   // Name each process after the module or deployment it belongs to.
   const owner = {};
-  m.core.forEach(x => owner[{ssh: 'sshd', web: 'caddy', tunnel: 'cloudflared', tailscale: 'tailscaled'}[x.id]] = {name: x.name, port: x.id === 'web' ? x.port : 0});
+  m.core.forEach(x => owner[{ssh: 'sshd', web: 'caddy', tunnel: 'cloudflared', tailscale: 'tailscaled'}[x.id]] =
+    {name: x.name, port: x.id === 'web' ? x.port : 0, open: x.open, hasConnection: x.hasConnection, id: x.id, enabled: x.enabled});
   m.apps.forEach(x => (x.services || [x.id]).forEach((svc, i, all) =>
-    owner[svc] = {name: all.length > 1 ? `${x.name} · ${svc.slice(x.id.length + 1)}` : x.name, port: i === all.length - 1 && x.openable !== false ? x.port : 0}));
-  deploys.forEach(x => owner['deploy-' + x.id] = {name: x.name, port: x.port});
+    owner[svc] = {name: all.length > 1 ? `${x.name} · ${svc.slice(x.id.length + 1)}` : x.name, port: i === all.length - 1 && x.openable !== false ? x.port : 0,
+      open: x.open, hasConnection: x.hasConnection, id: x.id, enabled: x.enabled}));
+  deploys.forEach(x => owner['deploy-' + x.id] = {name: x.name, port: x.port, open: x.open});
   owner['ai-llama'] = {name: 'AI · model on this phone', port: 0};
   setHTML($('#ovServices', el), [...services]
     .sort((a, b) => (STATE_RANK[a.state] ?? 3) - (STATE_RANK[b.state] ?? 3) || a.name.localeCompare(b.name))
@@ -7040,7 +7194,8 @@ function paintServices(el, d) {
       <div class="grow"><div class="name ellipsis">${esc(o.name)}</div>
         <div class="hint">${esc(v.state)}${v.restarts ? ` · ${v.restarts} restart${v.restarts > 1 ? 's' : ''}` : ''}</div></div>
       <div class="acts">
-        ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${appUrl(o.port, o.open)}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
+        ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${esc(o.id ? modOpenUrl({...o}) : appUrl(o.port, o.open))}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
+        ${o.id ? `<button class="switch" role="switch" aria-checked="${!!o.enabled}" aria-label="${esc(o.name)} ${o.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(o.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleSvcMod" data-id="${esc(o.id)}"></button>` : ''}
         <button class="btn ghost sm icon" data-act="logs" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Logs" aria-label="Logs">${icon('logs')}</button>
         ${v.state === 'stopped'
           ? `<button class="btn ghost sm icon" data-act="startSvc" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Start" aria-label="Start">${icon('play')}</button>`
@@ -7071,7 +7226,7 @@ const PAINT = {
   modules: {shell: () => skel(3), async paint(el, w) {
     const d = await ovFor(w); if (!d) return;
     const all = [...d.modules.core, ...d.modules.apps].filter(x => x.installed && x.enabled);
-    setHTML(el, all.length ? `<div class="wlist">${all.slice(0, 8).map(x => `<div><span class="dot ${esc(x.state)}"></span><span class="grow ellipsis">${esc(x.name)}</span>${badge(x.state, x.restarts)}</div>`).join('')}</div><a class="btn ghost sm" href="#modules">All modules</a>` : wEmpty('modules', 'No modules turned on yet.', '#modules', 'Explore modules'));
+    setHTML(el, all.length ? `<div class="wlist">${all.slice(0, 8).map(x => `<div><span class="dot ${esc(x.state)}"></span><a class="grow ellipsis" style="color:inherit;text-decoration:none" href="#modules/mod-${esc(x.id)}">${esc(x.name)}</a>${x.port && x.state === 'running' ? `<a class="btn ghost sm icon" href="${esc(modOpenUrl(x))}" target="_blank" rel="noopener" aria-label="Open ${esc(x.name)}">${icon('external')}</a>` : ''}${badge(x.state, x.restarts)}</div>`).join('')}</div><a class="btn ghost sm" href="#modules">All modules</a>` : wEmpty('modules', 'No modules turned on yet.', '#modules', 'Explore modules'));
   }},
   deploys: {shell: () => skel(3), async paint(el, w) {
     const d = await ovFor(w); if (!d) return;
@@ -7153,7 +7308,7 @@ async function renderOverview() {
   setHTML($('#ovSub'), `${esc(s.model)} · Android ${esc(s.android)} · up ${ago(s.uptime)}`);
   push('cpu', mt.cpu); push('rx', mt.rxBps); push('tx', mt.txBps);
   paintInspector(d); renderDash();
-  await paintWidgets();
+  paintWidgets(); // widgets settle on their own; the refresh cycle must not wait behind them
 }
 
 // ---- Edit mode: add, resize, remove, reorder (drag or keyboard) ----
@@ -8605,11 +8760,25 @@ registerPage('firewall', renderFirewall, 0);
 // ---- MCP -------------------------------------------------------------------------------
 // Lets AI assistants use the phone through the Model Context Protocol, and chat with an agent that uses the same tools.
 const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: ''};
+let mcpSubTab = stored('ps.mcp.tab') || 'server';
+function showMcpTab(id) {
+  mcpSubTab = ['server', 'clients', 'tools', 'agent', 'audit'].includes(id) ? id : 'server';
+  store('ps.mcp.tab', mcpSubTab);
+  $$('#mcpTabs [data-mcp-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mcpTab === mcpSubTab)));
+  $$('[data-mcp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.mcpPane !== mcpSubTab));
+}
+$('#mcpTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-mcp-tab]'); if (b) showMcpTab(b.dataset.mcpTab); });
 async function renderMcp() {
   const [s, audit, pending, ai] = await Promise.all([api('mcp/settings'), api('mcp/audit?limit=60').catch(() => ({entries: []})), api('mcp/agent/pending').catch(() => ({pending: []})), api('ai').catch(() => ({models: []}))]);
   mcpx.s = s; mcpx.audit = audit.entries.slice().reverse(); mcpx.pending = pending.pending || []; mcpx.models = ai.models || [];
   const all = mcpUrls(); if (!all.includes(mcpx.url)) mcpx.url = all[0] || '';
   drawMcpSettings(); drawMcpEndpoints(); drawMcpProjectTokens(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
+  showMcpTab(mcpSubTab);
+  const auditFilter = $('#mcpAuditFilter');
+  if (auditFilter && !auditFilter._wired) {
+    auditFilter._wired = true;
+    auditFilter.oninput = () => { mcpx.auditFilter = auditFilter.value.trim().toLowerCase(); drawMcpAudit(); };
+  }
   loadDevFolder();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
 }
@@ -8633,6 +8802,8 @@ function drawMcpSettings() {
     <div class="item"><div class="grow"><div class="name">Allow changes</div><div class="hint">Lets assistants restart services, redeploy and wake computers. Off: read-only tools only. The dashboard agent below always asks you first.</div></div>${switchBtn('mcpWrite', s.allowWrite, 'Allow assistants to make changes', s.enabled ? '' : 'disabled')}</div></div>
     ${s.enabled ? '' : `<div style="margin-top:12px">${notice('', 'The MCP server is off, so connections from other apps are refused. The dashboard agent below works regardless.')}</div>`}`);
   $('#mcpSetup').classList.toggle('dim', !s.enabled);
+  const chips = $('#mcpStatusChips');
+  if (chips) setHTML(chips, `<span class="chip">${s.enabled ? 'Server on' : 'Server off'}</span><span class="chip">${s.allowWrite ? 'Changes allowed' : 'Read-only'}</span><span class="chip">${mcpx.pending.length} waiting for approval</span>`);
 }
 function drawMcpEndpoints() {
   const s = mcpx.s;
@@ -8749,11 +8920,13 @@ function drawMcpTest() {
   setHTML($('#mcpTestOut'), mcpx.testOut);
 }
 function drawMcpAudit() {
-  setHTML($('#mcpAudit'), mcpx.audit.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>Time</th><th>Client</th><th>Via</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody>${mcpx.audit.map(a => `<tr>
+  const q = (mcpx.auditFilter || '').trim().toLowerCase();
+  const rows = q ? mcpx.audit.filter(a => [a.client, a.via, a.tool, a.ok ? 'ok' : (a.error || '')].join(' ').toLowerCase().includes(q)) : mcpx.audit;
+  setHTML($('#mcpAudit'), rows.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>Time</th><th>Client</th><th>Via</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody>${rows.map(a => `<tr>
     <td class="nowrap" title="${esc(dateFmt.format(a.time))}">${esc(clock(a.time))}</td><td class="mono muted">${esc(a.client)}</td><td>${esc(a.via)}</td><td class="mono">${esc(a.tool)}</td>
     <td class="mono muted reqcell" title="${esc(typeof a.args === 'string' ? a.args : JSON.stringify(a.args))}">${esc(clip(typeof a.args === 'string' ? a.args : JSON.stringify(a.args || {}), 60))}</td>
     <td>${a.ok ? '<span class="badge running">OK</span>' : `<span class="badge failed" title="${esc(a.error || '')}">${esc(clip(a.error || 'Failed', 40))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
-    : `<div class="empty">${icon('logs')}<div>No tool calls yet.</div></div>`);
+    : `<div class="empty">${icon('logs')}<div>${q ? 'No audit entries match the filter.' : 'No tool calls yet.'}</div></div>`);
 }
 // The agent
 const modelOptions = () => { const groups = {}; mcpx.models.forEach(m => (groups[m.local ? 'On this phone' : 'Cloud · ' + m.label] ||= []).push(m)); return Object.entries(groups).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}" ${m.id === mcpx.model ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join(''); };
@@ -8778,12 +8951,14 @@ function mcpMsgHtml(m) {
     ${m.model ? `<div class="meta">${m.where === 'local' ? 'On this phone' : m.where === 'cloud' ? 'Cloud' : ''} · ${esc(m.model)}</div>` : ''}</div>`;
 }
 function drawMcpChat() {
-  const log = $('#mcpLog'), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
-  log.innerHTML = mcpx.msgs.map(mcpMsgHtml).join('') || `<div class="empty">${icon('plug')}<div>Ask about your phone: “How much storage is left?”, “Which services are running?”, “Restart sshd”.<br><span class="hint">Questions run right away. Anything that changes something waits for your approval.</span></div></div>`;
-  if (atEnd) log.scrollTop = log.scrollHeight;
+  const log = $('#mcpLog'), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 40, keepTop = log.scrollTop;
+  setHTML(log, mcpx.msgs.map(mcpMsgHtml).join('') || `<div class="empty">${icon('plug')}<div>Ask about your phone: “How much storage is left?”, “Which services are running?”, “Restart sshd”.<br><span class="hint">Questions run right away. Anything that changes something waits for your approval.</span></div></div>`);
+  log.scrollTop = atEnd ? log.scrollHeight : keepTop;
   drawMcpModels(); $('#mcpSend').disabled = mcpx.busy;
 }
 function drawMcpPending() {
+  const pc = $('#mcpPendingCount');
+  if (pc) { pc.textContent = mcpx.pending.length ? String(mcpx.pending.length) : ''; pc.classList.toggle('hidden', !mcpx.pending.length); }
   setHTML($('#mcpPending'), mcpx.pending.length ? `<div class="card pad ipcam-stack" style="margin-bottom:16px;border-color:var(--warn)"><div class="row">${icon('alert')}<b class="grow">Waiting for your approval</b></div>
     ${mcpx.pending.map(p => `<div class="pendrow"><div class="grow"><b>${esc(p.title || p.name)}</b> <span class="mono muted">${esc(p.name)}</span><div class="mono hint">${esc(JSON.stringify(p.args || {}))}</div><div class="hint">Asked ${esc(timeAgo(p.created))}</div></div>
       <button class="btn primary sm" data-act="mcpApprove" data-id="${esc(p.id)}">${icon('check')}Approve</button><button class="btn sm" data-act="mcpReject" data-id="${esc(p.id)}">Reject</button></div>`).join('')}</div>` : '');
@@ -10256,15 +10431,15 @@ async function renderConnections(known) {
   row('Tailscale', tst.dnsName ? `<span class="mono">${esc(tst.dnsName)}</span> · ${esc(tst.state || 'starting')} · ${tst.peersOnline ?? 0}/${tst.peers ?? 0} peers online` : `Not connected${ts.enabled ? '' : ' · off'}`, on(ts.enabled && tst.state === 'Running'),
     `${tst.dnsName ? `<button class="btn ghost sm" data-conn-copy="${esc(tst.dnsName)}">Copy name</button>` : ''}
      <a class="btn ghost sm" href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener">Admin</a>
-     <a class="btn sm" href="#modules">Settings</a>`);
+     <a class="btn sm" href="#modules/mod-tailscale">Settings</a>`);
   row('Cloudflare Tunnel', s.tunnelEnabled ? `Publishes selected services · ${esc(by('tunnel').state || 'starting')}` : 'Off · add a tunnel token in the module card', on(s.tunnelEnabled && by('tunnel').state === 'running'),
-    `<a class="btn sm" href="#modules">${icon('cloud')}Configure</a>`);
+    `<a class="btn sm" href="#modules/mod-tunnel">${icon('cloud')}Configure</a>`);
   row('MCP for AI agents', `<span class="mono">${esc(origin)}/mcp</span> · ${s.mcpEnabled ? 'on' : 'off'}${s.mcpAllowWrite ? ' · writes allowed' : ' · read-only'}`, on(s.mcpEnabled),
     `<button class="btn ghost sm" data-conn-copy="${esc(origin)}/mcp">Copy URL</button><a class="btn sm" href="#mcp">${icon('plug')}Tokens</a>`);
   row('Cluster &amp; high availability', ha ? `${ha.members || 1} online · leader ${esc(ha.leader || 'this phone')}${ha.isLeader ? ' (this phone)' : ''} · HA modules: ${(ha.apps || []).length}` : 'Cluster status unavailable', ha ? 'running' : 'backoff',
     `<a class="btn sm" href="#cluster">${icon('cluster')}Cluster</a><a class="btn ghost sm" href="#cluster">Failover</a>`);
   row('DNS &amp; AdGuard', `${adguard.installed ? `AdGuard ${adguard.enabled ? 'on' : 'off'}${adguard.state ? ' · ' + esc(adguard.state) : ''}` : 'AdGuard not installed'} · app DNS: ${esc(s.appsDns || 'automatic')}`, adguard.installed && adguard.enabled ? 'running' : 'starting',
-    `<a class="btn sm" href="#modules">${icon('shield')}DNS settings</a>`);
+    `<a class="btn sm" href="#modules/mod-adguard">${icon('shield')}DNS settings</a>`);
   row('Backup', backup && backup.done ? `Last backup ready · ${bytesText(backup.total)}` : backup && backup.running ? `Backup running · ${backup.percent || 0}%` : 'No backup made yet', backup && backup.done ? 'running' : 'starting',
     `<button class="btn sm" data-act="backupDownload">${icon('download')}Save backup</button>`);
   setHTML(box, `<div class="stack">${rows.join('')}
@@ -10692,7 +10867,7 @@ const PHONE_DND = [[0, 'phone.dnd.off', 'Off'], [1, 'phone.dnd.total', 'Total si
 
 let phoneSubTab = 'overview';
 const PHONE_PANES = ['overview', 'apps', 'permissions', 'device', 'automation', 'advanced'];
-function showPhoneTab(id) {
+function showPhoneTab(id, scrollStrip = true) {
   phoneSubTab = PHONE_PANES.includes(id) ? id : 'overview';
   $$('#phoneTabs [data-phone-tab]').forEach(b => {
     const on = b.dataset.phoneTab === phoneSubTab;
@@ -10701,9 +10876,12 @@ function showPhoneTab(id) {
     b.tabIndex = on ? 0 : -1;
   });
   $$('[data-phone-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.phonePane !== phoneSubTab));
-  // Keep the chosen tab visible when the strip scrolls on a narrow screen.
-  const sel = $(`#phoneTabs [data-phone-tab="${phoneSubTab}"]`);
-  sel?.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
+  // Keep the chosen tab visible by scrolling the STRIP only. Scrolling the window here
+  // used to drag the page back to the strip on every 5s poll (jump-to-top on refresh).
+  if (scrollStrip) {
+    const strip = $('#phoneTabs'), sel = $(`#phoneTabs [data-phone-tab="${phoneSubTab}"]`);
+    if (strip && sel) strip.scrollTo({left: Math.max(0, sel.offsetLeft - strip.clientWidth / 2 + sel.clientWidth / 2), behavior: 'auto'});
+  }
 }
 $('#phoneTabs').onclick = e => {
   const b = e.target.closest('[data-phone-tab]');
@@ -10775,7 +10953,7 @@ async function renderCapabilities() {
   const box = $('#capBox'); if (!box) return;
   let c;
   try { c = await api('phone/capabilities'); } catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
-  const modeLabel = {plain: tx('phone.cap.works', 'Works now'), shizuku: tx('phone.cap.viaShizuku', 'Using Shizuku'), owner: tx('phone.cap.viaOwner', 'Using Device Owner')};
+  const modeLabel = {plain: tx('phone.cap.works', 'Works now'), shizuku: tx('phone.cap.viaShizuku', 'Using Shizuku'), owner: tx('phone.cap.viaOwner', 'Using Device Owner'), root: tx('phone.cap.viaRoot', 'Using root'), panel: tx('phone.cap.viaPanel', 'Opens settings')};
   const groups = [['apps', 'phone.cap.group.apps', 'Apps'], ['device', 'phone.cap.group.device', 'Device'], ['admin', 'phone.cap.group.admin', 'Admin']];
   const rows = groups.map(([g, gk, fallback]) => {
     const items = (c.actions || []).filter(a => a.group === g);
@@ -10871,7 +11049,7 @@ async function renderDevice() {
 
 /** Phone control: one surface with Overview, Apps, Permissions, Device and Automation. */
 async function renderPhone() {
-  showPhoneTab(phoneSubTab);
+  showPhoneTab(phoneSubTab, false); // polls re-render often: never scroll the window for the strip
   if (phoneSubTab === 'apps') await renderAppControl();
   else if (phoneSubTab === 'permissions') await Promise.all([renderPermissions(), renderShizuku(), renderAdmin()]);
   else if (phoneSubTab === 'device') await renderDevice();
@@ -10956,6 +11134,7 @@ async function renderSettings() {
     if (!settingsDirty.has('settingsAutostart')) $('#settingsAutostart').checked = data.autostart;
     if (!settingsDirty.has('settingsSshPort')) $('#settingsSshPort').value = data.sshPort || 8022;
     if (!settingsDirty.has('settingsAppsDns')) $('#settingsAppsDns').value = data.appsDns || '';
+    if (!settingsDirty.has('settingsSessionHours') && data.sessionTimeoutHours) $('#settingsSessionHours').value = String(data.sessionTimeoutHours);
     settingsLoaded = true;
     renderConnections(data);
     setHTML($('#aboutBox'), `${authorSignature()}
@@ -10971,7 +11150,7 @@ $('#settingsForm').onsubmit = async e => {
   }
   $('#saveSettings').disabled = true;
   try {
-    await api('settings', {method: 'POST', body: {autostart: $('#settingsAutostart').checked, sshPort: Number($('#settingsSshPort').value), appsDns: $('#settingsAppsDns').value.trim(), password, currentPassword: $('#currentPassword').value}});
+    await api('settings', {method: 'POST', body: {autostart: $('#settingsAutostart').checked, sshPort: Number($('#settingsSshPort').value), appsDns: $('#settingsAppsDns').value.trim(), sessionTimeoutHours: Number($('#settingsSessionHours').value || 24), password, currentPassword: $('#currentPassword').value}});
     $('#currentPassword').value = ''; $('#newPassword').value = ''; $('#confirmPassword').value = '';
     settingsDirty.clear(); settingsLoaded = false; await renderSettings();
     $('#settingsMessage').textContent = password ? 'Settings saved. Other sessions have been signed out. The phone now shows the new password.' : 'Settings saved';
@@ -11199,9 +11378,11 @@ async function waitForNewVersion() {
     try {
       // Not api(): a 401 there would switch to the login screen mid-update.
       const res = await fetch(apiBase() + 'status');
-      if (res.status === 401) { location.reload(); return; }
+      // Reloading from other tabs throws the user out mid-scroll/task: only the Updates
+      // page (where the install started) may reload the whole dashboard.
+      if (res.status === 401) { if (tab === 'updates') location.reload(); return; }
       const s = await res.json();
-      if (s.version && updateVersion && s.version !== updateVersion) { toast(`Updated to ${s.version}`); setTimeout(() => location.reload(), 800); return; }
+      if (s.version && updateVersion && s.version !== updateVersion) { toast(`Updated to ${s.version}`); if (tab === 'updates') setTimeout(() => location.reload(), 800); return; }
       if (update && !['installing', 'confirm'].includes((await api('update')).state)) { waitingForUpdate = false; if (tab === 'updates') renderUpdate(); return; }
     } catch (e) { /* the server is restarting */ }
   }
@@ -11653,7 +11834,7 @@ $('#announceForm').onsubmit = async e => {
 };
 
 
-api('status', {local: true}).then(showApp).catch(showLogin);
+(typeof window !== 'undefined' && window.__bootStatus || api('status', {local: true})).then(showApp).catch(showLogin);
 </script>
 </body>
 </html>

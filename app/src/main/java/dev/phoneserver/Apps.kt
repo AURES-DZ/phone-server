@@ -192,7 +192,8 @@ class Apps(ctx: Context, private val paths: Paths) {
                     },
                     connection = o.optJSONObject("connection")?.let { connection ->
                         ModuleConnection(connection.optString("username"), connection.getString("passwordFile"),
-                            connection.optString("label", "Default password"), connection.optString("usernameFile").ifEmpty { null })
+                            connection.optString("label", "Default password"), connection.optString("usernameFile").ifEmpty { null },
+                            connection.optString("legacyPasswordFile").ifEmpty { null })
                     },
                     category = o.optString("category", "other"),
                     edition = o.optString("edition", "any"),

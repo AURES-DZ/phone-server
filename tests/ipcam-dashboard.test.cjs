@@ -7,7 +7,7 @@ const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
 const fullScript = html.split('<script>')[2].split('</script>')[0];
 const script = fullScript.slice(fullScript.indexOf('const $ ='), fullScript.indexOf('// ---- Dialogs'))
   + "\nlet tab = 'overview'; function refresh() {} function showLogin() {}\n"
-  + fullScript.slice(fullScript.indexOf('// ---- IPCam and settings'), fullScript.indexOf("api('status', {local: true}).then(showApp)"));
+  + fullScript.slice(fullScript.indexOf('// ---- IPCam and settings'), fullScript.indexOf("(typeof window !== 'undefined' && window.__bootStatus"));
 function setup(extra = {}) {
   const nodes = new Map();
   function element(key) {
@@ -97,7 +97,7 @@ test('settings submits startup preference and password then clears sensitive fie
   t.element('#settingsAppsDns').value = '1.1.1.1, 9.9.9.9';
   await t.element('#settingsForm').onsubmit({preventDefault() {}});
   const request = t.requests.find(x => x.path === '/api/settings');
-  assert.deepEqual(JSON.parse(request.options.body), {autostart: false, sshPort: 2222, appsDns: '1.1.1.1, 9.9.9.9', password: 'a-long-new-password', currentPassword: 'old-password'});
+  assert.deepEqual(JSON.parse(request.options.body), {autostart: false, sshPort: 2222, appsDns: '1.1.1.1, 9.9.9.9', sessionTimeoutHours: 24, password: 'a-long-new-password', currentPassword: 'old-password'});
   assert.equal(t.element('#currentPassword').value, '');
   assert.equal(t.element('#newPassword').value, '');
   assert.match(t.element('#settingsMessage').textContent, /phone now shows/);
