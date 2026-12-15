@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T15:09:27.484Z",
+  "generatedAt": "2026-12-15T15:18:48.255Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 42,
+    "roadmapOpen": 44,
     "roadmapPartial": 105,
-    "notesNeedingCheck": 117
+    "notesNeedingCheck": 119
   },
   "missions": [
     {
@@ -763,6 +763,11 @@
       "text": "`MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry,"
     },
     {
+      "section": "Identity & releases",
+      "state": "open",
+      "text": "Clean-slate release reset: new owner signing key, PHONE_SERVER_* secrets, version restart:"
+    },
+    {
       "section": "DNS & AdGuard",
       "state": "partial",
       "text": "Automatic naming survives AdGuard TLS (reported 14 December 2026: «لم يتم تمرير اسم الجهاز الذي قام بالاستعلام … 127.72.53.126»). When"
@@ -863,6 +868,11 @@
       "text": "Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full"
     },
     {
+      "section": "Repository & public identity",
+      "state": "open",
+      "text": "Urgent homedroid root sweep: zero homedroid/HD/hdm outside two named exceptions:"
+    },
+    {
       "section": "Guides & explanation",
       "state": "partial",
       "text": "Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the"
@@ -884,6 +894,16 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "أمر مستخدم جذري: كنس homedroid إلى phoneserver فوراً (موجة تنفيذية عاجلة بعد §26)",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا كود في تذكرة الجدولة هذه."
+    },
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "أمر مستخدم عبر المراقبة: موجة Clean-slate (مفتاح توقيع جديد + أسرار PHONE_SERVER_* + ترقيم من الصفر)",
+      "status": "Open — planned (roadmap only, 15 December 2026); مجدولة بعد بند الكنس الجذري في نافذة منسقة واحدة، ومشروطة بأفعال مالك سرية موثقة."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "أمر مستخدم عبر المراقبة (رفع محدود للتوقف): بند دمج أفضل نموذج ويب صغير/سريع (PROVIDERS_STUDY §26)",

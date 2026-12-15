@@ -95,3 +95,33 @@ The one documented default identity for every web surface is the dashboard's ind
 roles) across `dashboard.html`, `shares.html` and `direct-share.html`, and fails on hex drift.
 The Android native `UiTokens` curated teal palette is a separate surface until the roadmap's Android
 Appearance Adapter maps skins onto it by role; dynamic colour likewise stays a per-device option.
+
+
+## Radical sweep inventory (15 December 2026)
+
+User order (15 December 2026, radical, supersedes the deferral policy above):
+change homedroid to phoneserver everywhere — UI, app, secret keys, anything —
+with safe in-wave migration instead of deferral to 1.2. The "Deliberately kept"
+list above is therefore reclassified from deferred to scheduled in-wave
+migrations (items 1-13), executed by the roadmap sweep wave gated on those
+items. Measured inventory on this tree (case-insensitive `grep -o`):
+338 occurrences in 52 files (including historical docs); the largest are
+`app/src/main/assets/apps.json`, this file, ROADMAP/NOTES/MODULES-INVENTORY
+history, tests, media-stack.sh and the release workflow's HOMEDROID_* secret
+fallbacks. Derived tokens (`HD-`, `hdm_`, bare `hd` prefs) are in scope too.
+
+Only two exceptions may remain and be shown literally to the user:
+
+1. GitHub Actions secrets `HOMEDROID_*` — unchanged until the maintainer
+   creates `PHONE_SERVER_*` duplicates in repository settings (write-only
+   values); tracked as an owner action in the clean-slate item so release
+   signing never breaks.
+2. Historical published release-asset names in logs/tests/docs — real names
+   of assets already published under them; listed openly, never hidden.
+
+Legacy-name migrators ship without the literal string in the release tree
+(names discovered/assembled dynamically) and their segments are deleted in
+the following release. Acceptance for the sweep: a scripted grep guard in CI
+finds zero `homedroid`/`HD-`/`hdm_` outside the two exceptions above, plus
+device checks (installed data intact after folder moves, vault opens under
+the new alias, pairing re-established, MCP token works, backups open).

@@ -31,7 +31,7 @@ when they are stale.
 - [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 21, open 2
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
-- [Identity & releases](#identity--releases) — done 5, in progress 0, open 0
+- [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 1
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 2
@@ -40,12 +40,12 @@ when they are stale.
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 4, open 0
 - [High availability](#high-availability) — done 2, in progress 2, open 1
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
-- [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
+- [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 1
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 129 done, 105 in progress, 42 open.
+**Totals:** 129 done, 105 in progress, 44 open.
 
 ### Status snapshot
 
@@ -69,7 +69,7 @@ when they are stale.
 | 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 21 | 2 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
-| Identity & releases | 5 | 0 | 0 |
+| Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 4 | 1 | 1 |
 | MCP (AI control) & OpenCode | 8 | 0 | 2 |
@@ -78,7 +78,7 @@ when they are stale.
 | Modules & monitoring | 14 | 4 | 0 |
 | High availability | 2 | 2 | 1 |
 | Interface & localisation | 16 | 1 | 0 |
-| Repository & public identity | 1 | 0 | 0 |
+| Repository & public identity | 1 | 0 | 1 |
 | Guides & explanation | 1 | 1 | 0 |
 | Update experience | 6 | 0 | 0 |
 | Hard Android limits (design around, never hide) | 0 | 0 | 0 |
@@ -1310,6 +1310,14 @@ itself; the feature they touch keeps its item further up this file.
 - [x] Package id changed to `dev.phoneserver` (1.0.13). In-place upgrades from ≤1.0.12 not supported — users must backup → uninstall →
   install → restore.
 
+- [ ] Clean-slate release reset: new owner signing key, PHONE_SERVER_* secrets, version restart:
+  - Fact recorded 15 December 2026: all published GitHub releases were deleted by monitoring at the user's radical order (46 releases / 549 assets, remaining 0; metadata exported to `/root/workspace/clean-slate-backup/releases-metadata-2026-12-15.json` outside the repo, referenced here as evidence pointer only). Git tags remain temporarily as a rebuild anchor until the deliberate deletion step below. Update-over-old-signature is impossible under Android signing continuity, so the first clean release is a fresh install + backup restore (device check below), never an in-place update.
+  - New signing key owned by the maintainer with his own data: CN `Mecheri Abdellatif`, C=`DZ`, O=`Phone Server` (replacing Homedroid), OU as the owner approves. Generation on the owner's computer with keytool preferred (password in his password manager); the on-device fallback is PKCS#12 via a secret card where he types the password himself (the device currently has no keytool; openssl 3.0.13 is present). No keystore, password or secret value ever enters repo, chat, logs or docs.
+  - Owner action (gate, blocks the key steps below): the maintainer creates `PHONE_SERVER_KEYSTORE_B64`, `PHONE_SERVER_KEYSTORE_PASSWORD`, `PHONE_SERVER_KEY_ALIAS` and `PHONE_SERVER_KEY_PASSWORD` in GitHub repository settings (write-only values, never through conversation), coordinating with the homedroid sweep item's exception (1) so release signing never breaks.
+  - Same coordinated window: update the pinned certificate fingerprint in `.github/workflows/release.yml` and `docs/RELEASE-KEY.md` to the new certificate in the change that first uses it; drop the `HOMEDROID_*` fallback only after the first successful clean signed build proves the new secrets; merge the sweep item's zero-homedroid target so the first clean release tree already passes its grep guard outside the two named exceptions. Version numbering resets from zero — proposal: first clean release is `1.0.0` (owner confirms); old tags are deleted as a deliberate documented step only after that first clean release succeeds (their metadata export pointer above is the record).
+  - Acceptance: release workflow green signing with the new key and fingerprint match in the verify step; fallbacks removed in a follow-up commit only after that proof; grep guard from the sweep item green outside the two exceptions; device check listed explicitly — fresh install of the clean release (new signature cannot update over the old), restore of a pre-reset backup onto it, services healthy and MCP token/pairing re-established or their documented re-do steps completed. No signing or tag-deletion code changes until the key and secrets exist.
+  - Sequencing (research record, 15 December 2026): one coordinated clean-slate wave with the homedroid sweep — sweep first or key first is the coordinator's choice, but neither step lands before the owner's secret duplicates exist; old-tag deletion is last, after the first clean signed release. No code in the recording change.
+
 ## Data & recovery
 - [x] Restore the maintainer's data (prefs, Tailscale, Home Assistant, Gitea, AdGuard).
 - [x] One-file whole-server backup with a manifest; restore reinstalls missing modules and restarts.
@@ -1588,6 +1596,12 @@ itself; the feature they touch keeps its item further up this file.
   desktop companion, issue templates, guides, site and `llms.txt`/`llms-full.txt` carry the Phone Server name, and `.gitattributes` marks
   docs/site as documentation and native/vendor trees as vendored so GitHub language stats stay truthful (1.0.16; published in `v1.0.16` with
   the APK, llama runtimes and desktop archives).
+
+- [ ] Urgent homedroid root sweep: zero homedroid/HD/hdm outside two named exceptions:
+  - Radical user order (15 December 2026) superseding the old deferral-to-later-release policy in BRANDING item list 1-13: remove every `homedroid`/`HomeDroid` occurrence (any case) and derived `HD-`/`hdm_` tokens from code, UI, settings, scripts, workflows and tests, with migrations executed inside this wave (inventory in BRANDING, "Radical sweep inventory"). No blind replacement: each preserved identifier migrates safely in-wave — module data folders `/var/lib/homedroid-*` moved stopped with configs updated; `/mnt/homedroid` bind removed; `.homedroid-*` in-module markers read both then written new; vault/secret aliases decrypted and re-encrypted under `phoneserver_*` (adopting the PR-branch alias migration, no second scheme); shared-storage legacy folder legacy-rename code retired after in-wave migration; cluster pairing salt changed with a documented one-time re-pair; Direct Share channel version-bumped so old/new builds never mix; archive magic written under the new name with old-format read only as a one-time migration; Mosquitto default user renamed with installed-broker credential migration (no lockout); native patch internals and dev/marketing scripts renamed.
+  - Legacy literals appear nowhere in the release tree: one-time migrators discover/assemble legacy names dynamically (filesystem scan / assembled segments, no literal in shipped code) and their segments are deleted in the following release. The only two exceptions shown literally to the user are: (1) GitHub `HOMEDROID_*` secrets until the maintainer creates `PHONE_SERVER_*` duplicates in repository settings (owner action tracked in the clean-slate item — signing must never break); (2) historical published release-asset names in logs/tests/docs, listed openly in BRANDING, never hidden.
+  - Acceptance: a scripted grep guard in CI (tests) fails on any `homedroid` (case-insensitive) or derived `HD-`/`hdm_` token outside the two named exceptions; device checks on upgrade (installed module data intact and services start after folder moves, vault opens under the new alias, cluster re-pairing documented and working, MCP `ps_` token works, pre-sweep backup opens through the one-time migration and new backups open natively, Direct Share old/new isolation verified) plus a fresh-install check. Rollback is restore of the pre-sweep backup, documented in the wave notes.
+  - Sequencing (research record, 15 December 2026, urgent by user order): executes immediately after the section-26 provider item in its own wave, coordinated with the clean-slate item below (owner secret duplicates first, then sweep + key swap in the same window); before 1.2 features. No code in the recording change.
 
 ## Guides & explanation
 - [x] English in-dashboard step-by-step guides for the 1.0.8–1.0.11 additions: phone control, Shizuku (what it unlocks, safety, fallback),
