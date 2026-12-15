@@ -33,7 +33,7 @@ class TelemetryCoreTest {
         assertEquals("unknown-field:payload", TelemetryCore.parse(unknown).error)
         val secret = reportJson(1).put("errorSignature", "password=abc")
         assertEquals("secret-shaped:errorSignature", TelemetryCore.parse(secret).error)
-        val missing = JSONObject(reportJson(1).toString()).remove("seq")
+        val missing = JSONObject(reportJson(1).toString()).apply { remove("seq") }
         assertEquals("missing:seq", TelemetryCore.parse(missing).error)
     }
 
