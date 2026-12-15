@@ -377,6 +377,9 @@ class WebDavCloudClient(
         return out.toByteArray()
     }
 
+        /** Basic-auth credential parsed from the credential record; password "" when absent. */
+        data class Credential(val username: String, val password: String)
+
     companion object {
         const val CONNECT_TIMEOUT_MS = 10_000
         const val READ_TIMEOUT_MS = 30_000
@@ -419,8 +422,6 @@ class WebDavCloudClient(
         private val ENTITY_RE = Regex("""&(#x[0-9a-fA-F]+|#\d+|[A-Za-z]+);""")
         private val TAG_RE = Regex("""<[^>]*>""")
 
-        /** Basic-auth credential parsed from the credential record; password "" when absent. */
-        data class Credential(val username: String, val password: String)
 
         /** One PROPFIND entry after href-to-key mapping; [size] null when the server omits it. */
         data class ListedObject(
