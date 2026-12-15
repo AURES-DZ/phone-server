@@ -1529,3 +1529,11 @@ test('wave21: trusted MCP gateway card in Clients & tokens renders CA status, is
   assert.deepEqual(JSON.parse(JSON.stringify(settingsPost.opts.body)), {gatewayEnabled: false}, 'toggle persists gatewayEnabled via mcp/settings');
   assert.equal(el21('#mcpGatewayToggle').attrs['aria-checked'], 'false', 'switch re-read from status after toggle');
 });
+
+test('vault: POLL + registration + nav wire #vault to the vault section', () => {
+  const poll = html.slice(html.indexOf('const POLL ='), html.indexOf('const pageLoaders'));
+  assert.match(poll, /vault: 0/, 'POLL literal carries the vault entry so route() selects it');
+  assert.match(html, /registerPage\('vault', renderVault, 0\)/, 'vault page is registered with its loader');
+  assert.match(html, /data-tab="vault"/, 'sidebar nav carries the vault tab');
+  assert.match(html, /data-i18n="nav\.vault"/, 'nav label uses the nav.vault i18n key');
+});

@@ -1552,6 +1552,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
         <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label" data-i18n="nav.ssh">Terminal &amp; SSH</span></a>
         <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
         <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label" data-i18n="nav.settings">Settings</span></a>
+        <a title="Vault" href="#vault" data-tab="vault"><svg class="i"><use href="#i-key"/></svg><span class="nav-label" data-i18n="nav.vault">Vault</span></a>
       </div></div>
     </nav>
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
@@ -3403,7 +3404,7 @@ function revealActiveNavGroup() {
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
-const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, cluster: 4000, cameras: 5000, ai: 4000, wol: 5000};
+const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, cluster: 4000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
 const pageLoaders = {};
 function registerPage(id, loader, interval = 0) { pageLoaders[id] = loader; POLL[id] = interval; }
 
@@ -3434,6 +3435,7 @@ const BREADCRUMBS = {
   ssh: {label: 'nav.ssh', parent: 'system'},
   updates: {label: 'nav.updates', parent: 'system'},
   settings: {label: 'nav.settings', parent: 'system'},
+  vault: {label: 'nav.vault', parent: 'system'},
 };
 const GROUP_LABELS = {
   apps: 'nav.group.apps', data: 'nav.group.storage', network: 'nav.group.network',
@@ -11110,6 +11112,7 @@ INP.rpName = t => { const el = $('#rpNamePrev .mono'); if (el) el.textContent = 
 registerPage('repeater', renderRepeater, 3000);
 registerPage('phone', renderPhone, 5000);
 registerPage('shares', renderShares, 0);
+registerPage('vault', renderVault, 0);
 
 
 // ---- Direct Share 2.0 -------------------------------------------------------------------

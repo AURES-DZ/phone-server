@@ -13,7 +13,7 @@
       'nav.repeater': 'Wi-Fi repeater', 'nav.wol': 'Wake on LAN', 'nav.logs': 'Request logs',
       'nav.phone': 'Phone control', 'nav.camera': 'IPCam', 'nav.cameras': 'All cameras',
       'nav.cluster': 'Cluster', 'nav.desktop': 'Desktop & MacroPads',
-      'nav.aiPage': 'AI', 'nav.mcp': 'MCP', 'nav.ssh': 'Terminal & SSH', 'nav.updates': 'Updates', 'nav.settings': 'Settings',
+      'nav.aiPage': 'AI', 'nav.mcp': 'MCP', 'nav.ssh': 'Terminal & SSH', 'nav.updates': 'Updates', 'nav.settings': 'Settings', 'nav.vault': 'Vault',
       'nav.jump': 'Jump to…', 'nav.customize': 'Customize', 'nav.logout': 'Log out', 'nav.update': 'Update available', 'nav.recent': 'Recent', 'nav.more': 'More',
       // AI chat sessions, model picking and provider presets
       'ai.session': 'Chat session', 'ai.newChat': 'New chat', 'ai.rename': 'Rename',
@@ -674,7 +674,7 @@
       'nav.repeater': 'مكرر Wi-Fi', 'nav.wol': 'إيقاظ عبر LAN', 'nav.logs': 'سجلات الطلبات',
       'nav.phone': 'تحكم الهاتف', 'nav.camera': 'كاميرا IP', 'nav.cameras': 'كل الكاميرات',
       'nav.cluster': 'المجموعة', 'nav.desktop': 'سطح المكتب وMacroPads',
-      'nav.aiPage': 'الذكاء الاصطناعي', 'nav.mcp': 'MCP', 'nav.ssh': 'الطرفية وSSH', 'nav.updates': 'التحديثات', 'nav.settings': 'الإعدادات',
+      'nav.aiPage': 'الذكاء الاصطناعي', 'nav.mcp': 'MCP', 'nav.ssh': 'الطرفية وSSH', 'nav.updates': 'التحديثات', 'nav.settings': 'الإعدادات', 'nav.vault': 'الخزنة',
       'nav.jump': 'انتقل إلى…', 'nav.customize': 'تخصيص', 'nav.logout': 'تسجيل خروج', 'nav.update': 'تحديث متاح', 'nav.recent': 'الأخيرة', 'nav.more': 'المزيد',
       // جلسات المحادثة واختيار النماذج والخدمات
       'ai.session': 'جلسة المحادثة', 'ai.newChat': 'محادثة جديدة', 'ai.rename': 'إعادة تسمية',
@@ -1348,7 +1348,7 @@
       'nav.repeater': 'Repetidor Wi-Fi', 'nav.wol': 'Wake on LAN', 'nav.logs': 'Logs de solicitações',
       'nav.phone': 'Controle do telefone', 'nav.camera': 'IPCam', 'nav.cameras': 'Todas as câmeras',
       'nav.cluster': 'Cluster', 'nav.desktop': 'Desktop e MacroPads',
-      'nav.aiPage': 'IA', 'nav.mcp': 'MCP', 'nav.ssh': 'Terminal e SSH', 'nav.updates': 'Atualizações', 'nav.settings': 'Configurações',
+      'nav.aiPage': 'IA', 'nav.mcp': 'MCP', 'nav.ssh': 'Terminal e SSH', 'nav.updates': 'Atualizações', 'nav.settings': 'Configurações', 'nav.vault': 'Cofre',
       // Sessões de conversa, seleção de modelos e serviços
       'ai.session': 'Sessão de conversa', 'ai.newChat': 'Nova conversa', 'ai.rename': 'Renomear',
       'ai.models': 'Modelos', 'ai.untitled': 'Nova conversa', 'ai.shown': 'exibidos',

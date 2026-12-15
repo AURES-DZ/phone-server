@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T16:13:33.462Z",
+  "generatedAt": "2026-12-15T16:28:25.718Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 45,
+    "roadmapOpen": 44,
     "roadmapPartial": 105,
-    "notesNeedingCheck": 122
+    "notesNeedingCheck": 123
   },
   "missions": [
     {
@@ -296,11 +296,6 @@
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "partial",
       "text": "Focus appearance, non-obscured focus and forced-colors support: **Progress (1.0.49):** `:focus-visible` ring hardened (scroll-margin so sticky chrome cannot obscure it, recorder ring fixed) and a forced-colors block maps selected/pressed/checked/badges/focus t"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "Vault section orphaned: #vault route falls back to Overview (missing POLL/nav/registration):"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -790,7 +785,7 @@
     {
       "section": "MCP (AI control) & OpenCode",
       "state": "open",
-      "text": "Best small/fast web model integration: routed provider chain with local emergency fallback:"
+      "text": "Best small/fast web model integration: routed provider chain with local emergency fallback: **Progress (1.0.49):** routing head shipped — `AiRouting.defaultChain()` (NVIDIA DeepSeek V4.1 Flash for default/coding/chat/brief, prior openai wildcard retained), `lo"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
@@ -899,6 +894,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "تنفيذ بالوكالة (خطوتان 0-2): تصنيف الشجرة + إصلاح خزنة الواجهة + رأس سلسلة DeepSeek",
+      "status": "Fixed — needs device check (vault on-device open + entries/Reveal, step 1); routing head code+tests shipped, device tier checks remain under the s26 item. (15 December 2026.)"
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحديث مراقبة Clean-slate: المفتاح الرئيسي منقول إلى GitHub فعلاً والبصمة القديمة بوابة مقصودة",

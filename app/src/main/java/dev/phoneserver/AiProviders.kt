@@ -630,22 +630,38 @@ object AiRouting {
         return taskOverrides[task] ?: routingChain.firstOrNull { task in it.tasks || "*" in it.tasks }
     }
 
+    /** Shipped default when nothing is configured: DeepSeek V4.1 Flash via the
+     *  device-linked NVIDIA account heads default/coding/chat/brief (study s26,
+     *  free-only chain s24.5), with the previous openai step retained as the
+     *  wildcard fallback. Steps whose provider is not configured are skipped
+     *  by execute(), so this seed can never break boot or an unconfigured phone. */
+    fun defaultChain(): List<RouteStep> = listOf(
+        RouteStep("nvidia", model = "deepseek-v4.1-flash", tasks = listOf("default", "coding", "chat", "brief")),
+        RouteStep("openai", tasks = listOf("*"))
+    )
+
     /** Execute request through routing chain */
     fun execute(ctx: Context, request: AiProvider.ChatRequest, task: String = "chat"): AiProvider.ChatResponse {
-        val step = getStepForTask(task) ?: return AiProvider.ChatResponse("", "", emptyList(), error = "No route configured")
-        val provider = AiProviderRegistry.getProvider(step.providerId) ?: return AiProvider.ChatResponse("", "", emptyList(), error = "Provider not found")
-
-        var model = step.model ?: request.model
+        val steps = taskOverrides[task]?.let { listOf(it) }
+            ?: routingChain.filter { task in it.tasks || "*" in it.tasks }
+        if (steps.isEmpty()) return AiProvider.ChatResponse("", "", emptyList(), error = "No route configured")
         var lastError: String? = null
-
-        repeat(step.maxRetries + 1) {
-            val req = request.copy(model = model)
-            val response = provider.chatCompletion(ctx, req)
-            if (response.error == null) return response
-            lastError = response.error
-            if (step.model != null) {
-                val fallback = AiProviderRegistry.findBestModel(ctx, task)
-                fallback?.let { model = it.id }
+        for (step in steps) {
+            val provider = AiProviderRegistry.getProvider(step.providerId)
+            if (provider == null) {
+                lastError = "Provider not found: ${step.providerId}"
+                continue
+            }
+            var model = step.model ?: request.model
+            repeat(step.maxRetries + 1) {
+                val req = request.copy(model = model)
+                val response = provider.chatCompletion(ctx, req)
+                if (response.error == null) return response
+                lastError = response.error
+                if (step.model != null) {
+                    val fallback = AiProviderRegistry.findBestModel(ctx, task)
+                    fallback?.let { model = it.id }
+                }
             }
         }
         return AiProvider.ChatResponse("", "", emptyList(), error = "All retries failed: $lastError")
@@ -653,6 +669,11 @@ object AiRouting {
 
     /** Load/save from Config */
     fun load(cfg: Config) {
+        if (cfg.aiRoutingChain.isBlank()) {
+            routingChain = defaultChain().toMutableList()
+            taskOverrides.clear()
+            return
+        }
         try {
             val json = JSONArray(cfg.aiRoutingChain)
             routingChain.clear()
@@ -685,7 +706,7 @@ object AiRouting {
                 )
             }
         } catch (_: Exception) {
-            routingChain = listOf(RouteStep("openai", tasks = listOf("*"))).toMutableList()
+            routingChain = defaultChain().toMutableList()
         }
     }
 
