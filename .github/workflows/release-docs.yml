@@ -38,11 +38,14 @@ jobs:
           node-version: 22
 
       # Exit code 3: the release isn't complete yet, so the other workflow's run will do it.
+      # --any: the clean-slate reset renumbered releases (1.0.45 -> 1.0.0), which the tool
+      # otherwise refuses as "older than the documented version"; completeness is still
+      # verified (exit 3) before anything moves.
       - name: Point the README and website at the release
         id: bump
         run: |
           rc=0
-          node tools/release-docs.mjs "$TAG" --check || rc=$?
+          node tools/release-docs.mjs "$TAG" --check --any || rc=$?
           if [ "$rc" = 3 ]; then
             echo "::notice::$TAG isn't complete yet; the workflow that uploads its last files starts this one again"
             echo "ready=false" >> "$GITHUB_OUTPUT"
