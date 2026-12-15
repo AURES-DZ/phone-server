@@ -207,7 +207,7 @@ class PhoneCaListenerTest {
             override fun getServerAliases(keyType: String?, issuers: Array<out java.security.Principal>?) = arrayOf("client")
             override fun chooseServerAlias(keyType: String?, issuers: Array<out java.security.Principal>?, socket: Socket?) = "client"
             override fun chooseEngineClientAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = "client"
-            override fun chooseEngineServerAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = "client"
+            override fun chooseEngineServerAlias(keyType: String?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = "client"
             override fun getCertificateChain(alias: String?) = arrayOf(leaf)
             override fun getPrivateKey(alias: String?) = key
         }
