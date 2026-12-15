@@ -50,7 +50,7 @@ test('telemetry: dashboard pane wired (list/filter/detail/alerts) with en/ar/pt 
   assert.match(html, /api\('telemetry\/alerts\?since='/, 'alerts route consumed');
   assert.match(html, /CHG\.telFilter/, 'status filter wired');
   assert.match(html, /data-act="telDetail"/, 'detail toggle wired');
-  assert.match(html, /telemetryPaint\(\);\n\}/, 'pane repaints with the modules page');
+  assert.match(html, /tab === 'modules'\) \{ await renderModules\(\); telemetryPaint\(\); \}/, 'pane repaints with the modules tab (kept out of renderModules itself)');
   const i18n = read('app/src/main/assets/dashboard-i18n.js');
   for (const key of ['telemetry.title', 'telemetry.filter', 'telemetry.empty', 'telemetry.detail', 'telemetry.st.critical'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);

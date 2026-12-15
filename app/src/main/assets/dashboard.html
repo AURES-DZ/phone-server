@@ -3619,7 +3619,7 @@ async function refresh() {
       else if (tab === 'settings') await renderSettings();
       else if (tab === 'updates') await renderUpdate();
       else if (tab === 'overview') await renderOverview(settingsP);
-      else if (tab === 'modules') await renderModules();
+      else if (tab === 'modules') { await renderModules(); telemetryPaint(); }
       else if (tab === 'deploys') await renderDeploys();
       else if (tab === 'files') await renderFiles();
       else await renderSsh();
@@ -4215,7 +4215,8 @@ async function renderModules() {
   modCheckedNode = targetNode;
   renderJob(modules.job, $('#jobBox'));
   drawModuleList();
-  telemetryPaint();
+  // Telemetry paints from the tab-render path (not here) so renderModules'
+  // own api sequence stays exactly the modules calls.
 }
 async function telemetryPaint(){
   const box=$('#telList'); if(!box) return;
