@@ -1,7 +1,7 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T04:58:47.348Z",
+  "generatedAt": "2026-12-15T05:06:19.015Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 52,
     "roadmapPartial": 86,
-    "notesNeedingCheck": 78
+    "notesNeedingCheck": 79
   },
   "missions": [
     {
@@ -913,6 +913,11 @@
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "موجة 1.0.49 الرابعة: presets جدار ناري وبث تدقيق حي وواجهة، حماية خدمات بكلمة سر، طرح كلاستر، تجميع حالة التطبيق، مسح منطقي RTL",
       "status": "Fixed — needs device check: SSE عبر المكدس الحقيقي، حماية الخدمات من التطبيق واللوحة، طرح الكلاستر عبر هواتف فعلية، وملء presets في نماذج النشر — كلها تحتاج جهازاً؛ وبنود البرامج الكاملة المتبقية تُستكمل في موجات تالية د"
+    },
+    {
+      "release": "1.0.48 — 14 December 2026",
+      "title": "موجة 1.0.49 السادسة: ترقيات التنسيق الـ13 (URL-as-state، SSE، ميزانيات بصرية، RED/Merkle/Happy Eyeballs، priming، 3-2-1، fuzz ليلي)",
+      "status": "Fixed — needs device check: automated verification green (Node 336 ناجح/1 متخطى، بصري بلا مشاكل تجاوز؛ بقايا أهداف لمس/INP في Run2 موثقة أعلاه)؛ فحوص الجهاز المتبقية: إعادة اتصال SSE حي، حوار إذن وقناة progress، توقيت سب"
     },
     {
       "release": "1.0.48 — 14 December 2026",
