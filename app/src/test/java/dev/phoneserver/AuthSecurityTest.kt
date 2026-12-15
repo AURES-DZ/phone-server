@@ -27,6 +27,23 @@ class AuthSecurityTest {
         assertTrue(auth.password("new-peer") { true }.retrySeconds > 0)
     }
 
+    @Test fun successClearsTheGlobalBudget() {
+        val auth = AuthSecurity()
+        repeat(49) { auth.password("peer$it") { false } }
+        assertTrue(auth.password("good-peer") { true }.accepted)
+        // The global budget restarted: another 49 failures still do not lock anyone out.
+        repeat(49) { assertEquals(0L, auth.password("other$it") { false }.retrySeconds) }
+        assertEquals(900L, auth.password("other49") { false }.retrySeconds)
+    }
+
+    @Test fun noteSuccessClearsPeerAndGlobal() {
+        val auth = AuthSecurity()
+        repeat(4) { auth.password("peer") { false } }
+        auth.noteSuccess("peer")
+        repeat(4) { assertEquals(0L, auth.password("peer") { false }.retrySeconds) }
+        assertEquals(900L, auth.password("peer") { false }.retrySeconds)
+    }
+
     @Test fun parallelFailuresStopAfterFiveVerifications() {
         val auth = AuthSecurity()
         val executor = Executors.newFixedThreadPool(12)

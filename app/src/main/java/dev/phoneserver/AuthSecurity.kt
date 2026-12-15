@@ -25,7 +25,13 @@ class AuthSecurity(
             if (global.optInt("count") >= ACCOUNT_LIMIT) global.optLong("until") else 0)
         if (until > now) return Result(false, (until - now + 999) / 1000)
         if (verify()) {
-            if (peers.has(peer)) { peers.remove(peer); persist(state.toString()) }
+            // A success clears BOTH budgets: the global count must not accumulate
+            // across days of other clients' failures until it locks out a correct
+            // token sharing this address (2026-12-15 cross-seat 401->429 cascade).
+            var changed = false
+            if (peers.has(peer)) { peers.remove(peer); changed = true }
+            if (state.has("global")) { state.remove("global"); changed = true }
+            if (changed) persist(state.toString())
             return Result(true)
         }
         local.put("count", local.optInt("count") + 1)
@@ -36,6 +42,14 @@ class AuthSecurity(
         state.put("global", global)
         persist(state.toString())
         return Result(false, if (local.getInt("count") >= PEER_LIMIT || global.getInt("count") >= ACCOUNT_LIMIT) COOLDOWN / 1000 else 0)
+    }
+
+    /** Records a credential that was already verified outside [password] (cheap hash compare). */
+    @Synchronized fun noteSuccess(peer: String) {
+        var changed = false
+        if (peers.has(peer)) { peers.remove(peer); changed = true }
+        if (state.has("global")) { state.remove("global"); changed = true }
+        if (changed) persist(state.toString())
     }
 
     @Synchronized fun session(token: String?): Boolean {

@@ -128,16 +128,26 @@ class Mcp(
         var accountScoped: McpCore.ScopedToken? = null
         // Expired tokens never authenticate (they stay listed in the dashboard for revocation).
         val scoped = if (isAccount) null else McpCore.scopedMatch(given, cfg.scopedTokens)
+        // Main/scoped token compares are cheap constant-time hash checks, so they verify
+        // FIRST: a correct token must never be locked out by other clients' failures
+        // sharing this address (the guard's pre-verify cooldown did exactly that on
+        // 2026-12-15 — one stale bridge token's retries locked out every seat).
+        // Only account credentials (PBKDF2) keep guard-before-verify DoS protection.
         // A certificate already proved possession of its private key in the TLS handshake,
         // so it goes through the guard only for its cooldown bookkeeping ({ true } never
         // counts a failure); the rate limit further down applies to it like any client.
-        val result = if (certScoped != null) guard.password(r.client) { true } else guard.password(r.client) {
-            if (isAccount) {
+        val cheapOk = certScoped != null ||
+            (!isAccount && (scoped != null || McpCore.tokenMatches(given, cfg.mcpToken)))
+        val result = when {
+            cheapOk -> {
+                if (certScoped == null) guard.noteSuccess(r.client)
+                AuthSecurity.Result(true)
+            }
+            isAccount -> guard.password(r.client) {
                 accountScoped = accountScopedToken(given)
                 accountScoped != null
-            } else {
-                scoped != null || McpCore.tokenMatches(given, cfg.mcpToken)
             }
+            else -> guard.password(r.client) { false }
         }
         if (!result.accepted) {
             return if (result.retrySeconds > 0) Response.json(JSONObject().put("error", "Too many wrong tokens; try again in ${result.retrySeconds} seconds"),
