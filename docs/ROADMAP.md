@@ -21,7 +21,7 @@ when they are stale.
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
-- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 0
+- [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 6, open 1
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
 - [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 6, open 1
 - [Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005)](#requested-14-december-2026--remote-access-resilience-clearing-the-tailscale-token-must-never-strand-a-phone-ir-005) — done 1, in progress 2, open 0
@@ -37,7 +37,7 @@ when they are stale.
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 0
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 6, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
-- [Modules & monitoring](#modules--monitoring) — done 14, in progress 0, open 0
+- [Modules & monitoring](#modules--monitoring) — done 14, in progress 0, open 2
 - [High availability](#high-availability) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 0, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 127 done, 97 in progress, 37 open.
+**Totals:** 127 done, 97 in progress, 40 open.
 
 ### Status snapshot
 
@@ -59,7 +59,7 @@ when they are stale.
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
-| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 0 |
+| Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 6 | 1 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
 | Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 6 | 1 |
 | Requested 14 December 2026 — Remote-access resilience: clearing the Tailscale token must never strand a phone (IR-005) | 1 | 2 | 0 |
@@ -75,7 +75,7 @@ when they are stale.
 | MCP (AI control) & OpenCode | 8 | 0 | 0 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 6 | 1 |
 | Phone control & security | 10 | 0 | 0 |
-| Modules & monitoring | 14 | 0 | 0 |
+| Modules & monitoring | 14 | 0 | 2 |
 | High availability | 2 | 1 | 0 |
 | Interface & localisation | 16 | 1 | 0 |
 | Repository & public identity | 1 | 0 | 0 |
@@ -765,6 +765,14 @@ execution detail and keep their own checkboxes.
   - Every restore drill records verified/error counts (in audit and metrics); a drill with any recovery error fails visibly instead of passing silently.
   - Source: CISA — Back Up Business Data, the 3-2-1 rule (https://www.cisa.gov/audiences/small-and-medium-businesses/secure-your-business/back-up-business-data), extended by the immutable/air-gapped copy and zero-error verification of 3-2-1-1-0 (https://www.veeam.com/blog/321-backup-rule.html).
 
+- [ ] Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO):
+  - Completes the "off-phone destinations" remaining tail of "Scheduled backup engine" above (local sealed GFS backups and the cluster-peer copy from "Backup topology to 3-2-1-1-0" already ship): sealed scheduled backups — Forgejo/Gitea databases and repositories plus config files within the existing scope presets — upload to cloud destinations behind one rclone-style provider abstraction (pure core remote config per destination: Drive / WebDAV / S3 / MinIO, endpoint or bucket, schedule, retention generations), Google Drive first (OAuth token only in SecretStore, never logged), then WebDAV/S3/MinIO endpoints. A cloud copy is never the only copy: destination failure never loses the local sealed backup.
+  - End-to-end encryption with the user's key: objects are encrypted before upload with the chunk-store AES-GCM under a key derived from a user-held secret that never leaves the device (the cloud stores ciphertext and manifest hashes only); each generation's manifest records its key version, a wrong key or tampered object fails restore closed with the named error, and rotating the key re-encrypts new generations only.
+  - Retention, integrity and restore drill: per-destination GFS/keep-N retention prunes expired generations only and never the last good copy; a SHA-256 manifest per generation is verified on upload and on drill; the scheduled restore drill downloads the latest cloud generation to staging, decrypts it, checksum-verifies every object, and trial-restores databases/repositories/configs into a sandbox profile (never overwriting live data), recording verified/error counts per the 3-2-1-1-0 item — any recovery error fails the drill visibly.
+  - Scheduling, log and failure detection: uploads ride the leader scheduler (respecting power/network constraints when the constraint-aware scheduling item lands) with backoff retries; every attempt lands in the audit log, and per-destination health (last success/failure and error class — auth-expired / unreachable / quota / checksum-mismatch) is shown on the dashboard backup card and routed through the existing notification routines, never a silent skip.
+  - Acceptance: JVM core tests for encryption round-trip and tamper rejection, retention pruning that can never remove the last good generation, manifest mismatch detection, and provider-secret redaction in logs/audit; dashboard vm/mock states for ok / auth-expired / quota / checksum-failed destinations; a sandbox restore-drill test in the mock harness; heavy verification only in GitHub CI. Device check listed explicitly: a real Google Drive round-trip (and one WebDAV or S3 endpoint) plus a drill restore onto a spare profile/second phone — never claimed from CI or remotely.
+  - Sequencing (research record, 15 December 2026, at the maintainer's request via the monitoring session): recorded now, executed in a later batch after wave 15 and the 1.1 platform priorities under the freeze rule (95 items in progress), unless the maintainer reprioritizes; completing this started backup line outranks new 1.2 starts.
+
 ## Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint
 
 Access today: Tailscale Serve/Funnel and the dashboard port publish each phone directly;
@@ -1428,6 +1436,21 @@ itself; the feature they touch keeps its item further up this file.
   mojibake run in the Kotlin sources is decoded, `Jobs` keeps its `──` prefix, and `tests/encoding.test.cjs` rejects a repeat (1.0.13).
 - [x] `docs/NOTES.md` is the fault-and-notes ledger: every report keeps the reporter's words, cause, fix and status, is required by
   `AGENTS.md` and is guarded by `tests/notes.test.cjs` (1.0.13).
+
+- [ ] Catalog readiness badge: gray "Not runnable here" with the named reason:
+  - Extends the honesty pattern of "Capability-gated cluster actions" above (disabled with the inline reason, nothing dead rendered as if it worked) and the readiness rows (remote-access readiness is setup-state, distinct again) to the module catalog: a pure core (ModuleReadinessCore) evaluates per catalog entry whether it is runnable under today's conditions — privilege tier missing (module requires root/Shizuku this phone does not have), unsupported ABI/architecture, unmet prerequisite module/service, or unmet storage/permission condition. Condition-based only, never a hard-coded module-id list: the same entry clears its badge without an app update when conditions change (e.g. the user grants Shizuku in the permissions tour).
+  - Presentation: a gray badge with the named reason (localized en/ar/pt keys) on the dashboard module card and the AppsActivity catalog row alike, visually distinct from Sleeping (hibernation item below), Stopped and Not installed. No fake activation: the primary action is replaced by the reason plus a remediation hint (e.g. "Needs root/Shizuku — open the permissions tour"), never an Install tap that fails late or a Start for an unrunnable installed module; an installed module that becomes unrunnable keeps its data and says so, and is never auto-removed. StateOrderCore ordering for runnable modules is unchanged.
+  - Acceptance: ModuleReadinessCore JVM decision-table tests (privilege-tier x requirements matrix, ABI, prerequisites, and condition-clears flips the badge); dashboard + app shots of the gray card/row including Arabic reason text; i18n parity guard for every reason key; existing module-state tests stay green.
+  - Sequencing (research record, 15 December 2026, at the maintainer's request via the monitoring session): honesty/UX batch after wave 15 (U8 parity gate), ahead of hibernation below; the permissions-tour tiers supply the privilege inputs.
+
+- [ ] Module hibernation: idle sleep with wake-on-first-request:
+  - Definition (distinct from today's states): a sleeping element is process-stopped by policy after an idle window, state preserved on disk, auto-woken on first use — unlike Stopped (explicit/user or daemon down, StateOrderCore rank STOPPED, never auto-wakes), ServerPower wake-locks (device CPU/Wi-Fi power while jobs run, not per-module lifecycle), and the WakeOnLan relay (wakes other LAN computers, not this phone's modules). A pure core (IdlePolicyCore) decides sleep-eligibility per element type (network module daemon / background module job) from last activity (successful client request, health success, or job progress): proposed default threshold 30 minutes idle, configurable per element within 5 minutes–24 hours (plus Never), changes audit-logged.
+  - Hibernate action: graceful Supervisor stop (TERM, grace period, then KILL) with the port-release verified and memory freed, on-disk data untouched and runtime state persisted where the module declares a state-preserved stop; only modules declaring safe-stop support are eligible by default — stateful database modules (Forgejo/Gitea/PostgreSQL) stay opt-in explicitly. Sleeping becomes a distinct StateOrderCore rank (healthy idle, after Starting, before Failing) with its own badge.
+  - Wake on first request: networked sleeping modules wake through the ingress wake proxy — the first request starts the element single-flight (concurrent requests join the same wake, no thundering herd) inside a bounded wait (target cold-boot p95 <= 5 s on LAN for declared-light modules, hard cap 15 s with a named timeout error); non-networked elements wake on schedule/job trigger or app action. Wake failure returns a named error (never a silent hang), is audit-logged and metered, backs off before retry, and leaves the element Sleeping with the failure reason shown — never a Failing loop.
+  - Badge and settings UI: a distinct "Sleeping" badge (icon + word, localized en/ar/pt) on dashboard cards and app rows, visually different from the gray Not-runnable badge, Stopped and Failing. App settings per element: hibernation on/off, idle-threshold preset/value within the range, and permanent exceptions enforced in the core (DNS/AdGuard, cluster-quorum/HA-critical services, the dashboard/MCP itself, and user-pinned never-sleep elements can never sleep whatever the threshold); battery/thermal guards (never hibernate during an active job/backup/update; on battery-saver or low battery, non-critical wakes defer with the named reason instead of starting; thermal throttling delays wake retries).
+  - Audit and savings metrics: every sleep/wake/wake-failed event audit-logged with idle duration and reason; per-element and total savings metered and metric-exported — RAM-hours saved (sampled resident size x slept duration, labeled an estimate), runtime minutes saved against the always-on counterfactual, wake count and cold-boot latency histogram — shown on the module card/inspector.
+  - Acceptance: IdlePolicyCore JVM tests (default/range clamping, threshold boundaries per element type, exception override, active-job guard, battery/thermal guards); Supervisor mock integration tests (port released, data intact, state-restored restart, single-flight concurrent wakes); dashboard-mock gateway test (sleeping module -> first request -> wake -> response within budget, wake failure -> named error) with Sleeping/Stopped/Not-runnable badge parity shots; BATTERY.md updated (sleeping elements hold no wake locks and power_status.server stays truthful, per the polling/power rule). Device check listed explicitly: a real module sleep -> first-request wake cycle on a phone with measured cold-boot latency and RAM before/after — never claimed from CI or remotely.
+  - Sequencing (research record, 15 December 2026, at the maintainer's request via the monitoring session): P2 efficiency, opt-in default OFF until the device check passes on one light module; queue after wave 15 and the gray readiness badge above, before the 1.2 Accounts cluster tier, unless the execution station reorders with a stated reason. No code in the recording change.
 
 ## High availability
 - [x] Cluster reachability across networks: phones advertise every local IPv4 (Tailscale first), members persist alternate addresses,

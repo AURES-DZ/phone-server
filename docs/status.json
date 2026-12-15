@@ -1,15 +1,15 @@
 {
   "version": "1.0.48",
   "branch": "my-main",
-  "generatedAt": "2026-12-15T08:04:09.715Z",
+  "generatedAt": "2026-12-15T08:09:45.498Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 37,
+    "roadmapOpen": 40,
     "roadmapPartial": 97,
-    "notesNeedingCheck": 95
+    "notesNeedingCheck": 98
   },
   "missions": [
     {
@@ -543,6 +543,11 @@
       "text": "Backup topology to 3-2-1-1-0: one off-phone immutable copy + zero-error restore verification: **Progress (1.0.49):** scheduled backups are sealed (SHA-256 sidecar + read-only), copied to one online cluster peer over the mTLS channel with a hash-verified round-"
     },
     {
+      "section": "Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups",
+      "state": "open",
+      "text": "Cloud backup targets: scheduled encrypted off-phone copies (Drive, WebDAV/S3/MinIO):"
+    },
+    {
       "section": "Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint",
       "state": "partial",
       "text": "Unified ingress — Caddy first, nginx optional: **Progress (1.0.49):** `IngressCore` route registry + Caddy generation (byte-identical delegate) and nginx TCP-only snippets shipped with tests; live routing unification remains."
@@ -788,6 +793,16 @@
       "text": "Choose what a backup includes and make restore failure-safe (requested 11 December 2026: «أريد أن تعاين وتحقق وتحسن النسخ الاحتياطي"
     },
     {
+      "section": "Modules & monitoring",
+      "state": "open",
+      "text": "Catalog readiness badge: gray \"Not runnable here\" with the named reason:"
+    },
+    {
+      "section": "Modules & monitoring",
+      "state": "open",
+      "text": "Module hibernation: idle sleep with wake-on-first-request:"
+    },
+    {
       "section": "High availability",
       "state": "partial",
       "text": "Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus"
@@ -819,6 +834,21 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer عبر المراقبة: بالون رمادي للعناصر غير المدعومة حالياً",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا تنفيذ برمجي في هذا التغيير."
+    },
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer عبر المراقبة: وضع السبات للعناصر غير المستخدمة",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا تنفيذ برمجي في هذا التغيير."
+    },
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "طلب الـmaintainer عبر المراقبة: Cloud Backup Targets (نسخ سحابي مجدول مشفّر)",
+      "status": "Open — planned (roadmap only, 15 December 2026); لا تنفيذ برمجي في هذا التغيير ولا مساس بالعمل الجاري."
+    },
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "تحقق بحثي من إغلاق الموجة الثالثة عشرة + ترشيح رأس الموجة الخامسة عشرة (U8)",
