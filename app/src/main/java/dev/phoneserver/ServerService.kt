@@ -52,6 +52,18 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
 
         val running get() = supervisor != null
 
+        /** Includes startup/restarts, while the supervisor may be temporarily absent. */
+        @Volatile var active = false
+            private set
+
+        fun start(ctx: Context) {
+            ctx.startForegroundService(Intent(ctx, ServerService::class.java))
+        }
+
+        fun restart(ctx: Context) {
+            ctx.startForegroundService(Intent(ctx, ServerService::class.java).setAction(ACTION_RESTART))
+        }
+
         fun install(ctx: Context, app: AppDef) = startJob(ctx, ACTION_INSTALL, app)
 
         /** Brings [app] to the newest version: its Alpine packages, images and install script. Data is kept. */
