@@ -86,6 +86,20 @@ class AuthSecurityTest {
         assertFalse(auth.session(capped))
     }
 
+    @Test fun restoredSessionKeepsItsAbsoluteExpiryAcrossReload() {
+        var now = 1000L
+        var saved = "{}"
+        val auth = AuthSecurity(clock = { now }, persist = { saved = it })
+        val token = auth.newSession(AuthSecurity.MAX_SESSION_MS)
+        // A backup/restore carries the stored session hashes (via prefs): an
+        // instance rebuilt from that persisted state must honour the same
+        // absolute expiry — the reload never extends it (no sliding renewal).
+        now += 29 * 24 * 3600_000L
+        assertTrue(AuthSecurity(saved, clock = { now }).session(token))
+        now += 24 * 3600_000L + 1000
+        assertFalse(AuthSecurity(saved, clock = { now }).session(token))
+    }
+
     @Test fun logoutAndSessionCountAreBounded() {
         var now = 1000L
         val auth = AuthSecurity(clock = { now++ })

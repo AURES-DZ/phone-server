@@ -138,3 +138,20 @@ test("ui overflow: updates panel shows signing epochs and the clean-install pack
   for (const key of ["updates.epoch", "updates.cleanDownload"])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);
 });
+
+test("backup scope: vault migration payload rides the settings roots and the restore notice is localized", () => {
+  const html = css();
+  const backupKt = read("app/src/main/java/dev/phoneserver/Backup.kt");
+  const coreKt = read("app/src/main/java/dev/phoneserver/BackupCore.kt");
+  const dashKt = read("app/src/main/java/dev/phoneserver/Dashboard.kt");
+  assert.match(coreKt, /fun vaultPayload\(entries: List<VaultEntry>\)/, "pure vault payload mapping exists for the round-trip test");
+  assert.match(coreKt, /fun parseVaultPayload\(bytes: ByteArray\?\): List<VaultEntry>/, "payload parser tolerates missing/foreign data");
+  assert.match(backupKt, /Root\("vault-export", vaultExportFile\(paths\)\)/, "settings roots carry the vault migration payload");
+  assert.match(backupKt, /AppArchive\.Root\("prefs", File\(paths\.root\.parentFile, "shared_prefs"\)\)/, "emergency snapshots carry shared_prefs (sessions + config)");
+  assert.match(dashKt, /body\.put\("missing", JSONArray\(missing\)\)/, "restore response names categories the backup did not carry");
+  assert.match(html, /bk\.restoreMissing/, "dashboard shows the localized missing-categories notice");
+  const i18n = read("app/src/main/assets/dashboard-i18n.js");
+  for (const key of ["bk.restoreMissing", "login.durationHint"])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);
+  assert.match(html, /data-i18n="login\.durationHint"/, "absolute-expiry hint sits under the duration picker");
+});

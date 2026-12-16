@@ -2805,7 +2805,7 @@ class Dashboard(private val ctx: Context) {
         r.method == "POST" && seg == listOf("reset-ui") ->
             Response.json(JSONObject().put("ok", Emergency.resetDashboardLayout(paths)))
         r.method == "POST" && seg == listOf("snapshot") ->
-            Response.json(JSONObject().put("ok", Backup.snapshotSettings(paths)))
+            Response.json(JSONObject().put("ok", Backup.snapshotSettings(ctx, paths)))
         r.method == "POST" && seg == listOf("restore-settings") ->
             Response.json(JSONObject().put("ok", Emergency.restoreSettings(ctx)))
         r.method == "POST" && seg == listOf("update-latest") ->
@@ -2820,9 +2820,12 @@ class Dashboard(private val ctx: Context) {
         val include = r.query["include"]?.split(',')?.map { it.trim() }?.filter { it in BackupCore.ALL }?.toSet()
             ?.takeIf { it.isNotEmpty() } ?: BackupCore.ALL
         if ("databases" in include) DatabaseDump.before(alpine, apps)
+        if ("settings" in include) Backup.writeVaultExport(ctx, paths)
         val roots = Backup.roots(apps, cfg, alpine, paths, include)
         val manifest = Backup.manifest(apps, cfg, include)
-        return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it, manifest) })
+        return Response(200, ByteArray(0), "application/octet-stream", stream = { out ->
+            try { AppArchive.write(roots, out, manifest) } finally { runCatching { Backup.vaultExportFile(paths).delete() } }
+        })
     }
 
     /** The finished background backup, with a length so the browser can show download progress. */
@@ -2857,15 +2860,22 @@ class Dashboard(private val ctx: Context) {
         val tmp = java.io.File.createTempFile("restore", ".psbackup", ctx.cacheDir)
         val complete = tmp.outputStream().buffered(1 shl 16).use { r.bodyTo(it) }
         if (!complete) { tmp.delete(); return Response.error(400, "upload interrupted") }
+        var manifestBytes: ByteArray? = null
         val isArchive = try {
-            tmp.inputStream().use { AppArchive.peekManifest(it) }
+            manifestBytes = tmp.inputStream().use { AppArchive.peekManifest(it) }
             true
         } catch (_: Exception) {
             false
         }
         if (!isArchive) { tmp.delete(); return Response.error(400, "This file is not a Phone Server backup") }
         ServerService.restoreBackup(ctx, tmp)
-        return Response.json(JSONObject().put("ok", true).put("queued", true))
+        // Categories this backup did not carry: the dashboard names what to redo
+        // (sign in again, re-create module connections) instead of implying a
+        // full restore happened.
+        val missing = listOf("settings", "modules").filter { it !in BackupCore.selection(manifestBytes) }
+        val body = JSONObject().put("ok", true).put("queued", true)
+        if (missing.isNotEmpty()) body.put("missing", JSONArray(missing))
+        return Response.json(body)
     }
 
     /**

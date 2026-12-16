@@ -36,6 +36,7 @@ object BackupJob {
         f.delete()
         // Dump the databases first when they are wanted, so the SQL lands inside the archive.
         if ("databases" in include) DatabaseDump.before(alpine, apps)
+        if ("settings" in include) Backup.writeVaultExport(ctx, paths)
         val roots = Backup.roots(apps, cfg, alpine, paths, include)
         val manifest = Backup.manifest(apps, cfg, include)
         total = Backup.size(roots)
@@ -56,6 +57,9 @@ object BackupJob {
                 error = e.message ?: "The backup failed"
                 f.delete()
             } finally {
+                // The decrypted vault-migration payload must not linger at rest
+                // once the archive has been written (or failed).
+                runCatching { Backup.vaultExportFile(paths).delete() }
                 running = false
                 finishedAt = System.currentTimeMillis()
                 ServerPower.setBackupActive(false)

@@ -455,7 +455,7 @@ object Updater {
 
     private fun install(ctx: Context, apk: File) {
         // Keep the dashboard layout and tailnet identity so the emergency restore can put them back.
-        runCatching { Backup.snapshotSettings(Paths(ctx)) }
+        runCatching { Backup.snapshotSettings(ctx, Paths(ctx)) }
         val pm = ctx.packageManager
         @Suppress("DEPRECATION")
         // Android 10 leaves signingInfo empty for archives unless GET_SIGNATURES is asked for too.

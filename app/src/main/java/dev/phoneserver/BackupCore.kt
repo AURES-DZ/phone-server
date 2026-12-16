@@ -58,5 +58,37 @@ object BackupCore {
         val picked = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { c -> c in ALL } }.toSet()
         return if (picked.isEmpty()) ALL else picked
     }
+
+    // --- Vault migration payload (S1) -------------------------------------------------
+    //
+    // CredentialVault entries are encrypted under a device Keystore key that an
+    // uninstall deletes, so the ciphertext alone cannot survive a reinstall.
+    // A backup therefore carries the entries decrypted (the .psbackup already
+    // holds SSH/Tailscale keys and password hashes, so it is secret-bearing
+    // either way), and a restore re-encrypts them under the current key. This
+    // payload mapping is pure so the round-trip is unit-tested directly.
+
+    class VaultEntry(val id: String, val module: String, val label: String, val username: String, val password: String)
+
+    fun vaultPayload(entries: List<VaultEntry>): ByteArray {
+        val arr = JSONArray()
+        for (e in entries) arr.put(JSONObject()
+            .put("id", e.id).put("module", e.module).put("label", e.label)
+            .put("username", e.username).put("password", e.password))
+        return JSONObject().put("format", 1).put("entries", arr).toString().toByteArray(Charsets.UTF_8)
+    }
+
+    /** The vault entries a payload carries; empty when missing or malformed. */
+    fun parseVaultPayload(bytes: ByteArray?): List<VaultEntry> {
+        if (bytes == null || bytes.isEmpty()) return emptyList()
+        val o = try { JSONObject(String(bytes, Charsets.UTF_8)) } catch (_: Exception) { return emptyList() }
+        if (o.optInt("format", 0) != 1) return emptyList()
+        val arr = o.optJSONArray("entries") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val e = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = e.optString("id")
+            if (id.isEmpty()) null else VaultEntry(id, e.optString("module"), e.optString("label"), e.optString("username"), e.optString("password"))
+        }
+    }
 }
 

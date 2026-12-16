@@ -56,7 +56,10 @@ object Emergency {
     /** Puts back the pre-update settings snapshot and restarts so it takes effect. */
     fun restoreSettings(ctx: Context): Boolean {
         val ok = Backup.restoreSettings(Paths(ctx))
-        if (ok) ServerService.restart(ctx)
+        if (ok) {
+            Backup.importVaultExport(ctx, Paths(ctx))
+            ServerService.restart(ctx)
+        }
         return ok
     }
 

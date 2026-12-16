@@ -1485,3 +1485,25 @@ test('wave21: unknown-engine, descriptor-invalid and no-descriptor skips are nam
   assert.equal(db.data.find(x => x.id === 'postgres'), undefined);
   assert.equal(db.data.find(x => x.id === 'gitea'), undefined);
 });
+
+test('mock login cookie: remember+720h persists 2592000, plain login is a session cookie, Secure only on same-authority https', async t => {
+  const f = await fixture(t);
+  const login = async (body, headers = {}) => {
+    const res = await fetch(f.base + '/api/login', {method: 'POST', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body)});
+    assert.equal(res.status, 200);
+    return res.headers.get('set-cookie') || '';
+  };
+  const remembered = await login({password: 'demo', remember: true, durationHours: 720});
+  assert.match(remembered, /Max-Age=2592000/, 'remembered 30-day login persists for exactly 2592000s');
+  assert.match(remembered, /HttpOnly/);
+  assert.match(remembered, /SameSite=Strict/);
+  assert.doesNotMatch(remembered, /Secure/, 'plain http gets no Secure attribute');
+  const plain = await login({password: 'demo'});
+  assert.doesNotMatch(plain, /Max-Age=/, 'unremembered login is a browser-session cookie');
+  const port = new URL(f.base).port;
+  const secure = await login({password: 'demo', remember: true, durationHours: 24}, {Origin: `https://127.0.0.1:${port}`});
+  assert.match(secure, /Max-Age=86400/);
+  assert.match(secure, /; Secure/, 'same-authority https origin marks the cookie Secure');
+  const cross = await login({password: 'demo', remember: true, durationHours: 24}, {Origin: 'https://example.com'});
+  assert.doesNotMatch(cross, /Secure/, 'cross-authority https origin never marks Secure');
+});

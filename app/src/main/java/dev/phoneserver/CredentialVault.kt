@@ -117,6 +117,17 @@ class CredentialVault(private val ctx: Context) {
         } catch (_: Exception) { null }
     }
 
+    /**
+     * Every entry decrypted, for the backup vault-migration payload only
+     * (BackupCore.vaultPayload). Callers must keep the result inside the
+     * backup archive and delete any temporary export file afterwards; the
+     * restored entries are re-encrypted under the current Keystore key.
+     */
+    fun exportEntries(): List<BackupCore.VaultEntry> = entries().mapNotNull { meta ->
+        val id = meta.optString("id")
+        reveal(id)?.let { pw -> BackupCore.VaultEntry(id, meta.optString("module"), meta.optString("label"), meta.optString("username"), pw) }
+    }
+
     /** Add or update a credential. Password is encrypted before storage. */
     fun set(id: String, module: String, label: String, username: String, password: String) {
         val obj = JSONObject()

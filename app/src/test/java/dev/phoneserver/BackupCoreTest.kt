@@ -46,4 +46,25 @@ class BackupCoreTest {
         // Unknown categories are ignored; an empty result means everything.
         assertEquals(BackupCore.ALL, BackupCore.selection("""{"format":2,"apps":[],"include":["nope"]}""".toByteArray()))
     }
+
+    @Test fun vaultPayloadRoundTripsEntriesExactly() {
+        val entries = listOf(
+            BackupCore.VaultEntry("forgejo-admin", "forgejo", "Forgejo admin", "forgejo-admin", "s3cret-one"),
+            BackupCore.VaultEntry("mariadb-root", "mariadb", "MariaDB root", "root", "pässwörd-2"),
+        )
+        val back = BackupCore.parseVaultPayload(BackupCore.vaultPayload(entries))
+        assertEquals(2, back.size)
+        assertEquals("forgejo-admin", back[0].id); assertEquals("forgejo", back[0].module)
+        assertEquals("Forgejo admin", back[0].label); assertEquals("forgejo-admin", back[0].username)
+        assertEquals("s3cret-one", back[0].password)
+        assertEquals("mariadb-root", back[1].id); assertEquals("pässwörd-2", back[1].password)
+    }
+
+    @Test fun vaultPayloadMalformedOrForeignIsEmptyNotFatal() {
+        assertTrue(BackupCore.parseVaultPayload(null).isEmpty())
+        assertTrue(BackupCore.parseVaultPayload(ByteArray(0)).isEmpty())
+        assertTrue(BackupCore.parseVaultPayload("not json".toByteArray()).isEmpty())
+        assertTrue(BackupCore.parseVaultPayload("""{"format":2,"entries":[]}""".toByteArray()).isEmpty())
+        assertTrue(BackupCore.parseVaultPayload(BackupCore.vaultPayload(emptyList())).isEmpty())
+    }
 }

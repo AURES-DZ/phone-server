@@ -160,8 +160,13 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   const phoneById = id => need(phones().find(p => p.id === id), 'No such phone');
   const session = req => /(?:^|;\s*)phoneserver_session=([^;]+)/.exec(req.headers.cookie || '')?.[1];
   const authorized = req => cluster.self.sessions.has(session(req)) || req.headers.authorization === 'Bearer ' + cluster.self.password;
-  const cookie = token => `phoneserver_session=${token}; Path=/; HttpOnly; SameSite=Strict${token ? '' : '; Max-Age=0'}`;
-  const newSession = res => { const token = F.hex(40); cluster.self.sessions.add(token); send(res, ok, 200, {'Set-Cookie': cookie(token)}); };
+  // Mirrors Dashboard.newSession: persistent Max-Age only when remembered
+  // (clamped to 30d), Secure only on same-authority https origins.
+  const secureCookie = req => { try { const u = new URL(req.headers.origin || ''); return u.protocol === 'https:' && u.host === req.headers.host; } catch { return false; } };
+  const cookie = (token, ttlMs = 24 * 3600e3, persistent = true, secure = false) =>
+    token ? `phoneserver_session=${token}${persistent ? `; Max-Age=${Math.min(Math.max(Math.round(ttlMs / 1000), 1), 2592000)}` : ''}; Path=/; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`
+          : 'phoneserver_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict';
+  const newSession = (res, req, ttlMs = 24 * 3600e3, persistent = true) => { const token = F.hex(40); cluster.self.sessions.add(token); send(res, ok, 200, {'Set-Cookie': cookie(token, ttlMs, persistent, req ? secureCookie(req) : false)}); };
   const job = (p, title, done, lines = F.installLines(title)) => {
     const error = F.startJob(p, title, lines, {stepMs: jobStepMs, onDone: done});
     if (error) fail(409, error); return ok;
@@ -191,7 +196,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     for (const k of ['autostart', 'sshPort']) if (k in b) p[k] = b[k];
     if (b.password) {
       p.password = b.password;
-      if (p === cluster.self) { p.sessions.clear(); newSession(res); return; }
+      if (p === cluster.self) { p.sessions.clear(); newSession(res, req); return; }
     }
     send(res, ok);
   }
@@ -557,7 +562,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, gzip ? entry.gzip : entry.raw, 200, headers);
     }
     const {body: b, raw} = await readBody(req);
-    if (url.pathname === '/api/login' && method === 'POST') { if (b.password !== cluster.self.password) fail(401, 'Wrong password'); return newSession(res); }
+    if (url.pathname === '/api/login' && method === 'POST') { if (b.password !== cluster.self.password) fail(401, 'Wrong password'); const hours = Math.min(Math.max(parseInt(b.durationHours) || 24, 1), 720); return newSession(res, req, hours * 3600e3, !!b.remember); }
     if (!authorized(req)) fail(401, 'Log in first');
     let s = url.pathname.slice(5).split('/').filter(Boolean).map(decodeURIComponent), p = cluster.self;
     if (s[0] === 'nodes') { p = phoneById(s[1]); if (!p.online) fail(502, `${p.name} is offline or unreachable`); s = s.slice(2); }

@@ -1546,7 +1546,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
     <div class="muted">Enter the dashboard password shown in the Phone Server app on your phone.</div>
     <label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label>
     <label class="check"><input id="loginRemember" type="checkbox" style="width:auto"><span data-i18n="login.remember">Keep me signed in on this device</span></label>
-    <label class="field hidden" id="loginDurationWrap"><span data-i18n="login.duration">Stay signed in for</span><select id="loginDuration"><option value="1" data-i18n="login.dur1h">1 hour</option><option value="24" selected data-i18n="login.dur24h">24 hours</option><option value="168" data-i18n="login.dur7d">7 days</option><option value="720" data-i18n="login.dur30d">30 days</option></select></label>
+    <label class="field hidden" id="loginDurationWrap"><span data-i18n="login.duration">Stay signed in for</span><select id="loginDuration"><option value="1" data-i18n="login.dur1h">1 hour</option><option value="24" selected data-i18n="login.dur24h">24 hours</option><option value="168" data-i18n="login.dur7d">7 days</option><option value="720" data-i18n="login.dur30d">30 days</option></select><span class="hint" data-i18n="login.durationHint">Expiry is absolute from sign-in; using the dashboard does not extend it.</span></label>
     <div id="loginError" class="hint" style="color:var(--bad)"></div>
     <button class="btn primary" type="submit" style="height:38px">Log in</button>
   </form>
@@ -5346,7 +5346,9 @@ $('#backupPick').onchange = async e => {
     const res = await fetch(apiBase() + 'backup/restore', {method: 'POST', body: f, headers: {'X-PhoneServer-Request': '1'}});
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || 'Restore failed');
-    toast('Restoring in the background — watch the job');
+    toast(Array.isArray(d.missing) && d.missing.length
+      ? tx('bk.restoreMissing', 'Restored. This backup did not include settings/module data, so sign in again and re-create module connections as needed.')
+      : 'Restoring in the background — watch the job');
   } catch (err) { toast(err.message, true); }
 };
 $('#fBox .ftable thead').onclick = e => {
