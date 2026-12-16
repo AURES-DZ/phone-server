@@ -387,6 +387,8 @@ class MainActivity : MobileActivity() {
                 live?.restart()
                 design.snackbar(getString(R.string.home_restarting, serviceName(name)))
             }
+            // Module on/off belongs to the module switch (Apps/Manage), not this sheet.
+            ServiceControlCore.Action.TOGGLE -> Unit
         }
         return true
     }
