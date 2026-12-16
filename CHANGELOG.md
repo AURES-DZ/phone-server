@@ -3,6 +3,22 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.49
+
+- **Dashboard visual fixes**: checkboxes and radios now draw a 20px box inside a 44px label
+  target instead of a giant square covering their labels — `Keep me signed in` at login,
+  `Start server when the phone boots` in Settings, and every other checkbox row. On phones,
+  the drawer’s Recent links get the same icon-and-label rows as the main nav, the language
+  picker is no longer clipped at the bottom of the drawer, collapsible group headers meet
+  the 44px touch floor, and the menu scroll chevron no longer covers nav rows. The autostart
+  row and the sidebar theme-mode label now translate in Arabic and Portuguese too.
+  Before/after screenshots at 360px and 412px in `docs/screenshots/2026-12-16/`, pinned by
+  `tests/ui-overflow.test.cjs`.
+- **Version alignment**: the app’s internal version now matches this release’s tag and file
+  names (`VERSION_NAME=1.0.49`, `VERSION_CODE=10049`). The previously published v1.0.0 assets
+  carried 1.0.48 inside the APK despite their file names, which made an install look like a
+  different version than the file that was installed.
+
 ## 1.0.47
 
 - **Module Open uses the real admin URL**: catalog entries may declare an `open` block; `auto`
