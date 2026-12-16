@@ -484,6 +484,13 @@
     <string name="apps_mosquitto_description">Broker MQTT para Home Assistant, Zigbee2MQTT e outros dispositivos de automação residencial.</string>
     <string name="apps_mosquitto_resource_note">O uso de memória aumenta com a quantidade de dispositivos conectados e mensagens na fila.</string>
     <string name="apps_connection_details">Porta %1$d\nUsuário %2$s\nSenha padrão %3$s</string>
+    <string name="apps_connection_title">Detalhes de acesso</string>
+    <string name="apps_connection_body">Host, porta e credenciais de acesso</string>
+    <string name="apps_connection_host">Host</string>
+    <string name="apps_connection_port">Porta</string>
+    <string name="apps_connection_username">Usuário</string>
+    <string name="apps_connection_first_account">Este módulo não cria uma conta padrão: abra a página dele e crie a primeira conta, que se torna o administrador.</string>
+    <string name="apps_connection_unavailable">Nenhum detalhe de acesso está disponível para %1$s ainda.</string>
     <string name="apps_service_running">Em execução agora</string>
     <string name="apps_service_starting">Iniciando…</string>
     <string name="apps_service_stopping">Parando…</string>

@@ -58,6 +58,13 @@ class AppsActivity : MobileActivity() {
     @Volatile private var notifyPoliciesFetching = false
     private val notifyPolicyCallbacks = mutableListOf<(Map<String, NotifyPolicyCore.Policy>?, String?) -> Unit>()
 
+    // Modules whose first account is created in their own page (no stored
+    // connection): the same set the dashboard's sign-in note covers.
+    private val firstAccountModules = setOf(
+        "memos", "immich", "homeassistant", "navidrome", "seerr", "gitea", "forgejo",
+        "radicale", "jellyfin", "prometheus", "gonic",
+    )
+
     // Catalog readiness (server ModuleReadinessCore via GET /api/modules, cached per refresh
     // cycle like protection above): app id -> wire reason ("root"/"shizuku"/"abi"/"prereq"/
     // "storage") for entries the server reports blocked. An old server without the field, or
@@ -1167,13 +1174,9 @@ class AppsActivity : MobileActivity() {
     /** Less frequent and destructive actions for an installed app. */
     private fun manageSheet(app: AppDef) {
         val s = design.sheet(app.name, "Port ${app.port} · ${app.size}")
-        app.connection?.let { connection ->
-            connection.password(alpine.root)?.let { password ->
-                s.body.addView(design.text(getString(R.string.apps_connection_details, app.port, connection.resolveUsername(alpine.root), password), TypeStyle.BodyMedium).apply {
-                    setTextIsSelectable(true)
-                }, design.lp(bottom = Space.MD))
-            }
-        }
+        // Sign-in details live in their own sheet (connectionSheet), mirroring
+        // the dashboard's connection dialog instead of a permanent plaintext
+        // block at the top of Manage.
         ModuleResources.of(this, app.id)?.let { resources ->
             s.body.addView(design.text(resources.summary, TypeStyle.BodyMedium, p.onSurfaceVariant), design.lp(bottom = Space.XS))
             val note = if (app.id == "mosquitto") getString(R.string.apps_mosquitto_resource_note) else resources.note
@@ -1183,6 +1186,9 @@ class AppsActivity : MobileActivity() {
         val busy = Jobs.running
         val g = design.group(s.body)
         val serviceRows = mutableListOf<MobileUi.SwitchRow>()
+        g.item(design.listRow(Icon.Key, getString(R.string.apps_connection_title), getString(R.string.apps_connection_body)) {
+            s.close(); connectionSheet(app)
+        }.view)
         val run = design.switchRow(Icon.Power, "Run this app", "When it's off, it stays installed but doesn't start", !cfg.isDisabled(app.id)) { on ->
             setDisabled(app, !on)
             for (r in serviceRows) r.setEnabled(on)
@@ -1291,6 +1297,43 @@ class AppsActivity : MobileActivity() {
         danger.item(design.listRow(Icon.Close, "Remove", "Uninstall ${app.name}", Trailing.None) { s.close(); confirmRemove(app) }.also {
             it.title.setTextColor(p.error); it.setEnabled(!busy)
         }.view)
+        s.done()
+        s.show()
+    }
+
+    /**
+     * The module's sign-in details, mirroring the dashboard's connection
+     * dialog: Host/Port/Username/Password read in-process from the same
+     * connection store the Open button uses. Modules that create their own
+     * first account (no stored connection) get the first-account guidance
+     * instead of a failure — that is their designed state, not a breakage.
+     */
+    private fun connectionSheet(app: AppDef) {
+        val s = design.sheet(getString(R.string.apps_connection_title))
+        val host = Device.localIps().firstOrNull() ?: "127.0.0.1"
+        val yaml = app.open?.config?.let { rel -> File(alpine.root, rel.trimStart('/')) }
+            ?.takeIf { it.isFile }?.readText()
+        val port = ModuleOpenCore.effective(app.open, yaml)?.port?.takeIf { it > 0 } ?: app.port
+        val connection = app.connection
+        val password = connection?.password(alpine.root)
+        if (connection != null && password != null) {
+            design.field(s.body, getString(R.string.apps_connection_host), host, mono = true).edit.isFocusable = false
+            design.field(s.body, getString(R.string.apps_connection_port), port.toString(), mono = true).edit.isFocusable = false
+            design.field(s.body, getString(R.string.apps_connection_username), connection.resolveUsername(alpine.root), mono = true).edit.isFocusable = false
+            val pw = design.field(s.body, getString(R.string.common_password), password, secret = true, mono = true)
+            pw.edit.isFocusable = false; pw.edit.isLongClickable = false
+            val actions = FlowLayout(this, design.dp(Space.SM), 0)
+            actions.addView(design.button(getString(R.string.common_copy), ButtonKind.Tonal, Icon.Copy) {
+                design.copy(getString(R.string.apps_connection_title), password, sensitive = true, host = s.frame)
+            })
+            s.body.addView(actions, design.lp(top = Space.LG))
+        } else if (app.id in firstAccountModules) {
+            s.body.addView(design.text(getString(R.string.apps_connection_first_account), TypeStyle.BodyMedium, p.onSurfaceVariant), design.lp(top = Space.MD))
+            design.field(s.body, getString(R.string.apps_connection_host), host, mono = true).edit.isFocusable = false
+            design.field(s.body, getString(R.string.apps_connection_port), port.toString(), mono = true).edit.isFocusable = false
+        } else {
+            s.body.addView(design.text(getString(R.string.apps_connection_unavailable, app.name), TypeStyle.BodyMedium, p.onSurfaceVariant), design.lp(top = Space.MD))
+        }
         s.done()
         s.show()
     }

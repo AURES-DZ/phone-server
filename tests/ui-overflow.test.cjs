@@ -167,3 +167,11 @@ test("native settings: vault and backup sections are wired to the shared backend
   assert.match(settingsKt, /settings_backup_restore_missing/, "missing-categories restore notice is localized");
   assert.match(settingsKt, /DashboardActivity\.open\(this, "ssh"\)/, "terminal row opens the existing dashboard ssh page");
 });
+
+test("native apps: connection sheet mirrors the web sign-in dialog", () => {
+  const appsKt = read("app/src/main/java/dev/phoneserver/AppsActivity.kt");
+  assert.match(appsKt, /fun connectionSheet\(app: AppDef\)/, "dedicated connection sheet exists");
+  assert.match(appsKt, /firstAccountModules = setOf\([\s\S]*?"forgejo"/, "first-account modules are named (forgejo/gitea path)");
+  assert.match(appsKt, /apps_connection_first_account/, "first-account guidance is shown instead of a failure");
+  assert.match(appsKt, /connectionSheet\(app\)/, "manage sheet opens the connection sheet");
+});

@@ -499,6 +499,13 @@
     <string name="apps_mosquitto_description">وسيط MQTT لـHome Assistant وZigbee2MQTT وأجهزة المنزل الذكي الأخرى.</string>
     <string name="apps_mosquitto_resource_note">يزداد استهلاك الذاكرة مع الأجهزة المتصلة والرسائل في الانتظار.</string>
     <string name="apps_connection_details">المنفذ %1$d\nاسم المستخدم %2$s\nكلمة المرور الافتراضية %3$s</string>
+    <string name="apps_connection_title">تفاصيل تسجيل الدخول</string>
+    <string name="apps_connection_body">المضيف والمنفذ وبيانات تسجيل الدخول</string>
+    <string name="apps_connection_host">المضيف</string>
+    <string name="apps_connection_port">المنفذ</string>
+    <string name="apps_connection_username">اسم المستخدم</string>
+    <string name="apps_connection_first_account">هذه الوحدة لا تنشئ حسابًا افتراضيًا: افتح صفحتها وأنشئ أول حساب، وسيصبح هو المدير.</string>
+    <string name="apps_connection_unavailable">لا بيانات تسجيل دخول متاحة لـ%1$s بعد.</string>
     <string name="apps_service_running">يعمل الآن</string>
     <string name="apps_service_starting">بدء التشغيل…</string>
     <string name="apps_service_stopping">جارٍ الإيقاف…</string>

@@ -493,6 +493,13 @@
     <string name="apps_mosquitto_description">MQTT broker for Home Assistant, Zigbee2MQTT and other smart home devices.</string>
     <string name="apps_mosquitto_resource_note">Memory use grows with connected devices and queued messages.</string>
     <string name="apps_connection_details">Port %1$d\nUsername %2$s\nDefault password %3$s</string>
+    <string name="apps_connection_title">Sign in details</string>
+    <string name="apps_connection_body">Host, port and sign-in credentials</string>
+    <string name="apps_connection_host">Host</string>
+    <string name="apps_connection_port">Port</string>
+    <string name="apps_connection_username">Username</string>
+    <string name="apps_connection_first_account">This module creates no default account: open its page and create the first account, which becomes the administrator.</string>
+    <string name="apps_connection_unavailable">No sign-in details are available for %1$s yet.</string>
     <string name="apps_service_running">Running now</string>
     <string name="apps_service_starting">Starting…</string>
     <string name="apps_service_stopping">Stopping…</string>
