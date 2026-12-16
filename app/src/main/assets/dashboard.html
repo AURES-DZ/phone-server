@@ -100,6 +100,13 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
 .nav a:hover { background: var(--hover); text-decoration: none; }
 .nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+/* Recent links are cloned outside .nav (after it, before the footer), so .nav a
+   never reaches them and they rendered as bare inline anchors: icon squeezed
+   against the label. Give them the same row the nav links get. */
+.ng[data-group="recent"] a { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 8px 10px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
+.ng[data-group="recent"] a svg.i { width: 20px; height: 20px; flex: none; opacity: 1; color: var(--text-2); }
+.ng[data-group="recent"] a:hover { background: var(--hover); text-decoration: none; }
+.ng[data-group="recent"] a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
 .nav .count { margin-inline-start: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 /* Footer is a pinned flex sibling (never a second sticky rule); the menu above it scrolls. */
 .side-foot { margin-top: auto; flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); background: var(--surface-2); }
@@ -138,11 +145,17 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
   .side .brand { padding-bottom: 12px; }
   .btn.side-close { display: inline-flex; margin-inline-start: auto; }
   .side .nav a { min-height: 44px; }
+  button.nav-group { min-height: 44px; }
   /* Mobile drawer: no top fade (it ghosted the first rows when the nav was scrolled),
      Recent is capped and scrolls on its own, and the footer junk (signature, device
      string, update pill) stays hidden so .nav keeps room to breathe. */
   .side[data-more] .nav { -webkit-mask-image: none; mask-image: none; }
-  .side > .ng[data-group="recent"] { flex: none; max-height: 34dvh; overflow-y: auto; }
+  .side > .ng[data-group="recent"] { flex: none; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .side > .ng[data-group="recent"] a { min-height: 44px; }
+  /* The language select meets the 44px mobile input floor, so the fixed 34px
+     picker height clipped it top and bottom; let the picker grow to its row. */
+  .side-foot .lang-picker { height: auto; min-height: 44px; flex: none; }
+  .side-foot .lang-picker select { min-height: 44px; flex: 1; min-width: 92px; }
   .side-foot .sig, #sideDevice, .side-foot .update-pill { display: none; }
   .mobile-bar[hidden] { display: none !important; }
   /* Single scroll container is .nav (above); drawer and footer never scroll. */
@@ -218,11 +231,13 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 
 input, select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 7px 10px; min-height: 36px; transition: border-color .12s, box-shadow .12s; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; accent-color: var(--accent); margin: 0; flex: none; }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-width: 20px; min-height: 20px; padding: 0; accent-color: var(--accent); margin: 0; flex: none; }
 label.field { display: flex; flex-direction: column; gap: 5px; font-size: calc(12.5px * var(--fs)); font-weight: 550; color: var(--text-2); }
-label.check { display: flex; align-items: flex-start; gap: 10px; font-size: calc(13.5px * var(--fs)); color: var(--text); cursor: pointer; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+/* The label is the touch target: a 20px glyph centred in a >=44px row, a clear
+   gap before the text, and no negative margin pulling the text under the box. */
+label.check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: calc(13.5px * var(--fs)); color: var(--text); cursor: pointer; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 label.check:hover { background: var(--surface-2); }
-label.check input { margin-top: 2px; }
+label.check input { margin: 0; }
 .hint { font-size: calc(12.5px * var(--fs)); color: var(--muted); }
 pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 12px; overflow: auto; font: calc(12px * var(--fs))/1.55 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
 .notice { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-soft); color: var(--text); border-radius: var(--r-sm); padding: 8px 10px; font-size: calc(12.5px * var(--fs)); word-break: break-word; }
@@ -695,6 +710,10 @@ dialog { border-radius: var(--radius-lg); }
      rules above otherwise silently override them and the bottom bar covers content. */
   .side > .nodesel { display: none; }
   .side { padding-top: calc(var(--space-5) + env(safe-area-inset-top)); padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+  /* The menu scroll chevron overlays the last visible nav row in the drawer
+     (it sat on the AI & AUTOMATION header); touch scrolling needs no such
+     affordance, and the drawer already drops the edge fade above. */
+  .side .nav-more { display: none !important; }
   main { padding: 24px 16px calc(80px + env(safe-area-inset-bottom)); }
   .page-head { margin-bottom: 24px; }
   .page-head h1 { font-size: calc(26px * var(--fs)); }
@@ -705,14 +724,15 @@ dialog { border-radius: var(--radius-lg); }
   input, select, textarea { font-size: calc(16px * var(--fs)); }
   /* Touch targets (WCAG 2.2 SC 2.5.8; measured by tests/dashboard-mock/visual-check.cjs):
      every .btn meets the 44px goal in both dimensions, the camera-wall selects match the
-     generic input rule above, and checkboxes keep a 20px glyph inside a >=40px hit box
-     (border-box: 44px box, 14px padding, negative margin so layout does not move). */
+     generic input rule above, and checkboxes draw a 20px glyph while the surrounding
+     label.check supplies the >=44px target (centred row, 12px gap, no negative margin):
+     a 44px box here drew a giant square over the label text that followed it. */
   .btn { min-width: 44px; }
   .wall .job-head select { min-height: 44px; }
   /* !important + min-width: several checkboxes carry an inline width:auto (settings
-     autostart, camera flash, widget/service lists), which would otherwise shrink the
-     hit box to ~13px wide; flex:none stops a flex row squeezing it below 44px. */
-  input[type="checkbox"], input[type="radio"] { width: 44px !important; min-width: 44px; height: 44px; min-height: 44px; padding: 14px; margin: -14px; flex: none; }
+     autostart, camera flash, widget/service lists); pin the glyph at 20px and let
+     flex:none stop a flex row squeezing it, while label.check owns the 44px target. */
+  input[type="checkbox"], input[type="radio"] { width: 20px !important; min-width: 20px; height: 20px; min-height: 20px; padding: 0; margin: 0; flex: none; accent-color: var(--accent); }
   /* The version picker shares its row with a wide Install button; at 320px the label
      (flex:1 1 0%) collapsed to ~26px. Give the label the full row (button wraps below)
      and keep a 44px floor on the select itself. */
@@ -2084,7 +2104,7 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 
       <div class="settings-pane" id="spanel-server" role="tabpanel" aria-labelledby="stab-server" data-settings-pane="server">
         <form class="card pad ipcam-stack" id="settingsForm">
-          <label class="check"><input id="settingsAutostart" type="checkbox" style="width:auto"> Start server when the phone boots</label>
+          <label class="check"><input id="settingsAutostart" type="checkbox" style="width:auto"><span data-i18n="settings.autostart">Start server when the phone boots</span></label>
           <div class="hint">IPCam access must be enabled on the phone after each restart.</div>
           <h2>SSH &amp; DNS</h2>
           <div class="ai-row">
@@ -7237,7 +7257,7 @@ function applyAppearance() {
   document.body.classList.toggle('nav-collapsed', prefs.layout.sidebar === 'collapsed' && ['sidebar', 'split'].includes(prefs.layout.shell));
   const mode = prefs.theme.mode === 'system' ? 'auto' : skin.dark ? 'dark' : 'light';
   $$('[data-themeicon]').forEach(u => u.setAttribute('href', '#i-' + ({auto: 'auto', light: 'sun', dark: 'moon'})[mode]));
-  $$('[data-themelabel]').forEach(s => s.textContent = mode[0].toUpperCase() + mode.slice(1));
+  $$('[data-themelabel]').forEach(s => s.textContent = tx('theme.mode.' + mode, mode[0].toUpperCase() + mode.slice(1)));
   $$('[data-act="themeMode"]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode === 'system' ? 'auto' : b.dataset.mode) === mode)));
   $$('[data-appear-summary]').forEach(s => s.textContent = `${skin.name} · ${LAYOUTS.find(x => x.id === prefs.layout.shell).name} layout`);
   $('#sidebarCollapse').setAttribute('aria-expanded', String(!document.body.classList.contains('nav-collapsed')));

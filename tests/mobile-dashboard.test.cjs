@@ -258,10 +258,12 @@ test('wave7: early lang-init script runs before the deferred catalogue and sets 
 });
 
 test('wave7: remaining primary touch targets keep a 44px hit box on mobile', () => {
-  // Settings/camera checkboxes that carry inline width:auto rendered 13x44: the mobile
-  // checkbox rule must beat the inline style and resist flex shrinking.
-  assert.match(html, /input\[type="checkbox"\], input\[type="radio"\] \{ width: 44px !important; min-width: 44px; height: 44px; min-height: 44px; padding: 14px; margin: -14px; flex: none; \}/,
-    'checkbox hit box survives inline width:auto');
+  // Settings/camera checkboxes that carry inline width:auto: the mobile rule pins the
+  // drawn glyph at 20px (beating the inline style, resisting flex shrink) while the
+  // surrounding label.check carries the 44px target, so the box cannot cover its text.
+  assert.match(html, /input\[type="checkbox"\], input\[type="radio"\] \{ width: 20px !important; min-width: 20px; height: 20px; min-height: 20px; padding: 0; margin: 0; flex: none;/,
+    'checkbox glyph stays 20px despite inline width:auto');
+  assert.match(html, /label\.check \{[^}]*min-height: 44px/, 'label carries the 44px touch target');
   // #updVersion collapsed to 26px wide at 320px inside its flex row.
   assert.match(html, /label\.field:has\(> #updVersion\) \{ flex-basis: 100%; \}/, 'version label takes the full row so the select cannot collapse');
   assert.match(html, /#updVersion \{ min-width: 44px; \}/, 'version select keeps a 44px floor');
