@@ -106,3 +106,33 @@ test("ui overflow: pictured surfaces are translated in en/ar/pt", () => {
   for (const key of ["settings.autostart", "login.remember", "theme.mode.auto", "theme.mode.dark", "theme.mode.light"])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);
 });
+
+test("ui overflow: phone content floors keep names and titles readable rows", () => {
+  const html = css();
+  assert.match(html, /\.item \{ flex-wrap: wrap; \}/, "phone items may wrap their action cluster");
+  assert.match(html, /\.item > \.grow \{ flex: 1 1 170px; min-width: min\(170px, 100%\); \}/, "grow keeps a real floor beside .acts");
+  assert.match(html, /\.page-head > \.grow \{ flex: 1 1 220px; min-width: min\(220px, 100%\); \}/, "title block cannot collapse word-wide");
+  assert.match(html, /#ovServices \.svc-modswitch \{ display: none; \}/, "only one service switch shows on phones");
+  assert.match(html, /class="switch svc-modswitch"/, "module switch carries the phone-hide hook (desktop keeps it)");
+  assert.doesNotMatch(html, /head\.insertBefore\(existing, head\.firstChild\)/, "breadcrumbs no longer live inside the flex page-head");
+  assert.match(html, /head\.parentNode\.insertBefore\(existing, head\)/, "breadcrumbs render as their own row above the page-head");
+});
+
+test("ui overflow: card descriptions wrap in full, dialogs align their details", () => {
+  const html = css();
+  assert.doesNotMatch(html, /\.mod \.desc \{[^}]*line-clamp/, "no silent truncation of module descriptions");
+  assert.match(html, /\.dlg-body dl \{[^}]*grid-template-columns: max-content minmax\(0, 1fr\)/, "dialog definition lists use label/value columns");
+  assert.match(html, /dialog::backdrop \{ background: rgba\(8,10,14,\.62\); \}/, "backdrop is opaque enough to mask the page behind");
+  assert.ok((html.match(/data-dlg-close/g) || []).length >= 4, "connection/sign-in dialogs carry a header close button (markup + wiring)");
+  assert.match(html, /if \(localReq\) showLogin\(\);/, "only a local-node 401 bounces to login");
+});
+
+test("ui overflow: updates panel shows signing epochs and the clean-install package exit", () => {
+  const html = css();
+  const i18n = read("app/src/main/assets/dashboard-i18n.js");
+  assert.match(html, /updates\.epoch/, "epoch/latestEpoch rendered in the panel hint");
+  assert.match(html, /updates\.cleanDownload/, "cleanReq state offers the basic package download");
+  assert.match(html, /phone-server-\$\{esc\(l\.version\)\}-arm64-v8a\.apk/, "download targets the latest arm64 asset");
+  for (const key of ["updates.epoch", "updates.cleanDownload"])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);
+});

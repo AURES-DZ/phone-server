@@ -375,14 +375,20 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 }
 
 /* Overlays */
-dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: var(--pop); }
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; margin: auto; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: var(--pop); }
 dialog.wide { width: min(920px, calc(100vw - 32px)); }
-dialog::backdrop { background: rgba(8,10,14,.45); }
+dialog::backdrop { background: rgba(8,10,14,.62); }
 dialog[open] { animation: pop .14s var(--ease); }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } }
 .dlg-head { display: flex; align-items: center; gap: 10px; padding-block: 16px 6px; padding-inline-start: 18px; padding-inline-end: 12px; }
 .dlg-head h3 { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 650; flex: 1; }
 .dlg-body { padding: 6px 18px 4px; display: flex; flex-direction: column; gap: 12px; color: var(--text-2); overflow-y: auto; min-height: 0; max-height: calc(100dvh - 170px); }
+/* Definition lists in dialogs (connection details): label column + value
+   column, aligned at every width instead of stacked block text. */
+.dlg-body dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+.dlg-body dt { color: var(--muted); font-size: calc(12px * var(--fs)); font-weight: 600; }
+.dlg-body dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.dlg-head [data-dlg-close] { flex: none; }
 /* The confirm button comes first in the markup, so Enter confirms; it still shows on the right. */
 .dlg-foot { display: flex; flex-direction: row-reverse; gap: 8px; padding: 16px 18px; }
 .menu { position: fixed; z-index: 20; min-width: 190px; max-width: calc(100vw - 16px); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--pop); padding: 4px; animation: pop .1s var(--ease); }
@@ -714,6 +720,15 @@ dialog { border-radius: var(--radius-lg); }
      (it sat on the AI & AUTOMATION header); touch scrolling needs no such
      affordance, and the drawer already drops the edge fade above. */
   .side .nav-more { display: none !important; }
+  /* Content floors on phones: a .grow beside a wide .acts cluster kept a real
+     share of the row instead of collapsing to zero width (service names
+     rendered one letter per line), and the page title block keeps its own
+     row instead of a word-wide column. */
+  .item { flex-wrap: wrap; }
+  .item > .grow { flex: 1 1 170px; min-width: min(170px, 100%); }
+  .item .acts { flex-wrap: wrap; }
+  .page-head > .grow { flex: 1 1 220px; min-width: min(220px, 100%); }
+  #ovServices .svc-modswitch { display: none; }
   main { padding: 24px 16px calc(80px + env(safe-area-inset-bottom)); }
   .page-head { margin-bottom: 24px; }
   .page-head h1 { font-size: calc(26px * var(--fs)); }
@@ -803,7 +818,7 @@ h1, .stat .v, .brand { font-weight: var(--hw); }
 .item { min-height: var(--row-h); }
 @media (max-width: 860px) { .pad, .mod, .stat { padding: max(14px, calc(var(--pad) - 4px)); } }
 /* Keep a long module description from stretching its card past the others on a phone. */
-@media (max-width: 640px) { .mod .desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
+/* Module card descriptions wrap in full at every width: no silent clamp. */
 .btn.danger.solid, .toast.bad, .live-badge { color: var(--on-danger); }
 
 /* ===== Navigation groups (see "How to add a page") ===== */
@@ -2865,7 +2880,14 @@ async function api(path, {method = 'GET', body, local = false, at} = {}) {
     let etag = null;
     try { etag = res.headers?.get?.('etag') || res.headers?.get?.('ETag') || null; } catch { etag = null; }
     if (res.status === 304 && cached) { try { return JSON.parse(cached.bodyText); } catch { return {}; } }
-    if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
+    if (res.status === 401 && path !== 'login') {
+      // A 401 from a peer node (or a poll against one) is not this session
+      // expiring: only a local-node 401 bounces to the login screen, so a
+      // healthy session is never yanked mid-poll by another phone's 401.
+      const localReq = local || at === null || (at === undefined && apiBase() === '/api/');
+      if (localReq) showLogin();
+      throw Object.assign(new Error('Log in first'), {status: 401});
+    }
     let data, bodyText;
     if (typeof res.text === 'function') {
       try { bodyText = await res.text(); } catch { bodyText = ''; }
@@ -3505,12 +3527,15 @@ function updateBreadcrumbs() {
   parts.push({label: bc.label, href: null});
   const head = $('.page-head');
   if (!head) return;
-  let existing = head.querySelector('.breadcrumbs');
+  // The breadcrumb is a full-width row ABOVE the flex .page-head, never a flex
+  // item inside it: inside, its min-content squeezed the title block into a
+  // word-wide column on phones.
+  let existing = head.parentNode?.querySelector(':scope > .breadcrumbs');
   if (!existing) {
     existing = document.createElement('nav');
     existing.className = 'breadcrumbs';
     existing.setAttribute('aria-label', 'Breadcrumb');
-    head.insertBefore(existing, head.firstChild);
+    head.parentNode.insertBefore(existing, head);
   }
   existing.innerHTML = parts.map((p, i) => {
     const isLast = i === parts.length - 1;
@@ -3912,10 +3937,11 @@ async function showModuleConnection(id) {
   const labelKey = CONNECTION_LABELS[connection.label] || 'conn.password';
   details.push([connText(labelKey, copy[labelKey.split('.')[1]] || copy.password), connection.password]);
   const dialog = $('#modal'), form = $('#modalForm');
-  form.innerHTML = `<div lang="${locale}"><div class="dlg-head"><h3 id="modalTitle">${esc(connText('conn.title', copy.connection))}</h3></div>
+  form.innerHTML = `<div lang="${locale}"><div class="dlg-head"><h3 id="modalTitle">${esc(connText('conn.title', copy.connection))}</h3><button class="btn ghost icon" type="button" data-dlg-close aria-label="${esc(connText('common.close', copy.close))}">${icon('x')}</button></div>
     <div class="dlg-body stack"><dl>${details.map(([label, value]) => `<dt>${esc(label)}</dt><dd class="mono">${esc(value)}</dd>`).join('')}</dl>
     <div class="hint">${esc(connText('conn.hint', copy.hint))}</div></div>
     <div class="dlg-foot"><button class="btn primary" value="cancel">${esc(connText('common.close', copy.close))}</button></div></div>`;
+  form.querySelector?.('[data-dlg-close]')?.addEventListener('click', () => dialog.close());
   // The plaintext secret is dropped as soon as the dialog closes.
   dialog.onclose = () => form.replaceChildren();
   dialog.showModal();
@@ -3927,12 +3953,13 @@ function showSignInNote(id, locale) {
   const mod = [...(modules.core || []), ...(modules.apps || [])].find(m => m.id === id) || {};
   const dialog = $('#modal'), form = $('#modalForm');
   const rows = [[connText('conn.host', 'Host'), hostFor()]].concat(mod.port ? [[connText('conn.port', 'Port'), mod.port]] : []);
-  form.innerHTML = `<div lang="${locale}"><div class="dlg-head"><h3 id="modalTitle">${esc(connText('signin.title', 'Sign in'))}</h3></div>
+  form.innerHTML = `<div lang="${locale}"><div class="dlg-head"><h3 id="modalTitle">${esc(connText('signin.title', 'Sign in'))}</h3><button class="btn ghost icon" type="button" data-dlg-close aria-label="${esc(connText('common.close', 'Close'))}">${icon('x')}</button></div>
     <div class="dlg-body stack">
       <div class="hint">${esc(connText(key, 'This module creates no default account: open its page and create the first account, which becomes the administrator.'))}</div>
       <dl>${rows.map(([label, value]) => `<dt>${esc(label)}</dt><dd class="mono">${esc(value)}</dd>`).join('')}</dl>
     </div>
     <div class="dlg-foot"><button class="btn primary" value="cancel">${esc(connText('common.close', 'Close'))}</button></div></div>`;
+  form.querySelector?.('[data-dlg-close]')?.addEventListener('click', () => dialog.close());
   dialog.onclose = () => form.replaceChildren();
   dialog.showModal();
 }
@@ -7727,7 +7754,7 @@ function paintServices(el, d) {
       <div class="acts">
         ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${esc(o.id ? modOpenUrl({...o}) : appUrl(o.port, o.open))}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
         <button class="switch" role="switch" aria-checked="${svcOn}" aria-label="${esc(o.name)}${v.name !== o.name ? ` (${esc(v.name)})` : ''} ${svcOn ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(svcOn ? tx('svcprot.stopHint', 'Stop this service; it stays stopped after a server restart') : tx('svcprot.startHint', 'Start this service; it stays on after a server restart'))}" data-act="svcToggle" data-svc="${esc(v.name)}" data-name="${esc(o.name)}"${svcBusy ? ' disabled' : ''}></button>
-        ${o.id ? `<button class="switch" role="switch" aria-checked="${!!o.enabled}" aria-label="${esc(o.name)} ${o.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(o.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleSvcMod" data-id="${esc(o.id)}"></button>` : ''}
+        ${o.id ? `<button class="switch svc-modswitch" role="switch" aria-checked="${!!o.enabled}" aria-label="${esc(o.name)} ${o.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(o.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleSvcMod" data-id="${esc(o.id)}"></button>` : ''}
         <button class="btn ghost sm icon" data-act="logs" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Logs" aria-label="Logs">${icon('logs')}</button>
         ${v.state === 'stopped'
           ? `<button class="btn ghost sm icon" data-act="startSvc" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Start" aria-label="Start">${icon('play')}</button>`
@@ -12535,10 +12562,11 @@ async function renderUpdate(refresh = false) {
   showUpdatePill(u);
   const lines = [`<div class="row" style="flex-wrap:wrap;gap:6px 14px">
     <div class="grow"><div class="ipcam-title">${u.available ? `Phone Server ${esc(l.version)} is available` : cleanReq ? esc(tx('updates.cleanTitle', "You're running a build from before the clean-slate release line")) : newer ? `You're running Phone Server ${esc(u.version)}, newer than the latest release (${esc(l.version)})` : 'Phone Server is up to date'}</div>
-    <div class="hint">Installed: ${esc(u.version)}${l ? ` · Latest release: ${esc(l.version)}${l.published ? `, ${new Date(l.published).toLocaleDateString()}` : ''}` : ''}${u.checkedAt ? ` · Checked ${new Date(u.checkedAt * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : ''} · ${esc(tx('updates.transport.label', 'Install transport'))}: ${esc(updTransportLabel(u))}</div></div>
+    <div class="hint">Installed: ${esc(u.version)}${l ? ` · Latest release: ${esc(l.version)}${l.published ? `, ${new Date(l.published).toLocaleDateString()}` : ''}` : ''}${u.checkedAt ? ` · Checked ${new Date(u.checkedAt * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : ''} · ${esc(tx('updates.transport.label', 'Install transport'))}: ${esc(updTransportLabel(u))}${u.epoch || u.latestEpoch ? ` · ${esc(tx('updates.epoch', 'Signing epoch'))}: ${esc(u.epoch || '—')} → ${esc(u.latestEpoch || '—')}` : ''}</div></div>
     <button class="btn sm" data-act="updCheck" ${busy ? 'disabled' : ''}>${icon('sync')}Check now</button></div>`];
   if (u.checkError) lines.push(`<div class="notice">${icon('alert')}<span>${esc(u.checkError)}</span></div>`);
   if (cleanReq) lines.push(`<div class="notice">${icon('alert')}<span>${esc(tx('updates.cleanBody', 'This build predates the clean-slate signing epoch, so Android cannot update it in place. A clean install is required: back up to shared storage, uninstall, install the new build, then restore.'))} <a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/CLEAN-UPDATE-TRIAL.md" target="_blank" rel="noopener">${esc(tx('updates.cleanLink', 'Clean-update trial checklist'))}</a></span></div>`);
+  if (cleanReq && l?.version) lines.push(`<div class="row ipcam-actions"><a class="btn primary" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v${esc(l.version)}/phone-server-${esc(l.version)}-arm64-v8a.apk">${icon('download')}${esc(tx('updates.cleanDownload', 'Download the clean-install package (arm64 APK)'))}</a></div>`);
   if (u.state === 'downloading') {
     const pct = u.total ? 100 * u.done / u.total : 0;
     lines.push(`<div><div class="hint" style="margin-bottom:6px">Downloading ${u.total ? `${bytes(u.done)} of ${bytes(u.total)}` : bytes(u.done)}…</div><div class="meter"><i style="width:${Math.max(2, pct)}%"></i></div></div>`);

@@ -1539,3 +1539,27 @@ test('vault: POLL + registration + nav wire #vault to the vault section', () => 
   assert.match(html, /data-tab="vault"/, 'sidebar nav carries the vault tab');
   assert.match(html, /data-i18n="nav\.vault"/, 'nav label uses the nav.vault i18n key');
 });
+
+test('v2: a peer-node 401 never bounces a healthy local session to login', async () => {
+  const pollsAt = full.indexOf('const Polls =');
+  const slice = full.slice(pollsAt, full.indexOf('\nfunction toast', pollsAt));
+  assert.ok(slice.includes('localReq'), 'api slice carries the local-request gate');
+  let logins = 0;
+  const ctx = vm.createContext({
+    document: {hidden: false, activeElement: null, addEventListener() {}},
+    setTimeout: () => 1, clearTimeout() {},
+    apiBase: () => '/api/',
+    showLogin() { logins++; },
+    fetch: async () => ({status: 401, ok: false, statusText: 'Unauthorized',
+      headers: {get: () => null}, text: async () => '{}', json: async () => ({})}),
+  });
+  vm.runInContext(slice + '\nthis.api = api;', ctx);
+
+  const peerErr = await ctx.api('settings', {at: 'peer1'}).then(() => null, e => e);
+  assert.equal(peerErr?.status, 401, 'peer 401 surfaces as a request error');
+  assert.equal(logins, 0, 'peer-node 401 must not bounce the local session to login (no refresh loop)');
+
+  const localErr = await ctx.api('settings').then(() => null, e => e);
+  assert.equal(localErr?.message, 'Log in first', 'local 401 still reports the login bounce');
+  assert.equal(logins, 1, 'local-node 401 bounces to login exactly once');
+});
