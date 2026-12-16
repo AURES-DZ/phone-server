@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.50 — next (unreleased, 16 December 2026)
+
+### دبوس عهد التوقيع النظيف ناقص البنية (D1) — خلل مكتشف في تحقق V2a
+- **Report:** حكم البحث بإعادة V2a بعيب مانع واحد (16 ديسمبر 2026): «الدبوس CLEAN_CERT_SHA256 في Updater.kt طوله 62 hex فقط… فادعاء «مطابقة للدبوس» في تقريرك غير صحيح حرفيًا، وepochForCert لا يعيد CLEAN أبدًا». أقرّت جلسة التنفيذ خطأ استنتاجها السابق (قارنت ببصمة expected_fp في release.yml وسمّتها الدبوس بينما الدبوس الفعلي كان مختلفًا).
+- **Cause:** الدبوس في `Updater.kt` كان `1995e571e0f58819bb903f860084974b2896b47edae89b7e52a83628994b1c` (62 hex، ناقص المقطع `99d` من الموضع 38) بينما بصمة مفتاح النشر و`expected_fp` في `release.yml` و`docs/RELEASE-KEY.md` كلها 64 hex (`…2896b499dedae…`). آليًا: `epochForCert` يقارن بصمة الجهاز الحقيقية (64) بالدبوس المستحيل (62) فلا يعيد CLEAN أبدًا، و`cleanInstallRequired` يبقى صحيحًا دائمًا أمام الإصدارات النظيفة وزر التنزيل والتثبيت لا يظهر — وهو التفسير الحرفي لمشاهدة الجهاز الحية (1.0.49 مع cleanInstallRequired=true).
+- **Fix:** كوميت `e5634c8307a3` صحح الدبوس إلى البصمة الكاملة 64 حرفًا وحاذى اختبار `ui-overflow` (كان يثبت السلسلة الخاطئة) وأضاف حارس JVM ‏`cleanCertPinIsTheFull64HexReleaseFingerprint` (طول 64 + مساواة حرفية + `epochForCert(pin)=CLEAN` وnull/قصير=LEGACY)؛ بحث السلسلتين في المستودع كله أظهر السلسلة 62 بصفر مواضع والصحيحة في خمسة ملفات (`Updater.kt`، `UpdaterTest.kt`، `ui-overflow.test.cjs`، `RELEASE-KEY.md` — ونقطته المنقططة في السطر 57 مطابقة عند نزع النقطتين — و`release.yml`). هذه النسخة 1.0.50 تحمل الإصلاح إلى الجهاز.
+- **Status:** Fixed — needs device check. القبول الجهازي المتفق عليه: بعد تثبيت المستخدم إصدارًا موقّعًا نظيفًا يحمل الدبوس المصحح، حمولة update تُظهر `epoch=clean` و`cleanInstallRequired=false` عند تطابق النسخ، وإلا يعاد فتح D1 مسمى. حتى ذلك التثبيت يبقى جهازيًا مفتوحًا (المثبت الحالي بكود الدبوس 62 سيبقى cleanReq متوقعًا).
+
 ## 1.0.49 — next (unreleased, 14 December 2026)
 
 ### خانات اختيار عملاقة ودرج تنقل مكسور في اللوحة (الدفعة البصرية V1)

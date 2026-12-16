@@ -1,7 +1,7 @@
 {
-  "version": "1.0.49",
+  "version": "1.0.50",
   "branch": "my-main",
-  "generatedAt": "2026-12-16T08:59:02.479Z",
+  "generatedAt": "2026-12-16T13:15:14.024Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 43,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 130
+    "notesNeedingCheck": 131
   },
   "missions": [
     {
@@ -916,6 +916,11 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.49 — next (unreleased, 14 December 2026)",
+      "title": "دبوس عهد التوقيع النظيف ناقص البنية (D1) — خلل مكتشف في تحقق V2a",
+      "status": "Fixed — needs device check. القبول الجهازي المتفق عليه: بعد تثبيت المستخدم إصدارًا موقّعًا نظيفًا يحمل الدبوس المصحح، حمولة update تُظهر `epoch=clean` و`cleanInstallRequired=false` عند تطابق النسخ، وإلا يعاد فتح D1 مسمى."
+    },
+    {
+      "release": "1.0.49 — next (unreleased, 14 December 2026)",
       "title": "خانات اختيار عملاقة ودرج تنقل مكسور في اللوحة (الدفعة البصرية V1)",
       "status": "Fixed — needs device check: لقطات وقياسات مختبرية على البعيد وCI أخضر (run 49757510295)؛ ظهور الويب‌فيو على الجهاز NOT VERIFIED حتى يثبّت المستخدم بناءً يحمل V1 (تجربة `docs/CLEAN-UPDATE-TRIAL.md`)."
     },
@@ -1565,5 +1570,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.49.md"
+  "latestRelease": "v1.0.50.md"
 }

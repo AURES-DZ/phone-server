@@ -3,6 +3,26 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.50
+
+- **Signing epoch fixed**: the clean-slate certificate pin inside the app was missing three
+  hex characters, so a correctly clean-signed install could never be recognised as such and
+  the app always demanded a clean install instead of offering updates. The pin is now the
+  full release fingerprint, guarded by tests, so clean-signed installs again report
+  `epoch=clean` and update in place.
+- **Dashboard fixes from the phone sweep**: service rows on phones keep readable names
+  beside a single switch (the remaining actions wrap below instead of crushing the name to
+  one letter per line); the Phone control title no longer collapses into a word-wide
+  column; module descriptions wrap in full instead of being silently clamped; sign-in
+  dialogs align their details in a grid with a dimmer backdrop and a header close button;
+  and a 401 from another cluster phone no longer bounces your own session to the login
+  screen in the middle of a poll.
+- **Updates panel**: shows both signing epochs (`Signing epoch: legacy → clean`), and when
+  a clean install is required it now offers the clean-install package (arm64 APK)
+  directly.
+- **Release verification**: release builds verify the decoded signing keystore and its
+  certificate fingerprint before packaging, and print the fingerprint when publishing.
+
 ## 1.0.49
 
 - **Dashboard visual fixes**: checkboxes and radios now draw a 20px box inside a 44px label
