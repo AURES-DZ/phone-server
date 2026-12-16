@@ -52,10 +52,6 @@ class SettingsActivity : MobileActivity() {
     private lateinit var updatesAction: MobileUi.ListRow
     private lateinit var vaultEntries: MobileUi.ListRow
     private lateinit var backupCopy: MobileUi.ListRow
-
-    private companion object {
-        const val REQUEST_BACKUP_PICK = 72
-    }
     @Volatile private var updatesLatestVersion: String? = null
     @Volatile private var updatesAvailable = false
     @Volatile private var updatesCleanReq = false
@@ -1045,6 +1041,7 @@ class SettingsActivity : MobileActivity() {
     private companion object {
         const val DEFAULT_SSH = Config.DEFAULT_SSH_PORT
         const val REQUEST_REPEATER = 77
+        const val REQUEST_BACKUP_PICK = 72
     }
 
     override fun onDestroy() { ui.removeCallbacksAndMessages(null); super.onDestroy() }
