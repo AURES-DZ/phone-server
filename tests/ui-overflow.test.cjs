@@ -155,3 +155,15 @@ test("backup scope: vault migration payload rides the settings roots and the res
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} present in en/ar/pt`);
   assert.match(html, /data-i18n="login\.durationHint"/, "absolute-expiry hint sits under the duration picker");
 });
+
+test("native settings: vault and backup sections are wired to the shared backends", () => {
+  const settingsKt = read("app/src/main/java/dev/phoneserver/SettingsActivity.kt");
+  assert.match(settingsKt, /fun vaultSheet\(\)/, "vault list sheet exists");
+  assert.match(settingsKt, /fun revealVaultEntry\(/, "vault reveal sheet exists");
+  assert.match(settingsKt, /fun addVaultSheet\(\)/, "vault add sheet exists");
+  assert.match(settingsKt, /CredentialVault\(this\)\.delete\(id\)/, "vault delete goes through the shared vault");
+  assert.match(settingsKt, /BackupJob\.start\(/, "native backup reuses BackupJob (same roots as the dashboard)");
+  assert.match(settingsKt, /ServerService\.restoreBackup\(this, f\)/, "native restore reuses the restore job");
+  assert.match(settingsKt, /settings_backup_restore_missing/, "missing-categories restore notice is localized");
+  assert.match(settingsKt, /DashboardActivity\.open\(this, "ssh"\)/, "terminal row opens the existing dashboard ssh page");
+});

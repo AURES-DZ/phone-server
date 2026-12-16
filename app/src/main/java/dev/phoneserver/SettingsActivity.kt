@@ -50,6 +50,12 @@ class SettingsActivity : MobileActivity() {
     private lateinit var silentInstalls: MobileUi.ListRow
     private lateinit var updatesState: MobileUi.ListRow
     private lateinit var updatesAction: MobileUi.ListRow
+    private lateinit var vaultEntries: MobileUi.ListRow
+    private lateinit var backupCopy: MobileUi.ListRow
+
+    private companion object {
+        const val REQUEST_BACKUP_PICK = 72
+    }
     @Volatile private var updatesLatestVersion: String? = null
     @Volatile private var updatesAvailable = false
     @Volatile private var updatesCleanReq = false
@@ -181,6 +187,9 @@ class SettingsActivity : MobileActivity() {
         services.item(ssh.view)
         sshPort = design.listRow(Icon.Plug, getString(R.string.settings_ssh_port), getString(R.string.settings_ssh_port_body)) { editSshPort() }
         services.item(sshPort.view)
+        services.item(design.listRow(Icon.Terminal, getString(R.string.settings_terminal), getString(R.string.settings_terminal_body), Trailing.External) {
+            DashboardActivity.open(this, "ssh")
+        }.view)
         web = design.switchRow(Icon.Globe, getString(R.string.service_web), getString(R.string.settings_web_body, cfg.webPort), cfg.webEnabled) { cfg.webEnabled = it; applyServices() }
         services.item(web.view)
         tailscale = design.switchRow(Icon.Nodes, getString(R.string.service_tailscale), getString(R.string.settings_tailscale_body), cfg.tailscaleEnabled) { cfg.tailscaleEnabled = it; applyServices() }
@@ -218,6 +227,19 @@ class SettingsActivity : MobileActivity() {
         ai.item(mcpWrite.view)
         mcpToken = design.listRow(Icon.Key, getString(R.string.settings_mcp_token), getString(R.string.settings_mcp_token_body)) { tokenSheet() }
         ai.item(mcpToken.view)
+
+        // Credential vault: saved module/tool passwords, encrypted on this phone.
+        val vaultGroup = design.group(page, getString(R.string.settings_vault), getString(R.string.settings_vault_body))
+        vaultEntries = design.listRow(Icon.Key, getString(R.string.settings_vault_entries), null) { vaultSheet() }
+        vaultGroup.item(vaultEntries.view)
+        vaultGroup.item(design.listRow(Icon.Key, getString(R.string.settings_vault_add), null) { addVaultSheet() }.view)
+
+        // Backup & restore: the dashboard's whole-server backup, from the phone itself.
+        val backupGroup = design.group(page, getString(R.string.settings_backup_title), getString(R.string.settings_backup_body))
+        backupGroup.item(design.listRow(Icon.Download, getString(R.string.settings_backup_save), getString(R.string.settings_backup_save_body)) { startNativeBackup() }.view)
+        backupCopy = design.listRow(Icon.Download, getString(R.string.settings_backup_downloads), null) { copyBackupToDownloads() }
+        backupGroup.item(backupCopy.view)
+        backupGroup.item(design.listRow(Icon.Refresh, getString(R.string.settings_backup_restore), null) { confirmNativeRestore() }.view)
 
         // App lock
         val security = design.group(page, getString(R.string.settings_app_lock), getString(R.string.settings_app_lock_body))
@@ -361,6 +383,143 @@ class SettingsActivity : MobileActivity() {
         }
     }
 
+    // --- credential vault -----------------------------------------------------------
+
+    private fun vaultSheet() {
+        val entries = CredentialVault(this).entries()
+        val s = design.sheet(getString(R.string.settings_vault_entries))
+        if (entries.isEmpty()) {
+            s.body.addView(design.text(getString(R.string.settings_vault_empty), TypeStyle.BodyMedium, p.onSurfaceVariant), design.lp(top = Space.MD))
+        }
+        for (meta in entries) {
+            val id = meta.optString("id")
+            val title = meta.optString("label").ifEmpty { id }
+            val supporting = listOf(meta.optString("module"), meta.optString("username")).filter { it.isNotEmpty() }.joinToString(" · ")
+            val row = design.listRow(Icon.Key, title, supporting.ifEmpty { null }, Trailing.None) {
+                s.close()
+                revealVaultEntry(id, title)
+            }
+            s.body.addView(row.view, design.lp(top = Space.SM))
+        }
+        s.done()
+        s.show()
+    }
+
+    private fun revealVaultEntry(id: String, title: String) {
+        val pw = CredentialVault(this).reveal(id) ?: run {
+            design.snackbar(getString(R.string.settings_vault_empty))
+            return
+        }
+        val s = design.sheet(title)
+        val field = design.field(s.body, getString(R.string.common_password), pw, secret = true, mono = true)
+        field.edit.isFocusable = false; field.edit.isLongClickable = false
+        val actions = FlowLayout(this, design.dp(Space.SM), 0)
+        actions.addView(design.button(getString(R.string.common_copy), ButtonKind.Tonal, Icon.Copy) { design.copy(title, pw, sensitive = true, host = s.frame) })
+        actions.addView(design.button(getString(R.string.settings_vault_delete), ButtonKind.DangerText) {
+            design.confirm(
+                getString(R.string.settings_vault_delete_title, title),
+                getString(R.string.settings_vault_delete_body),
+                getString(R.string.settings_vault_delete),
+                destructive = true,
+            ) {
+                CredentialVault(this).delete(id)
+                design.snackbar(getString(R.string.settings_vault_deleted))
+                bind()
+            }
+        })
+        s.body.addView(actions, design.lp(top = Space.LG))
+        s.done()
+        s.show()
+    }
+
+    private fun addVaultSheet() {
+        val s = design.sheet(getString(R.string.settings_vault_add))
+        val module = design.field(s.body, getString(R.string.settings_vault_module), "")
+        val label = design.field(s.body, getString(R.string.settings_vault_label), "")
+        val username = design.field(s.body, getString(R.string.settings_vault_username), "")
+        val password = design.field(s.body, getString(R.string.common_password), "", secret = true, mono = true)
+        s.actions(getString(R.string.settings_vault_add), ButtonKind.Filled, getString(R.string.common_cancel)) {
+            val pw = password.edit.text.toString()
+            if (pw.isEmpty()) {
+                design.snackbar(getString(R.string.settings_vault_password_required), long = true)
+                return@actions false
+            }
+            val vault = CredentialVault(this)
+            val base = (label.edit.text.toString().trim().ifEmpty { module.edit.text.toString().trim() }
+                .lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')).ifEmpty { "credential" }
+            val taken = vault.entries().map { it.optString("id") }.toSet()
+            var id = base; var n = 2
+            while (id in taken) id = "$base-${n++}"
+            vault.set(id, module.edit.text.toString().trim(), label.edit.text.toString().trim(), username.edit.text.toString().trim(), pw)
+            design.snackbar(getString(R.string.settings_vault_saved))
+            bind()
+            true
+        }
+        s.show()
+    }
+
+    // --- backup & restore -----------------------------------------------------------
+
+    private fun startNativeBackup() {
+        val paths = Paths(this)
+        val err = BackupJob.start(this, Apps(this, paths), cfg, Alpine(this, paths), paths)
+        design.snackbar(err ?: getString(R.string.settings_backup_started), long = err != null)
+        if (err == null) bind()
+    }
+
+    private fun copyBackupToDownloads() {
+        val f = BackupJob.file(this)
+        if (!f.isFile) {
+            design.snackbar(getString(R.string.settings_backup_not_ready))
+            return
+        }
+        Thread {
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+            val path = BackupTransfer.toDownloads(this, f, "phone-server-backup-$stamp.psbackup")
+            runOnUiThread {
+                design.snackbar(if (path != null) getString(R.string.settings_backup_saved_to, path) else getString(R.string.common_something_wrong), long = true)
+                bind()
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun confirmNativeRestore() {
+        design.confirm(
+            getString(R.string.settings_backup_restore_title),
+            getString(R.string.settings_backup_restore_body),
+            getString(R.string.settings_backup_restore),
+            destructive = true,
+        ) {
+            runCatching {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_BACKUP_PICK)
+            }.onFailure { design.snackbar(getString(R.string.common_something_wrong)) }
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_BACKUP_PICK || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        Thread {
+            val missing = runCatching {
+                val f = File(cacheDir, "native-restore.psbackup")
+                contentResolver.openInputStream(uri)?.use { input -> f.outputStream().use { input.copyTo(it) } }
+                    ?: throw java.io.IOException("unreadable")
+                val manifest = f.inputStream().use { AppArchive.peekManifest(it) }
+                ServerService.restoreBackup(this, f)
+                listOf("settings", "modules").filter { it !in BackupCore.selection(manifest) }
+            }.getOrElse { e ->
+                runOnUiThread { design.snackbar(e.message ?: getString(R.string.common_something_wrong), long = true) }
+                return@Thread
+            }
+            runOnUiThread {
+                design.snackbar(
+                    if (missing.isNotEmpty()) getString(R.string.settings_backup_restore_missing)
+                    else getString(R.string.settings_backup_restore_queued), long = true)
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
     private fun bind() {
         refreshUpdates()
         keepOn.set(cfg.keepScreenOn, animate = false)
@@ -394,6 +553,11 @@ class SettingsActivity : MobileActivity() {
         mcpWrite.setEnabled(cfg.mcpEnabled)
         mcpWrite.row.setSupporting(if (cfg.mcpAllowWrite) getString(R.string.settings_mcp_write_body) else getString(R.string.settings_mcp_readonly_body))
         mcpToken.setEnabled(cfg.mcpEnabled)
+        vaultEntries.setValue(CredentialVault(this).count.toString())
+        val backupFile = BackupJob.file(this)
+        val backupReady = BackupJob.done && backupFile.isFile
+        backupCopy.setValue(if (backupReady) getString(R.string.settings_backup_done_size, (backupFile.length() / (1024 * 1024)).toString()) else "—")
+        backupCopy.setEnabled(backupReady)
 
         val locked = AppLock.enabled(this)
         lock.set(locked, animate = false)
