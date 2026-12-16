@@ -131,6 +131,8 @@
     <string name="home_no_output">Ainda sem saída.</string>
     <string name="home_recent_output">Saída recente</string>
     <string name="home_restarting">Reiniciando %1$s…</string>
+    <string name="home_service_stop_title">Parar %1$s?</string>
+    <string name="home_service_stop_body">Ele fica parado, mesmo depois de reiniciar o servidor, até você iniciá-lo de novo.</string>
     <string name="home_camera_permission">Permita Câmera para usar a câmera deste celular pelo painel de controle</string>
     <string name="home_camera_mic_later">A câmera está ligada. Permita Microfone nas configurações do Android para ouvir e gravar som.</string>
     <string name="home_camera_error">Não foi possível iniciar a câmera: %1$s</string>
@@ -340,6 +342,15 @@
     <string name="settings_about">Sobre</string>
     <string name="settings_updates">Atualizações do app</string>
     <string name="settings_updates_body">Verifique atualizações ou instale um APK</string>
+    <string name="settings_updates_status">Estado da atualização</string>
+    <string name="settings_updates_state_body">Instalado %1$s · Mais recente %2$s · Época %3$s → %4$s</string>
+    <string name="settings_updates_available">Atualização disponível: %1$s</string>
+    <string name="settings_updates_current">Atualizado</string>
+    <string name="settings_updates_clean_body">Instalação limpa necessária: o assinante desta compilação difere da versão mais recente.</string>
+    <string name="settings_updates_download_install">Baixar e instalar %1$s</string>
+    <string name="settings_updates_download_package">Baixar o pacote de instalação limpa (APK arm64)</string>
+    <string name="settings_updates_check">Verificar atualizações</string>
+    <string name="settings_updates_failed">Não foi possível verificar atualizações agora.</string>
     <string name="settings_version">Phone Server %1$s\nSeu celular antigo, agora um servidor doméstico.</string>
     <string name="settings_maintained_by">Mantido por</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>

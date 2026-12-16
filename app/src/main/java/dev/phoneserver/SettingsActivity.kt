@@ -48,6 +48,11 @@ class SettingsActivity : MobileActivity() {
     private lateinit var backgroundPill: MobileUi.Pill
     private lateinit var serviceProtection: MobileUi.ListRow
     private lateinit var silentInstalls: MobileUi.ListRow
+    private lateinit var updatesState: MobileUi.ListRow
+    private lateinit var updatesAction: MobileUi.ListRow
+    @Volatile private var updatesLatestVersion: String? = null
+    @Volatile private var updatesAvailable = false
+    @Volatile private var updatesCleanReq = false
 
     // Last known GET /api/services-protection answer, shown on the protection row.
     @Volatile private var protectedServicesCache: Set<String> = emptySet()
@@ -129,6 +134,13 @@ class SettingsActivity : MobileActivity() {
             }.apply { isDaemon = true }.start()
         }.view)
 
+        // App updates: epoch-aware state + primary action, mirroring the dashboard panel.
+        val updates = design.group(page, getString(R.string.settings_updates), getString(R.string.settings_updates_body))
+        updatesState = design.listRow(Icon.Download, getString(R.string.settings_updates_status), getString(R.string.settings_update_checking), Trailing.None, value = "…")
+        updates.item(updatesState.view)
+        updatesAction = design.listRow(Icon.Download, getString(R.string.settings_updates_check), null, Trailing.None) { onUpdatesAction() }
+        updates.item(updatesAction.view)
+
         // Control & cluster: one section for precise control of this phone and the whole cluster
         val control = design.group(page, getString(R.string.settings_control), getString(R.string.settings_control_body))
         control.item(design.listRow(Icon.Battery, getString(R.string.settings_phone_control), getString(R.string.settings_phone_control_body), Trailing.External) {
@@ -198,11 +210,11 @@ class SettingsActivity : MobileActivity() {
         // MCP server
         val ai = design.group(page, getString(R.string.settings_mcp), getString(R.string.settings_mcp_body))
         mcp = design.switchRow(Icon.Sparkle, getString(R.string.settings_mcp), "", cfg.mcpEnabled) { on ->
-            cfg.mcpEnabled = on; bind()
+            cfg.mcpEnabled = on; Mcp.instance?.applySettingsFromNative(); bind()
             if (on) design.snackbar(getString(R.string.settings_mcp_on_snackbar), getString(R.string.settings_token)) { tokenSheet() }
         }
         ai.item(mcp.view)
-        mcpWrite = design.switchRow(Icon.Shield, getString(R.string.settings_mcp_write), "", cfg.mcpAllowWrite) { cfg.mcpAllowWrite = it; bind() }
+        mcpWrite = design.switchRow(Icon.Shield, getString(R.string.settings_mcp_write), "", cfg.mcpAllowWrite) { cfg.mcpAllowWrite = it; Mcp.instance?.applySettingsFromNative(); bind() }
         ai.item(mcpWrite.view)
         mcpToken = design.listRow(Icon.Key, getString(R.string.settings_mcp_token), getString(R.string.settings_mcp_token_body)) { tokenSheet() }
         ai.item(mcpToken.view)
@@ -288,7 +300,69 @@ class SettingsActivity : MobileActivity() {
     }
 
     /** Shows the current values; settings can also change from the web dashboard. */
+    /** Epoch-aware update state for the Updates section; the primary row follows it. */
+    private fun refreshUpdates(force: Boolean = false) {
+        Thread {
+            val j = runCatching { Updater.json(this, force) }.getOrNull()
+            runOnUiThread {
+                if (j == null) {
+                    updatesState.setSupporting(getString(R.string.settings_updates_failed))
+                    updatesAction.setTitle(getString(R.string.settings_updates_check))
+                    return@runOnUiThread
+                }
+                val version = j.optString("version")
+                val latest = j.optJSONObject("latest")?.optString("version").orEmpty()
+                updatesLatestVersion = latest.takeIf { it.isNotEmpty() }
+                updatesAvailable = j.optBoolean("available")
+                updatesCleanReq = j.optBoolean("cleanInstallRequired")
+                updatesState.setValue(latest.ifEmpty { "—" })
+                val state = when {
+                    updatesCleanReq -> getString(R.string.settings_updates_clean_body)
+                    updatesAvailable -> getString(R.string.settings_updates_available, latest)
+                    else -> getString(R.string.settings_updates_current)
+                }
+                updatesState.setSupporting(state + " · " + getString(
+                    R.string.settings_updates_state_body, version, latest.ifEmpty { "—" },
+                    j.optString("epoch", "—"), j.optString("latestEpoch", "—")))
+                updatesAction.setTitle(when {
+                    updatesCleanReq && updatesLatestVersion != null -> getString(R.string.settings_updates_download_package)
+                    updatesAvailable -> getString(R.string.settings_updates_download_install, latest)
+                    else -> getString(R.string.settings_updates_check)
+                })
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun onUpdatesAction() {
+        val latest = updatesLatestVersion
+        when {
+            updatesCleanReq && !latest.isNullOrEmpty() -> {
+                // Cross-epoch: no in-place update exists; hand the user the clean
+                // package file itself (installing it is the trial's uninstall step).
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                        "https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v$latest/phone-server-$latest-arm64-v8a.apk")))
+                }.onFailure { design.snackbar(getString(R.string.common_something_wrong)) }
+            }
+            updatesAvailable -> {
+                design.snackbar(getString(R.string.settings_update_checking))
+                Thread {
+                    val err = Updater.installLatest(this)
+                    runOnUiThread {
+                        design.snackbar(err ?: getString(R.string.settings_update_started))
+                        refreshUpdates()
+                    }
+                }.apply { isDaemon = true }.start()
+            }
+            else -> {
+                design.snackbar(getString(R.string.settings_update_checking))
+                refreshUpdates(force = true)
+            }
+        }
+    }
+
     private fun bind() {
+        refreshUpdates()
         keepOn.set(cfg.keepScreenOn, animate = false)
         burnIn.set(cfg.burnInProtection, animate = false)
         burnIn.row.setSupporting(if (cfg.burnInProtection) getString(R.string.settings_burn_in_on_body)

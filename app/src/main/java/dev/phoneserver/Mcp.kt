@@ -408,6 +408,11 @@ class Mcp(
      * otherwise. Called from the settings endpoint after a change and after CA issuance (the
      * first issuance creates the CA a NO_CA listener was waiting for).
      */
+    /** Applies native-settings toggles (enable/gateway) to the live listener, like the dashboard settings POST. */
+    fun applySettingsFromNative() {
+        runCatching { reconcileGatewayListener() }
+    }
+
     private fun reconcileGatewayListener() {
         if (cfg.mcpGatewayEnabled && cfg.mcpEnabled) {
             val running = gatewayHttp

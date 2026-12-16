@@ -137,6 +137,8 @@
     <string name="home_no_output">لا مخرجات بعد.</string>
     <string name="home_recent_output">المخرجات الأخيرة</string>
     <string name="home_restarting">إعادة تشغيل %1$s…</string>
+    <string name="home_service_stop_title">إيقاف %1$s؟</string>
+    <string name="home_service_stop_body">يبقى متوقفًا حتى بعد إعادة تشغيل الخادم حتى تبدأه مجددًا.</string>
     <string name="home_camera_permission">اسمح بالكاميرا لاستخدام كاميرا الهاتف من لوحة التحكم</string>
     <string name="home_camera_mic_later">الكاميرا تعمل الآن. اسمح بالميكروفون من إعدادات أندرويد لسماع الصوت وتسجيله.</string>
     <string name="home_camera_error">تعذّر تشغيل الكاميرا: %1$s</string>
@@ -365,6 +367,15 @@
     <string name="settings_about">حول</string>
     <string name="settings_updates">تحديثات التطبيق</string>
     <string name="settings_updates_body">تحقّق من وجود تحديث أو ثبّت ملف APK</string>
+    <string name="settings_updates_status">حالة التحديث</string>
+    <string name="settings_updates_state_body">المثبّت %1$s · الأحدث %2$s · العهد %3$s ← %4$s</string>
+    <string name="settings_updates_available">تحديث متاح: %1$s</string>
+    <string name="settings_updates_current">محدّث</string>
+    <string name="settings_updates_clean_body">يلزم تثبيت نظيف: موقّع هذه النسخة يختلف عن أحدث إصدار.</string>
+    <string name="settings_updates_download_install">تنزيل وتثبيت %1$s</string>
+    <string name="settings_updates_download_package">تنزيل حزمة التثبيت النظيف (APK arm64)</string>
+    <string name="settings_updates_check">التحقق من وجود تحديثات</string>
+    <string name="settings_updates_failed">تعذّر التحقق من التحديثات الآن.</string>
     <string name="settings_version">Phone Server %1$s\nهاتفك القديم، صار خادماً منزلياً.</string>
     <string name="settings_maintained_by">يُشرف عليه</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>

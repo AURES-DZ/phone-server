@@ -292,42 +292,103 @@ class MainActivity : MobileActivity() {
             TypeStyle.BodyMedium, p.onSurfaceVariant), design.lp(top = Space.MD))
         s.body.addView(design.text(getString(R.string.home_recent_output), TypeStyle.TitleSmall), design.lp(top = Space.LG, bottom = Space.SM))
         s.body.addView(logBox(d.log.tail(60).joinToString("\n").ifEmpty { getString(R.string.home_no_output) }))
+        // Per-service start/stop beside the restart below, through the same
+        // ServiceControlCore decision and persistence as the dashboard actions.
+        // Stop asks first, naming the service and the after-restart consequence.
+        val svcActions = FlowLayout(this, design.dp(Space.SM), 0)
+        svcActions.addView(design.button(getString(R.string.apps_service_start_action), ButtonKind.Tonal) {
+            if (runServiceAction(name, ServiceControlCore.Action.START)) s.close()
+        })
+        svcActions.addView(design.button(getString(R.string.apps_service_stop_action), ButtonKind.DangerText) {
+            design.confirm(
+                getString(R.string.home_service_stop_title, serviceName(name)),
+                getString(R.string.home_service_stop_body),
+                getString(R.string.apps_service_stop_action),
+                destructive = true,
+            ) {
+                if (runServiceAction(name, ServiceControlCore.Action.STOP)) s.close()
+            }
+        })
+        s.body.addView(svcActions, design.lp(top = Space.LG))
         s.actions(getString(R.string.common_restart), ButtonKind.Tonal, getString(R.string.common_close)) {
-            val live = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
-            // Routed through the one service-control decision, like AppsActivity's toggles:
-            // APP surface, RESTART action, the daemon's state as the signal. Protection is
-            // known by construction on this phone — cfg.protectedServices is the same store
-            // the server itself enforces — so no loopback fetch and no protection-expired
-            // deny here. This sheet cannot ask for the service password, so a protected
-            // service fails closed with the existing failure text instead of the passwordless
-            // direct restart (restart it from the app's Manage sheet or the dashboard);
-            // the not-running/unknown-state denies keep today's fall-through to restart().
-            val decision = live?.let { d ->
-                ServiceControlCore.decide(ServiceControlCore.Input(
-                    service = name,
-                    state = ServiceControlCore.parseState(d.state.name),
-                    action = ServiceControlCore.Action.RESTART,
-                    surface = ServiceControlCore.Surface.APP,
-                    protectedService = name in cfg.protectedServices,
-                    protectionKnown = true,
-                    daemonPresent = true,
-                    stoppedByUser = name in cfg.servicesStopped,
-                ))
-            }
-            val compatDeny = decision != null && decision.reason in setOf(
-                ServiceControlCore.REASON_NOT_RUNNING,
-                ServiceControlCore.REASON_UNKNOWN_STATE,
-            )
-            if (decision != null && !compatDeny && !decision.allowed) {
-                design.snackbar(getString(R.string.apps_service_failed, serviceName(name), decision.reason), long = true)
-                true
-            } else {
-                live?.restart()
-                design.snackbar(getString(R.string.home_restarting, serviceName(name)))
-                true
-            }
+            runServiceAction(name, ServiceControlCore.Action.RESTART)
         }
         s.show()
+    }
+
+    /**
+     * Runs one per-service action through the one service-control decision, like
+     * AppsActivity's toggles: APP surface, the daemon's state as the signal.
+     * Protection is known by construction on this phone — cfg.protectedServices
+     * is the same store the server itself enforces — so no loopback fetch and
+     * no protection-expired deny here. This sheet cannot ask for the service
+     * password, so a protected service fails closed with the named reason
+     * instead of running password-less (start/stop/restart it from the app's
+     * Manage sheet or the dashboard). Already-running/stopped and
+     * not-running/unknown-state denies keep the dashboard's fall-through to the
+     * idempotent executions below, which mirror Dashboard's start/stop/restart
+     * persistence exactly (servicesStopped, wake-gateway unregister on stop,
+     * re-enable + server restart when a switched-off module is started).
+     * Returns true when the action ran (the sheet may close).
+     */
+    private fun runServiceAction(name: String, action: ServiceControlCore.Action): Boolean {
+        val live = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
+        val decision = live?.let { d ->
+            ServiceControlCore.decide(ServiceControlCore.Input(
+                service = name,
+                state = ServiceControlCore.parseState(d.state.name),
+                action = action,
+                surface = ServiceControlCore.Surface.APP,
+                protectedService = name in cfg.protectedServices,
+                protectionKnown = true,
+                daemonPresent = true,
+                stoppedByUser = name in cfg.servicesStopped,
+            ))
+        }
+        val compatDeny = decision != null && decision.reason in setOf(
+            ServiceControlCore.REASON_NOT_RUNNING,
+            ServiceControlCore.REASON_UNKNOWN_STATE,
+            ServiceControlCore.REASON_ALREADY_RUNNING,
+            ServiceControlCore.REASON_ALREADY_STOPPED,
+        )
+        if (decision != null && !compatDeny && !decision.allowed) {
+            design.snackbar(getString(R.string.apps_service_failed, serviceName(name), decision.reason), long = true)
+            return false
+        }
+        when (action) {
+            ServiceControlCore.Action.START -> {
+                cfg.servicesStopped = cfg.servicesStopped - name
+                val d = live
+                if (d == null) {
+                    val app = catalog.firstOrNull { it.id == name }
+                        ?: catalog.firstOrNull { name in it.serviceNames }
+                    if (app == null || !Apps(this, Paths(this)).isInstalled(app)) {
+                        design.snackbar(getString(R.string.apps_service_failed, serviceName(name), ServiceControlCore.REASON_NOT_INSTALLED), long = true)
+                        return false
+                    }
+                    cfg.setDisabled(app.id, false)
+                    ServerService.restart(this)
+                } else d.startNow()
+                design.snackbar(getString(R.string.apps_service_started, serviceName(name)))
+            }
+            ServiceControlCore.Action.STOP -> {
+                val d = live ?: run {
+                    design.snackbar(getString(R.string.apps_service_failed, serviceName(name), ServiceControlCore.REASON_NOT_RUNNING), long = true)
+                    return false
+                }
+                cfg.servicesStopped = cfg.servicesStopped + name
+                catalog.firstOrNull { name in it.serviceNames }?.let { app ->
+                    if (app.port > 0) ModuleWakeGateway.unregister(app.port)
+                }
+                d.stopNow()
+                design.snackbar(getString(R.string.apps_service_stopped_done, serviceName(name)))
+            }
+            ServiceControlCore.Action.RESTART -> {
+                live?.restart()
+                design.snackbar(getString(R.string.home_restarting, serviceName(name)))
+            }
+        }
+        return true
     }
 
     // --- notification permission priming ----------------------------------------------------

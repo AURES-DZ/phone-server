@@ -137,6 +137,8 @@
     <string name="home_no_output">No output yet.</string>
     <string name="home_recent_output">Recent output</string>
     <string name="home_restarting">Restarting %1$s…</string>
+    <string name="home_service_stop_title">Stop %1$s?</string>
+    <string name="home_service_stop_body">It stays stopped, also after a server restart, until you start it again.</string>
     <string name="home_camera_permission">Allow Camera to use this phone\'s camera from the control panel</string>
     <string name="home_camera_mic_later">The camera is on. Allow Microphone in Android settings to hear sound and record it.</string>
     <string name="home_camera_error">Camera couldn\'t start: %1$s</string>
@@ -349,6 +351,15 @@
     <string name="settings_about">About</string>
     <string name="settings_updates">App updates</string>
     <string name="settings_updates_body">Check for an update or install an APK</string>
+    <string name="settings_updates_status">Update status</string>
+    <string name="settings_updates_state_body">Installed %1$s · Latest %2$s · Epoch %3$s → %4$s</string>
+    <string name="settings_updates_available">Update available: %1$s</string>
+    <string name="settings_updates_current">Up to date</string>
+    <string name="settings_updates_clean_body">Clean install required: this build’s signer differs from the latest release.</string>
+    <string name="settings_updates_download_install">Download and install %1$s</string>
+    <string name="settings_updates_download_package">Download clean-install package (arm64 APK)</string>
+    <string name="settings_updates_check">Check for updates</string>
+    <string name="settings_updates_failed">Could not check for updates right now.</string>
     <string name="settings_version">Phone Server %1$s\nYour old phone, now a home server.</string>
     <string name="settings_maintained_by">Maintained by</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
