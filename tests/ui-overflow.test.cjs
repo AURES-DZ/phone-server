@@ -49,7 +49,9 @@ test("ui overflow: dock, grids, mono hashes and the file table at phone widths",
 test("epoch updater: decision matrix enforced server-side, never cross-signing", () => {
   const up = read("app/src/main/java/dev/phoneserver/Updater.kt");
   assert.match(up, /enum class Epoch \{ LEGACY, CLEAN \}/, "explicit epochs");
-  assert.match(up, /CLEAN_CERT_SHA256 = "1995e571e0f58819bb903f860084974b2896b47edae89b7e52a83628994b1c"/, "clean cert pin");
+  assert.match(up, /CLEAN_CERT_SHA256 = "1995e571e0f58819bb903f860084974b2896b499dedae89b7e52a83628c54b1c"/, "clean cert pin (full 64-hex release fingerprint)");
+  const pin = /CLEAN_CERT_SHA256 = "([0-9a-f]+)"/.exec(up)?.[1] || "";
+  assert.equal(pin.length, 64, "clean cert pin is a full SHA-256 (64 hex), so epochForCert can ever return CLEAN");
   assert.match(up, /fun decideUpdate\(/, "pure decision function");
   assert.match(up, /CLEAN_INSTALL_REQUIRED/, "cross-epoch decision exists");
   assert.match(up, /put\("cleanInstallRequired", decision == UpdateDecision\.CLEAN_INSTALL_REQUIRED\)/, "status exposes the decision");

@@ -576,7 +576,7 @@ object Updater {
     enum class Epoch { LEGACY, CLEAN }
 
     /** SHA-256 of the clean-slate signing certificate (docs/RELEASE-KEY.md), lowercase hex. */
-    const val CLEAN_CERT_SHA256 = "1995e571e0f58819bb903f860084974b2896b47edae89b7e52a83628994b1c"
+    const val CLEAN_CERT_SHA256 = "1995e571e0f58819bb903f860084974b2896b499dedae89b7e52a83628c54b1c"
 
     /** Publish instant of the first clean-epoch release (v1.0.0, 2026-12-15T17:46:58Z). */
     const val CLEAN_EPOCH_START_MS = 1_797_356_818_000L

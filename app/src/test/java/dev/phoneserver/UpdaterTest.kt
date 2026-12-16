@@ -45,6 +45,19 @@ class UpdaterTest {
         assertEquals(Updater.Epoch.LEGACY, Updater.epochForPublishedIso("2026-12-14T00:00:00Z"))
     }
 
+    // Guard (D1, 2026-12-16): the pin was once 62 hex chars (a dropped "99d"
+    // segment), which no SHA-256 can ever equal, so epochForCert could never
+    // return CLEAN and every clean-signed install looked cross-epoch. The pin
+    // is the release key's full fingerprint — the same string as
+    // EXPECTED_APK_CERT_SHA256 in release.yml and docs/RELEASE-KEY.md.
+    @Test fun cleanCertPinIsTheFull64HexReleaseFingerprint() {
+        assertEquals(64, Updater.CLEAN_CERT_SHA256.length)
+        assertEquals("1995e571e0f58819bb903f860084974b2896b499dedae89b7e52a83628c54b1c", Updater.CLEAN_CERT_SHA256)
+        assertEquals(Updater.Epoch.CLEAN, Updater.epochForCert(Updater.CLEAN_CERT_SHA256))
+        assertEquals(Updater.Epoch.LEGACY, Updater.epochForCert(null))
+        assertEquals(Updater.Epoch.LEGACY, Updater.epochForCert("1995e571"))
+    }
+
     @Test fun updateDecisionMatrixAcrossEpochs() {
         // Legacy installed (1.0.48, old key) vs every clean latest: never an in-place update,
         // whatever the numbers say (1.0.48 "newer than" 1.0.0 is meaningless across epochs).
