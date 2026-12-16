@@ -66,8 +66,17 @@ jobs:
           test -n "$PHONE_SERVER_KEYSTORE_B64" || { echo "signing secrets are missing" >&2; exit 1; }
           echo "$PHONE_SERVER_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export PHONE_SERVER_KEYSTORE="$RUNNER_TEMP/release.jks"
-          ./gradlew --no-daemon testFullDebugUnitTest lintFullDebug assembleRelease
-          rm -f "$RUNNER_TEMP/release.jks"
+          # Fail here, not inside packageRelease, if the decoded keystore cannot be
+          # opened with the configured password/alias. Only the public certificate
+          # fingerprint is printed (compared with the assert step below); no secret
+          # value ever reaches the log.
+          keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass "$PHONE_SERVER_KEYSTORE_PASSWORD" -alias "$PHONE_SERVER_KEY_ALIAS" > "$RUNNER_TEMP/keytool.txt" || { echo "signing keystore cannot be opened with PHONE_SERVER_KEYSTORE_PASSWORD/PHONE_SERVER_KEY_ALIAS; check the PHONE_SERVER_* repository secrets" >&2; exit 1; }
+          grep -E "SHA256:|SHA-256:" "$RUNNER_TEMP/keytool.txt" || true
+          expected_fp="1995e571e0f58819bb903f860084974b2896b499dedae89b7e52a83628c54b1c"
+          actual_fp=$(awk '/SHA256:|SHA-256:/{print $2; exit}' "$RUNNER_TEMP/keytool.txt" | tr -d ':\n' | tr 'A-F' 'a-f')
+          test "$actual_fp" = "$expected_fp" || { echo "signing keystore fingerprint mismatch: got ${actual_fp:-<none>}, expected $expected_fp; check the PHONE_SERVER_* repository secrets" >&2; exit 1; }
+          ./gradlew --no-daemon --stacktrace testFullDebugUnitTest lintFullDebug assembleRelease
+          rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/keytool.txt"
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
