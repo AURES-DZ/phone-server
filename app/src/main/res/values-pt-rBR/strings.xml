@@ -379,8 +379,7 @@
     <string name="settings_backup_restore_body">Os dados dos módulos e as configurações são substituídos e o servidor reinicia. As sessões, entradas do cofre e o token MCP deste backup voltam com ele; tudo criado depois é substituído.</string>
     <string name="settings_backup_restore_queued">Restauração na fila — o servidor vai reiniciar</string>
     <string name="settings_backup_restore_missing">Restaurado. Este backup não incluía dados de configurações/módulos, então entre novamente e recrie as conexões dos módulos quando necessário.</string>
-    <string name="settings_terminal">Terminal e SSH</string>
-    <string name="settings_terminal_body">Abra a página do terminal no painel.</string>
+
     <string name="settings_version">Phone Server %1$s\nSeu celular antigo, agora um servidor doméstico.</string>
     <string name="settings_maintained_by">Mantido por</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>

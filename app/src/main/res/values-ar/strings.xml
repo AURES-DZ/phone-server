@@ -404,8 +404,7 @@
     <string name="settings_backup_restore_body">تُستبدل بيانات الوحدات والإعدادات ويُعاد تشغيل الخادم. تعود الجلسات وإدخالات الخزنة وتوكن MCP من هذه النسخة، وكل ما أُنشئ بعدها يُستبدل.</string>
     <string name="settings_backup_restore_queued">الاستعادة في الانتظار — سيُعاد تشغيل الخادم</string>
     <string name="settings_backup_restore_missing">تمت الاستعادة. هذه النسخة لم تضمّن بيانات الإعدادات/الوحدات، فسجّل الدخول مجددًا وأعد إنشاء اتصالات الوحدات عند الحاجة.</string>
-    <string name="settings_terminal">الطرفية وSSH</string>
-    <string name="settings_terminal_body">افتح صفحة الطرفية في اللوحة.</string>
+
     <string name="settings_version">Phone Server %1$s\nهاتفك القديم، صار خادماً منزلياً.</string>
     <string name="settings_maintained_by">يُشرف عليه</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>

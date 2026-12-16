@@ -388,8 +388,7 @@
     <string name="settings_backup_restore_body">Module data and settings are overwritten and the server restarts. Sessions, vault entries and the MCP token from this backup come back with it; anything created since is replaced.</string>
     <string name="settings_backup_restore_queued">Restore queued — the server will restart</string>
     <string name="settings_backup_restore_missing">Restored. This backup did not include settings/module data, so sign in again and re-create module connections as needed.</string>
-    <string name="settings_terminal">Terminal &amp; SSH</string>
-    <string name="settings_terminal_body">Open the terminal page in the dashboard.</string>
+
     <string name="settings_version">Phone Server %1$s\nYour old phone, now a home server.</string>
     <string name="settings_maintained_by">Maintained by</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
