@@ -241,27 +241,4 @@ object Motion {
     fun enabled() = android.animation.ValueAnimator.areAnimatorsEnabled()
 }
 
-/** Button emphasis levels. */
-enum class ButtonKind { Filled, Tonal, Outlined, Text, Danger, DangerText }
-
-/** Card elevation variants. */
-enum class CardKind { Filled, Outlined, Elevated }
-
-/** Haptic feedback types. */
-enum class Haptic { Confirm, Reject, ToggleOn, ToggleOff, Tick }
-
-/** What sits at the end of a list row. */
-enum class Trailing { None, Chevron, External }
-
-/** Icon identifiers — custom drawn, no assets. */
-enum class Icon {
-    Home, Apps, Tune, Settings, Power, Battery, Bolt, Thermometer, Cpu, Memory, Storage, Network,
-    Wifi, Globe, Copy, Share, OpenExternal, ChevronRight, ChevronDown, Check, Plus, Close, Download,
-    Refresh, Trash, Lock, Fingerprint, Key, Terminal, Shield, Cloud, Camera, Logs, Folder, Sparkle,
-    Layers, Phone, Contrast, Clock, Dock, Keypad, Info, Warning, Alert, Server, Plug, Stop, Play,
-    Eye, Bell, Nodes, Swatch, Mic, MicOff, VolumeUp, VolumeDown, VolumeMute, Pause, Next, Previous,
-    Screenshot, Paste, Undo, Redo, Light, Mouse, Keyboard, Music, Heart, Search, Minus,
-    Video, Image, Mail, Chat, Calendar, Bookmark, Flag, Pin, Edit, Link, Code, Gamepad, Headphones, Sun, Moon, Cart, Gift, Star;
-}
-
 
