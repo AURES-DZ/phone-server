@@ -14,7 +14,7 @@ test('status.json parses and names the shipped version', () => {
   const s = status();
   const version = /VERSION_NAME=(.+)/.exec(read('version.properties'))[1].trim();
   assert.equal(s.version, version, 'run `node tools/handoff.mjs` after bumping version.properties');
-  assert.equal(s.branch, 'main');
+  assert.equal(s.branch, 'my-main');
   assert.match(s.resume, /HANDOFF\.md/);
 });
 
