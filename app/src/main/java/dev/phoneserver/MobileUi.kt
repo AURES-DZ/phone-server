@@ -317,7 +317,16 @@ class MobileUi(val activity: Activity) {
             val tabs = listOf(Triple(activity.getString(R.string.nav_overview), Icon.Home, MainActivity::class.java), Triple(activity.getString(R.string.nav_apps), Icon.Apps, AppsActivity::class.java),
                 Triple(activity.getString(R.string.nav_settings), Icon.Settings, SettingsActivity::class.java))
             val bar = row().apply { setBackgroundColor(p.surfaceContainer); setPadding(dp(8), dp(4), dp(8), dp(4)) }
-            for ((name, icon, target) in tabs) {
+            // Spring indicator: a rounded pill that moves between tabs
+            val indicator = View(activity).apply {
+                background = shape(p.secondaryContainer, Shape.FULL)
+                layoutParams = LinearLayout.LayoutParams(0, dp(4))
+                visibility = View.VISIBLE
+            }
+            // Track the selected index for the spring indicator
+            var selectedIndex = tabs.indexOfFirst { it.third == selected }
+            // We'll add the indicator as the first child, then reorder in layout
+            for ((idx, (name, icon, target)) in tabs.withIndex()) {
                 val on = target == selected
                 val item = column().apply {
                     gravity = Gravity.CENTER_HORIZONTAL; minimumHeight = dp(56)
@@ -341,6 +350,21 @@ class MobileUi(val activity: Activity) {
                     setOnClickListener {
                         if (!on) {
                             haptic(this, Haptic.Tick)
+                            val newIndex = tabs.indexOfFirst { it.third == target }
+                            // Spring indicator animation
+                            if (Motion.enabled()) {
+                                indicator.visibility = View.VISIBLE
+                                // Animate the indicator to the new position using weight
+                                indicator.animate().cancel()
+                                indicator.layoutParams = LinearLayout.LayoutParams(0, dp(4), 1f)
+                                indicator.setX((idx * (indicator.width + bar.paddingStart + bar.paddingEnd)).toFloat() / tabs.size)
+                                indicator.animate().translationX((newIndex * (indicator.width + bar.paddingStart + bar.paddingEnd)).toFloat() / tabs.size).setDuration(Motion.MEDIUM).setInterpolator(Motion.emphasized).start()
+                                // Scale pulse
+                                indicator.animate().scaleX(1.2f).scaleY(1.2f).setDuration(100).setInterpolator(Motion.decelerate).withEndAction {
+                                    indicator.animate().scaleX(1f).scaleY(1f).setDuration(150).setInterpolator(Motion.emphasized).start()
+                                }.start()
+                            }
+                            selectedIndex = newIndex
                             activity.startActivity(Intent(activity, target).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                             @Suppress("DEPRECATION") activity.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
                         }
@@ -725,10 +749,37 @@ class MobileUi(val activity: Activity) {
         addView(text(label, TypeStyle.BodyMedium, p.onSurfaceVariant).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, lp(-2, -2, top = Space.MD))
     }
 
+    /** An error state with retry action. */
+    fun error(title: String, body: String, retryLabel: String = activity.getString(R.string.common_retry), onRetry: () -> Unit): LinearLayout =
+        state(Icon.Alert, title, body, retryLabel, Tone.Error, onRetry).apply {
+            // Error states use error tone for the icon
+            (getChildAt(0) as? FrameLayout)?.let { badge ->
+                (badge.getChildAt(0) as? IconView)?.color = p.error
+                badge.background = shape(p.alpha(p.error, 0.12f), Shape.FULL)
+            }
+        }
+
+    /** A row with a progress bar and optional message, for inline loading states. */
+    fun inlineLoading(message: String? = null): LinearLayout = row().apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(Space.MD), dp(Space.SM), dp(Space.MD), dp(Space.SM))
+        val spinner = ProgressBar(activity, null, android.R.attr.progressBarStyleSmall).apply {
+            layoutParams = lp(dp(20), dp(20), end = Space.SM)
+            indeterminateTintList = ColorStateList.valueOf(p.primary)
+        }
+        addView(spinner)
+        if (message != null) {
+            addView(text(message, TypeStyle.BodyMedium, p.onSurfaceVariant).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(0, -2, 1f))
+        }
+    }
+
     /** A vitals tile: a ring gauge with an icon inside, a value, a label and a caption. */
     inner class GaugeTile(val view: LinearLayout, private val ring: RingGauge?, private val badge: IconView, private val value: TextView, private val caption: TextView, private val label: String) {
         private var tone = Tone.Primary
+        private var lastValue: String? = null
         fun set(valueText: String, captionText: String, fraction: Float?, t: Tone = Tone.Primary, spoken: String? = null) {
+            val valueChanged = valueText != lastValue
+            lastValue = valueText
             value.setTextIfChanged(valueText)
             caption.setTextIfChanged(captionText)
             if (fraction != null) ring?.setValue(fraction)
@@ -740,6 +791,14 @@ class MobileUi(val activity: Activity) {
             }
             val description = "$label, ${spoken ?: valueText}, $captionText"
             if (view.contentDescription != description) view.contentDescription = description
+            // Micro-animation: subtle pulse when value changes significantly
+            if (valueChanged && Motion.enabled() && view.isAttachedToWindow && view.isShown) {
+                view.animate().cancel()
+                view.scaleX = 1f; view.scaleY = 1f
+                view.animate().scaleX(1.02f).scaleY(1.02f).setDuration(80).setInterpolator(Motion.decelerate).withEndAction {
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(120).setInterpolator(Motion.emphasized).start()
+                }.start()
+            }
         }
     }
 
