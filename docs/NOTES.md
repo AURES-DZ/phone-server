@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.52 — released 17 December 2026
+
+### Android design token alignment (PR #47)
+- **Report:** PR #47 CI failed with duplicate enum declarations (ButtonKind, CardKind, Haptic, Trailing, Icon) in both UiTokens.kt and MobileUi.kt; Unresolved reference 'Gravity' in MainActivity.kt; missing Tone.Info branches in when expressions; for loop destructuring syntax error; missing common_retry string in Arabic strings.xml causing i18n test failure.
+- **Cause:** Rebase onto origin/my-main introduced duplicate enums from UiTokens.kt into MobileUi.kt, dropped the Gravity import, and Tone.Info was added to UiTokens but not handled in MobileUi when expressions. For loop destructuring syntax incompatible with Kotlin 2.x. Arabic locale missing common_retry string added in English/PT-BR.
+- **Fix:** Removed duplicate enums from MobileUi.kt (single source in UiTokens.kt); added Gravity import to MainActivity.kt; added Tone.Info branches to containerOf/onContainerOf/accentOf; fixed for loop to use indices destructuring; added common_retry to values-ar/strings.xml.
+- **Status:** Fixed — verified (Build CI green, all Node/Kotlin tests pass).
+
+### Design token alignment complete
+- **Report:** Android track (#47) needed minimal token alignment from tokens.json to UiTokens.kt and UiWidgets.kt while preserving all public APIs.
+- **Cause:** Desktop track (#46) already merged with tokens.json as source of truth; Android track needed same alignment.
+- **Fix:** Applied info colour role, Tone.Info enum, OLED refinements, RingGauge pulse animation, spring bottom-nav indicator, GaugeTile micro-animations, error/inlineLoading state views, Haptic enum wiring.
+- **Status:** Fixed — verified (CI green, all public APIs preserved, AppsActivity compiles).
+
 ## 1.0.51 — released 17 December 2026
 
 ### Version bump & release pipeline hygiene
