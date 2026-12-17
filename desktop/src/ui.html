@@ -1,28 +1,709 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Phone Server Desktop</title><link rel="icon" href="/favicon.ico"><style>
-:root{font:15px system-ui,sans-serif;color:#e8eee6;background:#101510;--panel:#192119;--line:#344334;--muted:#acb9a7;--accent:#b1f177}*{box-sizing:border-box}body{margin:0}main{max-width:1240px;margin:auto;padding:28px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}h1{font-size:24px}h2{font-size:20px;margin:0}h3{font-size:14px;color:var(--accent)}p,.muted{color:var(--muted);line-height:1.6;font-size:13px}.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:22px;margin-top:24px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:20px}.preview{background:#050805;border-radius:12px;min-height:180px;aspect-ratio:16/9;display:grid;place-items:center;position:relative;overflow:hidden;margin-top:20px}.preview img{position:absolute;width:100%;height:100%;object-fit:contain;cursor:crosshair}.stats{padding:14px 0;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}.groups{display:grid;grid-template-columns:1fr 1fr;gap:18px}fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:16px;min-width:0}legend{font-weight:650;padding:0 6px}label{display:block;font-size:12px;color:var(--muted);margin:12px 0}input,select,button{font:inherit;color:inherit}input:not([type=checkbox]),select{width:100%;background:#101710;border:1px solid var(--line);border-radius:8px;padding:9px;margin-top:6px}input[type=range]{padding:0;accent-color:var(--accent)}input[type=checkbox]{accent-color:var(--accent);margin-right:9px}output{float:right;font-variant-numeric:tabular-nums}button{background:transparent;border:1px solid var(--line);border-radius:9px;padding:10px 14px;cursor:pointer}.primary{background:var(--accent);color:#162410;border-color:var(--accent)}button:hover{border-color:var(--accent)}:disabled{opacity:.4;cursor:not-allowed}label:has(:disabled){opacity:.65}.presets{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:end;margin-top:18px}.presets input,.presets select{margin:0}#error{color:#ffbaab;white-space:pre-wrap}#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#30402b;border:1px solid var(--accent);padding:14px 22px;border-radius:12px;max-width:90vw;z-index:5}#log{padding-left:20px;max-height:260px;overflow:auto;font-size:12px}#log li{padding:8px 0}code{overflow-wrap:anywhere;font-size:12px}[hidden]{display:none!important}@media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:520px){main{padding:14px}.card{padding:16px}.groups{grid-template-columns:1fr}}
-</style></head><body><main><header><h1>Phone Server <span class="muted">DESKTOP</span></h1><span id="connection" class="muted" role="status">Connecting…</span></header><div class="layout"><section class="card"><div class="row"><h2>Camera</h2><button id="toggle" class="primary">Start webcam</button></div><div class="preview"><p id="placeholder">Pair your phone and start the webcam.</p><img id="preview" alt="Live camera. Click a point to focus when supported." hidden></div><div class="stats" id="stats">Camera off</div><p id="error" role="alert"></p><div class="groups" id="groups"></div><div class="presets"><input id="presetName" placeholder="Preset name · Desk, Low light" maxlength="80" aria-label="Preset name"><button id="savePreset">Save</button><button id="reset">Reset</button><select id="presets" aria-label="Saved presets"></select><button id="loadPreset">Load</button><button id="deletePreset">Delete</button></div><p>Tap the preview to focus. Controls depend on the selected camera. Source changes briefly pause frames; the stream stays connected.</p><p>OBS MJPEG: <code>http://127.0.0.1:8891/stream</code><br>Latency assumes synchronized phone and computer clocks.</p></section><aside><section class="card"><h2 id="phone">Connect your phone</h2><form id="pair"><p>In Phone Server, open MacroPads → Computers → Pair a computer.</p><label>Phone address<input id="address" required placeholder="192.168.1.20:8800" maxlength="255"></label><label>Pairing code<input id="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric"></label><button class="primary">Pair computer</button></form><div id="paired" hidden><p id="phoneAddress"></p><button id="unpair">Unpair</button></div></section><section class="card"><h2>MacroPads</h2><p>Keep this companion running to receive your phone’s shortcuts.</p><label><input id="allow" type="checkbox">Allow commands</label><p>Enables shell commands from your paired phone.</p><ul id="log"></ul></section></aside></div></main><div id="notice" role="status" hidden></div><script nonce="__TOKEN__">
-'use strict';
-const $=id=>document.getElementById(id),token='__TOKEN__';
-let state={},settings={},signature='',previewOn=false,busy=false,timer;
-function notice(s){$('notice').textContent=s;$('notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,6500)}
-async function post(path,v){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Phone Server-Token':token},body:JSON.stringify(v)});const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed')}
-function action(fn){return async e=>{e?.preventDefault();if(busy)return;busy=true;try{await fn();signature='';await refresh()}catch(e){notice(e.message);signature='';await refresh().catch(()=>{})}finally{busy=false}}}
-function selected(){return (state.cameras||[]).find(c=>c.id===settings.camera)|| (state.cameras||[]).find(c=>c.facing===settings.camera)}
-function makeGroup(name){const f=document.createElement('fieldset'),l=document.createElement('legend');l.textContent=name;f.append(l);$('groups').append(f);return f}
-function control(parent,key,title,kind,values,supported=true){const label=document.createElement('label'),input=document.createElement(kind==='select'?'select':'input'),out=document.createElement('output');label.textContent=title;input.id='c-'+key;input.dataset.key=key;input.disabled=!supported||!state.webcam;input.title=supported?'':'Unsupported on this camera';if(kind==='select'){for(const [v,n] of values){input.add(new Option(n,v))}input.value=String(settings[key]??values[0]?.[0]??'')}else{input.type=kind;if(kind==='checkbox')input.checked=!!settings[key];else{[input.min,input.max,input.step]=values;input.value=settings[key]??values[0];out.value=Number(input.value).toLocaleString(undefined,{maximumFractionDigits:4});label.append(out);input.oninput=()=>out.value=Number(input.value).toLocaleString(undefined,{maximumFractionDigits:4})}}input.onchange=action(async()=>{let v=kind==='checkbox'?input.checked:kind==='select'?input.value:Number(input.value);let patch={[key]:v};if(key==='size'){const [width,height]=v.split('x').map(Number);patch={width,height}}if(key==='fps'||key==='rotate')patch[key]=Number(v);if(key==='focus'&&v==='manual')patch.focusDistance=settings.focusDistance??0;if(key==='manualSensor'&&v){const cap=selected().capabilities;patch.iso=settings.iso??cap.iso[0];patch.shutterNs=settings.shutterNs??Math.min(10000000,cap.shutterNs[1]);if(cap.aeLock)patch.aeLock=false}await post('/api/control',patch)});label.append(input);parent.append(label);return input}
-function draw(){const cam=selected(),cap=cam?.capabilities||{};$('groups').replaceChildren();
-const source=makeGroup('Source');control(source,'camera','Camera','select',(state.cameras||[]).map(c=>[c.id,`${c.facing} · ${c.id}`]),!!cam);settings.size=`${settings.width}x${settings.height}`;control(source,'size','Resolution','select',(cam?.sizes||[]).map(s=>[s.join('x'),s.join(' × ')]),!!cam);control(source,'fps','Frame rate','select',(cam?.fps||[]).map(n=>[n,`${n} fps`]),!!cam);
-const image=makeGroup('Image');control(image,'quality','JPEG quality','range',[1,100,1]);control(image,'zoom','Zoom','range',[...(cap.zoom||[1,1]),0.01],!!cap.zoom&&cap.zoom[1]>cap.zoom[0]);control(image,'torch','Torch','checkbox',[],cap.torch);control(image,'stabilization','Video stabilization','checkbox',[],cap.stabilization);
-const focus=makeGroup('Focus');control(focus,'focus','Focus mode','select',(cap.focus||[]).map(s=>[s,s]),!!cap.focus?.length);control(focus,'focusDistance','Focus distance · diopters (0 = infinity)','range',[0,cap.focusDistance||0,0.01],cap.focusDistance>0&&settings.focus==='manual');
-const exposure=makeGroup('Exposure');control(exposure,'ev','Exposure compensation · EV','range',[...(cap.ev||[0,0]),cap.evStep||1],!!cap.ev&&!settings.manualSensor);control(exposure,'aeLock','Lock automatic exposure','checkbox',[],cap.aeLock&&!settings.manualSensor);control(exposure,'manualSensor','Manual ISO / shutter','checkbox',[],cap.manualSensor);control(exposure,'iso','ISO','range',[...(cap.iso||[0,0]),1],cap.manualSensor&&settings.manualSensor);control(exposure,'shutterNs','Shutter · nanoseconds','range',[...(cap.shutterNs||[0,0]),1],cap.manualSensor&&settings.manualSensor);control(exposure,'antiBanding','Anti-banding','select',(cap.antiBanding||[]).map(s=>[s,s]),!!cap.antiBanding?.length);
-const color=makeGroup('Color');control(color,'wb','White balance','select',(cap.wb||[]).map(s=>[s,s]),!!cap.wb?.length);control(color,'awbLock','Lock white balance','checkbox',[],cap.awbLock);
-const orientation=makeGroup('Orientation');control(orientation,'rotate','Clockwise rotation','select',[0,90,180,270].map(n=>[n,`${n}°`]));control(orientation,'mirror','Mirror horizontally','checkbox',[]);control(orientation,'flip','Flip vertically','checkbox',[]);
+/* ============================================================
+ * Phone Server Desktop — Design Tokens (from tokens.json)
+ * ============================================================ */
+:root {
+  /* Base colors (dark default) */
+  --color-background: #0E1415;
+  --color-surface-lowest: #090F10;
+  --color-surface-low: #161D1E;
+  --color-surface-container: #1A2122;
+  --color-surface-high: #242B2C;
+  --color-surface-highest: #2F3637;
+  --color-on-surface: #DEE4E3;
+  --color-on-surface-variant: #BEC9C6;
+  --color-outline: #889390;
+  --color-outline-variant: #3F4947;
+  --color-inverse-surface: #DEE4E3;
+  --color-inverse-on-surface: #2B3231;
+
+  /* Primary */
+  --color-primary: #7DD8C0;
+  --color-on-primary: #00382D;
+  --color-primary-container: #005142;
+  --color-on-primary-container: #99F5DB;
+  --color-inverse-primary: #006B58;
+
+  /* Secondary */
+  --color-secondary: #B1CCC3;
+  --color-secondary-container: #334B44;
+  --color-on-secondary-container: #CDE8DF;
+
+  /* Tertiary */
+  --color-tertiary: #A9CBE5;
+  --color-tertiary-container: #284B61;
+  --color-on-tertiary-container: #C8E6FF;
+
+  /* Semantic */
+  --color-success: #86D993;
+  --color-success-container: #0F5223;
+  --color-on-success-container: #A2F5AD;
+  --color-warning: #F5BF6B;
+  --color-warning-container: #5C4300;
+  --color-on-warning-container: #FFDEA8;
+  --color-error: #FFB4AB;
+  --color-error-container: #93000A;
+  --color-on-error-container: #FFDAD6;
+  --color-info: #89CFF0;
+  --color-info-container: #1A4D6E;
+  --color-on-info-container: #B8E8F8;
+
+  /* Typography */
+  --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-scale: 1.25;
+  --font-size-base: 14px;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.6;
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.03em;
+
+  /* Type scale */
+  --text-display-small-size: 36px;
+  --text-display-small-weight: 400;
+  --text-display-small-line: 44px;
+  --text-headline-medium-size: 28px;
+  --text-headline-medium-weight: 400;
+  --text-headline-medium-line: 36px;
+  --text-headline-small-size: 24px;
+  --text-headline-small-weight: 400;
+  --text-headline-small-line: 32px;
+  --text-title-large-size: 22px;
+  --text-title-large-weight: 400;
+  --text-title-large-line: 28px;
+  --text-title-medium-size: 16px;
+  --text-title-medium-weight: 500;
+  --text-title-medium-line: 24px;
+  --text-title-small-size: 14px;
+  --text-title-small-weight: 500;
+  --text-title-small-line: 20px;
+  --text-body-large-size: 16px;
+  --text-body-large-weight: 400;
+  --text-body-large-line: 24px;
+  --text-body-medium-size: 14px;
+  --text-body-medium-weight: 400;
+  --text-body-medium-line: 20px;
+  --text-body-small-size: 12px;
+  --text-body-small-weight: 400;
+  --text-body-small-line: 16px;
+  --text-label-large-size: 14px;
+  --text-label-large-weight: 500;
+  --text-label-large-line: 20px;
+  --text-label-medium-size: 12px;
+  --text-label-medium-weight: 500;
+  --text-label-medium-line: 16px;
+  --text-label-small-size: 11px;
+  --text-label-small-weight: 500;
+  --text-label-small-line: 16px;
+
+  /* Spacing (4dp base) */
+  --space-xxs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-xxl: 24px;
+  --space-xxxl: 32px;
+  --space-gutter: 16px;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+  --radius-full: 999px;
+
+  /* Motion */
+  --motion-short: 150ms;
+  --motion-medium: 300ms;
+  --motion-long: 450ms;
+  --easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --easing-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --easing-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /* Shadows */
+  --shadow-elevation1: 0 1px 2px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.15);
+  --shadow-elevation2: 0 2px 4px rgba(0,0,0,0.3), 0 2px 6px rgba(0,0,0,0.15);
+  --shadow-elevation3: 0 4px 8px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.15);
+  --shadow-elevation4: 0 8px 16px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.15);
+  --shadow-elevation5: 0 12px 24px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.15);
+
+  /* Breakpoints */
+  --bp-mobile: 360px;
+  --bp-tablet: 600px;
+  --bp-desktop: 840px;
+  --bp-wide: 1240px;
+
+  /* Z-index */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal: 300;
+  --z-popover: 400;
+  --z-tooltip: 500;
+  --z-toast: 600;
 }
-$('toggle').onclick=action(()=>post('/api/webcam',{enabled:!state.webcam,options:state.options}));$('pair').onsubmit=action(async()=>{await post('/api/pair',{address:$('address').value.trim(),code:$('code').value});$('code').value=''});$('unpair').onclick=action(()=>post('/api/unpair',{}));$('allow').onchange=action(()=>post('/api/settings',{allowCommands:$('allow').checked}));$('reset').onclick=action(()=>post('/api/control',{reset:true}));$('savePreset').onclick=action(()=>{const copy={...settings};delete copy.size;return post('/api/preset',{name:$('presetName').value.trim(),settings:copy})});$('loadPreset').onclick=action(()=>post('/api/control',{reset:true,...state.cameraPresets[$('presets').value]}));$('deletePreset').onclick=action(()=>post('/api/preset',{name:$('presets').value,delete:true}));
-$('preview').onclick=action(async e=>{});
-$('preview').onclick=async e=>{if(busy||!selected()?.capabilities?.tapFocus)return;const img=e.currentTarget,r=img.getBoundingClientRect(),scale=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;const x=(e.clientX-r.left-(r.width-w)/2)/w,y=(e.clientY-r.top-(r.height-h)/2)/h;if(x<0||x>1||y<0||y>1)return;await action(()=>post('/api/control',{focus:'auto',x,y}))()};
-$('preview').onerror=()=>{previewOn=false;$('preview').hidden=true};
-async function refresh(){const r=await fetch('/api/status');if(!r.ok)throw Error('Desktop unavailable');state=await r.json();settings={...state.options,...state.options.controls};delete settings.controls;delete settings.device;$('connection').textContent=state.connection;$('phone').textContent=state.paired?state.phone:'Connect your phone';$('phoneAddress').textContent=state.address;$('pair').hidden=state.paired;$('paired').hidden=!state.paired;$('allow').checked=state.allowCommands;$('toggle').disabled=!state.paired;$('toggle').textContent=state.webcam?'Stop webcam':'Start webcam';$('reset').disabled=!state.webcam;$('savePreset').disabled=!state.webcam;$('loadPreset').disabled=!state.webcam||!Object.keys(state.cameraPresets||{}).length;$('stats').textContent=state.webcam?`${state.fps.toFixed(1)} fps · ${state.width} × ${state.height} · latency ${state.latencyMs??'—'} ms · decode ${state.decodeMs.toFixed(1)} ms`:'Camera off';$('error').textContent=[state.cameraError,state.webcam?state.virtualCamera:''].filter(Boolean).join('\n');$('placeholder').hidden=state.webcam;if(state.webcam&&!previewOn){$('preview').src='/stream';$('preview').hidden=false;previewOn=true}else if(!state.webcam&&previewOn){$('preview').removeAttribute('src');$('preview').hidden=true;previewOn=false}const next=JSON.stringify([state.cameras,settings,state.webcam]);if(next!==signature&&!$('groups').contains(document.activeElement)){signature=next;draw()}const names=Object.keys(state.cameraPresets||{}),old=$('presets').value;if(JSON.stringify(names)!==JSON.stringify(Array.from($('presets').options,o=>o.value))){$('presets').replaceChildren(...names.map(n=>new Option(n,n)));if(names.includes(old))$('presets').value=old}$('log').replaceChildren(...state.log.slice().reverse().map(l=>{const li=document.createElement('li');li.textContent=`${new Date(l.time).toLocaleTimeString()} · ${l.kind} · ${l.ok?'OK':l.error}`;return li}))}
-async function poll(){if(!busy)try{await refresh()}catch(e){$('connection').textContent='Desktop disconnected'}setTimeout(poll,1500)}poll();
+
+/* Light theme override */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-background: #F5FAF8;
+    --color-surface-lowest: #FFFFFF;
+    --color-surface-low: #EFF5F2;
+    --color-surface-container: #E9EFEC;
+    --color-surface-high: #E3EAE7;
+    --color-surface-highest: #DEE4E1;
+    --color-on-surface: #171D1C;
+    --color-on-surface-variant: #3F4947;
+    --color-outline: #6F7977;
+    --color-outline-variant: #BEC9C6;
+    --color-inverse-surface: #2B3231;
+    --color-inverse-on-surface: #ECF2EF;
+
+    --color-primary: #006B58;
+    --color-on-primary: #FFFFFF;
+    --color-primary-container: #9EF2DA;
+    --color-on-primary-container: #002019;
+    --color-inverse-primary: #7DD8C0;
+
+    --color-secondary: #4A635C;
+    --color-secondary-container: #CDE8DF;
+    --color-on-secondary-container: #06201A;
+
+    --color-tertiary: #42637A;
+    --color-tertiary-container: #C8E6FF;
+    --color-on-tertiary-container: #001E2F;
+
+    --color-success: #1B6D2F;
+    --color-success-container: #A4F4AE;
+    --color-on-success-container: #002109;
+    --color-warning: #7C5800;
+    --color-warning-container: #FFDEA8;
+    --color-on-warning-container: #271900;
+    --color-error: #BA1A1A;
+    --color-error-container: #FFDAD6;
+    --color-on-error-container: #410002;
+    --color-info: #1E73BE;
+    --color-info-container: #D6EFFF;
+    --color-on-info-container: #001D3A;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-short: 0ms;
+    --motion-medium: 0ms;
+    --motion-long: 0ms;
+  }
+}
+
+/* ============================================================
+ * Reset & Base
+ * ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: var(--font-size-base); }
+body {
+  font-family: var(--font-family);
+  font-size: var(--text-body-medium-size);
+  font-weight: var(--text-body-medium-weight);
+  line-height: var(--line-height-normal);
+  color: var(--color-on-surface);
+  background: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Focus visible for keyboard navigation */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Selection */
+::selection { background: var(--color-primary-container); color: var(--color-on-primary-container); }
+
+/* ============================================================
+ * Layout
+ * ============================================================ */
+main {
+  max-width: var(--bp-wide);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-gutter);
+}
+
+header, .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+
+h1 {
+  font-size: var(--text-headline-small-size);
+  font-weight: var(--text-headline-small-weight);
+  line-height: var(--text-headline-small-line);
+}
+h2 {
+  font-size: var(--text-title-large-size);
+  font-weight: var(--text-title-large-weight);
+  line-height: var(--text-title-large-line);
+  margin: 0;
+}
+h3 {
+  font-size: var(--text-title-small-size);
+  font-weight: var(--text-title-small-weight);
+  line-height: var(--text-title-small-line);
+  color: var(--color-primary);
+}
+p, .muted {
+  color: var(--color-on-surface-variant);
+  line-height: var(--line-height-relaxed);
+  font-size: var(--text-body-small-size);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: var(--space-xl);
+  margin-top: var(--space-xl);
+}
+
+.card {
+  background: var(--color-surface-container);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl);
+  margin-bottom: var(--space-xl);
+  box-shadow: var(--shadow-elevation1);
+  transition: box-shadow var(--motion-medium) var(--easing-standard),
+              border-color var(--motion-medium) var(--easing-standard);
+}
+.card:hover { box-shadow: var(--shadow-elevation2); }
+
+.preview {
+  background: var(--color-surface-lowest);
+  border-radius: var(--radius-lg);
+  min-height: 180px;
+  aspect-ratio: 16/9;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  margin-top: var(--space-xl);
+  border: 1px solid var(--color-outline-variant);
+}
+.preview img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: crosshair;
+  transition: transform var(--motion-long) var(--easing-decelerate);
+}
+.preview img:hover { transform: scale(1.01); }
+
+.stats {
+  padding: var(--space-md) 0;
+  color: var(--color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-body-small-size);
+  font-family: var(--font-family-mono);
+}
+
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xl); }
+
+fieldset {
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-lg);
+  margin: 0;
+  padding: var(--space-lg);
+  min-width: 0;
+  background: var(--color-surface-low);
+  transition: border-color var(--motion-medium) var(--easing-standard);
+}
+fieldset:focus-within { border-color: var(--color-primary); }
+legend {
+  font-weight: var(--font-weight-semibold);
+  padding: 0 var(--space-xs);
+  color: var(--color-on-surface);
+}
+
+label {
+  display: block;
+  font-size: var(--text-body-small-size);
+  color: var(--color-on-surface-variant);
+  margin: var(--space-md) 0;
+}
+
+input, select, button { font: inherit; color: inherit; }
+
+input:not([type=checkbox]), select {
+  width: 100%;
+  background: var(--color-surface-lowest);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+  margin-top: var(--space-xs);
+  color: var(--color-on-surface);
+  transition: border-color var(--motion-short) var(--easing-standard),
+              box-shadow var(--motion-short) var(--easing-standard),
+              background-color var(--motion-short) var(--easing-standard);
+}
+input:not([type=checkbox]):hover, select:hover { border-color: var(--color-outline); }
+input:not([type=checkbox]):focus, select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+input:not([type=checkbox]):disabled, select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--color-surface-low);
+}
+
+input[type=range] {
+  padding: 0;
+  accent-color: var(--color-primary);
+  background: transparent;
+}
+
+input[type=checkbox] {
+  accent-color: var(--color-primary);
+  margin-right: var(--space-sm);
+  width: 18px;
+  height: 18px;
+}
+
+output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-family-mono);
+  font-size: var(--text-body-small-size);
+  color: var(--color-on-surface-variant);
+}
+
+button {
+  background: transparent;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-full);
+  padding: var(--space-sm) var(--space-lg);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--text-label-large-size);
+  line-height: var(--text-label-large-line);
+  transition: background-color var(--motion-short) var(--easing-standard),
+              border-color var(--motion-short) var(--easing-standard),
+              color var(--motion-short) var(--easing-standard),
+              transform var(--motion-short) var(--easing-standard),
+              box-shadow var(--motion-short) var(--easing-standard);
+}
+button:hover:not(:disabled) { border-color: var(--color-primary); }
+button:active:not(:disabled) { transform: scale(0.98); }
+button:focus-visible { outline-offset: 2px; }
+
+.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 90%, black);
+  border-color: color-mix(in srgb, var(--color-primary) 90%, black);
+}
+
+.tonal {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  border-color: transparent;
+}
+.tonal:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-secondary-container) 90%, black);
+}
+
+.outlined {
+  background: transparent;
+  color: var(--color-primary);
+  border-color: var(--color-outline);
+}
+.outlined:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.text-btn {
+  background: transparent;
+  color: var(--color-primary);
+  border-color: transparent;
+  padding: var(--space-sm) var(--space-md);
+}
+.text-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+
+.danger {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border-color: transparent;
+}
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error-container) 90%, black);
+}
+
+:disabled { opacity: 0.38; cursor: not-allowed; }
+label:has(:disabled) { opacity: 0.65; }
+
+.presets {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--space-sm);
+  align-items: end;
+  margin-top: var(--space-xl);
+}
+.presets input, .presets select { margin: 0; }
+
+#error { color: var(--color-error); white-space: pre-wrap; }
+
+#notice {
+  position: fixed;
+  bottom: var(--space-xl);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-surface-high);
+  border: 1px solid var(--color-primary);
+  padding: var(--space-md) var(--space-xl);
+  border-radius: var(--radius-lg);
+  max-width: 90vw;
+  z-index: var(--z-toast);
+  box-shadow: var(--shadow-elevation4);
+  animation: notice-in var(--motion-medium) var(--easing-decelerate);
+}
+@keyframes notice-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(var(--space-lg)); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+#log {
+  padding-left: var(--space-xl);
+  max-height: 260px;
+  overflow: auto;
+  font-size: var(--text-body-small-size);
+  font-family: var(--font-family-mono);
+}
+#log li { padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-outline-variant); }
+#log li:last-child { border-bottom: none; }
+
+code {
+  overflow-wrap: anywhere;
+  font-size: var(--text-body-small-size);
+  font-family: var(--font-family-mono);
+  background: var(--color-surface-low);
+  padding: var(--space-xxs) var(--space-xs);
+  border-radius: var(--radius-xs);
+}
+
+[hidden] { display: none !important; }
+
+/* ============================================================
+ * Responsive
+ * ============================================================ */
+@media (max-width: 850px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  main { padding: var(--space-md); }
+  .card { padding: var(--space-lg); }
+  .groups { grid-template-columns: 1fr; }
+  .presets { grid-template-columns: 1fr; }
+  .presets button { width: 100%; }
+}
+
+@media (max-width: 360px) {
+  :root { --font-size-base: 13px; }
+  h1 { font-size: var(--text-title-large-size); }
+  h2 { font-size: var(--text-title-medium-size); }
+  .card { padding: var(--space-md); border-radius: var(--radius-lg); }
+  fieldset { padding: var(--space-md); }
+  button { padding: var(--space-xs) var(--space-md); font-size: var(--text-label-medium-size); }
+}
+
+/* ============================================================
+ * Entry animation (page load)
+ * ============================================================ */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(var(--space-md)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+main > * { animation: page-enter var(--motion-long) var(--easing-decelerate) backwards; }
+main > *:nth-child(1) { animation-delay: 0ms; }
+main > *:nth-child(2) { animation-delay: 40ms; }
+main > *:nth-child(3) { animation-delay: 80ms; }
+main > *:nth-child(4) { animation-delay: 120ms; }
+main > *:nth-child(5) { animation-delay: 160ms; }
+main > *:nth-child(6) { animation-delay: 200ms; }
+main > *:nth-child(7) { animation-delay: 240ms; }
+main > *:nth-child(8) { animation-delay: 280ms; }
+
+/* ============================================================
+ * Micro-interactions
+ * ============================================================ */
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  cursor: pointer;
+  border: 2px solid var(--color-background);
+  box-shadow: var(--shadow-elevation2);
+  transition: transform var(--motion-short) var(--easing-standard),
+              box-shadow var(--motion-short) var(--easing-standard);
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); box-shadow: var(--shadow-elevation3); }
+input[type=range]::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: var(--radius-full);
+  background: var(--color-primary); cursor: pointer;
+  border: 2px solid var(--color-background); box-shadow: var(--shadow-elevation2);
+}
+input[type=range]::-moz-range-thumb:hover { transform: scale(1.2); }
+
+/* Card entrance stagger for groups */
+.groups fieldset { animation: card-enter var(--motion-medium) var(--easing-decelerate) backwards; }
+.groups fieldset:nth-child(1) { animation-delay: 0ms; }
+.groups fieldset:nth-child(2) { animation-delay: 60ms; }
+.groups fieldset:nth-child(3) { animation-delay: 120ms; }
+.groups fieldset:nth-child(4) { animation-delay: 180ms; }
+.groups fieldset:nth-child(5) { animation-delay: 240ms; }
+.groups fieldset:nth-child(6) { animation-delay: 300ms; }
+@keyframes card-enter { from { opacity: 0; transform: translateY(var(--space-sm)); } to { opacity: 1; transform: translateY(0); } }
+
+/* Preset buttons stagger */
+.presets > * { animation: button-enter var(--motion-short) var(--easing-decelerate) backwards; }
+.presets > *:nth-child(1) { animation-delay: 0ms; }
+.presets > *:nth-child(2) { animation-delay: 40ms; }
+.presets > *:nth-child(3) { animation-delay: 80ms; }
+.presets > *:nth-child(4) { animation-delay: 120ms; }
+.presets > *:nth-child(5) { animation-delay: 160ms; }
+@keyframes button-enter { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+/* ============================================================
+ * Accessibility: high contrast mode support
+ * ============================================================ */
+@media (prefers-contrast: more) {
+  :root {
+    --color-outline: var(--color-on-surface);
+    --color-outline-variant: var(--color-on-surface-variant);
+    --color-primary: #00FFB3;
+    --color-on-primary: #000000;
+    --color-error: #FF6B6B;
+    --color-on-error: #000000;
+  }
+  button { border-width: 2px; }
+  input:not([type=checkbox]), select { border-width: 2px; }
+}
+</style></head><body><main><header><h1>Phone Server <span class="muted">DESKTOP</span></h1><span id="connection" class="muted" role="status">Connecting…</span></header><div class="layout"><section class="card"><div class="row"><h2>Camera</h2><button id="toggle" class="primary">Start webcam</button></div><div class="preview"><p id="placeholder">Pair your phone and start the webcam.</p><img id="preview" alt="Live camera. Click a point to focus when supported." hidden></div><div class="stats" id="stats">Camera off</div><p id="error" role="alert"></p><div class="groups" id="groups"></div><div class="presets"><input id="presetName" placeholder="Preset name · Desk, Low light" maxlength="80" aria-label="Preset name"><button id="savePreset">Save</button><button id="reset" class="outlined">Reset</button><select id="presets" aria-label="Saved presets"></select><button id="loadPreset" class="tonal">Load</button><button id="deletePreset" class="danger">Delete</button></div><p>Tap the preview to focus. Controls depend on the selected camera. Source changes briefly pause frames; the stream stays connected.</p><p>OBS MJPEG: <code>http://127.0.0.1:8891/stream</code><br>Latency assumes synchronized phone and computer clocks.</p></section><aside><section class="card"><h2 id="phone">Connect your phone</h2><form id="pair"><p>In Phone Server, open MacroPads → Computers → Pair a computer.</p><label>Phone address<input id="address" required placeholder="192.168.1.20:8800" maxlength="255"></label><label>Pairing code<input id="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric"></label><button class="primary">Pair computer</button></form><div id="paired" hidden><p id="phoneAddress"></p><button id="unpair" class="danger">Unpair</button></div></section><section class="card"><h2>MacroPads</h2><p>Keep this companion running to receive your phone's shortcuts.</p><label><input id="allow" type="checkbox">Allow commands</label><p>Enables shell commands from your paired phone.</p><ul id="log"></ul></section></aside></div></main><div id="notice" role="status" hidden></div><script nonce="__TOKEN__">
+'use strict';
+const $ = id => document.getElementById(id), token = '__TOKEN__';
+let state = {}, settings = {}, signature = '', previewOn = false, busy = false, timer;
+function notice(s) { $('notice').textContent = s; $('notice').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('notice').hidden = true, 6500); }
+async function post(path, v) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Phone Server-Token': token }, body: JSON.stringify(v) });
+  const j = await r.json();
+  if (!r.ok) throw Error(j.error || 'Request failed');
+}
+function action(fn) { return async e => { e?.preventDefault(); if (busy) return; busy = true; try { await fn(); signature = ''; await refresh(); } catch (e) { notice(e.message); signature = ''; await refresh().catch(() => {}); } finally { busy = false; } }; }
+function selected() { return (state.cameras || []).find(c => c.id === settings.camera) || (state.cameras || []).find(c => c.facing === settings.camera); }
+function makeGroup(name) { const f = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = name; f.append(l); $('groups').append(f); return f; }
+function control(parent, key, title, kind, values, supported = true) {
+  const label = document.createElement('label'), input = document.createElement(kind === 'select' ? 'select' : 'input'), out = document.createElement('output');
+  label.textContent = title;
+  input.id = 'c-' + key; input.dataset.key = key; input.disabled = !supported || !state.webcam;
+  input.title = supported ? '' : 'Unsupported on this camera';
+  if (kind === 'select') {
+    for (const [v, n] of values) { input.add(new Option(n, v)); }
+    input.value = String(settings[key] ?? values[0]?.[0] ?? '');
+  } else {
+    input.type = kind;
+    if (kind === 'checkbox') input.checked = !!settings[key];
+    else { [input.min, input.max, input.step] = values; input.value = settings[key] ?? values[0]; out.value = Number(input.value).toLocaleString(undefined, { maximumFractionDigits: 4 }); label.append(out); input.oninput = () => out.value = Number(input.value).toLocaleString(undefined, { maximumFractionDigits: 4 }); }
+  }
+  input.onchange = action(async () => {
+    let v = kind === 'checkbox' ? input.checked : kind === 'select' ? input.value : Number(input.value);
+    let patch = { [key]: v };
+    if (key === 'size') { const [width, height] = v.split('x').map(Number); patch = { width, height }; }
+    if (key === 'fps' || key === 'rotate') patch[key] = Number(v);
+    if (key === 'focus' && v === 'manual') patch.focusDistance = settings.focusDistance ?? 0;
+    if (key === 'manualSensor' && v) { const cap = selected().capabilities; patch.iso = settings.iso ?? cap.iso[0]; patch.shutterNs = settings.shutterNs ?? Math.min(10000000, cap.shutterNs[1]); if (cap.aeLock) patch.aeLock = false; }
+    await post('/api/control', patch);
+  });
+  label.append(input); parent.append(label); return input;
+}
+function draw() {
+  const cam = selected(), cap = cam?.capabilities || {}; $('groups').replaceChildren();
+  const source = makeGroup('Source');
+  control(source, 'camera', 'Camera', 'select', (state.cameras || []).map(c => [c.id, `${c.facing} · ${c.id}`]), !!cam);
+  settings.size = `${settings.width}x${settings.height}`;
+  control(source, 'size', 'Resolution', 'select', (cam?.sizes || []).map(s => [s.join('x'), s.join(' × ')]), !!cam);
+  control(source, 'fps', 'Frame rate', 'select', (cam?.fps || []).map(n => [n, `${n} fps`]), !!cam);
+  const image = makeGroup('Image');
+  control(image, 'quality', 'JPEG quality', 'range', [1, 100, 1]);
+  control(image, 'zoom', 'Zoom', 'range', [...(cap.zoom || [1, 1]), 0.01], !!cap.zoom && cap.zoom[1] > cap.zoom[0]);
+  control(image, 'torch', 'Torch', 'checkbox', [], cap.torch);
+  control(image, 'stabilization', 'Video stabilization', 'checkbox', [], cap.stabilization);
+  const focus = makeGroup('Focus');
+  control(focus, 'focus', 'Focus mode', 'select', (cap.focus || []).map(s => [s, s]), !!cap.focus?.length);
+  control(focus, 'focusDistance', 'Focus distance · diopters (0 = infinity)', 'range', [0, cap.focusDistance || 0, 0.01], cap.focusDistance > 0 && settings.focus === 'manual');
+  const exposure = makeGroup('Exposure');
+  control(exposure, 'ev', 'Exposure compensation · EV', 'range', [...(cap.ev || [0, 0]), cap.evStep || 1], !!cap.ev && !settings.manualSensor);
+  control(exposure, 'aeLock', 'Lock automatic exposure', 'checkbox', [], cap.aeLock && !settings.manualSensor);
+  control(exposure, 'manualSensor', 'Manual ISO / shutter', 'checkbox', [], cap.manualSensor);
+  control(exposure, 'iso', 'ISO', 'range', [...(cap.iso || [0, 0]), 1], cap.manualSensor && settings.manualSensor);
+  control(exposure, 'shutterNs', 'Shutter · nanoseconds', 'range', [...(cap.shutterNs || [0, 0]), 1], cap.manualSensor && settings.manualSensor);
+  control(exposure, 'antiBanding', 'Anti-banding', 'select', (cap.antiBanding || []).map(s => [s, s]), !!cap.antiBanding?.length);
+  const color = makeGroup('Color');
+  control(color, 'wb', 'White balance', 'select', (cap.wb || []).map(s => [s, s]), !!cap.wb?.length);
+  control(color, 'awbLock', 'Lock white balance', 'checkbox', [], cap.awbLock);
+  const orientation = makeGroup('Orientation');
+  control(orientation, 'rotate', 'Clockwise rotation', 'select', [0, 90, 180, 270].map(n => [n, `${n}°`]));
+  control(orientation, 'mirror', 'Mirror horizontally', 'checkbox', []);
+  control(orientation, 'flip', 'Flip vertically', 'checkbox', []);
+}
+$('toggle').onclick = action(() => post('/api/webcam', { enabled: !state.webcam, options: state.options }));
+$('pair').onsubmit = action(async () => { await post('/api/pair', { address: $('address').value.trim(), code: $('code').value }); $('code').value = ''; });
+$('unpair').onclick = action(() => post('/api/unpair', {}));
+$('allow').onchange = action(() => post('/api/settings', { allowCommands: $('allow').checked }));
+$('reset').onclick = action(() => post('/api/control', { reset: true }));
+$('savePreset').onclick = action(() => { const copy = { ...settings }; delete copy.size; return post('/api/preset', { name: $('presetName').value.trim(), settings: copy }); });
+$('loadPreset').onclick = action(() => post('/api/control', { reset: true, ...state.cameraPresets[$('presets').value] }));
+$('deletePreset').onclick = action(() => post('/api/preset', { name: $('presets').value, delete: true }));
+$('preview').onclick = async e => { if (busy || !selected()?.capabilities?.tapFocus) return; const img = e.currentTarget, r = img.getBoundingClientRect(), scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; const x = (e.clientX - r.left - (r.width - w) / 2) / w, y = (e.clientY - r.top - (r.height - h) / 2) / h; if (x < 0 || x > 1 || y < 0 || y > 1) return; await action(() => post('/api/control', { focus: 'auto', x, y }))(); };
+$('preview').onerror = () => { previewOn = false; $('preview').hidden = true; };
+async function refresh() {
+  const r = await fetch('/api/status'); if (!r.ok) throw Error('Desktop unavailable'); state = await r.json();
+  settings = { ...state.options, ...state.options.controls }; delete settings.controls; delete settings.device;
+  $('connection').textContent = state.connection;
+  $('phone').textContent = state.paired ? state.phone : 'Connect your phone';
+  $('phoneAddress').textContent = state.address;
+  $('pair').hidden = state.paired; $('paired').hidden = !state.paired;
+  $('allow').checked = state.allowCommands;
+  $('toggle').disabled = !state.paired; $('toggle').textContent = state.webcam ? 'Stop webcam' : 'Start webcam';
+  $('reset').disabled = !state.webcam; $('savePreset').disabled = !state.webcam; $('loadPreset').disabled = !state.webcam || !Object.keys(state.cameraPresets || {}).length;
+  $('stats').textContent = state.webcam ? `${state.fps.toFixed(1)} fps · ${state.width} × ${state.height} · latency ${state.latencyMs ?? '—'} ms · decode ${state.decodeMs.toFixed(1)} ms` : 'Camera off';
+  $('error').textContent = [state.cameraError, state.webcam ? state.virtualCamera : ''].filter(Boolean).join('\n');
+  $('placeholder').hidden = state.webcam;
+  if (state.webcam && !previewOn) { $('preview').src = '/stream'; $('preview').hidden = false; previewOn = true; }
+  else if (!state.webcam && previewOn) { $('preview').removeAttribute('src'); $('preview').hidden = true; previewOn = false; }
+  const next = JSON.stringify([state.cameras, settings, state.webcam]);
+  if (next !== signature && !$('groups').contains(document.activeElement)) { signature = next; draw(); }
+  const names = Object.keys(state.cameraPresets || {}), old = $('presets').value;
+  if (JSON.stringify(names) !== JSON.stringify(Array.from($('presets').options, o => o.value))) { $('presets').replaceChildren(...names.map(n => new Option(n, n))); if (names.includes(old)) $('presets').value = old; }
+  $('log').replaceChildren(...state.log.slice().reverse().map(l => { const li = document.createElement('li'); li.textContent = `${new Date(l.time).toLocaleTimeString()} · ${l.kind} · ${l.ok ? 'OK' : l.error}`; return li; }));
+}
+async function poll() { if (!busy) try { await refresh(); } catch (e) { $('connection').textContent = 'Desktop disconnected'; } setTimeout(poll, 1500); } poll();
 </script></body></html>
