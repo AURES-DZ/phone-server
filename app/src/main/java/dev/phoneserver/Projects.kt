@@ -1,11 +1,11 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.nio.charset.Charsets
+import java.nio.charset.StandardCharsets
 
 /**
  * The developer workspace that MCP clients read, edit, search and run commands in.
@@ -92,7 +92,7 @@ class Projects(private val ctx: Context, private val paths: Paths) {
         val bytes = ByteArray(len)
         java.io.RandomAccessFile(f, "r").use { it.seek(start); it.readFully(bytes) }
         return JSONObject().put("path", rel).put("size", size).put("offset", start)
-            .put("content", String(bytes, Charsets.UTF_8)).put("truncated", start + len < size)
+            .put("content", String(bytes, StandardCharsets.UTF_8)).put("truncated", start + len < size)
     }
 
     fun write(id: String, rel: String, content: String, append: Boolean): JSONObject {
