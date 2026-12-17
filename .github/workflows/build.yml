@@ -2,9 +2,7 @@ name: Build
 
 on:
   push:
-    # `my-main` is the branch this repository actually develops on; `main` is kept for forks and
-    # the eventual default-branch flip. Without it a push to the real branch ran no build.
-    branches: [main, my-main]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

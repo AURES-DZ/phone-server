@@ -188,5 +188,5 @@ jobs:
       # these; a run that finds files missing does nothing. (The upload itself triggers nothing.)
       - name: Update the website and prepare the docs branch
         run: |
-          gh workflow run pages.yml --ref my-main || true
-          gh workflow run release-docs.yml --ref my-main -f tag="$TAG" || true
+          gh workflow run pages.yml --ref main || true
+          gh workflow run release-docs.yml --ref main -f tag="$TAG" || true

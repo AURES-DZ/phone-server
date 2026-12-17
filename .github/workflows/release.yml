@@ -193,5 +193,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run pages.yml --ref my-main || true
-          gh workflow run release-docs.yml --ref my-main -f tag="$TAG" || true
+          gh workflow run pages.yml --ref main || true
+          gh workflow run release-docs.yml --ref main -f tag="$TAG" || true

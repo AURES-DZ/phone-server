@@ -2,7 +2,7 @@
 
 This file is the entry point for every long-running mission the maintainer has issued for Phone
 Server. It exists so the work lives **in the repository**, not in one chat session: any agent, on any
-machine, can clone `my-main`, read this file plus [`HANDOFF.md`](HANDOFF.md), run
+machine, can clone `main`, read this file plus [`HANDOFF.md`](HANDOFF.md), run
 `node tools/handoff.mjs`, and continue without losing a requirement or repeating a finished task.
 
 Four missions are active. Each has its own charter under [`missions/`](missions/), a fixed ID space,
@@ -42,8 +42,8 @@ unfinished task.
 ## How to resume
 
 ```sh
-git clone git@github-phoneserver:mecheri-abdellatif-dz/phone-server.git
-cd phone-server && git checkout my-main
+git clone git@github-phoneserver:AURES-DZ/phone-server.git
+cd phone-server && git checkout main
 node tools/handoff.mjs                 # prints counts, rewrites docs/status.json
 # then, in order:
 #   docs/HANDOFF.md            - narrative state of the product

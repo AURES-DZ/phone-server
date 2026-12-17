@@ -14,7 +14,7 @@ Companion files: [`HANDOFF.md`](HANDOFF.md) (state + features/faults narrative),
 
 ## 0. Copy-paste prompt
 
-> You are taking over **Phone Server** (`mecheri-abdellatif-dz/phone-server`, branch `my-main`), an
+> You are taking over **Phone Server** (`AURES-DZ/phone-server`, branch `main`), an
 > Android app that turns a phone into a home server: a foreground service, an Alpine `proot`
 > environment, a single-file web dashboard and a large module catalog.
 >
@@ -58,10 +58,10 @@ Companion files: [`HANDOFF.md`](HANDOFF.md) (state + features/faults narrative),
 
 Nothing below can be validated without them; check each one before starting.
 
-1. **Repository access.** `origin` is `git@github-phoneserver:mecheri-abdellatif-dz/phone-server.git`
-   (branch `my-main`) and uses a **dedicated SSH deploy key** configured in `~/.ssh/config` as the
+1. **Repository access.** `origin` is `git@github-phoneserver:AURES-DZ/phone-server.git`
+   (branch `main`) and uses a **dedicated SSH deploy key** configured in `~/.ssh/config` as the
    host alias `github-phoneserver`. Without it, `git pull`/`push` fail; fall back to asking the
-   maintainer. Verify with `git ls-remote origin my-main` (or `git fetch`).
+   maintainer. Verify with `git ls-remote origin main` (or `git fetch`).
 2. **GitHub CLI.** `gh auth status` must be green; releases and CI are inspected with
    `gh release view`, `gh run list`, `gh run watch`.
 3. **JDK + Android SDK.** Either run `source tools/dev.sh` (bash) / `. .\tools\dev.ps1`

@@ -1,7 +1,7 @@
 name: Verify Phase 2
 on:
   pull_request:
-    branches: [my-main]
+    branches: [main]
     paths:
       - 'version.properties'
       - 'app/build.gradle.kts'

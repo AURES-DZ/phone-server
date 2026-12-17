@@ -12,7 +12,7 @@ after step 8 the research session runs the aggregator end-to-end proof
 ## Choice of install source (named, weighed)
 
 **Chosen: the latest successful CI build artifact** (`phone-server-apks`
-from the newest green `Build` run on `my-main`). Why: the published
+from the newest green `Build` run on `main`). Why: the published
 v1.0.0 assets (tagged `ebfe15c8`, 2026-12-15) predate the telemetry
 aggregator — they have no `telemetry_report` tool, so the proof that
 must follow this trial could not run on them. The CI artifact carries
@@ -62,7 +62,7 @@ Costs of that choice, accepted deliberately:
    that is expected, the restore brings settings and module data back,
    and cluster re-pairing is redone afterwards if you use it.
 5. **Get the new APK.** On any browser: GitHub → `phone-server` repo →
-   **Actions** → the latest **Build** run on `my-main` with a green
+   **Actions** → the latest **Build** run on `main` with a green
    success → scroll to **Artifacts** → download **phone-server-apks** →
    unzip → inside `full/release/` take the APK whose name contains
    `arm64-v8a` and `release` → put it in Downloads. (If you use SAI:

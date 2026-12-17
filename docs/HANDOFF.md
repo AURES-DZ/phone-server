@@ -17,8 +17,8 @@ incidents, and the newest release notes. The full detail lives in
 [`releases/`](releases/).
 
 ```sh
-git clone git@github-phoneserver:mecheri-abdellatif-dz/phone-server.git
-cd phone-server && git checkout my-main
+git clone git@github-phoneserver:AURES-DZ/phone-server.git
+cd phone-server && git checkout main
 node tools/handoff.mjs      # prints the current counts + writes docs/status.json
 ```
 
@@ -27,7 +27,7 @@ node tools/handoff.mjs      # prints the current counts + writes docs/status.jso
 | | |
 |---|---|
 | Published | up to `v1.0.44` upstream; `v1.0.45` tag moved to the storage-fix commit, Release run rebuilding |
-| Building | **`v1.0.46`** on `my-main`: cluster control center (allowlisted quick actions), MCP scoped tokens v2, HA rollback/witness fixes, native `ClusterActivity`, `docs/INVENTORY.md` |
+| Building | **`v1.0.46`** on `main`: cluster control center (allowlisted quick actions), MCP scoped tokens v2, HA rollback/witness fixes, native `ClusterActivity`, `docs/INVENTORY.md` |
 | Phone | reachable via MCP at `http://192.168.1.5:8800/mcp`, runs **1.0.44**; `list_updates` will show 1.0.45/1.0.46 once their releases publish |
 | Verified on the phone | MariaDB **installs** (`installed=true`); Shadowsocks **installs and runs**; one `ai-llama` daemon; AdGuard names registered by hand; all-files access granted |
 | Pending device verification | MariaDB **start** (fixed in 1.0.32), ntfy (1.0.31), PostgreSQL retry, the phone folder for OpenCode, the 1.0.30 AI page and Settings rows |
@@ -35,7 +35,7 @@ node tools/handoff.mjs      # prints the current counts + writes docs/status.jso
 ## How to continue
 
 ```sh
-git pull                          # branch my-main, remote origin (SSH deploy key)
+git pull                          # branch main, remote origin (SSH deploy key)
 source tools/dev.sh && ./gradlew testFullDebugUnitTest lintFullDebug
 node --test tests/specific.test.cjs        # media-stack.test.cjs hangs on Windows; skip it
 node tools/marketing/check-site.mjs
