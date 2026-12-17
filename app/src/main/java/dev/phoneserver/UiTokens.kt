@@ -10,7 +10,9 @@ import android.os.Build
  *
  * Colour roles follow Material 3. On Android 12+ they come from the wallpaper-based system
  * palette (unless the user turned that off); otherwise from a curated Phone Server teal scheme.
- * Success and warning have no system palette, so they always use the curated values.
+ * Success, warning, info and error have no system palette, so they always use the curated values.
+ *
+ * These tokens are kept in sync with the project-level tokens.json (single source of truth).
  */
 data class Palette(
     val dark: Boolean,
@@ -44,6 +46,9 @@ data class Palette(
     val warning: Int,
     val warningContainer: Int,
     val onWarningContainer: Int,
+    val info: Int,
+    val infoContainer: Int,
+    val onInfoContainer: Int,
     val inverseSurface: Int,
     val inverseOnSurface: Int,
     val inversePrimary: Int,
@@ -82,6 +87,7 @@ data class Palette(
                 primaryContainer = dim(d.primaryContainer, 0.55f), secondaryContainer = dim(d.secondaryContainer, 0.5f),
                 tertiaryContainer = dim(d.tertiaryContainer, 0.5f), errorContainer = dim(d.errorContainer, 0.45f),
                 successContainer = dim(d.successContainer, 0.45f), warningContainer = dim(d.warningContainer, 0.45f),
+                infoContainer = dim(d.infoContainer, 0.45f),
                 primary = dim(d.primary, 0.1f), inverseSurface = dim(d.inverseSurface, 0.35f),
             )
         }
@@ -97,6 +103,7 @@ data class Palette(
             error = c("#FFB4AB"), onError = c("#690005"), errorContainer = c("#93000A"), onErrorContainer = c("#FFDAD6"),
             success = c("#86D993"), successContainer = c("#0F5223"), onSuccessContainer = c("#A2F5AD"),
             warning = c("#F5BF6B"), warningContainer = c("#5C4300"), onWarningContainer = c("#FFDEA8"),
+            info = c("#89CFF0"), infoContainer = c("#1A4D6E"), onInfoContainer = c("#B8E8F8"),
             inverseSurface = c("#DEE4E3"), inverseOnSurface = c("#2B3231"), inversePrimary = c("#006B58"),
         )
 
@@ -111,6 +118,7 @@ data class Palette(
             error = c("#BA1A1A"), onError = c("#FFFFFF"), errorContainer = c("#FFDAD6"), onErrorContainer = c("#410002"),
             success = c("#1B6D2F"), successContainer = c("#A4F4AE"), onSuccessContainer = c("#002109"),
             warning = c("#7C5800"), warningContainer = c("#FFDEA8"), onWarningContainer = c("#271900"),
+            info = c("#1E73BE"), infoContainer = c("#D6EFFF"), onInfoContainer = c("#001D3A"),
             inverseSurface = c("#2B3231"), inverseOnSurface = c("#ECF2EF"), inversePrimary = c("#7DD8C0"),
         )
 
@@ -162,6 +170,7 @@ data class Palette(
                 error = base.error, onError = base.onError, errorContainer = base.errorContainer, onErrorContainer = base.onErrorContainer,
                 success = base.success, successContainer = base.successContainer, onSuccessContainer = base.onSuccessContainer,
                 warning = base.warning, warningContainer = base.warningContainer, onWarningContainer = base.onWarningContainer,
+                info = base.info, infoContainer = base.infoContainer, onInfoContainer = base.onInfoContainer,
                 inverseSurface = n1.s(100), inverseOnSurface = mix(n1.s(800), n1.s(900), 0.5f), inversePrimary = a1.s(600),
             ) else Palette(
                 dark = false,
@@ -175,6 +184,7 @@ data class Palette(
                 error = base.error, onError = base.onError, errorContainer = base.errorContainer, onErrorContainer = base.onErrorContainer,
                 success = base.success, successContainer = base.successContainer, onSuccessContainer = base.onSuccessContainer,
                 warning = base.warning, warningContainer = base.warningContainer, onWarningContainer = base.onWarningContainer,
+                info = base.info, infoContainer = base.infoContainer, onInfoContainer = base.onInfoContainer,
                 inverseSurface = mix(n1.s(800), n1.s(900), 0.5f), inverseOnSurface = n1.s(50), inversePrimary = a1.s(200),
             )
         }
@@ -200,7 +210,7 @@ enum class TypeStyle(val size: Float, val weight: Int, val line: Float, val trac
     val typeface: Typeface by lazy { Typeface.create(Typeface.SANS_SERIF, weight, false) }
 }
 
-/** Corner radii in dp. */
+/** Corner radii in dp — aligned with tokens.json. */
 object Shape {
     const val XS = 4
     const val SM = 8
@@ -210,7 +220,7 @@ object Shape {
     const val FULL = 999
 }
 
-/** Spacing in dp, on a 4 dp grid. */
+/** Spacing in dp, on a 4 dp grid — aligned with tokens.json. */
 object Space {
     const val XXS = 2
     const val XS = 4
@@ -223,9 +233,6 @@ object Space {
     /** Screen side margin. */
     const val GUTTER = 16
 }
-
-/** Semantic tone for pills, banners, tiles and buttons. */
-enum class Tone { Neutral, Primary, Success, Warning, Error }
 
 /** Motion durations and easing — aligned with tokens.json. */
 object Motion {
@@ -241,4 +248,5 @@ object Motion {
     fun enabled() = android.animation.ValueAnimator.areAnimatorsEnabled()
 }
 
-
+/** Semantic tone for pills, banners, tiles and buttons. */
+enum class Tone { Neutral, Primary, Success, Warning, Error, Info }

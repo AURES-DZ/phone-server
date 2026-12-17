@@ -1,0 +1,4 @@
+#!/bin/bash
+# Wrapper for aapt2 that ensures working directory is the project root
+cd /root/workspace/phone-server
+exec /root/.gradle/caches/9.9.4/transforms/8d5b16e7291d73385628fcf06037a553/transformed/aapt2-9.5.3-16666295-linux_arm64/aapt2 "$@"

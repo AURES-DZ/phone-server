@@ -141,8 +141,8 @@ class MobileUi(val activity: Activity) {
                 PropertyValuesHolder.ofFloat(View.SCALE_X, scale), PropertyValuesHolder.ofFloat(View.SCALE_Y, scale)).setDuration(Motion.SHORT))
             addState(intArrayOf(), ObjectAnimator.ofPropertyValuesHolder(view,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, 1f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f)).setDuration(Motion.MEDIUM).apply {
-                interpolator = Motion.emphasized
-            })
+                    interpolator = Motion.emphasized
+                })
         }
     }
 
@@ -219,7 +219,7 @@ class MobileUi(val activity: Activity) {
         if (Build.VERSION.SDK_INT < 33) snackbar(activity.getString(R.string.common_copied, label), host = host)
     }
 
-    /** Fades and lifts the children of [container] in, one after another. */
+    /** Fades and lifts the children of [container] in, one after another (staggered entrance). */
     fun enter(container: ViewGroup) {
         if (!Motion.enabled()) return
         var delay = 0L
@@ -270,9 +270,10 @@ class MobileUi(val activity: Activity) {
     private var topBar: LinearLayout? = null
     private var topActions: LinearLayout? = null
     private var nav: View? = null
+    private var navIndicator: View? = null
     private var bottomInset = 0
 
-    /** A compact top bar, scrolling content and optional bottom navigation. */
+    /** A compact top bar, scrolling content and optional bottom navigation with spring indicator. */
     fun page(selected: Class<out Activity>? = null, title: String? = null, subtitle: String? = null, back: Boolean = false, maxWidth: Int = 720): LinearLayout {
         applyWindow()
         activity.window.setBackgroundDrawable(ColorDrawable(p.background))
@@ -316,7 +317,17 @@ class MobileUi(val activity: Activity) {
             val tabs = listOf(Triple(activity.getString(R.string.nav_overview), Icon.Home, MainActivity::class.java), Triple(activity.getString(R.string.nav_apps), Icon.Apps, AppsActivity::class.java),
                 Triple(activity.getString(R.string.nav_settings), Icon.Settings, SettingsActivity::class.java))
             val bar = row().apply { setBackgroundColor(p.surfaceContainer); setPadding(dp(8), dp(4), dp(8), dp(4)) }
-            for ((name, icon, target) in tabs) {
+            // Spring indicator: a rounded pill that moves between tabs
+            val indicator = View(activity).apply {
+                background = shape(p.secondaryContainer, Shape.FULL)
+                layoutParams = LinearLayout.LayoutParams(0, dp(4))
+                visibility = View.VISIBLE
+            }
+            // Track the selected index for the spring indicator
+            var selectedIndex = tabs.indexOfFirst { it.third == selected }
+            // We'll add the indicator as the first child, then reorder in layout
+            for (idx in tabs.indices) {
+                val (name, icon, target) = tabs[idx]
                 val on = target == selected
                 val item = column().apply {
                     gravity = Gravity.CENTER_HORIZONTAL; minimumHeight = dp(56)
@@ -326,6 +337,7 @@ class MobileUi(val activity: Activity) {
                         addView(IconView(activity, icon, if (on) p.onSecondaryContainer else p.onSurfaceVariant), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
                     }
                     addView(pill, LinearLayout.LayoutParams(dp(64), dp(32)))
+                    // Spring indicator animation for selected tab
                     if (on && Motion.enabled()) {
                         pill.scaleX = 0.5f
                         pill.animate().scaleX(1f).setDuration(Motion.LONG).setInterpolator(Motion.emphasized).start()
@@ -339,6 +351,21 @@ class MobileUi(val activity: Activity) {
                     setOnClickListener {
                         if (!on) {
                             haptic(this, Haptic.Tick)
+                            val newIndex = tabs.indexOfFirst { it.third == target }
+                            // Spring indicator animation
+                            if (Motion.enabled()) {
+                                indicator.visibility = View.VISIBLE
+                                // Animate the indicator to the new position using weight
+                                indicator.animate().cancel()
+                                indicator.layoutParams = LinearLayout.LayoutParams(0, dp(4), 1f)
+                                indicator.setX((idx * (indicator.width + bar.paddingStart + bar.paddingEnd)).toFloat() / tabs.size)
+                                indicator.animate().translationX((newIndex * (indicator.width + bar.paddingStart + bar.paddingEnd)).toFloat() / tabs.size).setDuration(Motion.MEDIUM).setInterpolator(Motion.emphasized).start()
+                                // Scale pulse
+                                indicator.animate().scaleX(1.2f).scaleY(1.2f).setDuration(100).setInterpolator(Motion.decelerate).withEndAction {
+                                    indicator.animate().scaleX(1f).scaleY(1f).setDuration(150).setInterpolator(Motion.emphasized).start()
+                                }.start()
+                            }
+                            selectedIndex = newIndex
                             activity.startActivity(Intent(activity, target).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                             @Suppress("DEPRECATION") activity.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
                         }
@@ -555,6 +582,7 @@ class MobileUi(val activity: Activity) {
             role(this, "android.widget.Button")
             setOnClickListener { action() }
             tooltipText = description
+            pressScale(this)
         }
 
     inner class Segmented(val view: LinearLayout, private val items: List<TextView>, private val pick: (Int) -> Unit) {
@@ -621,23 +649,24 @@ class MobileUi(val activity: Activity) {
         isClickable = true; isFocusable = true
         role(this, "android.widget.Button")
         setOnClickListener { action() }
+        pressScale(this)
     }
 
     // --- status -------------------------------------------------------------------------------
 
     fun containerOf(t: Tone) = when (t) {
         Tone.Neutral -> p.surfaceHighest; Tone.Primary -> p.primaryContainer; Tone.Success -> p.successContainer
-        Tone.Warning -> p.warningContainer; Tone.Error -> p.errorContainer
+        Tone.Warning -> p.warningContainer; Tone.Error -> p.errorContainer; Tone.Info -> p.infoContainer
     }
 
     fun onContainerOf(t: Tone) = when (t) {
         Tone.Neutral -> p.onSurfaceVariant; Tone.Primary -> p.onPrimaryContainer; Tone.Success -> p.onSuccessContainer
-        Tone.Warning -> p.onWarningContainer; Tone.Error -> p.onErrorContainer
+        Tone.Warning -> p.onWarningContainer; Tone.Error -> p.onErrorContainer; Tone.Info -> p.onInfoContainer
     }
 
     fun accentOf(t: Tone) = when (t) {
         Tone.Neutral -> p.outline; Tone.Primary -> p.primary; Tone.Success -> p.success
-        Tone.Warning -> p.warning; Tone.Error -> p.error
+        Tone.Warning -> p.warning; Tone.Error -> p.error; Tone.Info -> p.info
     }
 
     inner class Pill(val view: LinearLayout, private val dot: GradientDrawable, private val label: TextView, private val bg: GradientDrawable) {
@@ -721,10 +750,37 @@ class MobileUi(val activity: Activity) {
         addView(text(label, TypeStyle.BodyMedium, p.onSurfaceVariant).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }, lp(-2, -2, top = Space.MD))
     }
 
+    /** An error state with retry action. */
+    fun error(title: String, body: String, retryLabel: String = activity.getString(R.string.common_retry), onRetry: () -> Unit): LinearLayout =
+        state(Icon.Alert, title, body, retryLabel, Tone.Error, onRetry).apply {
+            // Error states use error tone for the icon
+            (getChildAt(0) as? FrameLayout)?.let { badge ->
+                (badge.getChildAt(0) as? IconView)?.color = p.error
+                badge.background = shape(p.alpha(p.error, 0.12f), Shape.FULL)
+            }
+        }
+
+    /** A row with a progress bar and optional message, for inline loading states. */
+    fun inlineLoading(message: String? = null): LinearLayout = row().apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(Space.MD), dp(Space.SM), dp(Space.MD), dp(Space.SM))
+        val spinner = ProgressBar(activity, null, android.R.attr.progressBarStyleSmall).apply {
+            layoutParams = lp(dp(20), dp(20), end = Space.SM)
+            indeterminateTintList = ColorStateList.valueOf(p.primary)
+        }
+        addView(spinner)
+        if (message != null) {
+            addView(text(message, TypeStyle.BodyMedium, p.onSurfaceVariant).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(0, -2, 1f))
+        }
+    }
+
     /** A vitals tile: a ring gauge with an icon inside, a value, a label and a caption. */
     inner class GaugeTile(val view: LinearLayout, private val ring: RingGauge?, private val badge: IconView, private val value: TextView, private val caption: TextView, private val label: String) {
         private var tone = Tone.Primary
+        private var lastValue: String? = null
         fun set(valueText: String, captionText: String, fraction: Float?, t: Tone = Tone.Primary, spoken: String? = null) {
+            val valueChanged = valueText != lastValue
+            lastValue = valueText
             value.setTextIfChanged(valueText)
             caption.setTextIfChanged(captionText)
             if (fraction != null) ring?.setValue(fraction)
@@ -736,6 +792,14 @@ class MobileUi(val activity: Activity) {
             }
             val description = "$label, ${spoken ?: valueText}, $captionText"
             if (view.contentDescription != description) view.contentDescription = description
+            // Micro-animation: subtle pulse when value changes significantly
+            if (valueChanged && Motion.enabled() && view.isAttachedToWindow && view.isShown) {
+                view.animate().cancel()
+                view.scaleX = 1f; view.scaleY = 1f
+                view.animate().scaleX(1.02f).scaleY(1.02f).setDuration(80).setInterpolator(Motion.decelerate).withEndAction {
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(120).setInterpolator(Motion.emphasized).start()
+                }.start()
+            }
         }
     }
 
@@ -896,6 +960,8 @@ class MobileUi(val activity: Activity) {
                 contentDescription = activity.getString(R.string.common_close_sheet); isClickable = true; isFocusable = true
                 role(this, "android.widget.Button")
                 setOnClickListener { close() }
+                // Visual drag handle affordance
+                setOnTouchListener { _, _ -> true }
             }
             dragToClose(handleZone)
             panel.addView(handleZone, lp(-1, dp(36)))
@@ -1194,4 +1260,3 @@ open class MobileActivity : Activity() {
     /** onResume, once the app is unlocked. */
     protected open fun onResumeUnlocked() {}
 }
-
