@@ -1,36 +1,14 @@
 version: 2
-# Dependabot alerts and update PRs for the few ecosystems this project uses.
-# The release workflow (release.yml) additionally runs govulncheck before publishing
-# any release the app can auto-update to.
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
     open-pull-requests-limit: 5
-  # The two Go modules the native build compiles; `native/go-security-deps.txt` still overrides
-  # versions at build time. Grouped so one shared dependency (x/crypto, x/net) is one PR, not five.
-  - package-ecosystem: "gomod"
-    directory: "/native/sshd"
+  - package-ecosystem: "github-actions"
+    directory: ".github/workflows"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 3
-    groups:
-      go-deps:
-        patterns: ["*"]
-  - package-ecosystem: "gomod"
-    directory: "/native/go-jose-v3-patched"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 3
-    groups:
-      go-deps:
-        patterns: ["*"]
-  # The desktop app is NOT watched by Dependabot on purpose: its `windows`/`windows-core` graph
-  # cannot resolve a Dependabot bump (the updater fails with "failed to select a version for
-  # `windows`"), and each attempt opened a flood of PRs. `cargo audit` in desktop.yml guards it
-  # for advisories; refresh it by hand with `cargo update` in a reviewed change.
+      day: "monday"
+    open-pull-requests-limit: 5
