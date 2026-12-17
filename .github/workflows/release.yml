@@ -54,7 +54,7 @@ jobs:
           native/build-llama.sh arm64-v8a x86_64
 
       # Reads the Gradle cache that main's builds write; native binaries above are always built fresh.
-      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Build signed APKs
         env:
