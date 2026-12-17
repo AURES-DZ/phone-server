@@ -31,6 +31,54 @@ object ProjectsCore {
         return c == b || c.startsWith("$b/")
     }
 
+    /**
+     * The first `rm -rf`-style target in [command] that a workspace guard must refuse, or null.
+     *
+     * Refused: the project root itself (guest or host path), any ancestor of it, "."/"*" (which
+     * expand to the project root's contents when the shell runs there), ".." escapes, anything at
+     * or under a [protectedRoots] entry (the phone-storage binds), and any absolute path that is
+     * not strictly below a project root. Allowed: recursive deletes strictly BELOW a project root
+     * (a build folder, a cloned repo subfolder), and non-recursive or non-forced `rm`.
+     *
+     * Quoted spans are stripped first so an `echo` or a commit message mentioning `rm -rf /` is
+     * not a false positive. This is defense in depth for the MCP exec path, not a sandbox: the
+     * real confinement is that Alpine never binds the storage root into the workspace any more
+     * (see AgentFolderCore), and project-scoped tokens run with only their folder bound.
+     */
+    fun refusedRmTarget(command: String, projectRoots: List<String>, protectedRoots: List<String>): String? {
+        val bare = command.replace(Regex("\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'"), "''")
+        val roots = projectRoots.map { it.trimEnd('/') }
+        for (segment in bare.split(Regex("[;|&`\\n]+|\\$\\("))) {
+            val tokens = segment.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val at = tokens.indexOfFirst { it.substringAfterLast('/') == "rm" }
+            if (at < 0) continue
+            var flagsEnd = at + 1
+            var recursive = false
+            var force = false
+            while (flagsEnd < tokens.size && tokens[flagsEnd].startsWith("-") && tokens[flagsEnd] != "-") {
+                val flag = tokens[flagsEnd]
+                if (flag == "--") { flagsEnd++; break }
+                if (flag == "--recursive") recursive = true
+                if (flag == "--force") force = true
+                if (!flag.startsWith("--") && flag.length > 1) {
+                    if ('r' in flag || 'R' in flag) recursive = true
+                    if ('f' in flag) force = true
+                }
+                flagsEnd++
+            }
+            if (!recursive || !force) continue
+            for (target in tokens.drop(flagsEnd).filter { !it.startsWith("-") }) {
+                val n = target.trim().removeSuffix("/*").trimEnd('/').ifEmpty { "/" }
+                if (n == "*" || n == "." || n == ".." || n.startsWith("../")) return target
+                if (roots.any { it != n && within(it, n) }) continue
+                if (roots.any { it == n || it.startsWith("$n/") }) return target
+                if (protectedRoots.any { within(it.trimEnd('/'), n) }) return target
+                if (n.startsWith("/")) return target
+            }
+        }
+        return null
+    }
+
     /** Quotes one argument for /bin/sh, so a git message or path can't break out of the command. */
     fun shellQuote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 }

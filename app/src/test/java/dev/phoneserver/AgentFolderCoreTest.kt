@@ -20,8 +20,20 @@ class AgentFolderCoreTest {
     }
 
     @Test
-    fun `bind without a choice uses the whole primary storage`() {
-        assertEquals("/storage/emulated/0", AgentFolderCore.bind(null, "/storage/emulated/0"))
+    fun `bind without a choice uses the dedicated Projects folder, never the storage`() {
+        assertEquals("/storage/emulated/0/Projects", AgentFolderCore.bind(null, "/storage/emulated/0"))
+        assertEquals("/storage/emulated/0/Projects", AgentFolderCore.bind("  ", "/storage/emulated/0"))
+    }
+
+    @Test
+    fun `a saved storage root is never bound or created`() {
+        assertEquals("/storage/emulated/0/Projects", AgentFolderCore.bind("/storage/emulated/0", "/storage/emulated/0"))
+        assertEquals("/storage/emulated/0/Projects", AgentFolderCore.projectsPath("/sdcard", "/storage/emulated/0"))
+        assertEquals("/storage/emulated/0/Projects", AgentFolderCore.bind("/", "/storage/emulated/0"))
+        assertNull(AgentFolderCore.bind("/sdcard", null))
+        assertNull(AgentFolderCore.saved("/storage/emulated/0"))
+        assertNull(AgentFolderCore.saved("/sdcard"))
+        assertNull(AgentFolderCore.saved("/"))
     }
 
     @Test

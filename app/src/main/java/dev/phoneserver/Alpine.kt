@@ -35,6 +35,8 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         workdir: String = "/root",
         baseEnv: Map<String, String> = BASE_ENV,
         sysvipc: Boolean = false,
+        /** Project-scoped MCP exec: skip the home/storage binds entirely; the caller binds only its project folder. */
+        confined: Boolean = false,
     ): List<String> = buildList {
         add(paths.exe("proot"))
         addAll(listOf("-0", "--link2symlink", "--kill-on-exit", "-r", rootfs.path, "-w", workdir))
@@ -42,11 +44,11 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         for (bind in BINDS) addAll(listOf("-b", bind))
         // Android hides these from apps; programs that read them get plausible stand-ins.
         for (name in FAKE_PROC.keys + "meminfo") addAll(listOf("-b", "${File(meta, "proc/$name").path}:/proc/$name"))
-        addAll(listOf("-b", "${paths.home.path}:/mnt/homedroid", "-b", "${paths.home.path}:/mnt/phoneserver"))
+        if (!confined) addAll(listOf("-b", "${paths.home.path}:/mnt/homedroid", "-b", "${paths.home.path}:/mnt/phoneserver"))
         // Android's own userland, so bionic programs (the MediaCodec FFmpeg) run in Alpine
         // too. The lib dir keeps its real path: the linker picks its namespace from it. Not in
         // images: they may mount their own data at /data, where the lib dir would appear.
-        if (rootfs == root) {
+        if (rootfs == root && !confined) {
             for (dir in ANDROID_DIRS) if (File(dir).exists()) addAll(listOf("-b", dir))
             if (File(LINKER_CONFIG).canRead()) addAll(listOf("-b", LINKER_CONFIG))
             addAll(listOf("-b", paths.libDir.path))
@@ -55,19 +57,22 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         // own data folder and the user never sees a phone folder.
         File(paths.home, "projects").mkdirs()
         // With storage access, expose each volume at the path Android makes accessible, and put the
-        // phone's own storage inside the agent's workspace so OpenCode can open local files.
-        if (Storage.hasAccess(ctx)) {
+        // linked dedicated folder inside the agent's workspace so OpenCode can open local files.
+        if (!confined && Storage.hasAccess(ctx)) {
             val volumes = Storage.volumes(ctx)
             for (v in volumes) addAll(listOf("-b", v.root.path))
             // A stable path so every module can create folders and files directly on the phone:
             // the primary volume is always /mnt/phone, extra volumes sit under /mnt/phones/.
             val vols = volumes.map { StorageCore.Vol(it.root.path, it.removable, it.root.name) }
             for ((host, guest) in StorageCore.moduleBinds(vols)) addAll(listOf("-b", "$host:$guest"))
-            // A folder the user linked to the developer tools, or the phone's own storage, appears
-            // inside the agent's workspace at "phone/" on every start, so it survives a reinstall.
-            val shared = Config(ctx).sharedProjectsDir?.let(::File)?.takeIf { it.isDirectory }
+            // The folder the user linked to the developer tools appears inside the agent's
+            // workspace at "phone/" on every start, so it survives a reinstall. With no saved
+            // choice this is the dedicated `<primary>/Projects` folder — NEVER the storage root:
+            // binding the whole storage there let an agent-side `rm -rf` on the workspace path
+            // delete the user's media library (2026-12-17 incident). AgentFolderCore owns the rule.
             val primary = volumes.firstOrNull { !it.removable } ?: volumes.firstOrNull()
-            val link = shared ?: primary?.root
+            val link = AgentFolderCore.bind(Config(ctx).sharedProjectsDir, primary?.root?.path)
+                ?.let(::File)?.also { it.mkdirs() }
             if (link != null) {
                 File(paths.home, "projects/${AgentFolderCore.GUEST_NAME}").mkdirs()
                 addAll(listOf("-b", "${link.path}:/mnt/homedroid/projects/${AgentFolderCore.GUEST_NAME}",
@@ -463,5 +468,3 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         }
     }
 }
-
-
