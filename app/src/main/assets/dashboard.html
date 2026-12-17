@@ -2620,13 +2620,13 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 
     <section data-view="mail" class="hidden">
       <div class="page-head"><div class="grow"><h1>Mail</h1><div class="sub">Your own email on this phone: a mail server for your domain, with the DNS records, accounts and mail app settings to go with it.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/" target="_blank" rel="noopener">Video guide</a>
-        <a class="btn" href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/mail.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
+        <a class="btn" href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mail.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div id="mailBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
     </section>
 
     <section data-view="repeater" class="hidden">
       <div class="page-head"><div class="grow"><h1>Wi-Fi repeater</h1><div class="sub">Share this phone’s internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/" target="_blank" rel="noopener">Video guide</a>
-        <a class="btn" href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/wifi-repeater.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
+        <a class="btn" href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/wifi-repeater.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div class="stack"><div id="rpHead"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div></div></div>
         <div id="rpQr"></div>
         <div class="rpgrid"><div class="stack"><div id="rpNet"></div><div id="rpProxy"></div></div><div class="stack"><div id="rpClients"></div></div></div>
@@ -4776,7 +4776,7 @@ git push -u origin main</pre>`},
       <ul><li>All vault data lives in <span class="mono">/var/lib/vaultwarden</span> inside Alpine (<span class="mono">db.sqlite3</span>, <span class="mono">rsa_key.pem</span>, <span class="mono">attachments</span>, <span class="mono">config.json</span>). Use <b>Tools → Export vault</b> (password-protected JSON) regularly and keep a copy off the phone.</li>
       <li>No email server is configured by default, so password hints and email verification stay off unless you add SMTP settings in <span class="mono">/admin</span>.</li>
       <li>Remember your master password: neither Vaultwarden nor Phone Server can reset it without losing your encrypted vault.</li>
-      <li>Once you have saved the initial admin token safely, delete <span class="mono">/var/lib/vaultwarden/.admin-token</span> inside <span class="mono">alpine</span> (<span class="mono">rm -f /var/lib/vaultwarden/.admin-token</span>). More in ${ext('https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/vaultwarden.md', 'the Vaultwarden guide')}.</li></ul>`},
+      <li>Once you have saved the initial admin token safely, delete <span class="mono">/var/lib/vaultwarden/.admin-token</span> inside <span class="mono">alpine</span> (<span class="mono">rm -f /var/lib/vaultwarden/.admin-token</span>). More in ${ext('https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/vaultwarden.md', 'the Vaultwarden guide')}.</li></ul>`},
   ]},
 };
 /** The address this dashboard was opened on, if it's an IPv4 address; the guides show it. */
@@ -10723,7 +10723,7 @@ function qrSvg(qr, label = 'QR code', quiet = 4) {
 // ---- Mail ------------------------------------------------------------------------------
 // Stalwart, the mail server app. The page follows `phase` from GET /api/mail: install it, answer the setup questions,
 // then the working page (status, DNS records, health check, accounts, mail app settings, certificate).
-const MAIL_GUIDE = 'https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/mail.md';
+const MAIL_GUIDE = 'https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mail.md';
 const extLink = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${esc(text)}</a>`;
 const mail = {s: null, mods: null, view: '', tab: 'overview', reveal: false, editing: false,
   form: mailBlankForm(), step: 0, touched: {}, tried: false, saving: false, error: '',
@@ -11103,7 +11103,7 @@ registerPage('mail', renderMail, 0);
 
 // ---- Wi-Fi repeater --------------------------------------------------------------------
 // Shares the phone's internet through a Wi-Fi Direct network and built-in proxies. Polls while open for the clients and traffic.
-const RP_GUIDE = 'https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/wifi-repeater.md';
+const RP_GUIDE = 'https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/wifi-repeater.md';
 const rp = {s: null, reveal: false, os: 0, prev: null, prevAt: 0, rates: {up: 0, down: 0}, qrFor: '', qrSvg: '', qrErr: ''};
 async function renderRepeater() {
   const s = await api('repeater'), now = Date.now();
@@ -12567,7 +12567,7 @@ async function renderUpdate(refresh = false) {
     <div class="hint">Installed: ${esc(u.version)}${l ? ` · Latest release: ${esc(l.version)}${l.published ? `, ${new Date(l.published).toLocaleDateString()}` : ''}` : ''}${u.checkedAt ? ` · Checked ${new Date(u.checkedAt * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : ''} · ${esc(tx('updates.transport.label', 'Install transport'))}: ${esc(updTransportLabel(u))}${u.epoch || u.latestEpoch ? ` · ${esc(tx('updates.epoch', 'Signing epoch'))}: ${esc(u.epoch || '—')} → ${esc(u.latestEpoch || '—')}` : ''}</div></div>
     <button class="btn sm" data-act="updCheck" ${busy ? 'disabled' : ''}>${icon('sync')}Check now</button></div>`];
   if (u.checkError) lines.push(`<div class="notice">${icon('alert')}<span>${esc(u.checkError)}</span></div>`);
-  if (cleanReq) lines.push(`<div class="notice">${icon('alert')}<span>${esc(tx('updates.cleanBody', 'This build predates the clean-slate signing epoch, so Android cannot update it in place. A clean install is required: back up to shared storage, uninstall, install the new build, then restore.'))} <a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/CLEAN-UPDATE-TRIAL.md" target="_blank" rel="noopener">${esc(tx('updates.cleanLink', 'Clean-update trial checklist'))}</a></span></div>`);
+  if (cleanReq) lines.push(`<div class="notice">${icon('alert')}<span>${esc(tx('updates.cleanBody', 'This build predates the clean-slate signing epoch, so Android cannot update it in place. A clean install is required: back up to shared storage, uninstall, install the new build, then restore.'))} <a href="https://github.com/AURES-DZ/phone-server/blob/main/docs/CLEAN-UPDATE-TRIAL.md" target="_blank" rel="noopener">${esc(tx('updates.cleanLink', 'Clean-update trial checklist'))}</a></span></div>`);
   if (cleanReq && l?.version) lines.push(`<div class="row ipcam-actions"><a class="btn primary" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v${esc(l.version)}/phone-server-${esc(l.version)}-arm64-v8a.apk">${icon('download')}${esc(tx('updates.cleanDownload', 'Download the clean-install package (arm64 APK)'))}</a></div>`);
   if (u.state === 'downloading') {
     const pct = u.total ? 100 * u.done / u.total : 0;

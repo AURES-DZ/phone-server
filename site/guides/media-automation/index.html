@@ -141,7 +141,7 @@
 <div class="table-scroll"><table class="needs"><caption>Typical running resources, not download or disk sizes</caption><thead><tr><th scope="col">Module</th><th scope="col">Memory</th><th scope="col">CPU</th><th scope="col">What affects it</th></tr></thead><tbody><tr><th scope="row">Jellyfin</th><td>200–450 MB</td><td><span class="cpu high">high</span></td><td>Light when your devices play files as they are. Converting video decodes it in software and can use every core.</td></tr><tr><th scope="row">qBittorrent</th><td>40–150 MB</td><td><span class="cpu medium">medium</span></td><td>Grows with the number of active torrents. Checking a finished download is busy for a moment.</td></tr><tr><th scope="row">Prowlarr</th><td>150–200 MB</td><td><span class="cpu low">low</span></td><td>Busy for a few seconds during each search.</td></tr><tr><th scope="row">Radarr</th><td>180–300 MB</td><td><span class="cpu low">low</span></td><td>Busier while importing downloads or rescanning a large library.</td></tr><tr><th scope="row">Sonarr</th><td>200–300 MB</td><td><span class="cpu low">low</span></td><td>Busier while importing downloads or rescanning a large library.</td></tr><tr><th scope="row">Jellyseerr / Seerr</th><td>190–300 MB</td><td><span class="cpu low">low</span></td><td>Mostly idle; looks up movies and shows when you browse.</td></tr></tbody></table></div>
 <h2>Good to know and troubleshooting</h2>
 <ul><li>Connections are made once. Phone Server preserves later edits and does not recreate connections you deliberately delete.</li><li>On drives without hard links, an import copies the media and can take twice the space while the torrent remains. Set seeding limits and review Remove Completed in the download client settings.</li><li>Sonarr 5 is a test release in this version. Update these apps through Phone Server. Use Tailscale for remote administration of Prowlarr, Radarr and Sonarr.</li></ul>
-<p><a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/media-automation.md">Read the written guide on GitHub</a> for more detail.</p>
+<p><a href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/media-automation.md">Read the written guide on GitHub</a> for more detail.</p>
 <aside class="article-cta"><h2>Related guides</h2><ul><li><a href="/guides/apps/">Install apps and choose where their data lives</a></li>
 <li><a href="/guides/files/">Use the phone as a NAS</a></li>
 <li><a href="/guides/remote-access/">Reach your server from anywhere</a></li></ul><a href="/guides/">All video guides</a></aside>
@@ -157,8 +157,8 @@
 <a href="/guides/">Guides</a>
 <a href="https://github.com/mecheri-abdellatif-dz/phone-server">Source on GitHub</a>
 <a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">1.0.45 release notes</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE">GPL-3.0 license</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/THIRD_PARTY.md">Third-party credits</a>
+<a href="https://github.com/AURES-DZ/phone-server/blob/main/LICENSE">GPL-3.0 license</a>
+<a href="https://github.com/AURES-DZ/phone-server/blob/main/THIRD_PARTY.md">Third-party credits</a>
 <a href="/dock/">Dock mode</a>
 <a href="/mail/">Mail server</a>
 <a href="/macropads/">MacroPads</a>

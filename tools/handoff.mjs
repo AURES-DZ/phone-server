@@ -111,7 +111,7 @@ function incidents() {
 
 const status = {
   version,
-  branch: 'my-main',
+  branch: 'main',
   generatedAt: new Date().toISOString(),
   resume: 'Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and ' +
     'docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. ' +

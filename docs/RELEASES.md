@@ -88,4 +88,4 @@ Kept here so they survive across sessions:
 - **Two-phone HA validation**: single-active start/stop and its short failover outage are
   implemented and unit-tested; the run with both phones is still to do (`docs/HA-TESTING.md`).
 - **Website deployment**: GitHub Pages must be enabled for the repository; site changes are in
-  git and deploy from `my-main` when the Pages workflow runs.
+  git and deploy from `main` when the Pages workflow runs.
