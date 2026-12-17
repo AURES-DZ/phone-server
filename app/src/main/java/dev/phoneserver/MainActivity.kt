@@ -106,7 +106,7 @@ class MainActivity : MobileActivity() {
 
         services = design.group(page, getString(R.string.home_services))
         servicesEmpty = design.state(Icon.Server, getString(R.string.home_no_services),
-            getString(R.string.home_no_services_body))
+            getString(R.string.home_no_services_body), tone = Tone.Neutral)
         servicesEmpty.layoutParams = design.lp()
         page.addView(servicesEmpty)
         val logs = design.group(page)
@@ -151,14 +151,30 @@ class MainActivity : MobileActivity() {
     }
 
     private fun buildHero(): LinearLayout {
-        heroBg = design.shape(p.surfaceHigh, Shape.LG)
+        // Hero background with a subtle gradient that responds to server state
+        heroBg = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(p.surfaceHigh, p.surfaceContainer)
+        ).apply { cornerRadius = design.dpf(Shape.LG.toFloat()) }
+
         hero = design.column().apply {
             background = heroBg
-            setPadding(design.dp(Space.MD), design.dp(Space.MD), design.dp(Space.MD), design.dp(Space.MD))
+            setPadding(design.dp(Space.LG), design.dp(Space.LG), design.dp(Space.LG), design.dp(Space.LG))
             layoutParams = design.lp()
+            // Subtle elevation for depth
+            if (Build.VERSION.SDK_INT >= 21) elevation = design.dpf(1f)
         }
+
+        // Add a decorative accent line at the top that changes with server state
+        val accentLine = View(this).apply {
+            layoutParams = design.lp(-1, design.dp(3))
+            background = design.shape(p.primary, Shape.FULL)
+            alpha = 0f // Will animate in when server starts
+        }
+        hero.addView(accentLine, 0)
+
         val state = design.column()
-        val top = design.row()
+        val top = design.row().apply { gravity = Gravity.TOP }
         status = design.pill(getString(R.string.home_offline), Tone.Neutral)
         top.addView(status.view, design.lp(-2, -2))
         val name = runCatching { android.provider.Settings.Global.getString(contentResolver, android.provider.Settings.Global.DEVICE_NAME) }.getOrNull()
@@ -170,28 +186,28 @@ class MainActivity : MobileActivity() {
         top.addView(phone, design.lp(0, -2, 1f, start = Space.SM))
         state.addView(top)
 
-        val control = design.row()
+        val control = design.row().apply { gravity = Gravity.CENTER_VERTICAL }
         summary = design.text("", TypeStyle.BodyMedium, p.onSurfaceVariant).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         control.addView(summary, design.lp(0, -2, 1f, end = Space.SM))
         toggle = design.button(getString(R.string.home_start_server), ButtonKind.Filled, Icon.Power, compact = true) { onToggle() }
         control.addView(toggle, design.lp(-2, -2))
-        state.addView(control, design.lp(top = Space.XS))
+        state.addView(control, design.lp(top = Space.SM))
 
         // The address opens the dashboard; the related actions stay together below it.
         connectBg = design.shape(p.alpha(p.onSurface, 0.05f), Shape.MD)
         connect = design.column().apply { background = connectBg }
         val line = design.row().apply {
             minimumHeight = design.dp(48)
-            setPadding(design.dp(Space.SM), design.dp(Space.XS), design.dp(Space.SM), design.dp(Space.XS))
+            setPadding(design.dp(Space.MD), design.dp(Space.SM), design.dp(Space.MD), design.dp(Space.SM))
             background = design.ripple(null, design.shape(Color.WHITE, Shape.MD))
             isClickable = true; isFocusable = true
             design.role(this, "android.widget.Button")
             setOnClickListener { DashboardActivity.open(this@MainActivity, "overview") }
         }
         val words = design.column()
-        connectLabel = design.text(getString(R.string.home_open_dashboard), TypeStyle.BodySmall, p.onSurfaceVariant)
+        connectLabel = design.text(getString(R.string.home_open_dashboard), TypeStyle.LabelMedium, p.onSurfaceVariant)
         url = design.text("", TypeStyle.TitleSmall)
         words.addView(connectLabel); words.addView(url)
         line.addView(words, design.lp(0, -2, 1f))
@@ -199,7 +215,7 @@ class MainActivity : MobileActivity() {
         heroIcons += openIcon
         line.addView(openIcon, design.lp(design.dp(18), design.dp(18), start = Space.SM))
         connect.addView(line)
-        val actions = design.row()
+        val actions = design.row().apply { setPadding(design.dp(Space.XS), 0, design.dp(Space.XS), design.dp(Space.XS)) }
         actions.addView(design.button(getString(R.string.common_copy), ButtonKind.Text, compact = true) {
             dashboardUrl()?.let { design.copy(getString(R.string.home_dashboard_address), it) }
         }, design.lp(0, -2, 1f))
@@ -664,20 +680,32 @@ class MainActivity : MobileActivity() {
         if (heroOnline == on) return
         val first = heroOnline == null
         heroOnline = on
-        val bg = if (on) p.primaryContainer else p.surfaceHigh
+        val bgStart = if (on) p.primaryContainer else p.surfaceHigh
+        val bgEnd = if (on) p.primaryContainer else p.surfaceContainer
         val ink = if (on) p.onPrimaryContainer else p.onSurface
         val soft = if (on) p.alpha(p.onPrimaryContainer, 0.8f) else p.onSurfaceVariant
         fun apply(b: Int, i: Int, s: Int) {
-            heroBg.setColor(b)
+            // Animate the gradient colors
+            heroBg.setColors(intArrayOf(b, bgEnd))
             heroTexts.forEach { it.setTextColor(i) }
             summary.setTextColor(s); phone.setTextColor(s); connectLabel.setTextColor(s); noAddress.setTextColor(s)
             heroIcons.forEach { it.color = s }
         }
-        if (first) apply(bg, ink, soft)
+        if (first) apply(bgStart, ink, soft)
         else {
-            val oldBg = if (!on) p.primaryContainer else p.surfaceHigh
-            design.animateColor(oldBg, bg) { heroBg.setColor(it) }
-            apply(bg, ink, soft)
+            val oldStart = if (!on) p.primaryContainer else p.surfaceHigh
+            design.animateColor(oldStart, bgStart) { heroBg.setColors(intArrayOf(it, bgEnd)) }
+            apply(bgStart, ink, soft)
+        }
+        // Animate the accent line
+        val accentLine = hero.getChildAt(0)
+        if (on && Motion.enabled()) {
+            accentLine.alpha = 1f
+            accentLine.animate().scaleX(1f).setDuration(Motion.LONG).setInterpolator(Motion.emphasized).start()
+        } else if (!on && Motion.enabled()) {
+            accentLine.animate().alpha(0f).scaleX(0f).setDuration(Motion.MEDIUM).setInterpolator(Motion.accelerate).start()
+        } else {
+            accentLine.alpha = if (on) 1f else 0f
         }
         connectBg.setColor(p.alpha(ink, 0.06f))
         if (on) toggle.paint(p.onPrimaryContainer, p.primaryContainer) else toggle.paint(ButtonKind.Filled)
@@ -784,4 +812,3 @@ class MainActivity : MobileActivity() {
         const val NOTIF_PRIMING_REQUESTED = "notifRequestedBefore"
     }
 }
-

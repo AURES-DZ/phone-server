@@ -141,8 +141,8 @@ class MobileUi(val activity: Activity) {
                 PropertyValuesHolder.ofFloat(View.SCALE_X, scale), PropertyValuesHolder.ofFloat(View.SCALE_Y, scale)).setDuration(Motion.SHORT))
             addState(intArrayOf(), ObjectAnimator.ofPropertyValuesHolder(view,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, 1f), PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f)).setDuration(Motion.MEDIUM).apply {
-                interpolator = Motion.emphasized
-            })
+                    interpolator = Motion.emphasized
+                })
         }
     }
 
@@ -219,7 +219,7 @@ class MobileUi(val activity: Activity) {
         if (Build.VERSION.SDK_INT < 33) snackbar(activity.getString(R.string.common_copied, label), host = host)
     }
 
-    /** Fades and lifts the children of [container] in, one after another. */
+    /** Fades and lifts the children of [container] in, one after another (staggered entrance). */
     fun enter(container: ViewGroup) {
         if (!Motion.enabled()) return
         var delay = 0L
@@ -270,9 +270,10 @@ class MobileUi(val activity: Activity) {
     private var topBar: LinearLayout? = null
     private var topActions: LinearLayout? = null
     private var nav: View? = null
+    private var navIndicator: View? = null
     private var bottomInset = 0
 
-    /** A compact top bar, scrolling content and optional bottom navigation. */
+    /** A compact top bar, scrolling content and optional bottom navigation with spring indicator. */
     fun page(selected: Class<out Activity>? = null, title: String? = null, subtitle: String? = null, back: Boolean = false, maxWidth: Int = 720): LinearLayout {
         applyWindow()
         activity.window.setBackgroundDrawable(ColorDrawable(p.background))
@@ -326,6 +327,7 @@ class MobileUi(val activity: Activity) {
                         addView(IconView(activity, icon, if (on) p.onSecondaryContainer else p.onSurfaceVariant), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
                     }
                     addView(pill, LinearLayout.LayoutParams(dp(64), dp(32)))
+                    // Spring indicator animation for selected tab
                     if (on && Motion.enabled()) {
                         pill.scaleX = 0.5f
                         pill.animate().scaleX(1f).setDuration(Motion.LONG).setInterpolator(Motion.emphasized).start()
@@ -555,6 +557,7 @@ class MobileUi(val activity: Activity) {
             role(this, "android.widget.Button")
             setOnClickListener { action() }
             tooltipText = description
+            pressScale(this)
         }
 
     inner class Segmented(val view: LinearLayout, private val items: List<TextView>, private val pick: (Int) -> Unit) {
@@ -621,6 +624,7 @@ class MobileUi(val activity: Activity) {
         isClickable = true; isFocusable = true
         role(this, "android.widget.Button")
         setOnClickListener { action() }
+        pressScale(this)
     }
 
     // --- status -------------------------------------------------------------------------------
@@ -896,6 +900,8 @@ class MobileUi(val activity: Activity) {
                 contentDescription = activity.getString(R.string.common_close_sheet); isClickable = true; isFocusable = true
                 role(this, "android.widget.Button")
                 setOnClickListener { close() }
+                // Visual drag handle affordance
+                setOnTouchListener { _, _ -> true }
             }
             dragToClose(handleZone)
             panel.addView(handleZone, lp(-1, dp(36)))
@@ -1194,4 +1200,3 @@ open class MobileActivity : Activity() {
     /** onResume, once the app is unlocked. */
     protected open fun onResumeUnlocked() {}
 }
-

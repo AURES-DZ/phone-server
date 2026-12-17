@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.animation.ValueAnimator
 import android.content.Context
@@ -83,6 +83,16 @@ class RingGauge(ctx: Context, private var trackColor: Int, private var arcColor:
     private var shown = 0f
     private var target = -1f
     private var animator: ValueAnimator? = null
+    // Color animation state
+    private var trackAnimStart = trackColor
+    private var trackAnimEnd = trackColor
+    private var arcAnimStart = arcColor
+    private var arcAnimEnd = arcColor
+    private var colorAnimator: ValueAnimator? = null
+    private var colorProgress = 1f
+    // Micro-animation: pulse when value crosses threshold
+    private var pulseAnimator: ValueAnimator? = null
+    private var pulseScale = 1f
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
@@ -90,9 +100,20 @@ class RingGauge(ctx: Context, private var trackColor: Int, private var arcColor:
     fun setValue(fraction: Float) {
         val v = fraction.coerceIn(0f, 1f)
         if (target >= 0 && kotlin.math.abs(v - target) < 0.005f) return
+        val oldTarget = target
         target = v
         animator?.cancel()
         if (!Motion.enabled() || !isAttachedToWindow) { shown = v; invalidate(); return }
+        // Micro-animation: subtle pulse when value changes significantly (>5%)
+        if (oldTarget >= 0 && kotlin.math.abs(v - oldTarget) > 0.05f) {
+            pulseAnimator?.cancel()
+            pulseAnimator = ValueAnimator.ofFloat(1f, 1.08f, 1f).apply {
+                duration = 300L
+                interpolator = Motion.decelerate
+                addUpdateListener { pulseScale = it.animatedValue as Float; invalidate() }
+                start()
+            }
+        }
         animator = ValueAnimator.ofFloat(shown, v).apply {
             duration = Motion.LONG; interpolator = Motion.emphasized
             addUpdateListener { shown = it.animatedValue as Float; invalidate() }
@@ -100,24 +121,70 @@ class RingGauge(ctx: Context, private var trackColor: Int, private var arcColor:
         }
     }
 
+    /** Animates track and arc colors to new values. */
     fun setColors(track: Int, arc: Int) {
-        if (track == trackColor && arc == arcColor) return
-        trackColor = track; arcColor = arc; invalidate()
-    }
-
-    override fun onDraw(canvas: Canvas) {
-        paint.strokeWidth = minOf(4.5f * density, minOf(width, height) / 9f)
-        val inset = paint.strokeWidth / 2 + density
-        box.set(inset, inset, width - inset, height - inset)
-        paint.color = trackColor
-        canvas.drawArc(box, 0f, 360f, false, paint)
-        if (shown > 0.001f) {
-            paint.color = arcColor
-            canvas.drawArc(box, -90f, 360f * shown, false, paint)
+        if (track == trackAnimEnd && arc == arcAnimEnd) return
+        trackAnimStart = trackColor
+        trackAnimEnd = track
+        arcAnimStart = arcColor
+        arcAnimEnd = arc
+        colorProgress = 0f
+        colorAnimator?.cancel()
+        if (!Motion.enabled() || !isAttachedToWindow) {
+            trackColor = track; arcColor = arc; colorProgress = 1f; invalidate(); return
+        }
+        colorAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = Motion.MEDIUM; interpolator = Motion.standard
+            addUpdateListener { colorProgress = it.animatedValue as Float; invalidate() }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: android.animation.Animator) {
+                    if (colorAnimator === a) {
+                        colorAnimator = null
+                        trackColor = trackAnimEnd
+                        arcColor = arcAnimEnd
+                        colorProgress = 1f
+                    }
+                }
+            })
+            start()
         }
     }
 
-    override fun onDetachedFromWindow() { animator?.cancel(); super.onDetachedFromWindow() }
+    override fun onDraw(canvas: Canvas) {
+        // Interpolate colors during animation
+        val currentTrack = if (colorProgress < 1f) Palette.mix(trackAnimStart, trackAnimEnd, colorProgress) else trackColor
+        val currentArc = if (colorProgress < 1f) Palette.mix(arcAnimStart, arcAnimEnd, colorProgress) else arcColor
+
+        paint.strokeWidth = minOf(4.5f * density, minOf(width, height) / 9f)
+        val inset = paint.strokeWidth / 2 + density
+        box.set(inset, inset, width - inset, height - inset)
+        
+        // Apply pulse scale for micro-animation
+        if (pulseScale != 1f) {
+            val cx = width / 2f
+            val cy = height / 2f
+            canvas.save()
+            canvas.scale(pulseScale, pulseScale, cx, cy)
+        }
+        
+        paint.color = currentTrack
+        canvas.drawArc(box, 0f, 360f, false, paint)
+        if (shown > 0.001f) {
+            paint.color = currentArc
+            canvas.drawArc(box, -90f, 360f * shown, false, paint)
+        }
+        
+        if (pulseScale != 1f) {
+            canvas.restore()
+        }
+    }
+
+    override fun onDetachedFromWindow() { 
+        animator?.cancel()
+        colorAnimator?.cancel()
+        pulseAnimator?.cancel()
+        super.onDetachedFromWindow() 
+    }
 }
 
 /** A 4 dp linear progress indicator; indeterminate (a sliding segment) when [fraction] is null. */
@@ -253,4 +320,3 @@ class AdaptiveGrid(ctx: Context, private val gap: Int) : ViewGroup(ctx) {
 
     override fun generateDefaultLayoutParams() = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
 }
-
