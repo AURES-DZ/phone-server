@@ -179,6 +179,7 @@
     <string name="state_starting">Starting</string>
     <string name="state_stopped">Stopped</string>
     <string name="state_retrying">Retrying</string>
+    <string name="common_retry">Retry</string>
     <string name="service_ssh">SSH &amp; SFTP</string>
     <string name="service_web">Web hosting</string>
     <string name="service_cloudflare">Cloudflare Tunnel</string>

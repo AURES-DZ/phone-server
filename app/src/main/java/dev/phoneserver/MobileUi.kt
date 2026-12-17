@@ -326,7 +326,8 @@ class MobileUi(val activity: Activity) {
             // Track the selected index for the spring indicator
             var selectedIndex = tabs.indexOfFirst { it.third == selected }
             // We'll add the indicator as the first child, then reorder in layout
-            for ((idx, (name, icon, target)) in tabs.withIndex()) {
+            for (idx in tabs.indices) {
+                val (name, icon, target) = tabs[idx]
                 val on = target == selected
                 val item = column().apply {
                     gravity = Gravity.CENTER_HORIZONTAL; minimumHeight = dp(56)
@@ -655,17 +656,17 @@ class MobileUi(val activity: Activity) {
 
     fun containerOf(t: Tone) = when (t) {
         Tone.Neutral -> p.surfaceHighest; Tone.Primary -> p.primaryContainer; Tone.Success -> p.successContainer
-        Tone.Warning -> p.warningContainer; Tone.Error -> p.errorContainer
+        Tone.Warning -> p.warningContainer; Tone.Error -> p.errorContainer; Tone.Info -> p.infoContainer
     }
 
     fun onContainerOf(t: Tone) = when (t) {
         Tone.Neutral -> p.onSurfaceVariant; Tone.Primary -> p.onPrimaryContainer; Tone.Success -> p.onSuccessContainer
-        Tone.Warning -> p.onWarningContainer; Tone.Error -> p.onErrorContainer
+        Tone.Warning -> p.onWarningContainer; Tone.Error -> p.onErrorContainer; Tone.Info -> p.onInfoContainer
     }
 
     fun accentOf(t: Tone) = when (t) {
         Tone.Neutral -> p.outline; Tone.Primary -> p.primary; Tone.Success -> p.success
-        Tone.Warning -> p.warning; Tone.Error -> p.error
+        Tone.Warning -> p.warning; Tone.Error -> p.error; Tone.Info -> p.info
     }
 
     inner class Pill(val view: LinearLayout, private val dot: GradientDrawable, private val label: TextView, private val bg: GradientDrawable) {
