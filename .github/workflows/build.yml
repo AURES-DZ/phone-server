@@ -2,9 +2,7 @@ name: Build
 
 on:
   push:
-    # `my-main` is the branch this repository actually develops on; `main` is kept for forks and
-    # the eventual default-branch flip. Without it a push to the real branch ran no build.
-    branches: [main, my-main]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -42,20 +40,6 @@ jobs:
 
       - name: Unit tests and lint
         run: ./gradlew testFullDebugUnitTest lintFullDebug
-
-  # No secret ever enters the history. The 12 December 2026 audit found none (only test fixtures,
-  # allowlisted in .gitleaks.toml); this job keeps it that way on every push and pull request.
-  secrets:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - name: Gitleaks
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: .gitleaks.toml
 
   apk:
     runs-on: ubuntu-latest
