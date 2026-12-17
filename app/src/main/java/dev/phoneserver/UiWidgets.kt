@@ -10,19 +10,8 @@ import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
 
-/** Material motion curves. */
-object Motion {
-    val emphasized = PathInterpolator(0.2f, 0f, 0f, 1f)
-    val standard = PathInterpolator(0.2f, 0f, 0f, 1f)
-    val decelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
-    val accelerate = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
-    const val SHORT = 150L
-    const val MEDIUM = 300L
-    const val LONG = 450L
-
-    /** False when the user turned animations off (developer options or accessibility). */
-    fun enabled() = ValueAnimator.areAnimatorsEnabled()
-}
+// Motion, Tone, ButtonKind, CardKind, Haptic, Trailing, Icon are defined in UiTokens.kt
+// and are accessible without import since they're in the same package.
 
 /**
  * A Material 3 switch: 52×32 dp track, thumb that grows when on. Purely visual; the row that

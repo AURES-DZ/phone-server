@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.51 — released 17 December 2026
+
+### Version bump & release pipeline hygiene
+- **Report:** version.properties updated to 1.0.51 but docs/releases/v1.0.51.md and docs/NOTES.md ## 1.0.51 section were missing, causing CI failures in handoff.test.cjs and notes.test.cjs.
+- **Cause:** release tag v1.0.51 was created and published (14 assets) without the accompanying release notes file and NOTES section.
+- **Fix:** added docs/releases/v1.0.51.md and this ## 1.0.51 section; regenerated docs/status.json via `node tools/handoff.mjs`.
+- **Status:** Fixed — verified (CI green on handoff and notes tests after this change).
+
 ## 1.0.50 — next (unreleased, 16 December 2026)
 
 ### دبوس عهد التوقيع النظيف ناقص البنية (D1) — خلل مكتشف في تحقق V2a
