@@ -64,6 +64,13 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             ctx.startForegroundService(Intent(ctx, ServerService::class.java).setAction(ACTION_RESTART))
         }
 
+        /** Restarts only the AdGuard daemon (its YAML config changed); no-op when the server is off. */
+        fun restartAdguardDaemon() {
+            current?.worker?.execute {
+                runCatching { supervisor?.daemons?.firstOrNull { it.spec.name == "adguard" }?.restart() }
+            }
+        }
+
         fun install(ctx: Context, app: AppDef) = startJob(ctx, ACTION_INSTALL, app)
 
         /** Brings [app] to the newest version: its Alpine packages, images and install script. Data is kept. */
@@ -255,6 +262,31 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             },
             30, 60, TimeUnit.SECONDS,
         )
+        // Permanent AdGuard guarantee: whatever an AdGuard update, reinstall or web-UI change does,
+        // re-enable protection, refresh empty blocklists, put per-device clients back on the global
+        // settings and remove a restrictive bind_hosts block. The repair lives here, in Phone Server.
+        scheduler.scheduleWithFixedDelay(
+            {
+                runCatching {
+                    val adguard = supervisor?.daemons?.any {
+                        it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
+                    } == true
+                    if (!adguard) return@runCatching
+                    val paths = Paths(this)
+                    val cfg = Config(this)
+                    if (!cfg.adguardWatchdogEnabled) return@runCatching
+                    val report = AdGuardWatchdog.checkAndRepair(paths, cfg) {
+                        supervisor?.daemons?.firstOrNull { it.spec.name == "adguard" }?.restart()
+                    }
+                    val actions = report.optJSONArray("actions")
+                    if (actions != null && actions.length() > 0) {
+                        val list = (0 until actions.length()).map { actions.optString(it) }
+                        Jobs.line("AdGuard watchdog repaired: ${list.joinToString(", ")}")
+                    }
+                }
+            },
+            45, 60, TimeUnit.SECONDS,
+        )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(
             { runCatching { Ha(this, Config(this), Apps(this, Paths(this))).watch() } },
@@ -344,6 +376,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
 
     private fun launch() {
         val paths = Paths(this).also { it.ensure() }
+        // homedroid → phoneserver rename of persisted module paths, once; readers accept both names.
+        val moved = runCatching { Migrations.run(paths) }.getOrDefault(emptyList())
+        if (moved.isNotEmpty()) Jobs.line("Renamed to phoneserver: ${moved.joinToString(", ")}")
         val alpine = Alpine(this, paths)
         if (alpine.installed) {
             alpine.refresh()

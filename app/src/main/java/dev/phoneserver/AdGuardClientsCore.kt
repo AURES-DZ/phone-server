@@ -10,6 +10,14 @@ object AdGuardClientsCore {
      * AdGuard as 127.a.b.c. Tailnet IPv4s live in 100.64.0.0/10, so the last three octets are
      * unique per device. Returns null when [ip] isn't a plain IPv4 address.
      */
+    /**
+     * True when a registered client must be switched to AdGuard's global settings. AdGuard's
+     * client-add API defaults a new client to `use_global_settings: false` and
+     * `filtering_enabled: false`, which would exempt that device from every blocklist.
+     */
+    fun needsGlobalSettings(useGlobalSettings: Boolean, useGlobalBlockedServices: Boolean): Boolean =
+        !useGlobalSettings || !useGlobalBlockedServices
+
     fun synthetic(ip: String): String? {
         val parts = ip.trim().split('.')
         if (parts.size != 4) return null
