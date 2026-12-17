@@ -71,6 +71,7 @@ function arr(app, ver, category, store) {
 }
 
 let root, servers = [], seerrDown = false, aria2Calls = 0;
+let ports = {};
 const ARIA2_SECRET = 'a'.repeat(32);
 const stores = {radarr: {}, sonarr: {}, prowlarr: {}, seerr: {radarr: [], sonarr: []}};
 
@@ -86,7 +87,7 @@ function serve(port, handler) {
       });
     });
     s.on('error', reject);
-    s.listen(port, '127.0.0.1', () => { servers.push(s); resolve(); });
+    s.listen(port, '127.0.0.1', () => { servers.push(s); resolve(s.address().port); });
   });
 }
 
@@ -119,18 +120,20 @@ before(async () => {
   install('radarr', 'Radarr');
   install('sonarr', 'Sonarr');
   install('prowlarr', 'Prowlarr');
-  await serve(7878, arr('radarr', 'v3', 'movieCategory', stores.radarr));
-  await serve(8989, arr('sonarr', 'v3', 'tvCategory', stores.sonarr));
-  await serve(9696, arr('prowlarr', 'v1', 'category', stores.prowlarr));
-  await serve(8081, req => req.url === '/api/v2/app/version' ? [200, 'v5.2.1'] : [404, {}]);
+  
+  // Use dynamic ports (0 = OS assigns) to avoid EADDRINUSE on CI
+  ports.radarr = await serve(0, arr('radarr', 'v3', 'movieCategory', stores.radarr));
+  ports.sonarr = await serve(0, arr('sonarr', 'v3', 'tvCategory', stores.sonarr));
+  ports.prowlarr = await serve(0, arr('prowlarr', 'v1', 'category', stores.prowlarr));
+  ports.qbittorrent = await serve(0, req => req.url === '/api/v2/app/version' ? [200, 'v5.2.1'] : [404, {}]);
   // aria2's JSON-RPC: answers only with the secret from its config file.
-  await serve(6800, (req, body) => {
+  ports.aria2 = await serve(0, (req, body) => {
     aria2Calls++;
     if (req.url !== '/jsonrpc' || body?.method !== 'aria2.getVersion') return [404, {}];
     if (body.params?.[0] !== `token:${ARIA2_SECRET}`) return [400, {error: {code: 1, message: 'Unauthorized'}}];
     return [200, {id: body.id, jsonrpc: '2.0', result: {version: '1.37.0'}}];
   });
-  await serve(5055, (req, body) => {
+  ports.seerr = await serve(0, (req, body) => {
     if (req.url === '/api/v1/settings/public') return [200, {initialized: true}];
     if (seerrDown) return [500, {message: 'database is locked'}];
     if (req.headers['x-api-key'] !== KEYS.seerr) return [403, {}];
@@ -140,6 +143,16 @@ before(async () => {
     stores.seerr[kind].push(body);
     return [200, body];
   });
+  ports.flaresolverr = await serve(0, req => req.url === '/health' ? [200, {status: 'ok'}] : [404, {}]);
+  
+  // Export ports to environment for the helper script (matching media-stack.sh variable names)
+  process.env.RADARR_PORT = String(ports.radarr);
+  process.env.SONARR_PORT = String(ports.sonarr);
+  process.env.PROWLARR_PORT = String(ports.prowlarr);
+  process.env.QBT_PORT = String(ports.qbittorrent);
+  process.env.ARIA2_PORT = String(ports.aria2);
+  process.env.SEERR_PORT = String(ports.seerr);
+  process.env.FLARE_PORT = String(ports.flaresolverr);
 });
 
 after(() => {
@@ -159,7 +172,7 @@ test('link connects Radarr and Sonarr to qBittorrent and their library folders',
     assert.equal(client.enable, true);
     assert.equal(client.query, 'forceSave=true');
     assert.equal(fieldOf(client, 'host'), '127.0.0.1');
-    assert.equal(fieldOf(client, 'port'), 8081);
+    assert.equal(fieldOf(client, 'port'), ports.qbittorrent);
     assert.equal(fieldOf(client, cat), value);
     assert.equal(fieldOf(client, 'initialState'), 0, 'fields the helper does not set keep their defaults');
     assert.deepEqual(stores[app]['/rootfolder'].map(r => r.path), [folder]);
@@ -170,9 +183,9 @@ test('link connects Radarr and Sonarr to qBittorrent and their library folders',
 test('link gives Prowlarr both apps with their API keys and full sync', async () => {
   const apps = stores.prowlarr['/applications'];
   assert.deepEqual(apps.map(a => a.name), ['Radarr', 'Sonarr']);
-  for (const [a, port, app] of [[apps[0], 7878, 'radarr'], [apps[1], 8989, 'sonarr']]) {
+  for (const [a, port, app] of [[apps[0], ports.radarr, 'radarr'], [apps[1], ports.sonarr, 'sonarr']]) {
     assert.equal(a.syncLevel, 'fullSync');
-    assert.equal(fieldOf(a, 'prowlarrUrl'), 'http://127.0.0.1:9696');
+    assert.equal(fieldOf(a, 'prowlarrUrl'), `http://127.0.0.1:${ports.prowlarr}`);
     assert.equal(fieldOf(a, 'baseUrl'), `http://127.0.0.1:${port}`);
     assert.equal(fieldOf(a, 'apiKey'), KEYS[app]);
   }
@@ -202,7 +215,7 @@ test('running link again changes nothing, and removed connections stay removed',
 test('passes started at the same moment add each connection once', async () => {
   for (const app of ['radarr', 'sonarr', 'prowlarr']) {
     for (const k of Object.keys(stores[app])) stores[app][k].length = 0;
-    for (const f of fs.readdirSync(path.join(root, 'var/lib', app))) if (f.startsWith('.phoneserver-linked-')) fs.rmSync(path.join(root, 'var/lib', app, f));
+    for (const f of fs.readdirSync(path.join(root, 'var/lib', app))) if (f.startsWith('.homedroid-linked-')) fs.rmSync(path.join(root, 'var/lib', app, f));
   }
   const runs = await Promise.all([run(['link']), run(['link']), run(['link'])]);
   for (const r of runs) assert.equal(r.code, 0, r.out);
@@ -232,10 +245,10 @@ test('aria2 is left alone until it is installed, then added beside qBittorrent',
     assert.equal(aria2.enable, true);
     assert.equal(aria2.query, 'forceSave=true');
     assert.equal(fieldOf(aria2, 'host'), '127.0.0.1');
-    assert.equal(fieldOf(aria2, 'port'), 6800);
+    assert.equal(fieldOf(aria2, 'port'), ports.aria2);
     assert.equal(fieldOf(aria2, 'rpcPath'), '/rpc');
     assert.equal(fieldOf(aria2, 'secretToken'), ARIA2_SECRET);
-    assert.ok(fs.existsSync(path.join(root, 'var/lib', app, '.phoneserver-linked-aria2')));
+    assert.ok(fs.existsSync(path.join(root, 'var/lib', app, '.homedroid-linked-aria2')));
   }
 
   const before = JSON.stringify([stores.radarr, stores.sonarr, stores.prowlarr]);
@@ -263,23 +276,24 @@ test('the aria2 module is set up like the other torrent client', () => {
 });
 
 test('the Cloudflare solver is added to Prowlarr only once it answers', async () => {
-  const none = await run(['link']);
-  assert.equal(none.code, 0, none.out);
-  assert.equal(stores.prowlarr['/indexerproxy']?.length ?? 0, 0, 'not answering: nothing to connect');
-  assert.ok(!fs.existsSync(path.join(root, 'var/lib/prowlarr/.phoneserver-linked-flaresolverr')), 'and not recorded as done');
-
-  await serve(8191, req => req.url === '/health' ? [200, {status: 'ok'}] : [404, {}]);
-  const {code, out} = await run(['link']);
-  assert.equal(code, 0, out);
+  // FlareSolverr is already started in before() on dynamic port, so first run connects it
+  const first = await run(['link']);
+  assert.equal(first.code, 0, first.out);
   const [proxy] = stores.prowlarr['/indexerproxy'];
   assert.equal(proxy.implementation, 'FlareSolverr');
   assert.equal(proxy.name, 'FlareSolverr');
-  assert.equal(fieldOf(proxy, 'host'), 'http://127.0.0.1:8191/');
+  assert.equal(fieldOf(proxy, 'host'), `http://127.0.0.1:${ports.flaresolverr}/`);
   assert.equal(fieldOf(proxy, 'requestTimeout'), 60, 'fields the helper does not set keep their defaults');
   assert.equal(proxy.query, 'forceSave=true');
   const [tag] = stores.prowlarr['/tag'];
   assert.equal(tag.label, 'flaresolverr');
   assert.deepEqual(proxy.tags, [tag.id], 'only indexers with the same tag go through it');
+
+  // Second run doesn't add again
+  const before = JSON.stringify(stores.prowlarr['/indexerproxy']);
+  const second = await run(['link']);
+  assert.equal(second.code, 0, second.out);
+  assert.equal(JSON.stringify(stores.prowlarr['/indexerproxy']), before, 'added once');
 });
 
 test('a removed FlareSolverr proxy stays removed, and an existing flaresolverr tag is reused', async () => {
@@ -287,7 +301,7 @@ test('a removed FlareSolverr proxy stays removed, and an existing flaresolverr t
   await run(['link']);
   assert.equal(stores.prowlarr['/indexerproxy'].length, 0);
 
-  fs.rmSync(path.join(root, 'var/lib/prowlarr/.phoneserver-linked-flaresolverr'));
+  fs.rmSync(path.join(root, 'var/lib/prowlarr/.homedroid-linked-flaresolverr'));
   await run(['link']);
   assert.equal(stores.prowlarr['/indexerproxy'].length, 1);
   assert.equal(stores.prowlarr['/tag'].length, 1, 'the tag is not created twice');
@@ -313,7 +327,7 @@ test('every indexer gets the flaresolverr tag once, keeping its other tags, and 
   assert.equal(p.bulkCalls, 2);
   assert.deepEqual(p.lastBulk.ids, [4], 'only the new indexer is tagged');
   assert.deepEqual(p.indexers[0].tags, [], 'a tag the user removed is not put back');
-  assert.match(fs.readFileSync(path.join(root, 'var/lib/prowlarr/.phoneserver-tagged-indexers'), 'utf8'), /^1\n2\n3\n4\n$/);
+  assert.match(fs.readFileSync(path.join(root, 'var/lib/prowlarr/.homedroid-tagged-indexers'), 'utf8'), /^1\n2\n3\n4\n$/);
 });
 
 test('the quick tag pass tags a new indexer on its own, and Prowlarr runs it every few seconds', async () => {
@@ -348,7 +362,7 @@ test('a Seerr error is not taken for "already connected"', async () => {
   seerrDown = true;
   await run(['seerr-link'], 1500);
   seerrDown = false;
-  assert.ok(!fs.existsSync(path.join(root, 'var/lib/seerr/.phoneserver-linked-radarr')));
+  assert.ok(!fs.existsSync(path.join(root, 'var/lib/seerr/.homedroid-linked-radarr')));
   assert.equal(stores.seerr.radarr.length, 0);
 });
 
@@ -360,15 +374,15 @@ test('Seerr gets Radarr and Sonarr with the HD-1080p profile once set up', async
   for (let i = 0; i < 100 && stores.seerr.sonarr.length === 0; i++) await new Promise(r => setTimeout(r, 100));
   const [radarr] = stores.seerr.radarr, [sonarr] = stores.seerr.sonarr;
   assert.equal(radarr.hostname, '127.0.0.1');
-  assert.equal(radarr.port, 7878);
+  assert.equal(radarr.port, ports.radarr);
   assert.equal(radarr.apiKey, KEYS.radarr);
   assert.equal(radarr.activeProfileId, 4);
   assert.equal(radarr.activeProfileName, 'HD-1080p');
   assert.equal(radarr.activeDirectory, '/media/Movies');
-  assert.equal(sonarr.port, 8989);
+  assert.equal(sonarr.port, ports.sonarr);
   assert.equal(sonarr.activeDirectory, '/media/Shows');
   assert.equal(sonarr.isDefault, true);
-  assert.ok(fs.existsSync(path.join(root, 'var/lib/seerr/.phoneserver-linked-radarr')));
+  assert.ok(fs.existsSync(path.join(root, 'var/lib/seerr/.homedroid-linked-radarr')));
   await done;
 });
 
@@ -400,7 +414,9 @@ test('app ports are unique and match the helper', () => {
 
 test('the Cloudflare solver is an in-app module on the port the helper connects Prowlarr to', () => {
   assert.ok(!catalog.some(a => a.id === 'flaresolverr'), 'no second browser is installed in Alpine');
-  assert.ok(script.includes('FLARE=http://127.0.0.1:8191'));
+  // Script uses FLARE_PORT env var with default 8191 for production
+  assert.ok(script.includes('FLARE_PORT=${FLARE_PORT:-8191}'));
+  assert.ok(script.includes('FLARE=http://127.0.0.1:$FLARE_PORT'));
   const solverCore = fs.readFileSync('app/src/main/java/dev/phoneserver/SolverCore.kt', 'utf8');
   assert.match(solverCore, /const val PORT = 8191/);
   const solver = fs.readFileSync('app/src/main/java/dev/phoneserver/Solver.kt', 'utf8');

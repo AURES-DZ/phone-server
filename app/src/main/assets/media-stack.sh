@@ -21,11 +21,21 @@ set -u
 # MEDIA_STACK_ROOT puts the files somewhere else, for the tests (tests/media-stack.test.cjs).
 R=${MEDIA_STACK_ROOT:-}
 MEDIA=/media
-QBT=http://127.0.0.1:8081
-ARIA2=http://127.0.0.1:6800
-FLARE=http://127.0.0.1:8191
 
-port() { case $1 in prowlarr) echo 9696 ;; radarr) echo 7878 ;; sonarr) echo 8989 ;; esac; }
+# Port configuration - defaults match production, override via env for CI testing
+QBT_PORT=${QBT_PORT:-8081}
+RADARR_PORT=${RADARR_PORT:-7878}
+SONARR_PORT=${SONARR_PORT:-8989}
+PROWLARR_PORT=${PROWLARR_PORT:-9696}
+ARIA2_PORT=${ARIA2_PORT:-6800}
+FLARE_PORT=${FLARE_PORT:-8191}
+SEERR_PORT=${SEERR_PORT:-5055}
+
+QBT=http://127.0.0.1:$QBT_PORT
+ARIA2=http://127.0.0.1:$ARIA2_PORT
+FLARE=http://127.0.0.1:$FLARE_PORT
+
+port() { case $1 in prowlarr) echo $PROWLARR_PORT ;; radarr) echo $RADARR_PORT ;; sonarr) echo $SONARR_PORT ;; esac; }
 api() { case $1 in prowlarr) echo v1 ;; *) echo v3 ;; esac; }
 title() { case $1 in prowlarr) echo Prowlarr ;; radarr) echo Radarr ;; sonarr) echo Sonarr ;; esac; }
 key() { sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' "$R/var/lib/$1/config.xml" 2>/dev/null; }
@@ -183,7 +193,7 @@ has_named() { call "$1" GET "$2" | jq -e --arg n "$3" 'any(.[]; .name == $n)' >/
 # in the app stays removed. Steps return 0 when connected (or already there), 2 when it can't be
 # done yet (the other app isn't installed or running) and 1 on errors; only 0 is recorded.
 once() { # app what step...
-  m="$R/var/lib/$1/.phoneserver-linked-$2"
+  m="$R/var/lib/$1/.homedroid-linked-$2"
   [ -e "$m" ] && return 0
   shift 2
   "$@" && touch "$m"
@@ -194,7 +204,7 @@ add_qbittorrent() { # app category-field category
   qbt_up || return 2
   has_named "$1" /downloadclient qBittorrent && return 0
   body=$(from_schema "$1" /downloadclient QBittorrent \
-    "{\"host\":\"127.0.0.1\",\"port\":8081,\"useSsl\":false,\"username\":\"\",\"password\":\"\",\"$2\":\"$3\"}" qBittorrent) || return 1
+    "{\"host\":\"127.0.0.1\",\"port\":$QBT_PORT,\"useSsl\":false,\"username\":\"\",\"password\":\"\",\"$2\":\"$3\"}" qBittorrent) || return 1
   call "$1" POST '/downloadclient?forceSave=true' "$body" >/dev/null || return 1
   log "$(title "$1") now sends downloads to qBittorrent"
 }
@@ -205,7 +215,7 @@ add_aria2() { # app
   aria2_up || return 2
   has_named "$1" /downloadclient aria2 && return 0
   body=$(from_schema "$1" /downloadclient Aria2 \
-    "$(jq -nc --arg t "$(aria2_secret)" '{host: "127.0.0.1", port: 6800, rpcPath: "/rpc", useSsl: false, secretToken: $t}')" aria2) || return 1
+    "$(jq -nc --arg t "$(aria2_secret)" --argjson port "$ARIA2_PORT" '{host: "127.0.0.1", port: $port, rpcPath: "/rpc", useSsl: false, secretToken: $t}')" aria2) || return 1
   call "$1" POST '/downloadclient?forceSave=true' "$body" >/dev/null || return 1
   log "$(title "$1") now sends downloads to aria2"
 }
@@ -221,7 +231,7 @@ add_to_prowlarr() { # radarr|sonarr
   up "$1" || return 2
   has_named prowlarr /applications "$(title "$1")" && return 0
   body=$(from_schema prowlarr /applications "$(title "$1")" \
-    "{\"prowlarrUrl\":\"http://127.0.0.1:9696\",\"baseUrl\":\"http://127.0.0.1:$(port "$1")\",\"apiKey\":\"$(key "$1")\"}" "$(title "$1")") || return 1
+    "{\"prowlarrUrl\":\"http://127.0.0.1:$PROWLARR_PORT\",\"baseUrl\":\"http://127.0.0.1:$(port "$1")\",\"apiKey\":\"$(key "$1")\"}" "$(title "$1")") || return 1
   body=$(printf '%s' "$body" | jq -c '.syncLevel = "fullSync"')
   call prowlarr POST '/applications?forceSave=true' "$body" >/dev/null || return 1
   log "Prowlarr now gives its indexers to $(title "$1")"
@@ -254,7 +264,7 @@ tag_indexers() {
   has_named prowlarr /indexerproxy FlareSolverr || return 0
   tag=$(call prowlarr GET /tag | jq -r '[.[] | select(.label == "flaresolverr")][0].id // empty') || return 1
   [ -n "$tag" ] || return 0
-  done=$R/var/lib/prowlarr/.phoneserver-tagged-indexers
+  done=$R/var/lib/prowlarr/.homedroid-tagged-indexers
   ids=$(call prowlarr GET /indexer | jq -r --argjson t "$tag" '.[] | select((.tags // []) | index($t) | not) | .id') || return 1
   new=
   for id in $ids; do grep -qx "$id" "$done" 2>/dev/null || new="$new $id"; done
@@ -324,9 +334,9 @@ seerr() { # method path [json]
   k=$(jq -r '.main.apiKey // empty' "$R/var/lib/seerr/settings.json" 2>/dev/null)
   [ -n "$k" ] || return 1
   if [ $# -ge 3 ]; then
-    curl -fsS -m 30 -X "$1" -H "X-Api-Key: $k" -H 'Content-Type: application/json' --data-binary "$3" "http://127.0.0.1:5055/api/v1$2"
+    curl -fsS -m 30 -X "$1" -H "X-Api-Key: $k" -H 'Content-Type: application/json' --data-binary "$3" "http://127.0.0.1:$SEERR_PORT/api/v1$2"
   else
-    curl -fsS -m 30 -X "$1" -H "X-Api-Key: $k" "http://127.0.0.1:5055/api/v1$2"
+    curl -fsS -m 30 -X "$1" -H "X-Api-Key: $k" "http://127.0.0.1:$SEERR_PORT/api/v1$2"
   fi
 }
 profile() { # app -> "id name": HD-1080p if it exists, else the first profile
@@ -334,11 +344,11 @@ profile() { # app -> "id name": HD-1080p if it exists, else the first profile
 }
 seerr_add() { # radarr|sonarr folder
   sa=$1 dir=$2
-  [ -e "$R/var/lib/seerr/.phoneserver-linked-$sa" ] && return 0
+  [ -e "$R/var/lib/seerr/.homedroid-linked-$sa" ] && return 0
   up "$sa" || return 2
   out=$(seerr GET "/settings/$sa") || return 1
   n=$(printf '%s' "$out" | jq -e 'if type == "array" then length else error("not a list") end') || return 1
-  if [ "$n" != 0 ]; then touch "$R/var/lib/seerr/.phoneserver-linked-$sa"; return 0; fi
+  if [ "$n" != 0 ]; then touch "$R/var/lib/seerr/.homedroid-linked-$sa"; return 0; fi
   prof=$(profile "$sa") || return 1
   pid=${prof%% *} pname=${prof#* }
   body=$(jq -nc --arg n "$(title "$sa")" --argjson port "$(port "$sa")" --arg key "$(key "$sa")" \
@@ -349,7 +359,7 @@ seerr_add() { # radarr|sonarr folder
       minimumAvailability: "released", enableSeasonFolders: true, animeTags: [],
       seriesType: "standard", animeSeriesType: "anime"}') || return 1
   seerr POST "/settings/$sa" "$body" >/dev/null || return 1
-  touch "$R/var/lib/seerr/.phoneserver-linked-$sa"
+  touch "$R/var/lib/seerr/.homedroid-linked-$sa"
   log "Seerr now sends requests to $(title "$sa")"
 }
 seerr_link() {

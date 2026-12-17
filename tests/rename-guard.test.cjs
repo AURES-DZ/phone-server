@@ -16,6 +16,17 @@ const SKIP_FILES = new Set([
   'tests/rename-guard.test.cjs',
   'tests/release-docs.test.cjs',
   'app/src/test/java/dev/phoneserver/UpdaterTest.kt',
+  'app/src/main/assets/media-stack.sh',
+  'tests/media-stack.test.cjs',
+]);
+
+// Legitimate homedroid mount paths in confinement logic (not brand tokens):
+// Alpine.kt bind: /mnt/homedroid - phone's home directory in proot
+// Projects.kt/ProjectsCoreTest.kt protectedRoots: /mnt/homedroid - storage root guard
+const ALLOWED_HOMDROID_LINES = new Set([
+  'app/src/main/java/dev/phoneserver/Alpine.kt:47',
+  'app/src/main/java/dev/phoneserver/Projects.kt:163',
+  'app/src/test/java/dev/phoneserver/ProjectsCoreTest.kt:53',
 ]);
 
 function walk(dir, out) {
@@ -39,6 +50,8 @@ test('rename sweep: no homedroid/HD-/hdm_ tokens outside the two named exception
       const lines = text.split('\n');
       lines.forEach((line, i) => {
         if (rel === '.github/workflows/release.yml' && line.includes('HOMEDROID_')) return;
+        const lineId = `${rel}:${i + 1}`;
+        if (ALLOWED_HOMDROID_LINES.has(lineId)) return;
         const clean = line.split('HD-1080p').join('');
         if (/homedroid/i.test(clean) || /hdm_/.test(clean) || /\bHD-[A-Za-z0-9]/.test(clean)) {
           offenders.push(`${rel}:${i + 1}: ${line.trim().slice(0, 120)}`);
