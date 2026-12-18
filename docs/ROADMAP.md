@@ -45,7 +45,9 @@ when they are stale.
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
-**Totals:** 130 done, 110 in progress, 43 open.
+- [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
+- [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
+**Totals:** 130 done, 110 in progress, 61 open.
 
 ### Status snapshot
 
@@ -83,6 +85,8 @@ when they are stale.
 | Update experience | 6 | 0 | 0 |
 | Hard Android limits (design around, never hide) | 0 | 0 | 0 |
 | Rebuilds (requested 11 December 2026) | 2 | 3 | 0 |
+| GAPGS incident verification (GH-INTEGRATION-WRITE-403) | 0 | 0 | 0 |
+| Product Experience & Feature Cohesion — proposed 1.2+ programme | 0 | 0 | 18 |
 
 ### Release map
 
@@ -1711,3 +1715,42 @@ itself; the feature they touch keeps its item further up this file.
 ## GAPGS incident verification (GH-INTEGRATION-WRITE-403)
 
 Controlled write test by GAPGS orchestrator on branch my-main (this update). No merge to main. See docs/governance/GITHUB_INTEGRATION_FIX.md in GAPGS workspace.
+
+## Product Experience & Feature Cohesion — proposed 1.2+ programme
+
+GAPGS/owner programme to make Phone Server feel like one product instead of
+assembled modules: shared interaction contract, one Activity Center, evidence-
+backed quality gates. **Release target: 1.2 foundation, then incremental 1.2.x
+delivery** (each item below lands in its own 1.2.x patch/minor with the
+release-per-change rule: version bump, changelog, rollback note).
+
+- [ ] **1. Product map and end-to-end journeys** — Publish one canonical map of surfaces (Dashboard web, Android app, desktop, cluster) and the top journeys (install module, recover service, share files, change settings). Acceptance: every journey documented with entry point, steps, success state, and failure/empty states; zero orphan screens (each screen reachable within 3 taps from Home); map reviewed against the live navigation (no dead links).
+- [ ] **2. Home Command Center** — One home surface answering "is everything OK, what needs me?" Acceptance: health summary (services, updates, jobs, storage, battery) visible without scrolling on mobile; top-3 attention items ranked; zero duplicate status cards between Home and module pages (single source components).
+- [ ] **3. Complete module lifecycle** — install, configure, start/stop, update, backup, remove, recover as one consistent lifecycle for every module. Acceptance: every core/catalog module supports the same six lifecycle actions or explicitly documents why not; destructive actions require confirm + undo/restore path; lifecycle state persisted across restarts (verified on device).
+- [ ] **4. Unified Activity Center** — One feed for jobs, deploys, updates, backups, warnings, and agent actions. Acceptance: every long-running operation appears exactly once with progress, duration, and outcome; filter by kind and read/unread; entries survive reboot; no operation completes silently (feedback rule, item 14).
+- [ ] **5. Phone and cluster workbench** — Single-device and cluster views share one component model (node cards, leader/HA state, failover). Acceptance: changing a node/setting from the cluster view and from the phone view produces identical resulting state; degraded/offline node rendering is explicit (never stale data shown as live); HA promote/failover actions confirm + audit-logged.
+- [ ] **6. Settings and Trust Center** — All settings (ports, autostart, DNS, updates, security) behind one searchable settings surface with risk labelling. Acceptance: every setting reachable in <=2 taps from Settings search; dangerous settings grouped and labelled; changes show old -> new diff and apply/rollback buttons; secrets never displayed (masked, redaction rule below).
+- [ ] **7. Guided diagnostics and safe recovery** — One diagnostics flow (checks -> cause -> safe fix) reusing get_diagnostics patterns. Acceptance: diagnostics cover services, storage, network/Tailscale, updates, permissions; each finding links to its guided fix; recovery actions are reversible or explicitly marked irreversible before running; results exportable as a redacted report.
+- [ ] **8. Personal workspace and workflow shortcuts** — Saved views, pinned modules, and one-tap shortcuts for repeated workflows. Acceptance:(pin/unpin on every module and project), shortcuts persist per user, keyboard + touch parity, zero layout shift when pinning.
+- [ ] **9. One interaction contract across product surfaces** — Shared tokens, spacing, typography, dialogs, toasts, loading/empty/error states across Android, web dashboard, and desktop. Acceptance: zero hard-coded colors/spacing outside the token system in new/changed code (lint-checked); identical component behaviour matrix documented; token changes land in one place and propagate.
+- [ ] **10. End-to-end experience acceptance matrix** — A maintained matrix: journey x surface x state (loading/empty/success/error/offline). Acceptance: 100% of top journeys have a row; each cell has evidence link (screenshot or test); matrix regenerated/checked in CI docs build when sections change.
+- [ ] **11. Evidence-backed visual quality gate** — Visual regression via Playwright screenshots (desktop/mobile, dark/light, Arabic RTL + English LTR). Acceptance: baseline screenshots for every matrix row; diffs beyond threshold fail CI; traces kept for failures; zero console errors and zero failed network requests in captured runs.
+- [ ] **12. Performance and resilience budgets** — Measurable budgets: dashboard first paint, tap-to-feedback, module start time, memory on the device class. Acceptance: budgets recorded per surface in this roadmap's evidence; regressions >10% block release; offline/degraded modes remain usable (cached shell + queued actions with clear pending states).
+- [ ] **13. Design-system governance** — One owner-reviewed token/component source; contributions follow it. Acceptance: single token file generates Android/Web/Desktop values; duplicate token systems deleted (see appearance audit); new components require token + a11y review; versioned with the app.
+- [ ] **14. Trustworthy notifications and action feedback** — Every action confirms, every failure explains and offers next step; notifications consistent (in-app, push where available). Acceptance: zero silent completions/failures in audited flows; destructive actions confirm with consequences spelled out; notification history searchable in Activity Center; no secret values in any notification text.
+- [ ] **15. User-controlled onboarding and help** — First-run tour + contextual help that the user can skip, resume, or replay; guides use the fixed guide system (no broken buttons). Acceptance: every guide id referenced in UI resolves (automated check); help available in Arabic and English; onboarding completion is resumable after interruption; guide progress deep-linkable.
+- [ ] **16. Privacy-preserving product analytics** — Local-only, opt-in, metadata-only telemetry (task types/durations/error classes), never content or secrets. Acceptance: telemetry schema published in docs; zero payload content, file names with secrets, or credentials in reports; user can view, export, and wipe locally stored telemetry; offline-first (queue + flush on reconnect).
+- [ ] **17. Release readiness and migration UX** — Update flow shows changelog, data-migration notes, backup prompt, and rollback path BEFORE applying. Acceptance: every update offers full backup first; failure mid-update restores previous version automatically or via one-tap rollback; release notes generated from the roadmap diff; version displayed consistently (app, dashboard, API).
+- [ ] **18. Acceptance ownership and prioritisation** — Each item has an owner role, evidence type, and release slot (1.2 foundation vs 1.2.x). Acceptance: this section's items move to done only with linked evidence (screenshot/test/device run); prioritisation reviewed monthly against the acceptance matrix; no item closes on simulated evidence alone where real-device verification is required (see framework).
+
+### Cross-cutting acceptance framework (applies to every item above)
+
+- **Explicit Android limitations:** no root assumed; Shizuku-gated capabilities degrade gracefully with an explanation when Shizuku is absent; scoped storage limits file access to browser locations; background CPU/battery restrictions may defer jobs (shown as pending, never lost); Android 14 behaviour is the verification baseline.
+- **Stale/offline/degraded states:** every live surface shows data age ("updated Xs ago"); offline shows cached state labelled stale; degraded dependencies show partial state instead of blank screens; reconnect revalidates before enabling actions.
+- **Secret redaction:** tokens, keys, and credential values are never rendered, logged, screenshotted, or exported; redaction applies to UI, logs, telemetry, notifications, support bundles, and screenshots (CI scans captures for secret patterns).
+- **Rollback requirements:** every release and every destructive action has a recorded rollback path (previous version, backup restore, or settings revert); rollback is tested per release, not just documented.
+- **Arabic RTL and English LTR:** full parity — mirrored layout, logical CSS properties, translated strings via i18n keys (zero hard-coded UI strings in new code), pseudo-RTL spot checks; numbers/dates localized.
+- **Accessibility:** WCAG 2.2 AA targets — contrast >= 4.5:1 for text, visible focus, labelled controls, >= 48dp touch targets, screen-reader announcements for async outcomes.
+- **Playwright evidence:** screenshots + traces for web surfaces per matrix row; console errors and failed network requests captured and attached; artifacts retained per release.
+- **Real-device verification distinctions:** simulation/emulator/synthetic snapshots are labelled as such and never count as device verification; release gating requires at least one real-device pass for device-affecting items (installs, services, Shizuku, networking).
+
