@@ -36,3 +36,5 @@ jobs:
         run: |
           TEMP="${{ steps.wt.outputs.temp_branch }}"
           if [ -n "$TEMP" ]; then gh auth setup-git; git push https://github.com/AURES-DZ/phone-server.git --delete "$TEMP" || gh api -X DELETE "repos/AURES-DZ/phone-server/git/refs/heads/$TEMP" || true; echo "cleanup attempted for $TEMP"; fi
+
+# rerun after secret rotation (INS-20261218-041)
