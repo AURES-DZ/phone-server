@@ -14,19 +14,25 @@ jobs:
         run: gh api user --jq .login
       - name: Repository access
         run: gh api repos/AURES-DZ/phone-server --jq .full_name
-      - name: Temp-branch write test
+      - name: Temp-branch write test via git transport
         id: wt
         run: |
           set -euo pipefail
+          gh auth setup-git
           TEMP="gapgs-write-test-$(date +%s)"
           echo "temp_branch=$TEMP" >> "$GITHUB_OUTPUT"
-          SHA=$(gh api repos/AURES-DZ/phone-server/git/ref/heads/my-main --jq .object.sha)
-          gh api -X POST repos/AURES-DZ/phone-server/git/refs -f ref="refs/heads/$TEMP" -f sha="$SHA" --jq .ref
-          CONTENT=$(printf 'phone-server PAT write verification (temporary file)\n' | base64 -w0)
-          gh api -X PUT "repos/AURES-DZ/phone-server/contents/.gapgs-write-test.txt" -f message="test: temporary PAT write verification" -f content="$CONTENT" -f branch="$TEMP" --jq .commit.sha
+          git clone --depth 1 --branch my-main https://github.com/AURES-DZ/phone-server.git work
+          cd work
+          git config user.name "GAPGS PAT verification"
+          git config user.email "gapgs@localhost"
+          git checkout -b "$TEMP"
+          printf 'phone-server PAT write verification (temporary file)\n' > .gapgs-write-test.txt
+          git add .gapgs-write-test.txt
+          git commit -m "test: temporary PAT write verification"
+          git push origin "$TEMP"
           gh api "repos/AURES-DZ/phone-server/contents/.gapgs-write-test.txt?ref=$TEMP" --jq .path
       - name: Cleanup temp branch
         if: always()
         run: |
           TEMP="${{ steps.wt.outputs.temp_branch }}"
-          if [ -n "$TEMP" ]; then gh api -X DELETE "repos/AURES-DZ/phone-server/git/refs/heads/$TEMP" || true; echo "cleanup attempted for $TEMP"; fi
+          if [ -n "$TEMP" ]; then gh auth setup-git; git push https://github.com/AURES-DZ/phone-server.git --delete "$TEMP" || gh api -X DELETE "repos/AURES-DZ/phone-server/git/refs/heads/$TEMP" || true; echo "cleanup attempted for $TEMP"; fi
