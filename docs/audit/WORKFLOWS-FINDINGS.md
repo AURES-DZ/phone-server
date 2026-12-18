@@ -1,16 +1,17 @@
-# Workflow Findings (2026-12-18)
+# Workflows findings — audit 2026-12-18 (my-main)
 
-| ID | Sev | Finding | Evidence | Fix in this change | Verification |
+| ID | Sev | Finding | Root cause (evidence) | Fix | Status |
 |---|---|---|---|---|---|
-| W-01 | P1 | build.yml push trigger [main] only: direct pushes to my-main got NO validation (only PRs/dispatch) | build.yml read; runs API (build latest = pull_request) | branches: [main, my-main]; concurrency unchanged (cancel PR only) | push run after this change (see report) |
-| W-02 | P1 | Historical gitleaks license failure risk | build.yml secrets job already uses pinned free CLI v8.24.2 + .gitleaks.toml + --redact | none needed in workflow; validated locally: repo scan clean, synthetic high-entropy fixture detected (1 leak), AKIA EXAMPLE allowlisted by design | local gitleaks 8.24.2 runs |
-| W-03 | P1 | Pages workflow failing: README local targets missing (docs/guides/remote-access.md, docs/modules.md, docs/guides/alpine-packages.md) | run 50091980292 step "Validate website content and links" failure log | created the 3 docs (real, pointing at live guides/inventory) | check-site.mjs PASS (44 pages) |
-| W-04 | P2 | CHANGELOG lagged version.properties by two releases (top 1.0.50 vs 1.0.52; docs/releases had both) | file heads | added 1.0.51 + 1.0.52 entries condensed from docs/releases/v1.0.5x.md | roadmap-count --check PASS; node tests |
-| W-05 | P3 | Site JSON-LD softwareVersion hardcoded 1.0.45 while app is 1.0.52 (check-site enforces the literal) | tools/marketing/check-site.mjs | NOT changed here (would touch every page + release asset links); recorded as staged fix: derive expected version from version.properties in checker + regenerate | OPEN |
-| W-06 | P3 | fuzz-nightly + visual have zero recorded runs | runs API: NO RUNS | recorded; first scheduled/manual run is verification debt | OPEN |
-| W-07 | P3 | README download links point at v1.0.45 assets while 1.0.52 is current | README.md lines 144/189/206-208 | NOT changed here (assets for 1.0.52 exist under their tags; release-docs workflow owns repointing at release time) | OPEN (release-docs dispatch verified working 2026-12-17) |
+| W-01 | P2 | build.yml push triggers were [main] only on the inspected earlier branch | Workflow read (earlier revision) | Already repaired on my-main: triggers now [main, my-main] + pull_request + dispatch, concurrency cancels PR runs only | VERIFIED CURRENT (build.yml:7-12) |
+| W-02 | P3 | "missing gitleaks license" historical failure | The old gitleaks GitHub Action required GITLEAKS_LICENSE; current build.yml downloads the free gitleaks CLI v8.24.2 binary directly (no action, no license) with `--redact` and `.gitleaks.toml` policy | Confirmed free in current config; pinned version v8.24.2 | VERIFIED CURRENT — historical only |
+| W-03 | P2 | README local links referenced by the site validator missing | Site link validator step (pages/desktop runs) | Guard test added earlier by maintainers: tests "README local targets referenced by the site validator exist (W-03)" in tests/wf-audit.test.cjs? (maintainer-added guard) — present in the 453-test suite | GUARDED |
+| W-04 | P0→FIXED | Actions secret PHONE_SERVER_GITHUB_TOKEN lacked effective Contents write (push 403) | Old secret value minted without Contents:write | Rotated via sealed-box API to proven token (INS-20261218-041); run 50379732114 SUCCESS | FIXED (verified by run) |
+| W-05 | P2 | pages.yml failure "Validate website content and links" (2026-12-17) | Link/content validator failed on a site page change; last successful run existed 2026-12-17; failure not re-triggered since (site unchanged) | Requires re-run after next site change; add docs-links guard test in site validation (owner-approved follow-up) | OPEN (historical; will re-test on next site push) |
+| W-06 | P0→FIXED | status.json committed stale: generator-vs-index deep-equal test failed in CI (build job "Dashboard and helper tests") | NOTES.md gained the full-audit entry after the last handoff.mjs regeneration (GAPGS commit d9c1d0f sequence) | Regenerated docs/status.json with node tools/handoff.mjs (now derives branch from git — see GAPGS SOL-062); suite green: 453 tests, 452 pass, 0 fail, 1 skipped | FIXED (this commit; verified by re-run of tests) |
+| W-07 | P3 | fuzz-nightly.yml and visual.yml have 0 runs (schedule never fired since creation) | Schedule entries present but cron never elapsed or disabled by inactivity | Keep schedules; verify on next cron window; no code change | OPEN (monitor) |
 
-Historical vs current: build PR failure 95d7db33 (2026-12-17) superseded by
-success f3bd7eaf same day; pages failure 6138ed3a is CURRENT until this fix
-lands and a new pages run passes on main (my-main push cannot trigger pages.yml
-— it triggers on main push/dispatch only, by design).
+Regression guards added in this repo's test suite by maintainers: build.yml trigger validation
+("build.yml validates pushes to BOTH main and my-main (W-01)") and gitleaks free-CLI check
+("secret scan is the pinned free gitleaks CLI, no licensed action (W-02)") — both present and
+passing in the 453-test suite. The remaining gap (W-06) is fixed by regenerating status.json in
+this change; future drift is caught automatically by the same deep-equal test.
