@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.52 — released 17 December 2026
 
+### GitHub Actions workflow audit & repair (2026-12-18)
+- **Report:** Owner-mandated audit of all 10 workflows on my-main: build.yml only triggered on main pushes, Pages validation failing on 3 missing README-linked docs, CHANGELOG lagging version.properties by two releases.
+- **Cause:** Trigger drift as development moved to my-main; missing guide docs; changelog entries skipped for 1.0.51/1.0.52.
+- **Fix:** build.yml push branches [main, my-main] (concurrency unchanged); created docs/guides/remote-access.md, docs/guides/alpine-packages.md, docs/modules.md; CHANGELOG 1.0.51+1.0.52 entries; regression guards in tests/workflows.test.cjs. Gitleaks already pinned free CLI (validated locally). Evidence: docs/audit/WORKFLOWS-INVENTORY.md + WORKFLOWS-FINDINGS.md.
+- **Status:** Fixed — needs device/CI confirmation (next build run on my-main).
+
 ### Full product audit — service lifecycle state contract (2026-12-18)
 - **Report:** Owner-mandated full audit (my-main): module states were confusing — uninstalled entries could look stopped/startable, errored apps could rank as healthiest, installed-stopped services vanished from /api/services, and status.json claimed branch `main` on a `my-main` workflow.
 - **Cause:** Dashboard.kt appState()/servicesJson() conflated not-installed with stopped, omitted "error" from the worst-state order, and listed only supervised daemons; tools/handoff.mjs hard-coded branch 'main'.

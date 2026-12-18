@@ -3,6 +3,20 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.52
+
+- **Android design-token alignment**: unified `tokens.json` palette (Material 3
+  dark/light/OLED, dynamic colour, type scale, spacing, radii, motion, semantic
+  tones incl. new `Tone.Info`); duplicate enums removed (single source in
+  `UiTokens.kt`); full detail in [`docs/releases/v1.0.52.md`](docs/releases/v1.0.52.md).
+
+## 1.0.51
+
+- **Maintenance release**: version bump to 1.0.51, release-pipeline hygiene
+  (certificate fingerprint printed and verified before packaging), baseline for
+  the parallel desktop/Android UI-token tracks; detail in
+  [`docs/releases/v1.0.51.md`](docs/releases/v1.0.51.md).
+
 ## 1.0.50
 
 - **Signing epoch fixed**: the clean-slate certificate pin inside the app was missing three
