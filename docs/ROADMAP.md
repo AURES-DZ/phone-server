@@ -1706,3 +1706,8 @@ itself; the feature they touch keeps its item further up this file.
   plan in `BRANDING.md`:** module data folders `/var/lib/homedroid-*`, the guest mount `/mnt/homedroid`, `.homedroid-*` module markers, the
   Keystore aliases, the visible `Homedroid/` storage folder, the cluster pairing salt, the Direct Share channel name, Mosquitto's default
   user, and `HDMOVE1` (a file format, kept on purpose).
+
+
+## GAPGS incident verification (GH-INTEGRATION-WRITE-403)
+
+Controlled write test by GAPGS orchestrator on branch my-main (this update). No merge to main. See docs/governance/GITHUB_INTEGRATION_FIX.md in GAPGS workspace.
