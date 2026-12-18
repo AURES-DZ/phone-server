@@ -1526,37 +1526,55 @@ class Dashboard(private val ctx: Context) {
         return Response(200, MetricsCore.format(families).toByteArray(Charsets.UTF_8), MetricsCore.CONTENT_TYPE)
     }
 
-    private fun servicesJson() = jsonArray(
-        StateOrderCore.sort(
-            ServerService.supervisor?.daemons.orEmpty().map { d ->
-                JSONObject().put("name", d.spec.name).put("state", d.wireState).put("restarts", d.restarts)
-                    .put("sleeping", d.sleeping)
-            },
-            state = { it.getString("state") },
-            name = { it.getString("name") },
+    private fun servicesJson(): JSONArray {
+        val daemons = ServerService.supervisor?.daemons.orEmpty()
+        val supervised = daemons.map { d ->
+            JSONObject().put("name", d.spec.name).put("state", d.wireState).put("restarts", d.restarts)
+                .put("sleeping", d.sleeping).put("installed", true).put("daemonPresent", true)
+        }
+        // Installed catalog services with no supervised daemon (module off, user-stopped
+        // via cfg.servicesStopped, or server not running) must stay visible as stopped —
+        // a missing daemon is NOT "uninstalled" (state contract, audit Phase B).
+        val supervisedNames = daemons.map { it.spec.name }.toSet()
+        val unsupervised = apps.installed().flatMap { a ->
+            a.serviceNames.filter { it !in supervisedNames }.map { name ->
+                JSONObject().put("name", name).put("state", "stopped").put("restarts", 0)
+                    .put("sleeping", false).put("installed", true).put("daemonPresent", false)
+            }
+        }
+        return jsonArray(
+            StateOrderCore.sort(
+                supervised + unsupervised,
+                state = { it.getString("state") },
+                name = { it.getString("name") },
+            )
         )
-    )
+    }
 
     private fun deploysJson() = jsonArray(deploys.all().map { it.toJson(daemon(it.service), deploys.state(it, alpine)) })
 
     private fun daemon(name: String) = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == name }
 
     private fun serviceJson(o: JSONObject, name: String): JSONObject {
-        val d = daemon(name) ?: return o.put("state", "stopped")
-        return o.put("state", d.wireState).put("restarts", d.restarts)
+        val d = daemon(name) ?: return o.put("state", "stopped").put("daemonPresent", false)
+        return o.put("state", d.wireState).put("restarts", d.restarts).put("daemonPresent", true)
     }
 
     /** Aggregate state of an app's processes: the least healthy one wins. */
     private fun appState(o: JSONObject, a: AppDef): JSONObject {
+        // Not-installed is its own state (the catalog UI offers Install, never
+        // Start/Stop) — never conflated with an installed app whose daemon is
+        // merely absent right now.
+        if (!o.optBoolean("installed", true)) return o.put("state", "not-installed")
         val ds = a.serviceNames.map(::daemon)
-        if (ds.any { it == null }) return o.put("state", "stopped")
+        if (ds.any { it == null }) return o.put("state", "stopped").put("daemonPresent", false)
         // "sleeping" sits between starting and stopped (healthy idle, item text): a
         // sleeping process is worse than a starting one, better than stopped/backoff.
         // "degraded" (up but not answering) and "failed" (gave up after a crash loop) are
         // wireState-only health substates; without them here indexOf would rank them best.
-        val order = listOf("running", "starting", "sleeping", "degraded", "stopped", "backoff", "failed")
+        val order = listOf("running", "starting", "sleeping", "degraded", "stopped", "backoff", "error", "failed")
         val worst = ds.filterNotNull().maxByOrNull { order.indexOf(it.wireState) }!!
-        return o.put("state", worst.wireState).put("restarts", ds.sumOf { it!!.restarts })
+        return o.put("state", worst.wireState).put("restarts", ds.sumOf { it!!.restarts }).put("daemonPresent", true)
             .also { o -> hibernationJsonFor(a)?.let { o.put("hibernation", it) } }
     }
 

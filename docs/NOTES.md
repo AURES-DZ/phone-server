@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.52 — released 17 December 2026
 
+### Full product audit — service lifecycle state contract (2026-12-18)
+- **Report:** Owner-mandated full audit (my-main): module states were confusing — uninstalled entries could look stopped/startable, errored apps could rank as healthiest, installed-stopped services vanished from /api/services, and status.json claimed branch `main` on a `my-main` workflow.
+- **Cause:** Dashboard.kt appState()/servicesJson() conflated not-installed with stopped, omitted "error" from the worst-state order, and listed only supervised daemons; tools/handoff.mjs hard-coded branch 'main'.
+- **Fix:** appState returns `not-installed` early and ranks `error` before `failed`; servicesJson merges installed-but-unsupervised services (stopped, daemonPresent=false); serviceJson exposes daemonPresent; StateOrderCore ranks `failed` as FAILING (+ JVM assertion); handoff generator derives branch from git and status.json regenerated. Full evidence: docs/audit/FULL-PRODUCT-AUDIT.md + FINDINGS-REGISTER.md (F-01..F-06 fixed; F-08/F-09/F-10/F-11 open).
+- **Status:** Fixed — needs device check (node suite 449 pass; Gradle/JDK + physical-device verification still required, never simulated as device proof).
+
 ### Android design token alignment (PR #47)
 - **Report:** PR #47 CI failed with duplicate enum declarations (ButtonKind, CardKind, Haptic, Trailing, Icon) in both UiTokens.kt and MobileUi.kt; Unresolved reference 'Gravity' in MainActivity.kt; missing Tone.Info branches in when expressions; for loop destructuring syntax error; missing common_retry string in Arabic strings.xml causing i18n test failure.
 - **Cause:** Rebase onto origin/my-main introduced duplicate enums from UiTokens.kt into MobileUi.kt, dropped the Gravity import, and Tone.Info was added to UiTokens but not handled in MobileUi when expressions. For loop destructuring syntax incompatible with Kotlin 2.x. Arabic locale missing common_retry string added in English/PT-BR.

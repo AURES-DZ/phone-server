@@ -18,7 +18,7 @@ object StateOrderCore {
         !enabled -> STOPPED
         state == "running" -> RUNNING
         state == "starting" -> STARTING
-        state == "backoff" || state == "error" -> FAILING
+        state == "backoff" || state == "error" || state == "failed" -> FAILING
         else -> STOPPED
     }
 

@@ -1,13 +1,13 @@
 {
   "version": "1.0.52",
-  "branch": "main",
-  "generatedAt": "2026-12-17T15:12:40.613Z",
+  "branch": "my-main",
+  "generatedAt": "2026-12-18T21:06:23.993Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 43,
+    "roadmapOpen": 61,
     "roadmapPartial": 110,
     "notesNeedingCheck": 131
   },
@@ -911,6 +911,96 @@
       "section": "Rebuilds (requested 11 December 2026)",
       "state": "partial",
       "text": "Remove the remaining **`homedroid`** branding everywhere (requested 11 December 2026: «كلمة homedroid ما زالت تظهر في العديد من"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**1. Product map and end-to-end journeys** — Publish one canonical map of surfaces (Dashboard web, Android app, desktop, cluster) and the top journeys (install module, recover service, share files, change settings). Acceptance: every journey documented with en"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**2. Home Command Center** — One home surface answering \"is everything OK, what needs me?\" Acceptance: health summary (services, updates, jobs, storage, battery) visible without scrolling on mobile; top-3 attention items ranked; zero duplicate status cards bet"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**3. Complete module lifecycle** — install, configure, start/stop, update, backup, remove, recover as one consistent lifecycle for every module. Acceptance: every core/catalog module supports the same six lifecycle actions or explicitly documents why not; dest"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**4. Unified Activity Center** — One feed for jobs, deploys, updates, backups, warnings, and agent actions. Acceptance: every long-running operation appears exactly once with progress, duration, and outcome; filter by kind and read/unread; entries survive rebo"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**5. Phone and cluster workbench** — Single-device and cluster views share one component model (node cards, leader/HA state, failover). Acceptance: changing a node/setting from the cluster view and from the phone view produces identical resulting state; degrad"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**6. Settings and Trust Center** — All settings (ports, autostart, DNS, updates, security) behind one searchable settings surface with risk labelling. Acceptance: every setting reachable in <=2 taps from Settings search; dangerous settings grouped and labelled"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**7. Guided diagnostics and safe recovery** — One diagnostics flow (checks -> cause -> safe fix) reusing get_diagnostics patterns. Acceptance: diagnostics cover services, storage, network/Tailscale, updates, permissions; each finding links to its guided fix; r"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**8. Personal workspace and workflow shortcuts** — Saved views, pinned modules, and one-tap shortcuts for repeated workflows. Acceptance:(pin/unpin on every module and project), shortcuts persist per user, keyboard + touch parity, zero layout shift when pinnin"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**9. One interaction contract across product surfaces** — Shared tokens, spacing, typography, dialogs, toasts, loading/empty/error states across Android, web dashboard, and desktop. Acceptance: zero hard-coded colors/spacing outside the token system in new/cha"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**10. End-to-end experience acceptance matrix** — A maintained matrix: journey x surface x state (loading/empty/success/error/offline). Acceptance: 100% of top journeys have a row; each cell has evidence link (screenshot or test); matrix regenerated/checked in"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**11. Evidence-backed visual quality gate** — Visual regression via Playwright screenshots (desktop/mobile, dark/light, Arabic RTL + English LTR). Acceptance: baseline screenshots for every matrix row; diffs beyond threshold fail CI; traces kept for failures; "
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**12. Performance and resilience budgets** — Measurable budgets: dashboard first paint, tap-to-feedback, module start time, memory on the device class. Acceptance: budgets recorded per surface in this roadmap's evidence; regressions >10% block release; offline"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**13. Design-system governance** — One owner-reviewed token/component source; contributions follow it. Acceptance: single token file generates Android/Web/Desktop values; duplicate token systems deleted (see appearance audit); new components require token + a1"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**14. Trustworthy notifications and action feedback** — Every action confirms, every failure explains and offers next step; notifications consistent (in-app, push where available). Acceptance: zero silent completions/failures in audited flows; destructive acti"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**15. User-controlled onboarding and help** — First-run tour + contextual help that the user can skip, resume, or replay; guides use the fixed guide system (no broken buttons). Acceptance: every guide id referenced in UI resolves (automated check); help availa"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**16. Privacy-preserving product analytics** — Local-only, opt-in, metadata-only telemetry (task types/durations/error classes), never content or secrets. Acceptance: telemetry schema published in docs; zero payload content, file names with secrets, or credent"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**17. Release readiness and migration UX** — Update flow shows changelog, data-migration notes, backup prompt, and rollback path BEFORE applying. Acceptance: every update offers full backup first; failure mid-update restores previous version automatically or v"
+    },
+    {
+      "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
+      "state": "open",
+      "text": "**18. Acceptance ownership and prioritisation** — Each item has an owner role, evidence type, and release slot (1.2 foundation vs 1.2.x). Acceptance: this section's items move to done only with linked evidence (screenshot/test/device run); prioritisation revie"
     }
   ],
   "notesNeedingCheck": [

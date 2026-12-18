@@ -2,6 +2,7 @@
 // resumed from any machine or agent without reading the whole ledgers.
 // Run from the repository root: node tools/handoff.mjs
 import fs from 'node:fs';
+import { execSync } from 'node:child_process';
 
 const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 const lines = f => read(f).split(/\r?\n/);
@@ -109,9 +110,12 @@ function incidents() {
   return out;
 }
 
+let currentBranch = 'main';
+try { currentBranch = execSync('git branch --show-current', { encoding: 'utf8' }).trim() || 'main'; } catch { /* keep default */ }
+
 const status = {
   version,
-  branch: 'main',
+  branch: currentBranch,
   generatedAt: new Date().toISOString(),
   resume: 'Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and ' +
     'docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. ' +

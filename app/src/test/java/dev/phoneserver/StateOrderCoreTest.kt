@@ -9,6 +9,7 @@ class StateOrderCoreTest {
         assertEquals(StateOrderCore.STARTING, StateOrderCore.rank("starting"))
         assertEquals(StateOrderCore.FAILING, StateOrderCore.rank("backoff"))
         assertEquals(StateOrderCore.FAILING, StateOrderCore.rank("error"))
+        assertEquals(StateOrderCore.FAILING, StateOrderCore.rank("failed"))
         assertEquals(StateOrderCore.STOPPED, StateOrderCore.rank("stopped"))
         assertEquals(StateOrderCore.NOT_INSTALLED, StateOrderCore.rank("running", installed = false))
         // A switched-off module is below every enabled one, even if its last state was "running".
