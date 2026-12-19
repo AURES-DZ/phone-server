@@ -87,7 +87,7 @@ class PermissionAuditCoreTest {
 
     @Test fun missingReturnsUnmatchedRuntimePermissions() {
         val runtimeGranted = setOf("android.permission.CAMERA", "android.permission.RECORD_AUDIO")
-        val specialChecks = mapOf()
+        val specialChecks = mapOf<String, Boolean>()
         val sdk = 34
 
         val missing = PermissionAuditCore.missing(runtimeGranted, specialChecks, sdk)
@@ -104,7 +104,7 @@ class PermissionAuditCoreTest {
 
     @Test fun missingExcludesNormalAndSpecialFromRuntimeCheck() {
         val runtimeGranted = setOf<String>()
-        val specialChecks = mapOf()
+        val specialChecks = mapOf<String, Boolean>()
         val sdk = 34
 
         val missing = PermissionAuditCore.missing(runtimeGranted, specialChecks, sdk)
