@@ -694,6 +694,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <button type="button" role="tab" id="stab-recovery" aria-controls="spanel-recovery" aria-selected="false" tabindex="-1" data-settings-tab="recovery">Recovery</button>
       </div>
 
+      <!-- Settings search (Phase F - minimal searchable settings list) -->
+      <div class="guide-search" style="margin-bottom:16px" id="settingsSearchBox">
+        <label for="settingsSearch" style="display:block;font-weight:600;margin-bottom:8px">Search settings</label>
+        <input type="search" id="settingsSearch" placeholder="Filter settings…" autocomplete="off" style="width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--text);min-height:44px">
+        <p class="guide-search-status" id="settingsSearchStatus" aria-live="polite" style="margin-top:8px;color:var(--text-2);font-size:var(--text-sm)"></p>
+      </div>
+
       <div class="settings-pane" id="spanel-server" role="tabpanel" aria-labelledby="stab-server" data-settings-pane="server">
         <form class="card pad ipcam-stack" id="settingsForm">
           <label class="check"><input id="settingsAutostart" type="checkbox" style="width:auto"><span data-i18n="settings.autostart">Start server when the phone boots</span></label>
@@ -10998,6 +11005,28 @@ function showSettingsTab(id) {
     b.tabIndex = on ? 0 : -1;
   });
   $$('[data-settings-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.settingsPane !== settingsTab));
+  // Re-apply search filter when tab changes
+  if (typeof filterSettings === 'function') filterSettings($('#settingsSearch').value);
+}
+
+// Settings search filter (Phase F)
+function filterSettings(query) {
+  if (typeof document === 'undefined' || !document.querySelector) return;
+  const q = String(query || '').trim().toLowerCase();
+  const activePane = document.querySelector('[data-settings-pane]:not(.hidden)');
+  if (!activePane) return;
+  const labels = activePane.querySelectorAll('label, h2, h3, .field > span, .check > span, .hint');
+  let visible = 0;
+  labels.forEach(el => {
+    const text = (el.textContent || '').trim().toLowerCase();
+    const match = !q || text.includes(q);
+    const card = el.closest('.card, .field, .check, .row, .ipcam-stack > div, .ipcam-actions, .hint');
+    if (card && match) card.style.display = '';
+    else if (card && !match) card.style.display = 'none';
+    if (match) visible++;
+  });
+  const status = $('#settingsSearchStatus');
+  if (status) status.textContent = visible ? `${visible} match${visible !== 1 ? 'es' : ''}${q ? ' for "' + q + '"' : ''}` : `No matches for "${q}"`;
 }
 $('#settingsTabs').onclick = e => {
   const b = e.target.closest('[data-settings-tab]');
@@ -11013,6 +11042,11 @@ $('#settingsTabs').onkeydown = e => {
   if (typeof refresh === 'function') refresh();
   $('#settingsTabs [data-settings-tab="' + SETTINGS_TABS[next] + '"]')?.focus();
 };
+// Settings search input listener (deferred until element exists)
+const _settingsSearchEl = $('#settingsSearch');
+if (_settingsSearchEl && typeof _settingsSearchEl.addEventListener === 'function') {
+  _settingsSearchEl.addEventListener('input', e => filterSettings(e.target.value));
+}
 async function renderSettings() {
   if (settingsTab === 'recovery') { renderEmergency(); return; }
   if (settingsTab !== 'server' || settingsLoaded) return;
