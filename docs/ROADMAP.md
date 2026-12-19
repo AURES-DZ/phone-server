@@ -47,7 +47,8 @@ when they are stale.
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
-**Totals:** 130 done, 110 in progress, 61 open.
+- [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
+**Totals:** 130 done, 110 in progress, 68 open.
 
 ### Status snapshot
 
@@ -87,6 +88,7 @@ when they are stale.
 | Rebuilds (requested 11 December 2026) | 2 | 3 | 0 |
 | GAPGS incident verification (GH-INTEGRATION-WRITE-403) | 0 | 0 | 0 |
 | Product Experience & Feature Cohesion — proposed 1.2+ programme | 0 | 0 | 18 |
+| On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first) | 0 | 0 | 7 |
 
 ### Release map
 
@@ -1753,4 +1755,19 @@ release-per-change rule: version bump, changelog, rollback note).
 - **Accessibility:** WCAG 2.2 AA targets — contrast >= 4.5:1 for text, visible focus, labelled controls, >= 48dp touch targets, screen-reader announcements for async outcomes.
 - **Playwright evidence:** screenshots + traces for web surfaces per matrix row; console errors and failed network requests captured and attached; artifacts retained per release.
 - **Real-device verification distinctions:** simulation/emulator/synthetic snapshots are labelled as such and never count as device verification; release gating requires at least one real-device pass for device-affecting items (installs, services, Shizuku, networking).
+
+
+## On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)
+
+Spec: docs/AI-LIGHTWEIGHT-MODELS.md (INS-20261219-013). Integration is later by owner
+decision; nothing here is implemented yet. Privacy hard rule for all items: face
+embeddings and call audio stay on-device; enrollment is consent-based with one-tap wipe.
+
+- [ ] **AI-L1. On-device provider surface** — Add an OnDeviceAiProvider behind the existing AiProviders abstraction with a capability registry (vision/face/speech). Acceptance: capability list queryable from Android/Web/MCP identically; cloud providers unchanged; unit tests for registry fallbacks when a pack is absent.
+- [ ] **AI-L2. Face detection pack (MediaPipe)** — ~260KB w8a8 model as an optional downloadable pack. Acceptance: detection runs on-device at <100ms/frame budget measured on the physical device; no face data leaves the device; pack download SHA256-verified with rollback (disable pack).
+- [ ] **AI-L3. Face enrollment and matching (MobileFaceNet)** — On-device embeddings, consent-based enrollment, visible enrolled-faces manager, one-tap wipe. Acceptance: match threshold measured on consented sample set (precision/recall recorded); wipe provably deletes embeddings+images; emulator results never labelled device proof.
+- [ ] **AI-L4. Image analysis pack (license-decided)** — NanoDet/EfficientDet-Lite class detector (Apache) preferred; YOLO only with explicit AGPL license decision recorded. Acceptance: pack size and per-image latency within budget on device; results feed module actions only through existing approval gates.
+- [ ] **AI-L5. Call activity detection (Silero VAD)** — Gate ASR compute on speech activity. Acceptance: segment detection on device calls correlates with human-labelled segments (recorded precision/recall); silent segments cost ~zero CPU (budget measured).
+- [ ] **AI-L6. Call transcription pack (whisper-tiny)** — Local transcription store, Arabic accuracy evaluated before any larger-model escalation. Acceptance: word-error measured on consented Arabic+English call samples; transcripts redacted in exports/logs; user can delete history per call.
+- [ ] **AI-L7. Model-pack manager** — Download, verify (SHA256), enable/disable, delete, rollback per pack; storage budget shown. Acceptance: corrupt pack rejected before activation; rollback to previous pack tested; total AI storage visible in Settings/Trust Center.
 

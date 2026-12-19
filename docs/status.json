@@ -1,13 +1,13 @@
 {
   "version": "1.0.52",
   "branch": "my-main",
-  "generatedAt": "2026-12-19T08:26:33.266Z",
+  "generatedAt": "2026-12-19T09:13:48.107Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 8,
     "incidents": 7,
-    "roadmapOpen": 61,
+    "roadmapOpen": 68,
     "roadmapPartial": 110,
     "notesNeedingCheck": 132
   },
@@ -1001,6 +1001,41 @@
       "section": "Product Experience & Feature Cohesion — proposed 1.2+ programme",
       "state": "open",
       "text": "**18. Acceptance ownership and prioritisation** — Each item has an owner role, evidence type, and release slot (1.2 foundation vs 1.2.x). Acceptance: this section's items move to done only with linked evidence (screenshot/test/device run); prioritisation revie"
+    },
+    {
+      "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
+      "state": "open",
+      "text": "**AI-L1. On-device provider surface** — Add an OnDeviceAiProvider behind the existing AiProviders abstraction with a capability registry (vision/face/speech). Acceptance: capability list queryable from Android/Web/MCP identically; cloud providers unchanged; un"
+    },
+    {
+      "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
+      "state": "open",
+      "text": "**AI-L2. Face detection pack (MediaPipe)** — ~260KB w8a8 model as an optional downloadable pack. Acceptance: detection runs on-device at <100ms/frame budget measured on the physical device; no face data leaves the device; pack download SHA256-verified with rol"
+    },
+    {
+      "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
+      "state": "open",
+      "text": "**AI-L3. Face enrollment and matching (MobileFaceNet)** — On-device embeddings, consent-based enrollment, visible enrolled-faces manager, one-tap wipe. Acceptance: match threshold measured on consented sample set (precision/recall recorded); wipe provably dele"
+    },
+    {
+      "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
+      "state": "open",
+      "text": "**AI-L4. Image analysis pack (license-decided)** — NanoDet/EfficientDet-Lite class detector (Apache) preferred; YOLO only with explicit AGPL license decision recorded. Acceptance: pack size and per-image latency within budget on device; results feed module act"
+    },
+    {
+      "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
+      "state": "open",
+      "text": "**AI-L5. Call activity detection (Silero VAD)** — Gate ASR compute on speech activity. Acceptance: segment detection on device calls correlates with human-labelled segments (recorded precision/recall); silent segments cost ~zero CPU (budget measured)."
+    },
+    {
+      "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
+      "state": "open",
+      "text": "**AI-L6. Call transcription pack (whisper-tiny)** — Local transcription store, Arabic accuracy evaluated before any larger-model escalation. Acceptance: word-error measured on consented Arabic+English call samples; transcripts redacted in exports/logs; user ca"
+    },
+    {
+      "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
+      "state": "open",
+      "text": "**AI-L7. Model-pack manager** — Download, verify (SHA256), enable/disable, delete, rollback per pack; storage budget shown. Acceptance: corrupt pack rejected before activation; rollback to previous pack tested; total AI storage visible in Settings/Trust Center"
     }
   ],
   "notesNeedingCheck": [
