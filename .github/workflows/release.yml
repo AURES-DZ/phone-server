@@ -75,7 +75,12 @@ jobs:
           expected_fp="1995e571e0f58819bb903f860084974b2896b499dedae89b7e52a83628c54b1c"
           actual_fp=$(awk '/SHA256:|SHA-256:/{print $2; exit}' "$RUNNER_TEMP/keytool.txt" | tr -d ':\n' | tr 'A-F' 'a-f')
           test "$actual_fp" = "$expected_fp" || { echo "signing keystore fingerprint mismatch: got ${actual_fp:-<none>}, expected $expected_fp; check the PHONE_SERVER_* repository secrets" >&2; exit 1; }
-          ./gradlew --no-daemon --stacktrace testFullDebugUnitTest lintFullDebug assembleRelease
+          # Two separate Gradle invocations: R8/lint/tests and APK packaging each get a
+          # fresh JVM heap. Packaging reads every APK entry fully into the heap via
+          # zipflinger; sharing one heap with R8 + lint exhausted it (OOM at
+          # packageFullRelease, runs 50491519597/50509365753).
+          ./gradlew --no-daemon --stacktrace testFullDebugUnitTest lintFullDebug
+          ./gradlew --no-daemon --stacktrace assembleRelease
           rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/keytool.txt"
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
