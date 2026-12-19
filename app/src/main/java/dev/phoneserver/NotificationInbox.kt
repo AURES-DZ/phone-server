@@ -110,7 +110,7 @@ class NotificationInbox(private val ctx: Context) {
                 return
             }
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val previousRaw = prefs.getString(KEY_ENTRIES, "")
+            val previousRaw = prefs.getString(KEY_ENTRIES, "") ?: ""
             // Only overwrite if previous was also encrypted (has marker) or empty - never overwrite a decryptable blob
             if (previousRaw.isNotBlank() && previousRaw.startsWith("v1:") && vault.decryptBlob(previousRaw) != null) {
                 prefs.edit().putString(KEY_ENTRIES, encrypted).apply()

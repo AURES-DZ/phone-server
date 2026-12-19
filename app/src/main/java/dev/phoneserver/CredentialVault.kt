@@ -36,11 +36,14 @@ class CredentialVault(private val ctx: Context) {
     private val legacyAlias = "home" + "droid_vault_aes"
     private val keyStoreType = "AndroidKeyStore"
     private val transformation = "AES/GCM/NoPadding"
-    private const val VERSION_MARKER = "v1:"
 
     private val keyStore = KeyStore.getInstance(keyStoreType).apply { load(null) }
     private val prefs = ctx.getSharedPreferences("vault_meta", Context.MODE_PRIVATE)
     private val keyLock = Any()
+
+    companion object {
+        private const val VERSION_MARKER = "v1:"
+    }
 
     /** Create the Keystore AES key once (non-exportable). Synchronized + re-check. */
     private fun ensureKey() {

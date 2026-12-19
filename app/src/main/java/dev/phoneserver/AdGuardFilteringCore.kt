@@ -113,9 +113,9 @@ object AdGuardFilteringCore {
         }
 
         // 2. The two boolean flags belong inside filtering:.
-        val filteringChild = childIndent(lines, filtering)
+        val filteringChild = childIndent(lines, filtering!!)
         for (key in listOf(PROTECTION_KEY, FILTERING_ENABLED_KEY)) {
-            if (ensureValue(lines, filtering, filteringChild, key, "true") { it == "true" || it == "false" }) {
+            if (ensureValue(lines, filtering!!, filteringChild, key, "true") { it == "true" || it == "false" }) {
                 changedKeys.add("$FILTERING_KEY.$key")
                 filtering = section(lines, FILTERING_KEY)!!
             }

@@ -75,7 +75,7 @@ object NotificationInboxCore {
 
         // Enforce global cap
         if (updated.size > config.maxEntries) {
-            updated.removeRange(config.maxEntries, updated.size)
+            updated.subList(config.maxEntries, updated.size).clear()
         }
 
         // Age-based purge
