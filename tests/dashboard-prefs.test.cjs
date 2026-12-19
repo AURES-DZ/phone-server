@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+const css = fs.readFileSync('app/src/main/assets/dashboard.css', 'utf8');
 const script = html.split('<script>')[2].split('</script>')[0];
 const layout = script.slice(script.indexOf('// ---- Layout'), script.indexOf('// ---- end Layout'));
 const L = vm.createContext({URL, console});
@@ -163,7 +164,7 @@ test('rotating widgets is a permutation; units and clock format', () => {
 });
 
 // ---- Themes: every theme defines the whole token set and meets WCAG AA ----
-const cssOf = id => { const m = new RegExp(`(?:^|[\\n,]\\s*)(?::root, )?\\[data-skin="${id}"\\] \\{ ([^}]*)\\}`).exec(html.split('</style>')[0]); return m && Object.fromEntries([...m[1].matchAll(/(--)?([\w-]+): ([^;]+);/g)].map(x => [x[2], x[3].trim()])); };
+const cssOf = id => { const m = new RegExp(`(?:^|[\\n,]\\s*)(?::root, )?\\[data-skin="${id}"\\] \\{ ([^}]*)\\}`).exec(css); return m && Object.fromEntries([...m[1].matchAll(/(--)?([\w-]+): ([^;]+);/g)].map(x => [x[2], x[3].trim()])); };
 test('13 original themes, each with the full token set and matching preview colours', () => {
   assert.ok(A.SKINS.length >= 12); assert.equal(new Set(A.SKINS.map(s => s.id)).size, A.SKINS.length);
   for (const id of ['ps-dark', 'ps-light', 'oled', 'midnight', 'forest', 'ember', 'nordic', 'paper', 'solar', 'contrast-dark', 'contrast-light', 'terminal', 'lavender']) assert.ok(A.SKINS.some(s => s.id === id), id);
@@ -191,14 +192,14 @@ test('every theme passes WCAG AA for text, accents, status colours, borders and 
 
 // ---- Fonts, layouts and structure ----
 test('font choices, layouts and appearance attributes all have CSS behind them', () => {
-  for (const f of A.FONT_UI.filter(x => !['system', 'custom'].includes(x))) assert.match(html, new RegExp(`html\\[data-font-ui="${f}"\\]`), f);
-  for (const f of A.FONT_HEAD.filter(x => !['inherit', 'custom'].includes(x))) assert.match(html, new RegExp(`html\\[data-font-head="${f}"\\]`), f);
-  assert.match(html, /html\[data-font-mono="system"\]/); assert.match(html, /JetBrainsMono-Regular\.woff2/);
-  for (const l of ['rail', 'topbar', 'split', 'focus', 'kiosk']) assert.match(html, new RegExp(`html\\[data-layout="${l}"\\]`), l);
-  for (const o of ['list', 'big', 'bento']) assert.match(html, new RegExp(`html\\[data-ov="${o}"\\]`), o);
-  for (const [k, vals] of Object.entries({radius: ['sharp', 'pill'], density: ['compact', 'spacious'], shadow: ['flat', 'elevated'], bg: ['gradient', 'mesh', 'grain'], width: ['fixed', 'full']})) for (const v of vals) assert.match(html, new RegExp(`html\\[data-${k}="${v}"\\]`), k + v);
-  assert.match(html, /--fs: var\(--fscale\)/);
-  assert.doesNotMatch(html.split('</style>')[0], /url\(['"]?(?:https?:|data:|\/\/)/); // no external or data: assets: the CSP forbids them
+  for (const f of A.FONT_UI.filter(x => !['system', 'custom'].includes(x))) assert.match(css, new RegExp(`html\\[data-font-ui="${f}"\\]`), f);
+  for (const f of A.FONT_HEAD.filter(x => !['inherit', 'custom'].includes(x))) assert.match(css, new RegExp(`html\\[data-font-head="${f}"\\]`), f);
+  assert.match(css, /html\[data-font-mono="system"\]/); assert.match(css, /JetBrainsMono-Regular\.woff2/);
+  for (const l of ['rail', 'topbar', 'split', 'focus', 'kiosk']) assert.match(css, new RegExp(`html\\[data-layout="${l}"\\]`), l);
+  for (const o of ['list', 'big', 'bento']) assert.match(css, new RegExp(`html\\[data-ov="${o}"\\]`), o);
+  for (const [k, vals] of Object.entries({radius: ['sharp', 'pill'], density: ['compact', 'spacious'], shadow: ['flat', 'elevated'], bg: ['gradient', 'mesh', 'grain'], width: ['fixed', 'full']})) for (const v of vals) assert.match(css, new RegExp(`html\\[data-${k}="${v}"\\]`), k + v);
+  assert.match(css, /--fs: var\(--fscale\)/);
+  assert.doesNotMatch(css, /url\(['"]?(?:https?:|data:|\/\/)/); // no external or data: assets: the CSP forbids them
 });
 test('navigation groups and reserved slots are in place for new pages', () => {
   const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];

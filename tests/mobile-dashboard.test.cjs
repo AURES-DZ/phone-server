@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+const css = fs.readFileSync('app/src/main/assets/dashboard.css', 'utf8');
 const full = html.split('<script>')[2].split('</script>')[0];
 const script = full.slice(full.indexOf('// ---- Mobile sidebar'), full.indexOf('// ---- Routing'));
 
@@ -123,14 +124,14 @@ test('mobile drawer reopens at the top and the footer junk stays hidden on phone
   t.$('#navToggle').onclick();
   assert.equal(t.$('.nav').scrollTop, 0, 'opening the drawer resets the nav scroll to the top');
   // Safe-area rules must come AFTER the unguarded .side/main rules to win the cascade.
-  const sideSafe = html.lastIndexOf('env(safe-area-inset-top)');
-  assert.ok(sideSafe > html.indexOf('.side { grid-row: 1 / 3;'), 'safe-area .side padding must override the base rule');
-  assert.match(html, /main \{ padding: 24px 16px calc\(80px \+ env\(safe-area-inset-bottom\)\); \}/, 'main bottom padding must clear the mobile bar');
-  assert.doesNotMatch(html, /main \{ padding: 24px 16px 48px; \}/, 'the old 48px rule that hid content under the bar is gone');
-  assert.match(html, /\.side-foot \.sig, #sideDevice, \.side-foot \.update-pill \{ display: none; \}/, 'signature/device/update pill stay out of the phone drawer');
-  assert.match(html, /\.side\[data-more\] \.nav \{ -webkit-mask-image: none; mask-image: none; \}/, 'no top fade ghosting on mobile');
-  assert.match(html, /\.mobile-bar\[hidden\] \{ display: none !important; \}/, 'hidden attribute must beat the mobile-bar display rule');
-  assert.doesNotMatch(html, /\[dir="rtl"\] html\[data-layout=/, 'dead RTL selectors can never match');
+  const sideSafe = css.lastIndexOf('env(safe-area-inset-top)');
+  assert.ok(sideSafe > css.indexOf('.side { grid-row: 1 / 3;'), 'safe-area .side padding must override the base rule');
+  assert.match(css, /main \{ padding: 24px 16px calc\(80px \+ env\(safe-area-inset-bottom\)\); \}/, 'main bottom padding must clear the mobile bar');
+  assert.doesNotMatch(css, /main \{ padding: 24px 16px 48px; \}/, 'the old 48px rule that hid content under the bar is gone');
+  assert.match(css, /\.side-foot \.sig, #sideDevice, \.side-foot \.update-pill \{ display: none; \}/, 'signature/device/update pill stay out of the phone drawer');
+  assert.match(css, /\.side\[data-more\] \.nav \{ -webkit-mask-image: none; mask-image: none; \}/, 'no top fade ghosting on mobile');
+  assert.match(css, /\.mobile-bar\[hidden\] \{ display: none !important; \}/, 'hidden attribute must beat the mobile-bar display rule');
+  assert.doesNotMatch(css, /\[dir="rtl"\] html\[data-layout=/, 'dead RTL selectors can never match');
 });
 
 test('poll refresh never rebuilds under the user and preserves scroll', () => {
@@ -138,7 +139,7 @@ test('poll refresh never rebuilds under the user and preserves scroll', () => {
   assert.match(body, /activeElement/, 'editing guard reads the focused element');
   assert.match(body, /INPUT\|TEXTAREA\|SELECT/, 'form fields pause the poll');
   assert.match(body, /window\.scrollY < keepY - 2/, 'scroll position is restored after a render clamped it');
-  assert.match(html, /html, body \{ overscroll-behavior: none; \}/, 'pull-to-refresh cannot reload the page');
+  assert.match(css, /html, body \{ overscroll-behavior: none; \}/, 'pull-to-refresh cannot reload the page');
   assert.match(html, /<script src="\/dashboard-i18n\.js" defer>/, 'i18n bundle must not block first paint');
 });
 
@@ -185,8 +186,8 @@ test('accessibility pass: tab strips sync roving tabindex with aria-selected', (
 test('accessibility pass: menus are named and phone tab chips meet the 44px target', () => {
   assert.match(html, /menuEl\.setAttribute\('role', 'menu'\);\s*\n\s*const menuName = /, 'openMenu derives a name for role=menu');
   assert.match(html, /menuEl\.setAttribute\('aria-label', menuName\)/);
-  const iconRule = html.indexOf('.btn.icon, .btn.sm.icon { min-width: 44px; }');
-  const chipRule = html.indexOf('.fchips button, .dash-tabs button { min-height: 44px; }');
+  const iconRule = css.indexOf('.btn.icon, .btn.sm.icon { min-width: 44px; }');
+  const chipRule = css.indexOf('.fchips button, .dash-tabs button { min-height: 44px; }');
   assert.ok(iconRule > 0 && chipRule > iconRule, 'tab-chip 44px rule must sit in the mobile block after the icon-button rule');
 });
 
@@ -223,15 +224,15 @@ test('accessibility pass: focus appearance is defined in CSS for every control (
   // modality heuristics, and programmatic focus in automation often does not trigger it,
   // so a runtime probe would be flaky and could pass vacuously. The stylesheet rules below
   // are the contract every interactive element inherits.
-  assert.match(html, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px;/, 'global keyboard focus indicator');
-  assert.doesNotMatch(html, /outline:\s*none\s*!important/, 'a focus outline must never be removed with !important');
-  assert.doesNotMatch(html, /(?:^|\n)\s*:focus \{ outline: none; \}/, 'a bare :focus outline removal would hide focus on every control');
-  const lang = html.match(/#langSelect:focus \{[^}]*\}/)[0];
+  assert.match(css, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px;/, 'global keyboard focus indicator');
+  assert.doesNotMatch(css, /outline:\s*none\s*!important/, 'a focus outline must never be removed with !important');
+  assert.doesNotMatch(css, /(?:^|\n)\s*:focus \{ outline: none; \}/, 'a bare :focus outline removal would hide focus on every control');
+  const lang = css.match(/#langSelect:focus \{[^}]*\}/)[0];
   assert.match(lang, /outline: none;/);
   assert.match(lang, /box-shadow:/, 'the one :focus outline removal carries a replacement shadow');
-  const menuNone = html.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
+  const menuNone = css.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
   assert.ok(menuNone > 0, 'menu hover rule found');
-  const menuFocus = html.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
+  const menuFocus = css.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
   assert.ok(menuFocus > menuNone, 'menu buttons regain a visible outline under :focus-visible after the hover removal');
 });
 
@@ -261,23 +262,23 @@ test('wave7: remaining primary touch targets keep a 44px hit box on mobile', () 
   // Settings/camera checkboxes that carry inline width:auto: the mobile rule pins the
   // drawn glyph at 20px (beating the inline style, resisting flex shrink) while the
   // surrounding label.check carries the 44px target, so the box cannot cover its text.
-  assert.match(html, /input\[type="checkbox"\], input\[type="radio"\] \{ width: 20px !important; min-width: 20px; height: 20px; min-height: 20px; padding: 0; margin: 0; flex: none;/,
+  assert.match(css, /input\[type="checkbox"\], input\[type="radio"\] \{ width: 20px !important; min-width: 20px; height: 20px; min-height: 20px; padding: 0; margin: 0; flex: none;/,
     'checkbox glyph stays 20px despite inline width:auto');
-  assert.match(html, /label\.check \{[^}]*min-height: 44px/, 'label carries the 44px touch target');
+  assert.match(css, /label\.check \{[^}]*min-height: 44px/, 'label carries the 44px touch target');
   // #updVersion collapsed to 26px wide at 320px inside its flex row.
-  assert.match(html, /label\.field:has\(> #updVersion\) \{ flex-basis: 100%; \}/, 'version label takes the full row so the select cannot collapse');
-  assert.match(html, /#updVersion \{ min-width: 44px; \}/, 'version select keeps a 44px floor');
+  assert.match(css, /label\.field:has\(> #updVersion\) \{ flex-basis: 100%; \}/, 'version label takes the full row so the select cannot collapse');
+  assert.match(css, /#updVersion \{ min-width: 44px; \}/, 'version select keeps a 44px floor');
   // MacroPad keys squeezed to 38x44 by the configured column count.
-  assert.match(html, /\.mpgrid \{ grid-template-columns: repeat\(var\(--cols\), minmax\(44px, 1fr\)\); overflow-x: auto; \}/,
+  assert.match(css, /\.mpgrid \{ grid-template-columns: repeat\(var\(--cols\), minmax\(44px, 1fr\)\); overflow-x: auto; \}/,
     'macropad tracks floor at 44px and scroll instead of squeezing');
-  assert.match(html, /\.mpkey, \.mpempty \{ min-width: 44px; min-height: 44px; \}/, 'macropad keys meet the 44px goal both ways');
+  assert.match(css, /\.mpkey, \.mpempty \{ min-width: 44px; min-height: 44px; \}/, 'macropad keys meet the 44px goal both ways');
 });
 
 test('wave7: camera tiles/media reserve their shape so arriving frames do not resize the grid', () => {
-  assert.match(html, /\.vf \{ position: relative;[^}]*aspect-ratio: 4 \/ 3;/, 'live box reserves 4/3 before frames');
-  assert.match(html, /\.wall \.vf \{ aspect-ratio: 4 \/ 3; \}/, 'wall tiles reserve 4/3');
-  assert.match(html, /#preview \.media img, #preview \.media video \{[^}]*aspect-ratio: 4 \/ 3;/, 'capture preview media reserves its box');
-  assert.match(html, /\.capture \.thumb \{ width: 56px; height: 42px; aspect-ratio: 4 \/ 3;/, 'capture thumbs reserve 4/3');
+  assert.match(css, /\.vf \{ position: relative;[^}]*aspect-ratio: 4 \/ 3;/, 'live box reserves 4/3 before frames');
+  assert.match(css, /\.wall \.vf \{ aspect-ratio: 4 \/ 3; \}/, 'wall tiles reserve 4/3');
+  assert.match(css, /#preview \.media img, #preview \.media video \{[^}]*aspect-ratio: 4 \/ 3;/, 'capture preview media reserves its box');
+  assert.match(css, /\.capture \.thumb \{ width: 56px; height: 42px; aspect-ratio: 4 \/ 3;/, 'capture thumbs reserve 4/3');
   const fit = html.slice(html.indexOf('function fitLive()'), html.indexOf('function renderLive(state)'));
   assert.doesNotMatch(fit, /\.style\.aspectRatio/, 'fitLive must not resize the live box when a frame lands');
   assert.doesNotMatch(fit, /\.style\.maxWidth/, 'fitLive must not resize the live box width when a frame lands');
@@ -457,25 +458,35 @@ test('wave9: invalid settings pane note uses route.settings.unknownPane with nam
 });
 
 test('wave9: focus appearance is not obscured and every outline:none carries a compensation', () => {
-  assert.match(html, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; scroll-margin: 12px 8px;/, 'global focus ring keeps scroll-margin so sticky chrome cannot cover it');
-  assert.doesNotMatch(html, /outline:\s*none\s*!important/);
-  const noneRules = [...html.matchAll(/\{[^}]*outline:\s*none[^}]*\}/g)].map(m => m[0]);
+  assert.match(css, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; scroll-margin: 12px 8px;/, 'global focus ring keeps scroll-margin so sticky chrome cannot cover it');
+  assert.doesNotMatch(css, /outline:\s*none\s*!important/);
+  const noneRules = [...css.matchAll(/\{[^}]*outline:\s*none[^}]*\}/g)].map(m => m[0]);
   assert.equal(noneRules.length, 4, `expected the four audited outline:none sites, found ${noneRules.length}: ${noneRules.join(' | ')}`);
-  const lang = html.match(/#langSelect:focus \{[^}]*\}/)[0];
+  const lang = css.match(/#langSelect:focus \{[^}]*\}/)[0];
   assert.match(lang, /box-shadow:/, '#langSelect:focus compensates with a shadow ring in the same rule');
-  const recorder = html.match(/\.recorder \{[^}]*\}/)[0];
+  const recorder = css.match(/\.recorder \{[^}]*\}/)[0];
   assert.match(recorder, /border: 2px dashed/, '.recorder compensates with its dashed border in the same rule');
-  assert.match(html, /\.recorder:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; \}/, '.recorder regains a focus ring under :focus-visible');
-  assert.match(html, /\.rel-node:hover \.rel-box, \.rel-node:focus-visible \.rel-box \{ stroke: var\(--accent\); stroke-width: 2; \}/, '.rel-node compensates with the .rel-box focus stroke');
-  const menuNone = html.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
-  const menuFocus = html.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
+  assert.match(css, /\.recorder:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; \}/, '.recorder regains a focus ring under :focus-visible');
+  assert.match(css, /\.rel-node:hover \.rel-box, \.rel-node:focus-visible \.rel-box \{ stroke: var\(--accent\); stroke-width: 2; \}/, '.rel-node compensates with the .rel-box focus stroke');
+  const menuNone = css.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
+  const menuFocus = css.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
   assert.ok(menuNone > 0 && menuFocus > menuNone, 'menu buttons compensate via background plus the later :focus-visible outline (wave 7 contract)');
 });
 
 test('wave9: forced-colors block maps focus, borders, selected and switch states to system colours', () => {
-  const start = html.indexOf('@media (forced-colors: active)');
+  const start = css.indexOf('@media (forced-colors: active)');
   assert.ok(start > 0, 'forced-colors media block exists');
-  const fc = html.slice(start, html.indexOf('</style>', start));
+  // Find the matching closing brace for the @media block
+  let depth = 0;
+  let end = start;
+  for (let i = start; i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    else if (css[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  const fc = css.slice(start, end);
   assert.match(fc, /:focus-visible \{ outline: 2px solid Highlight; outline-offset: 2px; \}/, 'focus outline uses Highlight');
   assert.match(fc, /border: 1px solid CanvasText;/, 'borders use CanvasText');
   assert.match(fc, /\[aria-selected="true"\][^}]*background: Highlight; color: HighlightText;/, 'selected tabs/options use Highlight/HighlightText');
@@ -489,7 +500,7 @@ test('wave9: forced-colors block maps focus, borders, selected and switch states
   assert.match(fc, /\.recorder:focus-visible \{ outline: 2px solid Highlight;/);
   assert.match(fc, /\.rel-node:focus-visible \.rel-box \{ stroke: Highlight;/);
   assert.match(fc, /Canvas/, 'the block names the Canvas system colour');
-  assert.equal((html.match(/@media \(forced-colors: active\)/g) || []).length, 1, 'exactly one forced-colors block');
+  assert.equal((css.match(/@media \(forced-colors: active\)/g) || []).length, 1, 'exactly one forced-colors block');
 });
 
 test('wave9: route.settings.unknownPane exists in all dashboard catalogues with placeholder parity', () => {
@@ -1222,16 +1233,16 @@ test('wave15: modCard renders the gray not-runnable badge, disables run actions,
 });
 
 test('wave15: notrunnable gray is a distinct token from running/starting/stopped, readiness keys translated everywhere', () => {
-  const running = html.match(/\.badge\.running \{[^}]*\}/)[0];
-  const starting = html.match(/\.badge\.starting, \.badge\.building \{[^}]*\}/)[0];
-  const blockedRule = html.match(/\.badge\.notrunnable \{[^}]*\}/)[0];
+  const running = css.match(/\.badge\.running \{[^}]*\}/)[0];
+  const starting = css.match(/\.badge\.starting, \.badge\.building \{[^}]*\}/)[0];
+  const blockedRule = css.match(/\.badge\.notrunnable \{[^}]*\}/)[0];
   assert.ok(blockedRule, 'notrunnable rule exists');
   assert.doesNotMatch(blockedRule, /--ok|--warn|--bad/, 'blocked gray never reuses running/amber/error tokens');
   assert.match(blockedRule, /border: 1px dashed var\(--line-2\)/, 'dashed gray outline distinguishes it from the solid stopped badge');
   assert.notEqual(blockedRule, running); assert.notEqual(blockedRule, starting);
-  assert.doesNotMatch(html.match(/\.badge\.backoff, \.badge\.failed \{[^}]*\}/)[0], /notrunnable/, 'blocked class is not folded into failed/backoff');
-  assert.match(html, /\.badge\.notrunnable::before \{ background: transparent; box-shadow: inset 0 0 0 2px currentColor; \}/, 'hollow dot (stopped badge keeps the solid dot)');
-  assert.match(html, /\.badge\.notrunnable \{ background: Canvas; color: CanvasText; border-style: dashed; \}/, 'forced-colors keeps the dashed distinction');
+  assert.doesNotMatch(css.match(/\.badge\.backoff, \.badge\.failed \{[^}]*\}/)[0], /notrunnable/, 'blocked class is not folded into failed/backoff');
+  assert.match(css, /\.badge\.notrunnable::before \{ background: transparent; box-shadow: inset 0 0 0 2px currentColor; \}/, 'hollow dot (stopped badge keeps the solid dot)');
+  assert.match(css, /\.badge\.notrunnable \{ background: Canvas; color: CanvasText; border-style: dashed; \}/, 'forced-colors keeps the dashed distinction');
 
   const i18n15 = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
   for (const key of ['readiness.blocked', 'readiness.root', 'readiness.shizuku', 'readiness.abi', 'readiness.prereq', 'readiness.storage', 'readiness.dataKept'])

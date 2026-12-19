@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'app/src/main/assets/dashboard.html'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'app/src/main/assets/dashboard.css'), 'utf8');
 const buttons = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map(m => m[0]).filter(tag => tag.includes('data-phone-tab'));
 const ids = buttons.map(tag => ({
   tab: /data-phone-tab="([a-z]+)"/.exec(tag)[1],
@@ -24,13 +25,13 @@ test('every phone tab points at a tabpanel that exists', () => {
 });
 
 test('the selected tab is actually styled', () => {
-  assert.match(html, /\.fchips button\[aria-selected="true"\]/, 'CSS must style the selected tab');
+  assert.match(css, /\.fchips button\[aria-selected="true"\]/, 'CSS must style the selected tab');
   assert.match(html, /setAttribute\('aria-selected'/, 'the code must update aria-selected');
 });
 
 test('tabs use a roving tabindex and the phone strip scrolls', () => {
   assert.match(html, /b\.tabIndex = on \? 0 : -1/, 'only the selected tab should be in the tab order');
-  assert.match(html, /#phoneTabs \{ flex-wrap: nowrap; overflow-x: auto;/, 'the phone layout keeps one row');
+  assert.match(css, /#phoneTabs \{ flex-wrap: nowrap; overflow-x: auto;/, 'the phone layout keeps one row');
   // The strip scrolls itself; window scrollIntoView here used to yank a scrolled-down
   // page back to the strip on every 5s poll.
   assert.match(html, /strip\.scrollTo\(/, 'the chosen tab is scrolled into view inside the strip');

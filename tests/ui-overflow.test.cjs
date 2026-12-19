@@ -12,11 +12,11 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const read = p => fs.readFileSync(path.join(root, p), "utf8");
-const css = () => read("app/src/main/assets/dashboard.html");
+const html = read("app/src/main/assets/dashboard.html");
+const css = read("app/src/main/assets/dashboard.css");
 
 test("ui overflow: buttons wrap instead of forcing nowrap height", () => {
-  const html = css();
-  const btn = /\.btn \{[^}]*\}/.exec(html)?.[0] || "";
+  const btn = /\.btn \{[^}]*\}/.exec(css)?.[0] || "";
   assert.match(btn, /white-space: normal/, ".btn wraps long labels");
   assert.match(btn, /overflow-wrap: anywhere/, ".btn breaks unbroken words");
   assert.match(btn, /min-height: 34px/, ".btn keeps its touch height as a floor");
@@ -25,25 +25,23 @@ test("ui overflow: buttons wrap instead of forcing nowrap height", () => {
 });
 
 test("ui overflow: flex text truncates inside its container, not beyond it", () => {
-  const html = css();
-  assert.match(html, /\.fname a \{[^}]*min-width: 0/, "file name link can shrink (min-width:0)");
-  assert.match(html, /\.mobile-bar span \{[^}]*min-width: 0/, "mobile bar labels shrink");
-  assert.match(html, /\.wtools \.wname \{[^}]*min-width: 0/, "widget name floor removed");
-  assert.doesNotMatch(html, /\.wtools \.wname \{[^}]*min-width: 60px/, "no rigid 60px floor");
-  assert.match(html, /\.ellipsis \{[^}]*min-width: 0/, "ellipsis helper shrinkable as a flex item");
-  assert.match(html, /\.reqcell \{[^}]*min-width: 0/, "request cell shrinkable");
-  assert.match(html, /\.context-label \{[^}]*text-overflow: ellipsis/, "context label contained");
-  assert.match(html, /\.badge \{[^}]*max-width: 100%[^}]*text-overflow: ellipsis/, "badge contained by its pill");
+  assert.match(css, /\.fname a \{[^}]*min-width: 0/, "file name link can shrink (min-width:0)");
+  assert.match(css, /\.mobile-bar span \{[^}]*min-width: 0/, "mobile bar labels shrink");
+  assert.match(css, /\.wtools \.wname \{[^}]*min-width: 0/, "widget name floor removed");
+  assert.doesNotMatch(css, /\.wtools \.wname \{[^}]*min-width: 60px/, "no rigid 60px floor");
+  assert.match(css, /\.ellipsis \{[^}]*min-width: 0/, "ellipsis helper shrinkable as a flex item");
+  assert.match(css, /\.reqcell \{[^}]*min-width: 0/, "request cell shrinkable");
+  assert.match(css, /\.context-label \{[^}]*text-overflow: ellipsis/, "context label contained");
+  assert.match(css, /\.badge \{[^}]*max-width: 100%[^}]*text-overflow: ellipsis/, "badge contained by its pill");
 });
 
 test("ui overflow: dock, grids, mono hashes and the file table at phone widths", () => {
-  const html = css();
-  assert.match(html, /#dock a \{[^}]*flex: 1 1 0%/, "dock items share the row instead of 4x92px");
-  assert.match(html, /\.grid \{[^}]*minmax\(min\(300px, 100%\), 1fr\)/, "card grid fits sub-332px viewports");
-  assert.match(html, /\.mono \{[^}]*overflow-wrap: anywhere/, "hashes/URLs wrap anywhere");
-  assert.match(html, /@media \(max-width: 640px\) \{\s*\.ftable \.c-date \{ display: none; \}/, "file table drops the date column on phones");
-  assert.match(html, /\.menu \{[^}]*max-width: calc\(100vw - 16px\)/, "popup menu capped to the viewport");
-  assert.match(html, /#dockStrip > span, #dockStrip > b \{[^}]*text-overflow: ellipsis/, "dock strip contained");
+  assert.match(css, /#dock a \{[^}]*flex: 1 1 0%/, "dock items share the row instead of 4x92px");
+  assert.match(css, /\.grid \{[^}]*minmax\(min\(300px, 100%\), 1fr\)/, "card grid fits sub-332px viewports");
+  assert.match(css, /\.mono \{[^}]*overflow-wrap: anywhere/, "hashes/URLs wrap anywhere");
+  assert.match(css, /@media \(max-width: 640px\) \{\s*\.ftable \.c-date \{ display: none; \}/, "file table drops the date column on phones");
+  assert.match(css, /\.menu \{[^}]*max-width: calc\(100vw - 16px\)/, "popup menu capped to the viewport");
+  assert.match(css, /#dockStrip > span, #dockStrip > b \{[^}]*text-overflow: ellipsis/, "dock strip contained");
 });
 
 test("epoch updater: decision matrix enforced server-side, never cross-signing", () => {
@@ -63,7 +61,6 @@ test("epoch updater: decision matrix enforced server-side, never cross-signing",
 });
 
 test("epoch updater: dashboard renders the honest state, blocks cross-epoch installs", () => {
-  const html = css();
   assert.match(html, /const cleanReq = !!u\.cleanInstallRequired;/, "panel reads the epoch decision");
   assert.match(html, /cleanReq \? esc\(tx\('updates\.cleanTitle'/, "honest title branch before the newer branch");
   assert.match(html, /updates\.cleanBadge/, "badge branch");
@@ -76,10 +73,9 @@ test("epoch updater: dashboard renders the honest state, blocks cross-epoch inst
 });
 
 test("ui overflow: checkbox draws a 20px glyph inside a 44px label target, never over its text", () => {
-  const html = css();
-  assert.match(html, /label\.check \{[^}]*align-items: center[^}]*gap: 12px[^}]*min-height: 44px/, "label row is the 44px target, centred with a clear gap");
-  assert.match(html, /label\.check input \{ margin: 0; \}/, "no offset pulling the box into the text");
-  const rules = (html.match(/input\[type="checkbox"\][^}]*\}/g) || []).filter(r => /width:/.test(r));
+  assert.match(css, /label\.check \{[^}]*align-items: center[^}]*gap: 12px[^}]*min-height: 44px/, "label row is the 44px target, centred with a clear gap");
+  assert.match(css, /label\.check input \{ margin: 0; \}/, "no offset pulling the box into the text");
+  const rules = (css.match(/input\[type="checkbox"\][^}]*\}/g) || []).filter(r => /width:/.test(r));
   assert.ok(rules.length >= 2, "base and mobile checkbox glyph rules both present");
   for (const rule of rules) {
     assert.match(rule, /width: 20px/, "native control draws at 20px, not a 44px square");
@@ -87,22 +83,20 @@ test("ui overflow: checkbox draws a 20px glyph inside a 44px label target, never
     assert.doesNotMatch(rule, /padding:\s*1[0-9]px/, "no padding inflating the drawn box");
     assert.doesNotMatch(rule, /display:\s*none/, "native control stays keyboard-focusable");
   }
-  assert.doesNotMatch(html, /input\[type="checkbox"\][^}]*44px/, "no 44px graphic box returns on the native control");
+  assert.doesNotMatch(css, /input\[type="checkbox"\][^}]*44px/, "no 44px graphic box returns on the native control");
 });
 
 test("ui overflow: drawer Recent rows, language picker and scroll chevron fit the drawer", () => {
-  const html = css();
-  assert.match(html, /\.ng\[data-group="recent"\] a \{[^}]*display: flex[^}]*gap: 10px/, "recent clones (outside .nav) get the nav row layout");
-  assert.match(html, /\.side > \.ng\[data-group="recent"\] \{[^}]*max-height: 34dvh/, "recent group capped on the drawer");
-  assert.match(html, /\.side > \.ng\[data-group="recent"\] a \{ min-height: 44px; \}/, "recent rows meet the touch floor");
-  assert.match(html, /\.side-foot \.lang-picker \{ height: auto; min-height: 44px;/, "picker grows to the 44px select instead of clipping it");
-  assert.match(html, /\.side-foot \.lang-picker select \{[^}]*min-height: 44px/, "language select keeps its target inside the picker");
-  assert.match(html, /\.side \.nav-more \{ display: none !important; \}/, "scroll chevron no longer overlays the last nav row");
-  assert.match(html, /button\.nav-group \{ min-height: 44px; \}/, "collapsible group headers meet the touch floor");
+  assert.match(css, /\.ng\[data-group="recent"\] a \{[^}]*display: flex[^}]*gap: 10px/, "recent clones (outside .nav) get the nav row layout");
+  assert.match(css, /\.side > \.ng\[data-group="recent"\] \{[^}]*max-height: 34dvh/, "recent group capped on the drawer");
+  assert.match(css, /\.side > \.ng\[data-group="recent"\] a \{ min-height: 44px; \}/, "recent rows meet the touch floor");
+  assert.match(css, /\.side-foot \.lang-picker \{ height: auto; min-height: 44px;/, "picker grows to the 44px select instead of clipping it");
+  assert.match(css, /\.side-foot \.lang-picker select \{[^}]*min-height: 44px/, "language select keeps its target inside the picker");
+  assert.match(css, /\.side \.nav-more \{ display: none !important; \}/, "scroll chevron no longer overlays the last nav row");
+  assert.match(css, /button\.nav-group \{ min-height: 44px; \}/, "collapsible group headers meet the touch floor");
 });
 
 test("ui overflow: pictured surfaces are translated in en/ar/pt", () => {
-  const html = css();
   const i18n = read("app/src/main/assets/dashboard-i18n.js");
   assert.match(html, /data-i18n="settings\.autostart"/, "autostart row reads from the catalogue");
   for (const key of ["settings.autostart", "login.remember", "theme.mode.auto", "theme.mode.dark", "theme.mode.light"])
@@ -110,27 +104,24 @@ test("ui overflow: pictured surfaces are translated in en/ar/pt", () => {
 });
 
 test("ui overflow: phone content floors keep names and titles readable rows", () => {
-  const html = css();
-  assert.match(html, /\.item \{ flex-wrap: wrap; \}/, "phone items may wrap their action cluster");
-  assert.match(html, /\.item > \.grow \{ flex: 1 1 170px; min-width: min\(170px, 100%\); \}/, "grow keeps a real floor beside .acts");
-  assert.match(html, /\.page-head > \.grow \{ flex: 1 1 220px; min-width: min\(220px, 100%\); \}/, "title block cannot collapse word-wide");
-  assert.match(html, /#ovServices \.svc-modswitch \{ display: none; \}/, "only one service switch shows on phones");
+  assert.match(css, /\.item \{ flex-wrap: wrap; \}/, "phone items may wrap their action cluster");
+  assert.match(css, /\.item > \.grow \{ flex: 1 1 170px; min-width: min\(170px, 100%\); \}/, "grow keeps a real floor beside .acts");
+  assert.match(css, /\.page-head > \.grow \{ flex: 1 1 220px; min-width: min\(220px, 100%\); \}/, "title block cannot collapse word-wide");
+  assert.match(css, /#ovServices \.svc-modswitch \{ display: none; \}/, "only one service switch shows on phones");
   assert.match(html, /class="switch svc-modswitch"/, "module switch carries the phone-hide hook (desktop keeps it)");
   assert.doesNotMatch(html, /head\.insertBefore\(existing, head\.firstChild\)/, "breadcrumbs no longer live inside the flex page-head");
   assert.match(html, /head\.parentNode\.insertBefore\(existing, head\)/, "breadcrumbs render as their own row above the page-head");
 });
 
 test("ui overflow: card descriptions wrap in full, dialogs align their details", () => {
-  const html = css();
-  assert.doesNotMatch(html, /\.mod \.desc \{[^}]*line-clamp/, "no silent truncation of module descriptions");
-  assert.match(html, /\.dlg-body dl \{[^}]*grid-template-columns: max-content minmax\(0, 1fr\)/, "dialog definition lists use label/value columns");
-  assert.match(html, /dialog::backdrop \{ background: rgba\(8,10,14,\.62\); \}/, "backdrop is opaque enough to mask the page behind");
+  assert.doesNotMatch(css, /\.mod \.desc \{[^}]*line-clamp/, "no silent truncation of module descriptions");
+  assert.match(css, /\.dlg-body dl \{[^}]*grid-template-columns: max-content minmax\(0, 1fr\)/, "dialog definition lists use label/value columns");
+  assert.match(css, /dialog::backdrop \{ background: rgba\(8,10,14,\.62\); \}/, "backdrop is opaque enough to mask the page behind");
   assert.ok((html.match(/data-dlg-close/g) || []).length >= 4, "connection/sign-in dialogs carry a header close button (markup + wiring)");
   assert.match(html, /if \(localReq\) showLogin\(\);/, "only a local-node 401 bounces to login");
 });
 
 test("ui overflow: updates panel shows signing epochs and the clean-install package exit", () => {
-  const html = css();
   const i18n = read("app/src/main/assets/dashboard-i18n.js");
   assert.match(html, /updates\.epoch/, "epoch/latestEpoch rendered in the panel hint");
   assert.match(html, /updates\.cleanDownload/, "cleanReq state offers the basic package download");
@@ -140,7 +131,6 @@ test("ui overflow: updates panel shows signing epochs and the clean-install pack
 });
 
 test("backup scope: vault migration payload rides the settings roots and the restore notice is localized", () => {
-  const html = css();
   const backupKt = read("app/src/main/java/dev/phoneserver/Backup.kt");
   const coreKt = read("app/src/main/java/dev/phoneserver/BackupCore.kt");
   const dashKt = read("app/src/main/java/dev/phoneserver/Dashboard.kt");

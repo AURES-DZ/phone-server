@@ -255,6 +255,10 @@ class Dashboard(private val ctx: Context) {
             val svg = ctx.assets.open("favicon.svg").use { it.readBytes() }
             return Response(200, svg, "image/svg+xml", mapOf("Cache-Control" to "max-age=86400"))
         }
+        if (r.method == "GET" && r.path == "/dashboard.css") {
+            val css = ctx.assets.open("dashboard.css").use { it.readBytes() }
+            return Response(200, css, "text/css; charset=utf-8", mapOf("Cache-Control" to "max-age=86400"))
+        }
         // The dashboard head loads this deferred; it must exist in production too (a 404
         // round-trip used to block first paint before parsing continued).
         if (r.method == "GET" && r.path == "/dashboard-i18n.js") return i18nScriptResponse(r)

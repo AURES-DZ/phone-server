@@ -23,8 +23,7 @@ const assert = require('node:assert/strict');
 const {readFileSync, readdirSync, statSync} = require('node:fs');
 const {join} = require('node:path');
 
-const ROOT = join(__dirname, '..');
-const ASSETS = join(ROOT, 'app/src/main/assets');
+const {loadTokens, ASSETS, ROOT} = require('./helpers/dashboard-css.cjs');
 
 const LIGHT_SKIN = 'ps-light';
 const DARK_SKIN = 'ps-dark';
@@ -41,12 +40,6 @@ const CORE_STRUCT = [
   '--ease', '--duration-normal',
 ];
 const TERMINAL_ONLY = ['--term-bg', '--term-fg'];
-
-// ---------------------------------------------------------------------------
-// Small CSS parsing helpers (formatting-tolerant; no whole-file regexes over
-// declarations). Supports the constructs these surfaces use: style blocks,
-// @media nesting, [data-skin="…"] selectors and var(--x) values.
-// ---------------------------------------------------------------------------
 
 function normalizeValue(value) {
   return String(value)
@@ -69,145 +62,6 @@ function findHexes(text) {
     .map(m => normalizeValue(m[0]));
 }
 
-function stripComments(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '');
-}
-
-function blockEnd(text, open) {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"' || ch === "'") {
-      i++;
-      while (i < text.length && text[i] !== ch) { if (text[i] === '\\') i++; i++; }
-      continue;
-    }
-    if (ch === '{') depth++;
-    else if (ch === '}' && --depth === 0) return i;
-  }
-  return text.length;
-}
-
-function parseDeclarations(body) {
-  const decls = [];
-  for (const part of body.split(';')) {
-    const m = /^\s*(--[-\w]+|[a-z-]+)\s*:\s*([\s\S]+?)\s*$/.exec(part);
-    if (m) decls.push({name: m[1], value: m[2]});
-  }
-  return decls;
-}
-
-function parseRules(css) {
-  const text = stripComments(css);
-  const rules = [];
-  const walk = (start, end, media) => {
-    let i = start;
-    while (i < end) {
-      while (i < end && /[\s;]/.test(text[i])) i++;
-      if (i >= end) break;
-      const brace = text.indexOf('{', i);
-      const semi = text.indexOf(';', i);
-      if (brace === -1 || brace >= end) break;
-      if (semi !== -1 && semi < brace) { i = semi + 1; continue; }
-      const prelude = text.slice(i, brace).trim();
-      const close = blockEnd(text, brace);
-      if (/^@media\b/i.test(prelude)) {
-        walk(brace + 1, close, [...media, prelude]);
-      } else if (!prelude.startsWith('@') && prelude) {
-        const decls = parseDeclarations(text.slice(brace + 1, close));
-        rules.push({
-          selectorText: prelude,
-          selectors: prelude.split(',').map(s => s.trim()).filter(Boolean),
-          media,
-          decls,
-          bodyStart: brace + 1,
-          bodyEnd: close,
-        });
-      }
-      i = close + 1;
-    }
-  };
-  walk(0, text.length, []);
-  return {text, rules};
-}
-
-function isTokenRule(rule) {
-  return rule.decls.length > 0 &&
-    rule.decls.every(d => d.name.startsWith('--') || d.name === 'color-scheme');
-}
-
-function isBareRoot(sel) { return sel === ':root'; }
-
-function skinOf(sel) {
-  const m = /\[data-skin\s*=\s*["']([^"']+)["']\]/.exec(sel);
-  return m ? m[1] : null;
-}
-
-function mergeInto(map, rule) {
-  for (const d of rule.decls) if (d.name.startsWith('--')) map.set(d.name, d.value);
-  return map;
-}
-
-function loadSurface(file) {
-  const html = readFileSync(join(ASSETS, file), 'utf8');
-  const blocks = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]);
-  const parsed = blocks.map(parseRules);
-  const rules = parsed.flatMap(p => p.rules);
-
-  // CSS text with token-definition bodies blanked: anything left is a
-  // hardcoded value in a real rule, not a token definition.
-  const outsideCss = parsed.map(({text, rules: rs}) => {
-    const chars = [...text];
-    for (const r of rs) {
-      if (!isTokenRule(r)) continue;
-      for (let i = r.bodyStart; i < r.bodyEnd; i++) chars[i] = ' ';
-    }
-    return chars.join('');
-  }).join('\n');
-
-  const inlineStyles = [...html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '').matchAll(/style\s*=\s*"([^"]*)"|style\s*=\s*'([^']*)'/g)]
-    .map(m => m[1] ?? m[2]);
-
-  const defaultTokens = new Map();
-  for (const r of rules) {
-    if (r.media.length === 0 && r.selectors.some(isBareRoot)) mergeInto(defaultTokens, r);
-  }
-  const skinTokens = id => {
-    const map = new Map();
-    for (const r of rules) {
-      if (r.media.length === 0 && r.selectors.some(s => skinOf(s) === id)) mergeInto(map, r);
-    }
-    return map;
-  };
-  const lightTokens = new Map([...defaultTokens, ...skinTokens(LIGHT_SKIN)]);
-  const mediaDark = new Map();
-  for (const r of rules) {
-    if (r.media.some(m => /prefers-color-scheme:\s*dark/.test(m)) && r.selectors.some(isBareRoot)) mergeInto(mediaDark, r);
-  }
-  const skinDark = skinTokens(DARK_SKIN);
-  const darkTokens = new Map([...mediaDark, ...skinDark]);
-
-  // Tokens from a skin's primary block only (selectors drawn from bare
-  // :root and that one [data-skin] selector), excluding multi-skin group
-  // rules such as the shared light --shadow/--k-* block.
-  const primarySkin = id => {
-    const map = new Map();
-    for (const r of rules) {
-      if (r.media.length !== 0) continue;
-      if (!r.selectors.some(s => skinOf(s) === id)) continue;
-      if (!r.selectors.every(s => isBareRoot(s) || skinOf(s) === id)) continue;
-      mergeInto(map, r);
-    }
-    return map;
-  };
-  return {file, html, rules, defaultTokens, lightTokens, darkTokens, mediaDark, skinDark, primarySkin, outsideCss, inlineStyles};
-}
-
-const dashboard = loadSurface('dashboard.html');
-const shares = loadSurface('shares.html');
-const directShare = loadSurface('direct-share.html');
-const SURFACES = [dashboard, shares, directShare];
-
 function colorValues(tokens) {
   const out = {};
   for (const name of CORE_COLOR) out[name] = tokens.has(name) ? normalizeValue(tokens.get(name)) : null;
@@ -219,6 +73,12 @@ function structValues(tokens) {
   for (const name of CORE_STRUCT) out[name] = tokens.has(name) ? normalizeValue(tokens.get(name)) : null;
   return out;
 }
+
+// Load surfaces using shared helper (loads from both inline <style> and dashboard.css)
+const dashboard = loadTokens('dashboard.html');
+const shares = loadTokens('shares.html');
+const directShare = loadTokens('direct-share.html');
+const SURFACES = [dashboard, shares, directShare];
 
 // ---------------------------------------------------------------------------
 
@@ -337,3 +197,22 @@ test('BRANDING.md documents the default identity the gate enforces', () => {
   const accent = normalizeValue(dashboard.lightTokens.get('--accent'));
   assert.ok(normalizeValue(doc).includes(accent), `BRANDING.md names the default light accent ${accent}`);
 });
+
+// --- Shared helpers needed by tests above (from dashboard-css.cjs via loadTokens) ---
+
+function isTokenRule(rule) {
+  return rule.decls.length > 0 &&
+    rule.decls.every(d => d.name.startsWith('--') || d.name === 'color-scheme');
+}
+
+function isBareRoot(sel) { return sel === ':root'; }
+
+function skinOf(sel) {
+  const m = /\[data-skin\s*=\s*["']([^"']+)["']\]/.exec(sel);
+  return m ? m[1] : null;
+}
+
+function mergeInto(map, rule) {
+  for (const d of rule.decls) if (d.name.startsWith('--')) map.set(d.name, d.value);
+  return map;
+}
