@@ -111,7 +111,7 @@ class AdGuardFilteringCoreTest {
     fun correctConfigUnchanged() {
         val yaml = correctYaml()
         val result = AdGuardFilteringCore.validateAndRepair(yaml)
-        assertFalse(result.changed, "Correct config should not be changed: ${result.changedKeys}")
+        assertFalse("Correct config should not be changed: ${result.changedKeys}", result.changed)
         assertEquals(yaml, result.text)
     }
 
@@ -150,7 +150,7 @@ class AdGuardFilteringCoreTest {
     fun schemaVersionNotModified() {
         val yaml = correctYaml().replace("schema_version: 29", "schema_version: 28")
         val result = AdGuardFilteringCore.validateAndRepair(yaml)
-        assertTrue(result.text.contains("schema_version: 28"), "schema_version must never be modified")
+        assertTrue("schema_version must never be modified", result.text.contains("schema_version: 28"))
     }
 
     @Test
@@ -184,7 +184,7 @@ class AdGuardFilteringCoreTest {
         val yaml = correctYaml()
         val result1 = AdGuardFilteringCore.validateAndRepair(yaml)
         val result2 = AdGuardFilteringCore.validateAndRepair(result1.text)
-        assertFalse(result2.changed, "Second repair should be idempotent")
+        assertFalse("Second repair should be idempotent", result2.changed)
         assertEquals(result1.text, result2.text)
     }
 
@@ -263,7 +263,7 @@ class AdGuardFilteringCoreTest {
         for (yaml in testCases) {
             val result1 = AdGuardFilteringCore.validateAndRepair(yaml)
             val result2 = AdGuardFilteringCore.validateAndRepair(result1.text)
-            assertFalse(result2.changed, "Second repair should be idempotent for case: ${yaml.take(100)}")
+            assertFalse("Second repair should be idempotent for case: ${yaml.take(100)}", result2.changed)
             assertEquals(result1.text, result2.text)
         }
     }
