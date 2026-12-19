@@ -17,7 +17,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.45](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.53](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.53) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -28,10 +28,10 @@ It also earns its place on the desk: a standby clock, a MacroPads button
 deck and a wireless webcam through Phone Server Desktop. Free software, built and maintained by
 Mecheri Abdellatif.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.45 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.53 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 14 December 2026.*
+mock API data, not hardware benchmarks. Last updated: 19 December 2026.*
 
 ## What’s new
 
@@ -136,12 +136,12 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.45**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.53**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.45-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-1.0.45-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.53-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.53/phone-server-1.0.53-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
@@ -183,10 +183,10 @@ Install and upgrade order:
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.45-arm64-v8a.apk
+adb install phone-server-1.0.53-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.53/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -203,9 +203,9 @@ the APKs (it lists both), and check the version with `phone-server-desktop --ver
 
 | Computer | Download |
 |---|---|
-| Windows x86_64 | [phone-server-desktop-v1.0.45-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-windows-x86_64.zip) |
-| Linux x86_64 | [phone-server-desktop-v1.0.45-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-x86_64.tar.gz) |
-| Linux ARM64 | [phone-server-desktop-v1.0.45-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-aarch64.tar.gz) |
+| Windows x86_64 | [phone-server-desktop-v1.0.53-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.53/phone-server-desktop-v1.0.53-windows-x86_64.zip) |
+| Linux x86_64 | [phone-server-desktop-v1.0.53-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.53/phone-server-desktop-v1.0.53-linux-x86_64.tar.gz) |
+| Linux ARM64 | [phone-server-desktop-v1.0.53-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.53/phone-server-desktop-v1.0.53-linux-aarch64.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
