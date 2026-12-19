@@ -28,7 +28,7 @@ when they are stale.
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 8, in progress 0, open 0
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 22, open 2
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 22, open 3
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
@@ -48,7 +48,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 130 done, 110 in progress, 68 open.
+**Totals:** 130 done, 110 in progress, 69 open.
 
 ### Status snapshot
 
@@ -69,7 +69,7 @@ when they are stale.
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 8 | 0 | 0 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 22 | 2 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 22 | 3 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 1 |
@@ -1220,6 +1220,7 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   with a typed confirmation (`camera/delete` endpoint on the phone, the mock confirms removal, and `tests/camera-delete.test.cjs` covers it
   in en, ar and pt-BR). 1.0.21 adds selection checkboxes, a **Select all** / **Delete selected** toolbar with one confirmation, the used and
   free bytes from `GET /api/camera` (`storage.freeBytes`), and the empty-state copy (requested 8 December 2026).
+- [ ] **Announce volume control**: the IPCam Announce form gains a volume control (slider/percentage 0–100% or discrete levels); default when unselected = current behaviour (no change). API accepts optional `volume` parameter with range validation (0–100), applied to media stream (AudioManager STREAM_MUSIC) before TTS playback via the same output device; after speech finishes the previous volume is restored (documented default) with option to keep at chosen level. Acceptance: dashboard Announce form includes volume control with i18n EN/AR/PT-BR from first change; API validates range, applies to STREAM_MUSIC, restores previous volume post-TTS; JVM/Node tests for parameter validation and volume restore logic; device check on physical phone (never claimed from simulation).
 - [~] High availability only for the apps the user picks, never for everything: the cluster page already toggles HA per app; 1.1 adds a
   per-app replication policy (stateless, config+data, database, media path, manual) and per-app failover settings so nothing becomes highly
   available by default.
