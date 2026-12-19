@@ -86,11 +86,11 @@ object PermissionAuditCore {
 
     /**
      * Returns true if the permission is applicable on the given SDK.
-     * NORMAL/SPECIAL permissions are not checked via this function — callers use [missing] which filters them.
-     * For RUNTIME permissions: true if current SDK in [minSdk, maxSdk].
+     * NORMAL permissions always return false (no SDK gating).
+     * For RUNTIME and SPECIAL permissions: true if current SDK in [minSdk, maxSdk].
      */
     fun applicable(entry: Entry, sdk: Int): Boolean =
-        entry.kind == Kind.RUNTIME && sdk in entry.minSdk..entry.maxSdk
+        entry.kind != Kind.NORMAL && sdk in entry.minSdk..entry.maxSdk
 
     /**
      * Returns the subset of core permissions that are MISSING on this device.
