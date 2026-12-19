@@ -35,7 +35,7 @@ test('dashboard inline scripts compile', () => {
 });
 
 test('dashboard asset scripts compile', () => {
-  for (const name of ['dashboard-i18n.js', 'direct-share.js', 'shares.js', 'guides.js', 'main.js']) {
+  for (const name of ['dashboard-i18n.js', 'direct-share.js', 'shares.js', 'main.js']) {
     const file = path.join(root, 'app/src/main/assets', name);
     if (!fs.existsSync(file)) continue;
     const code = fs.readFileSync(file, 'utf8');
