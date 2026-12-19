@@ -87,6 +87,7 @@ class MainActivity : MobileActivity() {
         cfg = Config(this)
         // Keep the persisted repair job in step with the setting, even if the phone never rebooted.
         if (cfg.autostart) BootWatchdog.schedule(this) else BootWatchdog.cancel(this)
+        PermissionAudit.runAudit(this)
         Paths(this).ensure()
         val page = design.page(MainActivity::class.java, getString(R.string.nav_overview), maxWidth = 1040)
         page.addView(buildHero())

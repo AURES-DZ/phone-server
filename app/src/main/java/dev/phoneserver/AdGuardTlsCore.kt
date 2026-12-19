@@ -41,7 +41,8 @@ object AdGuardTlsCore {
     /** The text of the top-level `tls:` block (without the trailing blank lines), or null. */
     private fun block(yaml: String): String? {
         val lines = yaml.split('\n')
-        val start = lines.indexOfFirst { it.trimEnd() == "tls:" || it == "tls:" }
+        // Match "tls:" at column 0, optionally followed by inline content (e.g., "tls: {}", "tls: #comment")
+        val start = lines.indexOfFirst { it.trimStart().startsWith("tls:") && !it.startsWith(" ") && !it.startsWith("\t") }
         if (start < 0) return null
         var end = start + 1
         while (end < lines.size) {
@@ -53,9 +54,9 @@ object AdGuardTlsCore {
         return lines.subList(start, end).joinToString("\n")
     }
 
-    private fun replace(yaml: String, block: String): String {
-        val current = block(yaml) ?: return yaml.trimEnd('\n') + "\n" + block
-        return yaml.replace(current, block)
+    private fun replace(yaml: String, newBlock: String): String {
+        val current = block(yaml) ?: return yaml.trimEnd('\n') + "\n" + newBlock
+        return yaml.replace(current, newBlock)
     }
 
     /** YAML-quotes a scalar when it could be misread (contains ':' or starts with a special char). */

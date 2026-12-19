@@ -33,7 +33,7 @@ when they are stale.
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
-- [DNS & AdGuard](#dns--adguard) — done 4, in progress 1, open 1
+- [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
 - [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 0, open 2
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
@@ -48,7 +48,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 130 done, 110 in progress, 69 open.
+**Totals:** 131 done, 110 in progress, 69 open.
 
 ### Status snapshot
 
@@ -74,7 +74,7 @@ when they are stale.
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
-| DNS & AdGuard | 4 | 1 | 1 |
+| DNS & AdGuard | 5 | 1 | 1 |
 | MCP (AI control) & OpenCode | 8 | 0 | 2 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
@@ -1376,6 +1376,9 @@ itself; the feature they touch keeps its item further up this file.
   query log after the next sync.
 - [x] LAN/gateway device discovery and naming: the default gateway is discovered and reverse-resolved, names survive a rescan in the
   `network` prefs, and the dashboard shows the gateway hostname (1.0.14).
+- [x] AdGuard Home filtering self-heal (1.0.53): canonical schema (top-level `filtering:` flags, root `filters:`),
+  pure line-based idempotent repair with backup before write, supervisor restart with no API-password dependency,
+  monitoring `/api/adguard/status|repair|verify` with live DNS verification of `doubleclick.net`, and dashboard repair/verify actions.
 
 - [ ] Home DNS gateway integration with the modem plan (no modem change now):
   - Integration item linking the shipped "LAN DNS forwarding" item and `docs/DNS-FORWARDER-ACCEPTANCE.md` (recommendation: forwarder core behind a root-tier listener only) to the modem plan in `docs/MODEM_HOME_NETWORK.md` section 12 (Family server fit confirmed against the official source, 53<-1053 alternatives ranked by engineering honesty for this modem+phone, rollback values 12.3, literal execution steps when the modem returns 12.4, no-model monitor 12.5). Family-gateway role per the proposal (sections 2, 6.7-6.8): whole-home DNS through the AdGuard chain for router-DHCP clients including TV/console-class devices by router DNS only, with no per-app monitoring promises. No modem or DHCP change is made by this item — the modem is currently disconnected and its plan exists; the section-12.4 steps remain owner-run at the modem session when it returns.

@@ -3,6 +3,17 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.53
+
+- **AdGuard Home filtering self-heal**: canonical schema (top-level `filtering:` flags, root-level `filters:`),
+  backup-before-write, idempotent pure-Kotlin repair, no API-password dependency, supervisor restart,
+  `/api/adguard/status|repair|verify` monitoring with live DNS verification; detail in
+  [`docs/releases/v1.0.53.md`](docs/releases/v1.0.53.md).
+- **Permission audit & notification inbox**: 29-entry permission catalog with daily persisted job and
+  notify-guard-compliant notification; encrypted, redacted notification inbox with listener service and
+  dashboard API.
+- **Docs/CI**: `docs/status.json` regenerated for 1.0.53; CI pending on `my-main`.
+
 ## 1.0.52
 
 - **Android design-token alignment**: unified `tokens.json` palette (Material 3

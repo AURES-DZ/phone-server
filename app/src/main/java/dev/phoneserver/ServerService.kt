@@ -185,6 +185,8 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         // Re-arm the keepalive on every start: the alarm is one-shot, and an OEM that kills the
         // process would otherwise disarm the only thing that brings the server back.
         if (Config(this).autostart) runCatching { BootWatchdog.schedule(this) }
+        // Run permission audit on server start (daily cap enforced in PermissionAudit)
+        runCatching { PermissionAudit.runAudit(this) }
         // Re-arm the permanent wake listener (no-op unless enabled and a peer is paired):
         // a paired phone can then wake this server with a signed datagram on UDP 8899.
         runCatching { WakeListenerService.ensure(this) }
@@ -358,6 +360,10 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         // A visible project folder on the phone that the agent sees as "phone/". Created here, not
         // only at install, so it exists even after a reinstall or when access was granted later.
         Storage.ensureAgentFolder(this, cfg)
+        // Self-heal AdGuard Home's filtering config before the supervisor starts its daemon. File
+        // based and independent of the AdGuard API password; idempotent, so a correct file is
+        // left byte-identical. The daemon is started fresh below, so no extra restart is needed.
+        if (AdGuardTls.configFile(this).isFile) runCatching { AdGuardTls.repairConfig(this, restart = false) }
         supervisor = Supervisor(paths, Services.enabled(this, paths, cfg).filter { it.name !in cfg.servicesStopped }).also { it.start() }
         // tailscaled keeps its own state, but settings changed while it was off still need applying.
         if (cfg.tailscaleEnabled) Thread({ Tailscale(paths, cfg).apply() }, "tailscale-up").apply { isDaemon = true; start() }
@@ -711,7 +717,13 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             e.message ?: e.toString()
         }
         Jobs.finish(error)
-        if ((install || action == ACTION_CLEAR || action == ACTION_UPDATE) && apps.isInstalled(app)) worker.execute { shutdown(); launch() }
+        if ((install || action == ACTION_CLEAR || action == ACTION_UPDATE) && apps.isInstalled(app)) {
+            // AdGuard's install script only writes the default YAML when the file is missing, so
+            // existing installs keep a stale/misplaced filtering block. Repair it now (file-only,
+            // idempotent); the launch below starts the daemon with the corrected config.
+            if (app.id == "adguard") runCatching { AdGuardTls.repairConfig(this, restart = false) }
+            worker.execute { shutdown(); launch() }
+        }
         when (action) {
             ACTION_UPDATE -> {
                 AppUpdates.invalidate()

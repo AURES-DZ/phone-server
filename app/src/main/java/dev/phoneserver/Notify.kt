@@ -86,6 +86,11 @@ class Notify(private val context: Context) {
                 .put("channels", JSONArray(NotifyCore.channelsFor(s, e.id).toList().sorted())))
         }
         val history = history().take(30)
+        val webhook = prefs.getString("webhook", "") ?: ""
+        val webhookSafe = if (webhook.isBlank()) "" else {
+            try { URL(webhook).let { "${it.protocol}://${it.host}${if (it.port != -1 && it.port != it.defaultPort) ":${it.port}" else ""}" } }
+            catch (_: Exception) { "configured" }
+        }
         return JSONObject()
             .put("enabled", s.enabled)
             .put("events", events)
@@ -94,7 +99,8 @@ class Notify(private val context: Context) {
             .put("quietStart", NotifyCore.formatClock(s.quietStart))
             .put("quietEnd", NotifyCore.formatClock(s.quietEnd))
             .put("cooldownMinutes", s.cooldownMinutes)
-            .put("webhook", prefs.getString("webhook", "") ?: "")
+            .put("webhook", webhookSafe)
+            .put("hasWebhook", webhook.isNotBlank())
             .put("digest", prefs.getInt("digest", -1).let { if (it < 0) "" else NotifyCore.formatClock(it) })
             .put("channels", JSONObject()
                 .put("ntfy", !channels.getString("ntfy_topic", "").isNullOrEmpty())
@@ -187,8 +193,21 @@ class Notify(private val context: Context) {
         val results = JSONObject()
         var attempted = false
         val route = if (force) NotifyCore.CHANNELS.toSet() else NotifyCore.channelsFor(settings(), id)
-        val ntfyServer = channels.getString("ntfy_server", "https://ntfy.sh").orEmpty()
+        
+        // N-9: reject non-https ntfy_server when ntfy_token is set (allow http://127.0.0.1 or localhost only)
+        val ntfyToken = channels.getString("ntfy_token", "").orEmpty()
+        val ntfyServerRaw = channels.getString("ntfy_server", "https://ntfy.sh").orEmpty()
             .trim().ifEmpty { "https://ntfy.sh" }.trimEnd('/')
+        val ntfyServer = if (ntfyToken.isNotEmpty() && ntfyServerRaw.startsWith("http://")) {
+            // Only allow http:// for localhost addresses when token is set
+            try {
+                val url = URL(ntfyServerRaw)
+                if (url.host in setOf("127.0.0.1", "localhost", "[::1]")) ntfyServerRaw else "https://ntfy.sh"
+            } catch (_: Exception) { "https://ntfy.sh" }
+        } else {
+            ntfyServerRaw
+        }
+        
         val ntfyTopic = channels.getString("ntfy_topic", "").orEmpty()
         if (ntfyTopic.isNotEmpty() && "ntfy" in route) {
             attempted = true
@@ -196,7 +215,7 @@ class Notify(private val context: Context) {
                 val headers = buildMap {
                     put("Title", NotifyCore.headerTitle(title))
                     put("Tags", NotifyCore.tag(tag))
-                    channels.getString("ntfy_token", "")?.takeIf { it.isNotEmpty() }?.let { put("Authorization", "Bearer $it") }
+                    ntfyToken?.takeIf { it.isNotEmpty() }?.let { put("Authorization", "Bearer $it") }
                 }
                 post(
                     "$ntfyServer/${URLEncoder.encode(ntfyTopic, "UTF-8")}",
@@ -206,7 +225,8 @@ class Notify(private val context: Context) {
                 )
                 "sent"
             } catch (e: Exception) {
-                "failed: ${e.message ?: e.javaClass.simpleName}"
+                // N-8: scrub token from exception message
+                "failed: ${e.message?.replace(ntfyToken, "[REDACTED]") ?: e.javaClass.simpleName}"
             })
         }
         val telegramToken = channels.getString("telegram_token", "").orEmpty()
@@ -221,7 +241,8 @@ class Notify(private val context: Context) {
                     payload.toString().toByteArray(), "application/json")
                 "sent"
             } catch (e: Exception) {
-                "failed: ${e.message ?: e.javaClass.simpleName}"
+                // N-8: scrub token from exception message
+                "failed: ${e.message?.replace(telegramToken, "[REDACTED]") ?: e.javaClass.simpleName}"
             })
         }
         val webhook = NotifyCore.webhookTarget(prefs.getString("webhook", ""))
@@ -233,7 +254,8 @@ class Notify(private val context: Context) {
                 post(webhook, payload.toString().toByteArray(), "application/json")
                 "sent"
             } catch (e: Exception) {
-                "failed: ${e.message ?: e.javaClass.simpleName}"
+                // N-8: scrub webhook URL from exception message
+                "failed: ${e.message?.replace(webhook, "[REDACTED]") ?: e.javaClass.simpleName}"
             })
         }
         if (!attempted) {

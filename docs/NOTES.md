@@ -17,6 +17,52 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.53 — CI pending, 19 December 2026
+
+### AdGuard Home filtering regression — schema-correct self-heal (INS-20261219-025)
+- **Report:** AdGuard Home filtering stopped blocking (previously 567 queries / 55 blocked / 2,041,476+6,540 rules recorded in 1.0.52 notes); DNS answers passed through unfiltered after schema/config drift, and the dashboard had no filtering health check.
+- **Cause:** AdGuard Home schema v26 moved `protection_enabled` and `filtering_enabled` from `dns:` to the top-level `filtering:` block while `filters:` remains at the YAML root; existing installs kept the stale layout because the install template only writes `AdGuardHome.yaml` when missing. The old template and repair also lacked runtime enforcement and API-password-free self-heal.
+- **Fix:** `AdGuardFilteringCore` (pure line-based, no YAML library, comment/settings preserving, idempotent, read-only `schema_version`) ensures the canonical top-level `filtering:` flags, root `filters:` with an enabled filter, and TLS ports only when a `tls:` block exists; `AdGuardTls.repairConfig()` backs up to `AdGuardHome.yaml.bak` before writing, restarts only the AdGuard daemon through `Supervisor`, and optionally refreshes the API (401 logs `auth-unavailable`). Wired into `ServerService.launch()`, install/update/clear, and dashboard start/restart. `GET /api/adguard/status` reports `filteringVerified`/`domain`/`result` from a direct `127.0.0.1:1053` DNS query for `doubleclick.net`; `POST /api/adguard/repair` and `GET /api/adguard/verify` plus dashboard buttons added; `apps.json` template corrected to `schema_version: 29` with top-level `filtering:` and root `filters:`. Guarded by `AdGuardFilteringCoreTest`.
+- **Status:** Fixed — needs device check (CI pending on `my-main`; on-device verification: install 1.0.53, check `/api/adguard/status` shows `filteringVerified: true` for `doubleclick.net`, and second repair changes nothing).
+
+### Permission audit notifications blocked the notify-guard test
+- **Report:** CI on `my-main` failed `tests/notify-guard.test.cjs` (#366) because `PermissionAudit.kt` called `NotificationManager.notify` without a policy decision; earlier permission-audit source also had duplicate declarations.
+- **Cause:** The permission-audit notifier bypassed `Notify.decideFor`, and the core `missing()` treated absent special-permission checks as missing instead of matching its tests.
+- **Fix:** `PermissionAuditCore` rewritten with the 29-entry catalog, `missing()` defaulting absent special checks to granted and checking `minSdk..maxSdk`; `PermissionAudit.kt` rewritten cleanly, gates `nm.notify` through `Notify.decideFor(context, "permissions", SERVICE, INFO)`, uses `NotificationManager.canUseFullScreenIntent()` on API 34+, and `PermissionAuditJobService` uses `PermissionAuditCore.JOB_ID`; `perm_*` strings exist in all three locales; `tests/permissions-audit.test.cjs` guards manifest/services/strings.
+- **Status:** Fixed — needs device check (CI pending on `my-main`; notification fires at most once per day when permissions are missing).
+
+### Notification inbox capture, encryption and dashboard API
+- **Report:** Stage A notification inbox needed a working Android shell on top of `NotificationInboxCore` (storage, listener, dashboard endpoints).
+- **Cause:** `NotificationInbox` was only a partial static sketch and `CredentialVault` had no blob encryption helper.
+- **Fix:** `CredentialVault` gained Keystore AES-GCM `encryptBlob`/`decryptBlob`; `NotificationInbox` is now a class with `/api/notifications/*` routes (`list`, `summary`, `dismiss`, `dismiss-all`), redacts titles/bodies through `NotificationInboxCore.redact`, stores the serialized inbox encrypted, and `NotificationInboxListenerService` logs only package names; services declared in `AndroidManifest.xml`.
+- **Status:** Fixed — needs device check (CI pending on `my-main`; requires notification-listener access granted on device).
+
+### Resume index stale after ledger changes
+- **Report:** `tests/handoff.test.cjs` failed on `my-main` because `docs/status.json` was stale relative to ROADMAP/NOTES/version.
+- **Cause:** The generated index was not regenerated after earlier ledger updates.
+- **Fix:** Bumped `version.properties` to 1.0.53/10053, added `docs/releases/v1.0.53.md`, this NOTES section and CHANGELOG entry, then regenerated `docs/status.json` with `node tools/handoff.mjs`.
+- **Status:** Fixed — needs device check (CI pending on `my-main`).
+
+## 1.0.53 — unreleased (19 December 2026)
+
+### AdGuard Home filtering stopped blocking (INS-20261219-025)
+- **Report:** Owner reported AdGuard Home ad/tracker blocking stopped working; governance independently confirmed the install template placed `protection_enabled`/`filtering_enabled` under `dns:` and the repair core was never invoked at runtime.
+- **Cause:** AdGuard Home schema v26+ (v0.107.37) expects `protection_enabled` and `filtering_enabled` inside a top-level `filtering:` block (root-level `filters:` stays at the YAML root per `internal/home/config.go`), the template used the old placement, the install guard only writes the YAML when missing, and `AdGuardFilteringCore` was unused. The dashboard had no filtering status or DNS verification endpoint.
+- **Fix:** rewrote `AdGuardFilteringCore` as pure line-based repair (top-level `filtering:`, root `filters:`, read-only `schema_version`, comments/user settings preserved, `.bak` backup, idempotent); corrected the `apps.json` template; wired `AdGuardTls.repairConfig` into `ServerService.launch`, `ServerService.runJob` and dashboard start/restart with supervisor daemon restart; added `GET /api/adguard/status|verify` and `POST /api/adguard/repair` (`filteringVerified`/`domain`/`result`); added Repair/Verify controls to the dashboard dialog; added `AdGuardFilteringCoreTest.kt`. Evidence: `docs/dev25-build.md`.
+- **Status:** Fixed — needs device check (no local build; CI pending on GitHub Actions; post-install DNS check on 127.0.0.1:1053 documented in `docs/dev25-build.md`).
+
+### Notify guard red CI and permission audit compile blockers
+- **Report:** `tests/notify-guard.test.cjs` failed on test #366 because `PermissionAudit.kt` posted a notification without `Notify.decideFor`; governance review also flagged `AlarmManager.canUseFullScreenIntent` and missing permission catalog parity.
+- **Cause:** new permission-audit wrapper bypassed the shared notify policy gate; wrong Android API used for the full-screen-intent special check; `PermissionAuditCore.missing` mishandled absent special checks.
+- **Fix:** `PermissionAudit.fireNotification` now checks `Notify.decideFor(context, "permissions", …)` before posting; full-screen-intent check uses `NotificationManager.canUseFullScreenIntent()`; `PermissionAuditCore.missing` treats absent special checks as granted and applies SDK ranges; `PermissionAuditJobService.enqueue` uses `PermissionAuditCore.JOB_ID`; added `tests/permissions-audit.test.cjs`.
+- **Status:** Fixed — needs device check (CI pending; local tests not run per INS-20261219-018).
+
+### Notification inbox compile and storage findings (N-1…N-5)
+- **Report:** Independent security review (`docs/dev26-governance.md`) reported compile blockers in `NotificationInboxCore.kt`/`NotificationInbox.kt`/`Dashboard.kt` and plaintext storage of captured notification titles/bodies.
+- **Cause:** `const val DEFAULT_CONFIG = Config()`, duplicate `key` argument in `fromJson`, an `object` constructed as a class, duplicate `val text`, and unencrypted SharedPreferences with unredacted titles.
+- **Fix:** `DEFAULT_CONFIG` is now `val`; duplicate `key` removed; `NotificationInbox` is a class with `handle(r, seg)` and companion helpers, wired through a lazy property in `Dashboard`; titles and bodies pass case-insensitive `NotificationInboxCore.redact`; storage uses `CredentialVault.encryptBlob`/`decryptBlob`; listener logs only package names.
+- **Status:** Fixed — needs device check (CI pending; no local build/test).
+
 ## 1.0.52 — released 17 December 2026
 
 ### GitHub Actions workflow audit & repair (2026-12-18)

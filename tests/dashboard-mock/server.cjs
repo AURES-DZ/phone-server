@@ -795,7 +795,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       const views = {status: F.status, overview: p => ({status: F.status(p), modules: editionModules(p), deploys: F.deploys(p), services: F.services(p)}), settings: editionSettings, modules: editionModules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
       if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); const payload = views[action](p); return send(res, action === 'update' ? {...payload, transport: p.update.transport || 'STOCK_PROMPT'} : payload); }
       if (action === 'adguard/watchdog') return send(res, cluster.watchdog || {ok: true, available: true, problems: [], actions: [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: 0});
+      if (action === 'adguard/tls') return send(res, cluster.adguardTls || {enabled: true, httpsPort: 8443, dotPort: 8854, listening: true, certs: true, dnsName: 'phone.ts.net', certDomains: ['phone.ts.net'], error: null});
+      if (action === 'adguard/status') return send(res, cluster.adguardStatus || {enabled: true, tls: true, listening: true, certs: true, upstream: '127.0.0.1:1053', httpsPort: 8443, dotPort: 8854, filteringBlock: true, filteringEnabled: true, protectionEnabled: true, filtersPresent: true, enabledFilters: 2, tlsPortsCorrect: true, lastRepair: '', healthy: true, filteringVerified: true, domain: 'doubleclick.net', result: '0.0.0.0'});
+      if (action === 'adguard/verify') return send(res, {filteringVerified: true, domain: 'doubleclick.net', result: '0.0.0.0'});
       if (action === 'maintenance/cleanup') return send(res, cluster.cleanupScan || (cluster.cleanupScan = {categories: [{id: 'logs', items: [{id: 'logs:aa11', category: 'logs', label: 'adguard.log.1', path: '/data/user/0/dev.phoneserver/files/logs/adguard.log.1', size: 524288, kind: 'file'}], reclaimable: 524288}, {id: 'temp', items: [{id: 'temp:bb22', category: 'temp', label: 'update.apk', path: '/data/user/0/dev.phoneserver/cache/update.apk', size: 98304, kind: 'file'}], reclaimable: 98304}], totalReclaimable: 622592, scannedAt: Date.now()}));
+    }
+    if (method === 'POST' && (action === 'adguard/tls/enable' || action === 'adguard/tls/disable')) {
+      cluster.adguardTls = {...(cluster.adguardTls || {enabled: false, httpsPort: 8443, dotPort: 8854, listening: false, certs: true, dnsName: 'phone.ts.net', certDomains: ['phone.ts.net'], error: null}), enabled: action.endsWith('/enable'), listening: action.endsWith('/enable')};
+      return send(res, {ok: true});
+    }
+    if (method === 'POST' && action === 'adguard/repair') {
+      return send(res, {changed: false, changedKeys: [], healthy: true});
     }
     if (method === 'POST' && action === 'adguard/watchdog') {
       if ((req.headers['x-phoneserver-request'] || req.headers['x-phoneserver-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');

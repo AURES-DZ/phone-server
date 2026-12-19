@@ -192,6 +192,18 @@
         <service android:name=".BootJobService" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Periodic permission audit (24h, persisted). -->
+        <service android:name=".PermissionAuditJobService" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Notification inbox listener (captures other apps' notifications). -->
+        <service android:name=".NotificationInboxListenerService" android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver android:name=".Updater$UpdateReceiver" android:exported="false" />
         <receiver android:name=".UpdateActionReceiver" android:exported="false" />
         <receiver android:name=".ClusterReceiver" android:exported="false" />

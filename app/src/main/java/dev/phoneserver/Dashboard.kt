@@ -104,6 +104,7 @@ class Dashboard(private val ctx: Context) {
     private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private val vault by lazy { CredentialVault(ctx) }
     private val sharesApi by lazy { SharesApi(ctx, cluster, ::apiBase, ::authorized) }
+    private val notificationInbox by lazy { NotificationInbox(ctx) }
     // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
     // .ts.net certificate terminating TLS in front of it.
     private val doh = Http(Doh.PORT, threads = 4, bindAddress = java.net.InetAddress.getLoopbackAddress(), handler = Doh::route)
@@ -788,6 +789,8 @@ class Dashboard(private val ctx: Context) {
             seg.firstOrNull() == "network" -> network.handle(r, seg.drop(1))
             seg.firstOrNull() == "ddns" -> ddns.handle(r, seg.drop(1))
             seg.firstOrNull() == "dns-forward" -> dnsForward(r, seg.drop(1))
+            seg.firstOrNull() == "notifications" -> notificationInbox.handle(r, seg.drop(1))
+            seg.firstOrNull() == "adguard" && seg.getOrNull(1) != "tls" -> adguardHandle(r, seg.drop(1))
             r.method == "GET" && seg == listOf("domains", "services") ->
                 Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys, check = r.query["check"] == "1"))
             r.method == "POST" && seg == listOf("domains", "services") ->
@@ -2468,6 +2471,8 @@ class Dashboard(private val ctx: Context) {
 
     private fun restart(name: String): Response {
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
+        // Repair AdGuard's filtering config before the daemon comes back (idempotent; no restart).
+        if (name == "adguard") runCatching { AdGuardTls.repairConfig(ctx, restart = false) }
         d.restart()
         recordHibActivity(name)
         // A restart can follow a delete and reinstall, which wipes AdGuard's client list; register
@@ -2491,6 +2496,7 @@ class Dashboard(private val ctx: Context) {
             ServerService.restart(ctx)
             return Response.json(JSONObject().put("ok", true).put("enabled", true))
         }
+        if (name == "adguard") runCatching { AdGuardTls.repairConfig(ctx, restart = false) }
         d.startNow()
         recordHibActivity(name)
         if (name == "adguard") republishNames()
@@ -3710,6 +3716,54 @@ class Dashboard(private val ctx: Context) {
             Core("tailscale", "Tailscale", "Private access from your own devices, anywhere. No VPN slot or root needed.", 0, "tailscaled"),
         )
     }
+    /**
+     * AdGuard Home filtering health check and monitoring.
+     * GET /api/adguard/status -> filtering status, TLS ports and live DNS verification
+     * POST /api/adguard/repair -> runs config repair + AdGuard restart if needed
+     * GET /api/adguard/verify -> DNS-based filtering verification (queries doubleclick.net)
+     */
+    private fun adguardHandle(r: Request, seg: List<String>): Response = when {
+        r.method == "GET" && seg == listOf("status") -> {
+            val text = AdGuardTls.configText(ctx)
+            val st = AdGuardFilteringCore.status(text)
+            val verify = AdGuardTls.verifyFiltering(ctx)
+            val tlsStatus = AdGuardTls.status(ctx)
+            val tlsPortsCorrect = (st.dotPort ?: AdGuardFilteringCore.DOT_PORT) == AdGuardFilteringCore.DOT_PORT &&
+                (st.doqPort ?: AdGuardFilteringCore.DOQ_PORT) == AdGuardFilteringCore.DOQ_PORT
+            Response.json(JSONObject()
+                .put("enabled", st.filteringEnabled && st.protectionEnabled)
+                .put("tls", AdGuardTlsCore.enabled(text))
+                .put("listening", tlsStatus.optBoolean("listening"))
+                .put("certs", tlsStatus.optBoolean("certs"))
+                .put("upstream", "127.0.0.1:${Doh.UPSTREAM_PORT}")
+                .put("httpsPort", tlsStatus.optInt("httpsPort", AdGuardTls.HTTPS_PORT))
+                .put("dotPort", tlsStatus.optInt("dotPort", AdGuardTls.DOT_PORT))
+                .put("filteringBlock", st.filteringBlock)
+                .put("filteringEnabled", st.filteringEnabled)
+                .put("protectionEnabled", st.protectionEnabled)
+                .put("filtersPresent", st.enabledFilters > 0)
+                .put("enabledFilters", st.enabledFilters)
+                .put("tlsPortsCorrect", tlsPortsCorrect)
+                .put("lastRepair", AdGuardTls.lastRepairKeys().joinToString(", "))
+                .put("healthy", st.healthy && tlsPortsCorrect)
+                .put("filteringVerified", verify.optBoolean("filteringVerified", false))
+                .put("domain", verify.optString("domain", "doubleclick.net"))
+                .put("result", verify.optString("result", ""))
+            )
+        }
+        r.method == "POST" && seg == listOf("repair") -> {
+            val result = AdGuardTls.repairConfig(ctx)
+            if (result == null) {
+                Response.error(500, AdGuardTls.error() ?: "repair failed")
+            } else {
+                Response.json(JSONObject()
+                    .put("changed", result.changed)
+                    .put("changedKeys", JSONArray(result.changedKeys))
+                    .put("healthy", AdGuardFilteringCore.status(result.text).healthy)
+                )
+            }
+        }
+        r.method == "GET" && seg == listOf("verify") -> Response.json(AdGuardTls.verifyFiltering(ctx))
+        else -> Response.error(404, "No such adguard endpoint")
+    }
 }
-
-

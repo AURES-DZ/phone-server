@@ -612,4 +612,47 @@
     <string name="apps_readiness_prereq">Needs another module installed first</string>
     <string name="apps_readiness_storage">Storage or permission is not available — check Storage</string>
     <string name="apps_readiness_data_kept">Its data is kept; it is not removed.</string>
+
+    <!-- Permission Audit (phase 1) -->
+    <string name="perm_audit_enabled">Permission audit enabled</string>
+    <string name="perm_audit_enabled_body">Check daily for missing permissions and notify once per day if any are found.</string>
+    <string name="perm_audit_title">Permission audit</string>
+    <string name="perm_audit_body">Some permissions are missing. Tap to review and grant them.</string>
+    <string name="perm_missing_title">Missing permissions</string>
+    <string name="perm_missing_body">%1$d permissions need attention. Tap to review.</string>
+    <string name="perm_audit_channel">Permission audit</string>
+    <string name="perm_audit_channel_desc">Daily permission audit summary</string>
+    <!-- AdGuard Monitoring (phase 2) -->
+    <string name="adguard_monitoring_title">AdGuard Filtering Monitor</string>
+    <string name="adguard_monitoring_subtitle">Real-time filtering health: protection, filters, TLS ports, and live DNS verification.</string>
+    <string name="adguard_status_healthy">Healthy</string>
+    <string name="adguard_status_unhealthy">Issues Detected</string>
+    <string name="adguard_filtering_enabled">Filtering Enabled</string>
+    <string name="adguard_protection_enabled">Protection Enabled</string>
+    <string name="adguard_filters_present">Filters Loaded</string>
+    <string name="adguard_tls_ports_correct">TLS Ports Correct</string>
+    <string name="adguard_last_repair">Last Repair</string>
+    <string name="adguard_repair_button">Run Repair</string>
+    <string name="adguard_repair_success">Repair completed successfully.</string>
+    <string name="adguard_repair_failed">Repair failed: %1$s</string>
+    <string name="adguard_verify_button">Verify Filtering</string>
+    <string name="adguard_verify_success">Filtering verified: %1$s blocked correctly.</string>
+    <string name="adguard_verify_failed">Filtering NOT working: %1$s</string>
+    <string name="adguard_filtering_verified_true">Filtering verified: %1$s blocked correctly.</string>
+    <string name="adguard_filtering_verified_false">Filtering NOT working: %1$s</string>
+    <string name="adguard_not_installed">AdGuard Home not installed</string>
+    <string name="adguard_tls_ports_incorrect">TLS ports incorrect: DoT %1$s, DoQ %2$s</string>
+    <string name="adguard_filters_loaded">%1$d filters loaded</string>
+    <string name="adguard_filters_missing">Required filters missing</string>
+    <string name="adguard_protection_disabled">Protection disabled</string>
+    <string name="adguard_filtering_disabled">Filtering disabled</string>
+    <string name="adguard_healthy">AdGuard filtering is healthy</string>
+    <string name="adguard_unhealthy">AdGuard filtering has issues</string>
+    <string name="adguard_repair_success_message">Configuration repaired successfully. AdGuard restarted.</string>
+    <string name="adguard_repair_no_changes">No changes needed. Configuration is correct.</string>
+    <string name="adguard_repair_failed_message">Repair failed: %1$s</string>
+    <string name="adguard_verify_running">Verifying filtering with DNS query to doubleclick.net...</string>
+    <string name="adguard_verify_blocked">Filtering verified: doubleclick.net blocked (0.0.0.0/NXDOMAIN)</string>
+    <string name="adguard_verify_not_blocked">Filtering NOT working: %1$s</string>
+    <string name="adguard_verify_error">Verification error: %1$s</string>
 </resources>

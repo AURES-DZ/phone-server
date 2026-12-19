@@ -25,6 +25,10 @@ import javax.crypto.spec.GCMParameterSpec
  *   reveal(id, ctx)    -> shows password only after biometric auth; the raw secret is never logged
  *   set(id, ...)       -> add or update an entry
  *   delete(id)         -> remove an entry
+ *
+ * Blob API (used by NotificationInbox):
+ *   encryptBlob(plain) -> Base64 string prefixed with "v1:" (version marker for fail-closed)
+ *   decryptBlob(b64)   -> null when decryption fails or version marker is missing/unknown
  */
 class CredentialVault(private val ctx: Context) {
     private val keyAlias = "phoneserver_vault_aes"
@@ -32,23 +36,27 @@ class CredentialVault(private val ctx: Context) {
     private val legacyAlias = "home" + "droid_vault_aes"
     private val keyStoreType = "AndroidKeyStore"
     private val transformation = "AES/GCM/NoPadding"
+    private const val VERSION_MARKER = "v1:"
 
     private val keyStore = KeyStore.getInstance(keyStoreType).apply { load(null) }
     private val prefs = ctx.getSharedPreferences("vault_meta", Context.MODE_PRIVATE)
+    private val keyLock = Any()
 
-    /** Create the Keystore AES key once (non-exportable). */
+    /** Create the Keystore AES key once (non-exportable). Synchronized + re-check. */
     private fun ensureKey() {
-        if (keyStore.containsAlias(keyAlias)) return
-        val spec = KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setUserAuthenticationRequired(false) // we gate access with BiometricPrompt at the app layer
-            .setRandomizedEncryptionRequired(true)
-            .build()
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, keyStoreType)
-        gen.init(spec)
-        gen.generateKey()
+        synchronized(keyLock) {
+            if (keyStore.containsAlias(keyAlias)) return
+            val spec = KeyGenParameterSpec.Builder(keyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setUserAuthenticationRequired(false) // we gate access with BiometricPrompt at the app layer
+                .setRandomizedEncryptionRequired(true)
+                .build()
+            val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, keyStoreType)
+            gen.init(spec)
+            gen.generateKey()
+        }
     }
 
     private fun secretKey(): SecretKey {
@@ -56,13 +64,13 @@ class CredentialVault(private val ctx: Context) {
         return keyStore.getKey(keyAlias, null) as SecretKey
     }
 
-    /** Encrypt plaintext to Base64 ciphertext. */
+    /** Encrypt plaintext to Base64 ciphertext with version marker. Fail closed on Keystore failure. */
     private fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(transformation)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
         val iv = cipher.iv
         val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
-        return android.util.Base64.encodeToString(iv + ct, android.util.Base64.NO_WRAP)
+        return VERSION_MARKER + android.util.Base64.encodeToString(iv + ct, android.util.Base64.NO_WRAP)
     }
 
     private fun legacyKey(): SecretKey? =
@@ -70,9 +78,12 @@ class CredentialVault(private val ctx: Context) {
 
     /** Decrypt Base64 ciphertext back to plaintext. New writes always use the
      *  primary alias; pre-rename ciphertexts decrypt through the legacy alias
-     *  fallback and are re-encrypted under the primary on next save. */
-    private fun decrypt(b64: String): String {
-        val raw = android.util.Base64.decode(b64, android.util.Base64.NO_WRAP)
+     *  fallback and are re-encrypted under the primary on next save.
+     *  Returns null when version marker is missing, unknown, or decryption fails. */
+    private fun decrypt(b64: String): String? {
+        if (!b64.startsWith(VERSION_MARKER)) return null
+        val raw = android.util.Base64.decode(b64.substring(VERSION_MARKER.length), android.util.Base64.NO_WRAP)
+        if (raw.size < 12) return null
         val iv = raw.copyOfRange(0, 12)
         val ct = raw.copyOfRange(12, raw.size)
         fun with(key: SecretKey): String {
@@ -80,13 +91,21 @@ class CredentialVault(private val ctx: Context) {
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
             return String(cipher.doFinal(ct), Charsets.UTF_8)
         }
-        try {
-            return with(secretKey())
+        return try {
+            with(secretKey())
         } catch (e: Exception) {
-            val legacy = legacyKey() ?: throw e
-            return with(legacy)
+            val legacy = legacyKey() ?: return null
+            try { with(legacy) } catch (_: Exception) { null }
         }
     }
+
+    /** Encrypts an arbitrary UTF-8 blob with the vault's Keystore AES-GCM key.
+     *  Returns marked ciphertext on success; throws on Keystore failure (fail closed). */
+    fun encryptBlob(plain: String): String = encrypt(plain)
+
+    /** Decrypts a blob produced by [encryptBlob]; returns null when it cannot be decrypted
+     *  (missing/unknown version marker, decryption failure, or Keystore unavailable). */
+    fun decryptBlob(b64: String): String? = runCatching { decrypt(b64) }.getOrNull()
 
     /** List metadata for every stored credential (passwords never returned). */
     fun entries(): List<JSONObject> {

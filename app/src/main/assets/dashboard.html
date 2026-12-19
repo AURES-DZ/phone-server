@@ -177,6 +177,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
         <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label" data-i18n="nav.settings">Settings</span></a>
         <a title="Vault" href="#vault" data-tab="vault"><svg class="i"><use href="#i-key"/></svg><span class="nav-label" data-i18n="nav.vault">Vault</span></a>
+        <a title="Diagnostics" href="#diagnostics" data-tab="diagnostics"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label">Diagnostics</span></a>
       </div></div>
     </nav>
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
@@ -1209,12 +1210,39 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="repeater" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Wi-Fi repeater</h1><div class="sub">Share this phone’s internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/" target="_blank" rel="noopener">Video guide</a>
+      <div class="page-head"><div class="grow"><h1>Wi-Fi repeater</h1><div class="sub">Share this phone's internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/" target="_blank" rel="noopener">Video guide</a>
         <a class="btn" href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/wifi-repeater.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div class="stack"><div id="rpHead"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div></div></div>
         <div id="rpQr"></div>
         <div class="rpgrid"><div class="stack"><div id="rpNet"></div><div id="rpProxy"></div></div><div class="stack"><div id="rpClients"></div></div></div>
         <div id="rpHow"></div><div id="rpLimits"></div></div>
+    </section>
+
+    <section data-view="diagnostics" class="hidden">
+      <div class="page-head"><div class="grow"><h1>Diagnostics</h1><div class="sub">Quick health checks for this Phone Server instance. Items marked "not yet wired" need backend endpoints; static placeholders shown until wired.</div></div></div>
+      <div class="card pad stack" style="gap:12px">
+        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
+          <div><strong>Services</strong><br><span class="hint">Core daemons: dashboard, supervisor, cluster, notifications, camera</span></div>
+          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
+        </div>
+        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
+          <div><strong>Network / Tailscale</strong><br><span class="hint">Tailscale status, DERP latency, MagicDNS, exit node</span></div>
+          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
+        </div>
+        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
+          <div><strong>Storage</strong><br><span class="hint">Disk usage, backup quota, vault size, module data</span></div>
+          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
+        </div>
+        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
+          <div><strong>Updates</strong><br><span class="hint">Phone Server + modules: outdated count, last check, epoch state</span></div>
+          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
+        </div>
+        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
+          <div><strong>Permissions</strong><br><span class="hint">Shizuku, root, storage scopes, notification access, device admin</span></div>
+          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
+        </div>
+        <p class="hint" style="margin-top:8px">Buttons are placeholders; wire each to a real GET endpoint (e.g. <code>/api/diagnostics/services</code>) and replace the status pill with <code>badge ok/warn/bad</code> from the response.</p>
+      </div>
     </section>
   </main>
 
@@ -2549,16 +2577,21 @@ function showSignInNote(id, locale) {
 }
 /** The AdGuard card's encrypted-DNS dialog: shows the state and enables/disables it. */
 async function showDnsTls() {
-  let s;
+  let s, f = null;
   try { s = await api('adguard/tls'); } catch (e) { toast(e.message, true); return; }
+  try { f = await api('adguard/status'); } catch (_) { f = null; }
   const dialog = $('#modal'), form = $('#modalForm');
-  const draw = (state, err, busy) => {
+  const draw = (state, err, busy, filter) => {
     const domains = state.certDomains || [];
     const dot = state.enabled ? (state.listening ? '<b style="color:var(--ok)">On</b>' : '<b style="color:var(--warn)">Starting…</b>') : 'Off';
+    const health = filter
+      ? `<div class="hint"><b>Filtering:</b> ${filter.healthy ? 'healthy' : 'issues detected'} · protection ${filter.protectionEnabled ? 'on' : 'off'} · filtering ${filter.filteringEnabled ? 'on' : 'off'} · filters ${filter.enabledFilters} · DNS check ${filter.filteringVerified ? `blocked ${esc(filter.domain)} (${esc(filter.result)})` : 'not verified'}${filter.lastRepair ? ` · last repair: ${esc(filter.lastRepair)}` : ''}</div>`
+      : '';
     form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Encrypted DNS</h3></div>
       <div class="dlg-body stack">
         <div class="hint"><b>Current:</b> ${dot} · certificate ${state.certs ? 'ready' : 'not fetched yet'}${state.dnsName ? ` · ${esc(state.dnsName)}` : ''}<br>
           HTTPS ${state.httpsPort} · DoH <span class="mono">/dns-query</span> · DoT ${state.dotPort}${state.listening ? ' · listening' : ''}</div>
+        ${health}
         ${err ? `<div class="notice wrap">${icon('alert')}<span>${esc(err)}</span></div>` : ''}
         ${domains.length === 0 ? `<div class="notice wrap">${icon('alert')}<span>Tailscale hasn't reported an HTTPS certificate name yet. In the Tailscale admin console open <b>DNS</b> and turn on <b>HTTPS Certificates</b> (and MagicDNS), then reopen this dialog.</span></div>` : ''}
         <div class="hint">AdGuard serves its admin UI over HTTPS and answers DNS-over-HTTPS and DNS-over-TLS with a free certificate from Tailscale. ${state.enabled ? 'Disable it to go back to plain HTTP on this phone.' : 'The encrypted ports stay inside the tailnet; plain DNS on 53 keeps working.'}</div>
@@ -2567,17 +2600,35 @@ async function showDnsTls() {
       <div class="dlg-foot">
         <button class="btn primary" type="button" data-dns="enable" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : state.enabled ? 'Re-apply certificate' : 'Enable'}</button>
         ${state.enabled ? `<button class="btn danger" type="button" data-dns="disable" ${busy ? 'disabled' : ''}>Disable</button>` : ''}
+        <button class="btn" type="button" data-dns="repair" ${busy ? 'disabled' : ''}>Repair filtering</button>
+        <button class="btn" type="button" data-dns="verify" ${busy ? 'disabled' : ''}>Verify blocking</button>
         <button class="btn" type="button" data-dns="guide">${icon('book')}Setup guide</button>
         <button class="btn" type="button" data-dns="close">Close</button>
       </div>`;
     form.querySelector('[data-dns="enable"]')?.addEventListener('click', () => act('enable'));
     form.querySelector('[data-dns="disable"]')?.addEventListener('click', () => act('disable'));
+    form.querySelector('[data-dns="repair"]')?.addEventListener('click', () => act('repair'));
+    form.querySelector('[data-dns="verify"]')?.addEventListener('click', () => act('verify'));
     form.querySelector('[data-dns="guide"]')?.addEventListener('click', () => { dialog.close(); showGuide('encrypted-dns'); });
     form.querySelector('[data-dns="close"]')?.addEventListener('click', () => dialog.close());
   };
   async function act(what) {
-    draw(s, null, true);
+    draw(s, null, true, f);
     try {
+      if (what === 'repair') {
+        const r = await api('adguard/repair', {method: 'POST'});
+        toast(r.changed ? 'Config repaired: ' + (r.changedKeys || []).join(', ') : 'Config already valid');
+        try { f = await api('adguard/status'); } catch (_) {}
+        draw(s, null, false, f);
+        return;
+      }
+      if (what === 'verify') {
+        const r = await api('adguard/verify');
+        toast(r.filteringVerified ? `Filtering verified: ${r.domain} → ${r.result}` : `Filtering not verified: ${r.domain} → ${r.result || 'no answer'}`, !r.filteringVerified);
+        try { f = await api('adguard/status'); } catch (_) {}
+        draw(s, null, false, f);
+        return;
+      }
       await api('adguard/tls/' + what, {method: 'POST'});
       toast(what === 'enable' ? 'Encrypted DNS enabled — AdGuard is restarting' : 'Encrypted DNS disabled');
       // AdGuard restarts asynchronously; poll until the listener matches the new state.
@@ -2586,10 +2637,11 @@ async function showDnsTls() {
         try { s = await api('adguard/tls'); } catch (_) { continue; }
         if ((what === 'enable' && s.enabled && s.listening) || (what === 'disable' && !s.enabled)) break;
       }
-      draw(s, what === 'enable' && s.enabled && !s.listening ? 'AdGuard has not opened the HTTPS port yet. Open the AdGuard module log if this keeps showing Starting…' : null, false);
-    } catch (e) { draw(s, e.message, false); }
+      try { f = await api('adguard/status'); } catch (_) {}
+      draw(s, what === 'enable' && s.enabled && !s.listening ? 'AdGuard has not opened the HTTPS port yet. Open the AdGuard module log if this keeps showing Starting…' : null, false, f);
+    } catch (e) { draw(s, e.message, false, f); }
   }
-  draw(s, s.error, false);
+  draw(s, s.error, false, f);
   dialog.onclose = () => form.replaceChildren();
   dialog.returnValue = '';
   dialog.showModal();

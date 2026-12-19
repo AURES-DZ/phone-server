@@ -632,4 +632,48 @@
     <string name="apps_readiness_prereq">يحتاج إلى وحدة أخرى مثبتة أولاً</string>
     <string name="apps_readiness_storage">التخزين أو الإذن غير متاح — تحقق من التخزين</string>
     <string name="apps_readiness_data_kept">بياناته محفوظة ولا يُزال.</string>
+
+    <!-- Permission audit (Phase 1) -->
+    <string name="perm_audit_enabled">تدقيق الأذونات مفعل</string>
+    <string name="perm_audit_enabled_body">تفقد يومياً الأذونات الناقصة؛ إعلام واحد يومياً إذا وُجد نقص.</string>
+    <string name="perm_audit_title">تدقيق الأذونات</string>
+    <string name="perm_audit_body">بعض الأذونات مفقودة. اضغط لمراجعتها ومنحها.</string>
+    <string name="perm_missing_title">أذونات ناقصة</string>
+    <string name="perm_missing_body">%1$d أذونات تحتاج انتباه. اضغط للمراجعة.</string>
+    <string name="perm_audit_channel">تدقيق الأذونات</string>
+    <string name="perm_audit_channel_desc">ملخص يومي للأذونات الناقصة</string>
+
+    <!-- AdGuard Monitoring (phase 2) -->
+    <string name="adguard_monitoring_title">مراقب فلترة AdGuard</string>
+    <string name="adguard_monitoring_subtitle">صحة الفلترة في الوقت الفعلي: الحماية، الفلاتر، منافذ TLS، والتحقق الحي عبر DNS.</string>
+    <string name="adguard_status_healthy">سليم</string>
+    <string name="adguard_status_unhealthy">مشكلات مكتشفة</string>
+    <string name="adguard_filtering_enabled">الفلترة مفعلة</string>
+    <string name="adguard_protection_enabled">الحماية مفعلة</string>
+    <string name="adguard_filters_present">الفلاتر محملة</string>
+    <string name="adguard_tls_ports_correct">منافذ TLS صحيحة</string>
+    <string name="adguard_last_repair">آخر إصلاح</string>
+    <string name="adguard_repair_button">تشغيل الإصلاح</string>
+    <string name="adguard_repair_success">تم الإصلاح بنجاح.</string>
+    <string name="adguard_repair_failed">فشل الإصلاح: %1$s</string>
+    <string name="adguard_verify_button">تحقق من الفلترة</string>
+    <string name="adguard_verify_success">تم التحقق من الفلترة: %1$s تم حجبها بنجاح.</string>
+    <string name="adguard_verify_failed">الفلترة لا تعمل: %1$s</string>
+    <string name="adguard_filtering_verified_true">تم التحقق من الفلترة: %1$s تم حجبها بنجاح.</string>
+    <string name="adguard_filtering_verified_false">الفلترة لا تعمل: %1$s</string>
+    <string name="adguard_not_installed">AdGuard Home غير مثبت</string>
+    <string name="adguard_tls_ports_incorrect">منافذ TLS غير صحيحة: DoT %1$s، DoQ %2$s</string>
+    <string name="adguard_filters_loaded">%1$d فلتر محمل</string>
+    <string name="adguard_filters_missing">الفلاتر المطلوبة مفقودة</string>
+    <string name="adguard_protection_disabled">الحماية معطلة</string>
+    <string name="adguard_filtering_disabled">الفلترة معطلة</string>
+    <string name="adguard_healthy">فلترة AdGuard سليمة</string>
+    <string name="adguard_unhealthy">فلترة AdGuard بها مشكلات</string>
+    <string name="adguard_repair_success_message">تم إصلاح التكوين بنجاح. تم إعادة تشغيل AdGuard.</string>
+    <string name="adguard_repair_no_changes">لا تغييرات مطلوبة. التكوين صحيح.</string>
+    <string name="adguard_repair_failed_message">فشل الإصلاح: %1$s</string>
+    <string name="adguard_verify_running">جاري التحقق من الفلترة عبر استعلام DNS إلى doubleclick.net…</string>
+    <string name="adguard_verify_blocked">تم التحقق من الفلترة: doubleclick.net محجوبة (0.0.0.0/NXDOMAIN)</string>
+    <string name="adguard_verify_not_blocked">الفلترة لا تعمل: %1$s</string>
+    <string name="adguard_verify_error">خطأ في التحقق: %1$s</string>
 </resources>
