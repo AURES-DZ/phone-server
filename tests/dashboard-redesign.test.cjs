@@ -281,6 +281,58 @@ test('module cards render all five update states and header Update all controls'
   assert.match(actsCur, /All up to date/);
   assert.match(actsCur, /data-act="updateAllMods" disabled>/);
 });
+test('modCard renders installed-not-running (daemonPresent=false) as stopped with no Install button', () => {
+  const start = script.indexOf('// ---- Modules');
+  const end = script.indexOf('const findMod =', start);
+  const modSlice = script.slice(start, end);
+  const ctx = vm.createContext({
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    icon: name => `<i-${name}/>`,
+    badge: st => `<badge>${st}</badge>`,
+    appUrl: p => `http://host:${p}`, apiBase: () => '/api/',
+    GUIDES: {},
+    tailscaleInfo: () => '',
+    setHTML() {},
+    renderJob() {},
+    $: () => ({}),
+    api: async () => ({}),
+    node: null,
+  });
+  vm.runInContext(modSlice + '\nthis.exports = {modCard, setModules: m => { modules = m; }};', ctx);
+  const {modCard, setModules} = ctx.exports;
+
+  // Installed, enabled, but daemon not present → state='stopped', daemonPresent=false
+  const stoppedApp = {
+    id: 'test-stopped',
+    name: 'Test Stopped',
+    description: 'desc',
+    port: 8000,
+    kind: 'app',
+    installed: true,
+    enabled: true,
+    state: 'stopped',
+    restarts: 0,
+    daemonPresent: false,
+    update: {status: 'current'}
+  };
+  setModules({job: {running: false}, core: [], apps: [stoppedApp]});
+  const card = modCard(stoppedApp);
+
+  // Shows 'stopped' badge (from badge(state))
+  assert.match(card, /<badge>stopped<\/badge>/);
+
+  // No Install button (only for !installed)
+  assert.doesNotMatch(card, /data-act="install"/);
+
+  // Toggle switch IS shown (for installed modules)
+  assert.match(card, /data-act="toggleMod"/);
+
+  // No Open button (not running, no port openable condition met)
+  assert.doesNotMatch(card, /mod\.open|Open<\/a>/);
+
+  // No Wake button (not sleeping)
+  assert.doesNotMatch(card, /data-act="wakeMod"/);
+});
 test('the module catalog uses bundled app logos and meaningful fallback glyphs', () => {
   const start = script.indexOf('// ---- Modules');
   const end = script.indexOf('const findMod =', start);
