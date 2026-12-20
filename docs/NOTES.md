@@ -19,6 +19,18 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.54 — 20 December 2026
 
+### AdGuard Home filtering self-check and template/migration guard (REQ-20261220-002, REQ-20261219-025)
+- **Report:** owner: «AdGuard Home يعمل لكنه لا يقوم بفلترة» — module installed/enabled/running on port 3000 while filtering is not applied; needs a trustworthy `/control/filtering/status` check.
+- **Cause:** the refresh call in `AdGuardTls.tryApiRefresh` hardcoded `http://127.0.0.1:3000`, which stops listening once TLS is on, so the filter refresh always failed; there was no API-level `enabled` self-check (only a DNS probe), and HTTPS calls to the resolved endpoint need a matching hostname verifier.
+- **Fix:** pure `AdGuardFilteringCore.parseFilteringStatus(json)` (rejects non-JSON/truncated responses, computes `healthy = enabled && enabledFilters>0 && rulesTotal>0`, 10 JUnit cases in `AdGuardFilteringCoreTest`); `AdGuardTls.apiFilteringStatus(ctx, fresh)` resolves the configured endpoint with Basic auth and TLS hostname verification, caches for 5 s and is invalidated on enable/disable/repair, reporting honest states (`not-installed`, `no-password`, `auth-unavailable`, `http-NNN`, `unparseable`, `unreachable`); `/api/adguard/status` now requires `apiHealthy` for `healthy`; dashboard + i18n (en/ar/pt-BR) show the breakdown. `AdGuardFilteringCore` template/repair keep the top-level `filtering:` and root `filters:` blocks idempotently so existing installs migrate on repair/start.
+- **Status:** Fixed — needs device check: verify `/api/adguard/status` reports `apiHealthy: true` (`enabled=true`, enabled filters > 0) on both a fresh-config install and a migrated install; CI green on run 50674505186 (`a994837`).
+
+### In-app Diagnostics screen wired to live `GET /api/diagnostics` (REQ-20261220-002)
+- **Report:** owner: «Diagnostic لا يعمل» in-app while MCP `get_diagnostics` returns healthy data.
+- **Cause:** the dashboard Diagnostics tab had no backing `GET /api/diagnostics` route or `Dashboard.diagnosticsJson()`; sections were placeholders, and a failing probe could blank the tab.
+- **Fix:** pure `DiagnosticsCore` tone rules (OK/WARN/BAD), `DiagnosticsCoreTest`; `Dashboard.diagnosticsJson()` composes live sections (services, Tailscale status when enabled, storage, updater, permissions tour), each wrapped in `runCatching` → `{id,tone,fields:{error}}` so one failing probe never produces a 500 or placeholder; dashboard renders localized text via `dt/tx` with a Refresh action; mock server/fixtures + `tests/diagnostics.test.cjs` and `tests/dashboard-mock.test.cjs` guard the route, the 4.0 GB truncated-storage render and section fallbacks.
+- **Status:** Fixed — needs device check: open Diagnostics in the app on the phone and confirm live sections/tones; CI green on run 50674505186 (`a994837`).
+
 ### Duplicate dead routes in the API table (TASK-001-20 audit)
 - **Report:** internal audit (MISSION-001 TASK-001-20, API route inventory + error-shape audit): «اريد اضافة ترتيب حسب الحالة…» follow-up sweep found the route table itself carrying unreachable copies.
 - **Cause:** merge leftovers in `Dashboard.route()`: `POST /api/backup/prepare` and `GET /api/backup/status` written twice verbatim, and `GET /api/phone/apps` written twice with different handlers — `Power.installedApps` (`{access, apps, count}`) first, `phoneControl.listApps` (bare `JSONArray`) second. In a Kotlin `when` the first match wins, so the second `phone/apps` branch was dead — and a trap: its bare-array shape does not match the Apps tab (`d.apps`, `d.access`), so any reorder would have emptied the tab.
