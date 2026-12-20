@@ -115,7 +115,7 @@ test('mock serves bundled module logo PNGs on the dashboard origin', async t => 
 });
 test('mock reads every dashboard page with Kotlin-shaped fixtures and independent phones', async t => {
   const f = await fixture(t);
-  for (const route of ['status', 'overview', 'settings', 'modules', 'deploys', 'services', 'job', 'files', 'files/media', 'files/transfers', 'ssh/keys', 'ssh/sessions', 'ssh/history', 'ai', 'ai/routines', 'ai/briefs', 'ai/usage', 'network', 'network/enabled', 'camera', 'camera/audio', 'cluster', 'wol', 'update', 'tailscale']) {
+  for (const route of ['status', 'overview', 'settings', 'modules', 'deploys', 'services', 'job', 'files', 'files/media', 'files/transfers', 'ssh/keys', 'ssh/sessions', 'ssh/history', 'ai', 'ai/routines', 'ai/briefs', 'ai/usage', 'network', 'network/enabled', 'camera', 'camera/audio', 'cluster', 'wol', 'update', 'tailscale', 'diagnostics']) {
     const r = await f.request(route); assert.equal(r.status, 200, route); assert.ok(r.data, route);
   }
   const overview = (await f.request('overview')).data;
@@ -127,6 +127,16 @@ test('mock reads every dashboard page with Kotlin-shaped fixtures and independen
   assert.equal((await f.request(remote + 'settings')).data.sshPort, 2223);
   assert.equal((await f.request('settings')).data.sshPort, 8022);
   assert.equal((await f.request(`nodes/${members[1].id}/status`)).status, 502);
+});
+
+test('mock diagnostics answers live sections and tones', async t => {
+  const f = await fixture(t);
+  const r = await f.request('diagnostics');
+  assert.equal(r.status, 200);
+  assert.ok(['ok', 'warn', 'bad'].includes(r.data.status));
+  assert.equal(r.data.sections.map(s => s.id).join(','), 'services,network,storage,updates,permissions');
+  assert.ok(r.data.sections.every(s => ['ok', 'warn', 'bad'].includes(s.tone) && s.fields));
+  assert.equal(r.data.model, 'Google Pixel 8 Pro');
 });
 test('mock validates and persists SSH/DNS settings, including server errors and password sessions', async t => {
   const f = await fixture(t);

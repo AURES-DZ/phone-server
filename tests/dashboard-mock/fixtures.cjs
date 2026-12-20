@@ -535,6 +535,27 @@ function updatePrefsJson(p) {
   return {...d, intervals: [0, 1, 3, 6, 12, 24], recommended: UPDATE_PREFS_DEFAULTS};
 }
 
+/** GET /api/diagnostics shape: live sections with the same tones as DiagnosticsCore.kt. */
+function diagnosticsJson(p) {
+  const worst = tones => tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'ok';
+  const daemons = services(p).map(d => ({name: d.name, state: d.state}));
+  const running = daemons.filter(d => d.state === 'running').length;
+  const servicesTone = !daemons.length ? 'warn' : daemons.every(d => d.state === 'running') ? 'ok' : 'warn';
+  const ts = p.core.tailscale ? (p.tailscale.loggedOut ? {state: 'NeedsLogin'} : {state: 'Running', dnsName: `${p.tailscale.hostname}.tail1234.ts.net`, peers: 5, peersOnline: 3, warnings: [], error: null}) : {state: 'Stopped'};
+  const networkTone = ts.state === 'Running' && !(ts.warnings || []).length ? 'ok' : 'warn';
+  const storageTone = p.storageTotalMb <= 0 ? 'warn' : p.storageFreeMb / p.storageTotalMb < 0.05 ? 'bad' : p.storageFreeMb / p.storageTotalMb < 0.10 ? 'warn' : 'ok';
+  const u = updateJson(p);
+  const updatesTone = u.available || u.cleanInstallRequired || u.checkError ? 'warn' : 'ok';
+  const sections = [
+    {id: 'services', tone: servicesTone, fields: {total: daemons.length, running, serverRunning: true, daemons}},
+    {id: 'network', tone: networkTone, fields: {enabled: p.core.tailscale, state: ts.state, dnsName: ts.dnsName || '', peers: ts.peers || 0, peersOnline: ts.peersOnline || 0, dnsPort: 1053, warnings: (ts.warnings || []).length, error: ts.error || ''}},
+    {id: 'storage', tone: storageTone, fields: {freeMb: p.storageFreeMb, totalMb: p.storageTotalMb, freePercent: p.storageTotalMb > 0 ? p.storageFreeMb * 100 / p.storageTotalMb : 0, dataDirMb: 12}},
+    {id: 'updates', tone: updatesTone, fields: {version: p.version, latest: u.latest?.version || '', available: u.available, cleanInstallRequired: !!u.cleanInstallRequired, state: u.state, checkError: u.checkError || '', checkedAt: u.checkedAt}},
+    {id: 'permissions', tone: 'warn', fields: {done: 4, total: 6, complete: false, next: 'SHIZUKU', steps: []}},
+  ];
+  return {status: worst(sections.map(s => s.tone)), generatedAt: Date.now(), version: p.version, model: p.model, android: p.android, sections};
+}
+
 /** GET /api/services-protection shape: {services, required}. The password hash never leaves the phone. */
 function servicesProtectionJson(p) {
   const services = [...(p.servicesProtection?.services || [])].sort();
@@ -656,7 +677,7 @@ module.exports = {
   ASSETS, VERSION, CORE, AI_CATALOG, now, rand, pick, hex, clamp,
   createPhone, createCluster, startJob, installLines, bump, walk, treeSize,
   status, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,
-  aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson, servicesProtectionJson,
+  aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson, servicesProtectionJson, diagnosticsJson,
   frame, pcm, wav, crc32, serviceNames,
 };
 

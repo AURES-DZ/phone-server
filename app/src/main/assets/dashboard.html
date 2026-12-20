@@ -177,7 +177,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
         <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label" data-i18n="nav.settings">Settings</span></a>
         <a title="Vault" href="#vault" data-tab="vault"><svg class="i"><use href="#i-key"/></svg><span class="nav-label" data-i18n="nav.vault">Vault</span></a>
-        <a title="Diagnostics" href="#diagnostics" data-tab="diagnostics"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label">Diagnostics</span></a>
+        <a title="Diagnostics" href="#diagnostics" data-tab="diagnostics"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label" data-i18n="nav.diagnostics">Diagnostics</span></a>
       </div></div>
     </nav>
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
@@ -1219,30 +1219,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="diagnostics" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Diagnostics</h1><div class="sub">Quick health checks for this Phone Server instance. Items marked "not yet wired" need backend endpoints; static placeholders shown until wired.</div></div></div>
-      <div class="card pad stack" style="gap:12px">
-        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
-          <div><strong>Services</strong><br><span class="hint">Core daemons: dashboard, supervisor, cluster, notifications, camera</span></div>
-          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
-        </div>
-        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
-          <div><strong>Network / Tailscale</strong><br><span class="hint">Tailscale status, DERP latency, MagicDNS, exit node</span></div>
-          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
-        </div>
-        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
-          <div><strong>Storage</strong><br><span class="hint">Disk usage, backup quota, vault size, module data</span></div>
-          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
-        </div>
-        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
-          <div><strong>Updates</strong><br><span class="hint">Phone Server + modules: outdated count, last check, epoch state</span></div>
-          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
-        </div>
-        <div class="row" style="align-items:center;justify-content:space-between;gap:8px">
-          <div><strong>Permissions</strong><br><span class="hint">Shizuku, root, storage scopes, notification access, device admin</span></div>
-          <span class="badge plain" style="min-width:120px;text-align:center">not yet wired</span>
-        </div>
-        <p class="hint" style="margin-top:8px">Buttons are placeholders; wire each to a real GET endpoint (e.g. <code>/api/diagnostics/services</code>) and replace the status pill with <code>badge ok/warn/bad</code> from the response.</p>
+      <div class="page-head">
+        <div class="grow"><h1 data-i18n="diag.title">Diagnostics</h1><div class="sub" data-i18n="diag.sub">Live health checks for this phone: services, network, storage, updates and permissions. Every value is read from the phone when you open or refresh this page.</div></div>
+        <button class="btn sm" type="button" data-act="diagRefresh"><svg class="i"><use href="#i-sync"/></svg><span data-i18n="diag.refresh">Refresh</span></button>
       </div>
+      <div id="diagSummary"><div class="card pad"><div class="skeleton" style="height:24px;width:45%"></div></div></div>
+      <div class="grid" id="diagCards"><div class="card pad"><div class="skeleton" style="height:48px"></div></div></div>
     </section>
   </main>
 
@@ -9108,6 +9090,94 @@ Object.assign(ACT, {
 });
 registerPage('desktop', renderDesktop, 5000);
 // ---- End Desktop & MacroPads -----------------------------------------------------------
+
+// ---- Diagnostics ---------------------------------------------------------------------
+// Wired to GET /api/diagnostics (Dashboard.diagnosticsJson + DiagnosticsCore tones). Each row
+// is built from raw values the phone reports; unavailable sources say so instead of showing
+// placeholder text. No polling: the page reads on open and on Refresh.
+let diagSeq = 0;
+const diagToneClass = t => t === 'bad' ? 'bad' : t === 'warn' ? 'warn' : 'ok';
+function diagToneText(t) {
+  return t === 'bad' ? tx('diag.tone.bad', 'Problem') : t === 'warn' ? tx('diag.tone.warn', 'Attention') : tx('diag.tone.ok', 'OK');
+}
+function diagTime(ms) { return ms ? new Date(ms).toLocaleString() : '—'; }
+function diagSectionTitle(id) {
+  return {services: tx('diag.section.services', 'Services'), network: tx('diag.section.network', 'Network / Tailscale'),
+    storage: tx('diag.section.storage', 'Storage'), updates: tx('diag.section.updates', 'Updates'),
+    permissions: tx('diag.section.permissions', 'Permissions')}[id] || id;
+}
+function diagSectionText(s) {
+  const f = s.fields || {};
+  if (f.error) return tx('diag.unavailable', 'Unavailable') + ': ' + f.error;
+  if (s.id === 'services') {
+    const lines = [dt('diag.services.summary', '${running} of ${total} services running').replace('${running}', f.running ?? 0).replace('${total}', f.total ?? 0)];
+    lines.push(f.serverRunning ? dt('diag.services.serverOn', 'Server core is running') : dt('diag.services.serverOff', 'Server core is not running'));
+    if (!(f.daemons || []).length) lines.push(dt('diag.services.none', 'No supervised services are installed'));
+    return lines.join('\n');
+  }
+  if (s.id === 'network') {
+    if (f.enabled === false) return dt('diag.network.disabled', 'Tailscale is off');
+    const lines = [dt('diag.network.state', 'State: ${state}').replace('${state}', f.state || 'unknown')];
+    if (f.dnsName) lines.push(dt('diag.network.dns', 'Tailscale name: ${name}').replace('${name}', f.dnsName));
+    lines.push(dt('diag.network.peers', '${online} of ${peers} peers online').replace('${online}', f.peersOnline ?? 0).replace('${peers}', f.peers ?? 0));
+    lines.push(dt('diag.network.dnsPort', 'DNS port: ${port}').replace('${port}', f.dnsPort ?? ''));
+    if (f.warnings) lines.push(dt('diag.network.warnings', '${n} warning(s)').replace('${n}', f.warnings));
+    if (f.error) lines.push(dt('diag.unavailable', 'Unavailable') + ': ' + f.error);
+    return lines.join('\n');
+  }
+  if (s.id === 'storage') {
+    const gb = mb => ((Number(mb) || 0) / 1024).toFixed(1) + ' GB';
+    return dt('diag.storage.free', '${free} free of ${total} (${percent}%)')
+      .replace('${free}', gb(f.freeMb)).replace('${total}', gb(f.totalMb)).replace('${percent}', (Number(f.freePercent) || 0).toFixed(1)) + '\n' +
+      dt('diag.storage.data', 'App data: ${mb} MB').replace('${mb}', String(f.dataDirMb ?? 0));
+  }
+  if (s.id === 'updates') {
+    const lines = [dt('diag.updates.current', 'Installed ${version}').replace('${version}', f.version || '?')];
+    if (f.cleanInstallRequired) lines.push(dt('diag.updates.clean', 'A clean install is required for the newest release'));
+    else if (f.available) lines.push(dt('diag.updates.available', 'Update ${latest} is available').replace('${latest}', f.latest || '?'));
+    else lines.push(dt('diag.updates.upToDate', 'No update found yet'));
+    if (f.checkedAt) lines.push(dt('diag.updates.checked', 'Last check: ${at}').replace('${at}', diagTime(Number(f.checkedAt) * 1000)));
+    if (f.checkError) lines.push(dt('diag.updates.checkError', 'Last check failed: ${error}').replace('${error}', f.checkError));
+    return lines.join('\n');
+  }
+  if (s.id === 'permissions') {
+    const lines = [dt('diag.permissions.summary', '${done} of ${total} steps done').replace('${done}', f.done ?? 0).replace('${total}', f.total ?? 0)];
+    if (f.complete) lines.push(dt('diag.permissions.complete', 'All required permissions are granted'));
+    else if (f.next) lines.push(dt('diag.permissions.next', 'Next: ${step}').replace('${step}', String(f.next).replace(/_/g, ' ').toLowerCase()));
+    return lines.join('\n');
+  }
+  return '';
+}
+function paintDiagnostics(d) {
+  setHTML($('#diagSummary'), `<div class="card pad"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
+      <span class="badge ${diagToneClass(d.status)}">${esc(diagToneText(d.status))}</span>
+      <b class="grow">${esc(tx('diag.overall', 'Overall health'))}</b>
+      <span class="hint">${esc(dt('diag.updated', 'Checked ${at}').replace('${at}', diagTime(d.generatedAt)))}</span></div>
+    <div class="hint" style="margin-top:6px">${esc([d.version, d.model, d.android ? 'Android ' + d.android : ''].filter(Boolean).join(' · '))}</div></div>`);
+  const cards = (d.sections || []).map(s => {
+    const f = s.fields || {};
+    const daemons = s.id === 'services' && Array.isArray(f.daemons) && f.daemons.length
+      ? `<div class="hint">${f.daemons.map(x => `${esc(x.name)}: ${esc(x.state)}`).join(' · ')}</div>` : '';
+    return `<div class="card pad stack" data-diag="${esc(s.id)}">
+      <div class="row" style="gap:8px;align-items:center"><b class="grow">${esc(diagSectionTitle(s.id))}</b><span class="badge ${diagToneClass(s.tone)}">${esc(diagToneText(s.tone))}</span></div>
+      <div class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(diagSectionText(s))}</div>${daemons}</div>`;
+  }).join('');
+  setHTML($('#diagCards'), cards || `<div class="card pad">${esc(tx('diag.unavailable', 'Unavailable'))}</div>`);
+}
+async function renderDiagnostics() {
+  const my = ++diagSeq;
+  try {
+    const d = await api('diagnostics');
+    if (my !== diagSeq || tab !== 'diagnostics') return;
+    paintDiagnostics(d);
+  } catch (e) {
+    if (my !== diagSeq || tab !== 'diagnostics') return;
+    setHTML($('#diagSummary'), `<div class="card pad">${notice('bad', esc(tx('diag.loadFailed', 'Diagnostics could not be loaded') + ': ' + (e.message || e)))}</div>`);
+    setHTML($('#diagCards'), '');
+  }
+}
+Object.assign(ACT, { diagRefresh: () => renderDiagnostics() });
+registerPage('diagnostics', renderDiagnostics, 0);
 
 // ---- Mail and repeater helpers -------------------------------------------------------------
 // Pure logic for the Mail and Wi-Fi repeater pages (no DOM): the setup wizard's checks, which mirror MailCore.kt so

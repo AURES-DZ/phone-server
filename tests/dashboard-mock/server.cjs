@@ -792,7 +792,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }
     }
     if (method === 'GET') {
-      const views = {status: F.status, overview: p => ({status: F.status(p), modules: editionModules(p), deploys: F.deploys(p), services: F.services(p)}), settings: editionSettings, modules: editionModules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
+      const views = {status: F.status, overview: p => ({status: F.status(p), modules: editionModules(p), deploys: F.deploys(p), services: F.services(p)}), settings: editionSettings, modules: editionModules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson, diagnostics: F.diagnosticsJson};
       if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); const payload = views[action](p); return send(res, action === 'update' ? {...payload, transport: p.update.transport || 'STOCK_PROMPT'} : payload); }
       if (action === 'adguard/watchdog') return send(res, cluster.watchdog || {ok: true, available: true, problems: [], actions: [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: 0});
       if (action === 'adguard/tls') return send(res, cluster.adguardTls || {enabled: true, httpsPort: 8443, dotPort: 8854, listening: true, certs: true, dnsName: 'phone.ts.net', certDomains: ['phone.ts.net'], error: null});

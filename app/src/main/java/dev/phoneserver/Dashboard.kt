@@ -814,6 +814,7 @@ class Dashboard(private val ctx: Context) {
             // bytes also carry a content-hash ETag (bytesWithEtag): a poll landing inside
             // the same freeze can 304; across windows volatile fields change the tag.
             r.method == "GET" && seg == listOf("status") -> bytesWithEtag(r, cachedStatusBytes())
+            r.method == "GET" && seg == listOf("diagnostics") -> Response.json(diagnosticsJson())
             r.method == "GET" && seg == listOf("metrics") -> prometheusMetrics()
             // Everything the overview shows, in one request instead of four.
             r.method == "GET" && seg == listOf("overview") -> bytesWithEtag(r, cachedOverviewBytes())
@@ -1442,6 +1443,109 @@ class Dashboard(private val ctx: Context) {
             .put("complete", PermissionsTourCore.isComplete(state))
             .put("autoGrantable", JSONArray(PermissionsTourCore.autoGrantable(state)))
             .put("verificationPlan", JSONArray(PermissionsTourCore.verificationPlan(state)))
+    }
+
+    /**
+     * `GET /api/diagnostics`: live in-app health checks. Each section reads the source the
+     * phone already owns (supervisor services, Tailscale local API, Device storage, Updater,
+     * permissions tour); a failing source becomes a warning with its error, never a 500 or a
+     * placeholder. Tones come from [DiagnosticsCore].
+     */
+    private fun diagnosticsJson(): JSONObject {
+        val sections = JSONArray()
+        val tones = mutableListOf<String>()
+        fun add(id: String, tone: String, fields: JSONObject) {
+            tones += tone
+            sections.put(JSONObject().put("id", id).put("tone", tone).put("fields", fields))
+        }
+
+        // Services
+        runCatching {
+            val list = servicesJson()
+            val states = (0 until list.length()).map { list.getJSONObject(it).optString("state", "stopped") }
+            val names = (0 until list.length()).map { list.getJSONObject(it).optString("name") }
+            val running = states.count { it == "running" }
+            add("services", DiagnosticsCore.servicesTone(states), JSONObject()
+                .put("total", states.size).put("running", running)
+                .put("serverRunning", ServerService.running)
+                .put("daemons", JSONArray(states.indices.map { i ->
+                    JSONObject().put("name", names[i]).put("state", states[i])
+                })))
+        }.onFailure {
+            add("services", DiagnosticsCore.WARN, JSONObject().put("error", it.message ?: "unavailable"))
+        }
+
+        // Network / Tailscale
+        runCatching {
+            val ts = if (cfg.tailscaleEnabled) tailscale.status()
+                else JSONObject().put("state", "Stopped").put("enabled", false)
+            val warnings = ts.optJSONArray("warnings")?.length() ?: 0
+            val state = ts.optString("state", "Stopped")
+            add("network", DiagnosticsCore.networkTone(state, warnings), JSONObject()
+                .put("enabled", cfg.tailscaleEnabled)
+                .put("state", state)
+                .put("dnsName", ts.optString("dnsName", ""))
+                .put("peers", ts.optInt("peers", 0))
+                .put("peersOnline", ts.optInt("peersOnline", 0))
+                .put("dnsPort", Tailscale.DNS_PORT)
+                .put("warnings", warnings)
+                .put("error", ts.optString("error", "")))
+        }.onFailure {
+            add("network", DiagnosticsCore.WARN, JSONObject().put("error", it.message ?: "unavailable"))
+        }
+
+        // Storage
+        runCatching {
+            val d = Device(ctx)
+            val dataBytes = runCatching { paths.root.walkTopDown().filter { it.isFile }.sumOf { it.length() } }.getOrDefault(0L)
+            add("storage", DiagnosticsCore.storageTone(d.storageFreeMb, d.storageTotalMb), JSONObject()
+                .put("freeMb", d.storageFreeMb).put("totalMb", d.storageTotalMb)
+                .put("freePercent", if (d.storageTotalMb > 0) (d.storageFreeMb * 100.0 / d.storageTotalMb) else 0.0)
+                .put("dataDirMb", dataBytes / (1024 * 1024)))
+        }.onFailure {
+            add("storage", DiagnosticsCore.WARN, JSONObject().put("error", it.message ?: "unavailable"))
+        }
+
+        // Updates (no network refresh here; reads the cached check state)
+        runCatching {
+            val u = Updater.json(ctx, refresh = false)
+            val available = u.optBoolean("available")
+            val clean = u.optBoolean("cleanInstallRequired")
+            val err = u.optString("checkError", "")
+            add("updates", DiagnosticsCore.updatesTone(available, clean, err), JSONObject()
+                .put("version", u.optString("version", ""))
+                .put("latest", u.optJSONObject("latest")?.optString("version", "") ?: "")
+                .put("available", available)
+                .put("cleanInstallRequired", clean)
+                .put("state", u.optString("state", "idle"))
+                .put("checkError", err)
+                .put("checkedAt", u.optLong("checkedAt", 0L)))
+        }.onFailure {
+            add("updates", DiagnosticsCore.WARN, JSONObject().put("error", it.message ?: "unavailable"))
+        }
+
+        // Permissions
+        runCatching {
+            val p = permissionsTour()
+            val steps = p.optJSONArray("steps") ?: JSONArray()
+            val done = (0 until steps.length()).count { steps.getJSONObject(it).optString("status") == "done" }
+            add("permissions", DiagnosticsCore.permissionsTone(p.optBoolean("complete")), JSONObject()
+                .put("done", done).put("total", steps.length())
+                .put("complete", p.optBoolean("complete"))
+                .put("next", p.optString("next", ""))
+                .put("steps", steps))
+        }.onFailure {
+            add("permissions", DiagnosticsCore.WARN, JSONObject().put("error", it.message ?: "unavailable"))
+        }
+
+        val d = runCatching { Device(ctx) }.getOrNull()
+        return JSONObject()
+            .put("status", DiagnosticsCore.worst(tones))
+            .put("generatedAt", System.currentTimeMillis())
+            .put("version", runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "")
+            .put("model", d?.model ?: "")
+            .put("android", d?.android ?: "")
+            .put("sections", sections)
     }
 
     private fun status(): JSONObject {
