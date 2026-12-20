@@ -14,6 +14,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
 import java.util.Base64
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.HttpsURLConnection
 
 /**
  * Encrypted DNS for AdGuard Home: the admin UI over HTTPS, DNS-over-HTTPS and DNS-over-TLS, using
@@ -35,10 +37,12 @@ object AdGuardTls {
     private const val TAG = "AdGuardTls"
     private const val VERIFY_DOMAIN = "doubleclick.net"
     private const val VERIFY_TTL_MS = 8_000L
+    private const val API_CACHE_TTL_MS = 5_000L
 
     @Volatile private var lastError: String? = null
     @Volatile private var lastRepairKeys: List<String> = emptyList()
     @Volatile private var verifyCache: Pair<Long, JSONObject>? = null
+    @Volatile private var apiCache: Pair<Long, JSONObject>? = null
 
     private fun home(ctx: Context): File = File(Paths(ctx).root, "alpine$GUEST_HOME")
     private fun yaml(ctx: Context) = File(home(ctx), "AdGuardHome.yaml")
@@ -134,6 +138,7 @@ object AdGuardTls {
         cfg.adguardTls = true
         lastError = null
         lastRepairKeys = result.changedKeys
+        apiCache = null
         restartAdguard(ctx)
         return null
     }
@@ -147,6 +152,8 @@ object AdGuardTls {
             return "Couldn't write AdGuardHome.yaml".also { lastError = it }
         }
         cfg.adguardTls = false
+        apiCache = null
+        verifyCache = null
         lastError = null
         restartAdguard(ctx)
         return null
@@ -181,6 +188,8 @@ object AdGuardTls {
                 lastError = "Couldn't write AdGuardHome.yaml"
                 return null
             }
+            apiCache = null
+            verifyCache = null
             if (restart) {
                 restartAdguard(ctx)
                 tryApiRefresh(ctx)
@@ -210,17 +219,113 @@ object AdGuardTls {
             if (!pwFile.isFile) return@runCatching
             val pw = pwFile.readText().trim()
             if (pw.isEmpty()) return@runCatching
-            val conn = (URL("http://127.0.0.1:3000/control/filtering/refresh").openConnection() as HttpURLConnection).apply {
+            // Use the configured endpoint: when TLS is on, AdGuard no longer listens on the
+            // plain HTTP port 3000, so a hardcoded http://127.0.0.1:3000 refresh always failed.
+            val ep = AdGuardEndpointCore.resolve(configText(ctx))
+            val conn = (URL("${ep.baseUrl}/control/filtering/refresh").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 800
                 readTimeout = 1200
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString("admin:$pw".toByteArray()))
+                val serverName = ep.serverName
+                if (this is HttpsURLConnection && serverName != null) {
+                    hostnameVerifier = HostnameVerifier { _, session ->
+                        HttpsURLConnection.getDefaultHostnameVerifier().verify(serverName, session)
+                    }
+                }
             }
             conn.outputStream.use { it.write("{\"whitelist\":false}".toByteArray()) }
             if (conn.responseCode == 401) Log.w(TAG, "auth-unavailable")
             conn.disconnect()
+        }
+    }
+
+    /**
+     * Asks AdGuard Home itself (`GET /control/filtering/status`) whether runtime filtering is
+     * enabled and how many blocking rules its enabled filters carry. This is the end-to-end
+     * self-check after a config repair: the daemon may reject or rewrite the file, so only the
+     * running instance can prove `enabled=true`.
+     *
+     * Uses the generated admin password from `.initial-password`; it is never logged or returned.
+     * Honest unavailable states: `available=false` with `error` = `not-installed`, `no-password`,
+     * `auth-unavailable` (HTTP 401), `http-NNN` or a connection error. A reply is cached for 5 s.
+     */
+    fun apiFilteringStatus(ctx: Context, fresh: Boolean = false): JSONObject {
+        if (!fresh) {
+            apiCache?.let { (at, cached) ->
+                val age = System.currentTimeMillis() - at
+                if (age >= 0 && age < API_CACHE_TTL_MS) {
+                    return JSONObject(cached.toString())
+                }
+            }
+        }
+        fun done(obj: JSONObject): JSONObject {
+            apiCache = System.currentTimeMillis() to JSONObject(obj.toString())
+            return obj
+        }
+        val y = configText(ctx)
+        if (y.isBlank()) {
+            return done(JSONObject().put("available", false).put("enabled", JSONObject.NULL)
+                .put("enabledFilters", 0).put("rulesTotal", 0).put("healthy", false)
+                .put("error", "not-installed"))
+        }
+        val pwFile = File(home(ctx), ".initial-password")
+        val pw = runCatching { pwFile.readText().trim() }.getOrDefault("")
+        if (pw.isEmpty()) {
+            return done(JSONObject().put("available", false).put("enabled", JSONObject.NULL)
+                .put("enabledFilters", 0).put("rulesTotal", 0).put("healthy", false)
+                .put("error", "no-password"))
+        }
+        val ep = AdGuardEndpointCore.resolve(y)
+        var conn: HttpURLConnection? = null
+        return try {
+            val http = URL("${ep.baseUrl}/control/filtering/status").openConnection() as HttpURLConnection
+            conn = http
+            http.apply {
+                requestMethod = "GET"
+                connectTimeout = 1200
+                readTimeout = 1600
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString("admin:$pw".toByteArray()))
+                val serverName = ep.serverName
+                if (this is HttpsURLConnection && serverName != null) {
+                    hostnameVerifier = HostnameVerifier { _, session ->
+                        HttpsURLConnection.getDefaultHostnameVerifier().verify(serverName, session)
+                    }
+                }
+            }
+            val code = http.responseCode
+            if (code == 401) {
+                done(JSONObject().put("available", false).put("enabled", JSONObject.NULL)
+                    .put("enabledFilters", 0).put("rulesTotal", 0).put("healthy", false)
+                    .put("error", "auth-unavailable"))
+            } else if (code !in 200..299) {
+                done(JSONObject().put("available", false).put("enabled", JSONObject.NULL)
+                    .put("enabledFilters", 0).put("rulesTotal", 0).put("healthy", false)
+                    .put("error", "http-$code"))
+            } else {
+                val text = http.inputStream.bufferedReader().use { it.readText() }
+                val parsed = AdGuardFilteringCore.parseFilteringStatus(text)
+                if (parsed == null) {
+                    done(JSONObject().put("available", false).put("enabled", JSONObject.NULL)
+                        .put("enabledFilters", 0).put("rulesTotal", 0).put("healthy", false)
+                        .put("error", "unparseable"))
+                } else {
+                    done(JSONObject().put("available", true).put("enabled", parsed.enabled)
+                        .put("enabledFilters", parsed.enabledFilters)
+                        .put("rulesTotal", parsed.rulesTotal)
+                        .put("healthy", parsed.healthy)
+                        .put("error", JSONObject.NULL))
+                }
+            }
+        } catch (e: Exception) {
+            done(JSONObject().put("available", false).put("enabled", JSONObject.NULL)
+                .put("enabledFilters", 0).put("rulesTotal", 0).put("healthy", false)
+                .put("error", "unreachable: ${(e.message ?: e.javaClass.simpleName).take(120)}"))
+        } finally {
+            runCatching { conn?.disconnect() }
         }
     }
 

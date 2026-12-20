@@ -25,6 +25,21 @@ object AdGuardFilteringCore {
         val text: String,
     )
 
+    /**
+     * The subset of AdGuard Home's `GET /control/filtering/status` response the app checks.
+     * `enabled` is the runtime filtering switch; `rulesTotal` sums `rules_count` of enabled
+     * filters (whitelist filters never add blocking rules).
+     */
+    data class ApiStatus(
+        val enabled: Boolean,
+        val interval: Int?,
+        val enabledFilters: Int,
+        val rulesTotal: Long,
+    ) {
+        val healthy: Boolean
+            get() = enabled && enabledFilters > 0 && rulesTotal > 0
+    }
+
     /** Parsed health snapshot used by the dashboard monitoring endpoint. */
     data class Status(
         val filteringBlock: Boolean,
@@ -179,6 +194,129 @@ object AdGuardFilteringCore {
             doqPort = if (tls != null) intIn(lines, tls, tlsChild, DOQ_KEY) else null,
             tlsEnabled = tls != null && boolIn(lines, tls, tlsChild, "enabled"),
         )
+    }
+
+    /**
+     * Parses the JSON returned by AdGuard Home's `GET /control/filtering/status`.
+     *
+     * The shape is documented in AdGuardHome's openapi (FilterStatus: enabled, interval,
+     * filters[], whitelist_filters[], user_rules[]; each filter has enabled/id/name/rules_count).
+     * Returns null when the text is not a JSON object or has no boolean `enabled` field, so a
+     * captive portal or truncated response can never be mistaken for healthy filtering.
+     */
+    fun parseFilteringStatus(json: String): ApiStatus? {
+        val text = json.trim()
+        if (!text.startsWith("{") || !text.endsWith("}")) return null
+        val enabledValue = topLevelValue(text, "enabled")?.trim()
+        val enabled = when (enabledValue) {
+            "true" -> true
+            "false" -> false
+            else -> return null
+        }
+        val interval = topLevelValue(text, "interval")?.trim()?.toIntOrNull()
+        val filters = topLevelValue(text, "filters").orEmpty()
+        var enabledFilters = 0
+        var rules = 0L
+        if (filters.startsWith("[")) {
+            for (obj in topLevelObjects(filters)) {
+                if (topLevelValue(obj, "enabled")?.trim() == "true") {
+                    enabledFilters++
+                    rules += topLevelValue(obj, "rules_count")?.trim()?.toLongOrNull() ?: 0L
+                }
+            }
+        }
+        return ApiStatus(enabled, interval, enabledFilters, rules)
+    }
+
+    /**
+     * Returns the raw JSON value for a top-level object key (string, boolean, number, or a
+     * balanced object/array), skipping nested values. Only used on AdGuard's status payloads.
+     */
+    private fun topLevelValue(json: String, key: String): String? {
+        var i = 0
+        val n = json.length
+        if (n < 2 || json[0] != '{') return null
+        i = 1
+        while (i < n) {
+            while (i < n && (json[i].isWhitespace() || json[i] == ',')) i++
+            if (i >= n || json[i] == '}') return null
+            if (json[i] != '"') return null
+            val keyStart = i
+            i = skipString(json, i)
+            if (i > n) return null
+            val name = json.substring(keyStart + 1, i - 1)
+            while (i < n && json[i].isWhitespace()) i++
+            if (i >= n || json[i] != ':') return null
+            i++
+            while (i < n && json[i].isWhitespace()) i++
+            val valueStart = i
+            i = skipValue(json, i)
+            if (i > n) return null
+            if (name == key) return json.substring(valueStart, i)
+        }
+        return null
+    }
+
+    /** Every object `{...}` directly inside the given JSON array text. */
+    private fun topLevelObjects(array: String): List<String> {
+        val out = mutableListOf<String>()
+        var i = 1 // skip '['
+        val n = array.length
+        while (i < n) {
+            while (i < n && (array[i].isWhitespace() || array[i] == ',')) i++
+            if (i >= n || array[i] == ']') break
+            if (array[i] != '{') { i = skipValue(array, i); continue }
+            val end = skipValue(array, i)
+            if (end > n) break
+            out += array.substring(i, end)
+            i = end
+        }
+        return out
+    }
+
+    /** Index just after the closing quote of the JSON string starting at [start]. */
+    private fun skipString(text: String, start: Int): Int {
+        var i = start + 1
+        val n = text.length
+        while (i < n) {
+            val c = text[i]
+            if (c == '\\') { i += 2; continue }
+            if (c == '"') return i + 1
+            i++
+        }
+        return n + 1
+    }
+
+    /** Index just after the JSON value starting at [start]. */
+    private fun skipValue(text: String, start: Int): Int {
+        val n = text.length
+        if (start >= n) return n + 1
+        return when (text[start]) {
+            '"' -> skipString(text, start)
+            '{', '[' -> {
+                var depth = 0
+                var i = start
+                while (i < n) {
+                    val c = text[i]
+                    if (c == '"') {
+                        i = skipString(text, i)
+                    } else {
+                        if (c == '{' || c == '[') depth++
+                        else if (c == '}' || c == ']') {
+                            depth--
+                            if (depth == 0) return i + 1
+                        }
+                        i++
+                    }
+                }
+                n + 1
+            }
+            else -> {
+                var i = start
+                while (i < n && text[i] != ',' && text[i] != '}' && text[i] != ']' && !text[i].isWhitespace()) i++
+                i
+            }
+        }
     }
 
     // --- line helpers -----------------------------------------------------------------

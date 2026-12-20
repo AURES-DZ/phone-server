@@ -2584,8 +2584,11 @@ async function showDnsTls() {
   const draw = (state, err, busy, filter) => {
     const domains = state.certDomains || [];
     const dot = state.enabled ? (state.listening ? '<b style="color:var(--ok)">On</b>' : '<b style="color:var(--warn)">Starting…</b>') : 'Off';
+    const apiCheck = filter && filter.apiAvailable
+      ? `${tx('adguard.apiCheck', 'API check')}: ${filter.apiFilteringEnabled ? tx('adguard.apiOn', 'filtering on') : tx('adguard.apiOff', 'filtering off')} · ${Number(filter.apiRulesTotal || 0)} ${tx('adguard.apiRules', 'rules')}`
+      : `${tx('adguard.apiCheck', 'API check')}: ${tx('adguard.apiUnavailable', 'unavailable')}${filter && filter.apiError ? ` (${esc(filter.apiError)})` : ''}`;
     const health = filter
-      ? `<div class="hint"><b>Filtering:</b> ${filter.healthy ? 'healthy' : 'issues detected'} · protection ${filter.protectionEnabled ? 'on' : 'off'} · filtering ${filter.filteringEnabled ? 'on' : 'off'} · filters ${filter.enabledFilters} · DNS check ${filter.filteringVerified ? `blocked ${esc(filter.domain)} (${esc(filter.result)})` : 'not verified'}${filter.lastRepair ? ` · last repair: ${esc(filter.lastRepair)}` : ''}</div>`
+      ? `<div class="hint"><b>Filtering:</b> ${filter.healthy ? 'healthy' : 'issues detected'} · protection ${filter.protectionEnabled ? 'on' : 'off'} · filtering ${filter.filteringEnabled ? 'on' : 'off'} · filters ${filter.enabledFilters} · ${apiCheck} · DNS check ${filter.filteringVerified ? `blocked ${esc(filter.domain)} (${esc(filter.result)})` : 'not verified'}${filter.lastRepair ? ` · last repair: ${esc(filter.lastRepair)}` : ''}</div>`
       : '';
     form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Encrypted DNS</h3></div>
       <div class="dlg-body stack">

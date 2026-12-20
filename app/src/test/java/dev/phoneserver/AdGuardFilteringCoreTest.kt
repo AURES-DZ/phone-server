@@ -2,6 +2,7 @@ package dev.phoneserver
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
 
 /**
  * Schema reference: AdGuard Home v0.107.37 (schema 26) moved `protection_enabled` and
@@ -366,5 +367,104 @@ class AdGuardFilteringCoreTest {
         val result = AdGuardFilteringCore.validateAndRepair(yaml)
         assertFalse(result.text.contains("tls:"))
         assertFalse(result.changedKeys.any { it.startsWith("tls.") })
+    }
+
+    @Test
+    fun shippedTemplateHasFilteringBlockAndResolvedTlsPorts() {
+        val file = listOf(File("src/main/assets/apps.json"), File("app/src/main/assets/apps.json")).first(File::isFile)
+        val catalog = Apps.parse(file.readText())
+        val install = catalog.first { it.id == "adguard" }.install
+        assertTrue(install.contains("filtering:\n  protection_enabled: true\n  filtering_enabled: true"))
+        assertTrue(install.contains("filters:"))
+        assertTrue(install.contains("port_dns_over_tls: 8854"))
+        assertTrue(install.contains("port_dns_over_quic: 0"))
+        assertFalse("DoT must not share port 8853 with the app's DoH", install.contains("port_dns_over_tls: 8853"))
+        // The YAML embedded in the install script itself must be healthy as shipped.
+        val yaml = install.substringAfter("<<YAML\n").substringBefore("\nYAML")
+        val status = AdGuardFilteringCore.status(yaml)
+        assertTrue(status.healthy)
+        assertEquals(8854, status.dotPort)
+        assertEquals(0, status.doqPort)
+        assertEquals(2, status.enabledFilters)
+        val endpoint = AdGuardEndpointCore.resolve(yaml)
+        assertEquals("http", endpoint.scheme)
+        assertEquals(3000, endpoint.port)
+    }
+
+    @Test
+    fun migratedInstallRepairsLegacyConfigToHealthy() {
+        val legacy = """
+            http:
+              address: 0.0.0.0:3000
+            dns:
+              bind_hosts:
+                - 0.0.0.0
+              port: 1053
+              protection_enabled: false
+              filtering_enabled: false
+            filters:
+              - enabled: false
+                url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+                name: AdGuard DNS filter
+                id: 1
+            tls:
+              enabled: true
+              port_https: 8443
+              port_dns_over_tls: 8853
+              port_dns_over_quic: 8853
+            schema_version: 23
+        """.trimIndent() + "\n"
+        val repaired = AdGuardFilteringCore.validateAndRepair(legacy)
+        assertTrue(repaired.changed)
+        val status = AdGuardFilteringCore.status(repaired.text)
+        assertTrue("migrated config must be healthy", status.healthy)
+        assertEquals(8854, status.dotPort)
+        assertEquals(0, status.doqPort)
+        assertEquals(23, Regex("schema_version: (\\d+)").find(repaired.text)!!.groupValues[1].toInt())
+        // The live self-check in AdGuardTls follows the resolved admin endpoint; after migration
+        // the TLS listener on 8443 is used instead of the plain 3000 port.
+        val endpoint = AdGuardEndpointCore.resolve(repaired.text)
+        assertEquals("https", endpoint.scheme)
+        assertEquals(8443, endpoint.port)
+    }
+
+    @Test
+    fun parsesControlFilteringStatusApiPayload() {
+        // Trimmed copy of GET /control/filtering/status (FilterStatus schema).
+        val json = """
+            {
+              "enabled": true,
+              "interval": 24,
+              "filters": [
+                {"enabled": true, "id": 1, "name": "AdGuard DNS filter", "rules_count": 204147, "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt"},
+                {"enabled": true, "id": 2, "name": "AdAway Default Blocklist", "rules_count": 6540, "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_2.txt"},
+                {"enabled": false, "id": 3, "name": "Off filter", "rules_count": 999999, "url": "https://example.com/f.txt"}
+              ],
+              "whitelist_filters": [],
+              "user_rules": ["@@||example.org^"]
+            }
+        """.trimIndent()
+        val status = AdGuardFilteringCore.parseFilteringStatus(json)
+        assertNotNull(status)
+        assertTrue(status!!.enabled)
+        assertEquals(2, status.enabledFilters)
+        assertEquals(210687L, status.rulesTotal)
+        assertTrue(status.healthy)
+    }
+
+    @Test
+    fun disabledOrMalformedFilteringApiStatusIsNotHealthy() {
+        val disabled = """{"enabled": false, "interval": 24, "filters": [{"enabled": true, "rules_count": 100}], "whitelist_filters": []}"""
+        val off = AdGuardFilteringCore.parseFilteringStatus(disabled)!!
+        assertFalse(off.enabled)
+        assertFalse(off.healthy)
+
+        val noRules = """{"enabled": true, "filters": [{"enabled": true, "rules_count": 0}], "whitelist_filters": []}"""
+        assertFalse(AdGuardFilteringCore.parseFilteringStatus(noRules)!!.healthy)
+
+        assertNull(AdGuardFilteringCore.parseFilteringStatus("<html>login</html>"))
+        assertNull(AdGuardFilteringCore.parseFilteringStatus("{}"))
+        assertNull(AdGuardFilteringCore.parseFilteringStatus(""))
+        assertNull(AdGuardFilteringCore.parseFilteringStatus("""{"enabled": "true", "filters": []}"""))
     }
 }

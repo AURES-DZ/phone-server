@@ -687,6 +687,8 @@
       'mcp.audit.anchors.entries': 'Entries', 'mcp.audit.anchors.root': 'Root', 'mcp.audit.anchors.at': 'At', 'mcp.audit.anchors.source': 'Source',
       'mcp.audit.anchors.signed': 'signed', 'mcp.audit.anchors.unsigned': 'unsigned', 'mcp.audit.anchors.noVerdict': 'No verdict yet.',
       'mcp.audit.anchors.exportedTo': 'Checkpoint exported to ${where}', 'mcp.audit.anchors.exportLocal': 'Checkpoint stored on this phone',
+      'adguard.apiCheck': 'API check', 'adguard.apiOn': 'filtering on', 'adguard.apiOff': 'filtering off',
+      'adguard.apiRules': 'rules', 'adguard.apiUnavailable': 'unavailable',
       'mcp.audit.anchors.peerErrors': 'Peer errors: ${errors}',
     },
     ar: {
@@ -1371,6 +1373,8 @@
       'mcp.audit.anchors.entries': 'الإدخالات', 'mcp.audit.anchors.root': 'الجذر', 'mcp.audit.anchors.at': 'في', 'mcp.audit.anchors.source': 'المصدر',
       'mcp.audit.anchors.signed': 'موقعة', 'mcp.audit.anchors.unsigned': 'غير موقعة', 'mcp.audit.anchors.noVerdict': 'لا يوجد حكم بعد.',
       'mcp.audit.anchors.exportedTo': 'صُدّرت نقطة الحفظ إلى ${where}', 'mcp.audit.anchors.exportLocal': 'حُفظت نقطة الحفظ على هذا الهاتف',
+      'adguard.apiCheck': 'فحص الـAPI', 'adguard.apiOn': 'الفلترة مفعّلة', 'adguard.apiOff': 'الفلترة متوقفة',
+      'adguard.apiRules': 'قاعدة', 'adguard.apiUnavailable': 'غير متاح',
       'mcp.audit.anchors.peerErrors': 'أخطاء النظراء: ${errors}',
     },
     'pt-BR': {
@@ -2055,6 +2059,8 @@
       'mcp.audit.anchors.entries': 'Entradas', 'mcp.audit.anchors.root': 'Raiz', 'mcp.audit.anchors.at': 'Em', 'mcp.audit.anchors.source': 'Origem',
       'mcp.audit.anchors.signed': 'assinada', 'mcp.audit.anchors.unsigned': 'não assinada', 'mcp.audit.anchors.noVerdict': 'Nenhum veredito ainda.',
       'mcp.audit.anchors.exportedTo': 'Ponto de verificação exportado para ${where}', 'mcp.audit.anchors.exportLocal': 'Ponto de verificação armazenado neste telefone',
+      'adguard.apiCheck': 'Verificação da API', 'adguard.apiOn': 'filtragem ligada', 'adguard.apiOff': 'filtragem desligada',
+      'adguard.apiRules': 'regras', 'adguard.apiUnavailable': 'indisponível',
       'mcp.audit.anchors.peerErrors': 'Erros de pares: ${errors}',
     },
   };

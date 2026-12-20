@@ -3719,6 +3719,11 @@ class Dashboard(private val ctx: Context) {
             val st = AdGuardFilteringCore.status(text)
             val verify = AdGuardTls.verifyFiltering(ctx)
             val tlsStatus = AdGuardTls.status(ctx)
+            // Self-check through the running daemon: config text alone cannot prove the
+            // instance actually accepted filtering_enabled, so ask /control/filtering/status.
+            val api = AdGuardTls.apiFilteringStatus(ctx)
+            val apiAvailable = api.optBoolean("available", false)
+            val apiHealthy = apiAvailable && api.optBoolean("healthy", false)
             val tlsPortsCorrect = (st.dotPort ?: AdGuardFilteringCore.DOT_PORT) == AdGuardFilteringCore.DOT_PORT &&
                 (st.doqPort ?: AdGuardFilteringCore.DOQ_PORT) == AdGuardFilteringCore.DOQ_PORT
             Response.json(JSONObject()
@@ -3736,7 +3741,12 @@ class Dashboard(private val ctx: Context) {
                 .put("enabledFilters", st.enabledFilters)
                 .put("tlsPortsCorrect", tlsPortsCorrect)
                 .put("lastRepair", AdGuardTls.lastRepairKeys().joinToString(", "))
-                .put("healthy", st.healthy && tlsPortsCorrect)
+                .put("apiAvailable", apiAvailable)
+                .put("apiFilteringEnabled", if (apiAvailable) api.optBoolean("enabled", false) else JSONObject.NULL)
+                .put("apiEnabledFilters", api.optInt("enabledFilters", 0))
+                .put("apiRulesTotal", api.optLong("rulesTotal", 0))
+                .put("apiError", api.optString("error").takeIf { it.isNotEmpty() && it != "null" } ?: JSONObject.NULL)
+                .put("healthy", st.healthy && tlsPortsCorrect && apiHealthy)
                 .put("filteringVerified", verify.optBoolean("filteringVerified", false))
                 .put("domain", verify.optString("domain", "doubleclick.net"))
                 .put("result", verify.optString("result", ""))
