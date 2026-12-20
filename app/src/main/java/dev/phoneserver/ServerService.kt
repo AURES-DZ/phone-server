@@ -262,6 +262,13 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             { runCatching { Ha(this, Config(this), Apps(this, Paths(this))).watch() } },
             45, 30, TimeUnit.SECONDS,
         )
+        // Device connect/disconnect alerts (Item 16): probe paired members on a 15-second
+        // heartbeat so a silent phone crosses the miss threshold and a returning one gets its
+        // return alert, even when no dashboard or HA app is polling them.
+        scheduler.scheduleWithFixedDelay(
+            { runCatching { Cluster.instance?.presenceTick() } },
+            15, 15, TimeUnit.SECONDS,
+        )
         // Notice new releases even when nobody has the dashboard open; the pref picks the interval.
         scheduler.scheduleWithFixedDelay(
             { runCatching { Updater.maybeCheckAsync(this) } },

@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="256" android:viewportHeight="256">
+    <!-- Cluster connect/disconnect: two linked member phones joined by a heartbeat bridge. -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M32,32 H100 A16,16 0 0 1 116,48 V208 A16,16 0 0 1 100,224 H32 A16,16 0 0 1 16,208 V48 A16,16 0 0 1 32,32 Z M40,56 H92 V200 H40 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M156,32 H224 A16,16 0 0 1 240,48 V208 A16,16 0 0 1 224,224 H156 A16,16 0 0 1 140,208 V48 A16,16 0 0 1 156,32 Z M164,56 H216 V200 H164 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M116,116 H132 V100 H144 V156 H132 V140 H116 Z"/>
+</vector>

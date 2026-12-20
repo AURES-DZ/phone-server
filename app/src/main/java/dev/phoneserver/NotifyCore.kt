@@ -33,6 +33,9 @@ object NotifyCore {
         EventDef("battery.low", Severity.WARNING),
         EventDef("disk.low", Severity.WARNING),
         EventDef("module.down", Severity.WARNING),
+        EventDef("cluster.member.online", Severity.INFO),
+        EventDef("cluster.member.offline", Severity.WARNING),
+        EventDef("cluster.member.degraded", Severity.INFO),
         EventDef("test", Severity.INFO),
     )
 
@@ -42,6 +45,7 @@ object NotifyCore {
     /** Noisy "finished" events stay off until the user asks for them. */
     val DEFAULT_EVENTS: Set<String> = setOf(
         "server.started", "job.failed", "updates.available", "battery.low", "disk.low", "module.down",
+        "cluster.member.online", "cluster.member.offline", "cluster.member.degraded",
     )
 
     data class Settings(

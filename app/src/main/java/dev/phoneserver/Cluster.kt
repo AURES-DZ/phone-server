@@ -59,6 +59,10 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     // Last connection error per peer id, in memory only: shown by membersJson() (and the MCP
     // cluster_status tool) so an unreachable member says *why*, not just "offline".
     private val lastErrors = ConcurrentHashMap<String, String>()
+    // Device connect/disconnect notifications (Item 16): presence transitions derived from
+    // the liveness probes in membersJson(), plus a lazily built Notify for push events.
+    private val presence = ClusterNotifyCore.Tracker()
+    private val presenceNotify by lazy { Notify(ctx) }
     @Volatile private var tailnetCache: Pair<Long, List<Pair<String, String>>>? = null
     val discovery = Discovery(ctx, this)
 
@@ -165,10 +169,12 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 if (id == state.id) {
                     state.pending().forEach { state.reject(it.peer.id); cancelNotification(it.peer.id) }
                     state.clear()
+                    presence.clear()
                 } else {
                     state.reject(id)
                     cancelNotification(id)
                     state.remove(id)
+                    presence.forget(id)
                 }
                 auditJoin("cluster.member_removed", removed?.name, removed?.fingerprint ?: "", r.remote, null)
                 Response.ok()
@@ -437,6 +443,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         state.reject(id)
         cancelNotification(id)
         state.remove(target.id)
+        presence.forget(target.id)
         auditJoin("cluster.member_removed", target.name, target.fingerprint, "dashboard", null)
         return true
     }
@@ -486,6 +493,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             if (ok) told++ else failed.add(p.name)
         }
         state.clear()
+        presence.clear()
         return JSONObject().put("left", true).put("told", told).put("failed", JSONArray(failed))
     }
 
@@ -744,6 +752,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 lastErrors[p.id] = "No answer"
                 JSONObject().put("online", false).put("error", "No answer")
             }
+            observePresence(p, o.optBoolean("online"))
             out.put(o.put("id", p.id).put("name", p.name).put("model", p.model).put("address", p.address).put("port", p.port)
                 .put("addresses", JSONArray().apply { p.candidates().forEach { put(it) } })
                 .put("lastSeen", p.lastSeen)
@@ -753,6 +762,51 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         }
         cached = System.currentTimeMillis() to out
         return out
+    }
+
+    /**
+     * Heartbeat liveness tick: probes every paired member once so connect/disconnect
+     * transitions are observed even when nobody has the dashboard open. [membersJson]
+     * records each result in [presence] and posts the resulting alerts; its short cache
+     * and the tracker's observation gap keep extra dashboard polls from counting as misses.
+     */
+    fun presenceTick() {
+        if (state.peers().isEmpty()) return
+        runCatching { membersJson() }
+    }
+
+    private fun observePresence(p: Peer, online: Boolean) {
+        val alerts = presence.observe(p.id, p.name, online, System.currentTimeMillis())
+        for (a in alerts) postPresenceAlert(a)
+    }
+
+    /**
+     * Delivers one cluster presence alert: push through the Notify event catalogue (policy,
+     * quiet hours and cooldowns apply) and a local shade notification gated by the same
+     * per-service policy, using the distinct [R.drawable.ic_cluster] icon and naming the
+     * concerned member in title and body.
+     */
+    private fun postPresenceAlert(a: ClusterNotifyCore.Alert) {
+        Jobs.line("Cluster: ${a.body}")
+        runCatching { presenceNotify.event(a.eventId, a.title, a.body, a.severity) }
+        val decision = Notify.decideFor(
+            ctx, "cluster", NotifyPolicyCore.Category.CLUSTER, Notify.policySeverity(a.severity),
+        )
+        if (!decision.notify) return
+        runCatching {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(
+                NotificationChannel(decision.channelId, "Cluster pairing", NotificationManager.IMPORTANCE_HIGH),
+            )
+            val n = Notification.Builder(ctx, decision.channelId)
+                .setSmallIcon(R.drawable.ic_cluster)
+                .setContentTitle(a.title)
+                .setContentText(a.body)
+                .setStyle(Notification.BigTextStyle().bigText(a.body))
+                .setAutoCancel(true)
+                .build()
+            nm.notify(notificationId("presence:${a.eventId}:${a.memberId}"), n)
+        }
     }
 
     /** GET /api/status from [p], trying every address it has been seen at. */
