@@ -61,7 +61,7 @@ test("renders five live sections, tones and service rows", async () => {
   assert.match(cards, /web: running/);
   assert.match(cards, /cron: backoff/);
   assert.match(cards, /State: NeedsLogin/);
-  assert.match(cards, /4\.1 GB free of 97\.7 GB \(4\.1%\)/);
+  assert.match(cards, /4\.0 GB free of 97\.7 GB \(4\.1%\)/);
   assert.match(cards, /Next: shizuku/);
   assert.match(cards, /class="badge bad"/, "storage bad tone is shown");
 });
