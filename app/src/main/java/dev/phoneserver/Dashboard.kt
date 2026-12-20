@@ -839,13 +839,6 @@ class Dashboard(private val ctx: Context) {
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
             r.method == "GET" && seg == listOf("backup", "file") -> backupFile()
             r.method == "POST" && seg == listOf("backup", "save") -> backupSave()
-            r.method == "POST" && seg == listOf("backup", "prepare") -> {
-                val include = r.json().optJSONArray("include")?.let { a ->
-                    (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { c -> c in BackupCore.ALL } }.toSet()
-                }.orEmpty().ifEmpty { BackupCore.ALL }
-                BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
-            }
-            r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
             r.method == "GET" && seg == listOf("phone", "shell") -> Response.json(JSONObject()
                 .put("via", phoneControl.shellVia()).put("root", Root.available).put("shizuku", ShizukuBridge.ready()))
             r.method == "POST" && seg == listOf("phone", "shell") -> {
@@ -1026,10 +1019,8 @@ class Dashboard(private val ctx: Context) {
                 else ShizukuBridge.amStandby(ctx, pkg, body.optString("bucket", "restricted"))
                     .let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
             }
-            r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(phoneControl.listApps(
-                r.query.getOrDefault("filter", "all"),
-                r.query.getOrDefault("query", "")
-            ))
+            // GET phone/apps is served once, by Power.installedApps above (the {access, apps} shape
+            // the Apps tab reads); this block owns only the phone/apps/* actions.
             r.method == "POST" && seg == listOf("phone", "apps", "open") -> {
                 val body = r.json()
                 val ok = phoneControl.openApp(body.getString("package"))

@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
-const script = html.split('<script>')[2].split('</script>')[0];
+// Normalise CRLF: the file may be checked out with Windows line endings, and the multi-line
+// slice markers below ('\n/**…', '\nfunction …') must still match.
+const script = html.split('<script>')[2].split('</script>')[0].replace(/\r\n/g, '\n');
 test('module update calls the selected-phone API and recovers its button after failure', async () => {
   const start = script.indexOf('  async updateMod(b)');
   const method = script.slice(start, script.indexOf('\n  retry:', start));

@@ -1,15 +1,15 @@
 {
-  "version": "1.0.53",
+  "version": "1.0.54",
   "branch": "my-main",
-  "generatedAt": "2026-12-19T12:02:54.109Z",
+  "generatedAt": "2026-12-20T05:17:18.980Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
-    "findingsOpen": 8,
+    "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 139
+    "notesNeedingCheck": 143
   },
   "missions": [
     {
@@ -35,12 +35,12 @@
   ],
   "checkpoint": {
     "Current mission": "MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel",
-    "Current phase": "1.0.48 published (14 assets incl. desktop re-run); 1.0.49 wave on my-main (CI green): fast boot/no-jump, mobile sidebar+responsive, MCP/AI tabs, honest permission tiers + root control, remembered sessions, release asset/signer gate, Prometheus metrics, audit verify, IR-005 rescue backend (LKG + dead-man + full cluster_status + socket rebind + key watchdog)",
-    "Current task": "Device verification of the 1.0.49 wave (NOTES 1.0.49 entries); TASK-001-10 OpenCode device check; TASK-001-24 verify rerun after the unsigned-APK glob fix",
+    "Current phase": "1.0.53 in tree (AdGuard filtering self-heal, permission audit, notification inbox); 1.0.54 route-table cleanup on my-main (TASK-001-20 accepted, FINDING-002 closed in code); PR #24 rebuilt fresh from main in wave 20, CI green (build 49559312308), merge is a maintainer decision",
+    "Current task": "Device verification of the 1.0.49–1.0.54 waves (NOTES entries); TASK-001-10 OpenCode device check; TASK-001-24 verify rerun after the unsigned-APK glob fix",
     "Current agent": "orchestrator",
     "Current skill": "debugging, code-review, security-audit, web-frontend, performance",
     "Current tools": "phone-server MCP (read-only) through a local stdio bridge, git (API pushes from the sandbox), node, gitleaks, OSV API, parallel subagents per section",
-    "Next task": "PR #24 rebase-or-close decision → permissions-tour Android shell → TASK-001-25 app-interface inventory (first step) → silent-install/adaptive-update transports",
+    "Next task": "PR #24 maintainer merge decision (rebuilt, CI green — not mergeable from a read-only account) → permissions-tour Android shell → TASK-001-25 app-interface inventory (first step) → silent-install/adaptive-update transports",
     "Remaining blockers": "no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind",
     "Completion": "11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column"
   },
@@ -57,7 +57,7 @@
       "title": "`GET /api/config` answers `200` with the SPA HTML instead of JSON; any client treating it as config silently mis-parses",
       "severity": "P3 (contract)",
       "confidence": "HIGH",
-      "state": "CONFIRMED (live) — needs a decision: implement or 404"
+      "state": "FIXED (code, 1.0.54) — decision: 404; page served only for `/` + `/index.html`, unknown paths answer uniform `{\"error\": …}` JSON; guarded by `tests/dashboard-routes.test.cjs`; device check pending"
     },
     {
       "id": "FINDING-003",
@@ -1045,6 +1045,26 @@
   ],
   "notesNeedingCheck": [
     {
+      "release": "1.0.54 — 20 December 2026",
+      "title": "Duplicate dead routes in the API table (TASK-001-20 audit)",
+      "status": "Fixed — needs device check: Phone control → Apps still lists apps, and Backup prepare/status still round-trip."
+    },
+    {
+      "release": "1.0.54 — 20 December 2026",
+      "title": "Dashboard inline-script budget red on `my-main` before this change",
+      "status": "Fixed — needs device check (test-suite verified only; first-paint impact is covered by the U4 rebuild item)."
+    },
+    {
+      "release": "1.0.54 — 20 December 2026",
+      "title": "`dashboard-redesign` suite red on a CRLF checkout (pre-existing)",
+      "status": "Fixed — needs device check (test-harness only; verified by the suite itself)."
+    },
+    {
+      "release": "1.0.53 — CI pending, 19 December 2026",
+      "title": "FINDING-002 closed in code: unknown API paths answer JSON, never the SPA page",
+      "status": "Fixed — needs device check: `curl /api/config` on the phone returns JSON 404, not HTML."
+    },
+    {
       "release": "1.0.53 — CI pending, 19 December 2026",
       "title": "AdGuard Home filtering regression — schema-correct self-heal (INS-20261219-025)",
       "status": "Fixed — needs device check (CI pending on `my-main`; on-device verification: install 1.0.53, check `/api/adguard/status` shows `filteringVerified: true` for `doubleclick.net`, and second repair changes nothing)."
@@ -1740,5 +1760,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.53.md"
+  "latestRelease": "v1.0.54.md"
 }

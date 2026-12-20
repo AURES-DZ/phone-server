@@ -3,7 +3,7 @@
 The single place that answers "what is happening now". Any session, on any machine, resumes here.
 Every state change lands in the same commit as the work it describes.
 
-**Last checkpoint:** 15 December 2026 · repo `my-main` (1.0.48 published with desktop bundle restored, 14 assets; 1.0.49 wave in progress: release gate, metrics/audit-verify, IR-005 rescue backend, Dependabot batch) · OpenCode module
+**Last checkpoint:** 20 December 2026 · repo `my-main` (1.0.53 in tree; 1.0.54 route-table cleanup + TASK-001-20/FINDING-002 closure; PR #24 rebuilt and CI-green, merge pending maintainer decision) · OpenCode module
 `opencode-ai 1.19.6` on :4096 (running, 0 restarts, at last check)
 
 ## Current checkpoint
@@ -13,12 +13,12 @@ a backlog.
 
 ```
 Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
-Current phase:     1.0.48 published (14 assets incl. desktop re-run); 1.0.49 wave on my-main (CI green): fast boot/no-jump, mobile sidebar+responsive, MCP/AI tabs, honest permission tiers + root control, remembered sessions, release asset/signer gate, Prometheus metrics, audit verify, IR-005 rescue backend (LKG + dead-man + full cluster_status + socket rebind + key watchdog)
-Current task:      Device verification of the 1.0.49 wave (NOTES 1.0.49 entries); TASK-001-10 OpenCode device check; TASK-001-24 verify rerun after the unsigned-APK glob fix
+Current phase:     1.0.53 in tree (AdGuard filtering self-heal, permission audit, notification inbox); 1.0.54 route-table cleanup on my-main (TASK-001-20 accepted, FINDING-002 closed in code); PR #24 rebuilt fresh from main in wave 20, CI green (build 49559312308), merge is a maintainer decision
+Current task:      Device verification of the 1.0.49–1.0.54 waves (NOTES entries); TASK-001-10 OpenCode device check; TASK-001-24 verify rerun after the unsigned-APK glob fix
 Current agent:     orchestrator
 Current skill:     debugging, code-review, security-audit, web-frontend, performance
 Current tools:     phone-server MCP (read-only) through a local stdio bridge, git (API pushes from the sandbox), node, gitleaks, OSV API, parallel subagents per section
-Next task:         PR #24 rebase-or-close decision → permissions-tour Android shell → TASK-001-25 app-interface inventory (first step) → silent-install/adaptive-update transports
+Next task:         PR #24 maintainer merge decision (rebuilt, CI green — not mergeable from a read-only account) → permissions-tour Android shell → TASK-001-25 app-interface inventory (first step) → silent-install/adaptive-update transports
 Remaining blockers: no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind
 Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column
 ```
@@ -47,7 +47,7 @@ Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-
 | TASK-001-17 | AdGuard stops naming devices (`127.x` instead of names); permanent TLS-aware fix | ACCEPTED (fix + tests) | live: `/control/clients` → `clients: null` while statistics list `127.72.53.126` / `127.109.146.1`; code: `AdGuardClients` posted to `http://127.0.0.1:3000`, TLS moved the API to `:8443`; `AdGuardEndpointCore` reads `AdGuardHome.yaml`, verifies the tailnet certificate, 7 JVM tests; `100.x → 127.x` is the patched tailscaled loopback mapping (by design) — `IR-004` / `FINDING-005` |
 | TASK-001-18 | `my-main` build was red: `Mcp.kt` syntax error + 11 stale tests + JUnit 4 argument order | ACCEPTED | error was an extra `)` in the tokens branch; skins renamed `ps-*`, cross-realm assertions, mock scope drift, release asset contract; `ClusterCommandsCoreTest`/`McpScopedTokenTest` used JUnit 5 message position and failed `compileFullDebugUnitTestKotlin`, converted to JUnit 4 order; `jsonRoundTripsAllFields` fed the API view (no hash) to `fromJson` and NPE'd, now round-trips the stored shape and asserts the view hides the hash; Node suite 292 pass / 1 skipped; run `49251865637` found the round-trip test; `49254237525` on `e89781d` and `49259497903` on `9ee6904` are green (`checks` + `secrets` + `apk`), Desktop `49259497939` green (`check` + `check-windows`) |
 | TASK-001-19 | Every module card opens its real admin URL (AdGuard HTTPS 8443) | ACCEPTED (fix + tests) | catalog `open` block (`scheme`/`port`/`host`/`config`); `ModuleOpenCore.effective` resolves `auto` through `AdGuardEndpointCore` (TLS on → https/8443, off → http/3000); `host: "tailnet"` picks MagicDNS for the certificate; dashboard `appUrl`, connection sheet and `AppsActivity` share it; `ModuleOpenCoreTest` 11 cases; run `49254237525` green; `FINDING-004` |
-| TASK-001-20 | API route inventory + error-shape audit | PENDING | — |
+| TASK-001-20 | API route inventory + error-shape audit | ACCEPTED (fix + tests) | 1.0.54: removed dead duplicate routes in `Dashboard.route()` (second `backup/prepare`+`backup/status` pair; second `GET phone/apps` branch `phoneControl.listApps` bare-array, shadowed by live `Power.installedApps` `{access, apps}`); unknown `/api/` paths verified JSON-404 (no SPA fall-through); `tests/dashboard-routes.test.cjs` guards duplication + FINDING-002 contract; `compileFullDebugKotlin` green; device check pending (Apps tab list, backup round trip) |
 | TASK-001-21 | Job runner consistency (success reported while work fails) | PENDING | — |
 | TASK-001-22 | **Tailscale token-field safety (IR-005)**: blank = unchanged, no `--reset` while Running, dead-man rollback, core tests | VERIFYING | Token safety shipped 1.0.48 (`fb1cf0f`); rescue backend shipped in the 1.0.49 wave (LKG snapshot/restore, 90s dead-man, full cluster_status, socket rebind, key watchdog); device checks remain (blank-save while Running, tun delivery, key-expiry fields) |
 | TASK-001-23 | Keep the resume index in step with docs commits (IR-006) | ACCEPTED | `2834f65` regenerates `docs/status.json` at `46621b7`; Build #113 `Dashboard and helper tests` green; handoff test + `roadmap-count --check` guard both indexes in CI since |
@@ -155,7 +155,7 @@ listed in its charter; all `PENDING`. First action when opened: GET-only service
 | ID | Title | Severity | Confidence | State |
 |---|---|---|---|---|
 | FINDING-001 | A module's web UI cannot be opened authenticated: the dashboard links `http://host:<port>` with no credentials, and the in-app WebView has no `onReceivedHttpAuthRequest`, so a Basic-auth module (OpenCode) prompts and the tab is dismissed | P1 (usability/availability) | HIGH | CONFIRMED (code) — fix planned |
-| FINDING-002 | `GET /api/config` answers `200` with the SPA HTML instead of JSON; any client treating it as config silently mis-parses | P3 (contract) | HIGH | CONFIRMED (live) — needs a decision: implement or 404 |
+| FINDING-002 | `GET /api/config` answers `200` with the SPA HTML instead of JSON; any client treating it as config silently mis-parses | P3 (contract) | HIGH | FIXED (code, 1.0.54) — decision: 404; page served only for `/` + `/index.html`, unknown paths answer uniform `{"error": …}` JSON; guarded by `tests/dashboard-routes.test.cjs`; device check pending |
 | FINDING-003 | Module `update`/`clear data` deletes `/var/lib/opencode`, rotating the OpenCode password and all sessions; the UI does not warn that logins will break | P0 (data loss) | CONFIRMED (job log) | CONFIRMED — fix planned (see IR-002) |
 | FINDING-004 | A module whose admin UI moved to TLS (AdGuard Home, `tls.enabled` → HTTPS 8443) still advertises its old plain port (`"port": 3000`), so the card's Open link is `http://host:3000` and fails; no module can declare its real scheme/port | P1 (usability/availability) | HIGH | CONFIRMED (live + code) — fix planned (see IR-003) |
 | FINDING-005 | AdGuard's device naming stopped silently when TLS moved the admin API to HTTPS 8443: `AdGuardClients` kept calling the hard-coded plain `http://127.0.0.1:3000`, so no persistent client was registered and the log showed `127.x.y.z` (the patch's deliberate loopback derivation of the tailnet `100.x.y.z`) instead of names | P1 (usability) | CONFIRMED (live + code) | CONFIRMED — fix written, device check pending (see IR-004) |

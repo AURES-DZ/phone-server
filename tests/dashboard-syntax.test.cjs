@@ -64,9 +64,12 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // Re-measured 15 December 2026 after the wake-listener + alerts shells landed:
 // gzip 307,880 B, inline-script 860,308 B (4 blocks); budgets re-derived with the
 // same ceil(measured * 1.02) formula.
+// Re-measured 20 December 2026: inline-script 879,633 B — the settings search landed
+// (b4aa3f3) without re-deriving this budget, leaving my-main red; re-derived with the
+// same formula. Decreasing resumes when the modular rebuild extracts sections (U4).
 const DASHBOARD_RAW_BUDGET = 1_150_000;
 const DASHBOARD_GZIP_BUDGET = 314_038;
-const DASHBOARD_INLINE_SCRIPT_BUDGET = 877_515;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 897_226;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at

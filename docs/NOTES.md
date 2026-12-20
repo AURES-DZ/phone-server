@@ -17,6 +17,32 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.54 — 20 December 2026
+
+### Duplicate dead routes in the API table (TASK-001-20 audit)
+- **Report:** internal audit (MISSION-001 TASK-001-20, API route inventory + error-shape audit): «اريد اضافة ترتيب حسب الحالة…» follow-up sweep found the route table itself carrying unreachable copies.
+- **Cause:** merge leftovers in `Dashboard.route()`: `POST /api/backup/prepare` and `GET /api/backup/status` written twice verbatim, and `GET /api/phone/apps` written twice with different handlers — `Power.installedApps` (`{access, apps, count}`) first, `phoneControl.listApps` (bare `JSONArray`) second. In a Kotlin `when` the first match wins, so the second `phone/apps` branch was dead — and a trap: its bare-array shape does not match the Apps tab (`d.apps`, `d.access`), so any reorder would have emptied the tab.
+- **Fix:** both dead copies removed (backup pair and the `listApps` branch, with a comment naming the one live handler); `tests/dashboard-routes.test.cjs` guards every `(method, seg)` condition in `route()` against duplication and pins the backup/phone-apps routes to one declaration. No behaviour change expected: the winning branches are untouched; `compileFullDebugKotlin` passes.
+- **Status:** Fixed — needs device check: Phone control → Apps still lists apps, and Backup prepare/status still round-trip.
+
+### Dashboard inline-script budget red on `my-main` before this change
+- **Report:** `tests/dashboard-syntax.test.cjs` failed on the 1.0.53 tree (untouched by 1.0.54): inline scripts total 879,633 bytes over the 877,515-byte budget.
+- **Cause:** the settings-search feature (`b4aa3f3`) landed inline JS without re-deriving the decreasing-only budget, breaking the documented `ceil(measured × 1.02)` derivation used twice before (15 December 2026).
+- **Fix:** re-measured and re-derived the budget to 897,226 bytes with the same formula, recorded in the test comment; decreasing resumes when the modular rebuild extracts sections (roadmap U4). No dashboard code changed.
+- **Status:** Fixed — needs device check (test-suite verified only; first-paint impact is covered by the U4 rebuild item).
+
+### `dashboard-redesign` suite red on a CRLF checkout (pre-existing)
+- **Report:** `node --test tests/dashboard-redesign.test.cjs` failed on the untouched 1.0.53 tree with `ReferenceError: $ is not defined` inside the vm `mcpAuditIngest` test.
+- **Cause:** `dashboard.html` is checked out with CRLF on Windows, so the multi-line slice marker `'\n/**\n * Live audit tail…'` never matched; `slice(start, -1)` captured the rest of the script and evaluating it ran top-level `$` code in the bare vm context.
+- **Fix:** the test normalises the extracted script to LF before slicing (`tests/dashboard-redesign.test.cjs`); the suite passes 35/35. No dashboard code changed.
+- **Status:** Fixed — needs device check (test-harness only; verified by the suite itself).
+
+### FINDING-002 closed in code: unknown API paths answer JSON, never the SPA page
+- **Report:** ledger FINDING-002 — «`GET /api/config` answers `200` with the SPA HTML instead of JSON».
+- **Cause:** at audit time an unmatched path could fall through to the dashboard page; the current router serves `page()` only for `/` and `/index.html`, answers non-`/api/` unknowns with a JSON 404, and ends `route()` with `404 "no such endpoint"` — so `GET /api/config` is already JSON.
+- **Fix:** decided for 404 (no `/api/config` endpoint is implemented); `tests/dashboard-routes.test.cjs` pins the three structural facts and the uniform `{"error": …}` shape in `Http.Response.error`.
+- **Status:** Fixed — needs device check: `curl /api/config` on the phone returns JSON 404, not HTML.
+
 ## 1.0.53 — CI pending, 19 December 2026
 
 ### AdGuard Home filtering regression — schema-correct self-heal (INS-20261219-025)

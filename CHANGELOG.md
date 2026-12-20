@@ -3,6 +3,17 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.54
+
+- **Route-table cleanup (API audit TASK-001-20)**: removed dead duplicate routes in `Dashboard.route()` —
+  a second identical `POST /api/backup/prepare` + `GET /api/backup/status` pair, and a second
+  `GET /api/phone/apps` branch (`phoneControl.listApps`, bare array) shadowed by the live
+  `Power.installedApps` handler (`{access, apps}`) the Apps tab reads. No behaviour change: the
+  winning branches are untouched. `tests/dashboard-routes.test.cjs` now fails on any duplicated
+  `(method, seg)` condition and pins unknown `/api/` paths (e.g. `GET /api/config`) to the uniform
+  JSON 404 instead of the SPA page (FINDING-002).
+- **Needs a device check**: Phone control → Apps still lists apps; Backup prepare/status round trip.
+
 ## 1.0.53
 
 - **AdGuard Home filtering self-heal**: canonical schema (top-level `filtering:` flags, root-level `filters:`),
