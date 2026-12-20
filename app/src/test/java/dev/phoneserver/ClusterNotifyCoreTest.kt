@@ -138,15 +138,17 @@ class ClusterNotifyCoreTest {
         val id = "1234567890abcdef"
         val name = "Lounge phone"
         assertTrue(t.observe(id, name, ok = true, nowMs = 1_000).isEmpty())
-        // Two extra polls 3 s apart count once, so a fresh miss is not multiplied.
-        assertTrue(t.observe(id, name, ok = false, nowMs = 2_000).isEmpty())
+        // First miss arrives at or after the 12 s observation gap.
+        assertTrue(t.observe(id, name, ok = false, nowMs = 13_000).isEmpty())
+        // An extra dashboard poll 3 s later sits inside the gap and is ignored, so the
+        // same failure cannot be counted twice.
         assertTrue("poll inside the observation gap is ignored",
-            t.observe(id, name, ok = false, nowMs = 5_000).isEmpty())
-        // Next recorded miss 12 s later is only the second miss: degraded, not offline yet.
-        val second = t.observe(id, name, ok = false, nowMs = 14_000)
+            t.observe(id, name, ok = false, nowMs = 16_000).isEmpty())
+        // Next recorded miss 12 s after the first is only the second miss: degraded, not offline yet.
+        val second = t.observe(id, name, ok = false, nowMs = 25_000)
         assertEquals(1, second.size)
         assertEquals(ClusterNotifyCore.Kind.DEGRADED, second.single().kind)
-        val third = t.observe(id, name, ok = false, nowMs = 26_000)
+        val third = t.observe(id, name, ok = false, nowMs = 37_000)
         assertEquals(1, third.size)
         assertEquals(ClusterNotifyCore.Kind.OFFLINE, third.single().kind)
     }
