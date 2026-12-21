@@ -47,6 +47,20 @@ These are notification noise, not red builds: they emitted no failure and their 
 
 Three review requests (`AURES-DZ/phone-server`, `SANAD-DNS`) are Dependabot PR review prompts, not CI failures. Reviewed under the security patrol; `.github/dependabot.yml` scopes ecosystems (see `docs/CI-WORKFLOW-AUDIT.md` §3).
 
+
+### 1.6 Website workflow failures on `main` — runs `50825418409` and `50825298564` (2026-12-21T14:43–14:44Z)
+
+- **Verified:** both runs are the `Website` workflow on branch **`main`**, head **`6138ed3a52f7`** ("docs(face): new README + site structure + face phone-server branch"); job `build` failed at step **"Validate website content and links"** (`node tools/marketing/check-site.mjs`); `deploy` skipped. The two runs are duplicate triggers seconds apart (the Website workflow is dispatched after the v1.0.57 release publish at 14:44:06Z).
+- **Log lines:** `README missing local target: docs/guides/remote-access.md` · `README missing local target: docs/modules.md` · `README missing local target: docs/guides/alpine-packages.md` → exit 1.
+- **Root cause:** `main` is still at the old README/site structure (`6138ed3a52`). Its README links three guide files that do **not exist** on `main`; `my-main` has all three (verified via GitHub API: `main` MISSING / `my-main` OK for each). This is **branch drift**, not a validator bug.
+- **Fix path:** **sync `main` with `my-main`** after review (fast-forward/merge), which brings the three guides **and** the updated site/README/check-site changes. No `main`-side setting change is needed. Until `main` is synced the Website deploy stays red on every post-release dispatch; do not treat it as a product failure.
+
+### 1.7 Preflight gate and CI hardening — documented (commit `4256a196`)
+
+- **Implementation:** commit **`269074dc26`** "feat(ci): preflight gate (generators, guards, version, native patches, quick subset), ta…" added `tools/preflight.mjs` (256 lines) and wired it into `.github/workflows/build.yml` as the named **"Preflight gate"** step (`node tools/preflight.mjs`, `PREFLIGHT_BASE_SHA` from push/PR base) before the Node tests and Gradle work. Checks: status.json/handoff drift, roadmap summaries, NOTES ledger, README owner/version/links, version consistency, native patches, changed-files quick test subset, workflow policy (SHA-pinned actions, tag-safe concurrency, failure logs).
+- **Green record:** `4256a1962c70` "docs(notes): record green preflight CI run 50836048685" — **Build run `50836048685` = success** on `269074dc2634` (`checks`, `secrets`, `apk` all green).
+- **Also landed in `build.yml` at the same time:** job timeouts (checks 25, secrets 10, apk 40), `permissions: contents: read`, `fetch-depth: 0` for preflight, `tee` logs to `.ci-logs/`, and an `Upload failure logs` artifact step (`if: failure()`, 7-day retention). `release.yml` now has the per-tag concurrency lock (`release-${{ tag }}`, cancel false) and a 60-min timeout. See `docs/CI-WORKFLOW-AUDIT.md` §2.1 for the remaining items.
+
 ### 1.5 Current state — green
 
 - Latest `my-main` head: **`a227df28661f`** ("docs(1.0.57): final changelog and corrected Cluster/recent release notes").
@@ -88,3 +102,5 @@ Pattern: every red Build was a real defect caught by an **existing** guard; none
 - Latest green: `50818603859` on `a227df28661f` (secrets/checks/apk success).
 - Rule: `python3 -m gapgs.cli rules show RULE-026` (`CI_FAILURE_PREVENT`, GLOBAL, ACTIVE).
 - Workflow audit: `docs/CI-WORKFLOW-AUDIT.md`.
+- Website `main`: runs `50825418409`, `50825298564` (`main` `6138ed3a52`) — check-site README missing local targets; fixed by syncing `main` with `my-main`.
+- Preflight: `tools/preflight.mjs` (269074dc26), green Build `50836048685` recorded in `4256a1962c70`.

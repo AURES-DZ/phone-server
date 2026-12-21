@@ -45,6 +45,28 @@
 
 ---
 
+
+---
+
+## 2.1 Implementation status (updated 2026-12-21 after `269074dc` / `4256a196`)
+
+| Finding | Status now | Evidence |
+|---|---|---|
+| W-01 timeouts | **Partially implemented** — build 25/10/40, desktop 25/25, llama 25, fuzz 25, verify-phase2 15, visual 20, release 60; **still missing** on pages, release-docs, roadmap-write-test | workflow grep at `my-main` head |
+| W-02 permissions | **Implemented** for build, llama, fuzz, descriptor workflows (`contents: read`); release/desktop keep write as needed | `build.yml` `permissions: contents: read` |
+| W-03 release per-tag lock | **Implemented** — `concurrency: group: release-${{ github.event.inputs.tag || github.ref_name }}`, cancel-in-progress false | `release.yml` |
+| W-04 rapid-push cancellations | Protocol in `AGENTS.md` (batch docs pushes); build keeps branch runs | postmortem §1.2, `AGENTS.md` CI red protocol |
+| W-05 failure artifacts | **Implemented for build checks** — `Upload failure logs` (`if: failure()`, `.ci-logs/`, test reports, lint SARIF) | `build.yml` |
+| W-06 gitleaks checksum | **Open** — still `curl … | tar -xz` without sha256 verification | `build.yml` secrets job |
+| W-07 test output | **Implemented** — `set -o pipefail` + `tee .ci-logs/node-tests.txt` and gradle log | `build.yml` |
+| W-08 roadmap-write-test perms/timeout | **Open** — still no permissions/timeout | workflow grep |
+| W-09 preflight gate | **Implemented** — `tools/preflight.mjs` named "Preflight gate" step; green Build `50836048685` recorded in `4256a196` | `269074dc26`, `4256a1962c70` |
+| W-10 main sync + visual | **Pending** — `main` at `6138ed3a52`; Website runs `50825418409`/`50825298564` red on `check-site` README local targets until main syncs | postmortem §1.6 |
+| W-12 caching | good (native cache includes `native/patches/**`) | `build.yml` |
+| W-13 SHA pins | all pinned; Dependabot keeps them fresh | workflow grep |
+
+Remaining for `tsk_ecea361c9ef44a62b7f81376a7595e97`: timeouts for pages/release-docs/roadmap-write-test (W-01 remainder), gitleaks tarball checksum (W-06), roadmap-write-test permissions (W-08), and `main` sync (W-10).
+
 ## 3. Dependabot configuration check
 
 - Ecosystems: `github-actions` (weekly), `gradle` (weekly, limit 5), `gomod` ×2 (limit 3 each, grouped `go-deps`).
