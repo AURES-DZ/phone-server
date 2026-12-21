@@ -28,7 +28,7 @@ the reports behind them and for anything that is not a feature.
 ### Cluster live dashboard still missing per-device CPU/jobs/notifications (REQ-20261221-008, UI0-D start)
 - **Report:** owner: «لم يتم إضافة داشبورد الكلستر» — the app/dashboard lists devices but not a live cluster panel with per-device health, CPU/RAM/storage, active jobs and notifications.
 - **Cause:** the unified devices list (1.0.55) showed identity/presence/battery/storage/modules only; `/api/status` did not carry a job or notification summary, and the card had no CPU/stale/job/notification fields.
-- **Fix (start):** `Dashboard.status()` now includes a compact `job` (`title/running/error`) and `notifications.count`; device cards render CPU %, notification count and active job, and mark stale last-seen (>90 s) distinctly from offline. `tests/unified-devices.test.cjs` pins the fields; remaining UI0-D items (leader role chip, unread severity, job progress) are still open.
+- **Fix:** (start) `Dashboard.status()` now includes a compact `job` (`title/running/error`) and `notifications.count`; device cards render CPU %, notification count and active job, and mark stale last-seen (>90 s) distinctly from offline. `tests/unified-devices.test.cjs` pins the fields; remaining UI0-D items (leader role chip, unread severity, job progress) are still open.
 - **Status:** Fixed — needs device check: open Devices & Cluster on the phone and confirm CPU/job/notification values update at the polling cadence and stale/offline badges are correct.
 
 ## 1.0.56 — 21 December 2026
