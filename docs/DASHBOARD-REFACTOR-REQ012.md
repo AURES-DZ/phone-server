@@ -80,6 +80,8 @@ Auth column: **S** = session/bearer proven in `handle()`; **S/P** = session, wit
 | 846/847 | POST | `/api/modules/check-updates` · `/api/modules/update-all` | `checkModuleUpdates()` / `updateAllModules()` | S | J |
 | 850–859 | GET/POST | `/api/backup`, `/backup/prepare`, `/backup/status`, `/backup/file`, `/backup/save`, `/backup/restore`, `/backup/sql-import` | backup job + stream | S | J/F |
 | 1213–1218 | GET/POST/DELETE | `/api/job`, `/api/services`, `/api/deploys`, `/api/deploys/<id>/<action>`, `/api/deploys/<id>` | `job()`, `servicesJson()`, `deploysJson()`, `deployAction()`, `deleteDeploy()` | S | J |
+| 1202–1207 | GET/POST | `/api/services/<name>/{logs,restart,start,stop}` | `logs()`, `protectedServiceAction()` (protected-service guard) | S | J/F |
+| 1209 | POST | `/api/server/restart` | `ServerService.restart` (no confirmation/audit) | S | J |
 | 1196–1201 | GET/PUT | `/api/services-protection`, `/api/notify-policies`, `/api/hibernation` | builders/savers | S | J |
 | 1222 | GET | `/api/terminal` | `Terminal.open` (ws) | S | WS |
 | 1227–1244 | GET/POST | `/api/update`, `/update/install`, `/update/install/shizuku`, `/update/apply`, `/update/upload`, `/update/prefs` | `Updater.*` | S | J |
