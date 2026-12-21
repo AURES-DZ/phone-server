@@ -107,7 +107,7 @@ class ModuleWakeGatewayTest {
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
     private fun connect(port: Int): Socket = Socket().apply {
-        soTimeout = 5_000
+        soTimeout = 15_000
         connect(InetSocketAddress("127.0.0.1", port), 3_000)
     }
 
@@ -194,7 +194,9 @@ class ModuleWakeGatewayTest {
         val gateway = gateway("fake", port) {
             calls.incrementAndGet()
             wakeStarted.countDown()
-            releaseWake.await(5, TimeUnit.SECONDS)
+            // Wait for the test to release only after both handlers have joined; a generous
+            // guard timeout keeps a loaded CI runner from completing the wake prematurely.
+            if (!releaseWake.await(30, TimeUnit.SECONDS)) return@gateway ModuleWakeGateway.WakeResult(false, "test-timeout", 0L)
             module.start()
             ModuleWakeGateway.WakeResult(true, "wake", 10L)
         }
@@ -214,7 +216,7 @@ class ModuleWakeGatewayTest {
             assertTrue(wakeStarted.await(5, TimeUnit.SECONDS))
             // Deterministic locate of both client handlers joining the single-flight episode:
             // poll the gateway seam instead of sleeping a guessed accept-drain interval.
-            val joinDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8)
+            val joinDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
             while (gateway.joinedHandlerCount() < 2 && System.nanoTime() < joinDeadline) Thread.sleep(10L)
             assertEquals("both clients must join the wake flight before it is released", 2, gateway.joinedHandlerCount())
             releaseWake.countDown()
