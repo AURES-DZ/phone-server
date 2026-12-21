@@ -17,8 +17,15 @@ What changed in each Phone Server release, newest first. Each release also has f
 - **In-app Diagnostics**: `GET /api/diagnostics` wired live with `DiagnosticsCore` tone rules,
   composed `Dashboard.diagnosticsJson()` sections wrapped per probe, localized dashboard rendering,
   mock/fixture and Node tests (`b5d8132`, `a994837`).
-- **Not in 1.0.55**: REQ-20261220-004 cluster-wide full device control + unified devices UI — in
-  progress, coming next.
+- **Real AdGuard filtering path**: the native Tailscale DNS patch routes `100.100.100.100` through
+  AdGuard `127.0.0.1:1053` (split-DNS/MagicDNS preserved, delayed fail-open), with pure
+  `TailscaleDnsCore`, honest `/api/tailscale` fields and native-patch tests (`b6a664d`, `557f059`,
+  `715cf38`); fixes the phone bypassing filtering while AdGuard itself answered correctly.
+- **Unified responsive cluster devices UI (REQ-20261220-004 UI)**: one `#devicesList` from the
+  cluster API (self + members + nearby) with identity, item16 presence/last-seen, modules and
+  battery/storage snapshots, device actions and `#cluster`/`#phones`/`#nearby` redirects; EN/AR/PT
+  labels and 360/412px overflow tests (`6d30e45`, `b6a664d`). Cluster-wide control phases remain
+  in progress and are not claimed in this release.
 
 ## 1.0.54
 
