@@ -141,6 +141,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
       <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices &amp; Cluster</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
+        <a title="Cluster" href="#devices" data-cluster-shortcut><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span></a>
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
         <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
         <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
@@ -4249,7 +4250,7 @@ function deviceCard(d, hb) {
       ${control('messages', dt('devices.messages', 'Messages'), 'mail')}
       ${control('call', dt('devices.call', 'Call'), 'speaker')}
       ${d.self ? `<button class="btn ghost sm" data-act="renameNode">${icon('edit')}${esc(dt('common.rename', 'Rename'))}</button>`
-        : `<button class="btn ghost sm" data-act="clWake" data-id="${esc(id)}" ${offline ? 'disabled' : ''}>${icon('cluster')}${esc(dt('cluster.wake.send', 'Wake'))}</button>
+        : `<button class="btn sm" data-act="clWake" data-id="${esc(id)}" ${offline ? 'disabled' : ''}>${icon('power')}${esc(dt('cluster.wake.send', 'Wake up'))}</button>
            <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}">${icon('trash')}</button>`}`;
   return `<div class="card mod member device-card ${offline ? 'opacity-50' : ''}" role="listitem" data-member="${esc(d.id || '')}" data-device="${esc(d.id || '')}" data-state="${p.state}"${d.self ? ' data-self="1"' : ''}${d.nearby ? ' data-nearby="1"' : ''}>
     <div class="mod-head"><div class="avatar" style="background:${p.state === 'online' ? '#137035' : p.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>

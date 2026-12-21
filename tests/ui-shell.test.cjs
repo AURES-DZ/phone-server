@@ -20,6 +20,8 @@ test('one shell: seven regular sections in the target order plus bounded Recent'
   for (const page of ['overview', 'devices', 'modules', 'files', 'network', 'ai', 'settings'])
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1, `${page} has one nav entry`);
   assert.match(html, /<h1>Network overview<\/h1>/, 'page name no longer equals its section name');
+  assert.match(nav, /data-cluster-shortcut[^>]*href="#devices"/, 'the owner keeps a visible Cluster shortcut');
+  assert.match(html, /dt\('cluster\.wake\.send', 'Wake up'\)/, 'the per-device wake action is explicit');
   for (const key of ['nav.group.apps', 'nav.group.devices', 'nav.group.ai'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
 });

@@ -663,7 +663,7 @@
       'cluster.wake.alive': 'Alive — listening for signed wakes', 'cluster.wake.stopped': 'Stopped',
       'cluster.wake.needs': 'Needs permission — exempt this app from battery optimization so the listener stays alive',
       'cluster.wake.last': 'Last wake', 'cluster.wake.lastReject': 'Last refusal',
-      'cluster.wake.send': 'Wake', 'cluster.wake.sent': 'Wake sent', 'cluster.wake.failed': 'Wake refused',
+      'cluster.wake.send': 'Wake up', 'cluster.wake.sent': 'Wake sent', 'cluster.wake.failed': 'Wake refused',
       'cluster.wake.unavailable': 'Wake listener status unavailable.',
       // Network naming
       'network.discoveryHint': "mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class=\"mono\">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.",
