@@ -138,6 +138,8 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
         r.method == "POST" && seg == listOf("phone", "telephony", "placement") -> {
             val on = r.json().optBoolean("enabled", false)
             PhoneTelephony(ctx).setCallPlacementEnabled(on)
+            PhoneAudit.append(ctx, JSONObject().put("kind", "telephony.placement")
+                .put("enabled", on).put("actor", r.client))
             Response.json(JSONObject().put("ok", true).put("enabled", on))
         }
         r.method == "GET" && seg == listOf("phone", "calllog") -> {
@@ -331,6 +333,8 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             if (!ShizukuBridge.ready()) Response.error(409, "Shizuku not ready")
             else {
                 val version = r.query["version"] ?: r.json().optString("version").ifBlank { null }
+                mcp.auditEvent(r.client, "dashboard", "update.install.shizuku",
+                    JSONObject().put("version", version ?: JSONObject.NULL), null)
                 Updater.installVersion(ctx, version, installAfter = true)
                     ?.let { Response.error(409, it) } ?: Response.ok()
             }

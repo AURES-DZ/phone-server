@@ -964,6 +964,27 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (method === 'POST' && s[2] === 'stop') { need(F.daemon(p, s[1]), 'Service is not running'); p.svc[s[1]] = {...(p.svc[s[1]] || {}), state: 'stopped'}; return send(res, ok); }
       if (method === 'POST' && s[2] === 'start') { need(F.daemon(p, s[1]), 'Service is not running'); p.svc[s[1]] = {...(p.svc[s[1]] || {}), state: 'running'}; return send(res, ok); }
     }
+    // CP-R3 control exposure: the new confirmed controls have mock parity with the phone.
+    if (action === 'server/restart' && method === 'POST') {
+      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'server.restart', args: '{}', ok: true});
+      return send(res, ok);
+    }
+    if (action === 'ha/analyze' && method === 'GET') return send(res, {ok: true, verdict: 'healthy', findings: [], checkedAt: Date.now()});
+    if (action === 'ha/recommend' && method === 'GET') return send(res, {ok: true, focus: url.searchParams.get('focus') || 'all', recommendations: [], checkedAt: Date.now()});
+    if (action === 'ha/replication' && method === 'GET') return send(res, {apps: (p.haApps || []).map(id => ({id, state: 'synced', lagSec: 0, lastSnapshot: Date.now() - 60_000}))});
+    if (action === 'phone/telephony/placement' && method === 'POST') {
+      p.callPlacement = b.enabled === true || b.enabled === 'true';
+      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'telephony.placement', args: JSON.stringify({enabled: p.callPlacement}), ok: true});
+      return send(res, {ok: true, enabled: p.callPlacement});
+    }
+    if (action === 'phone/telephony/audit' && method === 'GET') return send(res, {entries: [
+      {kind: 'call.request', result: 'requested', number: '+213 ••• •• 56', at: Date.now() - 60000},
+      {kind: 'sms.request', result: 'requested', address: '+213 ••• •• 56', at: Date.now() - 30000},
+    ]});
+    if (action === 'update/install/shizuku' && method === 'POST') {
+      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'update.install.shizuku', args: '{}', ok: true});
+      return send(res, ok);
+    }
     // Console pages: databases, documents, domains, logs, DDNS, firewall, MCP, deployment settings and hooks, MacroPads, desktop.
     if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha', 'opencode'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
       const handled = await X.route(extras, p, s, method, b, raw, url, res, send, {later, stepMs: jobStepMs, headers: req.headers});

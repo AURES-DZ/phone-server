@@ -260,6 +260,16 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div class="row"><button class="btn primary sm" type="button" data-act="telDial"><span data-i18n="phone.call.dial">Dial (confirms on phone)</span></button><button class="btn sm" type="button" data-act="telCall" data-i18n="phone.call.place">Place call (opt-in)</button></div>
           <div class="hint" data-i18n="phone.call.hint">Every call is confirmed on the phone first and audited with a masked number. Placement needs CALL_PHONE and the opt-in switch.</div>
         </div>
+        <div class="card pad ipcam-stack" id="telPlacementCard">
+          <div class="job-head"><b class="grow" data-i18n="phone.placement.title">Call placement (opt-in)</b><button class="switch" role="switch" aria-checked="false" aria-label="Call placement" id="telPlacement" data-act="telPlacement"></button></div>
+          <div class="hint" data-i18n="phone.placement.hint">Off by default. When on, confirmed calls use ACTION_CALL (needs CALL_PHONE) instead of opening the dialer.</div>
+          <div class="hint" id="telPlacementMsg" role="status"></div>
+        </div>
+        <div class="card pad ipcam-stack" id="telAuditCard">
+          <div class="job-head"><b class="grow" data-i18n="phone.audit.title">Telephony audit</b><button class="btn sm" type="button" data-act="telAudit"><svg class="i"><use href="#i-sync"/></svg><span data-i18n="phone.audit.refresh">Refresh audit</span></button></div>
+          <div class="hint" data-i18n="phone.audit.hint">Append-only record of call/SMS requests, masked numbers/addresses only. Never stores message bodies.</div>
+          <div id="telAuditList"><div class="hint" data-i18n="phone.loading">Loading…</div></div>
+        </div>
       </div>
 
       <div data-phone-pane="messages" id="phonePane-messages" role="tabpanel" aria-labelledby="phoneTab-messages" tabindex="0" class="hidden">
@@ -337,6 +347,9 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
         <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
       </div>
+      <div class="row filter-row" id="deviceFilterRow">
+        <label class="field grow"><span data-i18n="devices.filter">Filter devices</span><input id="deviceFilter" type="search" placeholder="Name, model or IP" autocomplete="off" spellcheck="false"></label>
+      </div>
       <div id="devicesList" class="devices-list" role="list" aria-live="polite"></div>
       <div id="clusterHealth"></div>
       <div id="clConsensus"></div>
@@ -368,6 +381,11 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="hint" id="clCtlHint"></div>
         <div id="clCtlResult"></div>
       </div>
+      <div class="card pad" id="clRolloutCard">
+        <div class="job-head"><b class="grow" data-i18n="cluster.rollout.title">Cluster update rollout</b><button class="btn warn sm" type="button" data-act="clusterRollout"><svg class="i"><use href="#i-sparkle"/></svg><span data-i18n="cluster.rollout.start">Roll out update…</span></button></div>
+        <div class="hint" data-i18n="cluster.rollout.hint">Updates every online phone in order, leader last. Requires confirmation and is audited; offline phones are skipped.</div>
+        <div class="hint" id="clRolloutResult" role="status"></div>
+      </div>
       <div id="clNetBox" class="hidden"></div>
       <div id="clTimelineBox" class="hidden"></div>
       <div id="clPlacementBox" class="hidden">
@@ -382,6 +400,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div class="hint" id="clHaStatus"></div>
           <div id="clHaSingle"></div>
           <div id="clHaApps" class="grid"></div>
+          <div class="row" style="flex-wrap:wrap;gap:8px">
+            <button class="btn sm" type="button" data-act="haAnalyze"><svg class="i"><use href="#i-shield"/></svg><span data-i18n="ha.advisor.analyze">Analyze HA</span></button>
+            <button class="btn sm" type="button" data-act="haRecommend"><svg class="i"><use href="#i-sparkle"/></svg><span data-i18n="ha.advisor.recommend">Recommend</span></button>
+            <button class="btn ghost sm" type="button" data-act="haReplication"><svg class="i"><use href="#i-sync"/></svg><span data-i18n="ha.replication.refresh">Replication state</span></button>
+          </div>
+          <div id="clHaAdvisor" class="hint" role="status"></div>
+          <div id="clHaReplication"></div>
         </div>
       </div>
       <div class="row" style="margin-top:20px"><div class="grow hint">Phones find each other on the same Wi-Fi network. Traffic between them is encrypted, and each phone only trusts the others it was paired with.</div>
@@ -702,14 +727,6 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
       <div class="grid" id="modApps"></div>
       <div class="card pad" id="hibernationBox" style="margin-top:14px"></div>
-      <div class="card pad" id="telemetryBox" style="margin-top:14px">
-        <div class="row" style="flex-wrap:wrap;align-items:flex-end">
-          <b data-i18n="telemetry.title">Bottleneck telemetry</b><div class="grow"></div>
-          <label class="field"><span data-i18n="telemetry.filter">Status</span><select id="telFilter" data-change="telFilter"><option value="" data-i18n="telemetry.all">All</option><option value="open" data-i18n="telemetry.open">Open</option><option value="critical" data-i18n="telemetry.critical">Critical</option><option value="closed-candidate" data-i18n="telemetry.closed">Closed-candidate</option></select></label>
-        </div>
-        <div class="hint" id="telAlerts"></div>
-        <div id="telList"><div class="hint">…</div></div>
-      </div>
     </section>
 
     <section data-view="updates" class="hidden">
@@ -719,6 +736,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
       <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
       <div class="card pad ipcam-stack" id="updateModulesBox" style="margin-top:14px"><div class="skeleton" style="width:40%"></div></div>
+      <div class="card pad ipcam-stack" id="shizukuInstallCard" style="margin-top:14px">
+        <b data-i18n="updates.shizuku.title">Silent install with Shizuku</b>
+        <div class="hint" data-i18n="updates.shizuku.hint">When Shizuku is ready, install the selected version without Android's package-installer prompt. Confirmation required; audited.</div>
+        <div class="row ipcam-actions"><button class="btn sm" type="button" data-act="updShizuku"><svg class="i"><use href="#i-download"/></svg><span data-i18n="updates.shizuku.install">Install with Shizuku…</span></button></div>
+        <div class="hint" id="shizukuInstallMsg" role="status"></div>
+      </div>
       <div class="card pad ipcam-stack" style="margin-top:14px">
         <div class="hint"><b>Not updating from the card above?</b> Force a fresh download of the latest release.</div>
         <div class="row ipcam-actions"><button class="btn" type="button" data-act="emUpdate">Force update to latest</button><button class="btn ghost" type="button" data-act="guide" data-id="updates">How updates work</button></div>
@@ -795,6 +818,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div class="row ipcam-actions"><button class="btn primary" id="saveNotifyPolicies" type="button" disabled data-i18n="notify.policy.save">Save policies</button></div>
           <div class="hint" id="notifyPolicyStatus" role="status"></div>
           <div id="notifyPolicyError" role="alert"></div>
+        </div>
+        <div class="card pad ipcam-stack" id="serverRestartCard">
+          <b data-i18n="settings.restart.title">Restart the server</b>
+          <div class="hint" data-i18n="settings.restart.hint">Restarts Phone Server and its supervised services. Requires confirmation and is audited; the panel reconnects automatically.</div>
+          <div class="row ipcam-actions"><button class="btn danger sm" type="button" data-act="serverRestart"><svg class="i"><use href="#i-power"/></svg><span data-i18n="settings.restart.action">Restart server…</span></button></div>
+          <div class="hint" id="serverRestartMsg" role="status"></div>
         </div>
         <h2>This server</h2>
         <p class="hint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
@@ -1266,6 +1295,14 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
       <div id="diagSummary"><div class="card pad"><div class="skeleton" style="height:24px;width:45%"></div></div></div>
       <div class="grid" id="diagCards"><div class="card pad"><div class="skeleton" style="height:48px"></div></div></div>
+      <div class="card pad" id="telemetryBox" style="margin-top:14px">
+        <div class="row" style="flex-wrap:wrap;align-items:flex-end">
+          <b data-i18n="telemetry.title">Bottleneck telemetry</b><div class="grow"></div>
+          <label class="field"><span data-i18n="telemetry.filter">Status</span><select id="telFilter" data-change="telFilter"><option value="" data-i18n="telemetry.all">All</option><option value="open" data-i18n="telemetry.open">Open</option><option value="critical" data-i18n="telemetry.critical">Critical</option><option value="closed-candidate" data-i18n="telemetry.closed">Closed-candidate</option></select></label>
+        </div>
+        <div class="hint" id="telAlerts"></div>
+        <div id="telList"><div class="hint">…</div></div>
+      </div>
     </section>
   </main>
 
@@ -2225,14 +2262,14 @@ const FEATURES = [
   {id:'notifications', title:'Notifications inbox', section:'Devices & Cluster', state:'visible', hash:'#phone/notifications'},
   {id:'calllog', title:'Call log & calls', section:'Devices & Cluster', state:'visible', hash:'#phone/calllog'},
   {id:'messages', title:'Messages & SMS', section:'Devices & Cluster', state:'visible', hash:'#phone/messages'},
-  {id:'telephony', title:'Telephony placement & audit', section:'Devices & Cluster', state:'hidden', hash:'#features/telephony', api:'/api/phone/telephony/{placement,audit}', note:'Server capability; the control surfaces in Phone control under CP-R3.'},
+  {id:'telephony', title:'Telephony placement & audit', section:'Devices & Cluster', state:'visible', hash:'#phone/calllog', note:'Call placement toggle and masked telephony audit live in Phone control → Call log.'},
   {id:'cameras', title:'Cameras & all-cameras wall', section:'Devices & Cluster', state:'gated', hash:'#camera', note:'Enable the IPCam module from the page; the nav entry stays visible with an Enable tag.'},
   {id:'ha', title:'High availability status & failover', section:'Devices & Cluster', state:'visible', hash:'#devices'},
-  {id:'ha-analyze', title:'HA analyze / recommend / replication', section:'Devices & Cluster', state:'hidden', hash:'#features/ha-analyze', api:'/api/ha/{analyze,recommend,replication}', note:'Advisory backend exists; the advisor cards land in CP-R3.'},
-  {id:'cluster-rollout', title:'Cluster update rollout', section:'Devices & Cluster', state:'hidden', hash:'#features/cluster-rollout', api:'POST /api/cluster/update-rollout', note:'Fleet rollout is server-only today; CP-R3 adds the confirmed control.'},
+  {id:'ha-analyze', title:'HA analyze / recommend / replication', section:'Devices & Cluster', state:'visible', hash:'#devices', note:'HA card exposes Analyze / Recommend / Replication state.'},
+  {id:'cluster-rollout', title:'Cluster update rollout', section:'Devices & Cluster', state:'visible', hash:'#devices', note:'Confirmed rollout control is in Devices & Cluster → Control center; audited.'},
   {id:'modules', title:'Modules catalog & lifecycle', section:'Apps & Modules', state:'visible', hash:'#modules'},
   {id:'updates', title:'Updates & update channels', section:'Apps & Modules', state:'visible', hash:'#updates'},
-  {id:'shizuku-install', title:'Silent update install (Shizuku)', section:'Apps & Modules', state:'hidden', hash:'#features/shizuku-install', api:'POST /api/update/install/shizuku', note:'Requires Shizuku ready; the guarded button lands in Updates under CP-R3.'},
+  {id:'shizuku-install', title:'Silent update install (Shizuku)', section:'Apps & Modules', state:'visible', hash:'#updates', note:'Confirmed Shizuku install button is in Updates; requires Shizuku ready and is audited.'},
   {id:'deploys', title:'Deployments', section:'Apps & Modules', state:'visible', hash:'#deploys'},
   {id:'pipelines', title:'Pipelines', section:'Apps & Modules', state:'buried', hash:'#deploys', note:'Open a deployment, then the Pipelines tab.'},
   {id:'mail', title:'Mail', section:'Apps & Modules', state:'visible', hash:'#mail'},
@@ -2251,15 +2288,15 @@ const FEATURES = [
   {id:'mcp', title:'MCP endpoint & tokens', section:'AI & Automation', state:'visible', hash:'#mcp'},
   {id:'opencode', title:'OpenCode', section:'AI & Automation', state:'buried', hash:'#ai', note:'Open the OpenCode card at the top of AI; connect a provider before starting a session.'},
   {id:'settings', title:'Settings', section:'System', state:'visible', hash:'#settings'},
-  {id:'settings-section', title:'Settings section API', section:'System', state:'hidden', hash:'#features/settings-section', api:'POST /api/settings/section', note:'Legacy API has no caller; CP-R3 either wires it or retires it with a note.'},
+  {id:'settings-section', title:'Settings section API', section:'System', state:'unavailable', hash:'#settings', note:'Retired legacy API; the settings UI saves through /api/settings.'},
   {id:'backup', title:'Backup & restore', section:'System', state:'buried', hash:'#settings/backup'},
   {id:'emergency', title:'Emergency & recovery', section:'System', state:'buried', hash:'#settings/recovery'},
   {id:'notify-policies', title:'Notification policies & protected services', section:'System', state:'buried', hash:'#settings', note:'Inside Settings → Server.'},
-  {id:'telemetry', title:'Bottleneck telemetry', section:'System', state:'buried', hash:'#modules', note:'Currently inside Modules; CP-R3 moves it to Diagnostics.'},
+  {id:'telemetry', title:'Bottleneck telemetry', section:'System', state:'visible', hash:'#diagnostics', note:'Bottleneck telemetry now renders on Diagnostics.'},
   {id:'diagnostics', title:'Diagnostics', section:'System', state:'visible', hash:'#diagnostics'},
   {id:'ssh', title:'Terminal & SSH', section:'System', state:'visible', hash:'#ssh'},
   {id:'vault', title:'Credential vault', section:'System', state:'visible', hash:'#vault'},
-  {id:'server-restart', title:'Server restart', section:'System', state:'hidden', hash:'#features/server-restart', api:'POST /api/server/restart', note:'Confirmed restart control lands in CP-R3; the API is guarded by the dashboard session.'},
+  {id:'server-restart', title:'Server restart', section:'System', state:'visible', hash:'#settings', note:'Confirmed restart control is in Settings → Server; audited.'},
   {id:'prometheus', title:'Prometheus metrics', section:'System', state:'integration', hash:'/api/metrics', note:'Scrape-only integration; no UI control is needed.'},
   {id:'sso', title:'SSO / OIDC / SAML', section:'System', state:'unavailable', hash:'#features/sso', note:'Not implemented: no route, config or UI exists.'},
 ];
@@ -4412,7 +4449,15 @@ async function renderDevices(c = null, ha = undefined) {
   const list = clusterDeviceList(c, true);
   const leaderId = ha?.leader || null;
   setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id), leaderId)).join(''));
+  applyDeviceFilter();
 }
+/** Client-side filter for the one devices list (name/model/ip or status text). */
+function applyDeviceFilter() {
+  if (typeof document === 'undefined') return;
+  const q = (document.querySelector('#deviceFilter')?.value || '').trim().toLowerCase();
+  document.querySelectorAll('#devicesList .device-card').forEach(c => c.classList.toggle('hidden', !!q && !c.textContent.toLowerCase().includes(q)));
+}
+$('#deviceFilter')?.addEventListener('input', applyDeviceFilter);
 
 function editionCard(ed) {
   const mode = ed?.mode === 'lite' ? 'lite' : 'full';
@@ -5618,6 +5663,30 @@ const ACT = {
   async telCall() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: true}}); toast(r.ok ? dt('phone.call.requested', 'Confirm on the phone') : tx(r.reason || 'phone.call.reason.placementOff', r.reason || 'Placement is off'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telSms() { const address = $('#telSmsAddress')?.value?.trim() || ''; const body = $('#telSmsBody')?.value || ''; try { const r = await api('phone/sms', {method: 'POST', body: {address, body}}); toast(r.ok ? dt('phone.sms.requested', 'Confirm the SMS on the phone') : tx(r.reason || 'phone.sms.reason.body', r.reason || 'Check the recipient and message'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telReveal() { try { const d = await api('phone/calllog?limit=50&reveal=1'); renderCallLogData(d); } catch (e) { toast(e.message, true); } },
+  async telPlacement(b) {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    try { const r = await api('phone/telephony/placement', {method: 'POST', body: {enabled: on}}); setSwitch(b, !!r.enabled); const m = $('#telPlacementMsg'); if (m) m.textContent = dt('phone.placement.saved', 'Call placement setting saved'); }
+    catch (e) { toast(e.message, true); }
+  },
+  async telAudit() { await renderTelAudit(); toast(dt('phone.audit.refreshed', 'Telephony audit refreshed')); },
+  async clusterRollout() {
+    if (!await ask({title: 'Roll out an update to the cluster?', text: 'Every online phone is updated in order, leader last; offline phones are skipped. The rollout is audited.', confirm: 'Roll out', danger: true})) return;
+    try { const r = await api('cluster/update-rollout', {method: 'POST', body: {}}); const msg = $('#clRolloutResult'); if (msg) msg.textContent = `${dt('cluster.rollout.started', 'Rollout started')}: ${(r.order || []).length} · ${dt('cluster.rollout.skipped', 'skipped')}: ${(r.skipped || []).length}`; toast(dt('cluster.rollout.started', 'Rollout started')); }
+    catch (e) { toast(e.message, true); }
+  },
+  async haAnalyze() { const box = $('#clHaAdvisor'); try { const d = await api('ha/analyze'); if (box) setHTML(box, `<pre class="mono" style="white-space:pre-wrap;max-height:220px;overflow:auto">${esc(JSON.stringify(d, null, 2))}</pre>`); } catch (e) { if (box) box.textContent = e.message; } },
+  async haRecommend() { const box = $('#clHaAdvisor'); try { const d = await api('ha/recommend?focus=all'); if (box) setHTML(box, `<pre class="mono" style="white-space:pre-wrap;max-height:220px;overflow:auto">${esc(JSON.stringify(d, null, 2))}</pre>`); } catch (e) { if (box) box.textContent = e.message; } },
+  async haReplication() { const box = $('#clHaReplication'); try { const d = await api('ha/replication'); if (box) setHTML(box, `<pre class="mono" style="white-space:pre-wrap;max-height:220px;overflow:auto">${esc(JSON.stringify(d, null, 2))}</pre>`); } catch (e) { if (box) box.textContent = e.message; } },
+  async updShizuku() {
+    if (!await ask({title: 'Install the update with Shizuku?', text: 'Installs the latest version silently; the server restarts. Requires Shizuku to be ready.', confirm: 'Install', danger: true})) return;
+    try { const r = await api('update/install/shizuku', {method: 'POST', body: {}}); const m = $('#shizukuInstallMsg'); if (m) m.textContent = r.ok ? dt('updates.shizuku.started', 'Silent update started') : (r.message || r.error || ''); toast(dt('updates.shizuku.started', 'Silent update started')); }
+    catch (e) { const m = $('#shizukuInstallMsg'); if (m) m.textContent = e.message; toast(e.message, true); }
+  },
+  async serverRestart() {
+    if (!await ask({title: 'Restart the server?', text: 'Phone Server and its supervised services restart. The panel reconnects automatically. The action is audited.', confirm: 'Restart server', danger: true})) return;
+    try { await api('server/restart', {method: 'POST', body: {}}); const m = $('#serverRestartMsg'); if (m) m.textContent = dt('settings.restart.started', 'Restarting… the panel will reconnect.'); toast(dt('settings.restart.started', 'Restarting… the panel will reconnect.')); }
+    catch (e) { toast(e.message, true); }
+  },
   async notifAccess() { try { await api('notifications/open-access', {method: 'POST', body: {}}); toast(dt('phone.notifications.grant', 'Open access settings')); } catch (e) { toast(e.message, true); } },
   async notifPolicy(b) { const pkg = b.dataset.pkg, mode = b.dataset.mode; try { await api('notifications/policies', {method: 'POST', body: {package: pkg, mode}}); toast(dt('phone.notifications.policySaved', 'Notification policy saved')); renderNotifInbox(); } catch (e) { toast(e.message, true); } },
   async openCodeSave(b) {
@@ -9417,6 +9486,7 @@ async function renderDiagnostics() {
     const d = await api('diagnostics');
     if (my !== diagSeq || tab !== 'diagnostics') return;
     paintDiagnostics(d);
+    if (typeof telemetryPaint === 'function') telemetryPaint();
   } catch (e) {
     if (my !== diagSeq || tab !== 'diagnostics') return;
     setHTML($('#diagSummary'), `<div class="card pad">${notice('bad', esc(tx('diag.loadFailed', 'Diagnostics could not be loaded') + ': ' + (e.message || e)))}</div>`);
@@ -11330,10 +11400,20 @@ async function renderCallLog() {
     return;
   }
   const rows = d.entries || [];
+  const pl = $('#telPlacement'); if (pl) setSwitch(pl, !!(st && st.callPlacement));
   setHTML(box, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(dt('phone.calllog.count', 'Entries'))}: <b>${d.total ?? rows.length}</b> · ${esc(dt('phone.calllog.masked', 'Numbers are masked by default'))}</span>
     <button class="btn sm" type="button" data-act="telReveal">${esc(dt('phone.calllog.reveal', 'Reveal numbers'))}</button></div>` +
     (rows.length ? rows.map(x => `<div class="item"><span class="grow"><b>${esc(x.number || '')}</b><div class="hint">${esc(x.name || '')} · ${esc(x.type || '')} · ${esc(String(x.duration || 0))}s</div></span><span class="hint">${x.time ? esc(new Date(x.time).toLocaleString()) : ''}</span></div>`).join('')
       : `<div class="hint">${esc(dt('phone.calllog.empty', 'No calls in the selected window.'))}</div>`));
+  renderTelAudit();
+}
+async function renderTelAudit() {
+  const box = $('#telAuditList'); if (!box) return;
+  try {
+    const d = await api('phone/telephony/audit?limit=50');
+    const rows = (d.entries || []).slice().reverse();
+    setHTML(box, rows.length ? rows.map(e => `<div class="item"><span class="hint mono">${e.time ? esc(new Date(e.time).toLocaleString()) : ''}</span><span class="mono grow">${esc(JSON.stringify(e))}</span></div>`).join('') : `<div class="hint">${esc(dt('phone.audit.empty', 'No telephony audit entries yet.'))}</div>`);
+  } catch (e) { setHTML(box, `<div class="hint">${esc(e.message)}</div>`); }
 }
 /** SMS mirror: minimization tiers + guarded send. */
 async function renderSmsInbox() {

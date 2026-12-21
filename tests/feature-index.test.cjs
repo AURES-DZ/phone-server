@@ -25,9 +25,9 @@ test('the feature matrix is populated and unique', () => {
 
 test('every hidden/buried census item is represented with an honest state', () => {
   const expected = {
-    'server-restart': 'hidden', 'cluster-rollout': 'hidden', 'ha-analyze': 'hidden',
-    telephony: 'hidden', 'shizuku-install': 'hidden', 'settings-section': 'hidden',
-    pipelines: 'buried', telemetry: 'buried', backup: 'buried', emergency: 'buried',
+    'server-restart': 'visible', 'cluster-rollout': 'visible', 'ha-analyze': 'visible',
+    telephony: 'visible', 'shizuku-install': 'visible', 'settings-section': 'unavailable',
+    pipelines: 'buried', telemetry: 'visible', backup: 'buried', emergency: 'buried',
     opencode: 'buried', 'notify-policies': 'buried',
     cameras: 'gated', network: 'gated', wol: 'gated',
     prometheus: 'integration', sso: 'unavailable',

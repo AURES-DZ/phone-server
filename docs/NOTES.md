@@ -18,6 +18,11 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.0.57 — 21 December 2026
+### CP-R3: hidden/buried controls exposed with confirm+audit, telemetry moved, page filters (REQ-20261221-014)
+- **Report:** CP-R2 shell left the census's server-only/buried features listed but not actionable; CP-R3 must expose them or mark them honestly, add page filters/search, and keep mock parity.
+- **Cause:** server restart, cluster update rollout, HA analyze/recommend/replication, telephony placement/audit and Shizuku install had no UI caller; bottleneck telemetry was buried in Modules; devices had no filter; no confirmation/audit contract connected these controls.
+- **Fix:** Devices page gained a device filter and a confirmed, audited **Cluster update rollout** card; HA card gained **Analyze / Recommend / Replication** actions; Updates gained **Install with Shizuku** with confirm+audit; Settings → Server gained **Restart server** with confirm+audit (server audit `server.restart`); Phone → Call log gained the **placement** opt-in switch (audited `telephony.placement`) and **Telephony audit** viewer; telemetry moved from Modules to Diagnostics (and paints on the diagnostics page); feature-index rows for all these flipped to **visible** with deep links, while the retired `settings/section` API is honestly marked unavailable; mock server gained parity for all new endpoints; `tests/control-panel-exposure.test.cjs` guards controls/audit/mock shapes.
+- **Status:** Fixed — verified: `node --test tests/*.test.cjs` = 522 tests / 521 pass / 0 fail; `node tools/preflight.mjs` 8/8; route snapshot 190/0 duplicates; CI Build pending. Device clicks (rollout/Shizuku/placement/restart) still need the real phone.
 ### Permission audit missed the device-control telephony permissions (REQ-20261219-015, tsk_cff6de39)
 - **Report:** ROADMAP campaign item 8: periodic permission audit must cover every permission the app needs and notify once daily about ungranted ones.
 - **Cause:** the audit core's catalog was frozen at 29 manifest entries before device control added `READ_CALL_LOG`, `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, `CALL_PHONE` and `READ_PHONE_STATE`, so the daily check could never report them.

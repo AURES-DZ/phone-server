@@ -1062,6 +1062,7 @@ internal fun Dashboard.dashboardModulesRoutes(r: Request, seg: List<String>, pee
         r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "stop" ->
             protectedServiceAction(r, seg[1], "stop") { stopService(it) }
         r.method == "POST" && seg == listOf("server", "restart") -> {
+            mcp.auditEvent(r.client, "dashboard", "server.restart", JSONObject(), null)
             ServerService.restart(ctx)
             Response.ok()
         }
