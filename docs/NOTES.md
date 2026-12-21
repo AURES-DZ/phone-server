@@ -18,6 +18,12 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.0.57 — 21 December 2026
+### CI failures surfaced only after the long build — preflight gate and tag-safe concurrency (REQ-20261221-013, tsk_363a3350)
+- **Report:** owner 2026-12-21: too many GitHub failure notifications; analyze each failure, fix it and add a strict preventive rule so it does not recur.
+- **Cause:** generated-file drift (status.json), roadmap summaries, NOTES/README guards, version mismatches and native patch wiring were only checked after the full Node suite or the multi-minute Gradle/native build; release.yml had no per-tag lock, and failed runs uploaded no logs, forcing API log downloads for triage.
+- **Fix:** new `tools/preflight.mjs` gate runs named checks before the heavy jobs: handoff generator to temp + diff (adds `handoff.mjs --out`), `roadmap-count --check`, NOTES ledger test, README guard, version.properties/status.json/Gradle/release-note consistency, native patch structural dry-run, changed-files-aware quick test subset and workflow policy (48 `uses:` refs 40-hex SHA pinned, tag releases never cancelled, failure logs wired). `build.yml` runs it in `checks` before the full suite, captures logs to `.ci-logs/`, uploads failure logs (tests/lint/Node) for 7 days, pins `contents: read` and job timeouts; `release.yml` locks per tag (`cancel-in-progress: false`); `desktop.yml` cancels only branch/PR runs; `llama.yml` gets read-only permissions and a concurrency group. `tests/preflight.test.cjs` guards the gate and workflow wiring.
+- **Status:** Fixed — verified: `node tools/preflight.mjs` 8/8 checks passed locally; `tests/preflight.test.cjs` 3/3; full Node suite 496 tests / 495 pass / 0 fail. CI build for this commit pending; release behaviour unchanged (no tag moved).
+
 ### Recent activity incompatible with the phone display at 360/412px (REQ-20261220-002, tsk_9739d330)
 - **Report:** owner 2026-12-20: «Recent activity غير متوافقة مع العرض على الهاتف» — the Recent list in the dashboard sidebar did not fit the phone display.
 - **Cause:** the Recent rows had no `max-width:100%` / `overflow:hidden` / `box-sizing:border-box` containment, the label had no flex grow/shrink policy inside the 300px phone drawer (min(300px, 100vw - 48px)), and the mobile Recent container was not explicitly width-bounded with horizontal overflow clipped, so long labels or RTL rows could push the drawer content sideways.

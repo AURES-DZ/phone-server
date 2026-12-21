@@ -23,3 +23,6 @@ site/media/phoneserver-walkthrough.mp4
 
 # Build artifacts and release assets (large files, not for git)
 dist/
+
+# CI preflight/test logs
+.ci-logs/

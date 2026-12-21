@@ -17,6 +17,11 @@ on:
 permissions:
   contents: write
 
+# A newer branch/PR supersedes its own check, but a v* tag release is never cancelled.
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) }}
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -24,6 +29,7 @@ jobs:
   check:
     if: ${{ !startsWith(github.ref, 'refs/tags/') && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: desktop
@@ -50,6 +56,7 @@ jobs:
   check-windows:
     if: ${{ !startsWith(github.ref, 'refs/tags/') && github.event_name != 'workflow_dispatch' }}
     runs-on: windows-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: desktop

@@ -137,7 +137,11 @@ status.counts = {
   roadmapPartial: status.roadmap.filter(i => i.state === 'partial').length,
   notesNeedingCheck: status.notesNeedingCheck.length,
 };
-fs.writeFileSync('docs/status.json', JSON.stringify(status, null, 2) + '\n');
-console.log(`docs/status.json: ${status.counts.missionsActive} active missions, ${status.counts.incidents} incidents, ` +
+// --out keeps the generator usable by the preflight gate without touching the tracked index.
+const outAt = process.argv.indexOf('--out');
+const out = outAt >= 0 ? process.argv[outAt + 1] : 'docs/status.json';
+if (!out) throw new Error('--out needs a path');
+fs.writeFileSync(out, JSON.stringify(status, null, 2) + '\n');
+console.log(`${out}: ${status.counts.missionsActive} active missions, ${status.counts.incidents} incidents, ` +
   `${status.counts.roadmapOpen} open + ${status.counts.roadmapPartial} partial roadmap items, ` +
   `${status.counts.notesNeedingCheck} notes to check, latest release ${status.latestRelease}, version ${version}`);

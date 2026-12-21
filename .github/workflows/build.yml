@@ -9,7 +9,12 @@ on:
 # A newer push to the same PR supersedes the running build; main keeps every run.
 concurrency:
   group: build-${{ github.ref }}
+  # Only a superseded pull request is cancelled. Branch pushes (main/my-main) keep every run
+  # for auditability, and tag releases never use this workflow.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 env:
   NDK_VERSION: 30.0.16248370
@@ -19,8 +24,11 @@ jobs:
   # Tests and lint need no native binaries, so they run beside the APK build.
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # preflight needs the push/PR base to pick the changed-files test subset
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -32,19 +40,46 @@ jobs:
         with:
           node-version: 22
 
+      # Named preflight gate: generated files, version consistency, native patches, workflow
+      # policy and a changed-files quick test subset. It fails before Gradle/native work starts.
+      - name: Preflight gate
+        env:
+          PREFLIGHT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tools/preflight.mjs
+
       - name: Dashboard and helper tests
-        run: node --test tests/*.test.cjs
+        run: |
+          mkdir -p .ci-logs
+          set -o pipefail
+          node --test tests/*.test.cjs 2>&1 | tee .ci-logs/node-tests.txt
 
       # Caches the Gradle distribution, dependencies and build cache (written from main only).
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
 
       - name: Unit tests and lint
-        run: ./gradlew testFullDebugUnitTest lintFullDebug
+        run: |
+          mkdir -p .ci-logs
+          set -o pipefail
+          ./gradlew testFullDebugUnitTest lintFullDebug 2>&1 | tee .ci-logs/gradle-checks.txt
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: build-checks-failure-logs
+          path: |
+            .ci-logs/
+            app/build/reports/tests/**
+            app/build/reports/lint-results-*.html
+            app/build/reports/lint-results-*.sarif
+          if-no-files-found: ignore
+          retention-days: 7
 
   # No secret ever enters the history. The 12 December 2026 audit found none (only test fixtures,
   # allowlisted in .gitleaks.toml); this job keeps it that way on every push and pull request.
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -58,6 +93,7 @@ jobs:
 
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
