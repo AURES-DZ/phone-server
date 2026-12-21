@@ -17,6 +17,13 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.58 — 21 December 2026
+
+### Control-panel Signal Console shell, feature exposure and release quality gate (REQ-20261221-014, CP-R2/R3/R4)
+- **Report:** owner asked for a comprehensive control-panel rebuild: distinctive design, organized sections, every hidden feature reachable or honestly marked, sidebar/palette/search/deep links, and a release-quality gate before v1.0.58.
+- **Cause:** CP-R1 census found duplicate Cluster surfaces, 8 nav groups, gated pages disappearing, palette limited to visible nav, and six server-only controls with no UI caller; CP-R2/R3 implementation was split across shell and exposure phases.
+- **Fix:** Signal Console seven-section shell (Overview, Devices & Cluster, Apps & Modules, Storage, Network, AI & Automation, System); Cluster merged into one Live cluster page; bounded Pinned+Recent; visible Enable tags; 43-row searchable feature index; full palette/breadcrumbs/deep links; CP-R3 confirmed+audited rollout, HA advisor, Shizuku install, server restart, telephony placement/audit and Diagnostics telemetry; EN/AR/PT labels; CP-R4 quality/test/screenshot gate; mock parity for every new control.
+- **Status:** Fixed — verified: 522+ Node tests / 0 fail, preflight 8/8, route snapshot 190 entries/0 duplicates, Playwright 360/412 LTR/RTL screenshots with zero horizontal overflow; device checks for rollout/Shizuku/placement/restart remain.
 ## 1.0.57 — 21 December 2026
 ### CP-R3: hidden/buried controls exposed with confirm+audit, telemetry moved, page filters (REQ-20261221-014)
 - **Report:** CP-R2 shell left the census's server-only/buried features listed but not actionable; CP-R3 must expose them or mark them honestly, add page filters/search, and keep mock parity.

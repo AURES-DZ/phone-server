@@ -1,7 +1,7 @@
 {
-  "version": "1.0.57",
+  "version": "1.0.58",
   "branch": "my-main",
-  "generatedAt": "2026-12-21T14:08:31.329Z",
+  "generatedAt": "2026-12-21T19:56:02.721Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -1815,5 +1815,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.57.md"
+  "latestRelease": "v1.0.58.md"
 }

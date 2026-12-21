@@ -3,6 +3,22 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.0.58
+
+- **Signal Console control panel (REQ-20261221-014)**: seven-section IA with the duplicate Cluster
+  entry/list removed (`#cluster` → single Live cluster page), bounded Pinned + Recent, visible gated
+  entries with Enable tags, searchable `#features` feature index and a palette that indexes sections,
+  pages, tabs, features and top actions; CP-R3 exposes confirmed+audited cluster rollout, HA
+  analyze/recommend/replication, Shizuku install, server restart and telephony placement/audit, and
+  moves telemetry to Diagnostics.
+- **Per-app notification control + device-control completion (REQ-040)**: Allow/Mute per package
+  enforced before capture/relay with masked audit; call log, guarded calls/SMS and on-phone
+  confirmation remain from 1.0.57; security review gate recorded with honest 3.1–3.6 status.
+- **Permission audit** covers all 35 manifest permissions including telephony/SMS; one daily summary
+  notification; **lightweight AI feasibility/resource budget** documented for the shipped llama
+  runtime and opt-in vision/face/call packs.
+- Device checks for runtime grants, confirmation cards, listener mute and real calls/SMS remain owed.
+
 ## 1.0.57
 
 - **UI0-B one shell (REQ-20261221-008)**: seven target nav sections in order (Overview, Devices &

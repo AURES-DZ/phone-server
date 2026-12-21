@@ -133,6 +133,12 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .feature-main .hint { margin-top: 2px; }
 .feature-row .badge { flex: none; margin-inline-start: auto; }
 .feature-row.flash { background: var(--accent-soft); }
+/* Diagnostics summary: at phone widths the checked-at line owns its own row so it can
+   never overlap the Overall health label (CP-R4 quality pass). */
+@media (max-width: 600px) {
+  #diagSummary .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: center; }
+  #diagSummary .row .hint { grid-column: 1 / -1; }
+}
 @media (max-width: 860px) {
   .console-status { margin-bottom: 6px; }
   .nav-group > span:first-child { font-size: 10px; }

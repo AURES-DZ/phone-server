@@ -31,14 +31,17 @@ Mecheri Abdellatif.
 <img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 14 December 2026.*
+mock API data, not hardware benchmarks. Last updated: 21 December 2026.*
 
 ## What’s new
 
-**1.0.57** is the current release: the one-shell UI rebuild with seven sections, a bounded
-**Recent** list and one canonical devices list, carried with AdGuard client-filter and Tailscale
-DNS fixes and cluster device notifications from 1.0.55–1.0.56. Read the
-[1.0.57 release notes](docs/releases/v1.0.57.md) and the [changelog](CHANGELOG.md) for every
+**1.0.58** is the current release: the **Signal Console** control-panel rebuild with seven
+sections, one merged Live cluster page, bounded Pinned/Recent, a searchable feature index and
+full command palette, plus confirmed controls for cluster rollout, HA advice, Shizuku install,
+server restart and telephony audit. Device control adds per-app notification allow/mute; the
+permission audit covers all 35 manifest permissions and lightweight AI feasibility is documented.
+
+[1.0.58 release notes](docs/releases/v1.0.58.md) and the [changelog](CHANGELOG.md) for every
 change.
 
 **1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
@@ -142,7 +145,7 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.57**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.58**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 [**Download the latest release**](https://github.com/AURES-DZ/phone-server/releases/latest) — the
