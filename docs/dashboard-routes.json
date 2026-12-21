@@ -1,0 +1,1145 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "method": "ANY",
+      "path": "/api/adguard/**",
+      "status": "handler",
+      "shape": "call:adguardHandle"
+    },
+    {
+      "method": "POST",
+      "path": "/api/adguard/repair",
+      "status": "200/500",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/adguard/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/adguard/tls/**",
+      "status": "200/404/409",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/adguard/verify",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/ai/**",
+      "status": "delegated",
+      "shape": "delegated:ai"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/ai/briefs/**",
+      "status": "delegated",
+      "shape": "delegated:routines"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/ai/routines/**",
+      "status": "delegated",
+      "shape": "delegated:routines"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/ai/speak/**",
+      "status": "delegated",
+      "shape": "delegated:routines"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/alerts/**",
+      "status": "delegated",
+      "shape": "delegated:alerts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/backup/file",
+      "status": "handler",
+      "shape": "call:backupFile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/backup/prepare",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/backup/restore",
+      "status": "handler",
+      "shape": "call:restore"
+    },
+    {
+      "method": "POST",
+      "path": "/api/backup/save",
+      "status": "handler",
+      "shape": "call:backupSave"
+    },
+    {
+      "method": "POST",
+      "path": "/api/backup/sql-import",
+      "status": "handler",
+      "shape": "call:importSqlDumps"
+    },
+    {
+      "method": "GET",
+      "path": "/api/backup/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/backup",
+      "status": "handler",
+      "shape": "call:backup"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/camera/**",
+      "status": "delegated",
+      "shape": "delegated:camera"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/**",
+      "status": "delegated",
+      "shape": "delegated:cluster"
+    },
+    {
+      "method": "GET",
+      "path": "/api/cluster/commands",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/discover",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/edition",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/cluster/edition",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/exec",
+      "status": "handler",
+      "shape": "call:clusterExec"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/leave",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/members/:id/remove",
+      "status": "200/404",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/name",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/nearby",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/pair/cancel",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/pair",
+      "status": "400",
+      "shape": "call:optString"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/requests/:id/approve",
+      "status": "200/404",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/requests/:id/reject",
+      "status": "200/404",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/cluster/update-rollout",
+      "status": "handler",
+      "shape": "call:clusterUpdateRollout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/databases/presets",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/db/**",
+      "status": "delegated",
+      "shape": "delegated:databases"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/ddns/**",
+      "status": "delegated",
+      "shape": "delegated:ddns"
+    },
+    {
+      "method": "POST",
+      "path": "/api/deploys/:id/:action",
+      "status": "handler",
+      "shape": "call:deployAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/deploys/:id/config",
+      "status": "200/403/404",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/deploys/:id/move",
+      "status": "handler",
+      "shape": "call:startMove"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/deploys/:id",
+      "status": "handler",
+      "shape": "call:deleteDeploy"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/deploys/**",
+      "status": "delegated",
+      "shape": "delegated:deployApi"
+    },
+    {
+      "method": "GET",
+      "path": "/api/deploys",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/deploys",
+      "status": "handler",
+      "shape": "call:createDeploy"
+    },
+    {
+      "method": "POST",
+      "path": "/api/developer/access",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/developer/folder",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/developer/folder",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/diagnostics",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/dns-forward/**",
+      "status": "handler",
+      "shape": "call:dnsForward"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dns-forward/config",
+      "status": "handler",
+      "shape": "call:dnsForwardConfig"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dns-forward/enable",
+      "status": "handler",
+      "shape": "call:dnsForwardEnable"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dns-forward/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/docs/**",
+      "status": "delegated",
+      "shape": "delegated:databases"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/domains/**",
+      "status": "delegated",
+      "shape": "delegated:domains"
+    },
+    {
+      "method": "POST",
+      "path": "/api/domains/services/every",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/domains/services",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/domains/services",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/emergency/**",
+      "status": "delegated",
+      "shape": "delegated:emergency"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emergency/reset-ui",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emergency/restore-settings",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emergency/safe-mode/exit",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emergency/safe-mode",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emergency/snapshot",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emergency/update-latest",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/files/**",
+      "status": "delegated",
+      "shape": "delegated:files"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/firewall/**",
+      "status": "delegated",
+      "shape": "delegated:firewall"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ha/analyze",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ha/endpoint",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ha/recommend",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ha/replication",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ha",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/ha",
+      "status": "200/404",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/hibernation",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/hibernation",
+      "status": "handler",
+      "shape": "call:saveHibernation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/job",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/logout",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/mail/**",
+      "status": "delegated",
+      "shape": "delegated:mail"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/mcp/**",
+      "status": "delegated",
+      "shape": "delegated:mcp"
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "status": "200",
+      "shape": "text"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/:id/:action",
+      "status": "handler",
+      "shape": "call:moduleAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modules/:id/connection",
+      "status": "handler",
+      "shape": "call:moduleConnection"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/:id/db-test",
+      "status": "handler",
+      "shape": "call:dbTest"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modules/:id/export",
+      "status": "handler",
+      "shape": "call:exportApp"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/:id/import",
+      "status": "handler",
+      "shape": "call:importApp"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/:id/move",
+      "status": "handler",
+      "shape": "call:startMove"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modules/:id/open",
+      "status": "handler",
+      "shape": "call:moduleOpen"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/check-updates",
+      "status": "handler",
+      "shape": "call:checkModuleUpdates"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/update-all",
+      "status": "handler",
+      "shape": "call:updateAllModules"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modules",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/network/**",
+      "status": "delegated",
+      "shape": "delegated:network"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/notifications/**",
+      "status": "delegated",
+      "shape": "delegated:notificationInbox"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notify-policies",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/notify-policies",
+      "status": "handler",
+      "shape": "call:saveNotifyPolicies"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/notify/**",
+      "status": "delegated",
+      "shape": "delegated:notify"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/check",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/provider",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opencode/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opencode",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/overview",
+      "status": "200",
+      "shape": "bytes+etag"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/admin",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/admin",
+      "status": "200/400/403/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/battery",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/bulk",
+      "status": "200/400/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/clear-cache",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/disable",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/enable",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/info",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/limit",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/notifications",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/open",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/apps/permissions",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/stop",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/storage",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/apps/uninstall",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/apps",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/battery",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/battery",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/calllog",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/call",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/capabilities",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/airplane",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/auto-brightness",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/bluetooth",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/brightness",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/dnd",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/hotspot",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/location",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/lock",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/mobile-data",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/rotation",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/screen-timeout",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/screenshot",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/volume",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/wifi",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/device",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/messages",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/overview",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/permissions/request",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/permissions",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/shell",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/shell",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/sms",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/telephony/audit",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/telephony/permissions",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/telephony/placement",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/phone/telephony/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/power/apply",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/power/app",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/power/apps",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/power/usage",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/power",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/repeater/**",
+      "status": "delegated",
+      "shape": "delegated:repeater"
+    },
+    {
+      "method": "POST",
+      "path": "/api/server/restart",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/services-protection",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/services-protection",
+      "status": "handler",
+      "shape": "call:saveServicesProtection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/services/:id/logs",
+      "status": "handler",
+      "shape": "call:logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/services/:id/restart",
+      "status": "handler",
+      "shape": "call:protectedServiceAction"
+    },
+    {
+      "method": "POST",
+      "path": "/api/services/:id/start",
+      "status": "handler",
+      "shape": "call:protectedServiceAction"
+    },
+    {
+      "method": "POST",
+      "path": "/api/services/:id/stop",
+      "status": "handler",
+      "shape": "call:protectedServiceAction"
+    },
+    {
+      "method": "GET",
+      "path": "/api/services",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/all",
+      "status": "200",
+      "shape": "json+etag"
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings/section",
+      "status": "handler",
+      "shape": "call:saveSection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings",
+      "status": "200",
+      "shape": "json+etag"
+    },
+    {
+      "method": "POST",
+      "path": "/api/settings",
+      "status": "handler",
+      "shape": "call:saveSettings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/shizuku/grant",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/shizuku/open",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/shizuku",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/ssh/**",
+      "status": "delegated",
+      "shape": "delegated:ssh"
+    },
+    {
+      "method": "GET",
+      "path": "/api/status",
+      "status": "200",
+      "shape": "bytes+etag"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/tailscale/**",
+      "status": "delegated",
+      "shape": "delegated:tailscale"
+    },
+    {
+      "method": "GET",
+      "path": "/api/telemetry/alerts",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/telemetry/fingerprint/:action",
+      "status": "200/404",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/telemetry/fingerprints",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/terminal",
+      "status": "handler",
+      "shape": "call:open"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/ui/prefs/**",
+      "status": "delegated",
+      "shape": "delegated:uiPrefs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/apply",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/install/shizuku",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/install",
+      "status": "200/409",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/update/prefs",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/prefs",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/update/upload",
+      "status": "200/400/409",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/update",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/vault/**",
+      "status": "delegated",
+      "shape": "delegated:vault"
+    },
+    {
+      "method": "GET",
+      "path": "/api/vault/count",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/vault/entries",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/vault/entries",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/vault/reveal",
+      "status": "200/400/404",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/wake-listener",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/wake-listener",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/wake/send",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/wol/**",
+      "status": "delegated",
+      "shape": "delegated:wol"
+    }
+  ]
+}
