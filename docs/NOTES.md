@@ -25,6 +25,12 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** Recent is now the last bounded item inside the same `.nav` flow: max-height 30dvh (34dvh drawer), its own `overflow-y:auto` scroll, ≤5 entries, one-line ellipsis, collapse button (`aria-expanded`), hidden when empty, and no inline style/positioning. The shell reordered the seven groups to the target IA and renamed group labels/pages (Network → Network overview) so a page never equals its section. `tests/ui-shell.test.cjs` plus updated `ui-overflow`/`dashboard-prefs` pin the structure; the canonical v1.0.55 devices list and legacy redirects are unchanged.
 - **Status:** Fixed — needs device check: open the drawer at 360/412px with more than five recent pages, confirm Recent scrolls inside its bound, collapses, truncates, and never covers the other groups; screenshot matrix at 360/412/1280 LTR+RTL remains for UI0-F.
 
+### Cluster live dashboard still missing per-device CPU/jobs/notifications (REQ-20261221-008, UI0-D start)
+- **Report:** owner: «لم يتم إضافة داشبورد الكلستر» — the app/dashboard lists devices but not a live cluster panel with per-device health, CPU/RAM/storage, active jobs and notifications.
+- **Cause:** the unified devices list (1.0.55) showed identity/presence/battery/storage/modules only; `/api/status` did not carry a job or notification summary, and the card had no CPU/stale/job/notification fields.
+- **Fix (start):** `Dashboard.status()` now includes a compact `job` (`title/running/error`) and `notifications.count`; device cards render CPU %, notification count and active job, and mark stale last-seen (>90 s) distinctly from offline. `tests/unified-devices.test.cjs` pins the fields; remaining UI0-D items (leader role chip, unread severity, job progress) are still open.
+- **Status:** Fixed — needs device check: open Devices & Cluster on the phone and confirm CPU/job/notification values update at the polling cadence and stale/offline badges are correct.
+
 ## 1.0.56 — 21 December 2026
 
 ### OpenCode opens a session but produces no output: zero/unknown default model and no provider verification (REQ-20261221-006/007)

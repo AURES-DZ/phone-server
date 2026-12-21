@@ -83,6 +83,9 @@ test('a card carries identity, presence, modules, battery/storage and the action
   assert.match(self, /82%/, 'battery snapshot');
   assert.match(self, /93,?760|91\.6 GB/, 'storage snapshot');
   assert.match(self, /5 running · 9 installed/, 'modules summary');
+  assert.match(self, /CPU/, 'live CPU value is shown');
+  assert.match(self, /Notifications/, 'per-device notification count is shown');
+  assert.match(self, /Active job/, 'per-device job summary is shown');
   for (const kind of ['notifications', 'calllog', 'messages', 'call']) assert.match(self, new RegExp(`data-kind="${kind}"`));
   assert.match(self, /data-act="devOpen" data-kind="modules"/);
   const online = ctx.deviceCard(cards[1], {lastSeen: Date.now(), rttMs: 50});

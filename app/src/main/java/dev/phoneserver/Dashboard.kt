@@ -1593,6 +1593,10 @@ class Dashboard(private val ctx: Context) {
             .put("version", ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName)
             .put("metrics", Metrics.sample(ctx))
             .put("modules", moduleSummary())
+            .put("job", JSONObject().put("title", Jobs.title ?: JSONObject.NULL)
+                .put("running", Jobs.running).put("error", Jobs.error ?: JSONObject.NULL))
+            .put("notifications", JSONObject().put("count",
+                runCatching { NotificationInbox.load(ctx).size }.getOrDefault(0)))
             .put("node", JSONObject().put("id", cluster.state.id).put("name", cluster.name))
     }
 

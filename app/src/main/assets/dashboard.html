@@ -4220,6 +4220,8 @@ function devicePresence(d, hb) {
   if (d.nearby) return {state: 'suspect', label: dt('devices.nearby', 'Nearby'), at: 0};
   const online = d.online !== false && (!hb || hb.online !== false);
   const at = hb?.lastSeen || d.lastSeen || (d.lastSeenAgeMs != null ? Date.now() - d.lastSeenAgeMs : 0);
+  const age = at ? Date.now() - at : 0;
+  if (online && age > 90_000) return {state: 'suspect', label: dt('devices.stale', 'Stale'), at};
   return {state: online ? 'online' : 'down', label: online ? healthState(d, cluster, hb).label : dt('devices.offline', 'Offline'), at};
 }
 /** The single device card used by the one devices list. */
@@ -4229,10 +4231,14 @@ function deviceCard(d, hb) {
   const why = offline ? dt('devices.offlineReason', 'This phone is offline.') : '';
   const last = p.at ? (Date.now() - p.at < 75_000 ? dt('ha.fact.now', 'just now') : ago(Math.max(1, (Date.now() - p.at) / 1000))) : dt('devices.neverSeen', 'Never seen');
   const modLine = mods ? `${mods.running || 0} ${dt('devices.modRunning', 'running')} · ${mods.installed || 0} ${dt('devices.modInstalled', 'installed')}` : dt('devices.modNone', 'No module snapshot yet.');
+  const job = st?.job || null, notes = st?.notifications?.count || 0;
   const snap = st ? `<div class="mini">
       <div><b>${st.battery}%</b><span>${esc(dt('devices.battery', 'Battery'))}</span></div>
       <div><b>${gb(st.storageFreeMb)} GB</b><span>${esc(dt('devices.storage', 'Storage free'))}</span></div>
-      <div><b>${pct((st.ramTotalMb || 0) - (st.ramFreeMb || 0), st.ramTotalMb || 1)}%</b><span>RAM</span></div></div>` : '';
+      <div><b>${pct((st.ramTotalMb || 0) - (st.ramFreeMb || 0), st.ramTotalMb || 1)}%</b><span>RAM</span></div>
+      <div><b>${st.metrics?.cpu != null ? Math.round(st.metrics.cpu) + '%' : '—'}</b><span>${esc(dt('devices.cpu', 'CPU'))}</span></div>
+      <div><b>${notes}</b><span>${esc(dt('devices.notificationsCount', 'Notifications'))}</span></div>
+      <div><b>${job?.running ? esc(String(job.title || 'Working')) : '—'}</b><span>${esc(dt('devices.job', 'Active job'))}</span></div></div>` : '';
   const facts = [
     [dt('ha.fact.health', 'Health'), p.label],
     [dt('ha.fact.heartbeat', 'Heartbeat age'), last],
