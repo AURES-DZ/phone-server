@@ -1013,6 +1013,51 @@ class Dashboard(private val ctx: Context) {
             // --- Phone Control Center ---
             r.method == "GET" && seg == listOf("phone", "overview") -> Response.json(phoneControl.overview())
             r.method == "GET" && seg == listOf("phone", "capabilities") -> Response.json(phoneControl.capabilities())
+            r.method == "GET" && seg == listOf("phone", "telephony", "status") -> Response.json(PhoneTelephony(ctx).permissionStatus())
+            r.method == "POST" && seg == listOf("phone", "telephony", "permissions") -> {
+                val arr = r.json().optJSONArray("types")
+                val types = arr?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+                Response.json(PhoneTelephony(ctx).requestPermissions(types))
+            }
+            r.method == "POST" && seg == listOf("phone", "telephony", "placement") -> {
+                val on = r.json().optBoolean("enabled", false)
+                PhoneTelephony(ctx).setCallPlacementEnabled(on)
+                Response.json(JSONObject().put("ok", true).put("enabled", on))
+            }
+            r.method == "GET" && seg == listOf("phone", "calllog") -> {
+                val q = r.query
+                Response.json(PhoneTelephony(ctx).readCallLog(
+                    actor = r.client,
+                    type = q["type"],
+                    limit = q["limit"]?.toIntOrNull(),
+                    cursor = q["cursor"],
+                    offset = q["offset"]?.toIntOrNull(),
+                    windowDays = q["windowDays"]?.toIntOrNull(),
+                    reveal = q["reveal"] == "1" || q["reveal"] == "true",
+                ))
+            }
+            r.method == "GET" && seg == listOf("phone", "messages") -> {
+                val q = r.query
+                Response.json(PhoneTelephony(ctx).readSms(
+                    actor = r.client,
+                    tier = q["tier"],
+                    query = q["q"],
+                    limit = q["limit"]?.toIntOrNull(),
+                    offset = q["offset"]?.toIntOrNull(),
+                ))
+            }
+            r.method == "POST" && seg == listOf("phone", "call") -> {
+                val b = r.json()
+                Response.json(PhoneTelephony(ctx).requestCall(r.client, b.optString("number"), b.optBoolean("place", false)))
+            }
+            r.method == "POST" && seg == listOf("phone", "sms") -> {
+                val b = r.json()
+                Response.json(PhoneTelephony(ctx).requestSms(r.client, b.optString("address"), b.optString("body")))
+            }
+            r.method == "GET" && seg == listOf("phone", "telephony", "audit") -> {
+                val limit = r.query["limit"]?.toIntOrNull()?.coerceIn(1, 500) ?: 100
+                Response.json(JSONObject().put("entries", PhoneAudit.tail(ctx, limit)))
+            }
             r.method == "GET" && seg == listOf("phone", "device") -> Response.json(phoneControl.deviceState())
             r.method == "POST" && seg == listOf("phone", "apps", "bulk") -> {
                 val body = r.json()

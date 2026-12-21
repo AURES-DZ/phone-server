@@ -515,6 +515,7 @@ class PhoneControl(private val ctx: Context) {
     fun shell(command: String): Pair<Boolean, String> {
         val cmd = command.trim()
         if (cmd.isEmpty()) return false to "Type a command"
+        PhoneCallCore.denyReason(cmd)?.let { return false to it }
         if (Root.available) return runCatching { Root.run(cmd) }.getOrNull()
             ?.let { true to it } ?: (false to "su refused the command")
         if (LocalAdbBridge.ready(ctx)) {
@@ -544,12 +545,20 @@ class PhoneControl(private val ctx: Context) {
         val shizuku = ShizukuBridge.ready()
         val owner = PhoneAdmin.owner(ctx)
         val admin = PhoneAdmin.active(ctx)
+        val granted = { perm: String -> ctx.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED }
+        val permissions = mapOf(
+            "READ_CALL_LOG" to granted(android.Manifest.permission.READ_CALL_LOG),
+            "READ_SMS" to granted(android.Manifest.permission.READ_SMS),
+            "SEND_SMS" to granted(android.Manifest.permission.SEND_SMS),
+            "CALL_PHONE" to granted(android.Manifest.permission.CALL_PHONE),
+            "READ_PHONE_STATE" to granted(android.Manifest.permission.READ_PHONE_STATE),
+        )
         return JSONObject()
             .put("shizuku", shizuku)
             .put("owner", owner)
             .put("admin", admin)
             .put("android", Build.VERSION.SDK_INT)
-            .put("actions", PhoneControlCore.matrix(shizuku, owner, admin, Root.available))
+            .put("actions", PhoneControlCore.matrix(shizuku, owner, admin, Root.available, permissions))
     }
 
     /** Best-effort current device values; a value is null when Android will not read it here. */

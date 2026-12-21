@@ -345,3 +345,15 @@ device evidence exists.
 (developer.android.com, AOSP, vendor docs); histories are GitHub API
 commit/patch evidence at HEAD `6eee5df3` unless labelled otherwise.
 Unverified items are labelled NOT VERIFIED wherever they appear.*
+
+## Implementation status at 1.0.57 (2026-12-21)
+
+| Phase | State | Evidence |
+|---|---|---|
+| A — per-node data plane | **IMPLEMENTED, device check pending** | `PhoneTelephony` (call log masked keyset pages/90-day window/type filter; SMS tiers + on-device OTP; guarded `ACTION_DIAL` and opt-in `ACTION_CALL`; guarded SMS with premium/short-code refusal; runtime permission activity; confirmation activity; audited with masked numbers/addresses only), pure `CallLogCore`/`SmsCore`/`PhoneCallCore` + JVM tests; manifest permissions and `PhonePermissionActivity`/`PhoneConfirmActivity` |
+| B — authenticated cluster aggregation | **IMPLEMENTED via the pinned node proxy** | `GET /api/nodes/<id>/phone/{calllog,messages,telephony/status,telephony/audit}` and the existing `GET /api/cluster` identity payload (name + short id + certificate fingerprint); pagination/filter/cursor; actions (`POST phone/call`, `phone/sms`) execute only through the owning node; `/api/phone/telephony/status` reports grants and honest reasons |
+| C — dashboard/app surfaces | **IMPLEMENTED, device check pending** | Web Phone control tabs Notifications · Call log · Messages with confirm-on-phone copy, masked numbers, reveal action and audit endpoint; the canonical Devices cards route actions to the owning node; Android `ClusterActivity` now shows live fields (presence/last seen/version/CPU/modules/job/notifications/stale) and a Full control group opening the Phone control tabs; 1.0.57 release notes |
+| §3 notifications relay | **READ-ONLY RELAY WIP** | `NotificationRelayCore` + `NotificationInbox.relayFromListener`/relay config/audit; default off, allowlist, policy gate, dedup/token buckets |
+| §6 mirror cast | **NOT STARTED** | remains blocked on MediaProjection consent design |
+
+Device evidence is still owed: grants (`READ_CALL_LOG`, `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, `CALL_PHONE`), confirmation cards, real call/SMS behaviour and the Android screen on the phone. Nothing above is a device claim.

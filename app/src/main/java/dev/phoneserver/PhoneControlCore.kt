@@ -52,6 +52,7 @@ object PhoneControlCore {
         val shizuku: Boolean = false,
         val owner: Boolean = false,
         val root: Boolean = false,
+        val permission: String? = null,
     )
 
     private val MATRIX = listOf(
@@ -70,18 +71,41 @@ object PhoneControlCore {
         Entry("shell", "advanced", shizuku = true, root = true),
         Entry("lock", "admin", admin = true),
         Entry("wipe", "admin", admin = true),
+        Entry("calllog", "device", permission = "READ_CALL_LOG"),
+        Entry("sms-read", "device", permission = "READ_SMS"),
+        Entry("sms-send", "device", permission = "SEND_SMS"),
+        Entry("dial", "device", plain = true),
+        Entry("call", "device", permission = "CALL_PHONE"),
     )
 
     /** True when the action can run right now with the capabilities the phone reports. */
-    private fun available(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean): Boolean =
-        e.plain || e.panel || (e.admin && adminActive) || (e.shizuku && shizukuReady) || (e.owner && deviceOwner) || (e.root && rootReady)
+    private fun available(
+        e: Entry,
+        shizukuReady: Boolean,
+        deviceOwner: Boolean,
+        adminActive: Boolean,
+        rootReady: Boolean,
+        permissions: Map<String, Boolean> = emptyMap(),
+    ): Boolean {
+        if (e.permission != null && permissions[e.permission] != true) return false
+        return e.plain || e.panel || (e.admin && adminActive) || (e.shizuku && shizukuReady) ||
+            (e.owner && deviceOwner) || (e.root && rootReady)
+    }
 
     /**
      * The mechanism the code will actually use right now, strongest first: root, Shizuku,
      * owner, then a plain API/admin path, and only then a settings panel. (Returning PLAIN
      * first used to mask the real tier — and claimed panel-only toggles "worked now".)
      */
-    private fun mode(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean): String = when {
+    private fun mode(
+        e: Entry,
+        shizukuReady: Boolean,
+        deviceOwner: Boolean,
+        adminActive: Boolean,
+        rootReady: Boolean,
+        permissions: Map<String, Boolean> = emptyMap(),
+    ): String = when {
+        e.permission != null && permissions[e.permission] != true -> NONE
         e.root && rootReady -> ROOT
         e.shizuku && shizukuReady -> SHIZUKU
         e.owner && deviceOwner -> OWNER
@@ -92,7 +116,8 @@ object PhoneControlCore {
     }
 
     /** The translation key that explains why an action is disabled, or null when it is available. */
-    private fun reason(e: Entry, mode: String): String? = if (mode != NONE) null else when {
+    private fun reason(e: Entry, mode: String, permissions: Map<String, Boolean> = emptyMap()): String? = if (mode != NONE) null else when {
+        e.permission != null && permissions[e.permission] != true -> "phone.cap.needPermission"
         e.root && e.shizuku -> "phone.cap.needRootOrShizuku"
         e.root -> "phone.cap.needRoot"
         e.admin -> "phone.cap.needAdmin"
@@ -105,18 +130,24 @@ object PhoneControlCore {
      * What Android allows on this phone, as the dashboard renders it. Each row carries the action
      * id, its group, the usable [mode] and, when disabled, the [reason] translation key.
      */
-    fun matrix(shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean = false): JSONArray {
+    fun matrix(
+        shizukuReady: Boolean,
+        deviceOwner: Boolean,
+        adminActive: Boolean,
+        rootReady: Boolean = false,
+        permissions: Map<String, Boolean> = emptyMap(),
+    ): JSONArray {
         val out = JSONArray()
         for (e in MATRIX) {
-            val m = mode(e, shizukuReady, deviceOwner, adminActive, rootReady)
-            out.put(
-                JSONObject()
-                    .put("id", e.id)
-                    .put("group", e.group)
-                    .put("available", available(e, shizukuReady, deviceOwner, adminActive, rootReady))
-                    .put("mode", m)
-                    .put("reason", reason(e, m) ?: JSONObject.NULL)
-            )
+            val m = mode(e, shizukuReady, deviceOwner, adminActive, rootReady, permissions)
+            val obj = JSONObject()
+                .put("id", e.id)
+                .put("group", e.group)
+                .put("available", available(e, shizukuReady, deviceOwner, adminActive, rootReady, permissions))
+                .put("mode", m)
+                .put("reason", reason(e, m, permissions) ?: JSONObject.NULL)
+            if (e.permission != null) obj.put("permission", "android.permission." + e.permission)
+            out.put(obj)
         }
         return out
     }

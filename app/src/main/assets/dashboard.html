@@ -140,6 +140,9 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="ng solo" data-group="overview"><div class="ng-items">
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
+      <div class="ng solo" data-group="cluster"><div class="ng-items">
+        <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span></a>
+      </div></div>
       <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices &amp; Cluster</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
         <a title="Cluster" href="#devices" data-cluster-shortcut><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span></a>
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
@@ -231,6 +234,9 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
       <div class="fchips" id="phoneTabs" role="tablist" aria-label="Phone control sections">
         <button type="button" role="tab" id="phoneTab-overview" aria-controls="phonePane-overview" data-phone-tab="overview" aria-selected="true" tabindex="0" data-i18n="phone.tab.overview">Overview</button>
+        <button type="button" role="tab" id="phoneTab-notifications" aria-controls="phonePane-notifications" data-phone-tab="notifications" aria-selected="false" tabindex="-1" data-i18n="phone.tab.notifications">Notifications</button>
+        <button type="button" role="tab" id="phoneTab-calllog" aria-controls="phonePane-calllog" data-phone-tab="calllog" aria-selected="false" tabindex="-1" data-i18n="phone.tab.calllog">Call log</button>
+        <button type="button" role="tab" id="phoneTab-messages" aria-controls="phonePane-messages" data-phone-tab="messages" aria-selected="false" tabindex="-1" data-i18n="phone.tab.messages">Messages</button>
         <button type="button" role="tab" id="phoneTab-apps" aria-controls="phonePane-apps" data-phone-tab="apps" aria-selected="false" tabindex="-1" data-i18n="phone.tab.apps">Apps</button>
         <button type="button" role="tab" id="phoneTab-permissions" aria-controls="phonePane-permissions" data-phone-tab="permissions" aria-selected="false" tabindex="-1" data-i18n="phone.tab.permissions">Permissions</button>
         <button type="button" role="tab" id="phoneTab-device" aria-controls="phonePane-device" data-phone-tab="device" aria-selected="false" tabindex="-1" data-i18n="phone.tab.device">Device</button>
@@ -243,6 +249,34 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="card pad ipcam-stack" id="phoneOverviewBox"><div class="hint" data-i18n="phone.overviewLoading">Reading phone status…</div></div>
         <h2 data-i18n="phone.cap.title">What Android allows</h2>
         <div class="card pad ipcam-stack" id="capBox"><div class="hint" data-i18n="phone.cap.loading">Checking what Android allows…</div></div>
+      </div>
+
+      <div data-phone-pane="notifications" id="phonePane-notifications" role="tabpanel" aria-labelledby="phoneTab-notifications" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.notifications.title">Notifications</h2>
+        <div class="card pad ipcam-stack" id="notifInboxBox"><div class="hint" data-i18n="phone.loading">Loading…</div></div>
+      </div>
+
+      <div data-phone-pane="calllog" id="phonePane-calllog" role="tabpanel" aria-labelledby="phoneTab-calllog" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.calllog.title">Call log</h2>
+        <div class="card pad ipcam-stack" id="callLogBox"><div class="hint" data-i18n="phone.loading">Loading…</div></div>
+        <h2 data-i18n="phone.call.title">Call a number</h2>
+        <div class="card pad ipcam-stack" id="callBox">
+          <label class="field"><span data-i18n="phone.call.number">Number</span><input id="telCallNumber" placeholder="+213..." autocomplete="off" spellcheck="false"></label>
+          <div class="row"><button class="btn primary sm" type="button" data-act="telDial"><span data-i18n="phone.call.dial">Dial (confirms on phone)</span></button><button class="btn sm" type="button" data-act="telCall" data-i18n="phone.call.place">Place call (opt-in)</button></div>
+          <div class="hint" data-i18n="phone.call.hint">Every call is confirmed on the phone first and audited with a masked number. Placement needs CALL_PHONE and the opt-in switch.</div>
+        </div>
+      </div>
+
+      <div data-phone-pane="messages" id="phonePane-messages" role="tabpanel" aria-labelledby="phoneTab-messages" tabindex="0" class="hidden">
+        <h2 data-i18n="phone.messages.title">Messages</h2>
+        <div class="card pad ipcam-stack" id="smsBox"><div class="hint" data-i18n="phone.loading">Loading…</div></div>
+        <h2 data-i18n="phone.sms.title">Send SMS</h2>
+        <div class="card pad ipcam-stack" id="smsSendBox">
+          <label class="field"><span data-i18n="phone.sms.address">Recipient</span><input id="telSmsAddress" placeholder="+213..." autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span data-i18n="phone.sms.body">Message</span><textarea id="telSmsBody" rows="3" maxlength="1600"></textarea></label>
+          <div class="row"><button class="btn primary sm" type="button" data-act="telSms" data-i18n="phone.sms.send">Send (confirms on phone)</button></div>
+          <div class="hint" data-i18n="phone.sms.hint">SMS is confirmed on the phone first; premium and short codes are refused; audit stores only the masked recipient.</div>
+        </div>
       </div>
 
       <div data-phone-pane="advanced" id="phonePane-advanced" role="tabpanel" aria-labelledby="phoneTab-advanced" tabindex="0" class="hidden">
@@ -299,6 +333,15 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="toolbar" style="margin-top:16px">
         <button class="btn primary" data-act="vaultAdd"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="vault.add">Add Credential</span></button>
       </div>
+    </section>
+
+    <section data-view="cluster" class="hidden">
+      <div class="page-head">
+        <div class="grow"><h1 data-i18n="cluster.title">Cluster</h1><div class="sub" data-i18n="cluster.sub">Live state of every phone in your cluster: presence, last seen, version, modules, CPU, RAM, storage, active jobs and notifications.</div></div>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
+        <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
+      </div>
+      <div id="clusterLiveBox" class="devices-list" role="list" aria-live="polite"></div>
     </section>
 
     <section data-view="devices" class="hidden">
@@ -2080,7 +2123,7 @@ function revealActiveNavGroup() {
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
-const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, devices: 5000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
+const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, cluster: 5000, devices: 5000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
 const pageLoaders = {};
 function registerPage(id, loader, interval = 0) { pageLoaders[id] = loader; POLL[id] = interval; }
 
@@ -2157,7 +2200,6 @@ function renderRecentPages() {
 let tab = 'overview', authed = false, seq = 0, busyJob = false;
 // Legacy hash redirects: map old hashes to new structure
 const REDIRECTS = {
-  'cluster': 'devices',
   'phones': 'devices',
   'nearby': 'devices',
   'direct-share': 'shares',
@@ -2265,6 +2307,7 @@ async function refresh() {
   const keepY = window.scrollY;
   try {
     if (editing) { /* skip this cycle; the poll timer below still re-arms */ }
+    else if (tab === 'cluster') await renderClusterLive();
     else if (tab === 'devices') await renderCluster();
     else if (tab === 'cameras') await renderWall();
     else if (tab === 'ai') await Promise.all([renderAi(), renderNotify()]);
@@ -4333,6 +4376,17 @@ async function renderControlCenter(c) {
   }
 }
 
+/** Dedicated live cluster dashboard: same canonical device cards, always visible from its own nav entry. */
+async function renderClusterLive() {
+  const c = await loadCluster(); if (!c) return;
+  const box = $('#clusterLiveBox'); if (!box) return;
+  let ha = null; try { ha = await api('ha'); } catch (e) {}
+  const healthById = new Map((ha?.memberHealth || c.memberHealth || []).map(h => [h.id, h]));
+  const list = clusterDeviceList(c, true);
+  const leaderId = ha?.leader || null;
+  setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id), leaderId)).join(''));
+}
+
 function nearbyPaint(c){
   const s=c.self||{},d=s.discoverable??c.discoverable,a=s.acceptJoins??c.acceptJoins,o=d!=null&&a!=null,D=$('#nbD'),A=$('#nbA'),t=(i,h)=>$('#'+i).classList.toggle('hidden',h);
   D.disabled=A.disabled=!o;setSwitch(D,d);setSwitch(A,a);
@@ -5477,6 +5531,15 @@ const ACT = {
     if (!await ask({title: dt('ha.app.rollbackTitle', 'Roll back this app?'), text: dt('ha.app.rollbackText', 'Restores the newest copied snapshot on this phone. Anything changed since that snapshot is lost.'), confirm: dt('ha.app.rollbackConfirm', 'Roll back'), danger: true})) return;
     try { await api('ha', {method: 'POST', body: {id: b.dataset.id, rollback: 1}}); toast(dt('ha.app.rollbackDone', 'Rolled back')); renderHa(); renderCluster(); } catch (e) { toast(e.message, true); }
   },
+  async telPermissions() {
+    try { const r = await api('phone/telephony/permissions', {method: 'POST', body: {types: []}}); toast(r.ok ? dt('phone.permissions.requested', 'Permission dialog opened on the phone') : (r.reason || 'blocked'), !r.ok); }
+    catch (e) { toast(e.message, true); }
+  },
+  async telDial() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: false}}); toast(r.ok ? dt('phone.call.requested', 'Confirm on the phone') : tx(r.reason || 'phone.call.reason.shape', r.reason || 'Check the number'), !r.ok); } catch (e) { toast(e.message, true); } },
+  async telCall() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: true}}); toast(r.ok ? dt('phone.call.requested', 'Confirm on the phone') : tx(r.reason || 'phone.call.reason.placementOff', r.reason || 'Placement is off'), !r.ok); } catch (e) { toast(e.message, true); } },
+  async telSms() { const address = $('#telSmsAddress')?.value?.trim() || ''; const body = $('#telSmsBody')?.value || ''; try { const r = await api('phone/sms', {method: 'POST', body: {address, body}}); toast(r.ok ? dt('phone.sms.requested', 'Confirm the SMS on the phone') : tx(r.reason || 'phone.sms.reason.body', r.reason || 'Check the recipient and message'), !r.ok); } catch (e) { toast(e.message, true); } },
+  async telReveal() { try { const d = await api('phone/calllog?limit=50&reveal=1'); renderCallLogData(d); } catch (e) { toast(e.message, true); } },
+  async notifAccess() { try { await api('notifications/open-access', {method: 'POST', body: {}}); toast(dt('phone.notifications.grant', 'Open access settings')); } catch (e) { toast(e.message, true); } },
   async openCodeSave(b) {
     const card = b.closest('#openCodeCard') || b.closest('.card');
     const provider = card?.querySelector('[name="ocProvider"]')?.value || 'tokenharbor';
@@ -10724,7 +10787,7 @@ const PHONE_TIMEOUTS = [15000, 30000, 60000, 120000, 300000, 600000, 1800000];
 const PHONE_DND = [[0, 'phone.dnd.off', 'Off'], [1, 'phone.dnd.total', 'Total silence'], [2, 'phone.dnd.alarms', 'Alarms only'], [3, 'phone.dnd.priority', 'Priority only']];
 
 let phoneSubTab = 'overview';
-const PHONE_PANES = ['overview', 'apps', 'permissions', 'device', 'automation', 'advanced'];
+const PHONE_PANES = ['overview', 'notifications', 'calllog', 'messages', 'apps', 'permissions', 'device', 'automation', 'advanced'];
 function showPhoneTab(id, scrollStrip = true) {
   // No/invalid subpath keeps the current pane (in-memory, like before URL-as-state).
   phoneSubTab = PHONE_PANES.includes(id) ? id : phoneSubTab;
@@ -11156,9 +11219,65 @@ async function renderDevice() {
 }
 
 /** Phone control: one surface with Overview, Apps, Permissions, Device and Automation. */
+/** Per-device notifications inbox (uses the existing /api/notifications mirror). */
+async function renderNotifInbox() {
+  const box = $('#notifInboxBox'); if (!box) return;
+  let d;
+  try { d = await api('notifications?limit=100'); }
+  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  const entries = d.entries || [];
+  const head = `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(d.access ? dt('phone.notifications.accessOk', 'Notification access granted') : dt('phone.notifications.accessMissing', 'Notification access is not granted on this phone.'))}</span>
+    ${d.access ? '' : `<button class="btn sm" type="button" data-act="notifAccess">${esc(dt('phone.notifications.grant', 'Open access settings'))}</button>`}</div>`;
+  setHTML(box, head + (entries.length ? entries.map(x => `<div class="item"><span class="grow"><b>${esc(x.title || x.packageName || '')}</b><div class="hint">${esc(x.text || '')}</div></span><span class="hint mono">${esc(x.packageName || '')}</span></div>`).join('')
+    : `<div class="hint">${esc(dt('phone.notifications.empty', 'No notifications captured yet.'))}</div>`));
+}
+/** Call log mirror: masked by default, reveal is a separate explicit action. */
+async function renderCallLog() {
+  const box = $('#callLogBox'); if (!box) return;
+  let st, d;
+  try { [st, d] = await Promise.all([api('phone/telephony/status'), api('phone/calllog?limit=50')]); }
+  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  if (!d.ok) {
+    setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(tx(d.reason || 'phone.telephony.needCallLogPermission', 'Call log permission is required on this phone.'))}</span>
+      <button class="btn primary sm" type="button" data-act="telPermissions">${esc(dt('phone.permissions.request', 'Request permissions'))}</button></div>`);
+    return;
+  }
+  const rows = d.entries || [];
+  setHTML(box, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(dt('phone.calllog.count', 'Entries'))}: <b>${d.total ?? rows.length}</b> · ${esc(dt('phone.calllog.masked', 'Numbers are masked by default'))}</span>
+    <button class="btn sm" type="button" data-act="telReveal">${esc(dt('phone.calllog.reveal', 'Reveal numbers'))}</button></div>` +
+    (rows.length ? rows.map(x => `<div class="item"><span class="grow"><b>${esc(x.number || '')}</b><div class="hint">${esc(x.name || '')} · ${esc(x.type || '')} · ${esc(String(x.duration || 0))}s</div></span><span class="hint">${x.time ? esc(new Date(x.time).toLocaleString()) : ''}</span></div>`).join('')
+      : `<div class="hint">${esc(dt('phone.calllog.empty', 'No calls in the selected window.'))}</div>`));
+}
+/** SMS mirror: minimization tiers + guarded send. */
+async function renderSmsInbox() {
+  const box = $('#smsBox'); if (!box) return;
+  let st, d;
+  try { [st, d] = await Promise.all([api('phone/telephony/status'), api('phone/messages?tier=otp&limit=50')]); }
+  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  if (!d.ok) {
+    setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(tx(d.reason || 'phone.telephony.needSmsPermission', 'SMS permission is required on this phone.'))}</span>
+      <button class="btn primary sm" type="button" data-act="telPermissions">${esc(dt('phone.permissions.request', 'Request permissions'))}</button></div>`);
+    return;
+  }
+  const rows = d.messages || [];
+  setHTML(box, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(dt('phone.messages.tier', 'Minimization'))}: <b>${esc(d.tier || 'otp')}</b> · ${esc(dt('phone.messages.count', 'Messages'))}: <b>${d.total ?? rows.length}</b>${d.rcsAbsentNote ? ` · ${esc(dt('phone.messages.rcsAbsent', 'RCS is not available here; SMS only'))}` : ''}</span></div>` +
+    (rows.length ? rows.map(x => `<div class="item"><span class="grow"><b>${esc(x.address || '')}</b><div class="hint">${esc(x.body || '')}</div></span><span class="hint">${x.time ? esc(new Date(x.time).toLocaleString()) : ''}</span></div>`).join('')
+      : `<div class="hint">${esc(dt('phone.messages.empty', 'No messages in the selected window.'))}</div>`));
+}
+
+function renderCallLogData(d) {
+  const box = $('#callLogBox'); if (!box) return;
+  const rows = d.entries || [];
+  setHTML(box, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(dt('phone.calllog.count', 'Entries'))}: <b>${d.total ?? rows.length}</b></span></div>` +
+    (rows.length ? rows.map(x => `<div class="item"><span class="grow"><b>${esc(x.number || '')}</b><div class="hint">${esc(x.name || '')} · ${esc(x.type || '')} · ${esc(String(x.duration || 0))}s</div></span><span class="hint">${x.time ? esc(new Date(x.time).toLocaleString()) : ''}</span></div>`).join('') : `<div class="hint">${esc(dt('phone.calllog.empty', 'No calls in the selected window.'))}</div>`));
+}
+
 async function renderPhone() {
   showPhoneTab(phoneSubTab, false); // polls re-render often: never scroll the window for the strip
-  if (phoneSubTab === 'apps') await renderAppControl();
+  if (phoneSubTab === 'notifications') await renderNotifInbox();
+  else if (phoneSubTab === 'calllog') await renderCallLog();
+  else if (phoneSubTab === 'messages') await renderSmsInbox();
+  else if (phoneSubTab === 'apps') await renderAppControl();
   else if (phoneSubTab === 'permissions') await Promise.all([renderPermissions(), renderShizuku(), renderAdmin()]);
   else if (phoneSubTab === 'device') await renderDevice();
   else if (phoneSubTab === 'automation') await Promise.all([renderPower(), renderShizuku(), renderBattery()]);

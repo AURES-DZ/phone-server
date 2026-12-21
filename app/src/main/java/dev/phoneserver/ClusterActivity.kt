@@ -36,6 +36,7 @@ class ClusterActivity : MobileActivity() {
     private lateinit var selfRow: MobileUi.ListRow
     private lateinit var membersGroup: MobileUi.GroupLayout
     private lateinit var actionsGroup: MobileUi.GroupLayout
+    private lateinit var controlGroup: MobileUi.GroupLayout
     private var catalog = JSONArray()
     private val ui = Handler(Looper.getMainLooper())
     private var lastCluster: JSONObject? = null
@@ -71,6 +72,17 @@ class ClusterActivity : MobileActivity() {
 
         membersGroup = design.group(page, getString(R.string.cluster_members))
         actionsGroup = design.group(page, getString(R.string.cluster_actions))
+        controlGroup = design.group(page, getString(R.string.cluster_live_controls))
+        for ((icon, label, pageName) in listOf(
+            Triple(Icon.Bell, getString(R.string.cluster_live_notifications), "phone/notifications"),
+            Triple(Icon.Logs, getString(R.string.cluster_live_calllog), "phone/calllog"),
+            Triple(Icon.Mail, getString(R.string.cluster_live_messages), "phone/messages"),
+            Triple(Icon.Phone, getString(R.string.cluster_live_calls), "phone/calllog"),
+        )) {
+            controlGroup.item(design.listRow(icon, label, getString(R.string.cluster_live_full_hint)) {
+                DashboardActivity.open(this, pageName)
+            }.view)
+        }
         load()
     }
 
@@ -104,6 +116,20 @@ class ClusterActivity : MobileActivity() {
         }
     }
 
+    private fun liveBits(st: JSONObject?, online: Boolean, lastSeenAgeMs: Long?): List<String> {
+        val out = mutableListOf<String>()
+        if (!online) { out += getString(R.string.cluster_offline); return out }
+        if (lastSeenAgeMs != null && lastSeenAgeMs > 90_000L) out += getString(R.string.cluster_live_stale)
+        val s = st ?: return out
+        val mt = s.optJSONObject("metrics")
+        s.optString("version").takeIf { it.isNotEmpty() }?.let { out += "v$it" }
+        mt?.let { m -> out += "CPU ${m.optDouble("cpu", 0.0).toInt()}%" }
+        s.optJSONObject("modules")?.let { m -> out += "${m.optInt("running")} mods" }
+        s.optJSONObject("job")?.takeIf { it.optBoolean("running") }?.optString("title")?.takeIf { it.isNotEmpty() }?.let { out += "job: $it" }
+        s.optJSONObject("notifications")?.optInt("count", 0)?.takeIf { it > 0 }?.let { out += "$it ${getString(R.string.cluster_live_notifications)}" }
+        return out
+    }
+
     private fun drawSelf(cluster: JSONObject, edition: JSONObject?) {
         val self = cluster.optJSONObject("self")
         selfRow.setTitle(self?.optString("name").orEmpty().ifEmpty { getString(R.string.cluster_self) })
@@ -119,6 +145,7 @@ class ClusterActivity : MobileActivity() {
             else -> null
         }
         wakeLabel?.let { bits.add(it) }
+        bits.addAll(liveBits(self?.optJSONObject("status"), true, 0))
         (self?.optJSONArray("ips")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList())
             .let { if (it.isNotEmpty()) bits.add(it.joinToString(", ")) }
         selfRow.setSupporting(bits.joinToString(" · "))
@@ -139,7 +166,7 @@ class ClusterActivity : MobileActivity() {
                 // Offline (or a member we cannot address): disabled, with the status-only line.
                 // The quick-action catalog below still runs on this phone only (target=self in
                 // runAction); service toggles exist only where the proxy actually answers.
-                val supporting = listOf(model, getString(R.string.cluster_member_status_only))
+                val supporting = (listOf(model) + liveBits(m.optJSONObject("status"), false, m.optLong("lastSeenAgeMs", -1)))
                     .filter { it.isNotEmpty() }.joinToString(" · ")
                 val row = design.listRow(Icon.Nodes, m.optString("name"), supporting,
                     trailing = Trailing.None, value = if (online) "" else getString(R.string.cluster_offline))
@@ -149,8 +176,9 @@ class ClusterActivity : MobileActivity() {
             }
             val expanded = id in expandedMembers
             val state = memberServices[id]
+            val live = liveBits(m.optJSONObject("status"), true, if (m.has("lastSeenAgeMs")) m.optLong("lastSeenAgeMs") else null)
             val supporting = when {
-                !expanded -> listOf(model, getString(R.string.cluster_member_services_hint))
+                !expanded -> listOf(model, getString(R.string.cluster_member_services_hint)) + live
                 state != null && state.loading && state.services == null ->
                     listOf(model, getString(R.string.cluster_services_loading))
                 state?.failed == true -> listOf(model, getString(R.string.cluster_services_unavailable))

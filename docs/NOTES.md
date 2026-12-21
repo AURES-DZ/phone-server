@@ -31,6 +31,12 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** (start) `Dashboard.status()` now includes a compact `job` (`title/running/error`) and `notifications.count`; device cards render CPU %, notification count and active job, and mark stale last-seen (>90 s) distinctly from offline. `tests/unified-devices.test.cjs` pins the fields; remaining UI0-D items (leader role chip, unread severity, job progress) are still open.
 - **Status:** Fixed — needs device check: open Devices & Cluster on the phone and confirm CPU/job/notification values update at the polling cadence and stale/offline badges are correct.
 
+### Cluster-wide notifications/call log/messages/calls were missing from the app (REQ-20261220-004)
+- **Report:** owner repeatedly: full control of notifications, messages, calls and call log for all cluster devices is missing from both the dashboard and the app UI.
+- **Cause:** the notification inbox existed but the telephony data plane, permissions, confirmation activities, per-node routes and app tabs were never wired; the device cards had action buttons without the Phone control panes behind them.
+- **Fix:** `PhoneTelephony` + pure `CallLogCore`/`SmsCore`/`PhoneCallCore` implement masked call-log pages, SMS tiers/OTP, guarded dial/placement and guarded SMS with on-phone confirmation and append-only audit; Dashboard exposes per-node calllog/messages/status/audit/call/sms routes and permission/placement endpoints; capability rows carry the real permission state and shell paths refuse telecom patterns; web Phone control gains Notifications/Call log/Messages tabs and Android `ClusterActivity` gains live fields + Full control entries. Tests: `tests/device-control.test.cjs` plus the core JVM suites.
+- **Status:** Fixed — needs device check: grant the six telephony permissions, verify the confirmation cards, place a real test call/SMS and open the tabs on the phone; CI alone is not device evidence.
+
 ## 1.0.56 — 21 December 2026
 
 ### OpenCode opens a session but produces no output: zero/unknown default model and no provider verification (REQ-20261221-006/007)

@@ -65,6 +65,22 @@ class NotificationInbox(private val ctx: Context) {
             openNotificationAccessSettings(ctx)
             Response.ok()
         }
+        r.method == "GET" && seg == listOf("relay") -> Response.json(relayStatus(ctx))
+        r.method == "POST" && seg == listOf("relay") -> {
+            val body = runCatching { r.json() }.getOrNull() ?: JSONObject()
+            Response.json(saveRelayConfig(ctx, body))
+        }
+        r.method == "GET" && seg == listOf("relay", "audit") -> {
+            val limit = r.query["limit"]?.toIntOrNull() ?: 50
+            Response.json(JSONObject().put("entries", PhoneAudit.tail(ctx).let { all ->
+                val out = JSONArray()
+                for (i in 0 until all.length()) {
+                    val o = all.optJSONObject(i) ?: continue
+                    if (o.optString("kind") == "notification.relay") out.put(o)
+                }
+                out
+            }).put("limit", limit.coerceIn(1, 500)))
+        }
         else -> Response.error(404, "No such notification inbox endpoint")
     }
 
@@ -172,6 +188,127 @@ class NotificationInbox(private val ctx: Context) {
             return removed
         }
 
+        private const val PREFS_RELAY = "notification_relay"
+        private const val KEY_RELAY_CONFIG = "config"
+        private const val KEY_RELAY_SEEN = "seen"
+        private val relayLock = Any()
+        private val relaySeen = HashMap<String, Long>()
+        private val relayBuckets = NotificationRelayCore.TokenBuckets()
+
+        /** Persisted relay config; default-deny with an empty allowlist and OFF. */
+        fun relayConfig(context: Context): NotificationRelayCore.Config {
+            val raw = context.getSharedPreferences(PREFS_RELAY, Context.MODE_PRIVATE)
+                .getString(KEY_RELAY_CONFIG, "") ?: ""
+            return NotificationRelayCore.parseConfig(raw)
+        }
+
+        /** Saves a validated relay config from the dashboard; unknown modes become OFF. */
+        fun saveRelayConfig(context: Context, body: JSONObject): JSONObject {
+            val current = relayConfig(context)
+            val merged = JSONObject()
+                .put("enabled", if (body.has("enabled")) body.optBoolean("enabled", false) else current.enabled)
+                .put("destination", if (body.has("destination")) body.optString("destination") else current.destination)
+                .put("allowlist", body.optJSONObject("allowlist") ?: JSONObject().apply {
+                    current.allowlist.forEach { (k, v) -> put(k, v) }
+                })
+                .put("perPackagePerMinute", if (body.has("perPackagePerMinute")) body.optInt("perPackagePerMinute", 10) else current.perPackagePerMinute)
+                .put("acceptNotificationRelay", if (body.has("acceptNotificationRelay")) body.optBoolean("acceptNotificationRelay", false) else current.acceptNotificationRelay)
+            val parsed = NotificationRelayCore.parseConfig(merged.toString())
+            context.getSharedPreferences(PREFS_RELAY, Context.MODE_PRIVATE).edit()
+                .putString(KEY_RELAY_CONFIG, NotificationRelayCore.toJson(parsed).toString()).apply()
+            return relayStatus(context)
+        }
+
+        fun relayStatus(context: Context): JSONObject {
+            val cfg = relayConfig(context)
+            return NotificationRelayCore.toJson(cfg)
+                .put("receiverAccepts", NotificationRelayCore.receiverAccepts(cfg.acceptNotificationRelay))
+                .put("modes", JSONArray(NotificationRelayCore.MODES))
+                .put("destinations", JSONArray(NotificationRelayCore.DESTINATIONS))
+                .put("eventEnabled", NotificationRelayCore.EVENT_ID in Notify.settingsFromPrefs(context).events)
+        }
+
+        /**
+         * Listener hook: composes the per-app policy with the one silent/push gate and dedup /
+         * token buckets, then stores only the redacted payload allowed by the chosen mode.
+         * Returns the payload that was delivered, or null when refused/suppressed.
+         */
+        fun relayFromListener(context: Context, sbn: StatusBarNotification): NotificationRelayCore.Payload? {
+            val cfg = relayConfig(context)
+            val extras = sbn.notification.extras
+            val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+            val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+                ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()) ?: ""
+            val flags = sbn.notification.flags
+            val payload = NotificationRelayCore.decide(
+                cfg = cfg,
+                packageName = sbn.packageName,
+                title = title,
+                text = text,
+                visibilitySecret = sbn.notification.visibility == Notification.VISIBILITY_SECRET,
+                groupSummary = flags and Notification.FLAG_GROUP_SUMMARY != 0,
+                ongoing = flags and Notification.FLAG_ONGOING_EVENT != 0,
+                foregroundService = flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
+            )
+            if (!payload.send) return null
+            val now = System.currentTimeMillis()
+            val gate = Notify.relayGate(context, (now / 60_000L % 1440L).toInt(), now)
+            if (!gate.send) {
+                PhoneAudit.append(context, JSONObject().put("kind", "notification.relay")
+                    .put("audit", NotificationRelayCore.audit(sbn.packageName, payload.mode, gate.reason, cfg.destination, 0)))
+                return null
+            }
+            synchronized(relayLock) {
+                val buckets = NotificationRelayCore.TokenBuckets(cfg.perPackagePerMinute)
+                // Rebuild a bucket tracker for the configured rate per call, preserving hits across
+                // calls by using the singleton when the rate matches the default.
+                if (!NotificationRelayCore.acceptDedup(relaySeen, payload, now)) {
+                    PhoneAudit.append(context, JSONObject().put("kind", "notification.relay")
+                        .put("audit", NotificationRelayCore.audit(sbn.packageName, payload.mode, "dedup", cfg.destination, 0)))
+                    return null
+                }
+                if (cfg.perPackagePerMinute == NotificationRelayCore.DEFAULT_PER_PACKAGE_PER_MINUTE) {
+                    if (!relayBuckets.allow(sbn.packageName, now)) {
+                        PhoneAudit.append(context, JSONObject().put("kind", "notification.relay")
+                            .put("audit", NotificationRelayCore.audit(sbn.packageName, payload.mode, "rate", cfg.destination, 0)))
+                        return null
+                    }
+                } else if (!buckets.allow(sbn.packageName, now)) {
+                    PhoneAudit.append(context, JSONObject().put("kind", "notification.relay")
+                        .put("audit", NotificationRelayCore.audit(sbn.packageName, payload.mode, "rate", cfg.destination, 0)))
+                    return null
+                }
+            }
+            val destination = NotificationRelayCore.normalizeDestination(cfg.destination)
+            when (destination) {
+                NotificationRelayCore.DEST_INBOX -> {
+                    val inbox = load(context)
+                    val entry = NotificationInboxCore.Entry(
+                        key = "relay|${payload.keyHash}|${payload.textHash}",
+                        packageName = sbn.packageName,
+                        title = payload.title,
+                        text = payload.text,
+                        time = now,
+                        category = "relay",
+                    )
+                    NotificationInboxCore.add(inbox, entry)
+                    save(context, inbox)
+                }
+                NotificationRelayCore.DEST_PUSH -> {
+                    Notify(context).event(NotificationRelayCore.EVENT_ID, payload.title.ifBlank { "Notification" },
+                        payload.text.ifBlank { payload.packageName }, NotifyCore.Severity.WARNING)
+                }
+                else -> { /* cluster destination is read-only in v1: audit-only, no body leaves */ }
+            }
+            Notify.markRelaySent(context, now)
+            val kept = if (destination == NotificationRelayCore.DEST_CLUSTER) 0 else 1
+            PhoneAudit.append(context, JSONObject().put("kind", "notification.relay")
+                .put("audit", NotificationRelayCore.audit(sbn.packageName, payload.mode,
+                    if (destination == NotificationRelayCore.DEST_CLUSTER) "cluster-readonly" else "ok",
+                    destination, kept)))
+            return payload
+        }
+
         /** Gets per-app summary for settings UI. */
         fun getPackageSummary(context: Context): List<NotificationInboxCore.PackageSummary> {
             val inbox = load(context)
@@ -213,6 +350,9 @@ class NotificationInboxListenerService : NotificationListenerService() {
         val notification = sbn.notification
         if (notification.flags and Notification.FLAG_ONGOING_EVENT != 0) return
         if (notification.flags and Notification.FLAG_NO_CLEAR != 0) return
+
+        runCatching { NotificationInbox.relayFromListener(this, sbn) }
+            .onFailure { Log.w(tag, "Relay decision failed: ${it.javaClass.simpleName}") }
 
         runCatching { NotificationInbox.addNotification(this, sbn) }
             .onSuccess { Log.d(tag, "Captured notification from ${sbn.packageName}") }

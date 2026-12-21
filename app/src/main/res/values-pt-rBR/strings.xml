@@ -647,4 +647,21 @@
     <string name="adguard_verify_blocked">Filtragem verificada: doubleclick.net bloqueado (0.0.0.0/NXDOMAIN)</string>
     <string name="adguard_verify_not_blocked">Filtragem NÃO funciona: %1$s</string>
     <string name="adguard_verify_error">Erro na verificação: %1$s</string>
+    <string name="phone_confirm_title">Confirmar ação no telefone</string>
+    <string name="phone_confirm_approve">Aprovar</string>
+    <string name="phone_confirm_deny">Negar</string>
+    <string name="phone_confirm_dial">Discar %1$s?</string>
+    <string name="phone_confirm_call">Ligar para %1$s?</string>
+    <string name="phone_confirm_sms">Enviar SMS para %1$s?</string>
+    <string name="phone_confirm_expired">Este pedido expirou. Peça novamente no painel.</string>
+    <string name="phone_sms_read_toast">Leitura de SMS solicitada no painel</string>
+    <string name="phone_permission_granted">Permissões atualizadas</string>
+    <string name="phone_permission_denied">Algumas permissões não foram concedidas</string>
+    <string name="cluster_live_controls">Controle total</string>
+    <string name="cluster_live_notifications">Notificações</string>
+    <string name="cluster_live_calllog">Registro de chamadas</string>
+    <string name="cluster_live_messages">Mensagens</string>
+    <string name="cluster_live_calls">Chamadas</string>
+    <string name="cluster_live_stale">desatualizado</string>
+    <string name="cluster_live_full_hint">Abrir a tela de controle total deste telefone</string>
 </resources>

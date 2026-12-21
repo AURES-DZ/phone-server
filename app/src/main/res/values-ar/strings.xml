@@ -676,4 +676,21 @@
     <string name="adguard_verify_blocked">تم التحقق من الفلترة: doubleclick.net محجوبة (0.0.0.0/NXDOMAIN)</string>
     <string name="adguard_verify_not_blocked">الفلترة لا تعمل: %1$s</string>
     <string name="adguard_verify_error">خطأ في التحقق: %1$s</string>
+    <string name="phone_confirm_title">تأكيد إجراء الهاتف</string>
+    <string name="phone_confirm_approve">موافقة</string>
+    <string name="phone_confirm_deny">رفض</string>
+    <string name="phone_confirm_dial">طلب اتصال بـ %1$s؟</string>
+    <string name="phone_confirm_call">إجراء مكالمة إلى %1$s؟</string>
+    <string name="phone_confirm_sms">إرسال رسالة إلى %1$s؟</string>
+    <string name="phone_confirm_expired">انتهت صلاحية الطلب. أعد المحاولة من اللوحة.</string>
+    <string name="phone_sms_read_toast">طُلب قراءة الرسائل من اللوحة</string>
+    <string name="phone_permission_granted">تم تحديث الصلاحيات</string>
+    <string name="phone_permission_denied">لم تُمنح بعض الصلاحيات</string>
+    <string name="cluster_live_controls">التحكم الكامل</string>
+    <string name="cluster_live_notifications">الإشعارات</string>
+    <string name="cluster_live_calllog">سجل المكالمات</string>
+    <string name="cluster_live_messages">الرسائل</string>
+    <string name="cluster_live_calls">المكالمات</string>
+    <string name="cluster_live_stale">بيانات قديمة</string>
+    <string name="cluster_live_full_hint">افتح شاشة التحكم الكامل لهذا الهاتف</string>
 </resources>

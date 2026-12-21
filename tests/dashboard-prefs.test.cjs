@@ -204,7 +204,7 @@ test('font choices, layouts and appearance attributes all have CSS behind them',
 test('navigation groups and reserved slots are in place for new pages', () => {
   const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
   const groups = [...nav.matchAll(/class="ng(?: solo)?" data-group="(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'devices', 'apps', 'data', 'network', 'intelligence', 'system']);
+  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'cluster', 'devices', 'apps', 'data', 'network', 'intelligence', 'system']);
   assert.equal(groups.filter(g => g === 'recent').length, 1, 'Recent is bounded inside the same nav, not an eighth section');
   for (const slot of ['pipelines', 'Databases', 'Documents', 'Domains', 'Request logs', 'Dynamic DNS', 'Firewall', 'Desktop', 'MCP']) assert.ok(nav.includes(slot), 'slot ' + slot);
   assert.match(script, /How to add a page/); assert.match(html, /id="ovGrid"/);

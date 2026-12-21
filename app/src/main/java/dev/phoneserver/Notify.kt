@@ -562,6 +562,47 @@ class Notify(private val context: Context) {
             eventId?.trim()?.lowercase()?.substringBefore('.')?.takeIf { it.isNotEmpty() }
 
         /**
+         * Notification relay gate (§3): composes the relay policy decision ([decideFor]) with
+         * [NotifyCore.shouldSend] for the `notification.relay` WARNING event (off by default,
+         * never quiet-bypassing). The caller runs this before accepting any relayed post.
+         */
+        fun relayGate(ctx: Context, nowMinute: Int, nowMs: Long): NotifyCore.Decision {
+            val policy = decideFor(ctx, "notification", NotificationRelayCore.EVENT_ID, NotifyCore.Severity.WARNING)
+            if (!policy.notify) return NotifyCore.Decision(false, "policy")
+            val settings = settingsFromPrefs(ctx)
+            val last = ctx.getSharedPreferences("notify", Context.MODE_PRIVATE).getLong("relay_last_sent", 0L)
+            return NotifyCore.shouldSend(settings, NotificationRelayCore.EVENT_ID, nowMinute, last, nowMs)
+        }
+
+        /** Records a successful relay post so the shouldSend cooldown applies. */
+        fun markRelaySent(ctx: Context, nowMs: Long) {
+            ctx.getSharedPreferences("notify", Context.MODE_PRIVATE).edit()
+                .putLong("relay_last_sent", nowMs).apply()
+        }
+
+        /** Reads the persisted push settings; shared by [Notify] and [relayGate]. */
+        fun settingsFromPrefs(ctx: Context): NotifyCore.Settings {
+            val prefs = ctx.getSharedPreferences("notify", Context.MODE_PRIVATE)
+            val routes = runCatching {
+                val o = JSONObject(prefs.getString("routes", "{}") ?: "{}")
+                o.keys().asSequence().associateWith { key ->
+                    val a = o.optJSONArray(key) ?: return@associateWith emptySet<String>()
+                    (0 until a.length()).mapNotNull { a.optString(it).takeIf { c -> c.isNotEmpty() } }.toSet()
+                }
+            }.getOrDefault(emptyMap())
+            return NotifyCore.settingsFrom(
+                enabled = prefs.getBoolean("enabled", true),
+                eventsCsv = prefs.getString("events", null),
+                minSeverity = prefs.getString("minSeverity", "info"),
+                quiet = prefs.getBoolean("quiet", false),
+                quietStart = prefs.getString("quietStart", "22:00"),
+                quietEnd = prefs.getString("quietEnd", "07:00"),
+                cooldown = prefs.getInt("cooldownMinutes", NotifyCore.DEFAULT_COOLDOWN_MINUTES),
+                routes = routes,
+            )
+        }
+
+        /**
          * The one push gate, wrapping silent mode and per-service policy in a single
          * [NotifyPolicyCore.decide]: the global switch comes from [Config.silentMode], the
          * policy from [policyForService]. With no policies stored, unconfigured services are

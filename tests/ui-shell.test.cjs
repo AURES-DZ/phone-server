@@ -14,13 +14,16 @@ const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
 
 test('one shell: seven regular sections in the target order plus bounded Recent', () => {
   const groups = [...nav.matchAll(/class="ng(?: solo)?" data-group="(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'devices', 'apps', 'data', 'network', 'intelligence', 'system']);
+  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'cluster', 'devices', 'apps', 'data', 'network', 'intelligence', 'system']);
   assert.equal(groups.filter(g => g === 'recent').length, 1);
+  assert.match(nav, /class="ng solo" data-group="cluster"[^>]*>[\s\S]*?href="#cluster"[^>]*data-tab="cluster"/, 'Cluster is an always-visible top-level entry');
+  assert.match(html, /<section data-view="cluster"/, 'Cluster has its own live dashboard view');
+  assert.match(html, /id="clusterLiveBox"/);
   assert.ok(nav.indexOf('data-group="recent"') > nav.indexOf('data-group="system"'), 'Recent sits at the end of the bounded nav');
   for (const page of ['overview', 'devices', 'modules', 'files', 'network', 'ai', 'settings'])
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1, `${page} has one nav entry`);
   assert.match(html, /<h1>Network overview<\/h1>/, 'page name no longer equals its section name');
-  assert.match(nav, /<a title="Cluster" href="#devices" data-cluster-shortcut/, 'the owner keeps a visible Cluster shortcut');
+  assert.ok(!nav.includes('data-cluster-shortcut'), 'Cluster no longer hides inside a collapsed group');
   assert.match(html, /dt\('cluster\.wake\.send', 'Wake up'\)/, 'the per-device wake action is explicit');
   for (const key of ['nav.group.apps', 'nav.group.devices', 'nav.group.ai'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
@@ -42,8 +45,8 @@ test('one devices list remains canonical and legacy device hashes redirect', () 
   assert.equal((html.match(/function renderDevices\(/g) || []).length, 1);
   for (const legacy of ['id="clMembers"', 'id="clSelf"', 'id="netDevices"', 'id="nbFound"', 'memberCard('])
     assert.ok(!html.includes(legacy), `duplicate device surface removed: ${legacy}`);
-  assert.match(html, /'cluster': 'devices'/);
   assert.match(html, /'phones': 'devices'/);
+  assert.match(html, /'nearby': 'devices'/);
   assert.match(html, /'nearby': 'devices'/);
   assert.match(html, /const REDIRECTS = \{/, 'legacy redirect table stays');
 });

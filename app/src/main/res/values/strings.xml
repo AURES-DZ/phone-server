@@ -655,4 +655,21 @@
     <string name="adguard_verify_blocked">Filtering verified: doubleclick.net blocked (0.0.0.0/NXDOMAIN)</string>
     <string name="adguard_verify_not_blocked">Filtering NOT working: %1$s</string>
     <string name="adguard_verify_error">Verification error: %1$s</string>
+    <string name="phone_confirm_title">Confirm phone action</string>
+    <string name="phone_confirm_approve">Approve</string>
+    <string name="phone_confirm_deny">Deny</string>
+    <string name="phone_confirm_dial">Dial %1$s?</string>
+    <string name="phone_confirm_call">Place call to %1$s?</string>
+    <string name="phone_confirm_sms">Send SMS to %1$s?</string>
+    <string name="phone_confirm_expired">This request expired. Ask again from the dashboard.</string>
+    <string name="phone_sms_read_toast">SMS read requested from the dashboard</string>
+    <string name="phone_permission_granted">Permissions updated</string>
+    <string name="phone_permission_denied">Some permissions were not granted</string>
+    <string name="cluster_live_controls">Full control</string>
+    <string name="cluster_live_notifications">Notifications</string>
+    <string name="cluster_live_calllog">Call log</string>
+    <string name="cluster_live_messages">Messages</string>
+    <string name="cluster_live_calls">Calls</string>
+    <string name="cluster_live_stale">stale</string>
+    <string name="cluster_live_full_hint">Open the full control screen for this phone</string>
 </resources>

@@ -36,6 +36,7 @@ object NotifyCore {
         EventDef("cluster.member.online", Severity.INFO),
         EventDef("cluster.member.offline", Severity.WARNING),
         EventDef("cluster.member.degraded", Severity.INFO),
+        EventDef("notification.relay", Severity.WARNING),
         EventDef("test", Severity.INFO),
     )
 

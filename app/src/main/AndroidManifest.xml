@@ -45,6 +45,13 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Device control (REQ-20261220-004): call log, SMS mirror and guarded dial/SMS. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
@@ -111,6 +118,8 @@
             android:enableOnBackInvokedCallback="true"
             android:parentActivityName=".MainActivity" />
 
+        <activity android:name=".PhonePermissionActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".PhoneConfirmActivity" android:exported="false" android:excludeFromRecents="true" />
         <activity android:name=".LockActivity" android:exported="false"
             android:label="@string/label_lock" android:launchMode="singleTop"
             android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize"
