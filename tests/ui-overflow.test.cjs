@@ -92,11 +92,30 @@ test("ui overflow: drawer Recent rows, language picker and scroll chevron fit th
   assert.match(css, /\.ng\[data-group="recent"\] #recentPages \{[^}]*overflow-y: auto/, "recent list scrolls inside its bound");
   assert.match(css, /\.ng\[data-group="recent"\] \.nav-label \{[^}]*text-overflow: ellipsis/, "recent titles stay on one line");
   assert.match(css, /#ng-recent\[aria-expanded="false"\] \+ #recentPages \{ display: none; \}/, "recent collapses");
-  assert.match(css, /\.nav \.ng\[data-group="recent"\] a \{ min-height: 44px; \}/, "recent rows meet the touch floor on phones");
+  assert.match(css, /\.nav \.ng\[data-group="recent"\] a \{[^}]*min-height: 44px/, "recent rows meet the touch floor on phones");
   assert.match(css, /\.side-foot \.lang-picker \{ height: auto; min-height: 44px;/, "picker grows to the 44px select instead of clipping it");
   assert.match(css, /\.side-foot \.lang-picker select \{[^}]*min-height: 44px/, "language select keeps its target inside the picker");
   assert.match(css, /\.side \.nav-more \{ display: none !important; \}/, "scroll chevron no longer overlays the last nav row");
   assert.match(css, /button\.nav-group \{ min-height: 44px; \}/, "collapsible group headers meet the touch floor");
+});
+
+test("ui overflow: Recent activity fits 360px and 412px without horizontal scroll", () => {
+  // tsk_9739d330: sidebar Recent rows must stay inside the phone drawer at 360/412px.
+  // Drawer width is capped by min(300px, 100vw - 48px), so at 360 it is 300px and at
+  // 412 it is 300px; rows/labels may never force a horizontal scroll or overflow.
+  assert.match(css, /\.side \{[^}]*width: min\(300px, calc\(100vw - 48px\)\)/, "drawer stays inside 360/412 viewports");
+  assert.match(css, /@media \(max-width: 860px\) \{[\s\S]*?\.nav \.ng\[data-group="recent"\] \{[^}]*width: 100%[^}]*max-width: 100%[^}]*max-height: 34dvh[^}]*overflow-x: hidden/, "mobile Recent block is width-bounded and non-scrolling horizontally");
+  assert.match(css, /\.nav \.ng\[data-group="recent"\] #recentPages \{[^}]*max-width: 100%[^}]*overflow-x: hidden/, "Recent list never scrolls sideways on phones");
+  assert.match(css, /\.ng\[data-group="recent"\] #recentPages \{[^}]*overflow-x: hidden/, "base Recent list clips horizontal overflow");
+  assert.match(css, /\.ng\[data-group="recent"\] a \{[^}]*min-width: 0[^}]*max-width: 100%[^}]*box-sizing: border-box[^}]*overflow: hidden/, "Recent row shrinks to the drawer width");
+  assert.match(css, /\.ng\[data-group="recent"\] a svg\.i \{[^}]*flex: none/, "Recent icon keeps its 20px size");
+  assert.match(css, /\.ng\[data-group="recent"\] \.nav-label \{[^}]*flex: 1 1 auto[^}]*min-width: 0[^}]*max-width: 100%[^}]*text-overflow: ellipsis/, "Recent label truncates inside the row");
+  assert.match(css, /@media \(max-width: 860px\) \{[\s\S]*?\.nav \.ng\[data-group="recent"\] a \{[^}]*min-height: 44px[^}]*max-width: 100%[^}]*box-sizing: border-box/, "Recent touch rows stay inside the drawer");
+  const recentRowRules = [...css.matchAll(/\.ng\[data-group="recent"\](?:[^{}]*?)a(?:[^{}]*?)\{([^}]*)\}/g)].filter(m => !/svg/.test(m[0])).map(m => m[1]);
+  assert.ok(recentRowRules.length >= 1, "Recent anchor rules exist");
+  for (const rule of recentRowRules) assert.doesNotMatch(rule, /(?:^|[;{])\s*width:\s*\d+px/, "no fixed-pixel Recent row width can overflow 360/412px");
+  assert.match(html, /\]'\?\)\.slice\(0, 5\)|recent[^\n]*\.slice\(0, 5\)/, "Recent renders at most five rows on phones");
+  assert.match(html, /recent\.map\(t => \{[\s\S]*?<span class="nav-label">\$\{esc\(label\)\}<\/span>/, "Recent labels are escaped single-line spans");
 });
 
 test("ui overflow: pictured surfaces are translated in en/ar/pt", () => {

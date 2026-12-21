@@ -18,6 +18,12 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.0.57 — 21 December 2026
+### Recent activity incompatible with the phone display at 360/412px (REQ-20261220-002, tsk_9739d330)
+- **Report:** owner 2026-12-20: «Recent activity غير متوافقة مع العرض على الهاتف» — the Recent list in the dashboard sidebar did not fit the phone display.
+- **Cause:** the Recent rows had no `max-width:100%` / `overflow:hidden` / `box-sizing:border-box` containment, the label had no flex grow/shrink policy inside the 300px phone drawer (min(300px, 100vw - 48px)), and the mobile Recent container was not explicitly width-bounded with horizontal overflow clipped, so long labels or RTL rows could push the drawer content sideways.
+- **Fix:** Recent list and rows are now width-bounded on every breakpoint (`#recentPages` clips horizontal overflow, rows are `min-width:0; max-width:100%; box-sizing:border-box; overflow:hidden`, labels are `flex:1 1 auto; min-width:0; max-width:100%` with ellipsis, icons keep 20px `flex:none`, mobile rows keep the 44px touch floor). `tests/ui-overflow.test.cjs` adds a 360/412px suite pinning the drawer cap, mobile width bounds, no fixed-pixel row widths and the five-item cap.
+- **Status:** Fixed — needs device check: open the drawer at 360px and 412px in LTR and RTL with long page labels; confirm no horizontal scroll and every row collapses inside the drawer.
+
 
 ### Sidebar Recent covered the navigation and consumed too much height (REQ-20261221-007, UI0-B)
 - **Report:** owner after v1.0.55: the Recent section in the dashboard sidebar overlays/covers other nav items and takes too much vertical space, especially on the phone.
