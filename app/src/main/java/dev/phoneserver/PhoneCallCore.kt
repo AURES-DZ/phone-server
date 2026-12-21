@@ -96,6 +96,7 @@ object PhoneCallCore {
             return "input keyevent call"
         }
         if (Regex("\\bam\\s+start\\b[^\\n]*\\bintent\\.action\\.call\\b").containsMatchIn(lower)) return "ACTION_CALL"
+        if (Regex("\\bam\\s+start\\b[^\\n]*(com\\.android\\.dialer|\\.call\\b|com\\.android\\.server\\.telecom)").containsMatchIn(lower)) return "dialer component"
         return null
     }
 

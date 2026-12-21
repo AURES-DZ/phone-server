@@ -74,7 +74,7 @@ object CallLogCore {
     fun maskNumber(number: String, restricted: Boolean = false): String {
         if (restricted) return "•••"
         val raw = number.trim()
-        if (raw.isEmpty()) return ""
+        if (raw.isEmpty()) return "•••"
         val digits = raw.filter { it.isDigit() }
         if (digits.length <= 4) return "•••"
         val prefix = if (raw.startsWith("+")) "+" + digits.take(3) + " " else ""
