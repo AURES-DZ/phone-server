@@ -1422,3 +1422,17 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
   .rel-node:focus-visible .rel-box { stroke: Highlight; stroke-width: 2; }
 }
 
+
+/* Unified devices list (REQ-20261220-004): one responsive card per phone,
+   one data source (GET /api/cluster self + members + nearby). Cards keep every
+   identity, presence and action row inside the viewport at 360/412px. */
+.devices-list { display: grid; gap: var(--gap, 12px); grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); min-width: 0; }
+.device-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; min-width: 0; overflow-wrap: anywhere; }
+.device-card .mod-head, .device-card .hint, .device-card .mini, .device-card .title { min-width: 0; }
+.device-card .device-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); min-width: 0; }
+.device-card .device-acts .btn { min-width: 0; max-width: 100%; }
+.device-card .mini { grid-template-columns: repeat(auto-fit, minmax(min(92px, 100%), 1fr)); }
+@media (max-width: 420px) {
+  .devices-list { grid-template-columns: minmax(0, 1fr); }
+  .device-card { padding: 12px; }
+}

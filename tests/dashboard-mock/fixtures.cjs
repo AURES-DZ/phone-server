@@ -309,6 +309,13 @@ function sampleMetrics(p) {
   return {cpu: round1(m.cpu), cores: m.cores, rxBps: m.rx, txBps: m.tx, cpuTemp: round1(m.cpuTemp), thermal};
 }
 
+/** Compact module counts, mirroring Dashboard.moduleSummary() (unified devices card). */
+function moduleSummary(p) {
+  const m = modules(p), list = [...(m.core || []), ...(m.apps || [])];
+  return {total: list.length, installed: list.filter(x => x.installed).length,
+    enabled: list.filter(x => x.enabled).length, running: list.filter(x => ['running', 'ready'].includes(x.state)).length};
+}
+
 function status(p) {
   const metrics = sampleMetrics(p);
   if (Math.random() < 0.05) p.battery = clamp(p.battery + (p.charging ? 1 : -1), 5, 100);
@@ -316,7 +323,7 @@ function status(p) {
     model: p.model, android: p.android, battery: p.battery, batteryTemp: round1(p.metrics.batteryTemp), charging: p.charging,
     hot: metrics.thermal === 'hot', ramFreeMb: Math.round(p.ramTotalMb * rand(0.36, 0.4)), ramTotalMb: p.ramTotalMb,
     storageFreeMb: p.storageFreeMb, storageTotalMb: p.storageTotalMb, ips: p.ips, uptime: Math.floor((now() - p.bootAt) / 1000),
-    running: true, version: p.version, edition: p.edition || 'full', metrics, node: {id: p.id, name: p.name},
+    running: true, version: p.version, edition: p.edition || 'full', metrics, modules: moduleSummary(p), node: {id: p.id, name: p.name},
   };
 }
 
@@ -676,7 +683,7 @@ module.exports = {
   MACRO_ASSET_IDS, macroAssets, macroLooks, clusterCommands,
   ASSETS, VERSION, CORE, AI_CATALOG, now, rand, pick, hex, clamp,
   createPhone, createCluster, startJob, installLines, bump, walk, treeSize,
-  status, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,
+  status, moduleSummary, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,
   aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson, servicesProtectionJson, diagnosticsJson,
   frame, pcm, wav, crc32, serviceNames,
 };

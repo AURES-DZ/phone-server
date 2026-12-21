@@ -75,7 +75,7 @@ test('resizing to desktop restores persistent navigation and unlocks the page', 
 test('each page has one navigation entry, including optional cameras, and no bottom tab bar', () => {
   assert.ok(!html.includes('class="tabbar"'));
   const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
-  for (const page of ['overview', 'modules', 'deploys', 'files', 'ssh', 'ai', 'camera', 'cameras', 'phone', 'cluster', 'updates', 'settings']) {
+  for (const page of ['overview', 'modules', 'deploys', 'files', 'ssh', 'ai', 'camera', 'cameras', 'phone', 'devices', 'updates', 'settings']) {
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1);
   }
 });
@@ -1319,11 +1319,7 @@ test('wave18: nearbyPaint renders toggles from canned status (self fields, top-l
   assert.equal(hidden('nbR'), false, 'refusal banner shown while acceptJoins is off');
   assert.equal(hidden('nbVis'), false); assert.equal(hidden('nbHid'), true);
   assert.equal(hidden('nbAcc'), true); assert.equal(hidden('nbRef'), false);
-  assert.match(el('#nbFound').innerHTML, /Kitchen/, 'discovered phone listed');
-  assert.match(el('#nbFound').innerHTML, /192\.168\.1\.52/, 'discovered address listed');
-  assert.match(el('#nbFound').innerHTML, /abcdef01…/, 'short fingerprint shown when present');
-  assert.doesNotMatch(el('#nbFound').innerHTML, /MemberPhone/, 'members are not listed as nearby candidates');
-  assert.equal(hidden('nbNone'), true, 'empty hint hidden when a phone is found');
+  assert.doesNotMatch(html, /id="nbFound"/, 'nearby candidates are folded into the one devices list');
 
   // Fields at top level: hidden + accepting -> no banner, empty discovered hint shown.
   ctx.nearbyPaint({self: {}, discoverable: false, acceptJoins: true, discovered: []});
@@ -1332,8 +1328,6 @@ test('wave18: nearbyPaint renders toggles from canned status (self fields, top-l
   assert.equal(hidden('nbR'), true, 'no refusal banner while accepting');
   assert.equal(hidden('nbVis'), true); assert.equal(hidden('nbHid'), false);
   assert.equal(hidden('nbAcc'), false); assert.equal(hidden('nbRef'), true);
-  assert.equal(hidden('nbNone'), false, 'empty hint shown when nothing discovered');
-  assert.equal(el('#nbFound').innerHTML, '');
 
   // Absence (old server / mock shape): switches disabled, unavailable note, status blank, no crash.
   for (const c of [{self: {name: 'x'}, discovered: []}, {}]) {

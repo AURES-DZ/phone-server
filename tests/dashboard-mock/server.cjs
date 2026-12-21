@@ -174,10 +174,22 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   function clusterJson() {
     const p = cluster.self;
     const now = Date.now();
-    return {self: {id: p.id, name: p.name, model: p.model, version: p.version, fingerprint: p.fingerprint.slice(0, 16), ips: p.ips},
-      members: cluster.members.map(m => ({id: m.id, name: m.name, model: m.model, address: m.ips[0], port: 8801, online: m.online, status: m.online ? F.status(m) : null, error: m.online ? null : 'Phone is offline or unreachable'})),
+    // The unified devices list reads identity, item16 presence, modules and the battery/storage
+    // snapshot from this one payload; self carries the same live status as a member.
+    const memberJson = m => {
+      const st = m.online ? F.status(m) : null;
+      return {id: m.id, name: m.name, model: m.model, address: m.ips[0], port: 8801, online: m.online,
+        lastSeen: m.lastSeen || (m.online ? now : now - 3600_000),
+        lastSeenAgeMs: m.online ? 0 : now - (m.lastSeen || now - 3600_000),
+        fingerprint: m.fingerprint.slice(0, 16), modules: st ? st.modules : null, status: st,
+        error: m.online ? null : 'Phone is offline or unreachable'};
+    };
+    const selfStatus = F.status(p);
+    return {self: {id: p.id, name: p.name, model: p.model, version: p.version, fingerprint: p.fingerprint.slice(0, 16), ips: p.ips,
+        online: true, lastSeen: now, lastSeenAgeMs: 0, modules: selfStatus.modules, status: selfStatus},
+      members: cluster.members.map(memberJson),
       memberHealth: [p, ...cluster.members].map(m => ({id: m.id, name: m.name, online: m.online !== false,
-        lastSeen: m.lastSeen || (m === p ? now : 0), rttMs: m === p ? 0 : (m.online ? 50 : 0)})),
+        lastSeen: m.lastSeen || (m === p ? now : now - 3600_000), rttMs: m === p ? 0 : (m.online ? 50 : 0)})),
       pending: cluster.pending, outgoing: cluster.outgoing, discovering: cluster.discovering, discovered: cluster.discovered};
   }
   function saveSettings(p, b, req, res) {

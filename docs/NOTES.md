@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.55 — 21 December 2026
 
+### Unified cluster devices presentation — one list, no duplicate device surfaces (REQ-20261220-004)
+- **Report:** owner: «و ايضا اظهار الاجهزة بطريقة أفضل داخل التطبيق (الاجهزة في الكلستر) مع حذف تكرارات الموجودة على الواجهة» — the app/dashboard showed the cluster as several separate lists (this phone, phones in the cluster, nearby phones, the network devices table and the camera wall picker) with no single place for identity, state and controls.
+- **Cause:** the cluster page grew a `memberCard` grid and a this-phone card, the nearby card kept its own discovered list, the Network page kept a second devices table, and the camera wall enumerated phones by hand; each surface re-derived devices from different snippets of the cluster payload.
+- **Fix:** one `#devicesList` (`renderDevices` + `deviceCard`) fed only by `GET /api/cluster` through `clusterDeviceList` (self + members + nearby): identity name + short id, item16 presence/last-seen (`lastSeenAgeMs`, `memberHealth`), modules summary, battery/storage snapshot, and actions (Open dashboard, Modules, Notifications, Call log, Messages, Call) routed to the owning node with offline reasons; the old `#clSelf`/`#clMembers` grid, `#nbFound` list, `#netDevices` table and the camera wall's hand-built phone list are removed or use the same shared list; `#cluster`/`#phones`/`#nearby` redirect to `#devices`; `tests/unified-devices.test.cjs`, `tests/cluster-dashboard.test.cjs`, `tests/mobile-dashboard.test.cjs`, `tests/network-dashboard.test.cjs` and `tests/ui-overflow.test.cjs` pin the single implementation, the mock payload fields and the 360/412px layout (CSS `.devices-list` min(320px,100%) + one column ≤420px).
+- **Status:** Fixed — needs device check: open Devices at 360px and 412px on the phone and confirm the cards, the actions and the offline reasons; no behaviour is claimed from CI alone. CI green on the next Build run.
+
 ### Cluster device connect/disconnect notifications (Item 16 campaign)
 - **Report:** owner campaign item 16 (INS-20261218-014): «إشعارات اتصال/انفصال أجهزة الكلاستر — تنبيه عند العودة، تنبيه فقدان ذكي، أيقونة مميزة، واسم العضو».
 - **Cause:** the heartbeat liveness path only refreshed `membersJson()` silently; no transition tracker existed, extra polls could be miscounted as misses, and there was no member-named alert or distinct icon for online/offline/degraded events.

@@ -165,3 +165,16 @@ test("native apps: connection sheet mirrors the web sign-in dialog", () => {
   assert.match(appsKt, /apps_connection_first_account/, "first-account guidance is shown instead of a failure");
   assert.match(appsKt, /connectionSheet\(app\)/, "manage sheet opens the connection sheet");
 });
+
+test("ui overflow: the one devices list fits 360/412px without horizontal scroll", () => {
+  // REQ-20261220-004: one responsive card per cluster device. The grid floor is
+  // min(320px, 100%) so a 360px viewport still gets one column, the card can shrink
+  // (min-width:0) and long names/hashes break instead of widening the page; the action
+  // cluster wraps, and at <=420px the grid is explicitly one column.
+  assert.match(css, /\.devices-list \{[^}]*grid-template-columns: repeat\(auto-fill, minmax\(min\(320px, 100%\), 1fr\)\)/, "grid fits sub-332px viewports");
+  assert.match(css, /\.device-card \{[^}]*min-width: 0[^}]*overflow-wrap: anywhere/, "card shrinks and breaks long words");
+  assert.match(css, /\.device-card \.device-acts \{[^}]*display: flex[^}]*flex-wrap: wrap/, "actions wrap below the facts");
+  assert.match(css, /@media \(max-width: 420px\) \{\s*\.devices-list \{ grid-template-columns: minmax\(0, 1fr\); \}/, "single column at phone widths");
+  assert.match(html, /id="devicesList" class="devices-list" role="list"/, "one list container is in the markup");
+  assert.doesNotMatch(html, /id="netDevices"/, "the duplicate network table is gone");
+});

@@ -64,12 +64,14 @@ async function withMock(t, run) {
   return run(`http://127.0.0.1:${server.address().port}`);
 }
 
-test('member cards expose heartbeat age, round-trip time, version and health', () => {
-  const start = html.indexOf('function memberCard(');
+test('device cards expose identity, presence, heartbeat age, round-trip time, version and health', () => {
+  const start = html.indexOf('function deviceCard(');
   const card = html.slice(start, html.indexOf('\n}\n', start));
   assert.match(card, /data-member=/);
+  assert.match(card, /data-device=/);
+  assert.match(card, /data-state=/);
   for (const key of ['ha.fact.health', 'ha.fact.heartbeat', 'ha.fact.rtt', 'ha.fact.version'])
-    assert.ok(card.includes(key), `member card shows ${key}`);
+    assert.ok(card.includes(key), `device card shows ${key}`);
   assert.match(html, /function healthState\(m, c, hb\)/);
 });
 

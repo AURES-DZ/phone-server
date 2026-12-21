@@ -303,6 +303,23 @@ class Dashboard(private val ctx: Context) {
      */
     private fun localRequest(r: Request) = r.internal
 
+    /**
+     * Cluster status as the dashboard receives it: the peer list plus this phone's live
+     * status/module snapshot, so the one devices list never needs a second data source.
+     */
+    private fun clusterJson(): JSONObject {
+        val out = cluster.json()
+        out.optJSONObject("self")?.let { self ->
+            runCatching {
+                self.put("online", true).put("lastSeen", System.currentTimeMillis())
+                val st = status()
+                self.put("status", st)
+                self.put("modules", st.optJSONObject("modules") ?: JSONObject())
+            }
+        }
+        return out
+    }
+
     private fun clusterRoute(r: Request, seg: List<String>): Response {
         // Between phones only the control center is exposed (Cluster.handle gates the rest too):
         // the allowlisted catalog and its execution, and every run is written to the audit log here.
@@ -310,7 +327,7 @@ class Dashboard(private val ctx: Context) {
             return Response.error(403, "Not available between phones")
         val body = if (r.method == "POST") r.json() else JSONObject()
         return when {
-            r.method == "GET" && seg.isEmpty() -> Response.json(cluster.json())
+            r.method == "GET" && seg.isEmpty() -> Response.json(clusterJson())
             r.method == "GET" && seg == listOf("edition") -> Response.json(JSONObject()
                 .put("mode", cfg.editionMode)
                 .put("buildLite", BuildConfig.LITE)
@@ -331,7 +348,7 @@ class Dashboard(private val ctx: Context) {
                 if (body.has("acceptJoins")) cfg.clusterAcceptJoins = body.optBoolean("acceptJoins")
                 mcp.auditEvent(r.client, "dashboard", "cluster.nearby_set",
                     JSONObject().put("discoverable", cfg.clusterDiscoverable).put("acceptJoins", cfg.clusterAcceptJoins), null)
-                Response.json(cluster.json())
+                Response.json(clusterJson())
             }
             seg == listOf("discover") -> { cluster.discovery.discover(); Response.ok() }
             seg == listOf("pair") -> {
@@ -1568,7 +1585,30 @@ class Dashboard(private val ctx: Context) {
             .put("running", ServerService.running)
             .put("version", ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName)
             .put("metrics", Metrics.sample(ctx))
+            .put("modules", moduleSummary())
             .put("node", JSONObject().put("id", cluster.state.id).put("name", cluster.name))
+    }
+
+    /**
+     * Compact module counts for the unified devices card (REQ-20261220-004). The full list
+     * stays on GET /api/modules; this is the small snapshot `/api/status` carries to peers so
+     * every device card can show "running / installed" without a second round trip.
+     */
+    private fun moduleSummary(): JSONObject {
+        val built = modules()
+        var total = 0; var installed = 0; var enabled = 0; var running = 0
+        for (key in listOf("core", "apps")) {
+            val arr = built.optJSONArray(key) ?: continue
+            for (i in 0 until arr.length()) {
+                val m = arr.optJSONObject(i) ?: continue
+                total++
+                if (m.optBoolean("installed", true)) installed++
+                if (m.optBoolean("enabled", true)) enabled++
+                if (m.optString("state") in setOf("running", "ready")) running++
+            }
+        }
+        return JSONObject().put("total", total).put("installed", installed)
+            .put("enabled", enabled).put("running", running)
     }
 
     /**

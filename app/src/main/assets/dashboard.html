@@ -165,7 +165,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
         <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
         <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
-        <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
+        <a title="Devices" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.devices">Devices</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
         <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
       </div></div>
       <div class="ng" data-group="intelligence"><button type="button" class="nav-group" id="ng-intelligence" aria-expanded="false" aria-controls="ng-items-intelligence"><span data-i18n="nav.group.ai">AI &amp; automation</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-intelligence" role="group" aria-labelledby="ng-intelligence">
@@ -300,17 +300,16 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
     </section>
 
-    <section data-view="cluster" class="hidden">
+    <section data-view="devices" class="hidden">
       <div class="page-head">
-        <div class="grow"><h1>Cluster</h1><div class="sub">Several phones, one dashboard. Each phone runs its own modules; manage any of them from here.</div></div>
+        <div class="grow"><h1 data-i18n="devices.title">Devices</h1><div class="sub" data-i18n="devices.sub">Every phone in your cluster, with its identity, state and controls in one place.</div></div>
         <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
         <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
       </div>
+      <div id="devicesList" class="devices-list" role="list" aria-live="polite"></div>
       <div id="clusterHealth"></div>
       <div id="clConsensus"></div>
       <div id="clRequests"></div>
-      <h2 style="margin-top:0">This phone</h2>
-      <div class="card pad" id="clSelf"><div class="skeleton" style="width:40%"></div></div>
       <div class="card pad" id="clEdition"><div class="skeleton" style="width:30%"></div></div>
       <div class="card pad" id="clNearby">
         <b data-i18n="cluster.nearby.title">Nearby devices</b>
@@ -319,8 +318,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="row"><span class="grow" data-i18n="cluster.nearby.accept">Accept join requests</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Accept join requests" data-act="nearbySet" data-key="acceptJoins" id="nbA" disabled></button></div>
         <div class="notice wrap hidden" id="nbR"><span data-i18n="cluster.nearby.refused">Join requests are refused — turn on Accept join requests to review nearby phones.</span></div>
         <div class="hint hidden" id="nbU" data-i18n="cluster.nearby.unavailable">Nearby join controls are not available on this phone yet.</div>
-        <div class="hint" style="margin-top:8px" data-i18n="cluster.nearby.found">Nearby phones</div><div id="nbFound"></div>
-        <div class="hint hidden" id="nbNone" data-i18n="cluster.nearby.none">No nearby phones found yet.</div>
+        <div class="hint" style="margin-top:8px" data-i18n="devices.nearbyHint">Nearby phones appear in the Devices list above, marked as not paired.</div>
       </div>
       <div class="card pad" id="clWake">
         <b data-i18n="cluster.wake.title">Wake listener</b>
@@ -339,8 +337,6 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="hint" id="clCtlHint"></div>
         <div id="clCtlResult"></div>
       </div>
-      <h2>Phones in the cluster</h2>
-      <div class="grid" id="clMembers"></div>
       <div id="clNetBox" class="hidden"></div>
       <div id="clTimelineBox" class="hidden"></div>
       <div id="clPlacementBox" class="hidden">
@@ -618,9 +614,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="page-head"><h1>Network</h1><p class="hint">Diagnostics from the selected phone.</p></div>
       <div class="card pad"><h2>This phone's network</h2><div id="netPhone"></div><div id="netTraffic"></div></div>
       <div class="card pad" style="margin-top:16px">
-        <div class="job-head"><h2 class="grow">Devices on this network</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
+        <div class="job-head"><h2 class="grow" data-i18n="network.scanTitle">Network scan</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
         <p class="hint" data-i18n-html="network.discoveryHint">mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class="mono">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.</p>
-        <div style="overflow:auto"><table class="ftable" style="min-width:600px"><thead><tr><th scope="col">IP / name</th><th scope="col">Found by</th><th scope="col">Open TCP ports</th><th scope="col">Last seen</th></tr></thead><tbody id="netDevices"></tbody></table></div>
+        <div class="hint" id="netDevSummary" aria-live="polite"></div>
+        <div class="row" style="margin-top:8px"><a class="btn sm" href="#devices"><svg class="i"><use href="#i-cluster"/></svg><span data-i18n="devices.openDevices">Open Devices</span></a></div>
       </div>
       <h2>Tools</h2><div class="grid" id="netTools"></div>
       <div class="card pad" style="margin-top:16px"><div class="job-head"><h3 class="grow">iperf3 server :5201</h3><button class="switch" role="switch" aria-checked="false" aria-label="Run iperf3 server" data-act="netServer" id="netServer"></button></div><p class="hint">Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.</p><pre class="mono" id="netServerOutput" style="max-height:160px;overflow:auto;white-space:pre-wrap"></pre></div>
@@ -1909,7 +1906,7 @@ function drawCommands() {
     ...LAYOUTS.map(l => ({label: 'Layout: ' + l.name, run: () => setPref('layout.shell', l.id)})), ...SKINS.map(s => ({label: 'Theme: ' + s.name, run: () => { prefs.theme.mode = 'fixed'; setPref('theme.skin', s.id); }}))];
   const actions = [
     {label: 'New deployment', run: () => { location.hash = '#deploys'; newDeploy(); }},
-    {label: 'Add a phone', run: () => { location.hash = '#cluster'; addPhone(); }},
+    {label: 'Add a phone', run: () => { location.hash = '#devices'; addPhone(); }},
     {label: 'Pair a computer', run: () => { location.hash = '#desktop'; setTimeout(() => ACT.dkPair(), 300); }},
     {label: 'Add a domain', run: () => { location.hash = '#domains'; setTimeout(() => ACT.domEdit({dataset: {}}), 300); }},
     {label: 'Switch colour mode', run: () => ACT.theme()},
@@ -2077,7 +2074,7 @@ function revealActiveNavGroup() {
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
-const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, cluster: 4000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
+const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, devices: 4000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
 const pageLoaders = {};
 function registerPage(id, loader, interval = 0) { pageLoaders[id] = loader; POLL[id] = interval; }
 
@@ -2152,6 +2149,9 @@ function renderRecentPages() {
 let tab = 'overview', authed = false, seq = 0, busyJob = false;
 // Legacy hash redirects: map old hashes to new structure
 const REDIRECTS = {
+  'cluster': 'devices',
+  'phones': 'devices',
+  'nearby': 'devices',
   'direct-share': 'shares',
   'share': 'shares',
   'terminal': 'ssh',
@@ -2257,7 +2257,7 @@ async function refresh() {
   const keepY = window.scrollY;
   try {
     if (editing) { /* skip this cycle; the poll timer below still re-arms */ }
-    else if (tab === 'cluster') await renderCluster();
+    else if (tab === 'devices') await renderCluster();
     else if (tab === 'cameras') await renderWall();
     else if (tab === 'ai') await Promise.all([renderAi(), renderNotify()]);
     else {
@@ -3773,7 +3773,7 @@ const dateFmt = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeSty
 function goFiles(root, path) { location.hash = ['files', root, ...(path ? path.split('/') : [])].map(encodeURIComponent).join('/'); }
 
 /** Online phones other than this one's view: this phone first. */
-const clusterPhones = () => [{id: null, name: cluster?.self.name || 'This phone'}, ...(cluster?.members || []).filter(m => m.online)];
+const clusterPhones = (c = cluster) => clusterDeviceList(c).filter(d => d.self || d.online !== false).map(d => ({id: d.nodeId == null ? null : d.nodeId, name: d.name, online: d.self || d.online !== false}));
 async function renderFiles() {
   // In a cluster, every phone's locations are offered, grouped by phone.
   const others = (cluster?.members.length ? clusterPhones() : []).filter(p => p.id !== node);
@@ -4090,7 +4090,7 @@ async function loadCluster() {
   drawNodes();
   return cluster;
 }
-Polls.register('cluster-list', 30000, loadCluster, {when: () => authed && tab !== 'cluster'});
+Polls.register('cluster-list', 30000, loadCluster, {when: () => authed && tab !== 'devices'});
 function drawNodes() {
   const ms = cluster?.members || [];
   $$('[data-nodesel]').forEach(sel => {
@@ -4150,7 +4150,7 @@ function noteNodeError(e) {
   setHTML($('#loadStatus'), e ? `<div class="notice wrap">${icon('alert')}<span>Could not refresh this page. ${esc(e.message)}</span><button class="btn sm" data-act="retry">Retry</button></div>` : '');
   $('#refreshState').textContent = e ? 'Connection interrupted' : 'Connected';
   const m = node && cluster?.members.find(x => x.id === node), box = $('#nodeBanner');
-  box.classList.toggle('hidden', !m || tab === 'cluster');
+  box.classList.toggle('hidden', !m || tab === 'devices');
   if (!m) return;
   setHTML(box, `${e ? icon('alert') : icon('cluster')}<span>${e ? esc(e.message) :`Managing <b>${esc(m.name)}</b> · ${esc(m.model)} · ${esc(m.address)}`}</span>
     <button class="btn sm" data-act="nodeHome">Back to ${esc(cluster.self.name)}</button>`);
@@ -4196,91 +4196,73 @@ const heartbeatText = sec => sec == null ? '—' : sec < 1 ? dt('ha.fact.now', '
 /** Sync state and the recovery point objective (age of the newest copied snapshot). */
 const syncLabel = st => st === 'synced' ? dt('ha.sync.synced', 'In sync') : st === 'stale' ? dt('ha.sync.stale', 'Behind') : dt('ha.sync.never', 'Not synced');
 const rpoText = sec => sec == null || sec < 0 ? '—' : sec < 60 ? `${sec} s` : sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.round(sec / 3600)} h`;
-function memberCard(m, hb) {
-  const c = cluster || {};
-  const h = healthState(m, c, hb);
-  const s = m.status, mt = s?.metrics;
-  const stats = s ? `<div class="mini">
-      <div><b>${s.battery}%</b><span>${s.charging ? 'Charging' : 'Battery'}</span></div>
-      <div><b>${(mt.cpuTemp ?? s.batteryTemp).toFixed(0)} °C</b><span>${esc(mt.thermal)}</span></div>
-      <div><b>${mt.cpu.toFixed(0)}%</b><span>CPU · ${mt.cores} cores</span></div>
-      <div><b>${pct(s.ramTotalMb - s.ramFreeMb, s.ramTotalMb)}%</b><span>of ${gb(s.ramTotalMb)} GB RAM</span></div>
-      <div><b>${gb(s.storageFreeMb)} GB</b><span>storage free</span></div>
-      <div><b>${ago(s.uptime)}</b><span>up</span></div></div>` : `<div class="notice">${icon('alert')}<span>${esc(m.error || 'Not answering')}</span></div>`;
-  const mismatch = s && s.version !== cluster.self.version;
-  const ageSec = h.ageMs != null ? Math.round(h.ageMs / 1000) : null;
+/** One normalised device list for every surface, from the cluster API (self + members + nearby). */
+function clusterDeviceList(c = cluster, includeNearby = false) {
+  const out = [], self = c?.self;
+  if (self) out.push({...self, nodeId: null, self: true, online: true,
+    modules: self.modules || self.status?.modules || null, lastSeen: self.lastSeen || Date.now(), lastSeenAgeMs: 0});
+  for (const m of c?.members || []) out.push({...m, nodeId: m.id || null, self: false, modules: m.modules || m.status?.modules || null});
+  if (includeNearby) for (const n of (c?.discovered || []).filter(x => !x.member)) out.push({...n, nodeId: null, nearby: true, online: false,
+    name: n.name || n.address || dt('devices.nearby', 'Nearby')});
+  return out;
+}
+/** Presence and last-seen for one device: item16 heartbeat fields when the server sends them. */
+function devicePresence(d, hb) {
+  if (d.self) return {state: 'online', label: dt('devices.online', 'Online'), at: Date.now()};
+  if (d.nearby) return {state: 'suspect', label: dt('devices.nearby', 'Nearby'), at: 0};
+  const online = d.online !== false && (!hb || hb.online !== false);
+  const at = hb?.lastSeen || d.lastSeen || (d.lastSeenAgeMs != null ? Date.now() - d.lastSeenAgeMs : 0);
+  return {state: online ? 'online' : 'down', label: online ? healthState(d, cluster, hb).label : dt('devices.offline', 'Offline'), at};
+}
+/** The single device card used by the one devices list. */
+function deviceCard(d, hb) {
+  const p = devicePresence(d, hb), st = d.status || null, mods = d.modules || st?.modules || null;
+  const id = d.nodeId == null ? '' : d.nodeId, offline = !d.self && !d.nearby && d.online === false;
+  const why = offline ? dt('devices.offlineReason', 'This phone is offline.') : '';
+  const last = p.at ? (Date.now() - p.at < 75_000 ? dt('ha.fact.now', 'just now') : ago(Math.max(1, (Date.now() - p.at) / 1000))) : dt('devices.neverSeen', 'Never seen');
+  const modLine = mods ? `${mods.running || 0} ${dt('devices.modRunning', 'running')} · ${mods.installed || 0} ${dt('devices.modInstalled', 'installed')}` : dt('devices.modNone', 'No module snapshot yet.');
+  const snap = st ? `<div class="mini">
+      <div><b>${st.battery}%</b><span>${esc(dt('devices.battery', 'Battery'))}</span></div>
+      <div><b>${gb(st.storageFreeMb)} GB</b><span>${esc(dt('devices.storage', 'Storage free'))}</span></div>
+      <div><b>${pct((st.ramTotalMb || 0) - (st.ramFreeMb || 0), st.ramTotalMb || 1)}%</b><span>RAM</span></div></div>` : '';
   const facts = [
-    [dt('ha.fact.health', 'Health'), h.label],
-    [dt('ha.fact.heartbeat', 'Heartbeat age'), hb ? heartbeatText(ageSec) : dt('ha.fact.self', 'this phone')],
-    [dt('ha.fact.rtt', 'Round-trip time'), h.rtt != null ? `${h.rtt} ms` : '—'],
-    [dt('ha.fact.version', 'Version'), s?.version || '—'],
+    [dt('ha.fact.health', 'Health'), p.label],
+    [dt('ha.fact.heartbeat', 'Heartbeat age'), last],
+    [dt('ha.fact.rtt', 'Round-trip time'), hb?.rttMs != null ? `${hb.rttMs} ms` : '—'],
+    [dt('ha.fact.version', 'Version'), st?.version || '—'],
   ];
-  return `<div class="card mod member ${h.state === 'down' ? 'opacity-50' : ''}" data-member="${esc(m.id)}" data-state="${h.state}">
-    <div class="mod-head"><div class="avatar" style="background:${h.state === 'online' ? '#137035' : h.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
-      <div class="grow"><div class="title ellipsis">${esc(m.name)}</div>
-        <span class="badge ${h.state}">${h.label}</span></div></div>
-      <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(m.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(m.name)}">${icon('trash')}</button></div>
-    <div class="hint">${esc(m.model)} · <span class="mono">${esc(m.address || 'address unknown')}</span>${s ? ` · Phone Server ${esc(s.version)}` : ''}</div>
+  const control = (kind, label, iconName) => `<button class="btn sm" type="button" data-act="devControl" data-kind="${kind}" data-id="${esc(id)}" ${offline ? `disabled title="${esc(why)}"` : ''}>${icon(iconName)}${esc(label)}</button>`;
+  const actions = d.nearby
+    ? `<button class="btn primary sm" type="button" data-act="pairNearby" data-address="${esc(d.address || '')}" data-port="${esc(d.port || 8801)}">${icon('plus')}${esc(dt('devices.pair', 'Pair'))}</button>`
+    : `<button class="btn sm" type="button" data-act="devOpen" data-kind="modules" data-id="${esc(id)}" ${offline ? `disabled title="${esc(why)}"` : ''}>${icon('modules')}${esc(dt('devices.openModules', 'Modules'))}</button>
+      ${d.self ? `<button class="btn sm" type="button" data-act="devOpen" data-kind="dashboard" data-id="">${icon('overview')}${esc(dt('devices.openDashboard', 'Open dashboard'))}</button>`
+        : d.address ? `<a class="btn sm" href="http://${esc(d.address.includes(':') ? `[${d.address}]` : d.address)}:8800" target="_blank" rel="noopener">${icon('external')}${esc(dt('devices.openDashboard', 'Open dashboard'))}</a>` : ''}
+      ${control('notifications', dt('devices.notifications', 'Notifications'), 'info')}
+      ${control('calllog', dt('devices.callLog', 'Call log'), 'history')}
+      ${control('messages', dt('devices.messages', 'Messages'), 'mail')}
+      ${control('call', dt('devices.call', 'Call'), 'speaker')}
+      ${d.self ? `<button class="btn ghost sm" data-act="renameNode">${icon('edit')}${esc(dt('common.rename', 'Rename'))}</button>`
+        : `<button class="btn ghost sm" data-act="clWake" data-id="${esc(id)}" ${offline ? 'disabled' : ''}>${icon('cluster')}${esc(dt('cluster.wake.send', 'Wake'))}</button>
+           <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}">${icon('trash')}</button>`}`;
+  return `<div class="card mod member device-card ${offline ? 'opacity-50' : ''}" role="listitem" data-member="${esc(d.id || '')}" data-device="${esc(d.id || '')}" data-state="${p.state}"${d.self ? ' data-self="1"' : ''}${d.nearby ? ' data-nearby="1"' : ''}>
+    <div class="mod-head"><div class="avatar" style="background:${p.state === 'online' ? '#137035' : p.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
+      <div class="grow"><div class="title ellipsis">${esc(d.name)}</div>
+        <div class="hint"><span class="mono">${esc(String(d.id || '').slice(0, 8) || '—')}</span>${d.self ? ' · ' + esc(dt('devices.self', 'This phone')) : ''}${d.nearby ? ' · ' + esc(dt('devices.nearby', 'Nearby')) : ''}</div>
+        <span class="badge ${p.state}">${esc(p.label)}</span></div></div>
+    <div class="hint">${esc(d.model || '')}${d.address ? ' · ' : ''}${d.address ? `<span class="mono">${esc(d.address)}</span>` : ''}${d.fingerprint ? ' · ' : ''}${d.fingerprint ? `<span class="mono">${esc(String(d.fingerprint).slice(0, 16))}…</span>` : ''}</div>
+    <div class="hint">${icon('modules')} ${esc(dt('devices.modules', 'Modules'))}: <span class="mono">${esc(modLine)}</span></div>
     <div class="mini facts">${facts.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
-    ${stats}
-    ${mismatch ? `<div class="notice">${icon('alert')}<span>Runs a different version than this phone (${esc(cluster.self.version)}). Update both to keep everything working.</span></div>` : ''}
-    <div class="mod-foot">
-      <button class="btn sm" data-act="clWake" data-id="${esc(m.id)}">${icon('cluster')}${esc(dt('cluster.wake.send', 'Wake'))}</button>
-      <button class="btn primary sm" data-act="manageNode" data-id="${esc(m.id)}" ${m.online ? '' : 'disabled'}>${icon('settings')}Manage</button>
-      ${m.online && m.address ? `<a class="btn sm" href="http://${esc(m.address.includes(':') ? `[${m.address}]` : m.address)}:8800" target="_blank" rel="noopener">${icon('external')}Its dashboard</a>` : ''}
-    </div></div>`;
+    ${snap}
+    <div class="acts device-acts">${actions}</div></div>`;
 }
-/** Full/Lite edition card (cluster-wide). */
-function editionCard(ed) {
-  const mode = ed?.mode === 'lite' ? 'lite' : 'full';
-  const lite = mode === 'lite';
-  const target = lite ? 'full' : 'lite';
-  return `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-    <div class="grow"><b>${esc(dt('ed.title', 'Edition'))}</b> · <span class="badge ${lite ? '' : 'plain'}">${esc(dt('ed.' + mode, mode))}</span>
-      <div class="hint" style="margin-top:4px">${esc(dt('ed.hint', 'One switch for the whole cluster: Lite hides the heavy modules on every phone, nothing installed is stopped.'))}</div></div>
-    <button class="btn ${lite ? 'primary' : ''} sm" data-act="editionSet" data-mode="${target}">${icon('cluster')}${esc(dt(lite ? 'ed.toFull' : 'ed.toLite', lite ? 'Switch to Full (cluster-wide)' : 'Switch to Lite (cluster-wide)'))}</button></div>`;
-}
-
-// ---- Cluster control center: the allowlisted quick-action catalog -----------------------------
-// Catalog from GET /api/cluster/commands; runs go through cluster/exec, audited there.
-let clCmds = null;
-async function loadClCommands() {
-  if (!clCmds) clCmds = await api('cluster/commands', {local: true});
-  return clCmds;
-}
-function clCtlActionObj() {
-  const id = $('#clCtlAction')?.value;
-  return (clCmds?.actions || []).find(a => a.id === id) || null;
-}
-function updateClCtlHint() {
-  const a = clCtlActionObj(), hint = $('#clCtlHint');
-  if (!a || !hint) return;
-  const t = $('#clCtlTarget')?.value || '';
-  const name = t ? (cluster?.members.find(m => m.id === t)?.name || t) : (cluster?.self.name || 'this phone');
-  const bits = [`${a.dryRun} → ${name}`];
-  if (a.risk !== 'low') bits.push(dt('cl.ctl.risk', 'risk: ${r}').replace('${r}', a.risk));
-  if (a.elevated) bits.push(dt('cl.ctl.elevated', 'needs Shizuku/root on the target'));
-  hint.textContent = bits.join(' · ');
-}
-async function renderControlCenter(c) {
-  const box = $('#clControl'); if (!box) return;
-  const tSel = $('#clCtlTarget'), aSel = $('#clCtlAction');
-  if (!tSel || !aSel) return;
-  try {
-    const cat = await loadClCommands();
-    const prevT = tSel.value, prevA = aSel.value;
-    setHTML(tSel, `<option value="">${esc(dt('cl.ctl.self', 'This phone'))}</option>`
-      + (c.members || []).map(m => `<option value="${esc(m.id)}">${esc(nodeLabel(m.id, m.name))}${m.online ? '' : ' (offline)'}</option>`).join(''));
-    const byCat = {};
-    (cat.actions || []).forEach(a => { (byCat[a.category] ||= []).push(a); });
-    setHTML(aSel, (cat.categories || []).map(cn => `<optgroup label="${esc(dt('cl.ctl.cat.' + cn, cn))}">${(byCat[cn] || []).map(a =>
-      `<option value="${esc(a.id)}">${esc(dt('qa.' + a.id, a.id))}${a.elevated ? ' ⚡' : ''}${a.risk !== 'low' ? ' !' : ''}</option>`).join('')}</optgroup>`).join(''));
-    if (prevT && [...tSel.options].some(o => o.value === prevT)) tSel.value = prevT;
-    if (prevA && [...aSel.options].some(o => o.value === prevA)) aSel.value = prevA;
-    updateClCtlHint();
-  } catch (e) {
-    setHTML(box, `<div class="hint">${esc(e.message)}</div>`);
-  }
+/** Renders the one devices list; every other surface uses [clusterDeviceList] for identity/pickers. */
+async function renderDevices(c = null, ha = undefined) {
+  const box = $('#devicesList'); if (!box) return;
+  if (!c) { c = await loadCluster(); if (!c) return; }
+  if (ha === undefined) { try { ha = await api('ha'); } catch (e) { ha = null; } }
+  const healthById = new Map((ha?.memberHealth || c.memberHealth || []).map(h => [h.id, h]));
+  const list = clusterDeviceList(c, true);
+  setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id))).join(''));
 }
 
 function nearbyPaint(c){
@@ -4288,8 +4270,6 @@ function nearbyPaint(c){
   D.disabled=A.disabled=!o;setSwitch(D,d);setSwitch(A,a);
   D.setAttribute('aria-label',dt('cluster.nearby.discoverable','Visible'));A.setAttribute('aria-label',dt('cluster.nearby.accept','Join'));
   t('nbU',o);t('nbR',!o||a);t('nbVis',!o||!d);t('nbHid',!o||!!d);t('nbAcc',!o||!a);t('nbRef',!o||!!a);
-  const f=(c.discovered||[]).filter(x=>!x.member);t('nbNone',!!f.length);
-  setHTML($('#nbFound'),f.map(x=>`<span class="grow">${esc(x.name)}</span> <span class="hint mono">${esc(x.address)}${x.fingerprint?'·'+esc(String(x.fingerprint).slice(0,8))+'…':''}</span><br>`).join(''));
 }
 async function renderCluster() {
   const c = await loadCluster(); if (!c) return;
@@ -4317,19 +4297,13 @@ async function renderCluster() {
   const healthById = new Map(memberHealth.map(h => [h.id, h]));
   setHTML($('#clusterHealth'), clusterHealthBanner(c, ha || {}));
   setHTML($('#clConsensus'), consensusPanel(c, ha));
-  setHTML($('#clSelf'), `<div class="row" style="flex-wrap:wrap;gap:6px 14px">
-      <div class="grow"><div class="ipcam-title">${esc(self.name)}</div>
-        <div class="hint">${esc(self.model)} · Phone Server ${esc(self.version)} · ${self.ips.map(ip => `<span class="mono">${esc(ip)}</span>`).join(', ') || 'no network'} · certificate <span class="mono">${esc(self.fingerprint)}…</span></div></div>
-      <button class="btn ghost sm" data-act="renameNode">${icon('edit')}Rename</button></div>`);
   let ed = null;
   try { ed = await api('cluster/edition', {local: true}); } catch (e) {}
   setHTML($('#clEdition'), editionCard(ed));
   nearbyPaint(c);
   wakePaint();
   renderControlCenter(c);
-  setHTML($('#clMembers'), c.members.map(m => memberCard(m, healthById.get(m.id))).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
-      <div>No other phones yet. Install Phone Server on another phone on this network and add it here.</div>
-      <div style="margin-top:12px"><button class="btn primary" data-act="addPhone">${icon('plus')}Add a phone</button></div></div>`);
+  await renderDevices(c, ha);
   renderClusterTimeline(ha);
   renderClusterNetwork(c);
   $('#clLeave').classList.toggle('hidden', !c.members.length);
@@ -4580,7 +4554,7 @@ async function pairWith(address) {
   toast('Asking ' + address + '…');
   try { await api('cluster/pair', {method: 'POST', local: true, body: {address}}); }
   catch (e) { toast(e.message, true); }
-  if (tab !== 'cluster') location.hash = '#cluster'; else refresh();
+  if (tab !== 'devices') location.hash = '#devices'; else refresh();
 }
 function addPhone() {
   api('cluster/discover', {method: 'POST', local: true}).catch(() => {});
@@ -5408,6 +5382,21 @@ const ACT = {
   async haRollback(b) {
     if (!await ask({title: dt('ha.app.rollbackTitle', 'Roll back this app?'), text: dt('ha.app.rollbackText', 'Restores the newest copied snapshot on this phone. Anything changed since that snapshot is lost.'), confirm: dt('ha.app.rollbackConfirm', 'Roll back'), danger: true})) return;
     try { await api('ha', {method: 'POST', body: {id: b.dataset.id, rollback: 1}}); toast(dt('ha.app.rollbackDone', 'Rolled back')); renderHa(); renderCluster(); } catch (e) { toast(e.message, true); }
+  },
+  devOpen(b) {
+    const id = b.dataset.id || null;
+    if (id !== node) setNode(id);
+    const want = b.dataset.kind === 'dashboard' ? '#overview' : '#modules';
+    if (location.hash !== want) location.hash = want; else refresh();
+  },
+  devControl(b) {
+    const id = b.dataset.id || null;
+    if (id !== node) setNode(id);
+    location.hash = '#phone/' + (b.dataset.kind || 'notifications');
+  },
+  pairNearby(b) {
+    addPhone();
+    setTimeout(() => { const f = $('#modalForm [name="value"]'); if (f && b.dataset.address) f.value = b.dataset.address + ':' + (b.dataset.port || 8801); }, 80);
   },
   async clNetRun(b) {
     const m = (cluster?.members || []).find(x => x.id === clNetTarget);
@@ -6416,8 +6405,8 @@ const PAINT = {
   }},
   cluster: {shell: () => skel(3), async paint(el) {
     const c = cluster || await loadCluster(); if (!c) return;
-    const list = [{name: c.self.name, online: true, here: true}, ...c.members];
-    setHTML(el, list.length > 1 ? `<div class="wlist">${list.map(m => `<div><span class="dot ${m.online ? 'running' : ''}"></span><span class="grow ellipsis">${esc(nodeLabel(m.here ? null : m.id, m.name))}</span><span class="hint wnum">${m.status ? `${m.status.metrics?.cpu?.toFixed?.(0) ?? '–'}% · ${m.status.battery}%` : m.here ? 'this phone' : 'offline'}</span></div>`).join('')}</div>` : wEmpty('cluster', 'This is your only phone.', '#cluster', 'Add a phone'));
+    const list = clusterDeviceList(c);
+    setHTML(el, list.length > 1 ? `<div class="wlist">${list.map(m => `<div><span class="dot ${m.online !== false ? 'running' : ''}"></span><span class="grow ellipsis">${esc(nodeLabel(m.self ? null : m.id, m.name))}</span><span class="hint wnum">${m.status ? `${m.status.metrics?.cpu?.toFixed?.(0) ?? '–'}% · ${m.status.battery}%` : m.self ? 'this phone' : 'offline'}</span></div>`).join('')}</div>` : wEmpty('cluster', 'This is your only phone.', '#devices', 'Add a phone'));
   }},
   ai: {shell: () => `<textarea rows="2" data-wai placeholder="Ask anything…" aria-label="Ask the AI"></textarea><div class="row"><button class="btn primary sm" data-act="wAsk">${icon('sparkle')}Ask</button><span class="hint">Opens the AI page with your question.</span></div>`, paint() {}},
   ipcam: {shell: () => skel(4), async paint(el, w) {
@@ -6677,7 +6666,8 @@ async function renderNetwork() {
   push('rx', d.metrics.rxBps); push('tx', d.metrics.txBps);
   setHTML($('#netTraffic'), `<p>Whole phone: ↓ ${rate(d.metrics.rxBps)} · ↑ ${rate(d.metrics.txBps)}</p>${spark([hist.rx, hist.tx], 10240, ['', 'b'])}`);
   $('#netDiscover').disabled = d.discovery.running; $('#netDiscoveryCancel').disabled = !d.discovery.running;
-  setHTML($('#netDevices'), d.discovery.devices.map(x => `<tr><td><span class="mono">${esc(x.ip)}</span><div class="hint">${esc(x.name || '')}${x.found ? '' : ' · not found in this scan'}</div></td><td>${esc(x.sources.join(', '))}</td><td>${esc(x.ports.join(', ') || 'None observed')}</td><td>${esc(new Date(x.lastSeen).toLocaleString())}</td></tr>`).join('') || '<tr><td colspan="4">No devices found yet.</td></tr>');
+  const found = (d.discovery.devices || []).length;
+  setHTML($('#netDevSummary'), found ? dt('devices.scanCount', 'Devices found by the last scan: ${count}').replace('${count}', String(found)) : dt('devices.noScan', 'No network scan yet. Use Discover to look for devices on this network.'));
   for (const j of d.jobs) {
     if (j.kind === 'server') { $('#netServerOutput').textContent = j.output; continue; }
     const box = $(`[data-network-tool="${j.kind}"]`); if (!box) continue;
@@ -10045,13 +10035,13 @@ async function renderConnections(known) {
   row('MCP for AI agents', `<span class="mono">${esc(origin)}/mcp</span> · ${s.mcpEnabled ? 'on' : 'off'}${s.mcpAllowWrite ? ' · writes allowed' : ' · read-only'}`, on(s.mcpEnabled),
     `<button class="btn ghost sm" data-conn-copy="${esc(origin)}/mcp">Copy URL</button><a class="btn sm" href="#mcp">${icon('plug')}Tokens</a>`);
   row('Cluster &amp; high availability', ha ? `${ha.members || 1} online · leader ${esc(ha.leader || 'this phone')}${ha.isLeader ? ' (this phone)' : ''} · HA modules: ${(ha.apps || []).length}` : 'Cluster status unavailable', ha ? 'running' : 'backoff',
-    `<a class="btn sm" href="#cluster">${icon('cluster')}Cluster</a><a class="btn ghost sm" href="#cluster">Failover</a>`);
+    `<a class="btn sm" href="#devices">${icon('cluster')}Devices</a><a class="btn ghost sm" href="#devices">Failover</a>`);
   row('DNS &amp; AdGuard', `${adguard.installed ? `AdGuard ${adguard.enabled ? 'on' : 'off'}${adguard.state ? ' · ' + esc(adguard.state) : ''}` : 'AdGuard not installed'} · app DNS: ${esc(s.appsDns || 'automatic')}`, adguard.installed && adguard.enabled ? 'running' : 'starting',
     `<a class="btn sm" href="#modules/mod-adguard">${icon('shield')}DNS settings</a>`);
   row('Backup', backup && backup.done ? `Last backup ready · ${bytesText(backup.total)}` : backup && backup.running ? `Backup running · ${backup.percent || 0}%` : 'No backup made yet', backup && backup.done ? 'running' : 'starting',
     `<button class="btn sm" data-act="backupDownload">${icon('download')}Save backup</button>`);
   setHTML(box, `<div class="stack">${rows.join('')}
-    <div class="hint">Tip: add a phone from <a href="#cluster">Cluster</a>, pair a computer from <a href="#desktop">Desktop &amp; MacroPads</a>, or put a domain in front from <a href="#domains">Domains</a>.</div></div>`);
+    <div class="hint">Tip: add a phone from <a href="#devices">Devices</a>, pair a computer from <a href="#desktop">Desktop &amp; MacroPads</a>, or put a domain in front from <a href="#domains">Domains</a>.</div></div>`);
   box.querySelectorAll('[data-conn-copy]').forEach(b => b.onclick = () => copyText(b.dataset.connCopy, 'Copied'));
 }
 
@@ -11683,7 +11673,7 @@ const wall = {tiles: new Map(), shape: ''};
 async function renderWall() {
   const c = cluster || await loadCluster();
   if (!c) return;
-  const phones = [{id: null, name: c.self.name}, ...c.members.filter(m => m.online).map(m => ({id: m.id, name: m.name}))];
+  const phones = clusterPhones(c).filter(p => p.online);
   const states = await Promise.all(phones.map(p => api('camera', {at: p.id}).then(s => ({...p, s}), e => ({...p, error: e.message}))));
   // Rebuild the tiles only when phones or their cameras changed, so the canvases keep their frames.
   const shape = JSON.stringify(states.map(x => [x.id, x.error ? 'x' : x.s.armed, (x.s?.cameras || []).map(cam => cam.id)]));

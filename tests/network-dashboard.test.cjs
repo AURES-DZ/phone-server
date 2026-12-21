@@ -25,7 +25,7 @@ function setup() {
     discovery: {running: false, devices: []}, jobs: []};
   const context = vm.createContext({$, $$: () => [], POLL: {}, ACT: {}, node: null, tab: 'network', authed: true,
     pollTimer: 0, seq: 0, document: {hidden: false}, location: {hash: '#network'},
-    esc: s => String(s).replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+    esc: s => String(s).replaceAll('<', '&lt;').replaceAll('>', '&gt;'), dt: (k, f) => f,
     setHTML: (el, content) => el.innerHTML = content, hist: {rx: [], tx: []}, push() {}, rate: n => n + ' B/s', spark: () => '<svg></svg>',
     refresh() {}, noteNodeError() {}, toast() {},
     setTimeout: (fn, ms) => { timers.push(ms); return 1; }, clearTimeout() {},
@@ -43,13 +43,13 @@ test('disabled module redirects to Modules and leaves the server off', async () 
   assert.equal(t.run('networkServer'), false);
 });
 
-test('quiet devices say not found and untrusted discovery names are escaped', async () => {
+test('network scan keeps no duplicate devices list and never injects untrusted names', async () => {
   const t = setup();
   t.state({discovery: {running: true, devices: [{ip: '192.168.1.10', name: '<script>bad</script>', sources: ['SSDP'], ports: [80], lastSeen: 123, found: false}]}});
   await t.run('renderNetwork()');
-  assert.match(t.$('#netDevices').innerHTML, /not found in this scan/);
-  assert.match(t.$('#netDevices').innerHTML, /&lt;script&gt;/);
-  assert.doesNotMatch(t.$('#netDevices').innerHTML, /offline|<script>/);
+  assert.doesNotMatch(html, /id="netDevices"/, 'the network table was replaced by the one Devices page');
+  assert.match(t.$('#netDevSummary').innerHTML, /last scan: 1/, 'the scan reports only a count');
+  assert.doesNotMatch(t.$('#netDevSummary').innerHTML, /<script>|192\.168\.1\.10/, 'no names or addresses are rendered in the summary');
   assert.equal(t.$('#netDiscover').disabled, true);
   assert.equal(t.$('#netDiscoveryCancel').disabled, false);
 });
