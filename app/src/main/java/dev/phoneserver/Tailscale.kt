@@ -35,7 +35,7 @@ class Tailscale(private val p: Paths, private val c: Config) {
     /** Whether AdGuard filtering is wired into tailscaled's 100.100.100.100 resolver. */
     private fun dnsPlan() = TailscaleDnsCore.plan(
         adguardInstalled = File(p.root, "apps/adguard").exists(),
-        adguardEnabled = c.adguardEnabled,
+        adguardEnabled = c.isAdguardEnabled,
         tailscaleEnabled = c.tailscaleEnabled,
     )
 
