@@ -12,6 +12,7 @@ import java.util.Collections
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.TimeUnit
 
 /**
@@ -135,6 +136,10 @@ class ModuleWakeGateway(
     private val activeSockets: MutableSet<Socket> =
         Collections.newSetFromMap(ConcurrentHashMap<Socket, Boolean>())
 
+    /** Test seam: client handlers that have joined (or started) the current wake flight. */
+    private val joinedHandlers = AtomicInteger(0)
+    internal fun joinedHandlerCount(): Int = joinedHandlers.get()
+
     /** Whether the underlying server socket is currently open and accepting. */
     fun isListening(): Boolean =
         !stopped && !finished && serverSocket?.let { !it.isClosed } == true
@@ -249,6 +254,7 @@ class ModuleWakeGateway(
     private fun handleClient(client: Socket) {
         try {
             val flight = initiateWake()
+            joinedHandlers.incrementAndGet()
             val result = try {
                 flight.get(portReadyTimeoutMs + HANDLER_SLACK_MS, TimeUnit.MILLISECONDS)
             } catch (_: Exception) {
@@ -274,6 +280,7 @@ class ModuleWakeGateway(
         } catch (_: Exception) {
             // Nothing surfaces to the client beyond the close in finally.
         } finally {
+            joinedHandlers.decrementAndGet()
             activeSockets.remove(client)
             runCatching { client.close() }
         }

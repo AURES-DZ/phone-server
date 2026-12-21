@@ -56,10 +56,23 @@ function tail(text, lines = 24) {
   return all.slice(-lines).join('\n');
 }
 
+function failingTests(output) {
+  const names = [];
+  for (const line of String(output || '').split(/\r?\n/)) {
+    const m = /^\s*not ok \d+\s+-\s+(.+?)\s*$/.exec(line);
+    if (m) names.push(m[1]);
+  }
+  return [...new Set(names)];
+}
+
 function expectOk(label, result) {
   if (result.status !== 0) {
     const why = result.error ? result.error.message : `exit ${result.status}`;
-    throw new Error(`${label} failed (${why})\n${tail(`${result.stdout || ''}\n${result.stderr || ''}`)}`);
+    const output = `${result.stdout || ''}\n${result.stderr || ''}`;
+    const names = failingTests(output);
+    const named = names.length ? `\nFailing tests (${names.length}):\n${names.map(n => `  - ${n}`).join('\n')}` : '';
+    // Keep the full TAP tail; a gate that hides the failing test names is itself a defect.
+    throw new Error(`${label} failed (${why})${named}\n${tail(output, 60)}`);
   }
   return result;
 }

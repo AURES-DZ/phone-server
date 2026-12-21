@@ -47,3 +47,9 @@ test('preflight exits 0 on the current tree with the quick tests skipped', () =>
   assert.match(run.stdout, /preflight: 8\/8 checks passed/);
   assert.match(run.stdout, /\d+ action references are 40-hex pinned/);
 });
+
+test('preflight names the failing tests instead of hiding them in a tail', () => {
+  assert.match(read('tools/preflight.mjs'), /function failingTests\(output\)/);
+  assert.match(read('tools/preflight.mjs'), /Failing tests \(\$\{names\.length\}\)/);
+  assert.match(read('tools/preflight.mjs'), /not ok \\d\+\\s\+-/);
+});

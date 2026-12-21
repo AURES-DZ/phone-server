@@ -211,8 +211,12 @@ class ModuleWakeGatewayTest {
             first.getOutputStream().flush()
             second.getOutputStream().write(secondPayload)
             second.getOutputStream().flush()
-            assertTrue(wakeStarted.await(3, TimeUnit.SECONDS))
-            Thread.sleep(150L) // let the accept drain hand the second socket its handler
+            assertTrue(wakeStarted.await(5, TimeUnit.SECONDS))
+            // Deterministic locate of both client handlers joining the single-flight episode:
+            // poll the gateway seam instead of sleeping a guessed accept-drain interval.
+            val joinDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8)
+            while (gateway.joinedHandlerCount() < 2 && System.nanoTime() < joinDeadline) Thread.sleep(10L)
+            assertEquals("both clients must join the wake flight before it is released", 2, gateway.joinedHandlerCount())
             releaseWake.countDown()
             assertArrayEquals(firstPayload, readFully(first, firstPayload.size))
             assertArrayEquals(secondPayload, readFully(second, secondPayload.size))
