@@ -9,7 +9,7 @@
 
 ## 0. Executive summary
 
-`Dashboard.kt` is a 3.9k-line god object: it constructs ~30 subsystems, serves static assets, authenticates, dispatches ~200 API branches through one 600-line `when`, builds every JSON aggregate (`status`, `overview`, `modules`, `diagnostics`, settings, hibernation, backup, cluster, HA rollout), and embeds six inline sub-routers (`clusterRoute`, `cameraRoute`, `vaultRoute`, `tailscaleRoute`, `emergencyRoute`, `adguardHandle`, `dnsForward`). The refactor target is a thin server core (assembly + auth gate + one declarative router) with domain route modules and shared helpers, keeping every path and response contract byte-compatible in R2 and only then removing the duplicated builders in R3.
+`Dashboard.kt` is a 3.9k-line god object: it constructs ~30 subsystems, serves static assets, authenticates, dispatches ~200 API branches through one 600-line `when`, builds every JSON aggregate (`status`, `overview`, `modules`, `diagnostics`, settings, hibernation, backup, cluster, HA rollout), and embeds seven inline sub-routers (`clusterRoute`, `cameraRoute`, `vaultRoute`, `tailscaleRoute`, `emergencyRoute`, `adguardHandle`, `dnsForward`). The refactor target is a thin server core (assembly + auth gate + one declarative router) with domain route modules and shared helpers, keeping every path and response contract byte-compatible in R2 and only then removing the duplicated builders in R3.
 
 **Headline numbers**
 
