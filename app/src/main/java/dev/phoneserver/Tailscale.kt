@@ -32,6 +32,13 @@ class Tailscale(private val p: Paths, private val c: Config) {
     private val lastGoodFile = File(dir, "last-good.json")
     private val deadManFile = File(dir, "deadman.json")
 
+    /** Whether AdGuard filtering is wired into tailscaled's 100.100.100.100 resolver. */
+    private fun dnsPlan() = TailscaleDnsCore.plan(
+        adguardInstalled = File(p.root, "apps/adguard").exists(),
+        adguardEnabled = c.adguardEnabled,
+        tailscaleEnabled = c.tailscaleEnabled,
+    )
+
     fun spec(): Spec {
         dir.mkdirs()
         val proxy = if (c.tailscaleProxy) listOf(
@@ -46,11 +53,7 @@ class Tailscale(private val p: Paths, private val c: Config) {
         // 1053, not the tailnet/public upstreams. The native patch reads this env and replaces
         // the root resolver route; when AdGuard is missing/off no override is added so DNS keeps
         // working honestly without filtering (REQ-20261221-002).
-        val dnsPlan = TailscaleDnsCore.plan(
-            adguardInstalled = File(p.root, "apps/adguard").exists(),
-            adguardEnabled = c.adguardEnabled,
-            tailscaleEnabled = c.tailscaleEnabled,
-        )
+        val dnsPlan = dnsPlan()
         return Spec(
             "tailscaled",
             listOf(
@@ -228,6 +231,12 @@ class Tailscale(private val p: Paths, private val c: Config) {
             .put("peersListed", org.json.JSONArray().apply {
                 for ((name, ip) in listedPeers(s)) put(JSONObject().put("name", name).put("ip", ip))
             })
+        runCatching {
+            val plan = dnsPlan()
+            o.put("dnsUpstream", plan.upstream ?: JSONObject.NULL)
+                .put("dnsFiltered", plan.enabled)
+                .put("dnsReason", plan.reason)
+        }
         if (dns.isNotEmpty() && c.tailscaleServe != "off" && s.optString("BackendState") == "Running") o.put("serveUrl", "https://$dns")
         if (dns.isNotEmpty() && c.tailscaleServe == "tailnet" && c.tailscaleDoh) o.put("dohUrl", "https://$dns${DohCore.PATH}")
         s.optJSONArray("Health")?.let { o.put("health", it) }

@@ -1,20 +1,45 @@
 diff --git a/net/dns/resolver/forwarder.go b/net/dns/resolver/forwarder.go
 --- a/net/dns/resolver/forwarder.go
 +++ b/net/dns/resolver/forwarder.go
-@@ -462,6 +462,16 @@
+@@ -461,12 +461,40 @@
+ // Resolver.SetConfig on reconfig.
  //
  // The memory referenced by routesBySuffix should not be modified.
++func phoneserverDNSUpstream() string {
++	return strings.TrimSpace(envknob.String("TS_LOCAL_DNS_UPSTREAM"))
++}
++
  func (f *forwarder) setRoutes(routesBySuffix map[dnsname.FQDN][]*dnstype.Resolver, acceptDNS bool) {
 +	// Phone Server: AdGuard Home filters DNS on loopback 1053. The tailnet DNS
 +	// proxy (100.100.100.100) must use that filtered resolver instead of the
-+	// tailnet/public upstreams. TS_LOCAL_DNS_UPSTREAM="127.0.0.1:1053".
-+	if upstream := strings.TrimSpace(envknob.String("TS_LOCAL_DNS_UPSTREAM")); upstream != "" {
++	// tailnet/public upstreams. Only the root route changes; split-DNS routes and
++	// MagicDNS names keep their resolvers. The original root resolvers stay as
++	// delayed fallbacks so a down AdGuard never leaves the phone without DNS
++	// (fail-open; the tailscaled log names the fallback).
++	upstream := phoneserverDNSUpstream()
++	if upstream != "" {
 +		routesBySuffix = maps.Clone(routesBySuffix)
 +		if routesBySuffix == nil {
 +			routesBySuffix = map[dnsname.FQDN][]*dnstype.Resolver{}
 +		}
-+		routesBySuffix["."] = []*dnstype.Resolver{{Addr: upstream}}
++		original := routesBySuffix["."]
++		routesBySuffix["."] = append([]*dnstype.Resolver{{Addr: upstream}}, original...)
++		f.logf("Phone Server: root DNS upstream %s; %d original resolver(s) kept as delayed fallback", upstream, len(original))
 +	}
  	routes := make([]route, 0, len(routesBySuffix))
  
  	cloudHostFallback := cloudResolvers()
+ 	for suffix, rs := range routesBySuffix {
+-		if suffix == "." && len(rs) == 0 && len(cloudHostFallback) > 0 {
++		if suffix == "." && upstream != "" && len(rs) > 0 && rs[0].Addr == upstream {
++			// Filtered first, original root resolvers only after a delay: a live
++			// AdGuard always answers, and a dead one falls back instead of SERVFAIL.
++			routeResolvers := resolversWithDelays(rs[:1])
++			for _, r := range rs[1:] {
++				routeResolvers = append(routeResolvers, resolverAndDelay{name: r, startDelay: 2 * time.Second})
++			}
++			routes = append(routes, route{Suffix: suffix, Resolvers: routeResolvers})
++		} else if suffix == "." && len(rs) == 0 && len(cloudHostFallback) > 0 {
+ 			routes = append(routes, route{
+ 				Suffix:    suffix,
+ 				Resolvers: cloudHostFallback,

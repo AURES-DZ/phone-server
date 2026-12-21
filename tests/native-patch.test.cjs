@@ -28,7 +28,8 @@ test('the app passes TS_LOCAL_PORT_MAP and uses AdGuard on 1053', () => {
 test('the tailscale DNS proxy upstream patch points 100.100.100.100 at AdGuard', () => {
   const patch = read('native/patches/tailscale-local-dns-upstream.patch');
   assert.match(patch, /TS_LOCAL_DNS_UPSTREAM/);
-  assert.match(patch, /routesBySuffix\["\."\] = \[\]\*dnstype\.Resolver\{\{Addr: upstream\}\}/);
+  assert.match(patch, /routesBySuffix\["\."\] = append\(\[\]\*dnstype\.Resolver\{\{Addr: upstream\}\}, original\.\.\.\)/);
+  assert.match(patch, /startDelay: 2 \* time\.Second/, 'the original resolvers are delayed fallbacks');
   assert.match(read('native/build.sh'), /tailscale-local-dns-upstream/);
   const core = read('app/src/main/java/dev/phoneserver/TailscaleDnsCore.kt');
   assert.match(core, /FILTERING_UPSTREAM = "127\.0\.0\.1:1053"/);
