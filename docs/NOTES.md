@@ -1,3 +1,22 @@
+# Notes & fault ledger · دفتر الملاحظات والأعطال
+
+Every fault, complaint or note the maintainer reports is recorded here in the same change that
+addresses it. Read this file before starting work, so nothing reported earlier is lost between
+sessions. Features and their acceptance state live in [`ROADMAP.md`](ROADMAP.md); this file is for
+the reports behind them and for anything that is not a feature.
+
+## Rules
+
+- Add an entry for **every** report, even when it is small or turns out not to be a bug.
+- One `###` section per report inside the release heading (`## 1.0.15`), newest release first.
+- Every entry has a **Report**, a **Cause**, a **Fix** and a **Status** line.
+- Status is one of: `Open`, `Fixed — needs device check`, `Fixed — verified`.
+- Keep the reporter's words (Arabic or English) in **Report**; do not paraphrase a complaint away.
+- When a fix ships, link the test or file that guards it, and say what was verified on a phone and
+  what was not.
+- Open entries stay visible here until they are fixed and verified, even if the roadmap item is
+  already ticked.
+
 ## 1.0.55 — 21 December 2026
 
 ### Cluster device connect/disconnect notifications (Item 16 campaign)
