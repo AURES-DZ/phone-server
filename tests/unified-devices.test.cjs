@@ -76,10 +76,12 @@ test('a card carries identity, presence, modules, battery/storage and the action
     ], discovered: [{name: 'Kitchen', address: '192.168.1.52', port: 8801, fingerprint: 'aaaaaaaaaaaaaaaa'}]};
   const cards = ctx.clusterDeviceList(ctx.cluster, true);
   assert.equal(cards.length, 4, 'self + two members + one nearby');
-  const self = ctx.deviceCard(cards[0], {lastSeen: Date.now(), rttMs: 0});
+  const self = ctx.deviceCard(cards[0], {lastSeen: Date.now(), rttMs: 0}, 'p7c1e0a2b9d4');
   assert.match(self, /Pixel 8 Pro/);
   assert.match(self, /p7c1e0a2/, 'short id is shown');
   assert.match(self, /data-self="1"/);
+  assert.match(self, /data-role="leader"/, 'the elected leader is labelled');
+  assert.match(self, /Leader/);
   assert.match(self, /82%/, 'battery snapshot');
   assert.match(self, /93,?760|91\.6 GB/, 'storage snapshot');
   assert.match(self, /5 running · 9 installed/, 'modules summary');
@@ -124,6 +126,8 @@ test('the mock cluster payload is the single source and carries the card fields'
   const online = body.members.find(m => m.online);
   const offline = body.members.find(m => !m.online);
   assert.ok(online && online.status && online.modules && online.fingerprint && online.lastSeen != null, 'online member carries identity, presence, modules and status');
+  assert.ok(online.status.job && 'running' in online.status.job, 'status carries the active job summary');
+  assert.ok(online.status.notifications && 'count' in online.status.notifications, 'status carries the notification count');
   assert.ok(online.lastSeenAgeMs != null && online.lastSeenAgeMs >= 0);
   assert.ok(offline && offline.status === null && offline.lastSeenAgeMs > 0, 'offline member carries last-seen age');
 });

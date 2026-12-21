@@ -16,7 +16,7 @@
       // Unified devices page (REQ-20261220-004)
       'devices.title': 'Devices', 'devices.sub': 'Every phone in your cluster, with its identity, state and controls in one place.',
       'devices.self': 'This phone', 'devices.online': 'Online', 'devices.offline': 'Offline', 'devices.nearby': 'Nearby',
-      'devices.lastSeen': 'Last seen', 'devices.neverSeen': 'Never seen', 'devices.modules': 'Modules',
+      'devices.lastSeen': 'Last seen', 'devices.neverSeen': 'Never seen', 'devices.leader': 'Leader', 'devices.modules': 'Modules',
       'devices.modRunning': 'running', 'devices.modInstalled': 'installed', 'devices.modNone': 'No module snapshot yet.',
       'devices.battery': 'Battery', 'devices.storage': 'Storage free',
       'devices.openDashboard': 'Open dashboard', 'devices.openModules': 'Modules',
@@ -761,7 +761,7 @@
       // Unified devices page (REQ-20261220-004)
       'devices.title': 'الأجهزة', 'devices.sub': 'كل هواتف الكلستر مع هويتها وحالتها وأدوات التحكم في مكان واحد.',
       'devices.self': 'هذا الهاتف', 'devices.online': 'متصل', 'devices.offline': 'غير متصل', 'devices.nearby': 'قريب',
-      'devices.lastSeen': 'آخر ظهور', 'devices.neverSeen': 'لم يظهر بعد', 'devices.modules': 'الوحدات',
+      'devices.lastSeen': 'آخر ظهور', 'devices.neverSeen': 'لم يظهر بعد', 'devices.leader': 'القائد', 'devices.modules': 'الوحدات',
       'devices.modRunning': 'تعمل', 'devices.modInstalled': 'مثبتة', 'devices.modNone': 'لا توجد بيانات وحدات بعد.',
       'devices.battery': 'البطارية', 'devices.storage': 'المساحة الحرة',
       'devices.openDashboard': 'فتح اللوحة', 'devices.openModules': 'الوحدات',
@@ -1513,7 +1513,7 @@
       // Unified devices page (REQ-20261220-004)
       'devices.title': 'Dispositivos', 'devices.sub': 'Todos os telefones do cluster, com identidade, estado e controles em um só lugar.',
       'devices.self': 'Este telefone', 'devices.online': 'Online', 'devices.offline': 'Offline', 'devices.nearby': 'Próximo',
-      'devices.lastSeen': 'Visto por último', 'devices.neverSeen': 'Nunca visto', 'devices.modules': 'Módulos',
+      'devices.lastSeen': 'Visto por último', 'devices.neverSeen': 'Nunca visto', 'devices.leader': 'Líder', 'devices.modules': 'Módulos',
       'devices.modRunning': 'ativos', 'devices.modInstalled': 'instalados', 'devices.modNone': 'Ainda sem dados de módulos.',
       'devices.battery': 'Bateria', 'devices.storage': 'Armazenamento livre',
       'devices.openDashboard': 'Abrir painel', 'devices.openModules': 'Módulos',

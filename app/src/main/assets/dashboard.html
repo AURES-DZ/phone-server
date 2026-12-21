@@ -2080,7 +2080,7 @@ function revealActiveNavGroup() {
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
-const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, devices: 4000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
+const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, devices: 5000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
 const pageLoaders = {};
 function registerPage(id, loader, interval = 0) { pageLoaders[id] = loader; POLL[id] = interval; }
 
@@ -4225,8 +4225,9 @@ function devicePresence(d, hb) {
   return {state: online ? 'online' : 'down', label: online ? healthState(d, cluster, hb).label : dt('devices.offline', 'Offline'), at};
 }
 /** The single device card used by the one devices list. */
-function deviceCard(d, hb) {
+function deviceCard(d, hb, leaderId = null) {
   const p = devicePresence(d, hb), st = d.status || null, mods = d.modules || st?.modules || null;
+  const leader = !!leaderId && d.id === leaderId;
   const id = d.nodeId == null ? '' : d.nodeId, offline = !d.self && !d.nearby && d.online === false;
   const why = offline ? dt('devices.offlineReason', 'This phone is offline.') : '';
   const last = p.at ? (Date.now() - p.at < 75_000 ? dt('ha.fact.now', 'just now') : ago(Math.max(1, (Date.now() - p.at) / 1000))) : dt('devices.neverSeen', 'Never seen');
@@ -4258,11 +4259,11 @@ function deviceCard(d, hb) {
       ${d.self ? `<button class="btn ghost sm" data-act="renameNode">${icon('edit')}${esc(dt('common.rename', 'Rename'))}</button>`
         : `<button class="btn sm" data-act="clWake" data-id="${esc(id)}" ${offline ? 'disabled' : ''}>${icon('power')}${esc(dt('cluster.wake.send', 'Wake up'))}</button>
            <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}">${icon('trash')}</button>`}`;
-  return `<div class="card mod member device-card ${offline ? 'opacity-50' : ''}" role="listitem" data-member="${esc(d.id || '')}" data-device="${esc(d.id || '')}" data-state="${p.state}"${d.self ? ' data-self="1"' : ''}${d.nearby ? ' data-nearby="1"' : ''}>
+  return `<div class="card mod member device-card ${offline ? 'opacity-50' : ''}" role="listitem" data-member="${esc(d.id || '')}" data-device="${esc(d.id || '')}" data-state="${p.state}"${leader ? ' data-role="leader"' : ''}${d.self ? ' data-self="1"' : ''}${d.nearby ? ' data-nearby="1"' : ''}>
     <div class="mod-head"><div class="avatar" style="background:${p.state === 'online' ? '#137035' : p.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
       <div class="grow"><div class="title ellipsis">${esc(d.name)}</div>
         <div class="hint"><span class="mono">${esc(String(d.id || '').slice(0, 8) || '—')}</span>${d.self ? ' · ' + esc(dt('devices.self', 'This phone')) : ''}${d.nearby ? ' · ' + esc(dt('devices.nearby', 'Nearby')) : ''}</div>
-        <span class="badge ${p.state}">${esc(p.label)}</span></div></div>
+        <span class="badge ${p.state}">${esc(p.label)}</span>${leader ? ` <span class="badge running">${esc(dt('devices.leader', 'Leader'))}</span>` : ''}</div></div>
     <div class="hint">${esc(d.model || '')}${d.address ? ' · ' : ''}${d.address ? `<span class="mono">${esc(d.address)}</span>` : ''}${d.fingerprint ? ' · ' : ''}${d.fingerprint ? `<span class="mono">${esc(String(d.fingerprint).slice(0, 16))}…</span>` : ''}</div>
     <div class="hint">${icon('modules')} ${esc(dt('devices.modules', 'Modules'))}: <span class="mono">${esc(modLine)}</span></div>
     <div class="mini facts">${facts.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
@@ -4276,7 +4277,8 @@ async function renderDevices(c = null, ha = undefined) {
   if (ha === undefined) { try { ha = await api('ha'); } catch (e) { ha = null; } }
   const healthById = new Map((ha?.memberHealth || c.memberHealth || []).map(h => [h.id, h]));
   const list = clusterDeviceList(c, true);
-  setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id))).join(''));
+  const leaderId = ha?.leader || null;
+  setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id), leaderId)).join(''));
 }
 
 function editionCard(ed) {

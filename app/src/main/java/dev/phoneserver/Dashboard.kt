@@ -1595,8 +1595,12 @@ class Dashboard(private val ctx: Context) {
             .put("modules", moduleSummary())
             .put("job", JSONObject().put("title", Jobs.title ?: JSONObject.NULL)
                 .put("running", Jobs.running).put("error", Jobs.error ?: JSONObject.NULL))
-            .put("notifications", JSONObject().put("count",
-                runCatching { NotificationInbox.load(ctx).size }.getOrDefault(0)))
+            .put("notifications", runCatching {
+                val entries = NotificationInbox.load(ctx)
+                val latest = entries.maxOfOrNull { it.time } ?: 0L
+                JSONObject().put("count", entries.size)
+                    .put("latestAgeMs", if (latest > 0) System.currentTimeMillis() - latest else JSONObject.NULL)
+            }.getOrDefault(JSONObject().put("count", 0)))
             .put("node", JSONObject().put("id", cluster.state.id).put("name", cluster.name))
     }
 
