@@ -1,0 +1,20 @@
+diff --git a/net/dns/resolver/forwarder.go b/net/dns/resolver/forwarder.go
+--- a/net/dns/resolver/forwarder.go
++++ b/net/dns/resolver/forwarder.go
+@@ -462,6 +462,16 @@
+ //
+ // The memory referenced by routesBySuffix should not be modified.
+ func (f *forwarder) setRoutes(routesBySuffix map[dnsname.FQDN][]*dnstype.Resolver, acceptDNS bool) {
++	// Phone Server: AdGuard Home filters DNS on loopback 1053. The tailnet DNS
++	// proxy (100.100.100.100) must use that filtered resolver instead of the
++	// tailnet/public upstreams. TS_LOCAL_DNS_UPSTREAM="127.0.0.1:1053".
++	if upstream := strings.TrimSpace(envknob.String("TS_LOCAL_DNS_UPSTREAM")); upstream != "" {
++		routesBySuffix = maps.Clone(routesBySuffix)
++		if routesBySuffix == nil {
++			routesBySuffix = map[dnsname.FQDN][]*dnstype.Resolver{}
++		}
++		routesBySuffix["."] = []*dnstype.Resolver{{Addr: upstream}}
++	}
+ 	routes := make([]route, 0, len(routesBySuffix))
+ 
+ 	cloudHostFallback := cloudResolvers()

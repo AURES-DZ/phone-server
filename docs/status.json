@@ -1,7 +1,7 @@
 {
   "version": "1.0.55",
   "branch": "my-main",
-  "generatedAt": "2026-12-21T06:59:27.121Z",
+  "generatedAt": "2026-12-21T07:09:04.996Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 147
+    "notesNeedingCheck": 148
   },
   "missions": [
     {
@@ -1044,6 +1044,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.55 — 21 December 2026",
+      "title": "AdGuard filtering bypassed by the Tailscale DNS path (REQ-20261221-002)",
+      "status": "Fixed — needs device check: install the CI APK and run `nslookup doubleclick.net 100.100.100.100` -> 0.0.0.0/NXDOMAIN, `nslookup pagead2.googlesyndication.com 100.100.100.100` -> 0.0.0.0, `example.com` resolves, and `/ap"
+    },
     {
       "release": "1.0.55 — 21 December 2026",
       "title": "Unified cluster devices presentation — one list, no duplicate device surfaces (REQ-20261220-004)",

@@ -85,7 +85,7 @@ patchdeps sshd "$here/sshd"
   if ! git apply --reverse --check "$patch" 2>/dev/null; then git apply "$patch"; fi
 })
 (cd "$work/tailscale-$TAILSCALE_VERSION" && {
-  for name in tailscale-local-port-map tailscale-android-interfaces; do
+  for name in tailscale-local-port-map tailscale-local-dns-upstream tailscale-android-interfaces; do
     patch="$here/patches/$name.patch"
     if ! git apply --reverse --check "$patch" 2>/dev/null; then git apply "$patch"; fi
   done

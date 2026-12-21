@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.55 — 21 December 2026
 
+### AdGuard filtering bypassed by the Tailscale DNS path (REQ-20261221-002)
+- **Report:** owner (verified through MCP on the real phone): AdGuard Home filters on 1053, but `nslookup doubleclick.net` and `nslookup doubleclick.net 100.100.100.100` return the real address; `nslookup -port=1053 doubleclick.net 127.0.0.1` and `nslookup doubleclick.net 127.0.0.1` (port 53) return 0.0.0.0. The phone therefore uses the Tailscale resolver and bypasses AdGuard.
+- **Cause:** `Tailscale.spec()` started tailscaled with only `TS_LOCAL_PORT_MAP=53=1053`; that map forwards connections to the phone's tailnet IP, not the userspace DNS proxy at 100.100.100.100. tailscaled's forwarder therefore used the tailnet/public upstreams (AdGuard log showed a 9.9.9.9 bootstrap), and no app-side setting pointed the DNS proxy at AdGuard.
+- **Fix:** patched tailscaled (`tailscale-local-dns-upstream.patch`) so `TS_LOCAL_DNS_UPSTREAM` replaces the root resolver route with the filtered loopback upstream; `TailscaleDnsCore` (pure, JVM-tested) only enables the override when Tailscale is on and AdGuard is installed and enabled, and `Tailscale.spec()` passes `TS_LOCAL_DNS_UPSTREAM=127.0.0.1:1053`. `native-patch.test.cjs` and `TailscaleDnsCoreTest` guard the patch, the env and the gate; `/api/adguard/status` still reports filtering only from a live DNS proof.
+- **Status:** Fixed — needs device check: install the CI APK and run `nslookup doubleclick.net 100.100.100.100` -> 0.0.0.0/NXDOMAIN, `nslookup pagead2.googlesyndication.com 100.100.100.100` -> 0.0.0.0, `example.com` resolves, and `/api/adguard/status` reports `filteringVerified: true`. No release is published until that proof exists.
+
 ### Unified cluster devices presentation — one list, no duplicate device surfaces (REQ-20261220-004)
 - **Report:** owner: «و ايضا اظهار الاجهزة بطريقة أفضل داخل التطبيق (الاجهزة في الكلستر) مع حذف تكرارات الموجودة على الواجهة» — the app/dashboard showed the cluster as several separate lists (this phone, phones in the cluster, nearby phones, the network devices table and the camera wall picker) with no single place for identity, state and controls.
 - **Cause:** the cluster page grew a `memberCard` grid and a this-phone card, the nearby card kept its own discovered list, the Network page kept a second devices table, and the camera wall enumerated phones by hand; each surface re-derived devices from different snippets of the cluster payload.

@@ -616,8 +616,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="card pad" style="margin-top:16px">
         <div class="job-head"><h2 class="grow" data-i18n="network.scanTitle">Network scan</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
         <p class="hint" data-i18n-html="network.discoveryHint">mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class="mono">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.</p>
-        <div class="hint" id="netDevSummary" aria-live="polite"></div>
-        <div class="row" style="margin-top:8px"><a class="btn sm" href="#devices"><svg class="i"><use href="#i-cluster"/></svg><span data-i18n="devices.openDevices">Open Devices</span></a></div>
+        <div style="overflow-x:auto"><table class="ftable" style="min-width:520px"><thead><tr>
+          <th scope="col" data-i18n="network.scanStatus">Scan</th>
+          <th scope="col" data-i18n="network.scanFound">Devices found</th>
+          <th scope="col" data-i18n="network.scanLast">Last scan</th>
+          <th scope="col" data-i18n="network.scanDevices">Devices</th>
+        </tr></thead><tbody id="netDevSummary" aria-live="polite"></tbody></table></div>
       </div>
       <h2>Tools</h2><div class="grid" id="netTools"></div>
       <div class="card pad" style="margin-top:16px"><div class="job-head"><h3 class="grow">iperf3 server :5201</h3><button class="switch" role="switch" aria-checked="false" aria-label="Run iperf3 server" data-act="netServer" id="netServer"></button></div><p class="hint">Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.</p><pre class="mono" id="netServerOutput" style="max-height:160px;overflow:auto;white-space:pre-wrap"></pre></div>
@@ -4265,6 +4269,58 @@ async function renderDevices(c = null, ha = undefined) {
   setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id))).join(''));
 }
 
+function editionCard(ed) {
+  const mode = ed?.mode === 'lite' ? 'lite' : 'full';
+  const lite = mode === 'lite';
+  const target = lite ? 'full' : 'lite';
+  return `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+    <div class="grow"><b>${esc(dt('ed.title', 'Edition'))}</b> · <span class="badge ${lite ? '' : 'plain'}">${esc(dt('ed.' + mode, mode))}</span>
+      <div class="hint" style="margin-top:4px">${esc(dt('ed.hint', 'One switch for the whole cluster: Lite hides the heavy modules on every phone, nothing installed is stopped.'))}</div></div>
+    <button class="btn ${lite ? 'primary' : ''} sm" data-act="editionSet" data-mode="${target}">${icon('cluster')}${esc(dt(lite ? 'ed.toFull' : 'ed.toLite', lite ? 'Switch to Full (cluster-wide)' : 'Switch to Lite (cluster-wide)'))}</button></div>`;
+}
+
+// ---- Cluster control center: the allowlisted quick-action catalog -----------------------------
+// Catalog from GET /api/cluster/commands; runs go through cluster/exec, audited there.
+let clCmds = null;
+async function loadClCommands() {
+  if (!clCmds) clCmds = await api('cluster/commands', {local: true});
+  return clCmds;
+}
+function clCtlActionObj() {
+  const id = $('#clCtlAction')?.value;
+  return (clCmds?.actions || []).find(a => a.id === id) || null;
+}
+function updateClCtlHint() {
+  const a = clCtlActionObj(), hint = $('#clCtlHint');
+  if (!a || !hint) return;
+  const t = $('#clCtlTarget')?.value || '';
+  const name = t ? (cluster?.members.find(m => m.id === t)?.name || t) : (cluster?.self.name || 'this phone');
+  const bits = [`${a.dryRun} → ${name}`];
+  if (a.risk !== 'low') bits.push(dt('cl.ctl.risk', 'risk: ${r}').replace('${r}', a.risk));
+  if (a.elevated) bits.push(dt('cl.ctl.elevated', 'needs Shizuku/root on the target'));
+  hint.textContent = bits.join(' · ');
+}
+async function renderControlCenter(c) {
+  const box = $('#clControl'); if (!box) return;
+  const tSel = $('#clCtlTarget'), aSel = $('#clCtlAction');
+  if (!tSel || !aSel) return;
+  try {
+    const cat = await loadClCommands();
+    const prevT = tSel.value, prevA = aSel.value;
+    setHTML(tSel, `<option value="">${esc(dt('cl.ctl.self', 'This phone'))}</option>`
+      + (c.members || []).map(m => `<option value="${esc(m.id)}">${esc(nodeLabel(m.id, m.name))}${m.online ? '' : ' (offline)'}</option>`).join(''));
+    const byCat = {};
+    (cat.actions || []).forEach(a => { (byCat[a.category] ||= []).push(a); });
+    setHTML(aSel, (cat.categories || []).map(cn => `<optgroup label="${esc(dt('cl.ctl.cat.' + cn, cn))}">${(byCat[cn] || []).map(a =>
+      `<option value="${esc(a.id)}">${esc(dt('qa.' + a.id, a.id))}${a.elevated ? ' ⚡' : ''}${a.risk !== 'low' ? ' !' : ''}</option>`).join('')}</optgroup>`).join(''));
+    if (prevT && [...tSel.options].some(o => o.value === prevT)) tSel.value = prevT;
+    if (prevA && [...aSel.options].some(o => o.value === prevA)) aSel.value = prevA;
+    updateClCtlHint();
+  } catch (e) {
+    setHTML(box, `<div class="hint">${esc(e.message)}</div>`);
+  }
+}
+
 function nearbyPaint(c){
   const s=c.self||{},d=s.discoverable??c.discoverable,a=s.acceptJoins??c.acceptJoins,o=d!=null&&a!=null,D=$('#nbD'),A=$('#nbA'),t=(i,h)=>$('#'+i).classList.toggle('hidden',h);
   D.disabled=A.disabled=!o;setSwitch(D,d);setSwitch(A,a);
@@ -6667,7 +6723,8 @@ async function renderNetwork() {
   setHTML($('#netTraffic'), `<p>Whole phone: ↓ ${rate(d.metrics.rxBps)} · ↑ ${rate(d.metrics.txBps)}</p>${spark([hist.rx, hist.tx], 10240, ['', 'b'])}`);
   $('#netDiscover').disabled = d.discovery.running; $('#netDiscoveryCancel').disabled = !d.discovery.running;
   const found = (d.discovery.devices || []).length;
-  setHTML($('#netDevSummary'), found ? dt('devices.scanCount', 'Devices found by the last scan: ${count}').replace('${count}', String(found)) : dt('devices.noScan', 'No network scan yet. Use Discover to look for devices on this network.'));
+  const started = d.discovery.started ? new Date(d.discovery.started).toLocaleString() : '—';
+  setHTML($('#netDevSummary'), `<tr><td>${esc(found ? dt('network.scanDone', 'Finished') : dt('network.scanIdle', 'Not scanned'))}</td><td>${found}</td><td>${esc(started)}</td><td><a class="btn sm" href="#devices">${esc(dt('devices.openDevices', 'Open Devices'))}</a></td></tr>`);
   for (const j of d.jobs) {
     if (j.kind === 'server') { $('#netServerOutput').textContent = j.output; continue; }
     const box = $(`[data-network-tool="${j.kind}"]`); if (!box) continue;

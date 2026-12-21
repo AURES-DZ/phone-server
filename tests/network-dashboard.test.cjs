@@ -48,7 +48,7 @@ test('network scan keeps no duplicate devices list and never injects untrusted n
   t.state({discovery: {running: true, devices: [{ip: '192.168.1.10', name: '<script>bad</script>', sources: ['SSDP'], ports: [80], lastSeen: 123, found: false}]}});
   await t.run('renderNetwork()');
   assert.doesNotMatch(html, /id="netDevices"/, 'the network table was replaced by the one Devices page');
-  assert.match(t.$('#netDevSummary').innerHTML, /last scan: 1/, 'the scan reports only a count');
+  assert.match(t.$('#netDevSummary').innerHTML, /<td>1<\/td>/, 'the scan reports only a count');
   assert.doesNotMatch(t.$('#netDevSummary').innerHTML, /<script>|192\.168\.1\.10/, 'no names or addresses are rendered in the summary');
   assert.equal(t.$('#netDiscover').disabled, true);
   assert.equal(t.$('#netDiscoveryCancel').disabled, false);

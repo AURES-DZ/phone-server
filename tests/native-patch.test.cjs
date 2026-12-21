@@ -25,6 +25,18 @@ test('the app passes TS_LOCAL_PORT_MAP and uses AdGuard on 1053', () => {
   assert.match(read('app/src/main/java/dev/phoneserver/Services.kt'), /val env: Map<String, String>/);
 });
 
+test('the tailscale DNS proxy upstream patch points 100.100.100.100 at AdGuard', () => {
+  const patch = read('native/patches/tailscale-local-dns-upstream.patch');
+  assert.match(patch, /TS_LOCAL_DNS_UPSTREAM/);
+  assert.match(patch, /routesBySuffix\["\."\] = \[\]\*dnstype\.Resolver\{\{Addr: upstream\}\}/);
+  assert.match(read('native/build.sh'), /tailscale-local-dns-upstream/);
+  const core = read('app/src/main/java/dev/phoneserver/TailscaleDnsCore.kt');
+  assert.match(core, /FILTERING_UPSTREAM = "127\.0\.0\.1:1053"/);
+  assert.match(core, /fun plan\(adguardInstalled: Boolean, adguardEnabled: Boolean, tailscaleEnabled: Boolean\)/);
+  const tailscale = read('app/src/main/java/dev/phoneserver/Tailscale.kt');
+  assert.match(tailscale, /TailscaleDnsCore\.environment\(dnsPlan\)/);
+});
+
 test('the shipped tailscaled binary carries the patch marker', (t) => {
   const lib = path.join(root, 'app/src/main/jniLibs/arm64-v8a/libtailscaled.so');
   // A fresh checkout has no built binary (the release/APK workflows build it); only check it when present.
