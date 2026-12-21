@@ -456,7 +456,7 @@ really supports) so no new dead controls are built.
 - [ ] Per-service notifications/alerts:
   - Alerts are configured per service (which services notify, and for what), instead of one global behaviour.
   - Alert state is visible per service in the interface; the silent-mode item below can suppress them all.
-- [~] Realistic cluster control over all phones in the cluster — show only what the cluster really supports: **Progress (1.0.49):** app member rows are honest status-only with the limitation labelled in strings; per-member capability catalog remains.
+- [~] Realistic cluster control over all phones in the cluster — show only what the cluster really supports: **Progress (1.0.49):** app member rows are honest status-only with the limitation labelled in strings; per-member capability catalog remains. **Progress (1.0.55):** cluster member connect/disconnect/degraded notifications shipped (`ClusterNotifyCore`, Item 16); REQ-20261220-004 cluster-wide device control (notifications/call log/messages/guarded calls and SMS) is in progress in the sandbox and is **not** part of 1.0.55.
   - Controls adapt to each phone's real capability (online, privilege tier, supported actions).
   - Unsupported actions are hidden or disabled with the reason shown; nothing dead is rendered as if it worked.
   - Start/stop and the other supported controls work across all phones in the cluster where supported.
@@ -990,6 +990,7 @@ Incident (vivo V2109, cluster member): the native Settings auth-key field was sa
   tailscale status (`keyExpiryDays`, `keyWarning` <7d, `authWarning`, `duplicateNodes` —
   pure `TailscaleCore` parsing, null-safe when the daemon omits fields); GuideCore
   "Locked out remotely" scenario and the restore button in the Tailscale card remain.
+  **Progress (1.0.55):** in-app Diagnostics wired to live `GET /api/diagnostics` (`DiagnosticsCore` tones, `Dashboard.diagnosticsJson` live sections, mock/dashboard tests; b5d8132, a994837).
   - Node-key watchdog: periodic local status check; warn before key expiry (<7 days) and on auth rejection; warn when a stale duplicate node
     exists (phone-server-s / -s-2) with a console delete link.
   - Restore last-known-good Tailscale/network settings: automatic snapshot before every network apply + one-tap restore in the Tailscale card.
@@ -1379,6 +1380,7 @@ itself; the feature they touch keeps its item further up this file.
 - [x] AdGuard Home filtering self-heal (1.0.53): canonical schema (top-level `filtering:` flags, root `filters:`),
   pure line-based idempotent repair with backup before write, supervisor restart with no API-password dependency,
   monitoring `/api/adguard/status|repair|verify` with live DNS verification of `doubleclick.net`, and dashboard repair/verify actions.
+  1.0.55 adds the `/control/filtering/status` self-check (`AdGuardFilteringCore.parseFilteringStatus`), template `filtering:` block with migration guard for existing installs, and honest `apiHealthy` reporting (73f5a44).
 
 - [ ] Home DNS gateway integration with the modem plan (no modem change now):
   - Integration item linking the shipped "LAN DNS forwarding" item and `docs/DNS-FORWARDER-ACCEPTANCE.md` (recommendation: forwarder core behind a root-tier listener only) to the modem plan in `docs/MODEM_HOME_NETWORK.md` section 12 (Family server fit confirmed against the official source, 53<-1053 alternatives ranked by engineering honesty for this modem+phone, rollback values 12.3, literal execution steps when the modem returns 12.4, no-model monitor 12.5). Family-gateway role per the proposal (sections 2, 6.7-6.8): whole-home DNS through the AdGuard chain for router-DHCP clients including TV/console-class devices by router DNS only, with no per-app monitoring promises. No modem or DHCP change is made by this item — the modem is currently disconnected and its plan exists; the section-12.4 steps remain owner-run at the modem session when it returns.

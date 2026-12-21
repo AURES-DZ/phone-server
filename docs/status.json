@@ -1,7 +1,7 @@
 {
-  "version": "1.0.54",
+  "version": "1.0.55",
   "branch": "my-main",
-  "generatedAt": "2026-12-20T05:17:18.980Z",
+  "generatedAt": "2026-12-21T06:03:08.795Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 143
+    "notesNeedingCheck": 146
   },
   "missions": [
     {
@@ -335,7 +335,7 @@
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
       "state": "partial",
-      "text": "Realistic cluster control over all phones in the cluster — show only what the cluster really supports: **Progress (1.0.49):** app member rows are honest status-only with the limitation labelled in strings; per-member capability catalog remains."
+      "text": "Realistic cluster control over all phones in the cluster — show only what the cluster really supports: **Progress (1.0.49):** app member rows are honest status-only with the limitation labelled in strings; per-member capability catalog remains. **Progress (1.0"
     },
     {
       "section": "Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode",
@@ -1044,6 +1044,21 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.55 — 21 December 2026",
+      "title": "Cluster device connect/disconnect notifications (Item 16 campaign)",
+      "status": "Fixed — needs device check: power one member off/on and confirm the named online/offline/degraded notifications and ntfy/push events on the phone; CI green on the v1.0.55 build run."
+    },
+    {
+      "release": "1.0.55 — 21 December 2026",
+      "title": "AdGuard Home filtering self-check and template/migration guard (REQ-20261220-002, REQ-20261219-025)",
+      "status": "Fixed — needs device check: verify `/api/adguard/status` reports `apiHealthy: true` (`enabled=true`, enabled filters > 0) on both a fresh-config install and a migrated install; CI green on run 50674505186 (`a994837`)."
+    },
+    {
+      "release": "1.0.54 — 20 December 2026",
+      "title": "In-app Diagnostics screen wired to live `GET /api/diagnostics` (REQ-20261220-002)",
+      "status": "Fixed — needs device check: open Diagnostics in the app on the phone and confirm live sections/tones; CI green on run 50674505186 (`a994837`)."
+    },
     {
       "release": "1.0.54 — 20 December 2026",
       "title": "Duplicate dead routes in the API table (TASK-001-20 audit)",
@@ -1760,5 +1775,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.54.md"
+  "latestRelease": "v1.0.55.md"
 }

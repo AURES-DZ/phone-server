@@ -3,6 +3,23 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.55
+
+- **Cluster device connect/disconnect notifications (Item 16)**: new pure `ClusterNotifyCore`
+  tracker (first online silent, 1 miss silent, 2nd `DEGRADED`, 3rd `OFFLINE`, 5-minute
+  per-member/kind cooldown, 12 s observation gap, JVM tests), wired to `Cluster.membersJson()`
+  liveness and a 15 s `ServerService` heartbeat tick that posts policy-gated (`Notify.decideFor`)
+  member-named notifications with the distinct `ic_cluster` icon and push events
+  (`9034e6a`, `741173a`); `cluster.member.online/offline/degraded` events + en/ar/pt labels.
+- **AdGuard Home filtering fix**: `/control/filtering/status` self-check (`AdGuardFilteringCore.parseFilteringStatus`,
+  honest `apiHealthy` states, TLS hostname verification), canonical template `filtering:` block and
+  migration guard for existing installs (`73f5a44`).
+- **In-app Diagnostics**: `GET /api/diagnostics` wired live with `DiagnosticsCore` tone rules,
+  composed `Dashboard.diagnosticsJson()` sections wrapped per probe, localized dashboard rendering,
+  mock/fixture and Node tests (`b5d8132`, `a994837`).
+- **Not in 1.0.55**: REQ-20261220-004 cluster-wide full device control + unified devices UI — in
+  progress, coming next.
+
 ## 1.0.54
 
 - **Route-table cleanup (API audit TASK-001-20)**: removed dead duplicate routes in `Dashboard.route()` —

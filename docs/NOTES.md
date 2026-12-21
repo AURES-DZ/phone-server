@@ -1,23 +1,10 @@
-# Notes & fault ledger · دفتر الملاحظات والأعطال
+## 1.0.55 — 21 December 2026
 
-Every fault, complaint or note the maintainer reports is recorded here in the same change that
-addresses it. Read this file before starting work, so nothing reported earlier is lost between
-sessions. Features and their acceptance state live in [`ROADMAP.md`](ROADMAP.md); this file is for
-the reports behind them and for anything that is not a feature.
-
-## Rules
-
-- Add an entry for **every** report, even when it is small or turns out not to be a bug.
-- One `###` section per report inside the release heading (`## 1.0.15`), newest release first.
-- Every entry has a **Report**, a **Cause**, a **Fix** and a **Status** line.
-- Status is one of: `Open`, `Fixed — needs device check`, `Fixed — verified`.
-- Keep the reporter's words (Arabic or English) in **Report**; do not paraphrase a complaint away.
-- When a fix ships, link the test or file that guards it, and say what was verified on a phone and
-  what was not.
-- Open entries stay visible here until they are fixed and verified, even if the roadmap item is
-  already ticked.
-
-## 1.0.54 — 20 December 2026
+### Cluster device connect/disconnect notifications (Item 16 campaign)
+- **Report:** owner campaign item 16 (INS-20261218-014): «إشعارات اتصال/انفصال أجهزة الكلاستر — تنبيه عند العودة، تنبيه فقدان ذكي، أيقونة مميزة، واسم العضو».
+- **Cause:** the heartbeat liveness path only refreshed `membersJson()` silently; no transition tracker existed, extra polls could be miscounted as misses, and there was no member-named alert or distinct icon for online/offline/degraded events.
+- **Fix:** pure `ClusterNotifyCore` tracker (first online silent, 1 miss silent, 2nd miss `DEGRADED`, 3rd miss (`LivenessCore.MISS_LIMIT`) `OFFLINE`; per-member/per-kind 5-minute cooldown anti-flap; uniform 12 s minimum observation gap) with `ClusterNotifyCoreTest` JVM coverage; wired `Cluster.membersJson()` liveness and a 15 s `ServerService` heartbeat tick to post policy-gated local notifications (`Notify.decideFor`) with the member name/id and distinct `ic_cluster` icon, plus push events via `Notify.event`; `cluster.member.online/offline/degraded` registered in `NotifyCore.EVENTS` + `DEFAULT_EVENTS` with en/ar/pt dashboard labels (commit 9034e6a, test alignment 741173a).
+- **Status:** Fixed — needs device check: power one member off/on and confirm the named online/offline/degraded notifications and ntfy/push events on the phone; CI green on the v1.0.55 build run.
 
 ### AdGuard Home filtering self-check and template/migration guard (REQ-20261220-002, REQ-20261219-025)
 - **Report:** owner: «AdGuard Home يعمل لكنه لا يقوم بفلترة» — module installed/enabled/running on port 3000 while filtering is not applied; needs a trustworthy `/control/filtering/status` check.
@@ -30,6 +17,8 @@ the reports behind them and for anything that is not a feature.
 - **Cause:** the dashboard Diagnostics tab had no backing `GET /api/diagnostics` route or `Dashboard.diagnosticsJson()`; sections were placeholders, and a failing probe could blank the tab.
 - **Fix:** pure `DiagnosticsCore` tone rules (OK/WARN/BAD), `DiagnosticsCoreTest`; `Dashboard.diagnosticsJson()` composes live sections (services, Tailscale status when enabled, storage, updater, permissions tour), each wrapped in `runCatching` → `{id,tone,fields:{error}}` so one failing probe never produces a 500 or placeholder; dashboard renders localized text via `dt/tx` with a Refresh action; mock server/fixtures + `tests/diagnostics.test.cjs` and `tests/dashboard-mock.test.cjs` guard the route, the 4.0 GB truncated-storage render and section fallbacks.
 - **Status:** Fixed — needs device check: open Diagnostics in the app on the phone and confirm live sections/tones; CI green on run 50674505186 (`a994837`).
+
+## 1.0.54 — 20 December 2026
 
 ### Duplicate dead routes in the API table (TASK-001-20 audit)
 - **Report:** internal audit (MISSION-001 TASK-001-20, API route inventory + error-shape audit): «اريد اضافة ترتيب حسب الحالة…» follow-up sweep found the route table itself carrying unreachable copies.
