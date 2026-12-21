@@ -15,9 +15,9 @@ class OpenCodeCoreTest {
     )
 
     @Test fun rejectsBlankOrMalformedKeysWithoutEchoingThem() {
-        assertTrue(OpenCodeCore.keyError("").contains("Enter"))
-        assertTrue(OpenCodeCore.keyError("short").contains("too short"))
-        assertTrue(OpenCodeCore.keyError("has space-in-key").contains("spaces"))
+        assertTrue(OpenCodeCore.keyError("")?.contains("Enter") == true)
+        assertTrue(OpenCodeCore.keyError("short")?.contains("too short") == true)
+        assertTrue(OpenCodeCore.keyError("has space-in-key")?.contains("spaces") == true)
         assertNull(OpenCodeCore.keyError("th-0123456789abcdef"))
         assertEquals("tokenharbor", OpenCodeCore.providerId(" TokenHarbor "))
         assertNull(OpenCodeCore.providerId("../evil"))
