@@ -8,26 +8,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const dashboard = fs.readFileSync(path.join(root, 'app/src/main/java/dev/phoneserver/Dashboard.kt'), 'utf8');
+const dashboard = require('./helpers/dashboard-source.cjs');
 const http = fs.readFileSync(path.join(root, 'app/src/main/java/dev/phoneserver/Http.kt'), 'utf8');
+// DASH-R2: route() is a thin delegator; the full route table lives in the domain modules and
+// is pinned by docs/dashboard-routes.json (tests/dashboard-route-snapshot.test.cjs).
+const routeBody = dashboard;
 
-// route() is the big `when` between its signature and the auth section; other handlers in the
-// same file legitimately reuse segment names against their own sub-paths.
-const start = dashboard.indexOf('private fun route(');
-const end = dashboard.indexOf('// --- auth', start);
-assert.ok(start > 0 && end > start, 'route() body not found in Dashboard.kt');
-const routeBody = dashboard.slice(start, end);
-
-test('no (method, seg) route condition is declared twice inside route()', () => {
+test('no (method, path) route is declared twice across the Dashboard modules', () => {
+  const snap = JSON.parse(fs.readFileSync(path.join(root, 'docs/dashboard-routes.json'), 'utf8'));
   const seen = new Set();
   const dupes = [];
-  for (const m of routeBody.matchAll(/r\.method == "(GET|POST|PUT|DELETE)" && seg == listOf\(([^)]*)\)/g)) {
-    const key = `${m[1]} ${m[2]}`;
+  for (const r of snap.routes) {
+    const key = `${r.method} ${r.path}`;
     if (seen.has(key)) dupes.push(key);
     seen.add(key);
   }
   assert.deepEqual(dupes, [], `duplicate route conditions: ${dupes.join(', ')}`);
-  assert.ok(seen.size > 40, `expected the full route table, matched only ${seen.size} conditions`);
+  assert.ok(seen.size > 40, `expected the full route table, matched only ${seen.size} routes`);
 });
 
 test('the backup routes exist exactly once each', () => {
@@ -51,7 +48,7 @@ test('unknown API paths answer JSON, never the SPA page (FINDING-002)', () => {
   // Everything outside /api/ that is not a known asset is a JSON 404...
   assert.match(dashboard, /if \(!r\.path\.startsWith\("\/api\/"\)\) return Response\.error\(404, "not found"\)/);
   // ...and an unmatched /api/ route ends in the uniform JSON 404, so GET /api/config is JSON too.
-  assert.match(dashboard, /else -> Response\.error\(404, "no such endpoint"\)/);
+  assert.match(dashboard, /return Response\.error\(404, "no such endpoint"\)/);
 });
 
 test('every error answer has the uniform {"error": …} shape', () => {

@@ -155,7 +155,7 @@ test("ui overflow: updates panel shows signing epochs and the clean-install pack
 test("backup scope: vault migration payload rides the settings roots and the restore notice is localized", () => {
   const backupKt = read("app/src/main/java/dev/phoneserver/Backup.kt");
   const coreKt = read("app/src/main/java/dev/phoneserver/BackupCore.kt");
-  const dashKt = read("app/src/main/java/dev/phoneserver/Dashboard.kt");
+  const dashKt = require("./helpers/dashboard-source.cjs");
   assert.match(coreKt, /fun vaultPayload\(entries: List<VaultEntry>\)/, "pure vault payload mapping exists for the round-trip test");
   assert.match(coreKt, /fun parseVaultPayload\(bytes: ByteArray\?\): List<VaultEntry>/, "payload parser tolerates missing/foreign data");
   assert.match(backupKt, /Root\("vault-export", vaultExportFile\(paths\)\)/, "settings roots carry the vault migration payload");

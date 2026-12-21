@@ -7,7 +7,7 @@ const fs = require('node:fs');
 
 const res = JSON.parse(fs.readFileSync('app/src/main/assets/resources.json', 'utf8'));
 const catalog = JSON.parse(fs.readFileSync('app/src/main/assets/apps.json', 'utf8'));
-const dashboardKt = fs.readFileSync('app/src/main/java/dev/phoneserver/Dashboard.kt', 'utf8');
+const dashboardKt = require('./helpers/dashboard-source.cjs');
 const ids = Object.keys(res).filter(k => !k.startsWith('_'));
 
 // Built-in modules: the Core(...) list plus the ones Dashboard.modules() adds by hand.

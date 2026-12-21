@@ -15,7 +15,7 @@ const root = path.join(__dirname, "..");
 const read = p => fs.readFileSync(path.join(root, p), "utf8");
 
 test("alerts: ingest bypasses the session gate but management routes keep it", () => {
-  const dash = read("app/src/main/java/dev/phoneserver/Dashboard.kt");
+  const dash = require("./helpers/dashboard-source.cjs");
   assert.match(dash, /r\.method == "POST" && r\.path == "\/api\/alerts"\) return alerts\.ingest\(r\)/,
     "signed ingest handled before authorized()");
   assert.match(dash, /seg\.firstOrNull\(\) == "alerts" -> alerts\.api\(r, seg\.drop\(1\)\)/,

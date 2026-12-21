@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const html = fs.readFileSync("app/src/main/assets/dashboard.html", "utf8");
-const kotlin = fs.readFileSync("app/src/main/java/dev/phoneserver/Dashboard.kt", "utf8");
+const kotlin = require("./helpers/dashboard-source.cjs");
 const core = fs.readFileSync("app/src/main/java/dev/phoneserver/DiagnosticsCore.kt", "utf8");
 const script = html.slice(html.indexOf("// ---- Diagnostics ----"), html.indexOf("// ---- Mail and repeater helpers"));
 
@@ -41,7 +41,7 @@ const sample = {
 
 test("route, core and page are wired with no placeholder text", () => {
   assert.match(kotlin, /r\.method == "GET" && seg == listOf\("diagnostics"\) -> Response\.json\(diagnosticsJson\(\)\)/);
-  assert.match(kotlin, /private fun diagnosticsJson\(\): JSONObject/);
+  assert.match(kotlin, /internal fun Dashboard\.diagnosticsJson\(\): JSONObject/);
   assert.match(core, /enum|object DiagnosticsCore/);
   assert.match(html, /registerPage\('diagnostics', renderDiagnostics, 0\)/);
   assert.match(html, /data-act="diagRefresh"/);

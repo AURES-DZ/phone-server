@@ -32,7 +32,7 @@ test('telephony data plane exists with real permissions and confirm activities',
 });
 
 test('dashboard exposes per-node telephony routes and the device identity proxy path', () => {
-  const d = read('app/src/main/java/dev/phoneserver/Dashboard.kt');
+  const d = require('./helpers/dashboard-source.cjs');
   for (const route of ['"phone", "telephony", "status"', '"phone", "telephony", "permissions"', '"phone", "telephony", "placement"', '"phone", "calllog"', '"phone", "messages"', '"phone", "call"', '"phone", "sms"', '"phone", "telephony", "audit"'])
     assert.ok(d.includes(route), `dashboard route ${route}`);
   assert.match(d, /\/api\/nodes\/.*proxy/s, 'the authenticated node proxy remains the per-device transport');

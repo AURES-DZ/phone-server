@@ -28,7 +28,7 @@ test('OpenCode wrapper pins providers, default model and agents and verifies the
   assert.match(wrapper, /needs-provider/);
   assert.match(wrapper, /Connect a provider/);
   assert.match(wrapper, /setReadable\(false, false\)/, 'key files are 0600');
-  const dash = read('app/src/main/java/dev/phoneserver/Dashboard.kt');
+  const dash = require('./helpers/dashboard-source.cjs');
   assert.match(dash, /seg == listOf\("opencode", "provider"\)/);
   assert.match(dash, /OpenCode\.blockedPage\(oc\)/, 'module open is gated on a verified provider/model');
 });

@@ -25,7 +25,7 @@ const fs = require('node:fs');
 
 const catalog = JSON.parse(fs.readFileSync('app/src/main/assets/apps.json', 'utf8'));
 const appsKt = fs.readFileSync('app/src/main/java/dev/phoneserver/Apps.kt', 'utf8');
-const dashboardKt = fs.readFileSync('app/src/main/java/dev/phoneserver/Dashboard.kt', 'utf8');
+const dashboardKt = require('./helpers/dashboard-source.cjs');
 
 const validPrivileges = new Set(['root', 'shizuku']);
 const validArches = new Set(['arm64', 'arm', 'amd64']);

@@ -422,7 +422,7 @@ test('the Cloudflare solver is an in-app module on the port the helper connects 
   const solver = fs.readFileSync('app/src/main/java/dev/phoneserver/Solver.kt', 'utf8');
   assert.match(solver, /bindAddress = InetAddress\.getLoopbackAddress\(\)/, 'it listens on loopback only');
   assert.match(solver, /cf-connecting-ip/, 'tunnel traffic is refused');
-  const dashboard = fs.readFileSync('app/src/main/java/dev/phoneserver/Dashboard.kt', 'utf8');
+  const dashboard = require('./helpers/dashboard-source.cjs');
   assert.match(dashboard, /put\("id", "solver"\)/);
   assert.match(dashboard, /if \(name == "solver"\) return Response\.json/, 'the Logs button has something to show');
   assert.match(solver, /note\("\$\{job\.method\} \$\{hostOf\(job\.url\)\}/, 'every request is logged, not only errors');

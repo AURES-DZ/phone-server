@@ -15,7 +15,7 @@ test('telemetry: MCP tool registered and dispatched to the service', () => {
 });
 
 test('telemetry: dashboard summary routes exist behind the existing auth gate', () => {
-  const dash = read('app/src/main/java/dev/phoneserver/Dashboard.kt');
+  const dash = require('./helpers/dashboard-source.cjs');
   assert.match(dash, /listOf\("telemetry", "fingerprints"\)/, 'fingerprints list route');
   assert.match(dash, /seg\[1\] == "fingerprint"/, 'fingerprint detail route');
   assert.match(dash, /listOf\("telemetry", "alerts"\)/, 'alerts route for monitor polling');

@@ -39,7 +39,7 @@ test("wake listener: dedicated non-colliding port and signed protocol core", () 
 });
 
 test("wake listener: dashboard route and cluster card with en/ar/pt parity", () => {
-  const dash = read("app/src/main/java/dev/phoneserver/Dashboard.kt");
+  const dash = require("./helpers/dashboard-source.cjs");
   assert.match(dash, /listOf\("wake-listener"\)/, "GET/POST /api/wake-listener routes");
   assert.match(dash, /WakeListenerService\.statusJson/, "status served from the listener heartbeat");
   const html = read("app/src/main/assets/dashboard.html");
@@ -70,7 +70,7 @@ test("wake sender: client, ack cert pinning, route and member button wired", () 
   assert.match(core, /fun parseAck\(/, "pure ack verifier");
   for (const reason of ["nonce-mismatch", "cert-mismatch", "bad-signature", "expired"])
     assert.match(core, new RegExp(`"${reason}"`), `named ack refusal ${reason}`);
-  const dash = read("app/src/main/java/dev/phoneserver/Dashboard.kt");
+  const dash = require("./helpers/dashboard-source.cjs");
   assert.match(dash, /listOf\("wake", "send"\)/, "POST /api/wake/send route");
   assert.match(dash, /"wake\.send"/, "send audit-logged");
   const html = read("app/src/main/assets/dashboard.html");

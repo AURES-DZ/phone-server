@@ -1,0 +1,339 @@
+package dev.phoneserver
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+
+// DASH-R2 structural split: moved verbatim from Dashboard.kt; behavior unchanged.
+internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String>, peer: Peer?, phoneControl: PhoneControl): Response? {
+    return when {
+        r.method == "GET" && seg == listOf("phone", "shell") -> Response.json(JSONObject()
+            .put("via", phoneControl.shellVia()).put("root", Root.available).put("shizuku", ShizukuBridge.ready()))
+        r.method == "POST" && seg == listOf("phone", "shell") -> {
+            val (ok, out) = phoneControl.shell(r.json().optString("command"))
+            if (ok) Response.json(JSONObject().put("ok", true).put("output", out)) else Response.error(409, out)
+        }
+        r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
+        r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
+        r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
+        r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(Power.installedApps(ctx))
+        r.method == "GET" && seg == listOf("phone", "battery") -> Response.json(JSONObject()
+            .put("exempt", Power.batteryExempt(ctx))
+            .put("manufacturer", android.os.Build.MANUFACTURER)
+            .put("model", android.os.Build.MODEL)
+            .put("autostart", cfg.autostart)
+            .put("screens", Power.oemScreens(ctx)))
+        r.method == "POST" && seg == listOf("phone", "battery") -> {
+            val body = r.json()
+            val message = when (body.optString("action")) {
+                "exempt" -> Power.askBatteryExemption(ctx)
+                "open" -> Power.openOemScreen(ctx, body.optString("id"))
+                else -> "Unknown action"
+            }
+            Response.json(JSONObject().put("message", message))
+        }
+        r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
+        r.method == "POST" && seg == listOf("power", "app") ->
+            r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
+        r.method == "GET" && seg == listOf("wake-listener") ->
+            Response.json(WakeListenerService.statusJson(ctx), headers = mapOf("Cache-Control" to "no-store"))
+        r.method == "POST" && seg == listOf("wake-listener") -> {
+            val on = r.json().optBoolean("enabled", true)
+            mcp.auditEvent(r.client, "dashboard", "wake_listener.set", JSONObject().put("enabled", on))
+            WakeListenerService.setEnabled(ctx, on)
+            Response.json(WakeListenerService.statusJson(ctx))
+        }
+        r.method == "POST" && seg == listOf("wake", "send") -> {
+            val peerId = r.json().optString("peerId")
+            val result = WakeClient.send(ctx, peerId)
+            val ok = result.optBoolean("ok")
+            mcp.auditEvent(r.client, "dashboard", "wake.send",
+                JSONObject().put("peerId", peerId.take(16)).put("ok", ok),
+                if (ok) null else result.optString("reason"))
+            Response.json(result)
+        }
+        r.method == "GET" && seg == listOf("phone", "admin") ->
+            Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
+        r.method == "GET" && seg == listOf("developer", "folder") -> {
+            val agent = Storage.agentFolder(ctx, cfg)
+            Response.json(JSONObject()
+                .put("path", cfg.sharedProjectsDir ?: JSONObject.NULL)
+                .put("access", Storage.hasAccess(ctx))
+                .put("default", Storage.primaryRoot(ctx)?.let { "${it.path}/${AgentFolderCore.PROJECTS}" } ?: JSONObject.NULL)
+                .put("resolved", agent?.path ?: JSONObject.NULL)
+                .put("exists", agent != null)
+                .put("guest", "${AgentFolderCore.GUEST_NAME}/"))
+        }
+        r.method == "POST" && seg == listOf("developer", "folder") -> {
+            val path = r.json().optString("path").trim()
+            val dir = Storage.ensureAgentFolderFor(ctx, cfg, path)
+                ?: return Response.error(400, "That folder could not be created. Grant file access on this phone first.")
+            cfg.sharedProjectsDir = dir.path.ifEmpty { null }
+            Response.json(JSONObject()
+                .put("path", dir.path).put("resolved", dir.path).put("exists", true)
+                .put("created", true).put("restart", true))
+        }
+        r.method == "POST" && seg == listOf("developer", "access") -> {
+            if (!Storage.hasAccess(ctx)) runCatching {
+                ctx.startActivity(android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    android.net.Uri.parse("package:${ctx.packageName}"),
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            Response.json(JSONObject().put("access", Storage.hasAccess(ctx)))
+        }
+        r.method == "POST" && seg == listOf("phone", "admin") -> {
+            val body = r.json()
+            when (body.optString("action")) {
+                "lock" -> if (!PhoneAdmin.lock(ctx)) Response.error(409, "Activate the device administrator first") else Response.json(PhoneAdmin.status(ctx))
+                "wipe" -> {
+                    if (!PhoneAdminCore.wipeConfirmed(body.optString("confirm")))
+                        Response.error(400, "Type ${PhoneAdminCore.WIPE_CONFIRMATION} to erase this phone")
+                    else if (!PhoneAdmin.wipe(ctx)) Response.error(409, "Activate the device administrator first")
+                    else Response.json(PhoneAdmin.status(ctx).put("message", "Erasing the phone"))
+                }
+                "password" -> {
+                    val password = body.optString("password")
+                    if (!PhoneAdminCore.validPassword(password))
+                        Response.error(400, "The password must be 4 to 64 characters")
+                    else if (!PhoneAdmin.resetPassword(ctx, password)) Response.error(409, "Activate the device administrator first")
+                    else Response.json(PhoneAdmin.status(ctx).put("message", "Password changed"))
+                }
+                "uninstall" -> {
+                    if (!passwordMatches(body.optString("password"))) Response.error(403, "The dashboard password is wrong")
+                    else {
+                        val on = body.optBoolean("on", true)
+                        // Only a device owner can block the uninstall in the system; turning the
+                        // lock off also turns the administrator off so the app can be removed.
+                        PhoneAdmin.setUninstallBlocked(ctx, on)
+                        if (!on) PhoneAdmin.deactivate(ctx)
+                        cfg.uninstallLock = on
+                        Response.json(PhoneAdmin.status(ctx).put("uninstallLock", on)
+                            .put("message", if (on) "Uninstall protection on" else "Uninstall protection off; the administrator was turned off"))
+                    }
+                }
+                else -> Response.error(400, "action must be lock, wipe, password or uninstall")
+            }
+        }
+        r.method == "GET" && seg == listOf("shizuku") -> Response.json(ShizukuBridge.status(ctx))
+        r.method == "POST" && seg == listOf("shizuku", "grant") ->
+            ShizukuBridge.requestPermission()?.let { Response.error(409, it) } ?: Response.ok()
+        r.method == "POST" && seg == listOf("shizuku", "open") -> Response.json(ShizukuBridge.open(ctx))
+
+        // --- Phone Control Center ---
+        r.method == "GET" && seg == listOf("phone", "overview") -> Response.json(phoneControl.overview())
+        r.method == "GET" && seg == listOf("phone", "capabilities") -> Response.json(phoneControl.capabilities())
+        r.method == "GET" && seg == listOf("phone", "telephony", "status") -> Response.json(PhoneTelephony(ctx).permissionStatus())
+        r.method == "POST" && seg == listOf("phone", "telephony", "permissions") -> {
+            val arr = r.json().optJSONArray("types")
+            val types = arr?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+            Response.json(PhoneTelephony(ctx).requestPermissions(types))
+        }
+        r.method == "POST" && seg == listOf("phone", "telephony", "placement") -> {
+            val on = r.json().optBoolean("enabled", false)
+            PhoneTelephony(ctx).setCallPlacementEnabled(on)
+            Response.json(JSONObject().put("ok", true).put("enabled", on))
+        }
+        r.method == "GET" && seg == listOf("phone", "calllog") -> {
+            val q = r.query
+            Response.json(PhoneTelephony(ctx).readCallLog(
+                actor = r.client,
+                type = q["type"],
+                limit = q["limit"]?.toIntOrNull(),
+                cursor = q["cursor"],
+                offset = q["offset"]?.toIntOrNull(),
+                windowDays = q["windowDays"]?.toIntOrNull(),
+                reveal = q["reveal"] == "1" || q["reveal"] == "true",
+            ))
+        }
+        r.method == "GET" && seg == listOf("phone", "messages") -> {
+            val q = r.query
+            Response.json(PhoneTelephony(ctx).readSms(
+                actor = r.client,
+                tier = q["tier"],
+                query = q["q"],
+                limit = q["limit"]?.toIntOrNull(),
+                offset = q["offset"]?.toIntOrNull(),
+            ))
+        }
+        r.method == "POST" && seg == listOf("phone", "call") -> {
+            val b = r.json()
+            Response.json(PhoneTelephony(ctx).requestCall(r.client, b.optString("number"), b.optBoolean("place", false)))
+        }
+        r.method == "POST" && seg == listOf("phone", "sms") -> {
+            val b = r.json()
+            Response.json(PhoneTelephony(ctx).requestSms(r.client, b.optString("address"), b.optString("body")))
+        }
+        r.method == "GET" && seg == listOf("phone", "telephony", "audit") -> {
+            val limit = r.query["limit"]?.toIntOrNull()?.coerceIn(1, 500) ?: 100
+            Response.json(JSONObject().put("entries", PhoneAudit.tail(ctx, limit)))
+        }
+        r.method == "GET" && seg == listOf("phone", "device") -> Response.json(phoneControl.deviceState())
+        r.method == "POST" && seg == listOf("phone", "apps", "bulk") -> {
+            val body = r.json()
+            val action = body.optString("action")
+            val raw = body.optJSONArray("packages")?.let { arr ->
+                (0 until arr.length()).map { arr.optString(it) }
+            } ?: emptyList()
+            val packages = PhoneControlCore.cleanPackages(raw)
+            when {
+                !PhoneControlCore.validBulkAction(action) ->
+                    Response.error(400, "action must be stop, limit, clear or disable")
+                packages.isEmpty() -> Response.error(400, "Select at least one valid package")
+                PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() && !Root.available ->
+                    Response.error(409, "This bulk action needs Shizuku or root. Grant one in Permissions, or change the apps one at a time.")
+                else -> Response.json(phoneControl.bulk(action, packages))
+            }
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "limit") -> {
+            val body = r.json()
+            val pkg = body.optString("package")
+            if (!PhoneControlCore.validPackage(pkg)) Response.error(400, "That is not an Android package name")
+            else ShizukuBridge.amStandby(ctx, pkg, body.optString("bucket", "restricted"))
+                .let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        // GET phone/apps is served once, by Power.installedApps above (the {access, apps} shape
+        // the Apps tab reads); this block owns only the phone/apps/* actions.
+        r.method == "POST" && seg == listOf("phone", "apps", "open") -> {
+            val body = r.json()
+            val ok = phoneControl.openApp(body.getString("package"))
+            Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "No launch intent"))
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "stop") -> {
+            val body = r.json()
+            phoneControl.stopApp(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "clear-cache") -> {
+            val body = r.json()
+            phoneControl.clearCache(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "enable") -> {
+            val body = r.json()
+            phoneControl.setEnabled(body.getString("package"), true).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "disable") -> {
+            val body = r.json()
+            phoneControl.setEnabled(body.getString("package"), false).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "GET" && seg == listOf("phone", "apps", "permissions") -> {
+            val pkg = r.query.getOrDefault("package", "")
+            Response.json(phoneControl.getAppPermissions(pkg))
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "info") -> {
+            val body = r.json()
+            val ok = phoneControl.openAppInfo(body.getString("package"))
+            Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "battery") -> {
+            val body = r.json()
+            val ok = phoneControl.openAppBattery(body.getString("package"))
+            Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "storage") -> {
+            val body = r.json()
+            val ok = phoneControl.openAppStorage(body.getString("package"))
+            Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+        }
+        r.method == "POST" && seg == listOf("phone", "apps", "uninstall") -> {
+            val body = r.json()
+            phoneControl.uninstallApp(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+
+        // Permissions
+        r.method == "GET" && seg == listOf("phone", "permissions") -> Response.json(JSONObject()
+            .put("usageAccess", phoneControl.hasUsageAccess())
+            .put("notificationAccess", phoneControl.hasNotificationAccess())
+            .put("shizuku", ShizukuBridge.status(ctx))
+            .put("deviceAdmin", PhoneAdmin.status(ctx))
+            .put("cameraMic", phoneControl.getCameraMicStatus())
+            .put("overlay", phoneControl.hasOverlayPermission())
+            .put("exactAlarm", phoneControl.hasExactAlarmPermission())
+            .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
+            .put("tour", permissionsTour())
+        )
+        r.method == "POST" && seg == listOf("phone", "permissions", "request") -> {
+            val body = r.json()
+            val message = when (body.optString("type")) {
+                "usageAccess" -> if (phoneControl.requestUsageAccess()) "Opened usage access settings" else "Failed"
+                "notificationAccess" -> if (phoneControl.requestNotificationAccess()) "Opened notification access settings" else "Failed"
+                "overlay" -> if (phoneControl.requestOverlayPermission()) "Opened overlay permission settings" else "Failed"
+                "exactAlarm" -> if (phoneControl.requestExactAlarmPermission()) "Opened exact alarm settings" else "Failed"
+                "batteryExemption" -> if (phoneControl.requestBatteryExemption()) "Opened battery optimization settings" else "Failed"
+                "autostart" -> phoneControl.requestAutostart().second
+                else -> "Unknown permission type"
+            }
+            Response.json(JSONObject().put("message", message))
+        }
+
+        // Device Settings
+        r.method == "POST" && seg == listOf("phone", "device", "wifi") -> {
+            val body = r.json()
+            phoneControl.setWifi(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "mobile-data") -> {
+            val body = r.json()
+            phoneControl.setMobileData(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "bluetooth") -> {
+            val body = r.json()
+            phoneControl.setBluetooth(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "hotspot") -> {
+            val body = r.json()
+            phoneControl.setHotspot(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "airplane") -> {
+            val body = r.json()
+            phoneControl.setAirplaneMode(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "location") -> {
+            val body = r.json()
+            phoneControl.setLocation(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "brightness") -> {
+            val body = r.json()
+            phoneControl.setBrightness(body.optInt("value", 128)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "auto-brightness") -> {
+            val body = r.json()
+            phoneControl.setAutoBrightness(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "rotation") -> {
+            val body = r.json()
+            phoneControl.setRotation(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "volume") -> {
+            val body = r.json()
+            phoneControl.setVolume(body.optInt("stream", 3), body.optInt("level", 50)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "dnd") -> {
+            val body = r.json()
+            phoneControl.setDnd(body.optInt("mode", 0)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "screen-timeout") -> {
+            val body = r.json()
+            phoneControl.setScreenTimeout(body.optLong("ms", 30000)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "lock") -> {
+            phoneControl.lockNow().let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+        r.method == "POST" && seg == listOf("phone", "device", "screenshot") -> {
+            phoneControl.takeScreenshot().let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+        }
+
+        r.method == "POST" && seg == listOf("update", "install", "shizuku") ->
+            if (!ShizukuBridge.ready()) Response.error(409, "Shizuku not ready")
+            else {
+                val version = r.query["version"] ?: r.json().optString("version").ifBlank { null }
+                Updater.installVersion(ctx, version, installAfter = true)
+                    ?.let { Response.error(409, it) } ?: Response.ok()
+            }
+        else -> null
+    }
+}
