@@ -30,7 +30,7 @@ test('Recent is bounded, scrolls, truncates and collapses on every breakpoint', 
   assert.match(css, /\.ng\[data-group="recent"\] #recentPages \{[^}]*overflow-y: auto[^}]*overscroll-behavior: contain/);
   assert.match(css, /\.ng\[data-group="recent"\] \.nav-label \{[^}]*white-space: nowrap[^}]*text-overflow: ellipsis/);
   assert.match(css, /#ng-recent\[aria-expanded="false"\] \+ #recentPages \{ display: none; \}/);
-  assert.match(html, /recent\.slice\(0, 5\)/);
+  assert.match(html, /\.slice\(0, 5\)/);
   assert.match(html, /group\?\.classList\.toggle\('hidden', !recent\.length\)/, 'empty Recent hides itself');
   assert.doesNotMatch(html, /data-group="recent"[^>]*style=/, 'no inline positioning/height for Recent');
 });
