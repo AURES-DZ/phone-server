@@ -965,7 +965,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (method === 'POST' && s[2] === 'start') { need(F.daemon(p, s[1]), 'Service is not running'); p.svc[s[1]] = {...(p.svc[s[1]] || {}), state: 'running'}; return send(res, ok); }
     }
     // Console pages: databases, documents, domains, logs, DDNS, firewall, MCP, deployment settings and hooks, MacroPads, desktop.
-    if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
+    if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha', 'opencode'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
       const handled = await X.route(extras, p, s, method, b, raw, url, res, send, {later, stepMs: jobStepMs, headers: req.headers});
       if (handled !== false) return;
     }

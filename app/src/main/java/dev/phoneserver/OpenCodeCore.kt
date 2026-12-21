@@ -161,7 +161,7 @@ object OpenCodeCore {
         } else {
             out.remove("model"); out.remove("small_model")
         }
-        out.put("$schema", "https://opencode.ai/config.json")
+        out.put("\$schema", "https://opencode.ai/config.json")
         return out
     }
 
