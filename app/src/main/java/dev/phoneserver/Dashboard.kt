@@ -1177,6 +1177,13 @@ class Dashboard(private val ctx: Context) {
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "db-test" -> dbTest(seg[1], r)
             // A top-level link: 302 to the module's real URL, with Basic credentials in the URL when
             // the catalog declares them (OpenCode; IR-001). A plain <a> works in every browser.
+            r.method == "GET" && (seg == listOf("opencode") || seg == listOf("opencode", "status")) -> Response.json(OpenCode.status(ctx, paths, cfg))
+            r.method == "POST" && seg == listOf("opencode", "provider") -> {
+                val b = r.json()
+                val res = OpenCode.configureProvider(ctx, paths, cfg, b.optString("provider"), b.optString("apiKey"), b.optString("baseUrl"), b.optString("models"))
+                Response.json(res, if (res.optBoolean("ok")) 200 else 400)
+            }
+            r.method == "POST" && seg == listOf("opencode", "check") -> Response.json(OpenCode.status(ctx, paths, cfg))
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "open" -> moduleOpen(seg[1], r)
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
             seg[0] == "deploys" && seg.size >= 3 && seg[2] in DeployApi.ACTIONS -> deployApi.handle(r, seg[1], seg[2], seg.drop(3), peer)
@@ -2783,6 +2790,15 @@ class Dashboard(private val ctx: Context) {
             }
         }
         recordHibActivityForApp(app)
+        // OpenCode: never open the third-party UI silently when no working provider/model is
+        // verified (it would show New session and no output). Surface the exact state here.
+        if (id == "opencode") {
+            val oc = OpenCode.status(ctx, paths, cfg)
+            if (oc.optString("state") != "ready") {
+                return Response(503, OpenCode.blockedPage(oc).toByteArray(), "text/html; charset=utf-8",
+                    headers = mapOf("Cache-Control" to "no-store"))
+            }
+        }
         val spec = openSpec(app)
         val host = requestHost(r)
         val tailnet = if (spec?.host.equals("tailnet", ignoreCase = true))

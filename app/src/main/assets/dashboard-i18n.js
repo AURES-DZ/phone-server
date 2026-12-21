@@ -7,6 +7,12 @@
       // Navigation & chrome
       'nav.overview': 'Overview', 'nav.apps': 'Apps', 'nav.storage': 'Storage', 'nav.network': 'Network',
       'nav.devices': 'Devices',
+      // OpenCode provider card (REQ-20261221-006/007)
+      'opencode.ready': 'Ready', 'opencode.needs': 'Needs a provider', 'opencode.starting': 'Starting', 'opencode.errorState': 'Error',
+      'opencode.provider': 'Provider', 'opencode.apiKey': 'API key', 'opencode.keyPlaceholder': 'Stored in the encrypted vault; never logged',
+      'opencode.keyMissing': 'Enter the provider API key', 'opencode.save': 'Save and verify', 'opencode.saved': 'Provider saved and verified',
+      'opencode.open': 'Open OpenCode', 'opencode.verify': 'Verify', 'opencode.models': 'Models exposed',
+      'opencode.hint': 'Only providers with a saved key are enabled; the model, title and small-model defaults use the selected working model.',
       // Unified devices page (REQ-20261220-004)
       'devices.title': 'Devices', 'devices.sub': 'Every phone in your cluster, with its identity, state and controls in one place.',
       'devices.self': 'This phone', 'devices.online': 'Online', 'devices.offline': 'Offline', 'devices.nearby': 'Nearby',
@@ -745,6 +751,12 @@
       // Navigation & chrome
       'nav.overview': 'نظرة عامة', 'nav.apps': 'التطبيقات', 'nav.storage': 'التخزين', 'nav.network': 'الشبكة',
       'nav.devices': 'الأجهزة',
+      // OpenCode provider card (REQ-20261221-006/007)
+      'opencode.ready': 'جاهز', 'opencode.needs': 'يحتاج مزوّداً', 'opencode.starting': 'جارٍ البدء', 'opencode.errorState': 'خطأ',
+      'opencode.provider': 'المزوّد', 'opencode.apiKey': 'مفتاح API', 'opencode.keyPlaceholder': 'يُخزَّن في الخزنة المشفّرة ولا يُسجَّل أبداً',
+      'opencode.keyMissing': 'أدخل مفتاح API للمزوّد', 'opencode.save': 'حفظ والتحقق', 'opencode.saved': 'حُفظ المزوّد وتم التحقق منه',
+      'opencode.open': 'فتح OpenCode', 'opencode.verify': 'تحقق', 'opencode.models': 'النماذج المتاحة',
+      'opencode.hint': 'تُفعَّل فقط المزوّدات التي لها مفتاح محفوظ؛ النموذج الافتراضي ونموذج العنوان والنموذج الصغير يستخدمون النموذج العامل المختار.',
       // Unified devices page (REQ-20261220-004)
       'devices.title': 'الأجهزة', 'devices.sub': 'كل هواتف الكلستر مع هويتها وحالتها وأدوات التحكم في مكان واحد.',
       'devices.self': 'هذا الهاتف', 'devices.online': 'متصل', 'devices.offline': 'غير متصل', 'devices.nearby': 'قريب',
@@ -1490,6 +1502,12 @@
   'vault.revealTitle': 'Credencial revelada', 'vault.revealText': 'Senha para', 'vault.copyBtn': 'Copiar', 'vault.doneBtn': 'Pronto', 'vault.copied': 'Copiado para a área de transferência',
   'vault.empty': 'Nenhuma credencial armazenada ainda.', 'vault.noUsername': 'Sem nome de usuário', 'vault.updated': 'Atualizado',
       'nav.devices': 'Dispositivos',
+      // OpenCode provider card (REQ-20261221-006/007)
+      'opencode.ready': 'Pronto', 'opencode.needs': 'Precisa de um provedor', 'opencode.starting': 'Iniciando', 'opencode.errorState': 'Erro',
+      'opencode.provider': 'Provedor', 'opencode.apiKey': 'Chave de API', 'opencode.keyPlaceholder': 'Guardada no cofre criptografado; nunca registrada',
+      'opencode.keyMissing': 'Informe a chave de API do provedor', 'opencode.save': 'Salvar e verificar', 'opencode.saved': 'Provedor salvo e verificado',
+      'opencode.open': 'Abrir OpenCode', 'opencode.verify': 'Verificar', 'opencode.models': 'Modelos expostos',
+      'opencode.hint': 'Somente provedores com chave salva ficam ativos; o modelo padrão, de título e pequeno usam o modelo funcionando escolhido.',
       // Unified devices page (REQ-20261220-004)
       'devices.title': 'Dispositivos', 'devices.sub': 'Todos os telefones do cluster, com identidade, estado e controles em um só lugar.',
       'devices.self': 'Este telefone', 'devices.online': 'Online', 'devices.offline': 'Offline', 'devices.nearby': 'Próximo',

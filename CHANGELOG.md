@@ -15,6 +15,12 @@ What changed in each Phone Server release, newest first. Each release also has f
   Added `--accept-dns=true`, and a post-update/startup reconcile watchdog (`TailscaleCore`
   JVM tests) when the backend is running without a local 100.x interface.
 - **Note**: v1.0.55 was installed on the phone through the `SILENT_PACKAGE_INSTALLER` transport.
+- **OpenCode provider/verification wrapper (REQ-20261221-006/007)**: `OpenCodeCore`/`OpenCode`
+  enable only providers with a real key, pin `model`/`small_model` and build/plan/title/summary
+  agents to a working model, restart and verify `/api/provider` + `/api/model`, store owner keys
+  in `CredentialVault` (0600 key file, never logged), and show an explicit **Connect a provider**
+  page/card instead of opening a silent no-model session (`OpenCodeCoreTest`,
+  `tests/opencode.test.cjs`).
 
 ## 1.0.55
 

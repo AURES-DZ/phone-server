@@ -128,3 +128,28 @@ If OpenCode runs outside the phone, replace `127.0.0.1` with the phone's LAN or 
   in OpenCode settings first.
 - **A command is missing:** install the matching toolchain module (Node, Python, Go, C/C++) and
   run the command again; OpenCode works inside the same Alpine installation as SSH.
+
+## Connect a provider (Phone Server 1.0.56+)
+
+OpenCode exposes many models.dev providers even when no API key exists; picking one without a key
+gives a silent session (HTTP 401/402/429) or no output. Phone Server now wraps the module:
+
+1. Open **AI → OpenCode** in the dashboard (or open the module: the dashboard shows an explicit
+   **Connect a provider** page instead of the OpenCode UI when no working model is verified).
+2. Choose the provider (for example **Token Harbor**) and paste its API key. The key is stored in
+   Phone Server's encrypted `CredentialVault` (`opencode.<provider>`) and written only to a `0600`
+   key file; it is never returned or logged.
+3. Phone Server writes `/var/lib/opencode/.config/opencode/opencode.json` with
+   `enabled_providers` limited to providers that have a key, `model`/`small_model` and the
+   `build`/`plan`/`title`/`summary` agents pinned to a working model (Token Harbor defaults to
+   `tokenharbor/deepseek-v4.1-flash:free`), restarts OpenCode, and verifies
+   `GET /api/provider` and `GET /api/model` expose it. If not, the dashboard shows the explicit
+   error instead of opening a silent session.
+4. A manual provider block with a readable `{file:...}` key (the earlier Token Harbor setup)
+   keeps working: discovery treats it as configured, disables keyless providers, pins the
+   default model and repairs the defaults on the next OpenCode start.
+
+Status is available at `GET /api/opencode` (`state`: `ready`, `needs-provider`, `starting`,
+`error`, `not-installed`); `POST /api/opencode/provider` saves and verifies a key; `POST
+/api/opencode/check` re-verifies. `opencode login` device-code is not exposed from the headless
+server; the vault path is the guarded setup path on the phone.

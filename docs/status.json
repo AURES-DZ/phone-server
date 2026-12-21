@@ -1,7 +1,7 @@
 {
   "version": "1.0.56",
   "branch": "my-main",
-  "generatedAt": "2026-12-21T08:58:50.600Z",
+  "generatedAt": "2026-12-21T09:44:02.621Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 149
+    "notesNeedingCheck": 150
   },
   "missions": [
     {
@@ -1044,6 +1044,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.56 — 21 December 2026",
+      "title": "OpenCode opens a session but produces no output: zero/unknown default model and no provider verification (REQ-20261221-006/007)",
+      "status": "Fixed — needs device check: install 1.0.56, confirm AI → OpenCode shows Ready with `tokenharbor/deepseek-v4.1-flash:free`, `/api/provider` and `/api/model` include Token Harbor, a new session answers, and the title/small"
+    },
     {
       "release": "1.0.55 — 21 December 2026",
       "title": "AdGuard filtering still bypassed after v1.0.55: persistent clients defaulted to filtering off + Tailscale DNS gate read the wrong pref (REQ-20261221-002)",

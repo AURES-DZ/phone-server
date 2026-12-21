@@ -377,6 +377,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="ai" class="hidden">
       <div class="page-head"><div class="grow"><h1>AI</h1><div class="sub">Chat with a model on this phone or a cloud service you connect, and use them from your other apps.</div></div></div>
       <div id="aiOff"></div>
+      <div id="openCodeBox"></div>
       <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" style="margin-bottom:12px">
         <button type="button" role="tab" id="aiTab-chat" aria-controls="aiPane-chat" data-ai-tab="chat" aria-selected="true" tabindex="0">Chat</button>
         <button type="button" role="tab" id="aiTab-models" aria-controls="aiPane-models" data-ai-tab="models" aria-selected="false" tabindex="-1">Models</button>
@@ -4812,6 +4813,7 @@ async function renderAi() {
   const [s, routineData, briefs] = await Promise.all([api('ai'), api('ai/routines'), api('ai/briefs')]);
   aiState.s = s; renderRoutines(s, routineData, briefs);
   setHTML($('#aiOff'), s.enabled ? '' : `<div class="notice info wrap" style="margin-bottom:16px">${icon('sparkle')}<span>AI is off on this phone. Turn it on to chat and to open the API for your other apps.</span><button class="btn primary sm" data-act="aiEnable">Turn on AI</button></div>`);
+  api('opencode').then(renderOpenCode).catch(() => {});
   drawSessions();
   aiModelOptions();
 
@@ -4863,6 +4865,31 @@ async function renderAi() {
   api('ai/usage').then(renderAiUsage).catch(err => console.warn('Failed to load AI usage:', err));
   renderAiModels(s);
   renderAiCloud(s);
+}
+/** OpenCode provider/state card: explicit Connect a provider or verified ready state. */
+function renderOpenCode(s) {
+  const box = $('#openCodeBox'); if (!box) return;
+  if (!s || !s.installed) { setHTML(box, ''); return; }
+  const state = s.state || 'error';
+  const badge = state === 'ready' ? dt('opencode.ready', 'Ready') : state === 'needs-provider' ? dt('opencode.needs', 'Needs a provider')
+    : state === 'starting' ? dt('opencode.starting', 'Starting') : dt('opencode.errorState', 'Error');
+  const providers = (s.providers || []).join(', ') || '—';
+  const model = s.defaultModel ? ` · <span class="mono">${esc(s.defaultModel)}</span>` : '';
+  const form = state !== 'ready'
+    ? `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+        <label class="field grow" style="min-width:160px"><span>${esc(dt('opencode.provider', 'Provider'))}</span><select name="ocProvider">
+          <option value="tokenharbor">Token Harbor</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option></select></label>
+        <label class="field grow" style="min-width:220px"><span>${esc(dt('opencode.apiKey', 'API key'))}</span><input name="ocKey" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(dt('opencode.keyPlaceholder', 'Stored in the encrypted vault; never logged'))}"></label>
+        <button class="btn primary sm" type="button" data-act="openCodeSave">${icon('key')}${esc(dt('opencode.save', 'Save and verify'))}</button></div>`
+    : `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><a class="btn primary sm" href="/api/modules/opencode/open" target="_blank" rel="noopener">${icon('external')}${esc(dt('opencode.open', 'Open OpenCode'))}</a>
+        <button class="btn sm" type="button" data-act="openCodeCheck">${icon('sync')}${esc(dt('opencode.verify', 'Verify'))}</button></div>`;
+  const tone = state === 'ready' ? 'running' : state === 'needs-provider' ? 'warn' : 'backoff';
+  setHTML(box, `<div class="card pad" id="openCodeCard" style="margin-bottom:16px">
+    <div class="job-head"><h2 class="grow" style="margin:0">OpenCode</h2><span class="badge ${tone}">${esc(badge)}</span></div>
+    <div class="hint">${esc(s.message || '')}</div>
+    <div class="hint">${esc(dt('opencode.models', 'Models exposed'))}: <b>${s.models || 0}</b> · <span class="mono">${esc(providers)}</span>${model}</div>
+    ${form}
+    <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only providers with a saved key are enabled; the model, title and small-model defaults use the selected working model.'))}</div></div>`);
 }
 function renderAiUsage(usage) {
   const num = x => Number(x || 0).toLocaleString();
@@ -5438,6 +5465,25 @@ const ACT = {
   async haRollback(b) {
     if (!await ask({title: dt('ha.app.rollbackTitle', 'Roll back this app?'), text: dt('ha.app.rollbackText', 'Restores the newest copied snapshot on this phone. Anything changed since that snapshot is lost.'), confirm: dt('ha.app.rollbackConfirm', 'Roll back'), danger: true})) return;
     try { await api('ha', {method: 'POST', body: {id: b.dataset.id, rollback: 1}}); toast(dt('ha.app.rollbackDone', 'Rolled back')); renderHa(); renderCluster(); } catch (e) { toast(e.message, true); }
+  },
+  async openCodeSave(b) {
+    const card = b.closest('#openCodeCard') || b.closest('.card');
+    const provider = card?.querySelector('[name="ocProvider"]')?.value || 'tokenharbor';
+    const key = card?.querySelector('[name="ocKey"]')?.value?.trim() || '';
+    if (!key) return toast(dt('opencode.keyMissing', 'Enter the provider API key'), true);
+    b.disabled = true;
+    try {
+      const r = await api('opencode/provider', {method: 'POST', body: {provider, apiKey: key}});
+      toast(dt('opencode.saved', 'Provider saved and verified'));
+      renderOpenCode(r);
+    } catch (e) {
+      toast(e.message, true);
+      api('opencode').then(renderOpenCode).catch(() => {});
+    } finally { b.disabled = false; }
+  },
+  async openCodeCheck() {
+    try { const s = await api('opencode/check', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || dt('opencode.verify', 'Verify')); }
+    catch (e) { toast(e.message, true); }
   },
   devOpen(b) {
     const id = b.dataset.id || null;

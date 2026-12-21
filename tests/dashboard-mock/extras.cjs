@@ -1197,7 +1197,8 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
 
 function createExtras(cluster) {
   return {cluster, docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
-    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, haStopped: new Set(), haFailover: 'auto', backup: {running: false, done: false, percent: 0, total: 0}, dbRegistryOptions: {}};
+    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, haStopped: new Set(), haFailover: 'auto', backup: {running: false, done: false, percent: 0, total: 0}, dbRegistryOptions: {},
+    opencode: {installed: true, state: 'ready', providers: ['tokenharbor'], configuredProviders: ['tokenharbor'], models: 93, defaultModel: 'tokenharbor/deepseek-v4.1-flash:free', message: 'Ready: 93 models from tokenharbor; default tokenharbor/deepseek-v4.1-flash:free.', error: null}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
 function route(x, p, s, method, b, raw, url, res, send, ctx) {
@@ -1466,6 +1467,19 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         }
         fail(400, 'action must be lock, wipe or password');
       }
+    }
+    return false;
+  }
+  if (area === 'opencode') {
+    if (method === 'GET' && (rest.length === 0 || rest[0] === 'status')) return send(res, x.opencode);
+    if (method === 'POST' && rest[0] === 'check') return send(res, x.opencode);
+    if (method === 'POST' && rest[0] === 'provider') {
+      const provider = String(b.provider || '').trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(provider)) fail(400, 'Unknown provider id');
+      if (String(b.apiKey || '').trim().length < 8) fail(400, 'Enter the provider API key');
+      x.opencode = {...x.opencode, state: 'ready', providers: [provider], configuredProviders: [provider],
+        defaultModel: provider + '/deepseek-v4.1-flash:free', message: 'Ready: 93 models from ' + provider + '; default ' + provider + '/deepseek-v4.1-flash:free.', ok: true, error: null};
+      return send(res, x.opencode);
     }
     return false;
   }
