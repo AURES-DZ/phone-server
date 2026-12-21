@@ -11,8 +11,20 @@ What changed in each Phone Server release, newest first. Each release also has f
   ellipsis, collapse, hidden when empty) replacing the unbounded/overlapping overlay.
   `tests/ui-shell.test.cjs` + updated prefs/overflow suites guard it; the canonical unified
   devices list and legacy redirects remain.
-- In progress for the same release: cluster full control (REQ-20261220-004) and the Recent
-  activity responsive fix.
+- **Top-level Cluster button + native Cluster dashboard**: Cluster is an always-visible top-level
+  sidebar entry opening a dedicated live cluster view (`#cluster`, `#clusterLiveBox`, 5 s refresh);
+  the Android app's `ClusterActivity` shows live per-device presence/last-seen/version/modules/
+  CPU/RAM/storage/active job/notifications/stale states and a Full control group.
+- **Cluster-wide device control (REQ-20261220-004)**: per-node call log (masked, 90-day window,
+  keyset pages, reveal action), SMS in minimization tiers, guarded dial/opt-in placement and
+  guarded SMS with on-phone confirmation and append-only masked audit; runtime permission flows;
+  per-device routes via the pinned node proxy; web Phone control Notifications/Call log/Messages
+  tabs; capability rows report real permission state and shell paths refuse telecom patterns.
+- **Recent activity at 360/412px**: the sidebar Recent list and rows are width-bounded inside the
+  phone drawer, clip horizontal overflow, ellipsize labels and keep the 44px touch rows
+  (`tests/ui-overflow.test.cjs` adds explicit 360/412px coverage).
+- No guessed or impossible state is claimed; device checks for telephony permissions,
+  confirmation cards and real calls/SMS remain owed on Android 14/15.
 ## 1.0.56
 
 - **AdGuard filtering hotfix (REQ-20261221-002)**: AdGuard persistent clients created by
