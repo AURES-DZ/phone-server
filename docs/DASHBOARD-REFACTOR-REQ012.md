@@ -344,3 +344,21 @@ app/src/main/java/dev/phoneserver/
 - Existing guards: `tests/dashboard-routes.test.cjs` (duplicate route conditions, backup/phone-apps once, JSON 404, uniform `{"error"}`), `tests/dashboard-syntax.test.cjs`, `tests/dashboard-mock.test.cjs`, `tests/dashboard-redesign.test.cjs`.
 
 **Status:** DASH-R1 COMPLETE — inventory, duplication/bug catalogue, target architecture, acceptance and phases delivered. No code changed.
+
+---
+
+## 9. DASH-R2 delivery status (2026-12-21)
+
+- **Baseline guard first:** `tools/dashboard-routes.mjs --write` generated `docs/dashboard-routes.json`
+  (190 method/path/status/shape entries, 0 duplicates) from the pre-split tree; commit `fe399f2`
+  (Build `50841046389` green) added the snapshot test before any code moved.
+- **Structural split:** commit `defcb73` (Build `50843011566` green) moved the handlers and dispatch
+  branches verbatim into `Dashboard*Routes.kt` domain modules plus `DashboardAssetServer.kt` and
+  `DashboardSupport.kt`; `Dashboard.kt` is the thin HTTP core (483 lines after orphan-comment
+  cleanup) whose `route()` calls the domain modules in a fixed order and returns the same 404.
+- **Proof:** `node tools/dashboard-routes.mjs --check` reports 190 entries / 0 duplicates and the
+  committed snapshot is byte-identical before and after; full Node suite 498 tests / 0 fail;
+  preflight 8/8; no UI files changed. Existing source guards now read the combined Dashboard
+  surface via `tests/helpers/dashboard-source.cjs`.
+- **Remaining for R3/R4 (not claimed here):** typed JSON/error table, single aggregate builder,
+  settings schema, audit wrapper, control expansion and the final ≤450-line/80-line-function gates.

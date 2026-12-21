@@ -289,82 +289,8 @@ class Dashboard(internal val ctx: Context) {
         return route(r)
     }
 
-    /** Still logged in: rechecked while a forwarded terminal is open. */
-
-    /**
-     * In-process requests only (MCP dispatch, cluster quick actions), flagged at construction.
-     * A loopback socket address is NOT trusted: any local process can connect to 127.0.0.1 and
-     * tunnels can rewrite apparent clients, so every socket visitor — including the in-app
-     * WebView on loopback — authenticates with a session or the dashboard password.
-     */
-
-    /**
-     * Cluster status as the dashboard receives it: the peer list plus this phone's live
-     * status/module snapshot, so the one devices list never needs a second data source.
-     */
-
-
-    /**
-     * Executes one [ClusterCommandsCore] quick action locally: an internal call to the phone's own
-     * API for endpoint actions, or the single fixed shell command through Shizuku/root for elevated
-     * ones. The client can only pick an id from the catalog, never a command.
-     */
-
-    /**
-     * `POST /api/cluster/update-rollout`: updates every online cluster member one at a time —
-     * followers first, the leader last ([UpdateTransportCore.rolloutOrder] over the online ids,
-     * leader from [HaCore.leader]) — through the existing per-phone update endpoint
-     * (`POST /api/update/install`, on a peer via [Cluster.peerJson], here for this phone).
-     * The rollout runs on a background thread (progress via [Jobs.line]); a second rollout
-     * while one runs is refused with 409. Offline members are reported as `skipped`.
-     * An optional `{version}` pins the release each member installs (newest when omitted).
-     */
-
-    /**
-     * The rollout worker: trigger one member's install, then poll its reported version every
-     * [ROLLOUT_POLL_MS] for up to [ROLLOUT_MEMBER_TIMEOUT_MS] before moving on. A member whose
-     * trigger is refused is marked failed and the rollout continues with the next member.
-     * When this phone itself updates, installing replaces the process, so work after the self
-     * step only continues while this process survives (the usual case when this phone is the
-     * leader — last, by construction).
-     */
-
-
-    /** One member's reported version: this phone's package, or a peer's `/api/status`. */
-
-    /**
-     * Triggers one member's install through the existing update endpoint. Null when the member
-     * accepted it — or is already installing (409 there), in which case the version poll makes
-     * the call. A non-null result is the failure to report for that member.
-     */
-
-    /** Polls a member's version until it changes, bounded by [ROLLOUT_MEMBER_TIMEOUT_MS]. */
-
-    /**
-     * The single-page UI, gzipped once and revalidated by ETag: it only changes when the app
-     * is updated, so browsers usually get a 304 instead of the page.
-     */
-
-    /**
-     * Conditional GET for the small, cfg-derived JSON documents (settings): the validator is
-     * the SHA-256 of the exact body bytes served by this call, so it changes only when the
-     * document changes. Weak (`W/`) because Http.write may gzip the same document
-     * transparently. Node-scoped by URL, not by value: the dashboard keys its cache by the
-     * per-node base URL, so two phones with identical settings sharing one opaque tag is
-     * harmless. Callers must invoke this only downstream of [authorized] (see [handle]):
-     * a 304 must never leak to an unauthenticated visitor.
-     */
-
-    /**
-     * Conditional GET over already-serialized (frozen) bytes — same weak content-hash
-     * contract as [jsonWithEtag]. For status/overview the bytes change every cache window
-     * (uptime/metrics), so a 304 is only expected when polls land inside one freeze; the
-     * tag is still correct because it is hashed from the exact bytes served this call.
-     */
-
     /** Third-party files (xterm.js), gzipped once; the page asks for them with a version, so cache them long. */
     internal val vendorCache = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
-
 
     /**
      * Bundled guide screenshots and module logos change only with the app, so each gets a
@@ -376,13 +302,10 @@ class Dashboard(internal val ctx: Context) {
      */
     internal val pngEtagCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-
     internal val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
     internal val sharePage by lazy { ctx.assets.open("shares.html").use { it.readBytes() } }
     internal val shareScript by lazy { ctx.assets.open("shares.js").use { it.readBytes() } }
     internal val i18nScript by lazy { ctx.assets.open("dashboard-i18n.js").use { it.readBytes() } }
-
-    /** i18n catalogue bundle, revalidated by ETag like the page itself (changes with the app). */
 
     /** Gzipped once like [pageGzip], so repeat requests serve the identical cached bytes. */
     internal val i18nGzip by lazy {
@@ -391,27 +314,6 @@ class Dashboard(internal val ctx: Context) {
     internal val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
-
-    /**
-     * LAN DNS forwarder endpoints (ROADMAP "LAN DNS forwarding on port 53"), delegated from
-     * [route] like the ddns branch in it. Reachable only through route()'s existing gates
-     * — `authorized()` in [handle] for dashboard callers (plus MCP's own token dispatch and
-     * paired-peer mTLS in Cluster, exactly as for every sibling route) — so this adds no new
-     * unauthenticated surface. The privilege tier is always server-side ([Root.available],
-     * the cached `su` probe, as at the phone/shell route below), never taken from the
-     * request body, so a caller cannot claim the root tier for a :53 bind. Config is
-     * validated before anything is saved: [DnsForwardCore.bindPlan] refuses unusable ports
-     * and [DnsForwardCore.validateChain] refuses an empty upstream chain or one pointing
-     * back at this listener. The bridge binds sockets but runs no DNS self-query, so the
-     * enable/config responses carry the bridge status verbatim plus a note saying answering
-     * LAN clients is not verified — never a claim that DNS works beyond the bind.
-     */
-
-    /** Server-side privilege tier for the forwarder; the request body can never pick this. */
-
-    /** Bridge status as-is, plus the honesty note (the bridge itself runs no self-query). */
-
-
 
     /** The API itself; [peer] is set when another phone in the cluster sent the request. */
 
@@ -445,45 +347,7 @@ class Dashboard(internal val ctx: Context) {
 
     // --- auth ---------------------------------------------------------------------------
 
-
-
-
-
-
-
     // --- views --------------------------------------------------------------------------
-
-    /**
-     * Live permissions-tour snapshot (PermissionsTourCore): each step's DONE/PENDING comes
-     * from its real detection input today — notifications, battery exemption, all-files
-     * access, Shizuku readiness, accessibility service, device owner. Steps the guided
-     * shell will own (OEM autostart, local ADB pairing, auto-grant sweep, Tailscale/DDNS
-     * prompt) stay PENDING until their detection exists; nothing is marked done on a tap.
-     */
-
-    /**
-     * `GET /api/diagnostics`: live in-app health checks. Each section reads the source the
-     * phone already owns (supervisor services, Tailscale local API, Device storage, Updater,
-     * permissions tour); a failing source becomes a warning with its error, never a 500 or a
-     * placeholder. Tones come from [DiagnosticsCore].
-     */
-
-
-    /**
-     * Compact module counts for the unified devices card (REQ-20261220-004). The full list
-     * stays on GET /api/modules; this is the small snapshot `/api/status` carries to peers so
-     * every device card can show "running / installed" without a second round trip.
-     */
-
-    /**
-     * `GET /api/metrics`: the Prometheus exposition document ([MetricsCore.format]). The build
-     * info and job gauge always render; services, cluster members and the last-backup age are
-     * added best-effort so one unavailable source never breaks a scrape.
-     */
-
-
-
-
 
     /** Aggregate state of an app's processes: the least healthy one wins. */
 
@@ -493,7 +357,6 @@ class Dashboard(internal val ctx: Context) {
     // periodic evaluator that sleeps idle opted-in elements, and the single-flight
     // wake-on-first-request gate. Sleeping is a Supervisor.Daemon substate surfaced as
     // the wire state "sleeping" — never STOPPED, which stays explicit-stop-only.
-
 
     /** Last dashboard-visible activity per daemon spec name (epoch ms). */
     internal val hibLastActivity = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -509,81 +372,6 @@ class Dashboard(internal val ctx: Context) {
 
     @Volatile internal var hibEvaluatorRunning = false
     internal var hibEvaluatorThread: Thread? = null
-
-
-
-
-    /**
-     * Seeds the conservative unknown-activity baseline: the first evaluation pass that
-     * observes a daemon RUNNING records that observation as its last activity, so an
-     * element that has never been seen running stays unknown (and therefore awake).
-     */
-
-
-    /** The `hibernation:{...}` module field, or null when there is nothing to show. */
-
-
-
-    /**
-     * One sleep-evaluation pass over installed catalog apps (built-in core daemons are
-     * never slept this wave: the dashboard/MCP line is hard-exempt in the core, and the
-     * rest have no per-element opt-in surface). Runs on the evaluator thread only —
-     * never inside the polled status endpoints, which must stay network-I/O free.
-     */
-
-    /**
-     * Sleeps every daemon of [app] gracefully (Supervisor.sleepNow), verifies the
-     * module port was released, fronts the freed port with the wake gateway, audits,
-     * and meters nothing yet (savings land on wake, from the recorded sleep start).
-     * Returns false when a daemon would not die, the port stayed held, or the
-     * gateway could not take the port (in which case the daemons are woken straight
-     * back up — a sleeping direct module must never sit unfronted).
-     */
-
-    /**
-     * Adapter from the gateway's wake flight to this shell's existing single-flight
-     * wake gate: the gateway dedupes direct clients per episode, `wakeSleeping`
-     * dedupes across every path (direct, Open click, explicit wake action), and
-     * `IdlePolicyCore.wakeDecision` (backoff/battery/thermal) inside `wakeSleepingNow`
-     * owns all deferral — the gateway never retries past a `!ok` here.
-     */
-
-    /**
-     * Puts a wake gateway on [app]'s (just verified free) port. A live gateway for
-     * this same module (re-sleep race) is re-listened; one held for another module
-     * refuses. Gateway-detected failures (the port never came up after an ok wake)
-     * are audited here under the existing `hibernation.wake_failed` action; callback
-     * failures are already audited by `wakeSleepingNow` itself.
-     */
-
-    /**
-     * Manual "sleep now" (module action): reuses the policy by evaluating the element
-     * as if it had been idle exactly its threshold, so permanent exceptions, opt-in
-     * and the active-job guard still apply — only the idle wait is waived.
-     *
-     * This is also the gateway bootstrap (wave 18): a direct-port module that was
-     * never manually slept is auto-sleep ineligible because no gateway fronts it
-     * yet, and a gateway cannot pre-bind a port the running module owns. The user
-     * explicitly sleeping it now is the first step: only the direct-port guard is
-     * waived here, sleepApp registers the gateway on the verified-freed port (or
-     * rolls back awake), and from then on the module is gateway-proven and the auto
-     * evaluator may sleep it again. Every other guard (exempt/pinned/disabled/
-     * never/no-safe-stop/job) still decides exactly as before.
-     */
-
-    /** Battery/thermal inputs for a wake decision, read once per wake attempt. */
-
-    /**
-     * Wake-on-first-request gate, single-flight per app: the first caller starts the
-     * wake, concurrent callers join the same future inside the core's 15 s hard cap —
-     * no thundering herd, and no request hangs past the cap. Called for a module's
-     * own HTTP surface (the dashboard Open redirect / explicit wake action) and, via
-     * `gatewayWake`, by the direct-port wake gateway — both join this one flight.
-     * Dashboard, status, settings and health paths never pass through here.
-     */
-
-
-    /** `GET /api/hibernation`: master switch + per-element settings for installed catalog apps. */
 
     /**
      * `PUT /api/hibernation {enabled?, elements: {id: {on, thresholdMs, pinned}}}`:
@@ -602,8 +390,6 @@ class Dashboard(internal val ctx: Context) {
 
     /** Drop every aggregate freeze (status, overview and the modules JSONObject below). */
 
-
-
     // /api/modules is polled every few seconds by overview, modules, dock strip and HA
     // renders; building it scans the catalog, version files and daemon logs. A 3s cache
     // (like Metrics) collapses those overlapping polls without hiding state changes.
@@ -611,184 +397,19 @@ class Dashboard(internal val ctx: Context) {
     @Volatile internal var modulesCacheAt = 0L
     internal val modulesLock = Any()
 
-
-    /** Every module the user can add or remove: built-ins and catalog apps. */
-
     /** Running first, then starting, failing, stopped and never-installed (StateOrderCore). */
-
-
 
     // --- actions ------------------------------------------------------------------------
 
-    /**
-     * The designated protected-service set: `GET/PUT /api/services-protection` returns
-     * `{services: [...], required: bool}` where `required` says a service password is needed
-     * before those services may be started, stopped or restarted through the dashboard API.
-     * Names are daemon (supervisor spec) names, like the rest of the services API.
-     */
-
-    /**
-     * Sets the designated set and its password. `{services: [...], password: "..."}` replaces
-     * both; an empty list clears protection and the password. While a service password is
-     * already set, any change (set, rotation or clear) must prove it with `currentPassword`,
-     * mirroring the dashboard password change in [saveSettings]. Only the PBKDF2 hash is
-     * stored (see [Config.setProtectedServicePassword]); the audit args never hold a password.
-     */
-
-    /**
-     * Per-service notification policies: `GET /api/notify-policies` returns
-     * `{policies: {service: wire}, services: [{key, label}], valid: [all, errors, never]}`.
-     * Behind the same session gate as every `/api` route here (see [handle]), so dashboard
-     * scripts with the password bearer token work exactly as for services-protection.
-     * Known services are the policy families in use (updates, backup, cluster, power,
-     * battery, camera, service, job, test), then running daemon names from the supervisor,
-     * then any service already configured in the store, so a custom key never vanishes.
-     */
-
-
-    /**
-     * `PUT /api/notify-policies {policies: {service: wire}}` replaces the named entries.
-     * Stricter at the edge than the tolerant core parser: only the exact wire names
-     * all/errors/never are accepted (case/space-insensitive), anything else is a 400
-     * naming the valid values, and every entry is validated before any is persisted.
-     * Service keys follow the scoped-token label rule, lowercased. `all` clears the
-     * stored entry (via [Notify.setServicePolicy], which removes ALL policies).
-     */
-
-    /**
-     * Runs a start/stop/restart through the protection gate: undesignated services pass
-     * straight through; a designated one needs the service password in `X-Service-Password`
-     * (checked constant-time against the stored hash by [Config.protectedServicePasswordMatches]).
-     * Every protected attempt, allowed or denied, lands in the MCP audit log.
-     *
-     * [ServiceControlCore] decides first (WEBVIEW surface; this phone's own store is
-     * authoritative, so protection is always known). Compat: its denies for
-     * already-running/stopped, restart-of-stopped and unknown/not-installed services fall
-     * through to the executions, which answer exactly as before (idempotent 200s, today's
-     * 404/409 for unknown services); the legacy gate below still runs for protected
-     * services, so unauthenticated (401) and wrong-password (403) precedence is unchanged
-     * even where the core checks installed-ness before the password.
-     */
-
-
-    /** Starts a service the user had stopped; keeps it across server restarts. */
-
-    /**
-     * After AdGuard Home (re)starts — including after a delete and reinstall, which makes a new
-     * admin password and an empty config — re-register every Tailscale device name and republish
-     * every `<name>.home.arpa` rewrite in the background, so names come back without waiting for
-     * the periodic reconciliation.
-     */
-
-    /** Stops a service and remembers it, so the supervisor does not bring it back. */
-
-
-
-    /**
-     * The catalog `open` spec with `auto` resolved from the module's own config file (AdGuard's
-     * `tls.enabled` moves its admin UI to HTTPS 8443). The file is read here, the decision stays
-     * in the pure [ModuleOpenCore]/[AdGuardEndpointCore].
-     */
-
-
-    /**
-     * `POST /api/modules/<id>/db-test`: tests a database module's connection values without ever
-     * taking a password — one sent in the body is rejected, never read into a plan, log or
-     * response. With the module's own stored superuser credential (read inside Alpine by the
-     * client command itself, see [DbTestCore]/[Databases.testDb]) the check is a real login;
-     * otherwise it is an honest TCP-only probe of the loopback endpoint. Auth is the same as
-     * every /api route: [handle] calls [authorized] before [route], and this handler audits
-     * like the other module actions. Body: `{host?, port?, username? (or user), database?}` —
-     * omitted values fall back to the installed module's preset.
-     */
-
-    /**
-     * The one-tap "Open" link: the module's real URL, taken from the same `open` spec as the card.
-     * When the catalog declares `"auth": "basic"`, the URL carries the connection account as
-     * userinfo, so the browser's first request already has HTTP Basic and no sign-in dialog or
-     * 401 loop appears (IR-001). The response is a redirect: no JavaScript, no popup blocker.
-     */
-
     /** The host the dashboard was reached on, without its port (IPv6 brackets stripped). */
 
-
     // --- moving apps between phones ----------------------------------------------------------
-
-    /**
-     * An app's data for the phone taking it over (see [ServerService.move]); ?size=1 only
-     * measures it. The app must be off, so its database isn't copied mid-write.
-     */
-    /** Restores one module's data from an archive uploaded from the dashboard. */
-
-
-    /** Recovery actions that work from the dashboard and MCP even when a module is misbehaving. */
-
-    /** Streams one archive: every installed app's data, the Tailscale state, the app prefs and a manifest. */
-
-    /** The finished background backup, with a length so the browser can show download progress. */
-
-    /** Copies the finished backup to Downloads/PhoneServer so the user can move it anywhere. */
-
-    /**
-     * Accepts a whole-server backup and restores it in the background: missing modules are
-     * installed, data is unpacked, each module's on/off state is applied and the server restarts.
-     * Progress is on `GET /api/job`.
-     */
-
-    /**
-     * Loads the SQL dumps a restored backup carried (`dbdump/<module>.sql`) back into the database
-     * modules. Explicit, not automatic: importing on top of a restored data folder would duplicate
-     * rows, so the dashboard offers it as its own step. Waits for the module to be running first.
-     */
-
-    /** The update preferences, plus the recommended values so the UI can offer a reset. */
-
-    /** Applies a partial update; `{ "reset": true }` restores the recommended values. */
-
-    /** Takes over app or deployment [id] from another phone; runs as a job on this phone. */
-
 
     /** Returns an error response, or null on success. */
 
     // --- Tailscale ----------------------------------------------------------------------
 
     internal val tailscale get() = Tailscale(paths, cfg)
-
-
-
-
-    /** Sends a real query through the DoH path (AdGuard Home) so the user can check it works. */
-
-    /** Validates and saves Tailscale settings present in [body]; returns an error, or null. */
-
-
-
-    /** Returns all configuration sections for the MCP get_config tool. */
-
-    /** Updates a specific configuration section. Expected body: {section: String, values: JSONObject} */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    /** Sends an HA choice to every paired phone without blocking the dashboard request. */
-
-
-
-
-
-
-
 
     /**
      * A 3s-freeze value cache mirroring the modulesCache pattern (volatile value +
@@ -826,7 +447,6 @@ class Dashboard(internal val ctx: Context) {
         }
     }
 
-
     companion object {
         @Volatile internal var phoneInstance: Dashboard? = null
 
@@ -856,20 +476,8 @@ class Dashboard(internal val ctx: Context) {
             }
         }
 
-
         /** Freeze window for the status/overview aggregate caches (see cachedStatusBytes). */
         const val AGGREGATE_CACHE_WINDOW_MS = 3_000L
 
-
-
-
-
-
     }
-    /**
-     * AdGuard Home filtering health check and monitoring.
-     * GET /api/adguard/status -> filtering status, TLS ports and live DNS verification
-     * POST /api/adguard/repair -> runs config repair + AdGuard restart if needed
-     * GET /api/adguard/verify -> DNS-based filtering verification (queries doubleclick.net)
-     */
 }
