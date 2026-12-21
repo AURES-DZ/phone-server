@@ -14,11 +14,12 @@ const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
 
 test('one shell: seven regular sections in the target order plus bounded Recent', () => {
   const groups = [...nav.matchAll(/class="ng(?: solo)?" data-group="(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'cluster', 'devices', 'apps', 'data', 'network', 'intelligence', 'system']);
+  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'devices', 'apps', 'data', 'network', 'intelligence', 'system'], 'CP-R2 exactly seven sections');
   assert.equal(groups.filter(g => g === 'recent').length, 1);
-  assert.match(nav, /class="ng solo" data-group="cluster"[^>]*>[\s\S]*?href="#cluster"[^>]*data-tab="cluster"/, 'Cluster is an always-visible top-level entry');
-  assert.match(html, /<section data-view="cluster"/, 'Cluster has its own live dashboard view');
-  assert.match(html, /id="clusterLiveBox"/);
+  assert.ok(!nav.includes('data-group="cluster"'), 'Cluster is merged into Devices & Cluster, never a duplicate top-level entry');
+  assert.match(nav, /href="#devices"[^>]*data-tab="devices"[^>]*>[\s\S]*?nav\.liveCluster/, 'Live cluster is the Devices page');
+  assert.match(html, /'cluster': 'devices'/, 'legacy #cluster deep links redirect to Live cluster');
+  assert.ok(!html.includes('id="clusterLiveBox"'), 'one devices list only');
   assert.ok(nav.indexOf('data-group="recent"') > nav.indexOf('data-group="system"'), 'Recent sits at the end of the bounded nav');
   for (const page of ['overview', 'devices', 'modules', 'files', 'network', 'ai', 'settings'])
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1, `${page} has one nav entry`);

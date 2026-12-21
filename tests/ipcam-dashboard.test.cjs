@@ -44,9 +44,9 @@ function setup(extra = {}) {
 }
 test('IPCam navigation follows module enablement', async () => {
   const t = setup(); t.enabled(false); await t.run("api('settings').then(syncCameraNavigation)");
-  assert.equal(t.element('#cameraNav').classList.contains('hidden'), true);
+  assert.equal(t.element('#cameraNav').classList.contains('gated'), true);
   t.enabled(true); await t.run("api('settings').then(syncCameraNavigation)");
-  assert.equal(t.element('#cameraNav').classList.contains('hidden'), false);
+  assert.equal(t.element('#cameraNav').classList.contains('gated'), false);
 });
 test('unarmed IPCam explains phone setup and disables capture, microphone and announce', async () => {
   const t = setup(); t.state({armed: false}); await t.run('renderCamera()');

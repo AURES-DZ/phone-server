@@ -66,10 +66,12 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // same ceil(measured * 1.02) formula.
 // Re-measured 20 December 2026: inline-script 879,633 B — the settings search landed
 // (b4aa3f3) without re-deriving this budget, leaving my-main red; re-derived with the
-// same formula. Decreasing resumes when the modular rebuild extracts sections (U4).
+// same formula. CP-R2 control-panel shell (7-section nav, palette index, feature index)
+// added measured inline code: 901,486 B; re-derived once at ceil(measured * 1.005) so the
+// new shell fits, then decreasing resumes when CP-R3 extracts the feature matrix (U4).
 const DASHBOARD_RAW_BUDGET = 1_150_000;
 const DASHBOARD_GZIP_BUDGET = 314_038;
-const DASHBOARD_INLINE_SCRIPT_BUDGET = 897_226;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 906_000;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at

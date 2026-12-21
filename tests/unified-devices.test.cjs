@@ -28,10 +28,10 @@ test('exactly one devices list implementation and no legacy duplicate lists', ()
   for (const legacy of ['id="clMembers"', 'id="clSelf"', 'id="netDevices"', 'id="nbFound"', 'memberCard('])
     assert.ok(!html.includes(legacy), `legacy duplicate list removed: ${legacy}`);
   assert.ok(html.includes('<section data-view="devices"'), 'the unified devices page owns the list');
-  assert.ok(html.includes('data-view="cluster"') && html.includes('data-tab="cluster"'), 'Cluster has its own live dashboard view');
+  assert.match(html, /'cluster': 'devices'/, 'old #cluster deep links merge into Live cluster');
+  assert.ok(!html.includes('clusterLiveBox') && !html.includes('data-tab="cluster"'), 'no duplicate Cluster page or device list');
   const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
   assert.equal((nav.match(/data-tab="devices"/g) || []).length, 1, 'one nav entry');
-  assert.match(html, /<section data-view="cluster"/, 'Cluster has its own live dashboard view');
   assert.match(html, /'phones': 'devices'/, 'old #phones deep links redirect');
 });
 

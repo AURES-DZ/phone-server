@@ -133,42 +133,38 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
   <button id="navBackdrop" class="nav-backdrop" aria-label="Close navigation" tabindex="-1" hidden></button>
   <aside class="side" id="sidebar" aria-label="Main navigation" tabindex="-1">
     <div class="brand"><img src="/favicon.svg" alt=""><span class="brand-name">Phone Server</span><button class="btn ghost icon side-close" id="navClose" aria-label="Close navigation"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="console-status" id="consoleStatus" role="status" aria-live="polite"><span class="sig-dot"></span><span class="console-kicker">Signal Console</span><b data-console-page>Overview</b></div>
     <label class="nodesel hidden" data-nodewrap><span class="sr">Phone</span><select data-nodesel aria-label="Phone to manage"></select></label>
     <nav class="nav" aria-label="Sections">
-      <!-- How to add a page, step 2: put one <a data-tab> inside the .ng-items of the right group (or add a new .ng group).
-           Groups and links can be hidden, reordered and pinned by the user, so keep data-group / data-tab stable. -->
       <div class="ng solo" data-group="overview"><div class="ng-items">
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
-      <div class="ng solo" data-group="cluster"><div class="ng-items">
-        <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span></a>
-      </div></div>
       <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices &amp; Cluster</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
+        <a title="Live cluster" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.liveCluster">Live cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
-        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
-        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
-        <a title="Devices" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.devices">Devices</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
-        <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
+        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav data-gate="camera"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
+        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav data-gate="cameras"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
+        <a title="Desktop &amp; MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
       </div></div>
       <div class="ng" data-group="apps"><button type="button" class="nav-group" id="ng-apps" aria-expanded="false" aria-controls="ng-items-apps"><span data-i18n="nav.group.apps">Apps &amp; Modules</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-apps" role="group" aria-labelledby="ng-apps">
         <a title="Modules" href="#modules" data-tab="modules"><svg class="i"><use href="#i-modules"/></svg><span class="nav-label" data-i18n="nav.modules">Modules</span><span class="count hidden" data-jobdot title="A job is running"></span></a>
+        <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
         <a title="Deployments" href="#deploys" data-tab="deploys"><svg class="i"><use href="#i-deploy"/></svg><span class="nav-label" data-i18n="nav.deployments">Deployments</span></a>
         <a title="Mail" href="#mail" data-tab="mail"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label" data-i18n="nav.mail">Mail</span></a>
-        <!-- Pipelines live inside each deployment (Deployments, Pipelines tab); a top-level slot stays free: href="#pipelines" data-tab="pipelines" -->
       </div></div>
       <div class="ng" data-group="data"><button type="button" class="nav-group" id="ng-data" aria-expanded="false" aria-controls="ng-items-data"><span data-i18n="nav.group.storage">Storage</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-data" role="group" aria-labelledby="ng-data">
-        <a title="Shares" href="#shares" data-tab="shares"><svg class="i"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.share">Shares</span></a>
         <a title="Files" href="#files" data-tab="files"><svg class="i"><use href="#i-folder"/></svg><span class="nav-label" data-i18n="nav.files">Files</span></a>
+        <a title="Shares" href="#shares" data-tab="shares"><svg class="i"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.share">Shares</span></a>
         <a title="Databases" href="#databases" data-tab="databases"><svg class="i"><use href="#i-db"/></svg><span class="nav-label" data-i18n="nav.databases">Databases</span></a>
         <a title="Documents" href="#documents" data-tab="documents"><svg class="i"><use href="#i-docs"/></svg><span class="nav-label" data-i18n="nav.documents">Documents</span></a>
       </div></div>
-      <div class="ng" data-group="network" ><button type="button" class="nav-group" id="ng-network" aria-expanded="false" aria-controls="ng-items-network"><span data-i18n="nav.group.network">Network</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-network" role="group" aria-labelledby="ng-network">
-        <a title="Network" href="#network" data-tab="network" data-network-nav class="hidden"><svg class="i"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.networkPage">Network</span></a>
+      <div class="ng" data-group="network"><button type="button" class="nav-group" id="ng-network" aria-expanded="false" aria-controls="ng-items-network"><span data-i18n="nav.group.network">Network</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-network" role="group" aria-labelledby="ng-network">
+        <a title="Network overview" href="#network" data-tab="network" data-network-nav data-gate="network"><svg class="i"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.networkPage">Network overview</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
         <a title="Domains" href="#domains" data-tab="domains"><svg class="i"><use href="#i-globe"/></svg><span class="nav-label" data-i18n="nav.domains">Domains</span></a>
         <a title="Dynamic DNS" href="#ddns" data-tab="ddns"><svg class="i"><use href="#i-cloud"/></svg><span class="nav-label" data-i18n="nav.ddns">Dynamic DNS</span></a>
         <a title="Firewall" href="#firewall" data-tab="firewall"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label" data-i18n="nav.firewall">Firewall</span></a>
         <a title="Wi-Fi repeater" href="#repeater" data-tab="repeater"><svg class="i"><use href="#i-wifi"/></svg><span class="nav-label" data-i18n="nav.repeater">Wi-Fi repeater</span></a>
-        <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav class="hidden"><svg class="i"><use href="#i-power"/></svg><span class="nav-label" data-i18n="nav.wol">Wake on LAN</span></a>
+        <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav data-gate="wol"><svg class="i"><use href="#i-power"/></svg><span class="nav-label" data-i18n="nav.wol">Wake on LAN</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
         <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label" data-i18n="nav.logs">Request logs</span></a>
       </div></div>
       <div class="ng" data-group="intelligence"><button type="button" class="nav-group" id="ng-intelligence" aria-expanded="false" aria-controls="ng-items-intelligence"><span data-i18n="nav.group.ai">AI &amp; Automation</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-intelligence" role="group" aria-labelledby="ng-intelligence">
@@ -176,9 +172,8 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="MCP" href="#mcp" data-tab="mcp"><svg class="i"><use href="#i-plug"/></svg><span class="nav-label" data-i18n="nav.mcp">MCP</span></a>
       </div></div>
       <div class="ng" data-group="system"><button type="button" class="nav-group" id="ng-system" aria-expanded="false" aria-controls="ng-items-system"><span data-i18n="nav.group.system">System</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-system" role="group" aria-labelledby="ng-system">
-        <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label" data-i18n="nav.ssh">Terminal &amp; SSH</span></a>
-        <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
         <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label" data-i18n="nav.settings">Settings</span></a>
+        <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label" data-i18n="nav.ssh">Terminal &amp; SSH</span></a>
         <a title="Vault" href="#vault" data-tab="vault"><svg class="i"><use href="#i-key"/></svg><span class="nav-label" data-i18n="nav.vault">Vault</span></a>
         <a title="Diagnostics" href="#diagnostics" data-tab="diagnostics"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label" data-i18n="nav.diagnostics">Diagnostics</span></a>
       </div></div>
@@ -190,6 +185,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
     <div class="side-foot">
       <a href="#updates" class="update-pill hidden" data-update-pill><svg class="i"><use href="#i-sparkle"/></svg><span></span></a>
+      <a class="side-features" href="#features"><svg class="i"><use href="#i-info"/></svg><span data-i18n="nav.features">All features</span></a>
       <div class="hint ellipsis" id="sideDevice"></div>
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
         <button class="btn ghost sm" data-act="theme" title="Colour mode: system, light or dark"><svg class="i"><use href="#i-auto" data-themeicon/></svg><span data-themelabel>Auto</span></button>
@@ -334,18 +330,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
     </section>
 
-    <section data-view="cluster" class="hidden">
-      <div class="page-head">
-        <div class="grow"><h1 data-i18n="cluster.title">Cluster</h1><div class="sub" data-i18n="cluster.sub">Live state of every phone in your cluster: presence, last seen, version, modules, CPU, RAM, storage, active jobs and notifications.</div></div>
-        <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
-        <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
-      </div>
-      <div id="clusterLiveBox" class="devices-list" role="list" aria-live="polite"></div>
-    </section>
 
     <section data-view="devices" class="hidden">
       <div class="page-head">
-        <div class="grow"><h1 data-i18n="devices.title">Devices</h1><div class="sub" data-i18n="devices.sub">Every phone in your cluster, with its identity, state and controls in one place.</div></div>
+        <div class="grow"><h1 data-i18n="devices.title">Live cluster</h1><div class="sub" data-i18n="devices.sub">Presence, live vitals and full control for every phone in your cluster, in one place.</div></div>
         <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
         <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
       </div>
@@ -645,6 +633,14 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <h2>Latest captures</h2>
       <div class="card pad ipcam-stack" id="wallFiles"></div>
       <p class="hint">The newest photos, videos and recordings from every phone. Open a phone's IPCam page for recording, monitoring and its settings.</p>
+    </section>
+
+    <section data-view="features" class="hidden">
+      <div class="page-head">
+        <div class="grow"><h1 data-i18n="features.title">All features</h1><div class="sub" data-i18n="features.sub">Every capability in this control panel, its state and the shortest path to it. Hidden or gated features stay listed instead of disappearing.</div></div>
+      </div>
+      <label class="field feature-search"><span data-i18n="features.search">Search features</span><input id="featureSearch" type="search" placeholder="Search a feature, page or API" autocomplete="off" spellcheck="false"></label>
+      <div class="feature-index" id="featuresList" role="list" aria-live="polite"></div>
     </section>
 
     <section data-view="overview">
@@ -1949,21 +1945,38 @@ $('#sidebarCollapse').onclick = () => { setPref('layout.sidebar', prefs.layout.s
 let commandItems = [], commandIndex = 0;
 function drawCommands() {
   const q = $('#commandInput').value.trim().toLowerCase();
-  const pages = $$('.nav [data-tab]').filter(a => !a.classList.contains('hidden')).map(a => ({label: a.textContent.trim(), run: () => { location.hash = a.hash; }}));
+  const navLinks = $$('.nav a[data-tab]').filter(a => !a.classList.contains('hidden') && !a.classList.contains('pref-hidden'));
+  const pages = navLinks.map(a => ({label: a.title || a.textContent.trim(), kind: 'page', run: () => { location.hash = a.hash; }}));
+  const sections = $$('.nav .ng[data-group]').filter(ng => !['recent','pinned','links'].includes(ng.dataset.group)).map(ng => {
+    const first = $('a[data-tab]', ng);
+    return first ? {label: (ng.querySelector('.nav-group span')?.textContent || ng.dataset.group) + ' section', kind: 'page', run: () => { location.hash = first.hash; }} : null;
+  }).filter(Boolean);
+  const tabs = [
+    ...$$('[data-settings-tab]').map(b => ({label: 'Settings: ' + b.textContent.trim(), kind: 'tab', run: () => { location.hash = '#settings/' + b.dataset.settingsTab; }})),
+    ...$$('[data-ai-tab]').map(b => ({label: 'AI: ' + b.textContent.trim(), kind: 'tab', run: () => { location.hash = '#ai/' + b.dataset.aiTab; }})),
+    ...$$('[data-mcp-tab]').map(b => ({label: 'MCP: ' + b.textContent.trim(), kind: 'tab', run: () => { location.hash = '#mcp/' + b.dataset.mcpTab; }})),
+  ];
+  const features = (typeof FEATURES !== 'undefined' ? FEATURES : []).map(f => ({label: 'Feature: ' + f.title, kind: 'feature', run: () => { location.hash = f.hash || ('#features/' + f.id); }}));
   const looks = [{label: 'Customize the dashboard', run: () => openCustomize()}, {label: 'Edit Overview layout', run: () => ACT.wEdit()}, {label: 'Add a widget', run: () => ACT.wAdd()},
     ...LAYOUTS.map(l => ({label: 'Layout: ' + l.name, run: () => setPref('layout.shell', l.id)})), ...SKINS.map(s => ({label: 'Theme: ' + s.name, run: () => { prefs.theme.mode = 'fixed'; setPref('theme.skin', s.id); }}))];
   const actions = [
+    {label: 'All features', run: () => { location.hash = '#features'; }},
     {label: 'New deployment', run: () => { location.hash = '#deploys'; newDeploy(); }},
     {label: 'Add a phone', run: () => { location.hash = '#devices'; addPhone(); }},
     {label: 'Pair a computer', run: () => { location.hash = '#desktop'; setTimeout(() => ACT.dkPair(), 300); }},
     {label: 'Add a domain', run: () => { location.hash = '#domains'; setTimeout(() => ACT.domEdit({dataset: {}}), 300); }},
+    {label: 'Check for module updates', run: () => { location.hash = '#modules'; setTimeout(() => { const b = $('[data-act="modCheck"]'); if (b) b.click(); }, 350); }},
+    {label: 'Update all modules', run: () => { location.hash = '#modules'; setTimeout(() => { const b = $('[data-act="modUpdateAll"]'); if (b) b.click(); }, 350); }},
+    {label: 'Backup now', run: () => { location.hash = '#settings/backup'; setTimeout(() => { const b = $('[data-act="backupNow"]'); if (b) b.click(); }, 350); }},
+    {label: 'Run diagnostics', run: () => { location.hash = '#diagnostics'; }},
+    {label: 'Open emergency & recovery', run: () => { location.hash = '#settings/recovery'; }},
     {label: 'Switch colour mode', run: () => ACT.theme()},
     {label: 'Refresh current page', run: () => refresh()},
     {label: 'Log out', run: () => ACT.logout()},
   ];
-  commandItems = [...pages, ...actions, ...looks].filter(x => x.label.toLowerCase().includes(q));
+  commandItems = [...sections, ...pages, ...tabs, ...features, ...actions, ...looks].filter(x => x.label.toLowerCase().includes(q));
   commandIndex = Math.min(commandIndex, Math.max(0, commandItems.length - 1));
-  $('#commandResults').innerHTML = commandItems.map((x, i) => `<div class="command-option" id="command-${i}" role="option" aria-selected="${i === commandIndex}" data-command="${i}">${icon(i < pages.length ? 'external' : 'plus')}<span>${esc(x.label)}</span></div>`).join('') || '<div class="empty">No matches. Try a page name, like Files.</div>';
+  $('#commandResults').innerHTML = commandItems.map((x, i) => `<div class="command-option" id="command-${i}" role="option" aria-selected="${i === commandIndex}" data-command="${i}">${icon(x.kind === 'feature' ? 'info' : x.kind === 'tab' ? 'settings' : x.kind === 'page' ? 'external' : 'plus')}<span>${esc(x.label)}</span></div>`).join('') || '<div class="empty">No matches. Try a page name, like Files.</div>';
   if (commandItems.length) $('#commandInput').setAttribute('aria-activedescendant', 'command-' + commandIndex);
   else $('#commandInput').removeAttribute('aria-activedescendant');
 }
@@ -2110,7 +2123,7 @@ function toggleNavGroup(ng) {
 }
 function initNavGroups() {
   navReady = true;
-  navAccordion() ? openNavGroup(navOpenGroup) : syncNavGroups();
+  navAccordion() ? openNavGroup(navOpenGroup || 'devices') : syncNavGroups();
 }
 function revealActiveNavGroup() {
   if (!navReady) return;
@@ -2122,7 +2135,7 @@ function revealActiveNavGroup() {
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
-const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, cluster: 5000, devices: 5000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
+const POLL = {overview: 5000, features: 0, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, devices: 5000, cameras: 5000, ai: 4000, wol: 5000, vault: 0};
 const pageLoaders = {};
 function registerPage(id, loader, interval = 0) { pageLoaders[id] = loader; POLL[id] = interval; }
 
@@ -2146,12 +2159,13 @@ const BREADCRUMBS = {
   phone: {label: 'nav.phone', parent: 'devices'},
   camera: {label: 'nav.camera', parent: 'devices'},
   cameras: {label: 'nav.cameras', parent: 'devices'},
-  cluster: {label: 'nav.cluster', parent: 'devices'},
+  devices: {label: 'nav.liveCluster', parent: 'devices'},
+  features: {label: 'nav.features', parent: null},
   desktop: {label: 'nav.desktop', parent: 'devices'},
   ai: {label: 'nav.aiPage', parent: 'ai'},
   mcp: {label: 'nav.mcp', parent: 'ai'},
   ssh: {label: 'nav.ssh', parent: 'system'},
-  updates: {label: 'nav.updates', parent: 'system'},
+  updates: {label: 'nav.updates', parent: 'apps'},
   settings: {label: 'nav.settings', parent: 'system'},
   vault: {label: 'nav.vault', parent: 'system'},
 };
@@ -2164,6 +2178,11 @@ function updateBreadcrumbs() {
   const parts = [];
   if (bc.parent) parts.push({label: GROUP_LABELS[bc.parent], href: null});
   parts.push({label: bc.label, href: null});
+  // Section › Page › Tab: the active tab is the last crumb (not a link).
+  const activeTab = $('[data-view]:not(.hidden) [role="tab"][aria-selected="true"]')?.textContent?.trim();
+  if (activeTab && ['settings', 'ai', 'mcp'].includes(tab)) parts.push({label: activeTab, href: null});
+  const cp = $('[data-console-page]');
+  if (cp) { const last = parts[parts.length - 1].label; cp.textContent = tx(last, last); }
   const head = $('.page-head');
   if (!head) return;
   // The breadcrumb is a full-width row ABOVE the flex .page-head, never a flex
@@ -2196,9 +2215,79 @@ function renderRecentPages() {
     return `<a href="#${t}" data-tab="${t}">${icon}<span class="nav-label">${esc(label)}</span></a>`;
   }).join('');
 }
+// CP-R2 feature exposure matrix: every capability group stays listed, even when gated or
+// still server-only. "hidden" rows state the exact API and that the control lands in CP-R3;
+// nothing is silently absent from the control panel.
+const FEATURES = [
+  {id:'overview', title:'Overview & widgets', section:'Overview', state:'visible', hash:'#overview'},
+  {id:'devices', title:'Live cluster & devices', section:'Devices & Cluster', state:'visible', hash:'#devices'},
+  {id:'phone', title:'Phone control', section:'Devices & Cluster', state:'visible', hash:'#phone'},
+  {id:'notifications', title:'Notifications inbox', section:'Devices & Cluster', state:'visible', hash:'#phone/notifications'},
+  {id:'calllog', title:'Call log & calls', section:'Devices & Cluster', state:'visible', hash:'#phone/calllog'},
+  {id:'messages', title:'Messages & SMS', section:'Devices & Cluster', state:'visible', hash:'#phone/messages'},
+  {id:'telephony', title:'Telephony placement & audit', section:'Devices & Cluster', state:'hidden', hash:'#features/telephony', api:'/api/phone/telephony/{placement,audit}', note:'Server capability; the control surfaces in Phone control under CP-R3.'},
+  {id:'cameras', title:'Cameras & all-cameras wall', section:'Devices & Cluster', state:'gated', hash:'#camera', note:'Enable the IPCam module from the page; the nav entry stays visible with an Enable tag.'},
+  {id:'ha', title:'High availability status & failover', section:'Devices & Cluster', state:'visible', hash:'#devices'},
+  {id:'ha-analyze', title:'HA analyze / recommend / replication', section:'Devices & Cluster', state:'hidden', hash:'#features/ha-analyze', api:'/api/ha/{analyze,recommend,replication}', note:'Advisory backend exists; the advisor cards land in CP-R3.'},
+  {id:'cluster-rollout', title:'Cluster update rollout', section:'Devices & Cluster', state:'hidden', hash:'#features/cluster-rollout', api:'POST /api/cluster/update-rollout', note:'Fleet rollout is server-only today; CP-R3 adds the confirmed control.'},
+  {id:'modules', title:'Modules catalog & lifecycle', section:'Apps & Modules', state:'visible', hash:'#modules'},
+  {id:'updates', title:'Updates & update channels', section:'Apps & Modules', state:'visible', hash:'#updates'},
+  {id:'shizuku-install', title:'Silent update install (Shizuku)', section:'Apps & Modules', state:'hidden', hash:'#features/shizuku-install', api:'POST /api/update/install/shizuku', note:'Requires Shizuku ready; the guarded button lands in Updates under CP-R3.'},
+  {id:'deploys', title:'Deployments', section:'Apps & Modules', state:'visible', hash:'#deploys'},
+  {id:'pipelines', title:'Pipelines', section:'Apps & Modules', state:'buried', hash:'#deploys', note:'Open a deployment, then the Pipelines tab.'},
+  {id:'mail', title:'Mail', section:'Apps & Modules', state:'visible', hash:'#mail'},
+  {id:'files', title:'Files & transfers', section:'Storage', state:'visible', hash:'#files'},
+  {id:'shares', title:'Direct Share', section:'Storage', state:'visible', hash:'#shares'},
+  {id:'databases', title:'Databases', section:'Storage', state:'visible', hash:'#databases'},
+  {id:'documents', title:'Documents', section:'Storage', state:'visible', hash:'#documents'},
+  {id:'network', title:'Network overview', section:'Network', state:'gated', hash:'#network', note:'Enable networking on the page; the nav entry stays visible.'},
+  {id:'domains', title:'Domains & service names', section:'Network', state:'visible', hash:'#domains'},
+  {id:'ddns', title:'Dynamic DNS', section:'Network', state:'visible', hash:'#ddns'},
+  {id:'firewall', title:'Firewall', section:'Network', state:'visible', hash:'#firewall'},
+  {id:'repeater', title:'Wi-Fi repeater', section:'Network', state:'visible', hash:'#repeater'},
+  {id:'wol', title:'Wake on LAN', section:'Network', state:'gated', hash:'#wol', note:'Enable Wake on LAN on the page; the nav entry stays visible.'},
+  {id:'request-logs', title:'Request logs', section:'Network', state:'visible', hash:'#request-logs'},
+  {id:'ai', title:'AI providers, models & routines', section:'AI & Automation', state:'visible', hash:'#ai'},
+  {id:'mcp', title:'MCP endpoint & tokens', section:'AI & Automation', state:'visible', hash:'#mcp'},
+  {id:'opencode', title:'OpenCode', section:'AI & Automation', state:'buried', hash:'#ai', note:'Open the OpenCode card at the top of AI; connect a provider before starting a session.'},
+  {id:'settings', title:'Settings', section:'System', state:'visible', hash:'#settings'},
+  {id:'settings-section', title:'Settings section API', section:'System', state:'hidden', hash:'#features/settings-section', api:'POST /api/settings/section', note:'Legacy API has no caller; CP-R3 either wires it or retires it with a note.'},
+  {id:'backup', title:'Backup & restore', section:'System', state:'buried', hash:'#settings/backup'},
+  {id:'emergency', title:'Emergency & recovery', section:'System', state:'buried', hash:'#settings/recovery'},
+  {id:'notify-policies', title:'Notification policies & protected services', section:'System', state:'buried', hash:'#settings', note:'Inside Settings → Server.'},
+  {id:'telemetry', title:'Bottleneck telemetry', section:'System', state:'buried', hash:'#modules', note:'Currently inside Modules; CP-R3 moves it to Diagnostics.'},
+  {id:'diagnostics', title:'Diagnostics', section:'System', state:'visible', hash:'#diagnostics'},
+  {id:'ssh', title:'Terminal & SSH', section:'System', state:'visible', hash:'#ssh'},
+  {id:'vault', title:'Credential vault', section:'System', state:'visible', hash:'#vault'},
+  {id:'server-restart', title:'Server restart', section:'System', state:'hidden', hash:'#features/server-restart', api:'POST /api/server/restart', note:'Confirmed restart control lands in CP-R3; the API is guarded by the dashboard session.'},
+  {id:'prometheus', title:'Prometheus metrics', section:'System', state:'integration', hash:'/api/metrics', note:'Scrape-only integration; no UI control is needed.'},
+  {id:'sso', title:'SSO / OIDC / SAML', section:'System', state:'unavailable', hash:'#features/sso', note:'Not implemented: no route, config or UI exists.'},
+];
+const FEATURE_STATE_LABEL = {visible:'Available', buried:'Buried', gated:'Enable to use', hidden:'API only', integration:'Integration', unavailable:'Unavailable'};
+const FEATURE_STATE_TONE = {visible:'running', buried:'starting', gated:'starting', hidden:'backoff', integration:'info', unavailable:''};
+let featureQuery = '', featureFocus = '';
+function renderFeatureIndex() {
+  const box = $('#featuresList'); if (!box) return;
+  const q = featureQuery.trim().toLowerCase();
+  const rows = FEATURES.filter(f => !q || `${f.title} ${f.section} ${f.note || ''} ${f.api || ''}`.toLowerCase().includes(q));
+  setHTML(box, rows.map(f => {
+    const external = /^https?:|^\/api\//.test(f.hash || '');
+    const link = external ? `<a href="${esc(f.hash)}" target="_blank" rel="noopener">${esc(f.title)}</a>` : `<a href="${esc(f.hash || '#features/' + f.id)}">${esc(f.title)}</a>`;
+    return `<div class="feature-row" id="feature-${esc(f.id)}" data-feature="${esc(f.id)}" role="listitem">
+      <div class="feature-main">${link}<div class="hint">${esc(f.section)}${f.note ? ' · ' + esc(f.note) : ''}${f.api ? ` · <span class="mono">${esc(f.api)}</span>` : ''}</div></div>
+      <span class="badge ${FEATURE_STATE_TONE[f.state] || ''}">${esc(dt('features.state.' + f.state, FEATURE_STATE_LABEL[f.state] || f.state))}</span></div>`;
+  }).join('') || `<div class="empty">${icon('search')}<div>${esc(dt('features.empty', 'No feature matches that search.'))}</div></div>`);
+  if (featureFocus) {
+    const row = document.getElementById('feature-' + featureFocus);
+    if (row) { row.scrollIntoView({block: 'center'}); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1200); }
+  }
+}
+$('#featureSearch')?.addEventListener('input', e => { featureQuery = e.target.value; renderFeatureIndex(); });
+
 let tab = 'overview', authed = false, seq = 0, busyJob = false;
 // Legacy hash redirects: map old hashes to new structure
 const REDIRECTS = {
+  'cluster': 'devices',
   'phones': 'devices',
   'nearby': 'devices',
   'direct-share': 'shares',
@@ -2255,7 +2344,9 @@ function route() {
   // Permissions tour (inside Phone > Permissions): #phone/permissions/tour[/<STEP>].
   // An absent tour segment keeps the in-memory tour state; a bogus one falls back inside showTourHash.
   if (tab === 'phone' && typeof showTourHash === 'function') showTourHash(rest[1], rest[2]);
-  if (tab === 'ai' && typeof showAiTab === 'function') showAiTab(rest[0]);
+  if (tab === 'ai' && rest[0] === 'opencode') { showAiTab('chat'); setTimeout(() => $('#openCodeBox')?.scrollIntoView({block: 'start'}), 250); }
+  else if (tab === 'ai' && typeof showAiTab === 'function') showAiTab(rest[0]);
+  if (tab === 'features') featureFocus = rest[0] || '';
   if (tab === 'mcp' && typeof showMcpTab === 'function') showMcpTab(rest[0]);
   if (tab === 'ssh' && ['terminal', 'ssh'].includes(rest[0]) && typeof ACT !== 'undefined') {
     const b = $(`[data-ssh-tab="${rest[0]}"]`); if (b) ACT.sshTab(b);
@@ -2306,8 +2397,8 @@ async function refresh() {
   const keepY = window.scrollY;
   try {
     if (editing) { /* skip this cycle; the poll timer below still re-arms */ }
-    else if (tab === 'cluster') await renderClusterLive();
     else if (tab === 'devices') await renderCluster();
+    else if (tab === 'features') renderFeatureIndex();
     else if (tab === 'cameras') await renderWall();
     else if (tab === 'ai') await Promise.all([renderAi(), renderNotify()]);
     else {
@@ -4150,7 +4241,7 @@ function drawNodes() {
     sel.value = node || '';
   });
   $$('[data-pairdot]').forEach(d => d.classList.toggle('hidden', !cluster?.pending.length));
-  $$('[data-wall-nav]').forEach(a => a.classList.toggle('hidden', !ms.length));
+  $$('[data-wall-nav]').forEach(a => a.classList.toggle('gated', !ms.length));
   noteNodeError(nodeError);
 }
 let nodeError = null;
@@ -4373,17 +4464,6 @@ async function renderControlCenter(c) {
   } catch (e) {
     setHTML(box, `<div class="hint">${esc(e.message)}</div>`);
   }
-}
-
-/** Dedicated live cluster dashboard: same canonical device cards, always visible from its own nav entry. */
-async function renderClusterLive() {
-  const c = await loadCluster(); if (!c) return;
-  const box = $('#clusterLiveBox'); if (!box) return;
-  let ha = null; try { ha = await api('ha'); } catch (e) {}
-  const healthById = new Map((ha?.memberHealth || c.memberHealth || []).map(h => [h.id, h]));
-  const list = clusterDeviceList(c, true);
-  const leaderId = ha?.leader || null;
-  setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id), leaderId)).join(''));
 }
 
 function nearbyPaint(c){
@@ -6820,7 +6900,7 @@ let networkServer = false, networkNode = null;
 async function renderNetwork() {
   const target = node, d = await api('network');
   if (target !== node || tab !== 'network') return;
-  $('[data-network-nav]').classList.toggle('hidden', !d.enabled);
+  $('[data-network-nav]').classList.toggle('gated', !d.enabled);
   if (!d.enabled) { networkServer = false; location.hash = '#modules'; return; }
   if (networkNode !== node) {
     networkServer = false; networkNode = node;
@@ -6893,7 +6973,7 @@ refresh = async function() {
   if (tab !== 'network') {
     networkServer = false;
     const target = node;
-    api('network/enabled').then(d => { if (target === node) $('[data-network-nav]').classList.toggle('hidden', !d.enabled); }).catch(() => {});
+    api('network/enabled').then(d => { if (target === node) $('[data-network-nav]').classList.toggle('gated', !d.enabled); }).catch(() => {});
     return refreshBeforeNetwork();
   }
   if (typeof Polls !== 'undefined') Polls.mark('page');
@@ -10147,8 +10227,8 @@ async function renderShares() {
 function syncCameraNavigation(settings) {
   connectionSettings = settings;
   const enabled = !!settings.cameraEnabled;
-  $$('[data-camera-nav]').forEach(a => a.classList.toggle('hidden', !enabled));
-  $$('[data-wol-nav]').forEach(a => a.classList.toggle('hidden', !settings.wolEnabled));
+  $$('[data-camera-nav]').forEach(a => a.classList.toggle('gated', !enabled));
+  $$('[data-wol-nav]').forEach(a => a.classList.toggle('gated', !settings.wolEnabled));
   if (!settings.wolEnabled && tab === 'wol') { location.hash = '#modules'; return false; }
   if (!enabled && tab === 'camera') { stopListening(); location.hash = '#overview'; return false; }
   return true;

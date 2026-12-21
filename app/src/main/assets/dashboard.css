@@ -100,6 +100,49 @@ main { min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 48px; max-width: 1180p
 .breadcrumbs .current { color: var(--text); font-weight: 500; }
 h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin: 28px 0 10px; }
 .card > h2:first-child, .pad > h2:first-child { margin-top: 0; }
+/* Signal Console shell (CP-R2): instrument labels, a live status strip and a rail edge
+   instead of generic SaaS chrome. One accent per view; states always carry text. */
+.brand { gap: 8px; }
+.brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.console-status { display: flex; align-items: center; gap: 7px; margin: 0 4px 8px; padding: 7px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); min-width: 0; }
+.console-status .sig-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent); flex: none; }
+.console-kicker { color: var(--text-2); font-weight: 650; white-space: nowrap; }
+.console-status b { margin-inline-start: auto; color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-group { min-width: 0; }
+.nav-group > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+.nav a { border-inline-start: 2px solid transparent; }
+.nav a[aria-current="page"] { border-inline-start-color: var(--accent); }
+.nav a.gated { opacity: .72; }
+.nav-gate { display: none; margin-inline-start: auto; flex: none; padding: 1px 5px; border: 1px solid var(--line-2); border-radius: 999px; max-width: 100%; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.nav a.gated .nav-gate { display: inline-flex; }
+.nav a.gated .count { display: none; }
+.side-features { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; color: var(--text-2); font-family: var(--font-mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; border-top: 1px solid var(--line); }
+.side-features:hover { color: var(--text); text-decoration: none; }
+.side-features svg.i { width: 18px; height: 18px; }
+/* Pinned is bounded like Recent: it stays inside the nav flow and never overlays a group. */
+.ng[data-group="pinned"] { flex: none; min-height: 0; max-height: 26dvh; display: flex; flex-direction: column; overflow: hidden; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
+.ng[data-group="pinned"] .ng-items { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.ng[data-group="pinned"] .nav-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Feature index: one readable, searchable capability table; states carry text and tone. */
+.feature-search { max-width: 440px; margin-bottom: 14px; }
+.feature-index { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.feature-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.feature-row:last-child { border-bottom: 0; }
+.feature-main { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.feature-main a { font-weight: 600; }
+.feature-main .hint { margin-top: 2px; }
+.feature-row .badge { flex: none; margin-inline-start: auto; }
+.feature-row.flash { background: var(--accent-soft); }
+@media (max-width: 860px) {
+  .console-status { margin-bottom: 6px; }
+  .nav-group > span:first-child { font-size: 10px; }
+  .side-features { min-height: 44px; }
+  .ng[data-group="pinned"] { max-height: 30dvh; }
+  .ng[data-group="pinned"] a { min-height: 44px; }
+  .feature-row { padding: 10px 12px; }
+  .feature-main { flex-basis: 100%; }
+  .feature-row .badge { margin-inline-start: 0; }
+}
 @media (max-width: 860px) {
   .shell { display: block; }
   .side { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40; display: flex; flex-direction: column; width: min(300px, calc(100vw - 48px)); height: 100dvh; overflow: hidden; padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateX(calc(-100% - 8px)); transition: transform .2s var(--ease), visibility .2s; box-shadow: var(--pop); }

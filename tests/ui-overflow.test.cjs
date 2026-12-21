@@ -200,3 +200,21 @@ test("ui overflow: the one devices list fits 360/412px without horizontal scroll
   assert.match(html, /id="devicesList" class="devices-list" role="list"/, "one list container is in the markup");
   assert.doesNotMatch(html, /id="netDevices"/, "the duplicate network table is gone");
 });
+
+test("ui overflow: CP-R2 shell and feature index fit 360/412px", () => {
+  // Seven-section sidebar: gated tags, instrument labels, bounded Pinned and a feature index
+  // that wraps its rows at phone widths instead of forcing a horizontal scroll.
+  assert.match(css, /\.nav-group > span:first-child \{[^}]*min-width: 0[^}]*text-overflow: ellipsis[^}]*white-space: nowrap/, "section labels ellipsize inside the drawer");
+  assert.match(css, /\.nav-gate \{[^}]*max-width[^}]*font-size: 9\.5px/, "gate tag stays compact");
+  assert.match(css, /\.ng\[data-group="pinned"\] \{[^}]*max-height: 26dvh[^}]*overflow: hidden/, "Pinned is bounded like Recent");
+  assert.match(css, /\.ng\[data-group="pinned"\] \.ng-items \{[^}]*overflow-y: auto[^}]*overflow-x: hidden/, "Pinned scrolls inside its bound");
+  assert.match(css, /\.feature-search \{[^}]*max-width: 440px/, "feature search is capped");
+  assert.match(css, /\.feature-index \{[^}]*overflow: hidden/, "feature table clips instead of widening the page");
+  assert.match(css, /\.feature-row \{[^}]*flex-wrap: wrap[^}]*min-width: 0/, "feature rows wrap at phone widths");
+  assert.match(css, /\.feature-main \{[^}]*flex: 1 1 260px[^}]*min-width: 0[^}]*overflow-wrap: anywhere/, "feature text shrinks and breaks");
+  assert.match(css, /@media \(max-width: 860px\) \{[\s\S]*?\.feature-main \{ flex-basis: 100%; \}/, "feature rows become one column in the drawer");
+  assert.match(css, /@media \(max-width: 860px\) \{[\s\S]*?\.feature-row \.badge \{ margin-inline-start: 0; \}/, "state chip aligns under the row on phones");
+  assert.match(html, /id="featuresList"[^>]*aria-live="polite"/, "feature list is announced");
+  assert.match(html, /data-view="features"/, "feature index is a real view");
+  assert.doesNotMatch(css, /\.feature-(?:row|main)[^{]*\{[^}]*width: \d{3,}px/, "no fixed desktop width on feature rows");
+});

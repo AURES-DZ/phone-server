@@ -14,7 +14,7 @@
       'opencode.open': 'Open OpenCode', 'opencode.verify': 'Verify', 'opencode.models': 'Models exposed',
       'opencode.hint': 'Only providers with a saved key are enabled; the model, title and small-model defaults use the selected working model.',
       // Unified devices page (REQ-20261220-004)
-      'cluster.title': 'Cluster', 'cluster.sub': 'Live state of every phone in your cluster: presence, last seen, version, modules, CPU, RAM, storage, active jobs and notifications.', 'devices.title': 'Devices', 'devices.sub': 'Every phone in your cluster, with its identity, state and controls in one place.',
+      'cluster.title': 'Cluster', 'cluster.sub': 'Live state of every phone in your cluster: presence, last seen, version, modules, CPU, RAM, storage, active jobs and notifications.', 'devices.title': 'Live cluster', 'devices.sub': 'Presence, live vitals and full control for every phone in your cluster, in one place.',
       'devices.self': 'This phone', 'devices.online': 'Online', 'devices.offline': 'Offline', 'devices.nearby': 'Nearby',
       'devices.lastSeen': 'Last seen', 'devices.neverSeen': 'Never seen', 'devices.leader': 'Leader', 'devices.modules': 'Modules',
       'devices.modRunning': 'running', 'devices.modInstalled': 'installed', 'devices.modNone': 'No module snapshot yet.',
@@ -32,7 +32,11 @@
       'nav.networkPage': 'Network overview', 'nav.domains': 'Domains', 'nav.ddns': 'Dynamic DNS', 'nav.firewall': 'Firewall',
       'nav.repeater': 'Wi-Fi repeater', 'nav.wol': 'Wake on LAN', 'nav.logs': 'Request logs',
       'nav.phone': 'Phone control', 'nav.camera': 'IPCam', 'nav.cameras': 'All cameras',
-      'nav.cluster': 'Cluster', 'nav.desktop': 'Desktop & MacroPads',
+      'nav.cluster': 'Cluster', 'nav.liveCluster': 'Cluster ao vivo', 'nav.features': 'Todos os recursos', 'nav.enable': 'Ativar',
+      'features.title': 'Todos os recursos', 'features.sub': 'Todas as capacidades deste painel, seu estado e o caminho mais curto até elas. Recursos ocultos ou bloqueados continuam listados em vez de desaparecer.', 'features.search': 'Pesquisar recursos', 'features.empty': 'Nenhum recurso corresponde a essa pesquisa.',
+      'features.state.visible': 'Disponível', 'features.state.buried': 'Enterrado', 'features.state.gated': 'Ative para usar', 'features.state.hidden': 'Somente API', 'features.state.integration': 'Integração', 'features.state.unavailable': 'Indisponível', 'nav.liveCluster': 'Live cluster', 'nav.features': 'All features', 'nav.enable': 'Enable',
+      'features.title': 'All features', 'features.sub': 'Every capability in this control panel, its state and the shortest path to it. Hidden or gated features stay listed instead of disappearing.', 'features.search': 'Search features', 'features.empty': 'No feature matches that search.',
+      'features.state.visible': 'Available', 'features.state.buried': 'Buried', 'features.state.gated': 'Enable to use', 'features.state.hidden': 'API only', 'features.state.integration': 'Integration', 'features.state.unavailable': 'Unavailable', 'nav.desktop': 'Desktop & MacroPads',
       'nav.aiPage': 'AI', 'nav.mcp': 'MCP', 'nav.ssh': 'Terminal & SSH', 'nav.updates': 'Updates', 'nav.settings': 'Settings', 'nav.vault': 'Vault',
       'nav.jump': 'Jump to…', 'nav.customize': 'Customize', 'nav.logout': 'Log out', 'nav.update': 'Update available', 'nav.recent': 'Recent', 'nav.more': 'More',
       // AI chat sessions, model picking and provider presets
@@ -780,7 +784,7 @@
       'opencode.open': 'فتح OpenCode', 'opencode.verify': 'تحقق', 'opencode.models': 'النماذج المتاحة',
       'opencode.hint': 'تُفعَّل فقط المزوّدات التي لها مفتاح محفوظ؛ النموذج الافتراضي ونموذج العنوان والنموذج الصغير يستخدمون النموذج العامل المختار.',
       // Unified devices page (REQ-20261220-004)
-      'cluster.title': 'الكلستر', 'cluster.sub': 'الحالة الحية لكل هاتف في الكلستر: الاتصال وآخر ظهور والإصدار والوحدات والمعالج والذاكرة والتخزين والمهام والإشعارات.', 'devices.title': 'الأجهزة', 'devices.sub': 'كل هواتف الكلستر مع هويتها وحالتها وأدوات التحكم في مكان واحد.',
+      'cluster.title': 'الكلستر', 'cluster.sub': 'الحالة الحية لكل هاتف في الكلستر: الاتصال وآخر ظهور والإصدار والوحدات والمعالج والذاكرة والتخزين والمهام والإشعارات.', 'devices.title': 'الكلستر المباشر', 'devices.sub': 'الحضور والحالة الحية والتحكم الكامل بكل هاتف في الكلستر، في مكان واحد.',
       'devices.self': 'هذا الهاتف', 'devices.online': 'متصل', 'devices.offline': 'غير متصل', 'devices.nearby': 'قريب',
       'devices.lastSeen': 'آخر ظهور', 'devices.neverSeen': 'لم يظهر بعد', 'devices.leader': 'القائد', 'devices.modules': 'الوحدات',
       'devices.modRunning': 'تعمل', 'devices.modInstalled': 'مثبتة', 'devices.modNone': 'لا توجد بيانات وحدات بعد.',
@@ -798,7 +802,9 @@
       'nav.networkPage': 'نظرة الشبكة', 'nav.domains': 'النطاقات', 'nav.ddns': 'DNS ديناميكي', 'nav.firewall': 'جدار الحماية',
       'nav.repeater': 'مكرر Wi-Fi', 'nav.wol': 'إيقاظ عبر LAN', 'nav.logs': 'سجلات الطلبات',
       'nav.phone': 'تحكم الهاتف', 'nav.camera': 'كاميرا IP', 'nav.cameras': 'كل الكاميرات',
-      'nav.cluster': 'المجموعة', 'nav.desktop': 'سطح المكتب وMacroPads',
+      'nav.cluster': 'المجموعة', 'nav.liveCluster': 'الكلستر المباشر', 'nav.features': 'كل الميزات', 'nav.enable': 'تفعيل',
+      'features.title': 'كل الميزات', 'features.sub': 'كل قدرات لوحة التحكم وحالتها وأقصر طريق إليها. الميزات المخفية أو المقفلة تبقى مدرجة بدل أن تختفي.', 'features.search': 'ابحث في الميزات', 'features.empty': 'لا توجد ميزة تطابق هذا البحث.',
+      'features.state.visible': 'متاحة', 'features.state.buried': 'مخبأة', 'features.state.gated': 'فعّلها للاستخدام', 'features.state.hidden': 'API فقط', 'features.state.integration': 'تكامل', 'features.state.unavailable': 'غير متاحة', 'nav.desktop': 'سطح المكتب وMacroPads',
       'nav.aiPage': 'الذكاء الاصطناعي', 'nav.mcp': 'MCP', 'nav.ssh': 'الطرفية وSSH', 'nav.updates': 'التحديثات', 'nav.settings': 'الإعدادات', 'nav.vault': 'الخزنة',
       'nav.jump': 'انتقل إلى…', 'nav.customize': 'تخصيص', 'nav.logout': 'تسجيل خروج', 'nav.update': 'تحديث متاح', 'nav.recent': 'الأخيرة', 'nav.more': 'المزيد',
       // جلسات المحادثة واختيار النماذج والخدمات
@@ -1553,7 +1559,7 @@
       'opencode.open': 'Abrir OpenCode', 'opencode.verify': 'Verificar', 'opencode.models': 'Modelos expostos',
       'opencode.hint': 'Somente provedores com chave salva ficam ativos; o modelo padrão, de título e pequeno usam o modelo funcionando escolhido.',
       // Unified devices page (REQ-20261220-004)
-      'cluster.title': 'Cluster', 'cluster.sub': 'Estado ao vivo de cada telefone do cluster: presença, último contato, versão, módulos, CPU, RAM, armazenamento, tarefas e notificações.', 'devices.title': 'Dispositivos', 'devices.sub': 'Todos os telefones do cluster, com identidade, estado e controles em um só lugar.',
+      'cluster.title': 'Cluster', 'cluster.sub': 'Estado ao vivo de cada telefone do cluster: presença, último contato, versão, módulos, CPU, RAM, armazenamento, tarefas e notificações.', 'devices.title': 'Cluster ao vivo', 'devices.sub': 'Presença, sinais vitais ao vivo e controle total de cada telefone do cluster em um só lugar.',
       'devices.self': 'Este telefone', 'devices.online': 'Online', 'devices.offline': 'Offline', 'devices.nearby': 'Próximo',
       'devices.lastSeen': 'Visto por último', 'devices.neverSeen': 'Nunca visto', 'devices.leader': 'Líder', 'devices.modules': 'Módulos',
       'devices.modRunning': 'ativos', 'devices.modInstalled': 'instalados', 'devices.modNone': 'Ainda sem dados de módulos.',
