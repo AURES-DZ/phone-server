@@ -65,6 +65,16 @@ class NotificationInbox(private val ctx: Context) {
             openNotificationAccessSettings(ctx)
             Response.ok()
         }
+        r.method == "GET" && seg == listOf("policies") -> Response.json(policyStatus(ctx))
+        r.method == "POST" && seg == listOf("policies") -> {
+            val body = runCatching { r.json() }.getOrNull() ?: JSONObject()
+            val pkg = body.optString("package", "").trim()
+            if (!NotificationInboxCore.validPackage(pkg)) Response.error(400, "package must be an Android package name")
+            else {
+                val mode = NotificationInboxCore.parseMode(body.optString("mode", "allow"))
+                Response.json(setAppPolicy(ctx, pkg, mode))
+            }
+        }
         r.method == "GET" && seg == listOf("relay") -> Response.json(relayStatus(ctx))
         r.method == "POST" && seg == listOf("relay") -> {
             val body = runCatching { r.json() }.getOrNull() ?: JSONObject()
@@ -135,8 +145,9 @@ class NotificationInbox(private val ctx: Context) {
             }
         }
 
-        /** Adds a notification to the inbox (called from [NotificationInboxListenerService]). */
-        fun addNotification(context: Context, sbn: StatusBarNotification): NotificationInboxCore.Entry {
+        /** Adds a notification to the inbox unless its package is muted (called from [NotificationInboxListenerService]). */
+        fun addNotification(context: Context, sbn: StatusBarNotification): NotificationInboxCore.Entry? {
+            if (!shouldCapture(context, sbn.packageName)) return null
             val extras = sbn.notification.extras
             val title = NotificationInboxCore.redact(extras.getString(Notification.EXTRA_TITLE) ?: "")
             val body = NotificationInboxCore.redact(
@@ -187,6 +198,38 @@ class NotificationInbox(private val ctx: Context) {
             if (removed > 0) save(context, inbox)
             return removed
         }
+
+        private const val KEY_APP_POLICIES = "app_policies"
+
+        /** Per-app capture policy stored in prefs; default ALLOW for every package. */
+        fun appPolicies(context: Context): Map<String, NotificationInboxCore.AppMode> {
+            val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_APP_POLICIES, "") ?: ""
+            return NotificationInboxCore.parsePolicies(raw)
+        }
+
+        private fun saveAppPolicies(context: Context, policies: Map<String, NotificationInboxCore.AppMode>) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putString(KEY_APP_POLICIES, NotificationInboxCore.policiesJson(policies).toString()).apply()
+        }
+
+        fun policyStatus(context: Context): JSONObject =
+            NotificationInboxCore.policiesJson(appPolicies(context))
+                .put("modes", JSONArray(listOf(NotificationInboxCore.AppMode.ALLOW.wire, NotificationInboxCore.AppMode.MUTE.wire)))
+                .put("access", hasNotificationAccess(context))
+
+        /** Saves one package allow/mute override, audits the change (no content), returns status. */
+        fun setAppPolicy(context: Context, packageName: String, mode: NotificationInboxCore.AppMode): JSONObject {
+            val policies = appPolicies(context).toMutableMap()
+            NotificationInboxCore.setPolicy(policies, packageName, mode)
+            saveAppPolicies(context, policies)
+            PhoneAudit.append(context, JSONObject().put("kind", "notification.policy")
+                .put("package", packageName.trim()).put("mode", mode.wire))
+            return policyStatus(context)
+        }
+
+        fun shouldCapture(context: Context, packageName: String?): Boolean =
+            NotificationInboxCore.shouldCapture(appPolicies(context), packageName)
 
         private const val PREFS_RELAY = "notification_relay"
         private const val KEY_RELAY_CONFIG = "config"
@@ -345,6 +388,8 @@ class NotificationInboxListenerService : NotificationListenerService() {
 
         // Skip our own notifications to avoid loops.
         if (sbn.packageName == packageName) return
+        // Per-app control: muted packages are never captured or relayed (default ALLOW).
+        if (!NotificationInbox.shouldCapture(this, sbn.packageName)) return
 
         // Skip ongoing/system notifications that aren't user-relevant.
         val notification = sbn.notification

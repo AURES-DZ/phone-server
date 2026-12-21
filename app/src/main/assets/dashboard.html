@@ -5619,6 +5619,7 @@ const ACT = {
   async telSms() { const address = $('#telSmsAddress')?.value?.trim() || ''; const body = $('#telSmsBody')?.value || ''; try { const r = await api('phone/sms', {method: 'POST', body: {address, body}}); toast(r.ok ? dt('phone.sms.requested', 'Confirm the SMS on the phone') : tx(r.reason || 'phone.sms.reason.body', r.reason || 'Check the recipient and message'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telReveal() { try { const d = await api('phone/calllog?limit=50&reveal=1'); renderCallLogData(d); } catch (e) { toast(e.message, true); } },
   async notifAccess() { try { await api('notifications/open-access', {method: 'POST', body: {}}); toast(dt('phone.notifications.grant', 'Open access settings')); } catch (e) { toast(e.message, true); } },
+  async notifPolicy(b) { const pkg = b.dataset.pkg, mode = b.dataset.mode; try { await api('notifications/policies', {method: 'POST', body: {package: pkg, mode}}); toast(dt('phone.notifications.policySaved', 'Notification policy saved')); renderNotifInbox(); } catch (e) { toast(e.message, true); } },
   async openCodeSave(b) {
     const card = b.closest('#openCodeCard') || b.closest('.card');
     const provider = card?.querySelector('[name="ocProvider"]')?.value || 'tokenharbor';
@@ -11298,16 +11299,23 @@ async function renderDevice() {
 }
 
 /** Phone control: one surface with Overview, Apps, Permissions, Device and Automation. */
-/** Per-device notifications inbox (uses the existing /api/notifications mirror). */
+/** Per-device notifications inbox + per-app allow/mute controls (/api/notifications). */
 async function renderNotifInbox() {
   const box = $('#notifInboxBox'); if (!box) return;
-  let d;
-  try { d = await api('notifications?limit=100'); }
+  let d, pol, sum;
+  try { [d, pol, sum] = await Promise.all([api('notifications?limit=100'), api('notifications/policies'), api('notifications/summary')]); }
   catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
   const entries = d.entries || [];
+  const policies = (pol && pol.packages) || {};
+  const pkgs = [...new Set([...Object.keys(policies), ...((sum && sum.packages) || []).map(x => x.packageName)])].sort();
   const head = `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(d.access ? dt('phone.notifications.accessOk', 'Notification access granted') : dt('phone.notifications.accessMissing', 'Notification access is not granted on this phone.'))}</span>
     ${d.access ? '' : `<button class="btn sm" type="button" data-act="notifAccess">${esc(dt('phone.notifications.grant', 'Open access settings'))}</button>`}</div>`;
-  setHTML(box, head + (entries.length ? entries.map(x => `<div class="item"><span class="grow"><b>${esc(x.title || x.packageName || '')}</b><div class="hint">${esc(x.text || '')}</div></span><span class="hint mono">${esc(x.packageName || '')}</span></div>`).join('')
+  const appRows = pkgs.length ? `<div class="card pad" style="margin-bottom:8px;background:var(--surface-2)"><b>${esc(dt('phone.notifications.perApp', 'Per-app control'))}</b><div class="hint">${esc(dt('phone.notifications.policyHint', 'Muted apps stay out of the inbox; allow captures them again.'))}</div>${pkgs.map(pkg => {
+    const muted = policies[pkg] === 'mute';
+    const count = ((sum && sum.packages) || []).find(x => x.packageName === pkg)?.count || 0;
+    return `<div class="item"><span class="grow mono">${esc(pkg)} <span class="hint">(${count})</span></span><div class="row"><button class="btn sm ${muted ? '' : 'primary'}" type="button" data-act="notifPolicy" data-pkg="${esc(pkg)}" data-mode="allow">${esc(dt('phone.notifications.allow', 'Allow'))}</button><button class="btn sm ${muted ? 'primary' : ''}" type="button" data-act="notifPolicy" data-pkg="${esc(pkg)}" data-mode="mute">${esc(dt('phone.notifications.mute', 'Mute'))}</button></div></div>`;
+  }).join('')}</div>` : '';
+  setHTML(box, head + appRows + (entries.length ? entries.map(x => `<div class="item"><span class="grow"><b>${esc(x.title || x.packageName || '')}</b><div class="hint">${esc(x.text || '')}</div></span><span class="hint mono">${esc(x.packageName || '')}</span>${policies[x.packageName] === 'mute' ? `<span class="badge backoff">${esc(dt('phone.notifications.muted', 'Muted'))}</span>` : ''}</div>`).join('')
     : `<div class="hint">${esc(dt('phone.notifications.empty', 'No notifications captured yet.'))}</div>`));
 }
 /** Call log mirror: masked by default, reveal is a separate explicit action. */

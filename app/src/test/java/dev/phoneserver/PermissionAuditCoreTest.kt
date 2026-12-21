@@ -5,8 +5,8 @@ import org.junit.Test
 
 class PermissionAuditCoreTest {
 
-    @Test fun catalogHas29Entries() {
-        assertEquals(29, PermissionAuditCore.CATALOG.size)
+    @Test fun catalogHas35Entries() {
+        assertEquals(35, PermissionAuditCore.CATALOG.size)
         assertTrue(PermissionAuditCore.verifyCatalogSize())
     }
 
@@ -28,6 +28,12 @@ class PermissionAuditCoreTest {
             "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
             "android.permission.READ_EXTERNAL_STORAGE",
             "android.permission.WRITE_EXTERNAL_STORAGE",
+            "android.permission.READ_CALL_LOG",
+            "android.permission.READ_SMS",
+            "android.permission.RECEIVE_SMS",
+            "android.permission.SEND_SMS",
+            "android.permission.CALL_PHONE",
+            "android.permission.READ_PHONE_STATE",
         )
         assertEquals(expected, names)
     }
@@ -204,7 +210,7 @@ class PermissionAuditCoreTest {
         val json = PermissionAuditCore.toJson()
         assertTrue(json.contains("catalog"))
         assertTrue(json.contains("count"))
-        assertTrue(json.contains("29"))
+        assertTrue(json.contains("35"))
     }
 
     @Test fun corePermissionsIdentifiedCorrectly() {

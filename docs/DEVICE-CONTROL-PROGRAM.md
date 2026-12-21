@@ -357,3 +357,20 @@ Unverified items are labelled NOT VERIFIED wherever they appear.*
 | §6 mirror cast | **NOT STARTED** | remains blocked on MediaProjection consent design |
 
 Device evidence is still owed: grants (`READ_CALL_LOG`, `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, `CALL_PHONE`), confirmation cards, real call/SMS behaviour and the Android screen on the phone. Nothing above is a device claim.
+
+
+---
+
+## REQ-040 phase 2 acceptance 3.1–3.6 status (2026-12-21, tsk_1ad4e59)
+
+| # | Spec | State | Evidence / gap |
+|---|---|---|---|
+| 3.1 | Screenshot completion | **PARTIAL — capture only** | `PhoneControl.takeScreenshot()` + Shizuku `screencap -p /sdcard/Screenshot_*.png`; retrieval/preview/toggle endpoint remains open (honest gap, not claimed) |
+| 3.2 | Call log read-only | **IMPLEMENTED (v1.0.57 + this phase), device grant pending** | `CallLogCore` masked keyset/90-day pages, restricted numbers `•••`, reveal separate, audit counts only; `GET /api/phone/calllog`; Phone control tab; `CallLogCoreTest` + `tests/device-control.test.cjs` |
+| 3.3 | Notifications relay read-only + per-app control | **IMPLEMENTED, device listener check pending** | Bound `NotificationInboxListenerService` + encrypted inbox + access state (`/api/notifications/access`, open-access); read-only relay `NotificationRelayCore` default-deny/allowlist/modes/redaction; **per-app allow/mute** (`NotificationInboxCore` + `/api/notifications/policies` + dashboards buttons + audit `notification.policy`, enforced before capture/relay); `NotificationInboxCoreTest` + `tests/notification-control.test.cjs` |
+| 3.4 | SMS mirror/OTP + guarded send | **IMPLEMENTED, device grant pending** | `SmsCore` minimization tiers (`otp` default), on-device OTP extraction, guarded `SEND_SMS` with confirmation, premium/short-code refusal, masked audit; `SmsCoreTest` + `tests/device-control.test.cjs` |
+| 3.5 | Dial handoff → opt-in placement | **IMPLEMENTED, device check pending** | `PhoneCallCore` `ACTION_DIAL` fallback, opt-in `ACTION_CALL` + `CALL_PHONE`, confirm activity, TTL/rate/daily caps, shell denylist; `PhoneCallCoreTest` |
+| 3.6 | Mirror cast view-only → input | **NOT IMPLEMENTED (honest)** | Blocked on MediaProjection consent design (1.1); no fake control shipped |
+
+**Security review gate:** `docs/SECURITY-REVIEW-DEVICE-CONTROL.md` — CONDITIONAL PASS on code/CI;
+device grant + confirmation-card checks remain owed. Tests/builds run on GitHub Actions only.

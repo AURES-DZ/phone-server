@@ -181,6 +181,65 @@ object NotificationInboxCore {
         fun build(): PackageSummary = PackageSummary(packageName, count, lastTime, lastTitle, lastText)
     }
 
+    // --- Per-app inbox control (CP / DEVICE-CONTROL §3: mute or allow per package) -----------
+    // Built on top of NotifyPolicyCore's Policy model: ALLOW maps to ALL, MUTE maps to NEVER.
+    // Default is ALLOW (previous capture behaviour); only explicit MUTE entries are stored.
+
+    enum class AppMode(val wire: String) {
+        ALLOW("allow"),
+        MUTE("mute");
+    }
+
+    fun validPackage(packageName: String?): Boolean {
+        val p = packageName?.trim().orEmpty()
+        return p.length in 3..255 && Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$").matches(p)
+    }
+
+    fun parseMode(raw: String?): AppMode =
+        if (raw?.trim()?.lowercase() == AppMode.MUTE.wire) AppMode.MUTE else AppMode.ALLOW
+
+    /** Parses {"packages":{"pkg":"mute"}} or a bare {"pkg":"mute"} map; invalid entries ignored. */
+    fun parsePolicies(json: String?): Map<String, AppMode> {
+        if (json.isNullOrBlank()) return emptyMap()
+        return try {
+            val root = JSONObject(json)
+            val obj = root.optJSONObject("packages") ?: root
+            val out = LinkedHashMap<String, AppMode>()
+            for (key in obj.keys()) {
+                val pkg = key.trim()
+                if (validPackage(pkg)) out[pkg] = parseMode(obj.optString(key))
+            }
+            out
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun policiesJson(policies: Map<String, AppMode>): JSONObject {
+        val packages = JSONObject()
+        for ((pkg, mode) in policies.toSortedMap()) if (validPackage(pkg)) packages.put(pkg, mode.wire)
+        return JSONObject().put("packages", packages).put("default", AppMode.ALLOW.wire)
+    }
+
+    fun modeFor(policies: Map<String, AppMode>, packageName: String?): AppMode =
+        policies[packageName?.trim().orEmpty()] ?: AppMode.ALLOW
+
+    /** False only for an explicitly muted package; everything else keeps the default capture. */
+    fun shouldCapture(policies: Map<String, AppMode>, packageName: String?): Boolean =
+        modeFor(policies, packageName) == AppMode.ALLOW
+
+    /** Applies the existing NotifyPolicyCore policy model: mute -> NEVER, allow -> ALL. */
+    fun notifyPolicyFor(policies: Map<String, AppMode>, packageName: String?): NotifyPolicyCore.Policy =
+        if (modeFor(policies, packageName) == AppMode.MUTE) NotifyPolicyCore.Policy.NEVER else NotifyPolicyCore.Policy.ALL
+
+    /** Sets/clears one package mode (ALLOW removes the override, MUTE stores it). */
+    fun setPolicy(policies: MutableMap<String, AppMode>, packageName: String?, mode: AppMode): Map<String, AppMode> {
+        val pkg = packageName?.trim().orEmpty()
+        if (!validPackage(pkg)) return policies.toMap()
+        if (mode == AppMode.ALLOW) policies.remove(pkg) else policies[pkg] = AppMode.MUTE
+        return policies.toMap()
+    }
+
     /**
      * Redacts sensitive content from notification text for safe logging.
      */

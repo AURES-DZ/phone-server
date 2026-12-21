@@ -18,6 +18,24 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.0.57 — 21 December 2026
+### Permission audit missed the device-control telephony permissions (REQ-20261219-015, tsk_cff6de39)
+- **Report:** ROADMAP campaign item 8: periodic permission audit must cover every permission the app needs and notify once daily about ungranted ones.
+- **Cause:** the audit core's catalog was frozen at 29 manifest entries before device control added `READ_CALL_LOG`, `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, `CALL_PHONE` and `READ_PHONE_STATE`, so the daily check could never report them.
+- **Fix:** added all six telephony permissions to `PermissionAuditCore.CATALOG` (35 entries, all core runtime), updated `verifyCatalogSize()` and `PermissionAuditCoreTest`, and added `tests/permission-audit.test.cjs` asserting exact catalog ↔ manifest parity plus the once-per-day persisted 24h `JobService` and one summary notification through `Notify.decideFor`.
+- **Status:** Fixed — verified: catalog/manifest parity test 2/2; full Node suite green; CI pending. Device check of runtime/hard-restricted grants still owed.
+
+### On-device lightweight AI feasibility and resource budget confirmed (REQ-20261219-013, tsk_d73f1689)
+- **Report:** confirm what lightweight AI is feasible on the shipped llama runtime (v1.0.53+ assets), pick the lightest viable command/image/face/call models, and document the resource budget.
+- **Cause:** `docs/AI-LIGHTWEIGHT-MODELS.md` was a 2026-12-19 spec only; it did not map the existing text llama runtime and `AiCore` catalog to concrete picks or RAM/disk envelopes.
+- **Fix:** added the feasibility confirmation section: command execution uses shipped llama.cpp GGUF runtime with **Qwen2.5 0.5B Instruct Q4_K_M** as the lightest fast fallback (~1.0 GB live RAM) and **Qwen2.5 1.5B / Gemma 3 1B** as recommended defaults (~1.8/1.35 GB); newest catalog small model **Gemma 4 E2B** (~2.2 GB live, 3.35 GB file) noted as optional text model; vision/face/calls use separate opt-in tiny packs (MediaPipe Face Detector 260 KB, MobileFaceNet ~1 MB, EfficientDet-Lite0/NanoDet-Plus 4–6 MB, Silero VAD ~2 MB, whisper.cpp tiny ~75 MB) with download/live-RAM budgets, local-first privacy and device-benchmark caveat; `tests/ai-lightweight.test.cjs` guards doc ↔ AiCore catalog alignment.
+- **Status:** Fixed — verified: `tests/ai-lightweight.test.cjs` 2/2; no APK size/dependency change; device benchmark/activation remains phased.
+
+### Device control phase 2: per-app notification control + security review gate (REQ-040, tsk_1ad4e59)
+- **Report:** restore device-control acceptance 3.1–3.6: verify notification inbox first, then call log, guarded calls/SMS and per-app notification control, with a security review gate before release.
+- **Cause:** telephony (3.2/3.4/3.5) and the read-only relay shipped in v1.0.57, but the inbox had no per-package allow/mute control on top of `NotifyPolicyCore`, the screenshot half (3.1) had only capture, and no recorded security gate tied the controls to release.
+- **Fix:** `NotificationInboxCore` gained pure `AppMode` (allow/mute), `parsePolicies`/`policiesJson`, `shouldCapture` and `notifyPolicyFor` over `NotifyPolicyCore.Policy` (mute → NEVER); `NotificationInbox` persists per-app overrides, exposes `GET/POST /api/notifications/policies`, audits `notification.policy` (package/mode only), and skips muted packages before capture/relay; web Phone control Notifications tab shows per-app Allow/Mute buttons in EN/AR/PT; added `NotificationInboxCoreTest` + `tests/notification-control.test.cjs`; recorded `docs/SECURITY-REVIEW-DEVICE-CONTROL.md` (STRIDE, controls, CONDITIONAL PASS with device checks owed) and acceptance 3.1–3.6 status in `docs/DEVICE-CONTROL-PROGRAM.md` (3.1 capture-only partial; 3.6 mirror cast honestly not implemented).
+- **Status:** Fixed — verified: `tests/notification-control.test.cjs` + `device-control` green locally; full suite/preflight green; CI pending. Device grants, confirmation cards and live listener mute check owed.
+
 ### Control panel shell and sidebar rebuilt as Signal Console with a 7-section IA, feature index and full palette (REQ-20261221-014, CP-R2)
 - **Report:** owner/GM REQ-20261221-014: the control panel is disorganized, many features are hidden or never listed, and the sidebar is bad; rebuild comprehensively with a distinctive design, ≤7 top-level sections, every hidden/buried feature reachable or honestly marked, a better sidebar, command palette, breadcrumbs and deep links.
 - **Cause:** the shell carried 8 section groups (a duplicate solo Cluster page plus Devices & Cluster), the second Cluster page duplicated the devices list, Updates sat under System, gated pages disappeared from the nav, the palette indexed only visible nav links, Recent had no Pinned partner, and there was no feature index for the 56-group census.

@@ -8,7 +8,7 @@ import org.json.JSONObject
  * AndroidManifest.xml (29 entries), SDK applicability, and daily-notification decision.
  * No Android imports: the UI layer calls [applicable], [missing], [decide] and shows the result.
  *
- * Catalog covers every <uses-permission> in AndroidManifest.xml (29 entries total, including
+ * Catalog covers every <uses-permission> in AndroidManifest.xml (35 entries total, including
  * the USE_FULL_SCREEN_INTENT duplicate which is treated as one catalog entry with maxSdk=34+).
  * Each entry has: name, kind (RUNTIME/NORMAL/SPECIAL), core boolean, minSdk, maxSdk.
  *
@@ -40,7 +40,7 @@ object PermissionAuditCore {
         val maxSdk: Int = 10000,
     )
 
-    /** Full catalog matching AndroidManifest.xml <uses-permission> entries (29 entries incl. USE_FULL_SCREEN_INTENT dup). */
+    /** Full catalog matching AndroidManifest.xml <uses-permission> entries (35 entries incl. USE_FULL_SCREEN_INTENT dup). */
     val CATALOG: List<Entry> = listOf(
         // RUNTIME permissions
         Entry("android.permission.CAMERA", Kind.RUNTIME, true),
@@ -58,6 +58,13 @@ object PermissionAuditCore {
         Entry("android.permission.FOREGROUND_SERVICE_SPECIAL_USE", Kind.RUNTIME, true, 31),
         Entry("android.permission.READ_EXTERNAL_STORAGE", Kind.RUNTIME, true, maxSdk = 29),
         Entry("android.permission.WRITE_EXTERNAL_STORAGE", Kind.RUNTIME, true, maxSdk = 29),
+        // Device control (REQ-20261220-004 / REQ-040): call log, SMS mirror and guarded telephony.
+        Entry("android.permission.READ_CALL_LOG", Kind.RUNTIME, true),
+        Entry("android.permission.READ_SMS", Kind.RUNTIME, true),
+        Entry("android.permission.RECEIVE_SMS", Kind.RUNTIME, true),
+        Entry("android.permission.SEND_SMS", Kind.RUNTIME, true),
+        Entry("android.permission.CALL_PHONE", Kind.RUNTIME, true),
+        Entry("android.permission.READ_PHONE_STATE", Kind.RUNTIME, true),
 
         // NORMAL permissions
         Entry("android.permission.INTERNET", Kind.NORMAL, true),
@@ -189,8 +196,8 @@ object PermissionAuditCore {
 
     // --- Test helper ---------------------------------------------------------------
 
-    /** Verifies the catalog matches the expected 29 entries. */
-    fun verifyCatalogSize(): Boolean = CATALOG.size == 29
+    /** Verifies the catalog matches the expected 35 entries. */
+    fun verifyCatalogSize(): Boolean = CATALOG.size == 35
 
     /** Stable job ID for the periodic audit (used by JobScheduler). */
     const val JOB_ID = 1984
