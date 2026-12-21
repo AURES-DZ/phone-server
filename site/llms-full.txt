@@ -1,12 +1,12 @@
 # Phone Server: an old Android phone as a home server
 
-Version: 1.0.45
-Last updated: 2026-12-14
+Version: 1.0.55
+Last updated: 2026-12-21
 Author: Mecheri Abdellatif
 Website: https://mecheri-abdellatif-dz.github.io/phone-server/
 Source: https://github.com/mecheri-abdellatif-dz/phone-server
 License: https://github.com/AURES-DZ/phone-server/blob/main/LICENSE (GPL-3.0)
-Downloads: https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45
+Downloads: https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.55
 
 Phone Server is an Android home server app that runs without root or Termux. Install one APK, start the server, and open the web dashboard from a browser. The phone runs the services; the browser manages them. This is beta software.
 
@@ -16,7 +16,7 @@ Android 10+ (API 29). APKs: arm64-v8a, armeabi-v7a, x86_64 and universal. A 64-b
 ## Phone app languages
 The phone app defaults to English. Settings → Language offers Português (Brasil) and System default to follow the phone. Overview, Settings, app lock and shared navigation are localized. The public homepage and FAQ have English and PT-BR routes with a language selector; the web dashboard, Dock, widgets, app library and other help pages remain English. Localization coverage and contribution rules: https://github.com/AURES-DZ/phone-server/blob/main/docs/i18n.md
 
-## What changed in 1.0.45
+## What changed in 1.0.55
 The Phone Server rebrand is complete across the app, dashboard, desktop companion, website and docs; old protocol ids (X-Phone Server-* headers, _phoneserver._tcp discovery, phoneserver-* theme aliases, .phoneserver paths) keep working, and the desktop companion migrates its pre-rename config on first run. The dashboard navigation is rebuilt with seven sidebar groups, breadcrumbs, a command palette, recent pages, a mobile tab bar and redirects for every old hash. Direct Share 2.0 transfers files and folders between browsers with resumable transfers through IndexedDB, SHA-256 verification and a fallback link. Phone control gathers launchable apps, 24-hour screen time, power profiles, Shizuku and Device Admin on one page. AI usage reports tokens, cost and latency per provider, and a model manager lists downloaded GGUF files with disk usage and delete. HA replication seals every chunk with AES-256-GCM before it leaves the phone, and every dashboard screenshot was recaptured from the current build.
 
 ## What changed in 1.0.10
@@ -98,7 +98,7 @@ Network tools: discovery, ping, traceroute, DNS, nmap, HTTP checks, whois, iperf
 Remote access: Tailscale private access or Cloudflare Tunnel public HTTPS. Both work behind CGNAT without router port forwarding.
 
 ## Setup
-1. Install the APK: Download the 1.0.45 APK for your phone. Allow installation from your browser or file manager, then open Phone Server.
+1. Install the APK: Download the 1.0.55 APK for your phone. Allow installation from your browser or file manager, then open Phone Server.
 2. Start the server: Tap Start server. Copy the dashboard address and find the password under Dashboard login.
 3. Open the dashboard: On the same trusted network, open http://<phone-ip>:8800 in a browser and sign in. Install only the modules you need.
 4. Let Android keep it running: Allow background battery use. Follow the in-app guidance for vendor battery savers and Android 12+ process limits. Keep the phone cool.
@@ -165,7 +165,7 @@ https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mail.md
 https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/wifi-repeater.md
 https://github.com/AURES-DZ/phone-server/blob/main/desktop/README.md
 https://github.com/AURES-DZ/phone-server/blob/main/docs/desktop-protocol.md
-https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45
+https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.55
 
 Screenshots: phone captures from an emulator and actual dashboard UI with mock API data. They are demonstrations, not hardware benchmarks.
 
