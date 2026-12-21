@@ -1,7 +1,7 @@
 {
   "version": "1.0.57",
   "branch": "my-main",
-  "generatedAt": "2026-12-21T13:17:29.339Z",
+  "generatedAt": "2026-12-21T14:01:11.660Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 153
+    "notesNeedingCheck": 154
   },
   "missions": [
     {
@@ -1044,6 +1044,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.57 — 21 December 2026",
+      "title": "Recent activity incompatible with the phone display at 360/412px (REQ-20261220-002, tsk_9739d330)",
+      "status": "Fixed — needs device check: open the drawer at 360px and 412px in LTR and RTL with long page labels; confirm no horizontal scroll and every row collapses inside the drawer."
+    },
     {
       "release": "1.0.57 — 21 December 2026",
       "title": "Sidebar Recent covered the navigation and consumed too much height (REQ-20261221-007, UI0-B)",
