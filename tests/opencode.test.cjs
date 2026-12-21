@@ -46,6 +46,25 @@ test('OpenCode card shows Connect a provider and the setup form without leaking 
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
 });
 
+test('OpenCode setup docs and guide step name the guarded Connect-a-provider path', () => {
+  const guide = read('docs/guides/opencode.md');
+  assert.match(guide, /AI → OpenCode/);
+  assert.match(guide, /Connect a provider/);
+  assert.match(guide, /CredentialVault/);
+  assert.match(guide, /0600/);
+  assert.match(guide, /\/api\/provider/);
+  assert.match(guide, /\/api\/model/);
+  assert.match(guide, /never returned or logged/);
+  const step = [...i18n.matchAll(/'guide\.opencode\.step4\.text': '([^']*)'/g)].map(m => m[1]);
+  assert.equal(step.length, 3, 'guide step 4 in en/ar/pt');
+  assert.match(step[0], /Connect a provider/);
+  assert.match(step[1], /ربط مزوّد/);
+  assert.match(step[2], /Conectar um provedor/);
+  for (const s of step) assert.match(s, /\/api\/provider/);
+  assert.match(html, /Connect a provider and paste a provider key/);
+  assert.match(html, /state === 'ready'/, 'the Open button is gated on the ready state');
+});
+
 test('mock OpenCode reports a verified provider and rejects an empty key', async t => {
   const server = createMockServer({log: () => {}});
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

@@ -49,16 +49,29 @@ OpenCode starts in `/mnt/phoneserver/projects`, the same workspace used by SSH a
 project in the control panel, or point **Settings → Developer workspace** at a shared folder such as
 `/sdcard/Projects` so the agent sees the files you already edit on the phone.
 
-### Connect a model
+### Connect a model (required before a session can answer)
 
-In OpenCode's settings, add a provider key (OpenAI, Anthropic, OpenRouter, Groq and others), or use
-the local **llama.cpp** server:
+OpenCode lists hundreds of models.dev providers even with no key, so a session used to open and
+then produce no output. Phone Server now verifies the live `/api/provider` and `/api/model`
+endpoints and gates OpenCode on a working provider:
 
-| Setting | Value |
-| ------- | ----- |
-| Base URL | `http://127.0.0.1:8090/v1` |
-| API key | Anything, or leave it empty |
-| Model | The model name shown in the AI page |
+1. Open **AI → OpenCode** in the control panel. The card shows **Needs a provider** (or the exact
+   error) and the **Connect a provider** form when no model is available; the **Open OpenCode**
+   button and New session stay disabled behind an explicit explanation page until a provider is
+   ready.
+2. Pick a provider (for example **Token Harbor**) and paste its API key, then press
+   **Save and verify**. The key is stored in the encrypted `CredentialVault`, written only to a
+   `0600` key file under `/var/lib/opencode/.config/opencode/`, and never returned or logged.
+   Phone Server writes a bounded `opencode.json`: only providers with a key are enabled,
+   `model`/`small_model` and the build/plan/title/summary agents are pinned to a model the server
+   actually exposes, then restarts and verifies OpenCode.
+3. When the card reads **Ready** with a model count and default model, **Open OpenCode** works and
+   new sessions answer. If the server still exposes no models or the default model is missing, the
+   card shows that exact reason instead of a silent session.
+
+Custom OpenAI-compatible endpoints can supply a base URL and model list in the same form. The
+local **llama.cpp** server can be added the same way with base URL `http://127.0.0.1:8090/v1` and a
+placeholder key.
 
 > 💡 Tip: Choose a model that supports tool calls. A model without tool support can chat, but it
 > cannot edit files or run commands.

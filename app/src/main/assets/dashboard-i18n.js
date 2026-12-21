@@ -431,7 +431,7 @@
       'guide.opencode.step3.title': 'Pick a project',
       'guide.opencode.step3.text': 'OpenCode starts in /mnt/phoneserver/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.',
       'guide.opencode.step4.title': 'Connect a model',
-      'guide.opencode.step4.text': 'In OpenCode settings add a provider key (OpenAI, Anthropic, OpenRouter and others), or use the local llama.cpp server with base URL http://127.0.0.1:8090/v1 and no key. Pick a model that supports tool calls, or the agent cannot edit files or run commands.',
+      'guide.opencode.step4.text': 'Open AI → OpenCode in the control panel, press Connect a provider and paste a provider key (for example Token Harbor). It is stored in the encrypted vault and never logged; Phone Server verifies /api/provider and /api/model and pins the default model. Without a working provider the Open button and New session stay blocked with the exact missing reason. Pick a model that supports tool calls, or the agent cannot edit files or run commands.',
       'guide.opencode.step5.title': 'Keep it private and updated',
       'guide.opencode.step5.text': 'Reach the UI over the LAN or Tailscale; do not publish port 4096 on the internet. The Modules card shows when a newer npm release exists and Update installs it without touching /var/lib/opencode. Uninstalling keeps your projects.',
       // WiFi guide
@@ -1196,7 +1196,7 @@
       'guide.opencode.step3.title': 'اختر مشروعًا',
       'guide.opencode.step3.text': 'يبدأ OpenCode في /mnt/phoneserver/projects، نفس مساحة عمل SSH وMCP. أنشئ مشروعًا من لوحة التحكم، أو وجّه الإعدادات ← مساحة عمل المطوّر إلى مجلد مشترك ليرى الوكيل ملفاتك الحالية.',
       'guide.opencode.step4.title': 'اربط موديلًا',
-      'guide.opencode.step4.text': 'في إعدادات OpenCode أضف مفتاح مزوّد (OpenAI أو Anthropic أو OpenRouter وغيرها)، أو استخدم خادم llama.cpp المحلي بعنوان http://127.0.0.1:8090/v1 بلا مفتاح. اختر موديلًا يدعم استدعاء الأدوات، وإلا لا يستطيع الوكيل تعديل الملفات أو تشغيل الأوامر.',
+      'guide.opencode.step4.text': 'افتح AI ← OpenCode في لوحة التحكم واضغط ربط مزوّد ثم ألصق مفتاح المزوّد (مثل Token Harbor). يُحفظ المفتاح في الخزنة المشفّرة ولا يُسجَّل أبدًا؛ يتحقق Phone Server من /api/provider و/api/model ويثبّت الموديل الافتراضي. بدون مزوّد عامل يبقى زر الفتح و«جلسة جديدة» محجوبين مع سبب واضح. اختر موديلًا يدعم استدعاء الأدوات، وإلا لا يستطيع الوكيل تعديل الملفات أو تشغيل الأوامر.',
       'guide.opencode.step5.title': 'أبقه خاصًا ومحدّثًا',
       'guide.opencode.step5.text': 'افتح الواجهة عبر الشبكة المحلية أو Tailscale؛ لا تنشر المنفذ 4096 على الإنترنت. تُظهر بطاقة الوحدات وجود إصدار npm أحدث، ويثبّته زر التحديث دون المساس بـ /var/lib/opencode. إزالة التثبيت تُبقي مشاريعك.',
       // WiFi guide
@@ -1960,7 +1960,7 @@
       'guide.opencode.step3.title': 'Escolher um projeto',
       'guide.opencode.step3.text': 'O OpenCode começa em /mnt/phoneserver/projects, o mesmo espaço de trabalho do SSH e do MCP. Crie um projeto no painel, ou aponte Configurações → Espaço do desenvolvedor para uma pasta compartilhada, para o agente ver os arquivos que você já edita.',
       'guide.opencode.step4.title': 'Conectar um modelo',
-      'guide.opencode.step4.text': 'Nas configurações do OpenCode adicione a chave de um provedor (OpenAI, Anthropic, OpenRouter e outros), ou use o servidor llama.cpp local com a URL base http://127.0.0.1:8090/v1 e sem chave. Escolha um modelo que aceite chamadas de ferramentas, senão o agente não edita arquivos nem executa comandos.',
+      'guide.opencode.step4.text': 'Abra AI → OpenCode no painel, toque em Conectar um provedor e cole a chave (por exemplo Token Harbor). Ela fica no cofre criptografado e nunca é registrada; o Phone Server verifica /api/provider e /api/model e fixa o modelo padrão. Sem um provedor funcional, Abrir e Nova sessão ficam bloqueados com o motivo exato. Escolha um modelo que aceite chamadas de ferramentas, senão o agente não edita arquivos nem executa comandos.',
       'guide.opencode.step5.title': 'Manter privado e atualizado',
       'guide.opencode.step5.text': 'Acesse a interface pela rede local ou Tailscale; não publique a porta 4096 na internet. O cartão de Módulos mostra quando há uma versão npm mais nova e Atualizar instala sem tocar em /var/lib/opencode. Desinstalar mantém seus projetos.',
       // WiFi guide
