@@ -111,7 +111,7 @@
       'cat.dev': 'Developer & monitoring', 'cat.security': 'Security & passwords', 'cat.mail': 'Mail',
       'cat.system': 'System', 'cat.network': 'Network', 'cat.ai': 'AI', 'cat.other': 'Other apps',
       // Phone control
-      'phone.title': 'Phone control'
+      'phone.title': 'Phone control',
       'phone.tab.notifications': 'Notifications', 'phone.tab.calllog': 'Call log', 'phone.tab.messages': 'Messages',
       'phone.notifications.title': 'Notifications', 'phone.notifications.accessOk': 'Notification access granted',
       'phone.notifications.accessMissing': 'Notification access is not granted on this phone.', 'phone.notifications.grant': 'Open access settings',
@@ -133,7 +133,6 @@
       'phone.call.reason.empty': 'Enter a number.', 'phone.call.reason.tooLong': 'The number is too long.', 'phone.call.reason.injection': 'The number contains unsupported characters.', 'phone.call.reason.shape': 'Enter a valid phone number.', 'phone.call.reason.shortCode': 'Short codes are not allowed.', 'phone.call.reason.premium': 'Premium numbers are blocked.', 'phone.call.reason.placementOff': 'Call placement is off (opt-in).', 'phone.call.reason.needCallPermission': 'CALL_PHONE permission is required.', 'phone.call.reason.pending': 'Another call or SMS confirmation is pending on this phone.', 'phone.call.reason.rate': 'Too many requests; wait a moment.',
       'phone.sms.reason.body': 'Enter a message.', 'phone.sms.reason.needPermission': 'SEND_SMS permission is required.', 'phone.sms.reason.pending': 'Another confirmation is pending.', 'phone.sms.reason.rate': 'Too many SMS requests; wait a moment.',
       'phone.confirm.reason.expired': 'The request expired.', 'phone.confirm.reason.none': 'No pending request.',
-,
   'phone.keepalive': 'Keep the server running', 'phone.batteryLoading': 'Checking background restrictions…',
   'svc.title': 'Names for every service', 'svc.sub': 'Open these names on your LAN or over Tailscale once they are published to AdGuard Home.',
   'svc.publish': 'Publish to AdGuard', 'svc.ready': 'AdGuard Home answers DNS for your devices.',
@@ -901,7 +900,7 @@
       'cat.dev': 'التطوير والمراقبة', 'cat.security': 'الأمان وكلمات المرور', 'cat.mail': 'البريد',
       'cat.system': 'النظام', 'cat.network': 'الشبكة', 'cat.ai': 'الذكاء الاصطناعي', 'cat.other': 'تطبيقات أخرى',
       // Phone control
-      'phone.title': 'تحكم الهاتف'
+      'phone.title': 'تحكم الهاتف',
       'phone.tab.notifications': 'الإشعارات', 'phone.tab.calllog': 'سجل المكالمات', 'phone.tab.messages': 'الرسائل',
       'phone.notifications.title': 'الإشعارات', 'phone.notifications.accessOk': 'الوصول إلى الإشعارات ممنوح',
       'phone.notifications.accessMissing': 'الوصول إلى الإشعارات غير ممنوح على هذا الهاتف.', 'phone.notifications.grant': 'فتح إعدادات الوصول',
@@ -923,7 +922,6 @@
       'phone.call.reason.empty': 'أدخل رقماً.', 'phone.call.reason.tooLong': 'الرقم طويل جداً.', 'phone.call.reason.injection': 'الرقم يحتوي رموزاً غير مدعومة.', 'phone.call.reason.shape': 'أدخل رقم هاتف صحيحاً.', 'phone.call.reason.shortCode': 'الأرقام القصيرة غير مسموحة.', 'phone.call.reason.premium': 'الأرقام المميزة محظورة.', 'phone.call.reason.placementOff': 'إجراء المكالمة متوقف (اختياري).', 'phone.call.reason.needCallPermission': 'صلاحية CALL_PHONE مطلوبة.', 'phone.call.reason.pending': 'يوجد تأكيد مكالمة أو رسالة معلّق على الهاتف.', 'phone.call.reason.rate': 'طلبات كثيرة؛ انتظر قليلاً.',
       'phone.sms.reason.body': 'أدخل رسالة.', 'phone.sms.reason.needPermission': 'صلاحية SEND_SMS مطلوبة.', 'phone.sms.reason.pending': 'يوجد تأكيد آخر معلّق.', 'phone.sms.reason.rate': 'طلبات SMS كثيرة؛ انتظر قليلاً.',
       'phone.confirm.reason.expired': 'انتهت صلاحية الطلب.', 'phone.confirm.reason.none': 'لا يوجد طلب معلّق.',
-,
       'phone.sub': 'اختر كيف يوازن هذا الهاتف بين البطارية والسرعة، وافتح تطبيقاته أو أوقفها، وامنح الوصول الاختياري الذي يفتح مزايا أكثر.',
       'phone.power': 'البطارية والأداء', 'phone.apps': 'التطبيقات على هذا الهاتف', 'phone.optional': 'وصول اختياري',
       'phone.loading': 'تحميل أنماط الطاقة…', 'phone.appsLoading': 'قراءة التطبيقات المثبتة…',
@@ -1666,7 +1664,7 @@
       'cat.dev': 'Desenvolvimento e monitoramento', 'cat.security': 'Segurança e senhas', 'cat.mail': 'E-mail',
       'cat.system': 'Sistema', 'cat.network': 'Rede', 'cat.ai': 'IA', 'cat.other': 'Outros apps',
       // Phone control
-      'phone.title': 'Controle do telefone'
+      'phone.title': 'Controle do telefone',
       'phone.tab.notifications': 'Notificações', 'phone.tab.calllog': 'Registro de chamadas', 'phone.tab.messages': 'Mensagens',
       'phone.notifications.title': 'Notificações', 'phone.notifications.accessOk': 'Acesso a notificações concedido',
       'phone.notifications.accessMissing': 'O acesso a notificações não está concedido neste telefone.', 'phone.notifications.grant': 'Abrir configurações de acesso',
@@ -1688,7 +1686,6 @@
       'phone.call.reason.empty': 'Informe um número.', 'phone.call.reason.tooLong': 'O número é muito longo.', 'phone.call.reason.injection': 'O número contém caracteres não suportados.', 'phone.call.reason.shape': 'Informe um número válido.', 'phone.call.reason.shortCode': 'Códigos curtos não são permitidos.', 'phone.call.reason.premium': 'Números premium estão bloqueados.', 'phone.call.reason.placementOff': 'A chamada direta está desativada (opcional).', 'phone.call.reason.needCallPermission': 'A permissão CALL_PHONE é necessária.', 'phone.call.reason.pending': 'Outra confirmação de chamada ou SMS está pendente.', 'phone.call.reason.rate': 'Muitos pedidos; aguarde um momento.',
       'phone.sms.reason.body': 'Informe uma mensagem.', 'phone.sms.reason.needPermission': 'A permissão SEND_SMS é necessária.', 'phone.sms.reason.pending': 'Outra confirmação está pendente.', 'phone.sms.reason.rate': 'Muitos pedidos de SMS; aguarde um momento.',
       'phone.confirm.reason.expired': 'O pedido expirou.', 'phone.confirm.reason.none': 'Nenhum pedido pendente.',
-,
       'phone.sub': 'Escolha como este telefone equilibra bateria e velocidade, abra ou pare apps e conceda o acesso opcional que libera mais.',
       'phone.power': 'Bateria e desempenho', 'phone.apps': 'Apps neste telefone', 'phone.optional': 'Acesso opcional',
       'phone.loading': 'Carregando perfis de energia…', 'phone.appsLoading': 'Lendo apps instalados…',
