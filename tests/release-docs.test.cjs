@@ -116,35 +116,34 @@ test('a release is complete only with the arm64 APK and SHA256SUMS', async () =>
   assert.equal(missingAssets({tag_name: 'v0.9.6.6-beta', assets: (await complete('v0.9.6.5-beta')).assets}).length, 1, "another version's files don't count (SHA256SUMS has the same name in every release)");
 });
 
-test('the README and the website link to exactly the files a complete release must have', async () => {
-  const {documented, expectedAssets} = await load();
+test('the README and the website use version-agnostic latest-release links', async () => {
+  const {documented} = await load();
   const root = path.resolve(__dirname, '..');
-  const names = expectedAssets(documented(root).name);
+  const version = documented(root).name;
   for (const file of ['README.md', 'site/index.html']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    // Desktop companions are versioned and pinned separately from the phone release.
-    const linked = [...text.matchAll(/releases\/download\/v[^/]+\/([^)"'\s<]+)/g)].map(m => m[1]).filter(n => !/\.mp4$/.test(n) && !/^(phoneserver|phone-server)-desktop-/.test(n));
-    for (const n of linked) assert.ok(names.includes(n), `${file} links ${n}, which release-docs doesn't wait for`);
-    for (const n of names) assert.ok(linked.includes(n), `${file} doesn't link ${n}`);
+    // Downloads never hardcode a release: they point at the latest release page and its SHA256SUMS
+    // asset. release-docs still verifies release completeness and bumps the version claim.
+    assert.doesNotMatch(text, /releases\/(?:download|tag)\/v\d/, `${file} hardcodes a release link`);
+    assert.match(text, /releases\/latest/, `${file} links the latest release`);
+    assert.match(text, /releases\/latest\/download\/SHA256SUMS/, `${file} links the latest SHA256SUMS`);
+    assert.ok(text.includes(version), `${file} names the documented version ${version}`);
   }
 });
 
-test('the Portuguese routes offer the APKs tracked by release automation', async () => {
-  const {documented, expectedAssets, rewrite} = await load();
+test('the Portuguese routes offer the latest release and keep version labels in step', async () => {
+  const {documented, rewrite} = await load();
   const root = path.resolve(__dirname, '..');
   const version = documented(root);
   const homepage = fs.readFileSync(path.join(root, 'site/pt-br/index.html'), 'utf8');
   const faq = fs.readFileSync(path.join(root, 'site/pt-br/faq/index.html'), 'utf8');
   assert.match(homepage, /id="baixar"/);
   assert.match(faq, /href="\/pt-br\/#baixar"/);
-  assert.doesNotMatch(homepage + faq, /releases\/latest/);
-  const apkLinks = text => [...text.matchAll(/releases\/download\/(v[^/]+)\/([^"\s<]+\.apk)/g)]
-    .map(([, tag, apk]) => `${tag}/${apk}`).sort();
-  const expectedLinks = name => expectedAssets(name).filter(asset => asset.endsWith('.apk'))
-    .map(asset => `v${name}/${asset}`).sort();
-  assert.deepEqual(apkLinks(homepage), expectedLinks(version.name));
+  assert.match(homepage, /releases\/latest/);
+  assert.doesNotMatch(homepage + faq, /releases\/(?:download|tag)\/v\d/);
+  assert.ok(homepage.includes(`Versão ${version.name}`), 'the homepage names the documented version');
   const rewritten = rewrite('site/pt-br/index.html', homepage, version.number, '1.2.3', '2026-12-02');
-  assert.deepEqual(apkLinks(rewritten), expectedLinks('1.2.3'));
+  assert.ok(rewritten.includes('Versão 1.2.3'));
 });
 
 test('the newest complete release is picked by version, skipping drafts, odd tags and unfinished uploads', async () => {

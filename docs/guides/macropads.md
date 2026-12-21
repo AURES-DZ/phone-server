@@ -1,6 +1,6 @@
 # MacroPads and Desktop webcam
 
-**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/)
+**Video:** [Watch the setup on the Phone Server website](https://aures-dz.github.io/phone-server/guides/desktop/)
 
 MacroPads turns your phone into a deck of custom buttons for your computers. Open
 **Tools → MacroPads** in Phone Server. The deck fills the screen, works in portrait or
@@ -19,7 +19,7 @@ dynamic colors and app lock.
    phone's control panel port (8800 by default).
 2. In MacroPads, tap the computer icon, then **Pair a computer**.
 3. Install Phone Server Desktop from
-   [Phone Server releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
+   [Phone Server releases](https://github.com/AURES-DZ/phone-server/releases).
 4. Run the command shown on the phone, for example:
 
    ```sh

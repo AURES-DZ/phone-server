@@ -349,5 +349,5 @@ of the two.
 
 If a check above fails, open the control panel's **Diagnostics** page and copy the relevant log. The
 release notes list the verification limits for each version, and the
-[issue tracker](https://github.com/mecheri-abdellatif-dz/phone-server/issues) is the place to report
+[issue tracker](https://github.com/AURES-DZ/phone-server/issues) is the place to report
 a reproducible problem.

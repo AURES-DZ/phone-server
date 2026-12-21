@@ -2,7 +2,7 @@
 
 *Run your own mail server on Phone Server at your own domain, for personal mail in your mail apps.*
 
-**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/)
+**Video:** [Watch the setup on the Phone Server website](https://aures-dz.github.io/phone-server/guides/mail/)
 
 Phone Server can run [Stalwart](https://stalw.art), a mail server with SMTP (sending and
 receiving between servers), IMAP and JMAP (for your mail apps) and a web admin. Install it

@@ -28,4 +28,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://mecheri-abdellatif-dz.github.io/phone-server/sitemap.xml
+Sitemap: https://aures-dz.github.io/phone-server/sitemap.xml

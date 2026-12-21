@@ -70,7 +70,7 @@ document.addEventListener('visibilitychange', () => {
   } catch {}
   if (n == null) {
     try {
-      const r = await fetch('https://api.github.com/repos/mecheri-abdellatif-dz/phone-server', {headers: {Accept: 'application/vnd.github+json'}});
+      const r = await fetch('https://api.github.com/repos/AURES-DZ/phone-server', {headers: {Accept: 'application/vnd.github+json'}});
       if (!r.ok) return;
       n = (await r.json()).stargazers_count;
       if (typeof n !== 'number') return;

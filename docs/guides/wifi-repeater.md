@@ -1,6 +1,6 @@
 # Wi-Fi repeater
 
-**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/)
+**Video:** [Watch the setup on the Phone Server website](https://aures-dz.github.io/phone-server/guides/wifi-repeater/)
 
 The phone can share its internet connection with other devices through its own Wi-Fi
 network, without root. It does this with a Wi-Fi Direct group and a built-in proxy, so it

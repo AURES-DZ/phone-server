@@ -16,7 +16,7 @@ format is in [`docs/desktop-protocol.md`](../docs/desktop-protocol.md).
 ## Install
 
 Download `phone-server-desktop-<version>-<platform>` from the
-[GitHub releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) page (Linux x86_64/aarch64
+[GitHub releases](https://github.com/AURES-DZ/phone-server/releases) page (Linux x86_64/aarch64
 static, Windows x86_64) and unpack it. On Linux:
 
 ```sh

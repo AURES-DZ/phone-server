@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to deploy a GitHub website on an Android phone | Phone Server</title>
 <meta name="description" content="Deploy a GitHub website on an Android phone with Phone Server. Set build commands, inspect pipelines and connect deploy hooks. Video guide with written steps.">
-<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/">
-<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/">
-<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/deploy/">
-<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/">
+<link rel="canonical" href="https://aures-dz.github.io/phone-server/guides/deploy/">
+<link rel="alternate" hreflang="en" href="https://aures-dz.github.io/phone-server/guides/deploy/">
+<link rel="alternate" hreflang="ar" href="https://aures-dz.github.io/phone-server/ar/guides/deploy/">
+<link rel="alternate" hreflang="x-default" href="https://aures-dz.github.io/phone-server/guides/deploy/">
 <meta name="theme-color" content="#0a100f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Phone Server">
 <meta property="og:title" content="How to deploy a GitHub website on an Android phone | Phone Server">
 <meta property="og:description" content="Deploy a GitHub website on an Android phone with Phone Server. Set build commands, inspect pipelines and connect deploy hooks. Video guide with written steps.">
-<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/">
-<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:url" content="https://aures-dz.github.io/phone-server/guides/deploy/">
+<meta property="og:image" content="https://aures-dz.github.io/phone-server/img/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Phone Server 1.0.45: an old Android phone running a home server and web dashboard">
+<meta property="og:image:alt" content="Phone Server: an old Android phone running a home server and web dashboard">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How to deploy a GitHub website on an Android phone | Phone Server">
 <meta name="twitter:description" content="Deploy a GitHub website on an Android phone with Phone Server. Set build commands, inspect pipelines and connect deploy hooks. Video guide with written steps.">
-<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image" content="https://aures-dz.github.io/phone-server/img/social-preview.png">
 <meta name="twitter:image:alt" content="Phone Server phone app and web dashboard">
 <link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
 <link rel="icon" sizes="32x32" href="/img/favicon-32.png">
@@ -38,46 +38,46 @@
   "@type": "HowTo",
   "name": "How to deploy a GitHub website on an Android phone",
   "description": "Deploy a website from GitHub to an old Android phone with Phone Server. Enter the repository and build commands, follow the deployment log, then use a deploy hook to publish later pushes.",
-  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/",
+  "url": "https://aures-dz.github.io/phone-server/guides/deploy/",
   "video": {
-    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#video"
+    "@id": "https://aures-dz.github.io/phone-server/guides/deploy/#video"
   },
   "step": [
     {
       "@type": "HowToStep",
       "name": "Create the deployment",
       "text": "Open Deployments → New deployment. Select From Git. Enter Name, Port, Repository URL and Branch.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#step-1"
+      "url": "https://aures-dz.github.io/phone-server/guides/deploy/#step-1"
     },
     {
       "@type": "HowToStep",
       "name": "Set the runtime and commands",
       "text": "Choose Runtime and enter the project’s Build command, Start command and Environment variables as needed. Select Create to start deployment.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#step-2"
+      "url": "https://aures-dz.github.io/phone-server/guides/deploy/#step-2"
     },
     {
       "@type": "HowToStep",
       "name": "Save the one-time secrets",
       "text": "Copy the Deploy token and GitHub webhook secret to a safe place when shown. They are shown once; you can replace them from the deployment’s Deploy hooks tab.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#step-3"
+      "url": "https://aures-dz.github.io/phone-server/guides/deploy/#step-3"
     },
     {
       "@type": "HowToStep",
       "name": "Check the build and pipeline",
       "text": "Open the deployment and follow its log. The Pipelines tab shows step results and output. Define any checks your project needs before relying on an automatic deployment.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#step-4"
+      "url": "https://aures-dz.github.io/phone-server/guides/deploy/#step-4"
     },
     {
       "@type": "HowToStep",
       "name": "Connect GitHub pushes",
       "text": "Open Deploy hooks to find the webhook address. In the GitHub repository, add a webhook with that URL, application/json, the saved webhook secret and push events. Pushes to the configured branch redeploy it.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#step-5"
+      "url": "https://aures-dz.github.io/phone-server/guides/deploy/#step-5"
     },
     {
       "@type": "HowToStep",
       "name": "Test a change",
       "text": "Push a small change, watch the deployment finish, then open the site at its port or configured domain. For a CI script, the token-authenticated deploy hook with ?wait=1 waits for the result.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#step-6"
+      "url": "https://aures-dz.github.io/phone-server/guides/deploy/#step-6"
     }
   ]
 }
@@ -86,13 +86,13 @@
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#video",
+  "@id": "https://aures-dz.github.io/phone-server/guides/deploy/#video",
   "name": "Deploy a website or app from GitHub",
   "description": "Point a deployment at a repository, watch the build pipeline, and redeploy on every push with a deploy hook.",
-  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-deploy.webp",
-  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-deploy.webm",
+  "thumbnailUrl": "https://aures-dz.github.io/phone-server/media/guide-deploy.webp",
+  "contentUrl": "https://aures-dz.github.io/phone-server/media/guide-deploy.webm",
   "uploadDate": "2026-11-26T00:00:00+06:00",
-  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/#video"
+  "embedUrl": "https://aures-dz.github.io/phone-server/guides/deploy/#video"
 }
 </script>
 </head>
@@ -113,7 +113,7 @@
 <summary aria-label="Language: English">EN <span aria-hidden="true">⌄</span></summary>
 <div class="nav-language-options"><a href="/guides/deploy/" lang="en" aria-current="page">English</a><a href="/ar/guides/deploy/" lang="ar">العربية</a></div>
 </details>
-<a class="nav-star" href="https://github.com/mecheri-abdellatif-dz/phone-server" aria-label="Star Phone Server on GitHub"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d="M8 .6l2.3 4.7 5.1.7-3.7 3.6.9 5.1L8 12.3l-4.6 2.4.9-5.1L.6 6l5.1-.7z"/></svg><span class="star-label">Star</span><span class="star-count" data-stars hidden></span></a>
+<a class="nav-star" href="https://github.com/AURES-DZ/phone-server" aria-label="Star Phone Server on GitHub"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d="M8 .6l2.3 4.7 5.1.7-3.7 3.6.9 5.1L8 12.3l-4.6 2.4.9-5.1L.6 6l5.1-.7z"/></svg><span class="star-label">Star</span><span class="star-count" data-stars hidden></span></a>
 <a class="nav-download" href="/#download">Get the APK <span aria-hidden="true">↗</span>
 </a>
 </nav>
@@ -162,8 +162,8 @@
 </div>
 <nav aria-label="Footer">
 <a href="/guides/">Guides</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server">Source on GitHub</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">1.0.45 release notes</a>
+<a href="https://github.com/AURES-DZ/phone-server">Source on GitHub</a>
+<a href="https://github.com/AURES-DZ/phone-server/releases/latest">latest release notes</a>
 <a href="https://github.com/AURES-DZ/phone-server/blob/main/LICENSE">GPL-3.0 license</a>
 <a href="https://github.com/AURES-DZ/phone-server/blob/main/THIRD_PARTY.md">Third-party credits</a>
 <a href="/dock/">Dock mode</a>
@@ -172,7 +172,7 @@
 <a href="/compare/">Phone vs Raspberry Pi</a>
 <a href="/llms.txt">llms.txt</a>
 </nav>
-<p class="fine">Last updated <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · Phone captures from an emulator; dashboard captures use demo data.</p>
+<p class="fine">Last updated <time datetime="2026-12-14">14 December 2026</time> · 1.0.57 · Phone captures from an emulator; dashboard captures use demo data.</p>
 </footer>
 </body>
 </html>

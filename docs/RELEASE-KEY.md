@@ -7,7 +7,7 @@ on every installed phone, and a backup restore — never lose it silently.
 
 ## Where it lives today
 
-- **GitHub Actions secrets** on `mecheri-abdellatif-dz/phone-server` (write-only: the
+- **GitHub Actions secrets** on `AURES-DZ/phone-server` (write-only: the
   values cannot be read back through the API):
   `HOMEDROID_KEYSTORE_B64`, `HOMEDROID_KEYSTORE_PASSWORD`, `HOMEDROID_KEY_ALIAS`,
   `HOMEDROID_KEY_PASSWORD` (created 2026-12-05). `release.yml` reads them in the order

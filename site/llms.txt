@@ -1,23 +1,23 @@
 # Phone Server
 
-> Phone Server turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.45. Last updated: 2026-12-14.
+> Phone Server turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.57. Last updated: 2026-12-14.
 
 Requires Android 10+. 64-bit recommended; Immich and local llama.cpp need 64-bit. Dashboard: port 8800. Phone Server Desktop is a separate Rust companion for webcam and MacroPads actions on Linux and Windows.
 
 ## Website
-- [Home](https://mecheri-abdellatif-dz.github.io/phone-server/): features, download links and setup.
-- [Desktop webcam](https://mecheri-abdellatif-dz.github.io/phone-server/desktop/): Linux v4l2loopback, experimental Windows 11 camera, OBS on all platforms.
-- [MacroPads](https://mecheri-abdellatif-dz.github.io/phone-server/macropads/): Android stream deck alternative and pairing.
-- [Dock mode](https://mecheri-abdellatif-dz.github.io/phone-server/dock/): five-face standby clock and server tiles.
-- [Mail server](https://mecheri-abdellatif-dz.github.io/phone-server/mail/): Stalwart on the phone, DNS records, and the port 25 caveat.
-- [FAQ](https://mecheri-abdellatif-dz.github.io/phone-server/faq/): requirements, ports, privacy and limitations.
-- [Phone vs Raspberry Pi](https://mecheri-abdellatif-dz.github.io/phone-server/compare/): hardware trade-offs.
-- [Full project facts](https://mecheri-abdellatif-dz.github.io/phone-server/llms-full.txt): features, setup and FAQ in plain text.
+- [Home](https://aures-dz.github.io/phone-server/): features, download links and setup.
+- [Desktop webcam](https://aures-dz.github.io/phone-server/desktop/): Linux v4l2loopback, experimental Windows 11 camera, OBS on all platforms.
+- [MacroPads](https://aures-dz.github.io/phone-server/macropads/): Android stream deck alternative and pairing.
+- [Dock mode](https://aures-dz.github.io/phone-server/dock/): five-face standby clock and server tiles.
+- [Mail server](https://aures-dz.github.io/phone-server/mail/): Stalwart on the phone, DNS records, and the port 25 caveat.
+- [FAQ](https://aures-dz.github.io/phone-server/faq/): requirements, ports, privacy and limitations.
+- [Phone vs Raspberry Pi](https://aures-dz.github.io/phone-server/compare/): hardware trade-offs.
+- [Full project facts](https://aures-dz.github.io/phone-server/llms-full.txt): features, setup and FAQ in plain text.
 
 ## Authoritative project sources
-- [Source and README](https://github.com/mecheri-abdellatif-dz/phone-server): code and build instructions.
-- [1.0.45 release](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45): APKs and Desktop downloads.
-- [Release notes](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45): changes and verification limits.
+- [Source and README](https://github.com/AURES-DZ/phone-server): code and build instructions.
+- [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest): APKs and Desktop downloads.
+- [Release notes](https://github.com/AURES-DZ/phone-server/releases/latest): changes and verification limits.
 - [MacroPads guide](https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/macropads.md): actions and permissions.
 - [Deploy hooks](https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/deploy-hooks.md): CI and pipelines.
 - [MCP guide](https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mcp.md): assistant connection and client setup.
@@ -32,19 +32,19 @@ Dashboard images contain demo data, not device benchmarks. New in 0.9.6.5: local
 
 ## Video guides
 
-- [All video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/): Browse setup videos by task, with written steps and requirements.
-- [Set up Phone Server on an old phone](https://mecheri-abdellatif-dz.github.io/phone-server/guides/getting-started/): Install the APK, start the server, and open the dashboard from your computer.
-- [Install apps and choose where their data lives](https://mecheri-abdellatif-dz.github.io/phone-server/guides/apps/): Install Jellyfin or any app from the library, see what it needs in memory and CPU, and move its library to an SD card or USB drive.
-- [Reach your server from anywhere](https://mecheri-abdellatif-dz.github.io/phone-server/guides/remote-access/): Private access with Tailscale, or publish a site to the internet with a Cloudflare Tunnel, without opening ports on your router.
-- [Automate movies and TV with Radarr, Sonarr and Jellyseerr](https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/): Install the media apps, request a movie in Jellyseerr, and watch it reach Radarr, qBittorrent and Jellyfin.
-- [Use the phone as a NAS](https://mecheri-abdellatif-dz.github.io/phone-server/guides/files/): Browse, upload, download and share files in the browser, and reach them over SFTP.
-- [Install other Linux software with apk](https://mecheri-abdellatif-dz.github.io/phone-server/guides/alpine-packages/): Open the terminal, choose Alpine Linux and install packages such as git, Python or ffmpeg.
-- [Deploy a website or app from GitHub](https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/): Point a deployment at a repository, watch the build pipeline, and redeploy on every push with a deploy hook.
-- [Use your own domain](https://mecheri-abdellatif-dz.github.io/phone-server/guides/domains/): Add a domain and prove you own it, keep dynamic DNS up to date, and limit who can reach your sites with the firewall.
-- [Run your own mail server](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/): Install Stalwart, follow the setup, copy the DNS records it shows, and add mailboxes.
-- [Run a local AI model on the phone](https://mecheri-abdellatif-dz.github.io/phone-server/guides/ai/): Download a model, chat with it, and use the OpenAI-compatible API from your other apps.
-- [Customize the dashboard: layouts, themes and fonts](https://mecheri-abdellatif-dz.github.io/phone-server/guides/customize/): all six layouts, 13 themes, fonts and presets, in two videos.
-- [Let Claude, Cursor or VS Code manage the server](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/): Turn on the MCP server, copy the connection settings, and decide which tools assistants may use.
-- [Pair Phone Server Desktop: MacroPads and the phone webcam](https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/): Pair your computer with a six-digit code, build a button deck, and use the phone as a webcam.
-- [Share the phone's internet with a Wi-Fi repeater](https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/): Start the repeater network, then join it from a laptop or phone with the QR code and proxy settings.
-- [Block ads on every device with AdGuard Home](https://mecheri-abdellatif-dz.github.io/phone-server/guides/adguard/): Install AdGuard Home, sign in, and point your devices or tailnet at the phone for DNS.
+- [All video guides](https://aures-dz.github.io/phone-server/guides/): Browse setup videos by task, with written steps and requirements.
+- [Set up Phone Server on an old phone](https://aures-dz.github.io/phone-server/guides/getting-started/): Install the APK, start the server, and open the dashboard from your computer.
+- [Install apps and choose where their data lives](https://aures-dz.github.io/phone-server/guides/apps/): Install Jellyfin or any app from the library, see what it needs in memory and CPU, and move its library to an SD card or USB drive.
+- [Reach your server from anywhere](https://aures-dz.github.io/phone-server/guides/remote-access/): Private access with Tailscale, or publish a site to the internet with a Cloudflare Tunnel, without opening ports on your router.
+- [Automate movies and TV with Radarr, Sonarr and Jellyseerr](https://aures-dz.github.io/phone-server/guides/media-automation/): Install the media apps, request a movie in Jellyseerr, and watch it reach Radarr, qBittorrent and Jellyfin.
+- [Use the phone as a NAS](https://aures-dz.github.io/phone-server/guides/files/): Browse, upload, download and share files in the browser, and reach them over SFTP.
+- [Install other Linux software with apk](https://aures-dz.github.io/phone-server/guides/alpine-packages/): Open the terminal, choose Alpine Linux and install packages such as git, Python or ffmpeg.
+- [Deploy a website or app from GitHub](https://aures-dz.github.io/phone-server/guides/deploy/): Point a deployment at a repository, watch the build pipeline, and redeploy on every push with a deploy hook.
+- [Use your own domain](https://aures-dz.github.io/phone-server/guides/domains/): Add a domain and prove you own it, keep dynamic DNS up to date, and limit who can reach your sites with the firewall.
+- [Run your own mail server](https://aures-dz.github.io/phone-server/guides/mail/): Install Stalwart, follow the setup, copy the DNS records it shows, and add mailboxes.
+- [Run a local AI model on the phone](https://aures-dz.github.io/phone-server/guides/ai/): Download a model, chat with it, and use the OpenAI-compatible API from your other apps.
+- [Customize the dashboard: layouts, themes and fonts](https://aures-dz.github.io/phone-server/guides/customize/): all six layouts, 13 themes, fonts and presets, in two videos.
+- [Let Claude, Cursor or VS Code manage the server](https://aures-dz.github.io/phone-server/guides/mcp/): Turn on the MCP server, copy the connection settings, and decide which tools assistants may use.
+- [Pair Phone Server Desktop: MacroPads and the phone webcam](https://aures-dz.github.io/phone-server/guides/desktop/): Pair your computer with a six-digit code, build a button deck, and use the phone as a webcam.
+- [Share the phone's internet with a Wi-Fi repeater](https://aures-dz.github.io/phone-server/guides/wifi-repeater/): Start the repeater network, then join it from a laptop or phone with the QR code and proxy settings.
+- [Block ads on every device with AdGuard Home](https://aures-dz.github.io/phone-server/guides/adguard/): Install AdGuard Home, sign in, and point your devices or tailnet at the phone for DNS.

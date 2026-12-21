@@ -1,6 +1,6 @@
 # Media automation: Prowlarr, Radarr, Sonarr and Seerr
 
-**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/)
+**Video:** [Watch the setup on the Phone Server website](https://aures-dz.github.io/phone-server/guides/media-automation/)
 
 Phone Server already runs Jellyfin and qBittorrent. Add these four apps to automate your movie
 and TV library: request a title in Seerr, let Radarr or Sonarr find it, download it with

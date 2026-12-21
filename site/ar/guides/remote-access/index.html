@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كيف تصل إلى خادمك المنزلي على Android عن بُعد | Phone Server</title>
 <meta name="description" content="صل إلى خادمك المنزلي على Android عن بُعد عبر Tailscale أو Cloudflare Tunnel. اتبع فيديو الإعداد وخطوات الوصول الخاص أو اسم مضيف HTTPS عام.">
-<link rel="canonical" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/">
-<link rel="alternate" hreflang="en" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/remote-access/">
-<link rel="alternate" hreflang="ar" href="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/">
-<link rel="alternate" hreflang="x-default" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/remote-access/">
+<link rel="canonical" href="https://aures-dz.github.io/phone-server/ar/guides/remote-access/">
+<link rel="alternate" hreflang="en" href="https://aures-dz.github.io/phone-server/guides/remote-access/">
+<link rel="alternate" hreflang="ar" href="https://aures-dz.github.io/phone-server/ar/guides/remote-access/">
+<link rel="alternate" hreflang="x-default" href="https://aures-dz.github.io/phone-server/guides/remote-access/">
 <meta name="theme-color" content="#0a100f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Phone Server">
 <meta property="og:title" content="كيف تصل إلى خادمك المنزلي على Android عن بُعد | Phone Server">
 <meta property="og:description" content="صل إلى خادمك المنزلي على Android عن بُعد عبر Tailscale أو Cloudflare Tunnel. اتبع فيديو الإعداد وخطوات الوصول الخاص أو اسم مضيف HTTPS عام.">
-<meta property="og:url" content="https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/">
+<meta property="og:url" content="https://aures-dz.github.io/phone-server/ar/guides/remote-access/">
 <meta property="og:locale" content="ar_AR">
-<meta property="og:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta property="og:image" content="https://aures-dz.github.io/phone-server/img/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Phone Server 1.0.45: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
+<meta property="og:image:alt" content="Phone Server: هاتف Android قديم يشغّل خادمًا منزليًا ولوحة ويب">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="كيف تصل إلى خادمك المنزلي على Android عن بُعد | Phone Server">
 <meta name="twitter:description" content="صل إلى خادمك المنزلي على Android عن بُعد عبر Tailscale أو Cloudflare Tunnel. اتبع فيديو الإعداد وخطوات الوصول الخاص أو اسم مضيف HTTPS عام.">
-<meta name="twitter:image" content="https://mecheri-abdellatif-dz.github.io/phone-server/img/social-preview.png">
+<meta name="twitter:image" content="https://aures-dz.github.io/phone-server/img/social-preview.png">
 <meta name="twitter:image:alt" content="تطبيق Phone Server على الهاتف ولوحة التحكم على الويب">
 <link rel="icon" type="image/svg+xml" href="/img/phone-server-mark.svg">
 <link rel="icon" sizes="32x32" href="/img/favicon-32.png">
@@ -40,46 +40,46 @@
   "inLanguage": "ar",
   "name": "كيف تصل إلى خادمك المنزلي على Android عن بُعد",
   "description": "صل إلى خادمك المنزلي على Android بعيدًا عن المنزل عبر Tailscale، أو انشر تطبيق ويب باستخدام Cloudflare Tunnel. كلاهما يتصل خارجًا من الهاتف ويعمل خلف CGNAT دون تمرير منافذ على الموجّه.",
-  "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/",
+  "url": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/",
   "video": {
-    "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#video"
+    "@id": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#video"
   },
   "step": [
     {
       "@type": "HowToStep",
       "name": "للوصول الخاص، شغّل Tailscale",
       "text": "في الوحدات، شغّل Tailscale. اختر اسم جهاز، واترك مفتاح المصادقة فارغًا لاستخدام رابط تسجيل الدخول، ثم اختر تشغيل. يتضمّن Phone Server خدمة Tailscale؛ لا حاجة إلى تطبيق Tailscale منفصل على هاتف الخادم.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#step-1"
+      "url": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#step-1"
     },
     {
       "@type": "HowToStep",
       "name": "سجّل الدخول واتصل",
       "text": "اختر تسجيل الدخول إلى Tailscale على البطاقة، وسجّل الدخول واربط الهاتف بشبكة tailnet. وافق على الهاتف في وحدة تحكم مسؤول Tailscale إذا كانت شبكتك تتطلب ذلك. انتظر حالة متصل وعنوانه 100.x.y.z.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#step-2"
+      "url": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#step-2"
     },
     {
       "@type": "HowToStep",
       "name": "افتح الهاتف من جهاز آخر",
       "text": "مع اتصال Tailscale على حاسوبك، افتح http://&lt;phone-tailscale-ip&gt;:8800. استخدم منفذ كل تطبيق لذلك التطبيق، مثل 8096 لـ Jellyfin. يتيح MagicDNS أيضًا استخدام اسم الجهاز.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#step-3"
+      "url": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#step-3"
     },
     {
       "@type": "HowToStep",
       "name": "لموقع عام، أنشئ نفق Cloudflare",
       "text": "في Cloudflare Zero Trust، أنشئ نفق Cloudflared. من أمر الموصل، انسخ الرمز الطويل فقط بعد --token. في الوحدات في Phone Server، شغّل Cloudflare Tunnel، والصق الرمز واختر تشغيل.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#step-4"
+      "url": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#step-4"
     },
     {
       "@type": "HowToStep",
       "name": "أضف اسم المضيف العام",
       "text": "في Cloudflare، أضف اسم مضيف عام أو مسار تطبيق منشور. اختر HTTP وعنوان الخدمة المحلية، مثل http://localhost:8080 لاستضافة الويب. استخدم منفذ التطبيق نفسه عند نشره مباشرة.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#step-5"
+      "url": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#step-5"
     },
     {
       "@type": "HowToStep",
       "name": "اختبر الوصول المقصود",
       "text": "جرّب العنوان الخاص من جهاز على tailnet، أو اسم المضيف العام من اتصال آخر. إذا نشرت لوحة التحكم على المنفذ 8800، ضع سياسة Cloudflare Access أمامها وأبقِ كلمة مرور اللوحة مفعّلة.",
-      "url": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#step-6"
+      "url": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#step-6"
     }
   ]
 }
@@ -88,13 +88,13 @@
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  "@id": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#video",
+  "@id": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#video",
   "name": "صل إلى خادمك من أي مكان",
   "description": "صل إلى خادمك المنزلي على Android بعيدًا عن المنزل عبر Tailscale، أو انشر تطبيق ويب باستخدام Cloudflare Tunnel. كلاهما يتصل خارجًا من الهاتف ويعمل خلف CGNAT دون تمرير منافذ على الموجّه.",
-  "thumbnailUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-remote-access.webp",
-  "contentUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/media/guide-remote-access.webm",
+  "thumbnailUrl": "https://aures-dz.github.io/phone-server/media/guide-remote-access.webp",
+  "contentUrl": "https://aures-dz.github.io/phone-server/media/guide-remote-access.webm",
   "uploadDate": "2026-12-10T00:00:00+06:00",
-  "embedUrl": "https://mecheri-abdellatif-dz.github.io/phone-server/ar/guides/remote-access/#video"
+  "embedUrl": "https://aures-dz.github.io/phone-server/ar/guides/remote-access/#video"
 }
 </script>
 </head>
@@ -164,8 +164,8 @@
 <nav aria-label="تذييل الصفحة">
 <a href="/ar/">الرئيسية</a>
 <a href="/ar/guides/">الأدلة</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server">الشيفرة المصدرية</a>
-<a href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45">ملاحظات الإصدار 1.0.45</a>
+<a href="https://github.com/AURES-DZ/phone-server">الشيفرة المصدرية</a>
+<a href="https://github.com/AURES-DZ/phone-server/releases/latest">ملاحظات آخر إصدار</a>
 <a href="https://github.com/AURES-DZ/phone-server/blob/main/LICENSE">رخصة GPL-3.0</a>
 <a href="https://github.com/AURES-DZ/phone-server/blob/main/THIRD_PARTY.md">شكر الأطراف الثالثة</a>
 <a href="/dock/">وضع Dock</a>
@@ -174,7 +174,7 @@
 <a href="/compare/">Phone مقابل Raspberry Pi</a>
 <a href="/llms.txt">llms.txt</a>
 </nav>
-<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.45 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
+<p class="fine">آخر تحديث <time datetime="2026-12-14">14 December 2026</time> · 1.0.57 · لقطات الهاتف من محاكٍ؛ لقطات اللوحة ببيانات تجريبية.</p>
 </footer>
 </body>
 </html>

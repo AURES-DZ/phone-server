@@ -1,6 +1,6 @@
 # Deploying from CI
 
-**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/)
+**Video:** [Watch the setup on the Phone Server website](https://aures-dz.github.io/phone-server/guides/deploy/)
 
 Deploy to Phone Server from CI with a per-deployment token or webhook secret, without the control
 panel password.

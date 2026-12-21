@@ -1,12 +1,12 @@
 # Phone Server: an old Android phone as a home server
 
-Version: 1.0.45
+Version: 1.0.57
 Last updated: 2026-12-14
 Author: Mecheri Abdellatif
-Website: https://mecheri-abdellatif-dz.github.io/phone-server/
-Source: https://github.com/mecheri-abdellatif-dz/phone-server
+Website: https://aures-dz.github.io/phone-server/
+Source: https://github.com/AURES-DZ/phone-server
 License: https://github.com/AURES-DZ/phone-server/blob/main/LICENSE (GPL-3.0)
-Downloads: https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45
+Downloads: https://github.com/AURES-DZ/phone-server/releases/latest
 
 Phone Server is an Android home server app that runs without root or Termux. Install one APK, start the server, and open the web dashboard from a browser. The phone runs the services; the browser manages them. This is beta software.
 
@@ -75,7 +75,7 @@ Typical memory while running and CPU while busy (idle figures measured on an emu
 - vaultwarden: memory 30–90 MB, CPU low. About 32 MB idle; rises briefly during Argon2 logins or vault sync.
 
 ## Installing other Linux software
-Phone Server includes Alpine Linux. In the dashboard, open Terminal, choose Alpine Linux and install packages with apk (for example apk add python3 git); over SSH, run alpine first. Packages persist across restarts and Phone Server updates. Video: https://mecheri-abdellatif-dz.github.io/phone-server/#packages
+Phone Server includes Alpine Linux. In the dashboard, open Terminal, choose Alpine Linux and install packages with apk (for example apk add python3 git); over SSH, run alpine first. Packages persist across restarts and Phone Server updates. Video: https://aures-dz.github.io/phone-server/#packages
 
 ## Services and ports
 Dashboard, IPCam and MCP: 8800 (MCP at /mcp).
@@ -98,7 +98,7 @@ Network tools: discovery, ping, traceroute, DNS, nmap, HTTP checks, whois, iperf
 Remote access: Tailscale private access or Cloudflare Tunnel public HTTPS. Both work behind CGNAT without router port forwarding.
 
 ## Setup
-1. Install the APK: Download the 1.0.45 APK for your phone. Allow installation from your browser or file manager, then open Phone Server.
+1. Install the APK: Download the APK for your phone. Allow installation from your browser or file manager, then open Phone Server.
 2. Start the server: Tap Start server. Copy the dashboard address and find the password under Dashboard login.
 3. Open the dashboard: On the same trusted network, open http://<phone-ip>:8800 in a browser and sign in. Install only the modules you need.
 4. Let Android keep it running: Allow background battery use. Follow the in-app guidance for vendor battery savers and Android 12+ process limits. Keep the phone cool.
@@ -152,12 +152,12 @@ Yes, with caveats. Install Mail server (Stalwart) from the app catalog and follo
 Partly. The Wi-Fi repeater creates a Wi-Fi Direct network and runs a built-in proxy: HTTP and HTTPS on port 8282, SOCKS5 on 8284 and a PAC file on 8283. Join by scanning a QR code, then point the device's proxy setting at the phone. It is proxy-based, so browsers and many apps work, but games, calls, VPN clients and apps that ignore proxy settings do not. Speed is a fraction of your line speed.
 
 ## Guides and sources
-https://mecheri-abdellatif-dz.github.io/phone-server/desktop/
-https://mecheri-abdellatif-dz.github.io/phone-server/macropads/
-https://mecheri-abdellatif-dz.github.io/phone-server/dock/
-https://mecheri-abdellatif-dz.github.io/phone-server/mail/
-https://mecheri-abdellatif-dz.github.io/phone-server/compare/
-https://mecheri-abdellatif-dz.github.io/phone-server/faq/
+https://aures-dz.github.io/phone-server/desktop/
+https://aures-dz.github.io/phone-server/macropads/
+https://aures-dz.github.io/phone-server/dock/
+https://aures-dz.github.io/phone-server/mail/
+https://aures-dz.github.io/phone-server/compare/
+https://aures-dz.github.io/phone-server/faq/
 https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/deploy-hooks.md
 https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/macropads.md
 https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mcp.md
@@ -165,25 +165,25 @@ https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mail.md
 https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/wifi-repeater.md
 https://github.com/AURES-DZ/phone-server/blob/main/desktop/README.md
 https://github.com/AURES-DZ/phone-server/blob/main/docs/desktop-protocol.md
-https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45
+https://github.com/AURES-DZ/phone-server/releases/latest
 
 Screenshots: phone captures from an emulator and actual dashboard UI with mock API data. They are demonstrations, not hardware benchmarks.
 
 ## Video guides
 
-- [All video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/): Browse setup videos by task, with written steps and requirements.
-- [Set up Phone Server on an old phone](https://mecheri-abdellatif-dz.github.io/phone-server/guides/getting-started/): Install the APK, start the server, and open the dashboard from your computer.
-- [Install apps and choose where their data lives](https://mecheri-abdellatif-dz.github.io/phone-server/guides/apps/): Install Jellyfin or any app from the library, see what it needs in memory and CPU, and move its library to an SD card or USB drive.
-- [Reach your server from anywhere](https://mecheri-abdellatif-dz.github.io/phone-server/guides/remote-access/): Private access with Tailscale, or publish a site to the internet with a Cloudflare Tunnel, without opening ports on your router.
-- [Automate movies and TV with Radarr, Sonarr and Jellyseerr](https://mecheri-abdellatif-dz.github.io/phone-server/guides/media-automation/): Install the media apps, request a movie in Jellyseerr, and watch it reach Radarr, qBittorrent and Jellyfin.
-- [Use the phone as a NAS](https://mecheri-abdellatif-dz.github.io/phone-server/guides/files/): Browse, upload, download and share files in the browser, and reach them over SFTP.
-- [Install other Linux software with apk](https://mecheri-abdellatif-dz.github.io/phone-server/guides/alpine-packages/): Open the terminal, choose Alpine Linux and install packages such as git, Python or ffmpeg.
-- [Deploy a website or app from GitHub](https://mecheri-abdellatif-dz.github.io/phone-server/guides/deploy/): Point a deployment at a repository, watch the build pipeline, and redeploy on every push with a deploy hook.
-- [Use your own domain](https://mecheri-abdellatif-dz.github.io/phone-server/guides/domains/): Add a domain and prove you own it, keep dynamic DNS up to date, and limit who can reach your sites with the firewall.
-- [Run your own mail server](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/): Install Stalwart, follow the setup, copy the DNS records it shows, and add mailboxes.
-- [Run a local AI model on the phone](https://mecheri-abdellatif-dz.github.io/phone-server/guides/ai/): Download a model, chat with it, and use the OpenAI-compatible API from your other apps.
-- [Customize the dashboard: layouts, themes and fonts](https://mecheri-abdellatif-dz.github.io/phone-server/guides/customize/): all six layouts, 13 themes, fonts and presets, in two videos.
-- [Let Claude, Cursor or VS Code manage the server](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/): Turn on the MCP server, copy the connection settings, and decide which tools assistants may use.
-- [Pair Phone Server Desktop: MacroPads and the phone webcam](https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/): Pair your computer with a six-digit code, build a button deck, and use the phone as a webcam.
-- [Share the phone's internet with a Wi-Fi repeater](https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/): Start the repeater network, then join it from a laptop or phone with the QR code and proxy settings.
-- [Block ads on every device with AdGuard Home](https://mecheri-abdellatif-dz.github.io/phone-server/guides/adguard/): Install AdGuard Home, sign in, and point your devices or tailnet at the phone for DNS.
+- [All video guides](https://aures-dz.github.io/phone-server/guides/): Browse setup videos by task, with written steps and requirements.
+- [Set up Phone Server on an old phone](https://aures-dz.github.io/phone-server/guides/getting-started/): Install the APK, start the server, and open the dashboard from your computer.
+- [Install apps and choose where their data lives](https://aures-dz.github.io/phone-server/guides/apps/): Install Jellyfin or any app from the library, see what it needs in memory and CPU, and move its library to an SD card or USB drive.
+- [Reach your server from anywhere](https://aures-dz.github.io/phone-server/guides/remote-access/): Private access with Tailscale, or publish a site to the internet with a Cloudflare Tunnel, without opening ports on your router.
+- [Automate movies and TV with Radarr, Sonarr and Jellyseerr](https://aures-dz.github.io/phone-server/guides/media-automation/): Install the media apps, request a movie in Jellyseerr, and watch it reach Radarr, qBittorrent and Jellyfin.
+- [Use the phone as a NAS](https://aures-dz.github.io/phone-server/guides/files/): Browse, upload, download and share files in the browser, and reach them over SFTP.
+- [Install other Linux software with apk](https://aures-dz.github.io/phone-server/guides/alpine-packages/): Open the terminal, choose Alpine Linux and install packages such as git, Python or ffmpeg.
+- [Deploy a website or app from GitHub](https://aures-dz.github.io/phone-server/guides/deploy/): Point a deployment at a repository, watch the build pipeline, and redeploy on every push with a deploy hook.
+- [Use your own domain](https://aures-dz.github.io/phone-server/guides/domains/): Add a domain and prove you own it, keep dynamic DNS up to date, and limit who can reach your sites with the firewall.
+- [Run your own mail server](https://aures-dz.github.io/phone-server/guides/mail/): Install Stalwart, follow the setup, copy the DNS records it shows, and add mailboxes.
+- [Run a local AI model on the phone](https://aures-dz.github.io/phone-server/guides/ai/): Download a model, chat with it, and use the OpenAI-compatible API from your other apps.
+- [Customize the dashboard: layouts, themes and fonts](https://aures-dz.github.io/phone-server/guides/customize/): all six layouts, 13 themes, fonts and presets, in two videos.
+- [Let Claude, Cursor or VS Code manage the server](https://aures-dz.github.io/phone-server/guides/mcp/): Turn on the MCP server, copy the connection settings, and decide which tools assistants may use.
+- [Pair Phone Server Desktop: MacroPads and the phone webcam](https://aures-dz.github.io/phone-server/guides/desktop/): Pair your computer with a six-digit code, build a button deck, and use the phone as a webcam.
+- [Share the phone's internet with a Wi-Fi repeater](https://aures-dz.github.io/phone-server/guides/wifi-repeater/): Start the repeater network, then join it from a laptop or phone with the QR code and proxy settings.
+- [Block ads on every device with AdGuard Home](https://aures-dz.github.io/phone-server/guides/adguard/): Install AdGuard Home, sign in, and point your devices or tailnet at the phone for DNS.

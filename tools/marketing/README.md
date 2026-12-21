@@ -2,7 +2,7 @@
 
 `site/` is the complete, buildless GitHub Pages artifact. Edit its HTML, `styles.css` and
 `main.js` directly. No npm install, bundler or third-party font service is needed.
-The canonical origin is https://mecheri-abdellatif-dz.github.io/phone-server/. Do not prefix assets with `/phoneserver/`.
+The canonical origin is https://aures-dz.github.io/phone-server/. Do not prefix assets with `/phoneserver/`.
 
 ## Preview and checks
 
@@ -65,7 +65,7 @@ time. `dashboard-deploys` now shows the Pipelines tab.
 Windows 11 virtual camera remains experimental; release notes also limit
 physical multi-phone load-balancing verification. Per-ABI APKs are about 50 to 60 MB and the
 universal APK is larger.
-Desktop's approximately 1 MB figure applies to Linux. Every download link points at the v1.0.45 tag; asset names follow
+Desktop's approximately 1 MB figure applies to Linux. Download links point at the latest GitHub release; asset names follow
 the Desktop and release workflows, and the desktop companion is versioned with the phone release.
 
 The final copy pass rewrote the hero, release band, grouped features, phone/dashboard tour,

@@ -11,13 +11,13 @@
 > published here; the Android app adds per-device DNS client IPs over Tailscale, DNS-over-HTTPS,
 > a full update center and Arabic support.
 
-[![Release](https://img.shields.io/github/v/release/mecheri-abdellatif-dz/phone-server?include_prereleases&label=release&color=2ea043)](https://github.com/mecheri-abdellatif-dz/phone-server/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/mecheri-abdellatif-dz/phone-server/build.yml?branch=my-main)](https://github.com/mecheri-abdellatif-dz/phone-server/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/AURES-DZ/phone-server?include_prereleases&label=release&color=2ea043)](https://github.com/AURES-DZ/phone-server/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/AURES-DZ/phone-server/build.yml?branch=my-main)](https://github.com/AURES-DZ/phone-server/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3ddc84)](LICENSE)
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.45](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.45) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://aures-dz.github.io/phone-server/) · [Video guides](https://aures-dz.github.io/phone-server/guides/) · [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/AURES-DZ/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -28,12 +28,18 @@ It also earns its place on the desk: a standby clock, a MacroPads button
 deck and a wireless webcam through Phone Server Desktop. Free software, built and maintained by
 Mecheri Abdellatif.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.45 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
 mock API data, not hardware benchmarks. Last updated: 14 December 2026.*
 
 ## What’s new
+
+**1.0.57** is the current release: the one-shell UI rebuild with seven sections, a bounded
+**Recent** list and one canonical devices list, carried with AdGuard client-filter and Tailscale
+DNS fixes and cluster device notifications from 1.0.55–1.0.56. Read the
+[1.0.57 release notes](docs/releases/v1.0.57.md) and the [changelog](CHANGELOG.md) for every
+change.
 
 **1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
 `Bind on unix socket: No such file or directory` because proot has no init to create `/run/mysqld`,
@@ -136,15 +142,18 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.45**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.57**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
+
+[**Download the latest release**](https://github.com/AURES-DZ/phone-server/releases/latest) — the
+release page lists every asset for the current version; `<version>` below is that version.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.45-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-1.0.45-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [Download the latest release](https://github.com/AURES-DZ/phone-server/releases/latest) — `phone-server-<version>-arm64-v8a.apk` |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
-see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
+see [all releases](https://github.com/AURES-DZ/phone-server/releases).
 
 ### Lite or Full?
 
@@ -183,10 +192,10 @@ Install and upgrade order:
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.45-arm64-v8a.apk
+adb install phone-server-<version>-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/AURES-DZ/phone-server/releases/latest/download/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -203,11 +212,11 @@ the APKs (it lists both), and check the version with `phone-server-desktop --ver
 
 | Computer | Download |
 |---|---|
-| Windows x86_64 | [phone-server-desktop-v1.0.45-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-windows-x86_64.zip) |
-| Linux x86_64 | [phone-server-desktop-v1.0.45-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-x86_64.tar.gz) |
-| Linux ARM64 | [phone-server-desktop-v1.0.45-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.45/phone-server-desktop-v1.0.45-linux-aarch64.tar.gz) |
+| Windows x86_64 | [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest) — `phone-server-desktop-v<version>-windows-x86_64.zip` |
+| Linux x86_64 | [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest) — `phone-server-desktop-v<version>-linux-x86_64.tar.gz` |
+| Linux ARM64 | [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest) — `phone-server-desktop-v<version>-linux-aarch64.tar.gz` |
 
-[All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
+[All releases](https://github.com/AURES-DZ/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
 [Desktop protocol](docs/desktop-protocol.md)
 
@@ -231,7 +240,7 @@ ssh -p 8022 <phone-ip> torrent 'magnet:?…' # download into Media/Downloads
 ssh -p 8022 <phone-ip> torrent list        # progress
 ```
 
-To run Linux tools beyond the built-in modules, see the [Alpine package guide](https://mecheri-abdellatif-dz.github.io/phone-server/guides/alpine-packages/).
+To run Linux tools beyond the built-in modules, see the [Alpine package guide](https://aures-dz.github.io/phone-server/guides/alpine-packages/).
 
 For remote access, enable **Tailscale** and follow its login link, or set up a **Cloudflare
 Tunnel** with a hostname pointing to the service’s local port. Both work behind CGNAT without
@@ -391,9 +400,7 @@ The dashboard has pages for Domains, Databases, MCP, Mail and Desktop & MacroPad
   <img src="docs/screenshots/dashboard-desktop-dark.png" width="440" alt="Phone Server Desktop and MacroPads page with the deck editor">
 </p>
 
-[Watch the current short phone and dashboard recordings](https://mecheri-abdellatif-dz.github.io/phone-server/#tour).
-The [older 0.9.4 walkthrough](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.4-beta/phone-server-walkthrough.mp4)
-still demonstrates media, storage, AI and clusters, but its interface predates this release.
+[Watch the current short phone and dashboard recordings](https://aures-dz.github.io/phone-server/#tour).
 
 ## Dock mode
 
@@ -406,7 +413,7 @@ Use the red night mode at the bedside, open it when charging, or set it as Andro
 OLED care includes pixel shifts, clock/tile swaps, dimming and screen-off hours. It reduces
 static exposure; it is not a guarantee against burn-in. The redesigned status widget has four
 sizes, and a separate clock widget opens Dock mode.
-[Dock mode and battery care](https://mecheri-abdellatif-dz.github.io/phone-server/dock/).
+[Dock mode and battery care](https://aures-dz.github.io/phone-server/dock/).
 
 ## MacroPads: custom buttons for your computer
 
@@ -627,7 +634,7 @@ every dashboard. General app failover is not automatic.
 
 A phone is useful for files, media and small services. A Raspberry Pi is a better fit for
 GPIO, USB radios and an unrestricted Linux system.
-[Old phone vs Raspberry Pi](https://mecheri-abdellatif-dz.github.io/phone-server/compare/).
+[Old phone vs Raspberry Pi](https://aures-dz.github.io/phone-server/compare/).
 
 ## How it works
 
@@ -709,7 +716,7 @@ cargo test
 ```
 
 The marketing site is static HTML/CSS/JS in [`site/`](site/), published by
-[GitHub Pages](.github/workflows/pages.yml) at <https://mecheri-abdellatif-dz.github.io/phone-server/>.
+[GitHub Pages](.github/workflows/pages.yml) at <https://aures-dz.github.io/phone-server/>.
 [Site validation and media capture](tools/marketing/README.md) needs no npm dependencies.
 
 ## Contributing and feedback
@@ -724,9 +731,9 @@ The most useful contribution is trying it on a phone and reporting what happened
 model, Android version and service log. [`tools/bench.py`](tools/bench.py) measures your device;
 emulator throughput is not evidence of real Wi-Fi performance.
 
-- 🐛 [Report a bug](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new?template=bug_report.yml).
-- 📱 [Share your phone](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new?template=phone_report.yml).
-- 💡 [Suggest an app or feature](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new?template=feature_request.yml).
+- 🐛 [Report a bug](https://github.com/AURES-DZ/phone-server/issues/new?template=bug_report.yml).
+- 📱 [Share your phone](https://github.com/AURES-DZ/phone-server/issues/new?template=phone_report.yml).
+- 💡 [Suggest an app or feature](https://github.com/AURES-DZ/phone-server/issues/new?template=feature_request.yml).
 - 🛠️ Add apps to [`apps.json`](app/src/main/assets/apps.json), fix a bug or improve the docs.
   Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 

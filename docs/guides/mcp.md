@@ -1,6 +1,6 @@
 # Connecting AI assistants (MCP)
 
-**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/)
+**Video:** [Watch the setup on the Phone Server website](https://aures-dz.github.io/phone-server/guides/mcp/)
 
 Connect an AI assistant to Phone Server over MCP so it can check the phone and, if you allow it,
 manage it.
