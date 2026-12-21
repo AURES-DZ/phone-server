@@ -63,13 +63,16 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
 .nav a:hover { background: var(--hover); text-decoration: none; }
 .nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
-/* Recent links are cloned outside .nav (after it, before the footer), so .nav a
-   never reaches them and they rendered as bare inline anchors: icon squeezed
-   against the label. Give them the same row the nav links get. */
+/* Recent is part of the bounded nav flow (not an overlay): a capped, independently
+   scrolling list that leaves the six regular groups visible and clickable. */
+.ng[data-group="recent"] { flex: none; min-height: 0; max-height: 30dvh; display: flex; flex-direction: column; margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line); overflow: hidden; }
+.ng[data-group="recent"] #recentPages { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ng[data-group="recent"] a { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 8px 10px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; }
 .ng[data-group="recent"] a svg.i { width: 20px; height: 20px; flex: none; opacity: 1; color: var(--text-2); }
 .ng[data-group="recent"] a:hover { background: var(--hover); text-decoration: none; }
 .ng[data-group="recent"] a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.ng[data-group="recent"] .nav-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ng-recent[aria-expanded="false"] + #recentPages { display: none; }
 .nav .count { margin-inline-start: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 /* Footer is a pinned flex sibling (never a second sticky rule); the menu above it scrolls. */
 .side-foot { margin-top: auto; flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); background: var(--surface-2); }
@@ -113,8 +116,9 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
      Recent is capped and scrolls on its own, and the footer junk (signature, device
      string, update pill) stays hidden so .nav keeps room to breathe. */
   .side[data-more] .nav { -webkit-mask-image: none; mask-image: none; }
-  .side > .ng[data-group="recent"] { flex: none; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain; }
-  .side > .ng[data-group="recent"] a { min-height: 44px; }
+  .nav .ng[data-group="recent"] { max-height: 34dvh; }
+  .nav .ng[data-group="recent"] #recentPages { max-height: calc(34dvh - 40px); }
+  .nav .ng[data-group="recent"] a { min-height: 44px; }
   /* The language select meets the 44px mobile input floor, so the fixed 34px
      picker height clipped it top and bottom; let the picker grow to its row. */
   .side-foot .lang-picker { height: auto; min-height: 44px; flex: none; }

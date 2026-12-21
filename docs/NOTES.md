@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.57 — 21 December 2026
+
+### Sidebar Recent covered the navigation and consumed too much height (REQ-20261221-007, UI0-B)
+- **Report:** owner after v1.0.55: the Recent section in the dashboard sidebar overlays/covers other nav items and takes too much vertical space, especially on the phone.
+- **Cause:** Recent lived outside the scrollable `.nav`, had no height bound on desktop (only a mobile drawer cap), rendered every stored page, and used an inline top margin. Its rows also lacked single-line truncation.
+- **Fix:** Recent is now the last bounded item inside the same `.nav` flow: max-height 30dvh (34dvh drawer), its own `overflow-y:auto` scroll, ≤5 entries, one-line ellipsis, collapse button (`aria-expanded`), hidden when empty, and no inline style/positioning. The shell reordered the seven groups to the target IA and renamed group labels/pages (Network → Network overview) so a page never equals its section. `tests/ui-shell.test.cjs` plus updated `ui-overflow`/`dashboard-prefs` pin the structure; the canonical v1.0.55 devices list and legacy redirects are unchanged.
+- **Status:** Fixed — needs device check: open the drawer at 360/412px with more than five recent pages, confirm Recent scrolls inside its bound, collapses, truncates, and never covers the other groups; screenshot matrix at 360/412/1280 LTR+RTL remains for UI0-F.
+
 ## 1.0.56 — 21 December 2026
 
 ### OpenCode opens a session but produces no output: zero/unknown default model and no provider verification (REQ-20261221-006/007)

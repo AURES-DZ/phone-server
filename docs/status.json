@@ -1,7 +1,7 @@
 {
-  "version": "1.0.56",
+  "version": "1.0.57",
   "branch": "my-main",
-  "generatedAt": "2026-12-21T09:44:02.621Z",
+  "generatedAt": "2026-12-21T11:02:19.516Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 150
+    "notesNeedingCheck": 151
   },
   "missions": [
     {
@@ -1046,6 +1046,11 @@
   "notesNeedingCheck": [
     {
       "release": "1.0.56 — 21 December 2026",
+      "title": "Sidebar Recent covered the navigation and consumed too much height (REQ-20261221-007, UI0-B)",
+      "status": "Fixed — needs device check: open the drawer at 360/412px with more than five recent pages, confirm Recent scrolls inside its bound, collapses, truncates, and never covers the other groups; screenshot matrix at 360/412/12"
+    },
+    {
+      "release": "1.0.56 — 21 December 2026",
       "title": "OpenCode opens a session but produces no output: zero/unknown default model and no provider verification (REQ-20261221-006/007)",
       "status": "Fixed — needs device check: install 1.0.56, confirm AI → OpenCode shows Ready with `tokenharbor/deepseek-v4.1-flash:free`, `/api/provider` and `/api/model` include Token Harbor, a new session answers, and the title/small"
     },
@@ -1795,5 +1800,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.56.md"
+  "latestRelease": "v1.0.57.md"
 }

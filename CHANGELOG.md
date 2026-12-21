@@ -3,6 +3,16 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.57
+
+- **UI0-B one shell (REQ-20261221-008)**: seven target nav sections in order (Overview, Devices &
+  Cluster, Apps & Modules, Storage, Network, AI & Automation, System), localized group labels,
+  page names distinct from their section, and a bounded Recent nav block (≤5 items, own scroll,
+  ellipsis, collapse, hidden when empty) replacing the unbounded/overlapping overlay.
+  `tests/ui-shell.test.cjs` + updated prefs/overflow suites guard it; the canonical unified
+  devices list and legacy redirects remain.
+- In progress for the same release: cluster full control (REQ-20261220-004) and the Recent
+  activity responsive fix.
 ## 1.0.56
 
 - **AdGuard filtering hotfix (REQ-20261221-002)**: AdGuard persistent clients created by

@@ -87,9 +87,12 @@ test("ui overflow: checkbox draws a 20px glyph inside a 44px label target, never
 });
 
 test("ui overflow: drawer Recent rows, language picker and scroll chevron fit the drawer", () => {
-  assert.match(css, /\.ng\[data-group="recent"\] a \{[^}]*display: flex[^}]*gap: 10px/, "recent clones (outside .nav) get the nav row layout");
-  assert.match(css, /\.side > \.ng\[data-group="recent"\] \{[^}]*max-height: 34dvh/, "recent group capped on the drawer");
-  assert.match(css, /\.side > \.ng\[data-group="recent"\] a \{ min-height: 44px; \}/, "recent rows meet the touch floor");
+  assert.match(css, /\.ng\[data-group="recent"\] a \{[^}]*display: flex[^}]*gap: 10px/, "recent rows use the nav row layout");
+  assert.match(css, /\.ng\[data-group="recent"\] \{[^}]*max-height: 30dvh/, "recent group is bounded on every breakpoint");
+  assert.match(css, /\.ng\[data-group="recent"\] #recentPages \{[^}]*overflow-y: auto/, "recent list scrolls inside its bound");
+  assert.match(css, /\.ng\[data-group="recent"\] \.nav-label \{[^}]*text-overflow: ellipsis/, "recent titles stay on one line");
+  assert.match(css, /#ng-recent\[aria-expanded="false"\] \+ #recentPages \{ display: none; \}/, "recent collapses");
+  assert.match(css, /\.nav \.ng\[data-group="recent"\] a \{ min-height: 44px; \}/, "recent rows meet the touch floor on phones");
   assert.match(css, /\.side-foot \.lang-picker \{ height: auto; min-height: 44px;/, "picker grows to the 44px select instead of clipping it");
   assert.match(css, /\.side-foot \.lang-picker select \{[^}]*min-height: 44px/, "language select keeps its target inside the picker");
   assert.match(css, /\.side \.nav-more \{ display: none !important; \}/, "scroll chevron no longer overlays the last nav row");

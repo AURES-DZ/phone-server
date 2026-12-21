@@ -140,7 +140,14 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="ng solo" data-group="overview"><div class="ng-items">
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
-      <div class="ng" data-group="apps"><button type="button" class="nav-group" id="ng-apps" aria-expanded="false" aria-controls="ng-items-apps"><span data-i18n="nav.group.apps">Apps</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-apps" role="group" aria-labelledby="ng-apps">
+      <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices &amp; Cluster</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
+        <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
+        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
+        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
+        <a title="Devices" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.devices">Devices</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
+        <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
+      </div></div>
+      <div class="ng" data-group="apps"><button type="button" class="nav-group" id="ng-apps" aria-expanded="false" aria-controls="ng-items-apps"><span data-i18n="nav.group.apps">Apps &amp; Modules</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-apps" role="group" aria-labelledby="ng-apps">
         <a title="Modules" href="#modules" data-tab="modules"><svg class="i"><use href="#i-modules"/></svg><span class="nav-label" data-i18n="nav.modules">Modules</span><span class="count hidden" data-jobdot title="A job is running"></span></a>
         <a title="Deployments" href="#deploys" data-tab="deploys"><svg class="i"><use href="#i-deploy"/></svg><span class="nav-label" data-i18n="nav.deployments">Deployments</span></a>
         <a title="Mail" href="#mail" data-tab="mail"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label" data-i18n="nav.mail">Mail</span></a>
@@ -161,14 +168,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav class="hidden"><svg class="i"><use href="#i-power"/></svg><span class="nav-label" data-i18n="nav.wol">Wake on LAN</span></a>
         <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label" data-i18n="nav.logs">Request logs</span></a>
       </div></div>
-      <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
-        <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
-        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
-        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
-        <a title="Devices" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.devices">Devices</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
-        <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
-      </div></div>
-      <div class="ng" data-group="intelligence"><button type="button" class="nav-group" id="ng-intelligence" aria-expanded="false" aria-controls="ng-items-intelligence"><span data-i18n="nav.group.ai">AI &amp; automation</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-intelligence" role="group" aria-labelledby="ng-intelligence">
+      <div class="ng" data-group="intelligence"><button type="button" class="nav-group" id="ng-intelligence" aria-expanded="false" aria-controls="ng-items-intelligence"><span data-i18n="nav.group.ai">AI &amp; Automation</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-intelligence" role="group" aria-labelledby="ng-intelligence">
         <a title="AI" href="#ai" data-tab="ai"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.aiPage">AI</span></a>
         <a title="MCP" href="#mcp" data-tab="mcp"><svg class="i"><use href="#i-plug"/></svg><span class="nav-label" data-i18n="nav.mcp">MCP</span></a>
       </div></div>
@@ -179,12 +179,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="Vault" href="#vault" data-tab="vault"><svg class="i"><use href="#i-key"/></svg><span class="nav-label" data-i18n="nav.vault">Vault</span></a>
         <a title="Diagnostics" href="#diagnostics" data-tab="diagnostics"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label" data-i18n="nav.diagnostics">Diagnostics</span></a>
       </div></div>
+      <div class="ng" data-group="recent">
+        <button type="button" class="nav-group" id="ng-recent" aria-expanded="true" aria-controls="recentPages"><span data-i18n="nav.recent">Recent</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
+        <div id="recentPages" class="ng-items" role="group" aria-labelledby="ng-recent"></div>
+      </div>
     </nav>
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
-    <div class="ng solo" data-group="recent" style="margin-top:8px"><div class="ng-items" role="group" aria-label="Recent pages">
-      <div class="nav-group" id="ng-recent"><span data-i18n="nav.recent">Recent</span></div>
-      <div id="recentPages" class="ng-items"></div>
-    </div></div>
     <div class="side-foot">
       <a href="#updates" class="update-pill hidden" data-update-pill><svg class="i"><use href="#i-sparkle"/></svg><span></span></a>
       <div class="hint ellipsis" id="sideDevice"></div>
@@ -612,7 +612,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="network" class="hidden">
-      <div class="page-head"><h1>Network</h1><p class="hint">Diagnostics from the selected phone.</p></div>
+      <div class="page-head"><h1>Network overview</h1><p class="hint">Diagnostics from the selected phone.</p></div>
       <div class="card pad"><h2>This phone's network</h2><div id="netPhone"></div><div id="netTraffic"></div></div>
       <div class="card pad" style="margin-top:16px">
         <div class="job-head"><h2 class="grow" data-i18n="network.scanTitle">Network scan</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
@@ -2142,7 +2142,9 @@ function updateBreadcrumbs() {
 function renderRecentPages() {
   const container = $('#recentPages');
   if (!container) return;
-  const recent = JSON.parse(localStorage.getItem('ps.recentPages') || '[]');
+  const group = container.closest('[data-group="recent"]');
+  const recent = JSON.parse(localStorage.getItem('ps.recentPages') || '[]').slice(0, 5);
+  group?.classList.toggle('hidden', !recent.length);
   if (!recent.length) { container.innerHTML = ''; return; }
   container.innerHTML = recent.map(t => {
     const link = $(`.nav [data-tab="${t}"]`);
