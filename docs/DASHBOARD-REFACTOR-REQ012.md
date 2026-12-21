@@ -195,7 +195,7 @@ Auth column: **S** = session/bearer proven in `handle()`; **S/P** = session, wit
 | ID | Category | Evidence | Duplicate sites / pattern | Cost |
 |---|---|---|---|---|
 | C-1 | **Auth/session** | `synchronized(auth)` ×19; cookie pair read in `sessionValid` (293), `authorized` (1403), `login` (1380), `logout` (792) | Three independent readers of `COOKIE`/`LEGACY_COOKIE`; `localRequest` policy re-explained in 3 comments | one change point lost; audit risk |
-| C-2 | **JSON body parsing** | `r.json()` ×66; `optString` ×99, `getString` ×17, `optInt` ×21 | No typed accessor layer; required-field checks repeated (`takeIf{isNotBlank()}` in vault 3702/3712/3718; `getString("package")` ×17; `getInt`/`require` ranges reimplemented in camera 3672/3681–3682) | 400 vs 500 drift, copy-paste bugs |
+| C-2 | **JSON body parsing** | `r.json()` ×66; `optString` ×99, `getString` ×17, `optInt` ×21 | No typed accessor layer; required-field checks repeated (`takeIf{isNotBlank()}` in vault 3702/3712/3718; `getString("package")` ×10; `getInt`/`require` ranges reimplemented in camera 3672/3681–3682) | 400 vs 500 drift, copy-paste bugs |
 | C-3 | **Error creation** | `Response.error(...)` ×184; `Response.ok()` ×47; manual `JSONObject().put("ok", …)` | Some handlers return `200 {ok:false}` (`Power.act`, phone actions) while siblings return 409; `409` reused for "disabled", "busy", "not ready" | clients cannot branch reliably |
 | C-4 | **Status aggregation** | `status()` 1575–1611 (37), `moduleSummary()` 1612–1633 (22), `modules()` 2237, `buildModules()` 2250–2379 (130), `cachedOverviewBytes()` 2224–2235, `diagnosticsJson()` 1478–1574 (97) | `status()` recomputes modules/job/notifications; `overview` re-calls status+modules; diagnostics re-reads services/tailscale/storage/updater/permissions | duplicated probes, 3 different caches/ETags |
 | C-5 | **Hibernation** | `hibernationJsonFor()` 1821, `hibernationJson()` 2134, `hibElement()` 1792, `sleepApp()` 1893, `wakeSleepingNow()` 2058 | Same policy fields assembled twice; wake/sleep side effects in 5 functions | inconsistency risk (idle policy) |
@@ -205,7 +205,7 @@ Auth column: **S** = session/bearer proven in `handle()`; **S/P** = session, wit
 | C-9 | **Proxy / forwarding** | `cluster.proxy` (handle 293; used for `/api/nodes/<id>/*`), `DesktopLink` (276, 783), `MacroPads` (784), `SharesApi` (248), `mcp` (278, 804), `hooks` (281), `directShare` (245), cluster peer `route(r, peer)` | Each layer carries its own auth and its own error shape | auth confusion, debug difficulty |
 | C-10 | **Query parsing / flag spelling** | `r.query["check"]=="1"` 843, `refresh=="1"` 1227, `r.query["version"]` 1228/1231, `r.query["app"]` 1251, `r.query["focus"]` 1367, `r.query["package"]` 1093, `r.query["after"]` 3633/3647 | Exact-string `"1"` comparisons; `toLongOrNull`; `getOrDefault`; no shared `bool/int` parser | silent misses (e.g. `check=true` ignored) |
 | C-11 | **Cookie/session response headers** | `newSession()` 1393–1402, logout 792–795 | `Set-Cookie` built in two places with different Max-Age handling | session bugs |
-| C-12 | **Audit of destructive actions** | `mcp.auditEvent` in firewall preset (89), dns-forward (730), wake-listener (932), cluster exec (387) | **Missing** for server restart (1254), module remove/clear (2949/2958), settings saves, backup restore | governance gap |
+| C-12 | **Audit of destructive actions** | `mcp.auditEvent` in firewall preset (89), dns-forward (730), wake-listener (932), cluster exec (387) | **Missing** for server restart (1209), module remove/clear (2904/2913), settings saves, backup restore | governance gap |
 
 ---
 
@@ -216,11 +216,11 @@ Auth column: **S** = session/bearer proven in `handle()`; **S/P** = session, wit
 | B-1 | Missing required field answers `400 invalid JSON` | `Http.kt:221` catches `JSONException` → `Response.error(400,"invalid JSON")`; phone routes call `getString("package")` (1042) | should be `400 "package is required"` |
 | B-2 | `?check=1` may not check | `AppUpdates.maybeCheckAsync(ctx, force = false)` (843) | the UI's "Check for updates" expects a check |
 | B-3 | Cache invalidation on unauthenticated writes | `handle()` invalidates aggregates **before** auth (241) | unauthenticated POST can force rebuilds (minor DoS) |
-| B-4 | In-process `route()` has no auth or error boundary | `Mcp(...) { route(it) }`, `Cluster` callback `{ route(it) }` (33, 87) | a handler exception escapes to MCP/cluster; no `{"error"}` mapping |
+| B-4 | In-process `route()` has no auth or error boundary | `Mcp(...) { route(it) }`, `Cluster` callback `{ route(it) }` (56, 87) | a handler exception escapes to MCP/cluster; no `{"error"}` mapping |
 | B-5 | Duplicate settings resources | 838/840 and 839/841 | clients must know legacy vs section |
 | B-6 | `DELETE` with body | vault 3712; deploys 1218 | proxy-fragile |
 | B-7 | Method/path ambiguity for module actions | 1187 (GET open) vs 1195 (POST <action>) | 405 vs 400 |
-| B-8 | `409` conflates states | e.g. 849? moduleAction "another install is running" 2938; camera "Enable IPCam" 3618; tailscale "Turn on…" 3249 | needs distinct codes or a typed error enum |
+| B-8 | `409` conflates states | e.g. 849? moduleAction "another install is running" 2893; camera "Enable IPCam" 3618; tailscale "Turn on…" 3249 | needs distinct codes or a typed error enum |
 | B-9 | Status/overview caching is only in-memory & process-local | 3,000 ms `AGGREGATE_CACHE_WINDOW_MS` (3825); caches at 2208–2209 | cluster peers each rebuild; requested per-device live view needs a documented freshness contract |
 | B-10 | No pagination/limits on several list endpoints | `/api/modules`, `/api/services`, `/api/deploys`, `/api/notifications` (bounded internally only) | large installs degrade; owner wants "professional" completeness |
 | B-11 | `overview` returns `status` without `job`/`notifications`? | `status()` includes both (1592–1601) but `overview` is cached separately | shape drift between `/api/status` and `/api/overview.status` |
@@ -232,7 +232,7 @@ Auth column: **S** = session/bearer proven in `handle()`; **S/P** = session, wit
 
 | Owner request | Today | Missing |
 |---|---|---|
-| **Module lifecycle** (install/configure/start/stop/update/backup/remove/recover) | `moduleAction` supports install/update/remove/clear/enable/disable/sleep/wake (2938–2958); services restart/start/stop (1203–1207); backup/restore (850–859) | per-module **health**, **restart-only**, **update history**, **bulk per-device update**, **recover** state machine; export/import exist but no progress stream |
+| **Module lifecycle** (install/configure/start/stop/update/backup/remove/recover) | `moduleAction` supports install/update/remove/clear/enable/disable/sleep/wake (2885–2935); services restart/start/stop (1203–1207); backup/restore (850–859) | per-module **health**, **restart-only**, **update history**, **bulk per-device update**, **recover** state machine; export/import exist but no progress stream |
 | **Cluster full control per device** (notifications, messages, calls, call-log, place calls) | Only `ClusterCommandsCore` (15 fixed actions) + `/api/nodes/<id>/*` proxy | **no endpoints at all** for notification read/act, SMS read/send, call log, dial/place, per-device grants — REQ-20261220-004 WIP (stashed) |
 | **Live devices** (presence, last-seen, CPU/RAM/storage, jobs, notifications, stale) | `status()` carries job/notification summary (1592); `clusterJson()` injects self status (314); UI0-D started | per-device aggregation endpoint (one call for N devices), stale/etag contract, CPU sparkline history, per-device job **cancel** |
 | **Updates** | server update install/apply/upload/prefs (1227–1244); module update one/all (846–847) | per-device update orchestration/rollout status is behind cluster rollout only; no cancel; no channel management endpoint |
