@@ -992,7 +992,7 @@ the reports behind them and for anything that is not a feature.
 ### Pushing needed a GitHub approval window every time
 - **Report:** «يجب ايجاد حل مشكل عدم تمرير التحديثات الى git حتى يضغط المستخدم على واجهة تطبيق git ويوافق» (find a fix for updates not reaching git until the user approves in the git app).
 - **Cause:** the repository remote used HTTPS, so Git Credential Manager opened an interactive sign-in on every push; the cached `gh` account had no write access, so an unattended push hung waiting for the user.
-- **Fix:** a dedicated passphrase-less SSH key (`~/.ssh/id_ed25519_phoneserver`, `phone-server-push`) is registered as a **write-enabled deploy key**, with a `~/.ssh/config` alias `github-phoneserver` (`IdentitiesOnly yes`) and `origin` set to `git@github-phoneserver:mecheri-abdellatif-dz/phone-server.git`. Verified with `ssh -T git@github-phoneserver` ("successfully authenticated") and a push that completed with no prompt; `git push`/`git push --tags` are now unattended.
+- **Fix:** a dedicated passphrase-less SSH key (`~/.ssh/id_ed25519_phoneserver`, `phone-server-push`) is registered as a **write-enabled deploy key**, with a `~/.ssh/config` alias `github-phoneserver` (`IdentitiesOnly yes`) and `origin` set to `git@github-phoneserver:AURES-DZ/phone-server.git`. Verified with `ssh -T git@github-phoneserver` ("successfully authenticated") and a push that completed with no prompt; `git push`/`git push --tags` are now unattended.
 - **Status:** Fixed — verified: branch push and tag push both ran without an approval window.
 
 ### The control panel took a long time to open

@@ -1341,7 +1341,7 @@ itself; the feature they touch keeps its item further up this file.
 ## Identity & releases
 - [x] Sign with the maintainer key `CN=Mecheri Abdellatif` (from 0.9.9.x).
 - [x] Merge upstream and keep module updates coming from their source.
-- [x] Rename Homedroid → Phone Server (display, dashboard, site, README, repo `mecheri-abdellatif-dz/phone-server`).
+- [x] Rename Homedroid → Phone Server (display, dashboard, site, README, repo `AURES-DZ/phone-server`).
 - [x] Batch-release policy and anti-suspension rules (docs/RELEASES.md).
 - [x] Package id changed to `dev.phoneserver` (1.0.13). In-place upgrades from ≤1.0.12 not supported — users must backup → uninstall →
   install → restore.

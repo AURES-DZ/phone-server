@@ -1,7 +1,7 @@
 # Changelog
 
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
-[`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
+[`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
 ## 1.0.57
 
@@ -589,20 +589,20 @@ See the [0.9.8.1 release notes](docs/releases/v0.9.8.1-beta.md).
 - **Direct Share:** pair browsers with a one-time invitation and send files over an encrypted,
   direct WebRTC connection on the local network.
 - **Modules:** the dashboard displays bundled app logos. Eclipse Mosquitto is available with a
-  unique default password for MQTT clients. Requested in [#46](https://github.com/mecheri-abdellatif-dz/phone-server/issues/46).
+  unique default password for MQTT clients. Requested in [#46](https://github.com/AURES-DZ/phone-server/issues/46).
 - **USB storage:** Files can probe known removable mount paths when Android prevents listing
-  `/mnt/media_rw`. This follows up on [#42](https://github.com/mecheri-abdellatif-dz/phone-server/issues/42).
+  `/mnt/media_rw`. This follows up on [#42](https://github.com/AURES-DZ/phone-server/issues/42).
 
 See the [0.9.8 release notes](docs/releases/v0.9.8-beta.md).
 
 ## 0.9.7 beta
 
 - **Apps and Modules:** Search by name or ID. The Android app library and web dashboard sort their
-  lists alphabetically. Contributed in [#51](https://github.com/mecheri-abdellatif-dz/phone-server/pull/51).
+  lists alphabetically. Contributed in [#51](https://github.com/AURES-DZ/phone-server/pull/51).
 - **Temperature:** The dashboard and Dock mode skip battery charge gauges when selecting a CPU
-  temperature. Contributed in [#49](https://github.com/mecheri-abdellatif-dz/phone-server/pull/49).
+  temperature. Contributed in [#49](https://github.com/AURES-DZ/phone-server/pull/49).
 - **USB storage:** Phone Server can discover readable drives that Android mounts under `/mnt/media_rw`
-  without publishing an alias under `/storage`. Reported in [#42](https://github.com/mecheri-abdellatif-dz/phone-server/issues/42).
+  without publishing an alias under `/storage`. Reported in [#42](https://github.com/AURES-DZ/phone-server/issues/42).
 
 See the [0.9.7 release notes](docs/releases/v0.9.7-beta.md).
 
@@ -611,8 +611,8 @@ See the [0.9.7 release notes](docs/releases/v0.9.7-beta.md).
 - **Web hosting:** Caddy defaults to the numeric loopback address `127.0.0.1:2019` for its
   admin API, so startup and reload work on Android devices that cannot resolve `localhost`.
   Existing Caddyfiles keep their contents, and any explicit admin setting still takes precedence.
-  Reported in [#44](https://github.com/mecheri-abdellatif-dz/phone-server/issues/44), with the fix started in
-  [#45](https://github.com/mecheri-abdellatif-dz/phone-server/pull/45).
+  Reported in [#44](https://github.com/AURES-DZ/phone-server/issues/44), with the fix started in
+  [#45](https://github.com/AURES-DZ/phone-server/pull/45).
 
 See the [0.9.6.9 release notes](docs/releases/v0.9.6.9-beta.md).
 
@@ -620,13 +620,13 @@ See the [0.9.6.9 release notes](docs/releases/v0.9.6.9-beta.md).
 
 - **Vaultwarden:** a self-hosted Bitwarden-compatible password manager, loopback-only with a
   hashed admin token and a setup guide for HTTPS. Apps can declare `"openable": false`.
-  By @juniormichieletto in [#39](https://github.com/mecheri-abdellatif-dz/phone-server/pull/39).
+  By @juniormichieletto in [#39](https://github.com/AURES-DZ/phone-server/pull/39).
 - **Syncthing:** peer-to-peer folder sync with a generated web UI login and telemetry off.
-  By @juniormichieletto in [#38](https://github.com/mecheri-abdellatif-dz/phone-server/pull/38).
+  By @juniormichieletto in [#38](https://github.com/AURES-DZ/phone-server/pull/38).
 - **aria2:** a lightweight torrent client that Radarr, Sonarr and Prowlarr connect to.
-  By @blackout314 in [#21](https://github.com/mecheri-abdellatif-dz/phone-server/pull/21).
+  By @blackout314 in [#21](https://github.com/AURES-DZ/phone-server/pull/21).
 - **Cloudflare solver:** passes Cloudflare checks for Prowlarr with the phone's WebView, off by
-  default and loopback-only. By @UjjwalBudha in [#36](https://github.com/mecheri-abdellatif-dz/phone-server/pull/36).
+  default and loopback-only. By @UjjwalBudha in [#36](https://github.com/AURES-DZ/phone-server/pull/36).
 - **Security:** the solver refuses every spelling of a local address and names that resolve to
   one; aria2's RPC listens on this phone only.
 - **Website:** the language switcher sits in the top right on phones.
@@ -637,15 +637,15 @@ See the [0.9.6.8 release notes](docs/releases/v0.9.6.8-beta.md).
 
 - **Servers stop restarting in a loop on Android 11 and 12:** where Android's `setsid` forks and
   exits at once, Phone Server now waits with `setsid -w` and stops the real process group.
-  Reported in [#31](https://github.com/mecheri-abdellatif-dz/phone-server/issues/31), fixed in
-  [#34](https://github.com/mecheri-abdellatif-dz/phone-server/pull/34).
+  Reported in [#31](https://github.com/AURES-DZ/phone-server/issues/31), fixed in
+  [#34](https://github.com/AURES-DZ/phone-server/pull/34).
 - **32-bit phones can install apps again:** on "TLS: server certificate not trusted", Phone Server
   adds the phone's trusted certificates to Alpine's and retries, then falls back to http (package
-  signatures are still checked). Reported in [#28](https://github.com/mecheri-abdellatif-dz/phone-server/issues/28).
+  signatures are still checked). Reported in [#28](https://github.com/AURES-DZ/phone-server/issues/28).
 - **USB drives show up in Files:** read-only drives and drives missing from Android's storage list
-  are now found and labelled "USB drive". Reported in [#24](https://github.com/mecheri-abdellatif-dz/phone-server/issues/24).
+  are now found and labelled "USB drive". Reported in [#24](https://github.com/AURES-DZ/phone-server/issues/24).
 - **Website download links only move once a release is built:** no more "Page not found" while
-  the APKs are building. Reported in [#33](https://github.com/mecheri-abdellatif-dz/phone-server/issues/33).
+  the APKs are building. Reported in [#33](https://github.com/AURES-DZ/phone-server/issues/33).
 
 See the [0.9.6.6 release notes](docs/releases/v0.9.6.6-beta.md).
 
@@ -654,12 +654,12 @@ See the [0.9.6.6 release notes](docs/releases/v0.9.6.6-beta.md).
 - **Local AI starts on Android 17:** every model crashed in a restart loop with
   `CANNOT LINK EXECUTABLE "/system/bin/setsid": cannot locate symbol "_ZNSt3__113__hash_memoryEPKvm"`,
   because the AI runtime's library path also reached Android's own `setsid`. It now reaches only
-  llama.cpp. Reported in [#27](https://github.com/mecheri-abdellatif-dz/phone-server/issues/27).
+  llama.cpp. Reported in [#27](https://github.com/AURES-DZ/phone-server/issues/27).
 - **Deleting an app's library takes a typed confirmation:** removing an app or clearing its data
   with "Also delete everything in the library" ticked now shows the folder and every other app
   that uses it, and needs the word "delete" typed, in the Android app and the web dashboard. The
   server refuses the request without it. Prompted by
-  [#25](https://github.com/mecheri-abdellatif-dz/phone-server/issues/25).
+  [#25](https://github.com/AURES-DZ/phone-server/issues/25).
 - **Phone Server Desktop no longer freezes after Unpair:** Unpair deadlocked the companion, so its
   control page stopped updating and the webcam could not connect. The status page also no longer
   waits on camera settings while holding other locks.
@@ -678,17 +678,17 @@ See the [0.9.6.5 release notes](docs/releases/v0.9.6.5-beta.md).
   stays clickable. A new "Check for updates" button rechecks, and "Update all" updates only the
   outdated apps, one by one, within one restart. Works in both the web dashboard and the Android app.
   Contributed by [@juniormichieletto](https://github.com/juniormichieletto) in
-  [#22](https://github.com/mecheri-abdellatif-dz/phone-server/pull/22).
+  [#22](https://github.com/AURES-DZ/phone-server/pull/22).
 - **Tailscale now starts on the phones 0.9.6.2 missed:** on some Android 11+ phones Tailscale still
   crashed at startup with `netmon.New: route ip+net: netlinkrib: permission denied`. The fallback
   added in 0.9.6.2 asked Android to open the same kind of network socket that Android blocks, so it
   failed too. It now asks for the address list without that step, the way Android's own
   `getifaddrs` does. If the fallback ever fails, the Tailscale log now shows why instead of only
   the first error. Phones where Tailscale already worked are unaffected. Reported in
-  [#17](https://github.com/mecheri-abdellatif-dz/phone-server/issues/17) and
-  [#20](https://github.com/mecheri-abdellatif-dz/phone-server/issues/20); fix by
+  [#17](https://github.com/AURES-DZ/phone-server/issues/17) and
+  [#20](https://github.com/AURES-DZ/phone-server/issues/20); fix by
   [@juniormichieletto](https://github.com/juniormichieletto) in
-  [#23](https://github.com/mecheri-abdellatif-dz/phone-server/pull/23).
+  [#23](https://github.com/AURES-DZ/phone-server/pull/23).
 - **Rebuilding native binaries after a patch change** now starts from a clean copy of the cached
   source, so a changed patch no longer clashes with an older one.
 
@@ -701,7 +701,7 @@ See the [0.9.6.4 release notes](docs/releases/v0.9.6.4-beta.md).
   `netmon.New: route ip+net: netlinkrib: permission denied`, because Android blocks the call that
   lists network interfaces. Tailscale now falls back to a call Android still allows. Phones where
   it already worked are unaffected. Reported in
-  [#17](https://github.com/mecheri-abdellatif-dz/phone-server/issues/17).
+  [#17](https://github.com/AURES-DZ/phone-server/issues/17).
 
 See the [0.9.6.2 release notes](docs/releases/v0.9.6.2-beta.md).
 
@@ -723,7 +723,7 @@ See the [0.9.6.1 release notes](docs/releases/v0.9.6.1-beta.md).
   qBittorrent and files it in Jellyfin. Phone Server wires the apps together, so there are no API
   keys to copy between them. Sonarr is version 5, Sonarr's test release, because version 4
   can't run on Android. Requested in
-  [#15](https://github.com/mecheri-abdellatif-dz/phone-server/issues/15).
+  [#15](https://github.com/AURES-DZ/phone-server/issues/15).
 - **Know what each module costs:** typical memory and CPU use on every module, in the
   dashboard, the phone app and [the module table in the README](README.md#how-much-memory-and-cpu-each-module-needs).
 - **A tighter phone app:** a denser Overview that fits small phones and spreads out on

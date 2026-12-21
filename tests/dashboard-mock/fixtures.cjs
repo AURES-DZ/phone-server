@@ -323,7 +323,9 @@ function status(p) {
     model: p.model, android: p.android, battery: p.battery, batteryTemp: round1(p.metrics.batteryTemp), charging: p.charging,
     hot: metrics.thermal === 'hot', ramFreeMb: Math.round(p.ramTotalMb * rand(0.36, 0.4)), ramTotalMb: p.ramTotalMb,
     storageFreeMb: p.storageFreeMb, storageTotalMb: p.storageTotalMb, ips: p.ips, uptime: Math.floor((now() - p.bootAt) / 1000),
-    running: true, version: p.version, edition: p.edition || 'full', metrics, modules: moduleSummary(p), node: {id: p.id, name: p.name},
+    running: true, version: p.version, edition: p.edition || 'full', metrics, modules: moduleSummary(p),
+    job: {title: p.job.title, running: p.job.running, error: p.job.error}, notifications: {count: (p.notifications?.history || []).filter(n => !n.read).length},
+    node: {id: p.id, name: p.name},
   };
 }
 
