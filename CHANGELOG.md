@@ -3,6 +3,19 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.56
+
+- **AdGuard filtering hotfix (REQ-20261221-002)**: AdGuard persistent clients created by
+  `AdGuardClients.sync` defaulted to `use_global_settings: false` / `filtering_enabled: false`,
+  bypassing the filter lists for every tailnet device; the client payload now enables global
+  filtering and existing broken clients are repaired in place (`AdGuardClientsCore` tests).
+- **Tailscale DNS override gate**: keyed off the real AdGuard module state (installed + enabled
+  + running 1053) instead of the legacy default-false preference, with the reason exposed in
+  `/api/tailscale` and logged; tailscaled restarts with a refreshed env when module state changes.
+  Added `--accept-dns=true`, and a post-update/startup reconcile watchdog (`TailscaleCore`
+  JVM tests) when the backend is running without a local 100.x interface.
+- **Note**: v1.0.55 was installed on the phone through the `SILENT_PACKAGE_INSTALLER` transport.
+
 ## 1.0.55
 
 - **Cluster device connect/disconnect notifications (Item 16)**: new pure `ClusterNotifyCore`

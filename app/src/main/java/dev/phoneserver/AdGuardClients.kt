@@ -58,17 +58,17 @@ object AdGuardClients {
         // AdGuard Home ≥ v1.0.0 answers /control/clients/add with HTTP 400 when another
         // persistent client already uses the same name or IP, so the writes are planned up
         // front: known ids are skipped, known names are updated in place, the rest is added.
-        for (action in AdGuardClientsCore.planClientActions(existing, peers)) {
+        for (action in AdGuardClientsCore.planClientActionsFor(existing, peers)) {
             when (action) {
                 is AdGuardClientsCore.ClientAction.Skip -> {}
                 is AdGuardClientsCore.ClientAction.Add -> {
-                    val body = JSONObject().put("name", action.name).put("ids", JSONArray().put(action.id)).toString()
+                    val body = clientData(action.name, listOf(action.id)).toString()
                     val (code, why) = runCatching { post(ep, "/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
                     if (code in 200..299) added++ else { failed++; lastCode = code; lastWhy = why }
                 }
                 is AdGuardClientsCore.ClientAction.Update -> {
-                    val data = JSONObject().put("name", action.name).put("ids", JSONArray(action.ids))
-                    val body = JSONObject().put("name", action.name).put("data", data).toString()
+                    val body = JSONObject().put("name", action.name)
+                        .put("data", clientData(action.name, action.ids)).toString()
                     val (code, why) = runCatching { post(ep, "/control/clients/update", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
                     if (code in 200..299) updated++ else { failed++; lastCode = code; lastWhy = why }
                 }
@@ -138,17 +138,38 @@ object AdGuardClients {
         }.toMap()
     }.getOrDefault(emptyMap())
 
-    /** Every persistent client in AdGuard as (name, ids), so the add/update plan cannot clash. */
-    private fun existingClients(ep: AdGuardEndpointCore.Endpoint, auth: String): List<Pair<String, List<String>>> = runCatching {
+    /** Every persistent client in AdGuard with its filter settings, so broken defaults are repaired. */
+    private fun existingClients(ep: AdGuardEndpointCore.Endpoint, auth: String): List<AdGuardClientsCore.ExistingClient> = runCatching {
         val text = get(ep, "/control/clients", auth) ?: return emptyList()
         val clients = JSONObject(text).optJSONArray("clients") ?: return emptyList()
         (0 until clients.length()).mapNotNull { i ->
             val c = clients.optJSONObject(i) ?: return@mapNotNull null
             val idsArr = c.optJSONArray("ids") ?: JSONArray()
             val ids = (0 until idsArr.length()).map(idsArr::optString)
-            c.optString("name") to ids
+            AdGuardClientsCore.ExistingClient(
+                name = c.optString("name"),
+                ids = ids,
+                useGlobalSettings = c.optBoolean("use_global_settings", false),
+                filteringEnabled = c.optBoolean("filtering_enabled", false),
+            )
         }
     }.getOrDefault(emptyList())
+
+    /**
+     * Full persistent-client payload. AdGuard Home defaults omitted booleans to false, which
+     * silently disabled filtering for every device registered before 1.0.56 (the phone then
+     * resolved unfiltered through its per-client loopback id). Always enable global filtering.
+     */
+    private fun clientData(name: String, ids: List<String>): JSONObject = JSONObject()
+        .put("name", name)
+        .put("ids", JSONArray(ids))
+        .put("use_global_settings", true)
+        .put("filtering_enabled", true)
+        .put("parental_enabled", true)
+        .put("safebrowsing_enabled", true)
+        .put("use_global_blocked_services", true)
+        .put("ignore_querylog", false)
+        .put("ignore_statistics", false)
 
     private fun open(ep: AdGuardEndpointCore.Endpoint, path: String, auth: String): HttpURLConnection =
         (URL("${ep.baseUrl}$path").openConnection() as HttpURLConnection).apply {

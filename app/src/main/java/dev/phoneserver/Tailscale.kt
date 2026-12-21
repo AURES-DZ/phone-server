@@ -32,12 +32,28 @@ class Tailscale(private val p: Paths, private val c: Config) {
     private val lastGoodFile = File(dir, "last-good.json")
     private val deadManFile = File(dir, "deadman.json")
 
-    /** Whether AdGuard filtering is wired into tailscaled's 100.100.100.100 resolver. */
-    private fun dnsPlan() = TailscaleDnsCore.plan(
-        adguardInstalled = File(p.root, "apps/adguard").exists(),
-        adguardEnabled = c.isAdguardEnabled,
+    /**
+     * Whether AdGuard filtering is wired into tailscaled's 100.100.100.100 resolver. Keyed off
+     * the real module state (installed marker or AdGuard's config, not the legacy default-false
+     * `adguard_enabled` preference, and the disabled flag) plus the live 1053 listener; the
+     * reason is logged and exposed in /api/tailscale so a false gate is visible, never silent.
+     */
+    fun dnsPlan(): TailscaleDnsCore.Plan = TailscaleDnsCore.plan(
+        adguardInstalled = File(p.root, "apps/adguard").exists() || ServiceNames.adguardReady(p),
+        adguardEnabled = !c.isDisabled("adguard"),
         tailscaleEnabled = c.tailscaleEnabled,
+        adguardRunning = ServiceNames.reachable(DNS_PORT, 300),
     )
+
+    /** Full tailscaled environment: base dirs, the local port map and the DNS upstream override. */
+    fun env(): Map<String, String> {
+        val dnsProxyPort = DNS_PORT
+        return mapOf(
+            "TS_LOGS_DIR" to File(dir, "logs").path,
+            "XDG_CACHE_HOME" to File(dir, "cache").path,
+            "TS_LOCAL_PORT_MAP" to "53=$dnsProxyPort",
+        ) + TailscaleDnsCore.environment(dnsPlan())
+    }
 
     fun spec(): Spec {
         dir.mkdirs()
@@ -48,20 +64,17 @@ class Tailscale(private val p: Paths, private val c: Config) {
         // dials the loopback backend from a per-client loopback address (derived
         // from the client's tailnet IP) so AdGuard can tell tailnet clients apart
         // instead of seeing 127.0.0.1 for every device.
-        val dnsProxyPort = DNS_PORT
         // 100.100.100.100 (tailscaled's userspace DNS proxy) must resolve through AdGuard on
         // 1053, not the tailnet/public upstreams. The native patch reads this env and replaces
-        // the root resolver route; when AdGuard is missing/off no override is added so DNS keeps
-        // working honestly without filtering (REQ-20261221-002).
-        val dnsPlan = dnsPlan()
+        // the root resolver route; when AdGuard is missing/disabled no override is added so DNS
+        // keeps working honestly without filtering (REQ-20261221-002).
         return Spec(
             "tailscaled",
             listOf(
                 p.exe("tailscaled"), "--tun=userspace-networking", "--statedir=${dir.path}",
                 "--socket=${socket.path}", "--port=0",
             ) + proxy,
-            mapOf("TS_LOGS_DIR" to File(dir, "logs").path, "XDG_CACHE_HOME" to File(dir, "cache").path,
-                "TS_LOCAL_PORT_MAP" to "53=$dnsProxyPort") + TailscaleDnsCore.environment(dnsPlan),
+            env(),
         )
     }
 
@@ -86,6 +99,8 @@ class Tailscale(private val p: Paths, private val c: Config) {
         if (!waitForSocket()) return remember("tailscaled isn't running")
         val key = c.tailscaleAuthKey
         val running = state().optString("BackendState") == "Running"
+        val dns = dnsPlan()
+        runCatching { Jobs.line("Tailscale DNS: " + TailscaleDnsCore.describe(dns)) }
         val plan = TailscaleCore.plan(
             hasKey = key.isNotEmpty(), running = running,
             hostname = c.tailscaleHostname, routes = c.tailscaleRoutes,

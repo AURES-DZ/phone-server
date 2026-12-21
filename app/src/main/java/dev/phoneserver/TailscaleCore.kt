@@ -34,16 +34,16 @@ object TailscaleCore {
         if (tags.isNotEmpty()) extras += "--advertise-tags=$tags"
         return when {
             hasKey -> Plan(Mode.UP_WITH_KEY, mutableListOf(
-                "up", "--reset", "--timeout=45s", "--hostname=$hostname",
+                "up", "--reset", "--timeout=45s", "--accept-dns=true", "--hostname=$hostname",
                 "--auth-key=file:$authKeyFile",
             ).also { if (exitNode) it += "--advertise-exit-node"; it += extras })
 
             running -> Plan(Mode.SET_ONLY, mutableListOf(
-                "set", "--hostname=$hostname", "--advertise-exit-node=$exitNode",
+                "set", "--accept-dns=true", "--hostname=$hostname", "--advertise-exit-node=$exitNode",
             ).also { it += extras })
 
             else -> Plan(Mode.UP_INTERACTIVE, mutableListOf(
-                "up", "--reset", "--timeout=5s", "--hostname=$hostname",
+                "up", "--reset", "--timeout=5s", "--accept-dns=true", "--hostname=$hostname",
             ).also { if (exitNode) it += "--advertise-exit-node"; it += extras })
         }
     }
@@ -101,6 +101,19 @@ object TailscaleCore {
         tags = snapshot.tags, exitNode = snapshot.exitNode,
         authKeyFile = authKeyFile,
     )
+
+    /** Re-establishment decision for the post-update/startup watchdog (REQ-20261221-002). */
+    enum class Reconcile { NONE, APPLY }
+
+    const val REAPPLY_INTERVAL_MS = 120_000L
+
+    /**
+     * When to re-apply tailscale settings after an update/reboot: the backend must be Running
+     * and a local 100.x interface must exist, otherwise retry at most once per interval.
+     */
+    fun reconcileAction(backendState: String, hasInterface: Boolean, sinceLastApplyMs: Long): Reconcile =
+        if (backendState == "Running" && hasInterface) Reconcile.NONE
+        else if (sinceLastApplyMs >= REAPPLY_INTERVAL_MS) Reconcile.APPLY else Reconcile.NONE
 
     // --- node-key watchdog (status JSON derivations) -------------------------------------
 

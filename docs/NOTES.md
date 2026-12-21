@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.56 — 21 December 2026
+
+### AdGuard filtering still bypassed after v1.0.55: persistent clients defaulted to filtering off + Tailscale DNS gate read the wrong pref (REQ-20261221-002)
+- **Report:** owner/GM on the real phone after installing v1.0.55 (`SILENT_PACKAGE_INSTALLER` transport): `get_diagnostics` env had only `TS_LOCAL_PORT_MAP=53=1053` (`TS_LOCAL_DNS_UPSTREAM` missing), tailscaled root resolvers showed public upstreams, and `nslookup doubleclick.net 100.100.100.100` returned the real address while direct `127.0.0.1:1053` blocked.
+- **Cause:** two independent faults. (1) `Tailscale.dnsPlan()` used `Config.isAdguardEnabled` (legacy `adguard_enabled` pref, default false) instead of the real AdGuard module state, so the native patch was never activated. (2) `AdGuardClients.sync` created persistent clients with only `name` and `ids`; AdGuard Home defaults omitted fields to `use_global_settings: false` and `filtering_enabled: false`, so every tailnet loopback client (including `127.109.146.1`) bypassed filtering even when AdGuard itself was healthy.
+- **Fix:** client payloads now enable global filtering and `AdGuardClientsCore` repairs existing disabled clients in place; the DNS gate now checks the installed marker/config + `!cfg.isDisabled("adguard")` + live 1053 listener, logs/exposes `dnsReason`, and restarts tailscaled when module state changes. `TailscaleCore` adds `--accept-dns=true` and a post-update/startup reconcile decision (`reconcileAction`) so a Running backend without a local 100.x interface re-applies settings; `ServerService` runs it every 30 s. Tests: `AdGuardClientsCoreTest`, `TailscaleDnsCoreTest`, `TailscaleCoreTest`, `tests/native-patch.test.cjs`.
+- **Status:** Fixed — needs device check: after installing 1.0.56 verify `TS_LOCAL_DNS_UPSTREAM=127.0.0.1:1053` in `get_diagnostics`, tailscaled log root resolvers start with `127.0.0.1:1053`, `nslookup` via `100.100.100.100` blocks `doubleclick.net` and `pagead2.googlesyndication.com`, `example.com` resolves, `*.ts.net` resolves, and `/api/adguard/status` reports `filteringVerified: true`.
+
 ## 1.0.55 — 21 December 2026
 
 ### AdGuard filtering bypassed by the Tailscale DNS path (REQ-20261221-002)

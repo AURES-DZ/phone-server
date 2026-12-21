@@ -9,6 +9,19 @@ class TailscaleCoreTest {
         routes: String = "", tags: String = "", exitNode: Boolean = false,
     ) = TailscaleCore.plan(hasKey, running, hostname, routes, tags, exitNode, "/tmp/authkey")
 
+    @Test fun reconcileReappliesWhenBackendOrInterfaceIsMissing() {
+        assertEquals(TailscaleCore.Reconcile.NONE, TailscaleCore.reconcileAction("Running", true, 0))
+        assertEquals(TailscaleCore.Reconcile.APPLY, TailscaleCore.reconcileAction("Running", false, TailscaleCore.REAPPLY_INTERVAL_MS))
+        assertEquals(TailscaleCore.Reconcile.NONE, TailscaleCore.reconcileAction("Running", false, 1_000))
+        assertEquals(TailscaleCore.Reconcile.APPLY, TailscaleCore.reconcileAction("Stopped", true, TailscaleCore.REAPPLY_INTERVAL_MS))
+    }
+
+    @Test fun plansAssertAcceptDnsOnUpAndSet() {
+        assertTrue(plan(hasKey = false, running = true).args.contains("--accept-dns=true"))
+        assertTrue(plan(hasKey = true, running = true).args.contains("--accept-dns=true"))
+        assertTrue(plan(hasKey = false, running = false).args.contains("--accept-dns=true"))
+    }
+
     @Test fun blankKeyWhileRunningNeverResets() {
         val p = plan(hasKey = false, running = true)
         assertEquals(TailscaleCore.Mode.SET_ONLY, p.mode)

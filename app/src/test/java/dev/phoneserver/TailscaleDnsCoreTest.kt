@@ -22,6 +22,14 @@ class TailscaleDnsCoreTest {
         assertTrue(TailscaleDnsCore.environment(plan).isEmpty())
     }
 
+    @Test fun startingAdGuardKeepsTheOverrideForFailOpen() {
+        val plan = TailscaleDnsCore.plan(adguardInstalled = true, adguardEnabled = true, tailscaleEnabled = true, adguardRunning = false)
+        assertTrue(plan.enabled)
+        assertEquals("adguard-starting", plan.reason)
+        assertEquals(TailscaleDnsCore.FILTERING_UPSTREAM, plan.upstream)
+        assertTrue(TailscaleDnsCore.describe(plan).contains("fail-open"))
+    }
+
     @Test fun noOverrideWithoutAdGuard() {
         val missing = TailscaleDnsCore.plan(adguardInstalled = false, adguardEnabled = true, tailscaleEnabled = true)
         val off = TailscaleDnsCore.plan(adguardInstalled = true, adguardEnabled = false, tailscaleEnabled = true)

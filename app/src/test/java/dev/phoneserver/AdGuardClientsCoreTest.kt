@@ -91,6 +91,16 @@ class AdGuardClientsCoreTest {
         assertEquals(listOf(AdGuardClientsCore.ClientAction.Skip("127.78.145.66")), second)
     }
 
+    /** Clients created before 1.0.56 defaulted to use_global_settings=false: repair, not skip. */
+    @Test fun repairsClientsWhoseFilteringWasDisabled() {
+        val broken = AdGuardClientsCore.ExistingClient("phone", listOf("127.78.145.66"), useGlobalSettings = false, filteringEnabled = false)
+        val plan = AdGuardClientsCore.planClientActionsFor(listOf(broken), listOf("phone" to "100.78.145.66"))
+        assertEquals(listOf(AdGuardClientsCore.ClientAction.Update("phone", listOf("127.78.145.66"))), plan)
+        val ok = AdGuardClientsCore.ExistingClient("phone", listOf("127.78.145.66"), useGlobalSettings = true, filteringEnabled = true)
+        assertEquals(listOf(AdGuardClientsCore.ClientAction.Skip("127.78.145.66")),
+            AdGuardClientsCore.planClientActionsFor(listOf(ok), listOf("phone" to "100.78.145.66")))
+    }
+
     @Test fun planIgnoresNonIpv4PeersAndDuplicateIps() {
         val plan = AdGuardClientsCore.planClientActions(
             emptyList(),

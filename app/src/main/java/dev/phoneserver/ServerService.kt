@@ -257,6 +257,42 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             },
             30, 60, TimeUnit.SECONDS,
         )
+        // Tailscale DNS gate + post-update/startup re-establish (REQ-20261221-002): restart
+        // tailscaled when the AdGuard module state changes so TS_LOCAL_DNS_UPSTREAM follows it,
+        // and re-apply settings when the backend is up without a local 100.x interface.
+        val tsDnsActive = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        val tsReapplyAt = java.util.concurrent.atomic.AtomicLong(0)
+        scheduler.scheduleWithFixedDelay(
+            {
+                runCatching {
+                    val cfg = Config(this)
+                    val paths = Paths(this)
+                    val daemon = supervisor?.daemons?.firstOrNull { it.spec.name == "tailscaled" }
+                    if (!cfg.tailscaleEnabled || daemon == null) {
+                        tsDnsActive.set(false)
+                        return@runCatching
+                    }
+                    val ts = Tailscale(paths, cfg)
+                    val plan = ts.dnsPlan()
+                    val want = plan.enabled
+                    val prev = tsDnsActive.getAndSet(want)
+                    if (prev != null && prev != want) {
+                        daemon.spec.env = ts.env()
+                        daemon.restart()
+                        Jobs.line("Tailscale: DNS override ${if (want) "enabled" else "disabled"} (${plan.reason}); restarted tailscaled")
+                    }
+                    val st = ts.status()
+                    val hasIface = Device(this).ips.any { it.startsWith("100.") }
+                    val now = System.currentTimeMillis()
+                    if (TailscaleCore.reconcileAction(st.optString("state"), hasIface, now - tsReapplyAt.get()) == TailscaleCore.Reconcile.APPLY) {
+                        tsReapplyAt.set(now)
+                        Jobs.line("Tailscale: re-applying settings after update/startup (state=${st.optString("state")}, interface=$hasIface)")
+                        Thread({ ts.apply() }, "tailscale-reconcile").apply { isDaemon = true; start() }
+                    }
+                }
+            },
+            20, 30, TimeUnit.SECONDS,
+        )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(
             { runCatching { Ha(this, Config(this), Apps(this, Paths(this))).watch() } },

@@ -17,10 +17,19 @@ object TailscaleDnsCore {
         val enabled: Boolean get() = upstream != null
     }
 
-    fun plan(adguardInstalled: Boolean, adguardEnabled: Boolean, tailscaleEnabled: Boolean): Plan = when {
+    fun plan(
+        adguardInstalled: Boolean,
+        adguardEnabled: Boolean,
+        tailscaleEnabled: Boolean,
+        adguardRunning: Boolean = true,
+    ): Plan = when {
         !tailscaleEnabled -> Plan(null, "tailscale-off")
         !adguardInstalled -> Plan(null, "adguard-not-installed")
         !adguardEnabled -> Plan(null, "adguard-off")
+        // The module is installed and enabled but its daemon may still be starting when
+        // tailscaled is built at boot: keep the override in the env (the native patch fails
+        // open to the delayed original resolvers until AdGuard listens on 1053).
+        !adguardRunning -> Plan(FILTERING_UPSTREAM, "adguard-starting")
         else -> Plan(FILTERING_UPSTREAM, "adguard-filtering")
     }
 
@@ -31,7 +40,8 @@ object TailscaleDnsCore {
     /** Honest status line for diagnostics: the upstream actually enforced, or why it is off. */
     fun describe(plan: Plan): String = when (plan.reason) {
         "adguard-filtering" -> "DNS 100.100.100.100 -> $FILTERING_UPSTREAM (AdGuard filtering)"
-        "adguard-off" -> "AdGuard is off; the tailnet resolver uses its own upstreams"
+        "adguard-starting" -> "DNS 100.100.100.100 -> $FILTERING_UPSTREAM (AdGuard starting; fail-open until it listens)"
+        "adguard-off" -> "AdGuard is disabled; the tailnet resolver uses its own upstreams"
         "adguard-not-installed" -> "AdGuard is not installed; the tailnet resolver uses its own upstreams"
         else -> "Tailscale is off"
     }

@@ -22,7 +22,7 @@ test('the app passes TS_LOCAL_PORT_MAP and uses AdGuard on 1053', () => {
   assert.match(tailscale, /const val DNS_PORT = 1053/);
   assert.match(tailscale, /"TS_LOCAL_PORT_MAP" to "53=\$dnsProxyPort"/);
   // The supervisor has to hand the env to the process.
-  assert.match(read('app/src/main/java/dev/phoneserver/Services.kt'), /val env: Map<String, String>/);
+  assert.match(read('app/src/main/java/dev/phoneserver/Services.kt'), /var env: Map<String, String>/);
 });
 
 test('the tailscale DNS proxy upstream patch points 100.100.100.100 at AdGuard', () => {
@@ -33,9 +33,21 @@ test('the tailscale DNS proxy upstream patch points 100.100.100.100 at AdGuard',
   assert.match(read('native/build.sh'), /tailscale-local-dns-upstream/);
   const core = read('app/src/main/java/dev/phoneserver/TailscaleDnsCore.kt');
   assert.match(core, /FILTERING_UPSTREAM = "127\.0\.0\.1:1053"/);
-  assert.match(core, /fun plan\(adguardInstalled: Boolean, adguardEnabled: Boolean, tailscaleEnabled: Boolean\)/);
+  assert.match(core, /adguardInstalled: Boolean,[\s\S]*?adguardEnabled: Boolean,[\s\S]*?tailscaleEnabled: Boolean,[\s\S]*?adguardRunning: Boolean/);
   const tailscale = read('app/src/main/java/dev/phoneserver/Tailscale.kt');
-  assert.match(tailscale, /TailscaleDnsCore\.environment\(dnsPlan\)/);
+  assert.match(tailscale, /TailscaleDnsCore\.environment\(dnsPlan\(\)\)/);
+});
+
+test('AdGuard persistent clients always enable global filtering (v1.0.56 repair)', () => {
+  const clients = read('app/src/main/java/dev/phoneserver/AdGuardClients.kt');
+  assert.match(clients, /put\("use_global_settings", true\)/);
+  assert.match(clients, /put\("filtering_enabled", true\)/);
+  const core = read('app/src/main/java/dev/phoneserver/AdGuardClientsCore.kt');
+  assert.match(core, /data class ExistingClient/);
+  assert.match(core, /fun planClientActionsFor/);
+  const tailscale = read('app/src/main/java/dev/phoneserver/Tailscale.kt');
+  assert.match(tailscale, /!c\.isDisabled\("adguard"\)/);
+  assert.match(tailscale, /ServiceNames\.reachable\(DNS_PORT/);
 });
 
 test('the shipped tailscaled binary carries the patch marker', (t) => {
