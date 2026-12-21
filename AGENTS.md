@@ -161,6 +161,34 @@ to translate it later.
 - **Dashboard & mock API parity:** Every new `/api/*` endpoint, module status, or dashboard action in `dashboard.html` must have matching simulation support in `tests/dashboard-mock/` + `tests/dashboard-mock.test.cjs` and `node:vm` render/action tests in `tests/dashboard-redesign.test.cjs` (or the feature's `tests/*.test.cjs`).
 - **Report test scope honestly:** Always distinguish what was verified in automated JVM/Node tests from Android runtime behavior (`proot`, `Service`, `Activity` UI) that requires an emulator or physical phone.
 
+## CI red protocol (strict, RULE-026 CI_FAILURE_PREVENT)
+
+Every failed GitHub workflow / CI notification must be triaged immediately in the same session and
+never repeated blindly:
+
+1. **Read the failing log first** — open Actions → the run → the failing job and step, and quote the
+   real error line. Do not re-push or guess.
+2. **Name the root cause** (commit message / `docs/NOTES.md` / reply) before changing anything.
+3. **Fix it and add a regression guard** — a test, preflight check or workflow guard so the same
+   class cannot recur. Never stack changes on a red `my-main`: while it is red, fix the red first
+   and push no new feature.
+4. **Never tag or release from a failed Build.** Releases start only from a green Build on
+   `my-main` (or `main` after sync).
+5. **Docs edits regenerate the indexes before pushing:** run `node tools/handoff.mjs` (updates
+   `docs/status.json`) and `node tools/roadmap-count.mjs --write` (roadmap Contents / snapshot /
+   Totals), then `node tools/roadmap-count.mjs --check` and `node --test tests/*.test.cjs`
+   (`tests/handoff.test.cjs`, `tests/roadmap.test.cjs`, `tests/notes.test.cjs`,
+   `tests/readme-links.test.cjs` guard them). `docs/NOTES.md` entries keep the exact
+   `- **Report:** / - **Cause:** / - **Fix:** / - **Status:**` fields and the `## <version>` section.
+6. **Any CI failure notification older than 24 h requires a triage entry** (cause, fix commit,
+   guard) in `docs/CI-FAILURE-POSTMORTEM-*.md`.
+7. **The same failure class occurring twice requires a permanent CI/harness guard**, not another
+   manual fix. Batch docs commits into one push so successive pushes do not cancel each other's
+   Build runs.
+
+Current triage: `docs/CI-FAILURE-POSTMORTEM-20261221.md`; workflow audit (triggers, concurrency,
+caching, timeouts, SHA pins, failure artifacts, Dependabot): `docs/CI-WORKFLOW-AUDIT.md`.
+
 ## Sync & Verification Checklist
 
 When changing `apps.json`, `media-stack.sh`, or module endpoints:
