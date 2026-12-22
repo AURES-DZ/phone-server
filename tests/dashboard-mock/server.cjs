@@ -1055,7 +1055,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, ok);
     }
     // Console pages: databases, documents, domains, logs, DDNS, firewall, MCP, deployment settings and hooks, MacroPads, desktop.
-    if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha', 'opencode'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
+    if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha', 'opencode', 'vault', 'emergency'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
       const handled = await X.route(extras, p, s, method, b, raw, url, res, send, {later, stepMs: jobStepMs, headers: req.headers});
       if (handled !== false) return;
     }
@@ -1133,6 +1133,20 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (s[0] === 'camera' && await cameraRoute(p, s.slice(1), method, b, req, res, url) !== false) return;
     if (s[0] === 'ai' && aiRoute(p, s.slice(1), method, b, req, res) !== false) return;
     if (s[0] === 'notify' && notifyRoute(p, s.slice(1), method, b, res) !== false) return;
+    if (s[0] === 'notifications') {
+      const n = p.notifications, action = s.slice(1).join('/');
+      const policies = () => ({packages: n.policies || {}, modes: ['allow', 'mute'], access: true});
+      if (method === 'GET' && !action) return send(res, {
+        entries: n.history.map((x, i) => ({key: x.id || `n${i}`, packageName: i ? 'com.android.chrome' : 'com.whatsapp', title: x.title, text: x.body, time: x.at, category: 'msg'})),
+        total: n.history.length, filtered: n.history.length, access: true});
+      if (method === 'GET' && action === 'summary') return send(res, {access: true, packages: Object.entries(n.policies || {}).map(([packageName, mode]) => ({packageName, count: mode === 'mute' ? 2 : 1, lastTime: Date.now(), lastTitle: packageName, lastText: mode}))});
+      if (method === 'GET' && action === 'policies') return send(res, policies());
+      if (method === 'POST' && action === 'policies') {
+        if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(String(b.package || ''))) fail(400, 'package must be an Android package name');
+        n.policies = {...(n.policies || {}), [b.package]: b.mode === 'mute' ? 'mute' : 'allow'};
+        return send(res, policies());
+      }
+    }
     if (s[0] === 'alerts') {
       // Mirrors Alerts.api: inbox list/ack/clear, source secrets (shown once), test alert.
       const inbox = p.alertInbox ||= [];

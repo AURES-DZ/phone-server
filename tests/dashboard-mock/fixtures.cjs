@@ -234,7 +234,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
     notifications: {
       enabled: self, minSeverity: 'info', quiet: false, quietStart: '22:00', quietEnd: '07:00', cooldownMinutes: 30,
       events: {'server.started': true, 'job.done': false, 'job.failed': true, 'updates.available': true, 'battery.low': true, 'disk.low': true, 'module.down': true},
-      routes: {}, webhook: '', digest: '',
+      routes: {}, webhook: '', digest: '', policies: {'com.whatsapp': 'mute', 'com.android.chrome': 'allow'},
       history: self ? [
         {id: 'n1', title: 'Phone Server: updates are waiting', body: '2 installed apps can be updated from the dashboard.', severity: 'warning', at: now() - 2 * 3600_000, results: {ntfy: 'sent'}, read: false},
         {id: 'n2', title: 'Phone Server is online', body: 'The dashboard and its modules are running.', severity: 'info', at: now() - 26 * 3600_000, results: {ntfy: 'sent', telegram: 'sent'}, read: true},

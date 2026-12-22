@@ -108,7 +108,7 @@ test('every literal translated key used by the dashboard exists in English', () 
   const en = i18n.slice(i18n.indexOf("en: {"), i18n.indexOf("ar: {"));
   const known = new Set([...en.matchAll(/'([^']+)':/g)].map(m => m[1]));
   const used = new Set();
-  for (const m of html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)) used.add(m[1]);
+  for (const m of html.matchAll(/data-i18n(?:-html|-aria-label|-title)?="([^"]+)"/g)) used.add(m[1]);
   for (const m of html.matchAll(/\b(?:dt|tx)\('([^']+)'/g)) used.add(m[1]);
   const missing = [...used].filter(key => !key.endsWith('.') && !known.has(key));
   assert.deepEqual(missing, [], 'these keys would render as their own name');

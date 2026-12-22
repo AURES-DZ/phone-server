@@ -5,7 +5,7 @@
   const catalogs = {
     en: {
       // Navigation & chrome
-      'nav.overview': 'Overview', 'nav.apps': 'Apps', 'nav.storage': 'Storage', 'nav.network': 'Network',
+      'nav.overview': 'Overview', 'nav.main': 'Main navigation', 'nav.sections': 'Sections', 'nav.phoneToManage': 'Phone to manage', 'nav.collapseSidebar': 'Collapse sidebar', 'nav.expandSidebar': 'Expand sidebar', 'nav.language': 'Language', 'nav.breadcrumb': 'Breadcrumb', 'nav.customize': 'Customize', 'nav.apps': 'Apps', 'nav.storage': 'Storage', 'nav.network': 'Network',
       'nav.devices': 'Devices',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'Ready', 'opencode.needs': 'Needs a provider', 'opencode.starting': 'Starting', 'opencode.errorState': 'Error',
@@ -831,7 +831,7 @@
     },
     ar: {
       // Navigation & chrome
-      'nav.overview': 'نظرة عامة', 'nav.apps': 'التطبيقات', 'nav.storage': 'التخزين', 'nav.network': 'الشبكة',
+      'nav.overview': 'نظرة عامة', 'nav.main': 'التنقل الرئيسي', 'nav.sections': 'الأقسام', 'nav.phoneToManage': 'الهاتف المراد إدارته', 'nav.collapseSidebar': 'طيّ الشريط الجانبي', 'nav.expandSidebar': 'توسيع الشريط الجانبي', 'nav.language': 'اللغة', 'nav.breadcrumb': 'مسار التنقل', 'nav.customize': 'تخصيص', 'nav.apps': 'التطبيقات', 'nav.storage': 'التخزين', 'nav.network': 'الشبكة',
       'nav.devices': 'الأجهزة',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'جاهز', 'opencode.needs': 'يحتاج مزوّداً', 'opencode.starting': 'جارٍ البدء', 'opencode.errorState': 'خطأ',
@@ -1653,7 +1653,7 @@
     },
     'pt-BR': {
       // Navigation & chrome
-      'nav.overview': 'Visão geral', 'nav.apps': 'Apps', 'nav.storage': 'Armazenamento', 'nav.network': 'Rede',
+      'nav.overview': 'Visão geral', 'nav.main': 'Navegação principal', 'nav.sections': 'Seções', 'nav.phoneToManage': 'Telefone para gerenciar', 'nav.collapseSidebar': 'Recolher barra lateral', 'nav.expandSidebar': 'Expandir barra lateral', 'nav.language': 'Idioma', 'nav.breadcrumb': 'Trilha de navegação', 'nav.customize': 'Personalizar', 'nav.apps': 'Apps', 'nav.storage': 'Armazenamento', 'nav.network': 'Rede',
   'vault.title': 'Cofre de Credenciais', 'vault.sub': 'Armazenamento seguro para todas as senhas dos módulos e chaves de API. Protegido por autenticação biométrica.',
   'vault.loading': 'Carregando cofre…', 'vault.empty': 'Nenhuma credencial armazenada ainda.',
   'vault.entries': 'Credenciais Armazenadas', 'vault.add': 'Adicionar Credencial',
@@ -2541,6 +2541,15 @@
     document.querySelectorAll('[data-i18n-html]').forEach(el => {
       const key = el.getAttribute('data-i18n-html');
       if (key) el.innerHTML = t(key);
+    });
+    // data-i18n-aria-label / data-i18n-title: translate accessible names, not just text.
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+      const key = el.getAttribute('data-i18n-aria-label');
+      if (key) el.setAttribute('aria-label', t(key));
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+      const key = el.getAttribute('data-i18n-title');
+      if (key) el.setAttribute('title', t(key));
     });
     // Update language selector if it exists
     const sel = document.getElementById('langSelect');

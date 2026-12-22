@@ -131,11 +131,11 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
 <div id="appView" class="shell hidden">
   <button id="navBackdrop" class="nav-backdrop" aria-label="Close navigation" tabindex="-1" hidden></button>
-  <aside class="side" id="sidebar" aria-label="Main navigation" tabindex="-1">
+  <aside class="side" id="sidebar" aria-label="Main navigation" data-i18n-aria-label="nav.main" tabindex="-1">
     <div class="brand"><img src="/favicon.svg" alt=""><span class="brand-name">Phone Server</span><button class="btn ghost icon side-close" id="navClose" aria-label="Close navigation"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="console-status" id="consoleStatus" role="status" aria-live="polite"><span class="sig-dot"></span><span class="console-kicker">Signal Console</span><b data-console-page>Overview</b></div>
-    <label class="nodesel hidden" data-nodewrap><span class="sr">Phone</span><select data-nodesel aria-label="Phone to manage"></select></label>
-    <nav class="nav" aria-label="Sections">
+    <label class="nodesel hidden" data-nodewrap><span class="sr">Phone</span><select data-nodesel aria-label="Phone to manage" data-i18n-aria-label="nav.phoneToManage"></select></label>
+    <nav class="nav" aria-label="Sections" data-i18n-aria-label="nav.sections">
       <div class="ng solo" data-group="overview"><div class="ng-items">
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
@@ -192,7 +192,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <button class="btn ghost sm" data-act="logout"><svg class="i"><use href="#i-logout"/></svg><span data-i18n="common.logout">Log out</span></button>
         <label class="lang-picker" title="Language / اللغة / Idioma">
           <svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>
-          <select id="langSelect" aria-label="Language"></select>
+          <select id="langSelect" aria-label="Language" data-i18n-aria-label="nav.language"></select>
         </label>
       </div>
       <div class="sig sm" data-i18n-html="about.signature"></div>
@@ -203,7 +203,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <div class="brand"><img src="/favicon.svg" alt="">Phone Server</div>
     <button class="btn ghost icon" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar"><svg class="i"><use href="#i-chev-right"/></svg></button>
     <span class="context-label">Workspace <b>/</b></span>
-    <label class="nodesel hidden" data-nodewrap><select data-nodesel aria-label="Phone to manage"></select></label>
+    <label class="nodesel hidden" data-nodewrap><select data-nodesel aria-label="Phone to manage" data-i18n-aria-label="nav.phoneToManage"></select></label>
     <div id="kioskHead" aria-hidden="true"><b data-kclock>--:--</b><span data-kdate></span></div>
     <div class="grow"></div><span id="refreshState" role="status"></span>
     <button class="btn command-trigger" id="commandOpen" aria-label="Jump to… ⌘ K / Ctrl K" aria-haspopup="dialog"><svg class="i"><use href="#i-terminal"/></svg><span>Jump to…</span><kbd>⌘ K / Ctrl K</kbd></button>
@@ -1340,7 +1340,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
   </div>
 </dialog>
 <dialog id="customize" class="slideover" aria-labelledby="custTitle">
-  <div class="cust-head"><h3 id="custTitle">Customize</h3>
+  <div class="cust-head"><h3 id="custTitle" data-i18n="nav.customize">Customize</h3>
     <button class="btn ghost sm" type="button" data-act="custExport" title="Download your layout, theme and widgets as a file">Export</button>
     <button class="btn ghost sm" type="button" data-act="custImport">Import</button>
     <button class="btn ghost sm" type="button" data-act="custReset">Reset</button>
@@ -1989,7 +1989,10 @@ function formatClock(date, clock24, seconds = false) {
 // ---- end Layout ------------------------------------------------------------------------
 
 // ---- Workspace shortcuts ---------------------------------------------------------------
-$('#sidebarCollapse').onclick = () => { setPref('layout.sidebar', prefs.layout.sidebar === 'collapsed' ? 'expanded' : 'collapsed'); $('#sidebarCollapse').setAttribute('aria-label', prefs.layout.sidebar === 'collapsed' ? 'Expand sidebar' : 'Collapse sidebar'); };
+const syncSidebarLabel = () => $('#sidebarCollapse')?.setAttribute('aria-label',
+  prefs.layout.sidebar === 'collapsed' ? tx('nav.expandSidebar', 'Expand sidebar') : tx('nav.collapseSidebar', 'Collapse sidebar'));
+$('#sidebarCollapse').onclick = () => { setPref('layout.sidebar', prefs.layout.sidebar === 'collapsed' ? 'expanded' : 'collapsed'); syncSidebarLabel(); };
+document.addEventListener('langchange', syncSidebarLabel);
 let commandItems = [], commandIndex = 0;
 function drawCommands() {
   const q = $('#commandInput').value.trim().toLowerCase();
@@ -2242,7 +2245,7 @@ function updateBreadcrumbs() {
   if (!existing) {
     existing = document.createElement('nav');
     existing.className = 'breadcrumbs';
-    existing.setAttribute('aria-label', 'Breadcrumb');
+    existing.setAttribute('aria-label', tx('nav.breadcrumb', 'Breadcrumb'));
     head.parentNode.insertBefore(existing, head);
   }
   existing.innerHTML = parts.map((p, i) => {
@@ -3708,7 +3711,7 @@ function drawDepList() {
         <a class="btn sm" href="${hashOf('deploys', x.id)}">${icon('sliders')}Manage</a>
         <button class="btn sm" data-act="redeploy" data-id="${esc(x.id)}" data-name="${esc(x.name)}">${icon('sync')}Redeploy</button>
         <div class="grow"></div>
-        <button class="btn ghost sm icon" data-act="logs" data-svc="deploy-${esc(x.id)}" data-name="${esc(x.name)}" title="Logs" aria-label="Logs">${icon('logs')}</button>
+        <button class="btn ghost sm icon" data-act="logs" data-svc="deploy-${esc(x.id)}" data-name="${esc(x.name)}" title="${esc(tx('mod.logs', 'Logs'))}" aria-label="${esc(tx('mod.logs', 'Logs'))}">${icon('logs')}</button>
         <button class="btn ghost sm icon danger" data-act="undeploy" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Delete" aria-label="Delete">${icon('trash')}</button>
       </div></div>`;
   }).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('deploy')}<div>No deployments yet. Deploy a site or app from Git, or upload a project.</div>
@@ -6987,8 +6990,10 @@ const miniMd = text => {
     const li = /^\s*[-*]\s+(.*)/.exec(line);
     if (li) { if (!list) { out += '<ul>'; list = true; } out += `<li>${inline(li[1])}</li>`; continue; }
     if (list) { out += '</ul>'; list = false; }
+    // Always h2 inside a page that already has its h1: a deeper markdown level must
+    // never skip a heading level for screen readers.
     const h = /^#{1,3}\s+(.*)/.exec(line);
-    out += h ? `<h4>${inline(h[1])}</h4>` : line.trim() ? `<p>${inline(line)}</p>` : '';
+    out += h ? `<h2 class="md-head">${inline(h[1])}</h2>` : line.trim() ? `<p>${inline(line)}</p>` : '';
   }
   return out + (list ? '</ul>' : '');
 };
@@ -7052,7 +7057,7 @@ function paintServices(el, d) {
         ${o.port && v.state === 'running' ? `<a class="btn ghost sm icon" href="${esc(o.id ? modOpenUrl({...o}) : appUrl(o.port, o.open))}" target="_blank" rel="noopener" title="Open :${o.port}" aria-label="Open">${icon('external')}</a>` : ''}
         <button class="switch" role="switch" aria-checked="${svcOn}" aria-label="${esc(o.name)}${v.name !== o.name ? ` (${esc(v.name)})` : ''} ${svcOn ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(svcOn ? tx('svcprot.stopHint', 'Stop this service; it stays stopped after a server restart') : tx('svcprot.startHint', 'Start this service; it stays on after a server restart'))}" data-act="svcToggle" data-svc="${esc(v.name)}" data-name="${esc(o.name)}"${svcBusy ? ' disabled' : ''}></button>
         ${o.id ? `<button class="switch svc-modswitch" role="switch" aria-checked="${!!o.enabled}" aria-label="${esc(o.name)} ${o.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off')}" title="${esc(o.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleSvcMod" data-id="${esc(o.id)}"></button>` : ''}
-        <button class="btn ghost sm icon" data-act="logs" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Logs" aria-label="Logs">${icon('logs')}</button>
+        <button class="btn ghost sm icon" data-act="logs" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="${esc(tx('mod.logs', 'Logs'))}" aria-label="${esc(tx('mod.logs', 'Logs'))}">${icon('logs')}</button>
         ${v.state === 'stopped'
           ? `<button class="btn ghost sm icon" data-act="startSvc" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Start" aria-label="Start">${icon('play')}</button>`
           : `<button class="btn ghost sm icon" data-act="stopSvc" data-svc="${esc(v.name)}" data-name="${esc(o.name)}" title="Stop" aria-label="Stop">${icon('stop')}</button>`}
