@@ -201,7 +201,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
         cpu: {pp: 61.4, tg: 11.8}, gpu: {pp: 142.9, tg: 17.3, device: 'Vulkan0', name: 'Adreno (TM) 740'}} : null,
       localModel: self ? 'qwen2.5-1.5b-instruct-q4_k_m.gguf' : null,
       files: self ? [{file: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', bytes: 1117320736}] : [],
-      contextSize: 4096, threads: 0, fallback: self ? 'openai/gpt-4o-mini' : '', routingMode: 'MANUAL',
+      contextSize: 4096, threads: 0, hibernateMinutes: 10, localSleeping: false, localSleepReason: '', localSleepSince: 0, fallback: self ? 'openai/gpt-4o-mini' : '', routingMode: 'MANUAL',
       chain: self ? JSON.stringify({default: ['openai/gpt-4o-mini'], chat: ['local/qwen2.5-1.5b-instruct-q4_k_m']}) : '{}',
       usage: self ? {totalRequests: 128, totalTokens: 342000, inputTokens: 260000, outputTokens: 82000, totalCost: 0.42, avgLatencyMs: 940, errors: 3,
         byProvider: {'OpenAI · gpt-4o-mini': {provider: 'OpenAI', model: 'gpt-4o-mini', requests: 96, inputTokens: 200000, outputTokens: 60000, cost: 0.39, avgLatencyMs: 820, errors: 1},
@@ -324,7 +324,7 @@ function status(p) {
     hot: metrics.thermal === 'hot', ramFreeMb: Math.round(p.ramTotalMb * rand(0.36, 0.4)), ramTotalMb: p.ramTotalMb,
     storageFreeMb: p.storageFreeMb, storageTotalMb: p.storageTotalMb, ips: p.ips, uptime: Math.floor((now() - p.bootAt) / 1000),
     running: true, version: p.version, edition: p.edition || 'full', metrics, modules: moduleSummary(p),
-    job: {title: p.job.title, running: p.job.running, error: p.job.error}, notifications: {count: (p.notifications?.history || []).filter(n => !n.read).length},
+    job: {title: p.job.title, running: p.job.running, error: p.job.error}, notifications: {count: (p.notifications?.history || []).filter(n => !n.read).length, latestAgeMs: 60000},
     node: {id: p.id, name: p.name},
   };
 }
@@ -447,7 +447,7 @@ function aiModels(p) {
 }
 function aiJson(p) {
   const a = p.ai, ram = p.ramTotalMb, free = 98_311_221_248;
-  const localState = !a.localModel ? 'none' : a.benchmarking ? 'benchmarking' : !a.enabled || !a.runtimeInstalled ? 'stopped'
+  const localState = !a.localModel ? 'none' : a.benchmarking ? 'benchmarking' : a.localSleeping ? 'sleeping' : !a.enabled || !a.runtimeInstalled ? 'stopped'
     : a.loadingUntil > now() ? 'loading' : 'ready';
   const speed = a.benchmark ? Math.max(a.benchmark.cpu?.tg || 0, a.benchmark.gpu?.tg || 0) : null;
   let recommended = null;
@@ -465,6 +465,10 @@ function aiJson(p) {
     localSupported: a.localSupported, runtimeInstalled: a.runtimeInstalled, runtimeOutdated: a.runtimeOutdated, runtimeBytes: a.runtimeBytes,
     runtimeAbi: 'arm64-v8a', device: a.device, devices: a.runtimeInstalled ? a.devices : [], benchmark: a.benchmark,
     localModel: a.localModel, localState, localError: localState === 'loading' ? 'Loading model' : null,
+    localSleeping: !!a.localSleeping, localSleepReason: a.localSleepReason || '', localSleepSince: a.localSleepSince || 0,
+    localDaemonState: a.localSleeping ? 'sleeping' : localState === 'ready' ? 'running' : 'stopped',
+    localModelBytes: a.localModel ? (a.files.find(x => x.file === a.localModel)?.bytes || 0) : 0,
+    hibernateMinutes: a.hibernateMinutes ?? 10,
     contextSize: a.contextSize, threads: a.threads, effectiveThreads: a.threads || 4, fallback: a.fallback, routingMode: a.routingMode || 'MANUAL',
     modelsDir: a.modelsDir, modelsFree: free,
     modelsDirs: [{path: null, label: 'Inside the app'}, {path: '/storage/7A1B-22F0/Android/data/dev.phoneserver/files/models', label: 'SD card'}],

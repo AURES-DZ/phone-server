@@ -1,7 +1,7 @@
 {
   "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-22T19:16:47.153Z",
+  "generatedAt": "2026-12-22T19:31:06.030Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 114,
-    "notesNeedingCheck": 163
+    "notesNeedingCheck": 165
   },
   "missions": [
     {
@@ -1065,9 +1065,19 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.1.0 — unreleased (22 December 2026)",
       "title": "OpenCode reported config-error while its real providers were loaded on the legacy /provider catalog (OPENCODE-R4)",
       "status": "Fixed — needs device check: JVM core tests and node suites pass locally; confirm on the phone after install that AI → OpenCode reads Ready with the real provider models and no config-error."
+    },
+    {
+      "release": "1.0.60 — 22 December 2026",
+      "title": "Start, stop and hibernate controls for the on-device AI model, with a configurable idle unload (REQ-20261222-019)",
+      "status": "Fixed — needs device check: node suites pass locally; confirm on the phone that Hibernate frees memory, the next chat reloads, and Stop stays stopped."
+    },
+    {
+      "release": "1.0.60 — 22 December 2026",
+      "title": "Calls, Messages and Notifications rebuilt as modern grouped, filterable surfaces with real controls (CALLSUX-R1, REQ-20261222-013)",
+      "status": "Fixed — needs device check: `tests/callsux.test.cjs` (6/6), `tests/dashboard-syntax.test.cjs`, `tests/i18n.test.cjs` and the affected suites pass locally; the inline-script budget was re-derived with the documented formu"
     },
     {
       "release": "1.0.60 — 22 December 2026",

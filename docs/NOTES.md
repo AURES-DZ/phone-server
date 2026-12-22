@@ -25,6 +25,12 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** `OpenCodeCore.parseLiveCatalog` reconciles both shapes, keeps only saved providers and only models of providers the running server actually lists; `/provider` is probed first (also by `waitForApi`); selection filters the cached live list to configured providers; the status reports per-provider loaded/no-models/not-loaded with dashboard badges and a Retry action. No key is read, logged or returned.
 - **Status:** Fixed — needs device check: JVM core tests and node suites pass locally; confirm on the phone after install that AI → OpenCode reads Ready with the real provider models and no config-error.
 
+### Start, stop and hibernate controls for the on-device AI model, with a configurable idle unload (REQ-20261222-019)
+- **Report:** «اريد ايضا إضافة خاصية تشغيل إيقاف و hibernate لنماذج الذكاء الصناعي المحلية حتى لا يستهلك موارد» (owner, 22 December 2026).
+- **Cause:** the llama.cpp server was only started or stopped indirectly by saving AI settings; there was no explicit Start/Stop/Hibernate control, the idle unload time was fixed at 10 minutes, and a hibernated model was reported as plain "stopped".
+- **Fix:** `POST /api/ai/local/{start,stop,hibernate}` give explicit control (`hibernate` sleeps the daemon and frees its process, `stop` stays stopped, `start` wakes or starts and waits for health). The idle window is saved (`hibernateMinutes`, 0 = never, default 10) and passed to llama.cpp's `--sleep-idle-seconds`, so the model lets go of memory when idle. A chat request for a hibernated local model wakes it first; the AI card shows a distinct Sleeping state with Start/Hibernate/Stop and the idle selector. Node mock + `tests/ai-local-lifecycle.test.cjs` guard it.
+- **Status:** Fixed — needs device check: node suites pass locally; confirm on the phone that Hibernate frees memory, the next chat reloads, and Stop stays stopped.
+
 ## 1.0.60 — 22 December 2026
 
 ### Calls, Messages and Notifications rebuilt as modern grouped, filterable surfaces with real controls (CALLSUX-R1, REQ-20261222-013)

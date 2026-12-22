@@ -47,6 +47,11 @@ class AiConfig(ctx: Context) {
         get() = prefs.getInt("threads", 0)
         set(v) = prefs.edit().putInt("threads", v).apply()
 
+    /** Idle minutes before llama.cpp lets go of the model; 0 keeps it loaded. */
+    var hibernateMinutes: Int
+        get() = prefs.getInt("hibernate_minutes", 10)
+        set(v) = prefs.edit().putInt("hibernate_minutes", v).apply()
+
     /** A cloud model to use when the local one can't answer, or "". */
     var fallback: String
         get() = prefs.getString("fallback", "")!!
@@ -138,6 +143,37 @@ class Ai(context: Context) {
     val runtimeInstalled get() = llama.installed
     private val localAlias get() = cfg.localModel?.takeIf { File(modelsDir, it).isFile }?.let(::alias)
 
+    /** The llama.cpp server daemon, when the supervisor has it (AI on, model and runtime in place). */
+    private fun localDaemon() = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == SERVICE }
+
+    /** Waits for llama.cpp to answer /health; loading a big model on a phone can take a while. */
+    private fun waitLocalUp(timeoutMs: Long): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (localUp()) return true
+            Thread.sleep(500)
+        }
+        return false
+    }
+
+    /**
+     * Explicit lifecycle of the on-device model server. Hibernate frees the process but keeps
+     * wake-on-request; Stop is deliberate and stays stopped until Start.
+     */
+    private fun localControl(action: String): Response {
+        val d = localDaemon() ?: return Response.error(409, "Turn on AI and pick a model first")
+        when (action) {
+            "start" -> {
+                d.startNow()
+                if (!waitLocalUp(60_000)) return Response.error(504, "The model did not answer in time; follow it in Modules → AI")
+            }
+            "stop" -> d.stopNow()
+            "hibernate" -> if (!d.sleepNow("manual")) return Response.error(502, "The model did not stop in time")
+            else -> return Response.error(400, "Unknown action")
+        }
+        return Response.json(json())
+    }
+
     /** The local server answers /health once the model is loaded. */
     private fun localUp(): Boolean = localAlias != null && try {
         (URL("http://127.0.0.1:${AiCore.LOCAL_PORT}/health").openConnection() as HttpURLConnection).run {
@@ -222,6 +258,11 @@ class Ai(context: Context) {
         val requested = body.optString("model")
         val candidates = AiUsageCore.chainOrder(requested, cfg.chainFor(task), cfg.fallback)
         if (candidates.isEmpty()) return Response.error(400, "Pick a model")
+        // A hibernated on-device model wakes for its first request; an explicit Stop stays stopped.
+        if (candidates.first().startsWith("local/")) {
+            val d = localDaemon()
+            if (d?.sleeping == true) { d.startNow(); waitLocalUp(120_000) }
+        }
         var last: Response? = null
         for ((i, model) in candidates.withIndex()) {
             val t = try { target(model) } catch (e: IllegalArgumentException) {
@@ -347,7 +388,9 @@ class Ai(context: Context) {
     fun json(): JSONObject {
         val dev = Device(ctx)
         val files = modelsDir.listFiles { f -> f.isFile && f.name.endsWith(".gguf") }.orEmpty().sortedBy { it.name }
-        val daemon = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == SERVICE }
+        val daemon = localDaemon()
+        val sleeping = daemon?.sleeping == true
+        val modelBytes = cfg.localModel?.let { File(modelsDir, it) }?.takeIf { it.isFile }?.length() ?: 0L
         return JSONObject()
             .put("enabled", cfg.enabled)
             .put("running", running)
@@ -370,11 +413,18 @@ class Ai(context: Context) {
             .put("localState", when {
                 cfg.localModel == null -> "none"
                 benchmarking -> "benchmarking"
+                sleeping -> "sleeping"
                 daemon == null -> "stopped"
                 daemon.state != Supervisor.State.RUNNING -> daemon.state.name.lowercase()
                 localUp() -> "ready"
                 else -> "loading"
             })
+            .put("localSleeping", sleeping)
+            .put("localSleepReason", daemon?.sleepReason.orEmpty())
+            .put("localSleepSince", daemon?.sleepStartedAtMs ?: 0L)
+            .put("localDaemonState", daemon?.wireState ?: "stopped")
+            .put("localModelBytes", modelBytes)
+            .put("hibernateMinutes", cfg.hibernateMinutes)
             .put("localError", healthError ?: JSONObject.NULL)
             .put("contextSize", cfg.contextSize)
             .put("threads", cfg.threads)
@@ -452,6 +502,9 @@ class Ai(context: Context) {
             r.method == "POST" && seg == listOf("runtime", "install") -> installRuntime()
             r.method == "POST" && seg == listOf("runtime", "upload") -> llama.upload(r)?.let { Response.error(400, it) } ?: Response.ok().also { if (cfg.enabled) ServerService.restart(ctx) }
             r.method == "POST" && seg == listOf("benchmark") -> benchmark()
+            r.method == "POST" && seg == listOf("local", "start") -> localControl("start")
+            r.method == "POST" && seg == listOf("local", "stop") -> localControl("stop")
+            r.method == "POST" && seg == listOf("local", "hibernate") -> localControl("hibernate")
             r.method == "POST" && seg == listOf("runtime", "remove") -> { llama.remove(); if (cfg.enabled) ServerService.restart(ctx); Response.ok() }
             else -> Response.error(404, "No such AI endpoint")
         }
@@ -505,6 +558,11 @@ class Ai(context: Context) {
             val t = body.getInt("threads")
             if (t !in 0..64) return Response.error(400, "Invalid thread count")
             if (t != cfg.threads) { cfg.threads = t; restart = true }
+        }
+        if (body.has("hibernateMinutes")) {
+            val m = body.getInt("hibernateMinutes")
+            if (m !in 0..1440) return Response.error(400, "Idle unload must be 0–1440 minutes")
+            if (m != cfg.hibernateMinutes) { cfg.hibernateMinutes = m; restart = true }
         }
         if (body.has("device")) {
             val d = body.optString("device")
@@ -750,11 +808,11 @@ class Ai(context: Context) {
                 "-c", c.contextSize.toString(), "-t", c.effectiveThreads.toString(),
                 // llama.cpp's threads busy-wait for work by default (poll 50): on a phone that kept
                 // ~7 cores spinning while idle and drained the battery (0.9.0). Sleep instead, and
-                // let go of the model after 10 idle minutes (it reloads in seconds when asked).
-                "--poll", "0", "--sleep-idle-seconds", "600",
+                // let go of the model after the owner's idle window (it reloads when asked).
+                "--poll", "0",
                 // The model's own chat template, which the MCP agent's tool calls need.
                 "--jinja",
-            ) + llama.deviceArgs()
+            ) + (if (c.hibernateMinutes > 0) listOf("--sleep-idle-seconds", (c.hibernateMinutes * 60).toString()) else emptyList()) + llama.deviceArgs()
             return Spec(SERVICE, llama.command("llama-server", args), workdir = llama.dir)
         }
     }

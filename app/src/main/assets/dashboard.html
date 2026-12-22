@@ -5029,7 +5029,11 @@ async function renderAi() {
   drawSessions();
   aiModelOptions();
 
-  const st = {ready: ['running', 'Ready'], loading: ['starting', 'Loading the model…'], starting: ['starting', 'Starting…'], benchmarking: ['starting', 'Benchmarking…'], backoff: ['backoff', 'Keeps crashing: see its logs'], stopped: ['', 'Not running'], none: ['', 'No model chosen']}[s.localState] || ['', s.localState];
+  const st = {ready: ['running', 'Ready'], loading: ['starting', 'Loading the model…'], starting: ['starting', 'Starting…'], benchmarking: ['starting', 'Benchmarking…'], sleeping: ['sleeping', tx('hibernation.sleeping', 'Sleeping')], backoff: ['backoff', 'Keeps crashing: see its logs'], stopped: ['', 'Not running'], none: ['', 'No model chosen']}[s.localState] || ['', s.localState];
+  const hibMin = Number(s.hibernateMinutes ?? 10), sleeping = s.localSleeping === true;
+  const hibSel = `<label class="hint" style="display:flex;align-items:center;gap:6px">${tx('hibernation.threshold', 'Sleep after')}
+      <select id="aiHibMinutes">${[0, 5, 10, 30, 60, 180, 1440].map(v => `<option value="${v}"${v === hibMin ? ' selected' : ''}>${v ? (v < 60 ? `${v} min` : `${v / 60} h`) : tx('hibernation.never', 'Never')}</option>`).join('')}</select></label>
+    <button class="btn ghost sm" data-act="aiHibSave">${tx('common.save', 'Save')}</button>`;
   const bm = s.benchmark, speed = x => x ? `${x.tg.toFixed(1)} words/s (reads ${Math.round(x.pp)}/s)` : 'not measured';
   const failed = (bm?.failed || []).map(x => x.device), gpus = s.devices.filter(d => !failed.includes(d.id));
   const where = s.device === 'cpu' ? 'CPU' : s.device === 'gpu' ? (gpus[0]?.name || 'CPU (no working GPU)') : bm ? ((bm.gpu?.tg || 0) > (bm.cpu?.tg || 0) ? bm.gpu.name : 'CPU') + ' (fastest)' : 'CPU (run the benchmark to compare)';
@@ -5042,6 +5046,14 @@ async function renderAi() {
         <div class="row" style="flex-wrap:wrap"><span class="badge ${st[0]}">${esc(st[1])}</span><span class="hint grow">${s.localModel ? esc(s.localModel) : ''} · runs on ${esc(where)} · ${s.effectiveThreads} threads · ${Math.round(s.ramTotalMb / 1024)} GB RAM</span>
         <button class="btn ghost sm" data-act="aiBenchmark" ${s.localModel ? '' : 'disabled'}>${icon('pulse')}Benchmark</button>
         <button class="btn ghost sm" data-act="logs" data-svc="ai-llama" data-name="AI model">${icon('logs')}Logs</button></div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+          ${sleeping || s.localState === 'stopped'
+            ? `<button class="btn primary sm" data-act="aiLocalStart" ${s.localModel ? '' : 'disabled'}>${icon('play')}${tx('ai.localStart', 'Start')}</button>`
+            : `<button class="btn sm" data-act="aiLocalHibernate" ${s.localModel ? '' : 'disabled'}>${icon('moon')}${tx('ai.localHibernate', 'Hibernate')}</button>`}
+          <button class="btn ghost sm" data-act="aiLocalStop" ${sleeping || ['ready', 'loading', 'starting', 'benchmarking'].includes(s.localState) ? '' : 'disabled'}>${icon('power')}${tx('ai.localStop', 'Stop')}</button>
+          ${hibSel}
+        </div>
+        <div class="hint">${sleeping ? esc(tx('ai.localHibernated', 'Hibernated: the model is out of memory and reloads on the next request.')) : esc(tx('ai.localIdleHint', 'The model unloads after the idle time above; the next request reloads it.'))}</div>
         ${s.localState === 'loading' && s.localError ? `<div class="hint">Waiting for the model: ${esc(s.localError)}</div>` : ''}
         <div class="hint">GPU: ${s.devices.length ?s.devices.map(d => esc(d.name)).join(', ') : 'none that llama.cpp can use'}${bm?.failed?.length ? ` · <span style="color:var(--bad)">${bm.failed.map(x => esc(x.name)).join(', ')} crashed llama.cpp in the benchmark, so models run on the CPU</span>` : ''}${bm ? ` · Benchmark of ${esc(bm.model)}: CPU ${speed(bm.cpu)}${bm.gpu ? `, ${esc(bm.gpu.name)} ${speed(bm.gpu)}` : ''}` : ''}</div>`);
   const f = $('#aiRunForm').elements;
@@ -6415,6 +6427,10 @@ const ACT = {
   aiRuntime: () => run(api('ai/runtime/install', {method: 'POST'}), 'Installing llama.cpp: follow it in Modules'),
   aiBenchmark: () => run(api('ai/benchmark', {method: 'POST'}), 'Benchmarking: the model pauses for a minute or two; follow it in Modules'),
   aiRuntimeFile: () => $('#aiRuntimePick').click(),
+  aiLocalStart: () => run(api('ai/local/start', {method: 'POST', body: {}}), tx('ai.localStarted', 'Local model started')),
+  aiLocalHibernate: () => run(api('ai/local/hibernate', {method: 'POST', body: {}}), tx('ai.localHibernated', 'Hibernated: the model is out of memory and reloads on the next request.')),
+  aiLocalStop: () => run(api('ai/local/stop', {method: 'POST', body: {}}), tx('ai.localStopped', 'Local model stopped')),
+  aiHibSave: () => run(api('ai/settings', {method: 'POST', body: {hibernateMinutes: +(document.querySelector('#aiHibMinutes')?.value || 0)}}), tx('ai.settingsSaved', 'Saved')),
   aiDownload: b => run(api('ai/download', {method: 'POST', body: {id: b.dataset.id}}), 'Downloading'),
   aiCancel: () => run(api('ai/download/cancel', {method: 'POST'})),
   async aiDelete(b) {

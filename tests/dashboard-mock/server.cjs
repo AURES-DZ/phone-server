@@ -439,8 +439,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (b.localModel && !a.files.some(x => x.file === b.localModel)) fail(400, 'Download that model first');
       if ('contextSize' in b && (b.contextSize < 512 || b.contextSize > 32768)) fail(400, 'Context must be 512–32768 tokens');
       if ('routingMode' in b && !['MANUAL', 'OMNIROUTE_ONLY', 'OMNIROUTE_FIRST'].includes(b.routingMode)) fail(400, 'Invalid routing mode');
-      for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback', 'routingMode']) if (k in b) a[k] = b[k];
+      if ('hibernateMinutes' in b && (b.hibernateMinutes < 0 || b.hibernateMinutes > 1440)) fail(400, 'Idle unload must be 0–1440 minutes');
+      for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback', 'routingMode', 'hibernateMinutes']) if (k in b) a[k] = b[k];
       a.loadingUntil = Date.now() + delayMs; return send(res, ok);
+    }
+    if (['local/start', 'local/stop', 'local/hibernate'].includes(action)) {
+      if (action === 'local/hibernate') { a.localSleeping = true; a.localSleepReason = 'manual'; a.localSleepSince = Date.now(); }
+      else {
+        a.localSleeping = false; a.localSleepReason = ''; a.localSleepSince = 0;
+        a.loadingUntil = action === 'local/start' ? Date.now() + delayMs : 0;
+      }
+      return send(res, F.aiJson(p));
     }
     if (action === 'key') { a.key = 'PS-' + F.hex(40); return send(res, ok); }
     if (action === 'usage/reset') { a.usage = {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}}; return send(res, ok); }
