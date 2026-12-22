@@ -125,8 +125,8 @@ object OpenCodeCore {
         existing: JSONObject?,
         vaultIds: Set<String>,
         fileExists: (String) -> Boolean,
-        keyFileFor: (String) -> String,
         baseUrlFor: (String) -> String? = { null },
+        keyFileFor: (String) -> String,
     ): List<Configured> {
         val out = LinkedHashMap<String, Configured>()
         val oldProviders = existing?.optJSONObject("provider")
