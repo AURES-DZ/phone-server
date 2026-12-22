@@ -34,7 +34,7 @@ when they are stale.
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
-- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 1, open 2
+- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 2, open 2
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
@@ -48,7 +48,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 131 done, 113 in progress, 69 open.
+**Totals:** 131 done, 114 in progress, 69 open.
 
 ### Status snapshot
 
@@ -75,7 +75,7 @@ when they are stale.
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 5 | 1 | 1 |
-| MCP (AI control) & OpenCode | 8 | 1 | 2 |
+| MCP (AI control) & OpenCode | 8 | 2 | 2 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
@@ -1394,6 +1394,7 @@ itself; the feature they touch keeps its item further up this file.
   - Sequencing (research proposal, 15 December 2026): design/linkage now; execution gated on the LAN DNS item's device check and the modem's return (12.4 steps), after wave 18. No code or modem change in the recording change.
 
 ## MCP (AI control) & OpenCode
+- [~] OpenCode live-driven model selection (OPENCODE-R3): selection reads the cached live catalog before writing config, so a healed live default can never be rewritten as a stale saved id. **Progress (1.0.60):** `lastLiveModels` cached after every successful `/api/model` read, passed into selection by default, live read reused after the config write, title/small matched live, pure-core tests for stale/live/empty inputs; a real-phone check remains.
 - [~] AI section simplification (AIUX-R1, REQ-20261222-012): one clear hierarchy for Phone Server AI vs OpenCode, advanced routing behind a disclosure, and a real model hand-off between them. **Progress (1.0.60):** explainer cards with cross-links, advanced disclosures, **Use in OpenCode** through the real default route with honest refusal, Android "AI & OpenCode" settings row, EN/AR/PT-BR strings and tests; real-phone verification of the hand-off remains.
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
 - [x] OpenCode module (1.0.18): npm `opencode-ai` installed from the musl platform package with SHA-512 verification, a generated password,

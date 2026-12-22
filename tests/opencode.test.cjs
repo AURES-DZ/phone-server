@@ -33,8 +33,7 @@ test('OpenCode wrapper pins providers, default model and agents and verifies the
   assert.match(dash, /OpenCode\.blockedPage\(oc\)/, 'module open is gated on a verified provider/model');
 });
 
-test('OpenCode writes relative key refs and exposes the full provider catalog', () => {
-  const core = read('app/src/main/java/dev/phoneserver/OpenCodeCore.kt');
+test('OpenCode writes relative key refs and exposes the full provider catalog', () => {  const core = read('app/src/main/java/dev/phoneserver/OpenCodeCore.kt');
   const wrapper = read('app/src/main/java/dev/phoneserver/OpenCode.kt');
   assert.match(core, /fun keyRef\(path: String\): String = path\.trim\(\)\.substringAfterLast\('\/'\)/);
   assert.match(core, /\{file:\$\{keyRef\(c\.keyFile\)\}\}/, 'buildConfig writes a relative basename');
@@ -72,6 +71,16 @@ test('OpenCode default selection is live-driven and self-healing, never pinned t
   assert.match(wrapper, /matchModel\(defaultModel\.trim\(\)\.removePrefix/, 'test/save accept any discovered id');
   const dash = require('./helpers/dashboard-source.cjs');
   assert.match(dash, /seg == listOf\("opencode", "default"\)/, 'the default/repair route exists');
+});
+
+test('model selection reads the cached live catalog before writing config', () => {
+  const wrapper = read('app/src/main/java/dev/phoneserver/OpenCode.kt');
+  assert.match(wrapper, /private fun lastLiveModels\(ctx: Context\)/);
+  assert.match(wrapper, /liveModels: List<String> = lastLiveModels\(ctx\)/, 'selection is live-driven by default');
+  assert.match(wrapper, /rememberLiveModels\(ctx, OpenCodeCore\.parseModels\(liveModels\)/);
+  const status = wrapper.slice(wrapper.indexOf('fun status('), wrapper.indexOf('private fun headers('));
+  assert.ok(status.indexOf('rememberLiveModels') < status.indexOf('syncConfig('), 'read live -> select -> write');
+  assert.ok(status.indexOf('liveProviders ?: localGet') > status.indexOf('syncConfig('), 'the early read is reused after the write');
 });
 
 test('OpenCode card shows Connect a provider and the setup form without leaking keys', () => {

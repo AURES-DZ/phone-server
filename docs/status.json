@@ -1,15 +1,15 @@
 {
   "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-22T16:21:37.340Z",
+  "generatedAt": "2026-12-22T16:41:49.205Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 69,
-    "roadmapPartial": 113,
-    "notesNeedingCheck": 161
+    "roadmapPartial": 114,
+    "notesNeedingCheck": 162
   },
   "missions": [
     {
@@ -800,6 +800,11 @@
     {
       "section": "MCP (AI control) & OpenCode",
       "state": "partial",
+      "text": "OpenCode live-driven model selection (OPENCODE-R3): selection reads the cached live catalog before writing config, so a healed live default can never be rewritten as a stale saved id. **Progress (1.0.60):** `lastLiveModels` cached after every successful `/api/"
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "partial",
       "text": "AI section simplification (AIUX-R1, REQ-20261222-012): one clear hierarchy for Phone Server AI vs OpenCode, advanced routing behind a disclosure, and a real model hand-off between them. **Progress (1.0.60):** explainer cards with cross-links, advanced disclosu"
     },
     {
@@ -1059,6 +1064,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.60 — 22 December 2026",
+      "title": "OpenCode could rewrite a stale default before asking the live server; now selection is live-driven (OPENCODE-R3)",
+      "status": "Fixed — needs device check: pure-core tests cover stale+live, live with an empty static catalog and an empty live catalog; node source/mock suites pass locally. A real-phone check of the flip-flop path is still owed."
+    },
     {
       "release": "1.0.60 — 22 December 2026",
       "title": "AI section simplified: Phone Server AI and OpenCode separated, advanced routing collapsed, model hand-off made real (AIUX-R1, REQ-20261222-012)",

@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.60 — 22 December 2026
 
+### OpenCode could rewrite a stale default before asking the live server; now selection is live-driven (OPENCODE-R3)
+- **Report:** owner's OpenCode was stuck at config-error while the live provider list exposed thousands of models; diagnosed after v1.0.60 as a pre-query rewrite path.
+- **Cause:** `OpenCode.selection()` called `chooseDefaultModel` without `liveModels`, and `syncConfig()` runs before `status()` queries `/api/model`, so the stale saved default could be written back into `opencode.json`; the later self-heal then flip-flopped, and nothing tested the ordering.
+- **Fix:** `lastLiveModels` is cached in metadata after every successful `/api/model` read (never after a failed or empty one) and passed into `selection()`/`syncConfig()` by default, so a known live catalog is never left for a stale id; `status()` reads the live catalog before `syncConfig()` when the daemon is running, reuses that read after the write and keeps the honest repair warning; title/small are matched against the live list too; config stays backward compatible with relative key refs only and no keys in logs.
+- **Status:** Fixed — needs device check: pure-core tests cover stale+live, live with an empty static catalog and an empty live catalog; node source/mock suites pass locally. A real-phone check of the flip-flop path is still owed.
+
 ### AI section simplified: Phone Server AI and OpenCode separated, advanced routing collapsed, model hand-off made real (AIUX-R1, REQ-20261222-012)
 - **Report:** owner 2026-12-22 (Arabic): «تعقيد كبير يجب تصحيح قسم ai» — the AI section is too complex and must be corrected; earlier: models cannot be selected and passed from Phone Server AI to OpenCode.
 - **Cause:** the AI page mixed two different systems under one tab strip with no explanation (Phone Server AI cloud/local models vs OpenCode's own provider/model config), repeated model controls (chat picker, fallback, routing chain, OpenCode default/title/small and the all-model picker) with no hierarchy, and there was no honest way to pass the selected AI model to OpenCode (only re-saving an OpenCode provider changed its default).

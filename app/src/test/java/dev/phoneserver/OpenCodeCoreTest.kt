@@ -136,6 +136,32 @@ class OpenCodeCoreTest {
         assertEquals("tokenharbor/mimo-v2.6", built.getJSONObject("agent").getJSONObject("reviewer").getString("model"))
     }
 
+    @Test fun aStaleDefaultIsNeverChosenOverTheLiveCatalog() {
+        val cfg = listOf(vaultProvider) // static models: deepseek-v4.1-flash:free, mimo-v2.6-flash:free
+        val live = listOf("tokenharbor/mimo-v2.6")
+        // Existing and explicit ids are both stale: the live catalog wins over the static one.
+        assertEquals("tokenharbor/mimo-v2.6",
+            OpenCodeCore.chooseDefaultModel(cfg, "tokenharbor/deepseek-v4.1-flash:free", "tokenharbor/deepseek-v4.1-flash:free", live))
+        // The live spelling is kept even when the saved id has a :free suffix.
+        assertEquals("tokenharbor/mimo-v2.6", OpenCodeCore.chooseDefaultModel(cfg, "tokenharbor/mimo-v2.6:free", null, live))
+        // An empty live catalog keeps the previous static behavior.
+        assertEquals("tokenharbor/deepseek-v4.1-flash:free", OpenCodeCore.chooseDefaultModel(cfg, null, null, emptyList()))
+    }
+
+    @Test fun aLiveDefaultIsPreservedEvenWhenTheStaticCatalogIsEmpty() {
+        val noModels = OpenCodeCore.Configured("tokenharbor", "@ai-sdk/openai-compatible", "https://tokenharbor.ai/v1",
+            emptyList(), "tokenharbor.key")
+        val live = listOf("tokenharbor/deepseek-v4.1-flash", "openai/gpt-4o-mini")
+        assertEquals("tokenharbor/deepseek-v4.1-flash",
+            OpenCodeCore.chooseDefaultModel(listOf(noModels), "tokenharbor/deepseek-v4.1-flash:free", null, live))
+        val s = OpenCodeCore.verify(listOf(noModels), "tokenharbor/deepseek-v4.1-flash:free",
+            JSONObject("""{"data":[{"id":"tokenharbor"}]}"""),
+            JSONObject("""{"data":[{"id":"deepseek-v4.1-flash","providerID":"tokenharbor"},{"id":"gpt-4o-mini","providerID":"openai"}]}"""))
+        assertEquals("ready", s.state)
+        assertEquals("tokenharbor/deepseek-v4.1-flash", s.defaultModel)
+        assertNull(s.warning)
+    }
+
     @Test fun keyRefsAreRelativeBasenamesNeverAbsolute() {
         assertEquals("tokenharbor.key", OpenCodeCore.keyRef("/var/lib/opencode/.config/opencode/tokenharbor.key"))
         assertEquals("tokenharbor.key", OpenCodeCore.keyRef("tokenharbor.key"))

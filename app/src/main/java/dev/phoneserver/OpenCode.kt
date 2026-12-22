@@ -118,13 +118,15 @@ object OpenCode {
         }
     }
 
-    private fun selection(ctx: Context, configured: List<OpenCodeCore.Configured>, existingDefault: String?): Triple<String?, String?, String?> {
+    private fun selection(ctx: Context, configured: List<OpenCodeCore.Configured>, existingDefault: String?,
+                          liveModels: List<String> = lastLiveModels(ctx)): Triple<String?, String?, String?> {
         val root = meta(ctx)
-        val all = configured.flatMap { c -> c.models.map { "${c.id}/$it" } }.toSet()
+        val all = (if (liveModels.isNotEmpty()) liveModels
+            else configured.flatMap { c -> c.models.map { "${c.id}/$it" } }).distinct()
         val default = OpenCodeCore.chooseDefaultModel(configured, existingDefault, root.optString("defaultModel").takeIf { it.isNotBlank() },
-            fallback = fallbackChain(ctx), prefer = preference(ctx))
-        val title = root.optString("titleModel").takeIf { it in all } ?: default
-        val small = root.optString("smallModel").takeIf { it in all } ?: default
+            liveModels, fallback = fallbackChain(ctx), prefer = preference(ctx))
+        val title = OpenCodeCore.matchModel(root.optString("titleModel"), all) ?: default
+        val small = OpenCodeCore.matchModel(root.optString("smallModel"), all) ?: default
         return Triple(default, title, small)
     }
 
@@ -135,6 +137,20 @@ object OpenCode {
     /** "auto", "local" or "cloud": which side the repaired default prefers. */
     private fun preference(ctx: Context): String =
         meta(ctx).optString("preference").takeIf { it in setOf("auto", "local", "cloud") } ?: "auto"
+
+    /** The last catalog the running server exposed; selection uses it so it can never move backwards. */
+    private fun lastLiveModels(ctx: Context): List<String> = meta(ctx).optJSONArray("lastLiveModels")
+        ?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+
+    /** Remembers a successful /api/model read (never an empty or failed one) for the next write. */
+    private fun rememberLiveModels(ctx: Context, models: List<String>) {
+        if (models.isEmpty()) return
+        val root = meta(ctx)
+        val next = JSONArray(models.distinct())
+        if (root.optJSONArray("lastLiveModels")?.toString() == next.toString()) return
+        root.put("lastLiveModels", next)
+        saveMeta(ctx, root)
+    }
 
     /** Agent model slots from metadata, matched against the live list when it is known. */
     private fun agentSlots(ctx: Context, live: List<String>, defaultModel: String?): JSONObject =
@@ -208,6 +224,13 @@ object OpenCode {
             .put("providersMeta", providerMeta(ctx))
         if (!installed(paths)) return out.put("state", "not-installed").put("models", 0)
             .put("message", "OpenCode is not installed.").put("providers", JSONArray())
+        // Read the live catalog BEFORE writing config, so selection can never move backwards
+        // from a healed live default to a stale saved id.
+        val earlyDaemon = daemon()
+        val earlyPass = password(paths)
+        var liveProviders = if (earlyDaemon?.state == Supervisor.State.RUNNING && earlyPass != null) localGet("/api/provider", earlyPass) else null
+        var liveModels = if (liveProviders != null && earlyPass != null) localGet("/api/model", earlyPass) else null
+        if (liveModels != null) rememberLiveModels(ctx, OpenCodeCore.parseModels(liveModels).map { "${it.providerId}/${it.id}" })
         val (changed, configured) = runCatching { syncConfig(ctx, paths, cfg) }.getOrElse {
             return out.put("state", "config-error").put("models", 0).put("error", "config-write-failed")
                 .put("message", "Could not write the OpenCode configuration: ${it.message?.take(160) ?: "unknown error"}")
@@ -239,6 +262,7 @@ object OpenCode {
         }
         if (changed && restartIfChanged) {
             restart(ctx, paths)
+            liveProviders = null; liveModels = null // the restart may expose a different catalog
             daemon()?.let { fresh ->
                 if (fresh.state == Supervisor.State.BACKOFF) {
                     return out.put("state", "config-error").put("models", 0).put("providers", JSONArray())
@@ -250,8 +274,9 @@ object OpenCode {
         val pass = password(paths) ?: return out.put("state", "config-error").put("models", 0)
             .put("providers", JSONArray()).put("error", "no-password")
             .put("message", "OpenCode has no sign-in password file yet.")
-        val providers = localGet("/api/provider", pass)
-        val models = localGet("/api/model", pass)
+        val providers = liveProviders ?: localGet("/api/provider", pass)
+        val models = liveModels ?: localGet("/api/model", pass)
+        if (providers != null && models != null) rememberLiveModels(ctx, OpenCodeCore.parseModels(models).map { "${it.providerId}/${it.id}" })
         if (providers == null || models == null) {
             val tailErr = daemon()?.let { logError(it) }.orEmpty()
             val badConfig = Regex("bad file reference|Configuration is invalid", RegexOption.IGNORE_CASE).containsMatchIn(tailErr)
