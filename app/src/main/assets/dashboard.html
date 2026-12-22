@@ -7013,21 +7013,21 @@ const miniMd = text => {
 function paintHealth(el, d) {
   const s = d.status, services = d.services, running = services.filter(x => x.state === 'running').length, crashing = services.some(x => x.state === 'backoff');
   const box = $('#ovHealth', el);
-  setHTML(box, `<span class="dot"></span><b>${crashing ? 'Some services need attention' : 'Your home server is online'}</b><span class="hint grow">${running} services running · up ${ago(s.uptime)}</span><a href="#modules" class="btn ghost sm">Manage services ${icon('external')}</a>`);
+  setHTML(box, `<span class="dot"></span><b>${crashing ? tx('ov.attention', 'Some services need attention') : tx('ov.online', 'Your home server is online')}</b><span class="hint grow">${running} ${tx('ov.servicesRunning', 'services running')} · ${tx('ov.up', 'up')} ${ago(s.uptime)}</span><a href="#modules" class="btn ghost sm">${tx('ov.manage', 'Manage services')} ${icon('external')}</a>`);
   box.classList.toggle('needs-attention', crashing);
 }
 function paintVitals(el, d) {
   const s = d.status, mt = s.metrics, ram = 100 * (1 - s.ramFreeMb / s.ramTotalMb), disk = 100 * (1 - s.storageFreeMb / s.storageTotalMb);
   const hot = s.hot || ['hot', 'throttling', 'critical'].includes(mt.thermal), temp = mt.cpuTemp ?? s.batteryTemp;
   const tiles = [
-    stat('cpu', 'CPU load', `${mt.cpu.toFixed(mt.cpu < 10 ? 1 : 0)}<small>%</small>`, `Phone Server's servers · ${mt.cores} cores`, 0, '', spark([hist.cpu], 10)),
-    stat('temp', 'Temperature', formatTemp(temp, prefs.units.temp),
-      `${mt.cpuTemp != null ? `CPU · battery ${formatTemp(s.batteryTemp, prefs.units.temp).replace(/<[^>]+>/g, '')}` : 'Battery'} · ${hot ? `<b style="color:var(--bad)">${esc(mt.thermal === 'normal' ? 'too hot' : mt.thermal)}</b>` : esc(mt.thermal)}`,
+    stat('cpu', tx('ov.cpuLoad', 'CPU load'), `${mt.cpu.toFixed(mt.cpu < 10 ? 1 : 0)}<small>%</small>`, `${tx('ov.cores', "Phone Server's servers")} · ${mt.cores} ${tx('ov.coresUnit', 'cores')}`, 0, '', spark([hist.cpu], 10)),
+    stat('temp', tx('ov.temp', 'Temperature'), formatTemp(temp, prefs.units.temp),
+      `${mt.cpuTemp != null ? `${tx('ov.cpuBattery', 'CPU · battery')} ${formatTemp(s.batteryTemp, prefs.units.temp).replace(/<[^>]+>/g, '')}` : tx('ov.batteryOnly', 'Battery')} · ${hot ? `<b style="color:var(--bad)">${esc(mt.thermal === 'normal' ? tx('ov.tooHot', 'too hot') : mt.thermal)}</b>` : esc(mt.thermal)}`,
       Math.min(100, Math.max(0, (temp - 20) * 2.5)), hot ? 'bad' : temp >= 40 ? 'warn' : 'ok'),
-    stat('net', 'Network', `<span class="updown"><span>↓ ${rate(mt.rxBps)}</span></span>`, `↑ ${rate(mt.txBps)} upload · whole phone`, 0, '', spark([hist.rx, hist.tx], 10240, ['', 'b'])),
-    stat('battery', 'Battery', `${s.battery}<small>%</small>`, s.charging ? 'Charging' : 'On battery', s.battery, level(s.battery, true)),
-    stat('memory', 'Memory in use', `${gb(s.ramTotalMb - s.ramFreeMb)}<small> / ${gb(s.ramTotalMb)} GB</small>`, `${gb(s.ramFreeMb)} GB free`, ram, level(ram)),
-    stat('disk', 'Storage in use', `${gb(s.storageTotalMb - s.storageFreeMb)}<small> / ${gb(s.storageTotalMb)} GB</small>`, `${gb(s.storageFreeMb)} GB free`, disk, level(disk)),
+    stat('net', tx('nav.network', 'Network'), `<span class="updown"><span>↓ ${rate(mt.rxBps)}</span></span>`, `↑ ${rate(mt.txBps)} ${tx('ov.upload', 'upload · whole phone')}`, 0, '', spark([hist.rx, hist.tx], 10240, ['', 'b'])),
+    stat('battery', tx('ov.battery', 'Battery'), `${s.battery}<small>%</small>`, s.charging ? tx('ov.charging', 'Charging') : tx('ov.onBattery', 'On battery'), s.battery, level(s.battery, true)),
+    stat('memory', tx('ov.memory', 'Memory in use'), `${gb(s.ramTotalMb - s.ramFreeMb)}<small> / ${gb(s.ramTotalMb)} GB</small>`, `${gb(s.ramFreeMb)} GB ${tx('ov.free', 'free')}`, ram, level(ram)),
+    stat('disk', tx('ov.storage', 'Storage in use'), `${gb(s.storageTotalMb - s.storageFreeMb)}<small> / ${gb(s.storageTotalMb)} GB</small>`, `${gb(s.storageFreeMb)} GB ${tx('ov.free', 'free')}`, disk, level(disk)),
   ];
   const stats = $('#ovStats', el);
   if (stats.children.length !== tiles.length || stats.querySelector('.skeleton')) stats.innerHTML = tiles.join('');
@@ -7086,7 +7086,7 @@ const actionsAvail = d => [...(d?.services || []).map(x => ({kind: 'restart', id
 const PAINT = {
   health: {shell: () => '<div class="health-strip" id="ovHealth"><span class="dot"></span><span>Connecting to your home server…</span></div>', paint: (el) => ovData && paintHealth(el, ovData), bare: true},
   vitals: {shell: () => `<div class="stats" id="ovStats">${tileSkel.repeat(6)}</div>`, paint: el => ovData && paintVitals(el, ovData), bare: true},
-  reach: {shell: () => '<h2>Reach this phone</h2><div class="card pad reach" id="ovReach"><div class="skeleton" style="width:40%"></div></div>', paint: el => ovData && paintReach(el, ovData), bare: true},
+  reach: {shell: () => `<h2>${tx('ov.reach', 'Reach this phone')}</h2><div class="card pad reach" id="ovReach"><div class="skeleton" style="width:40%"></div></div>`, paint: el => ovData && paintReach(el, ovData), bare: true},
   services: {shell: () => '<h2 id="ovSvcHead">Services</h2><div class="card" id="ovServices"><div class="item"><div class="skeleton grow"></div></div></div>', paint: el => ovData && paintServices(el, ovData), bare: true},
   metric: {shell: () => skel(2), async paint(el, w) {
     const d = await ovFor(w); if (!d) return;
