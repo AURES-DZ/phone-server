@@ -1189,7 +1189,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="mcp" class="hidden">
-      <div class="page-head"><div class="grow"><h1 data-i18n="nav.mcp">MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg>Setup guide</button><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/" target="_blank" rel="noopener">Video guide</a></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.mcp">MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg data-i18n="guide.setup">Setup guide</button><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/" target="_blank" rel="noopener" data-i18n="guide.video">Video guide</a></div>
       <div class="fchips" id="mcpTabs" role="tablist" aria-label="MCP sections" style="margin-bottom:12px">
         <button type="button" role="tab" id="mcpTab-server" aria-controls="mcpSetup" data-mcp-tab="server" aria-selected="true" tabindex="0">Server</button>
         <button type="button" role="tab" id="mcpTab-clients" aria-controls="mcpPane-clients" data-mcp-tab="clients" aria-selected="false" tabindex="-1">Clients &amp; tokens</button>
@@ -1273,7 +1273,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="desktop" class="hidden">
-      <div class="page-head"><div class="grow"><h1 data-i18n="nav.desktop">Desktop &amp; MacroPads</h1><div class="sub">Pair your computers with the phone: run MacroPads keys on them, and use the phone’s camera as a webcam.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/" target="_blank" rel="noopener">Video guide</a>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.desktop">Desktop &amp; MacroPads</h1><div class="sub">Pair your computers with the phone: run MacroPads keys on them, and use the phone’s camera as a webcam.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/" target="_blank" rel="noopener" data-i18n="guide.video">Video guide</a>
         <button class="btn primary" data-act="dkPair"><svg class="i"><use href="#i-plus"/></svg>Pair a computer</button></div>
       <div id="dkPair" style="margin-bottom:16px"></div>
       <h2 style="margin-top:0">Your computers</h2>
@@ -1285,13 +1285,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="mail" class="hidden">
-      <div class="page-head"><div class="grow"><h1 data-i18n="nav.mail">Mail</h1><div class="sub">Your own email on this phone: a mail server for your domain, with the DNS records, accounts and mail app settings to go with it.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/" target="_blank" rel="noopener">Video guide</a>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.mail">Mail</h1><div class="sub">Your own email on this phone: a mail server for your domain, with the DNS records, accounts and mail app settings to go with it.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/" target="_blank" rel="noopener" data-i18n="guide.video">Video guide</a>
         <a class="btn" href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mail.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div id="mailBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
     </section>
 
     <section data-view="repeater" class="hidden">
-      <div class="page-head"><div class="grow"><h1 data-i18n="nav.repeater">Wi-Fi repeater</h1><div class="sub">Share this phone's internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/" target="_blank" rel="noopener">Video guide</a>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.repeater">Wi-Fi repeater</h1><div class="sub">Share this phone's internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/" target="_blank" rel="noopener" data-i18n="guide.video">Video guide</a>
         <a class="btn" href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/wifi-repeater.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div class="stack"><div id="rpHead"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div></div></div>
         <div id="rpQr"></div>
@@ -2562,7 +2562,9 @@ function renderJob(job, el) {
 }
 function badge(state, restarts) {
   if (state === 'sleeping') return `<span class="badge sleeping">${icon('moon')}${esc(tx('hibernation.sleeping', 'Sleeping'))}</span>`;
-  return `<span class="badge ${esc(state)}">${esc(state)}${restarts ? ` · ${restarts} restart${restarts > 1 ? 's' : ''}` : ''}</span>`;
+  const label = tx('state.' + state, state);
+  const retries = restarts ? ` · ${restarts} ${tx(restarts > 1 ? 'state.restarts' : 'state.restart', restarts > 1 ? 'restarts' : 'restart')}` : '';
+  return `<span class="badge ${esc(state)}">${esc(label)}${esc(retries)}</span>`;
 }
 
 // ---- Overview --------------------------------------------------------------------------
@@ -2643,7 +2645,7 @@ const modCompare = (a, b) => {
 };
 
 const VIDEO_GUIDES = {tailscale: 'remote-access', tunnel: 'remote-access', adguard: 'adguard', mail: 'mail', stalwart: 'mail', prowlarr: 'media-automation', radarr: 'media-automation', sonarr: 'media-automation', seerr: 'media-automation', ai: 'ai', repeater: 'wifi-repeater', mcp: 'mcp', desktop: 'desktop'};
-const videoGuideLink = id => VIDEO_GUIDES[id] ? `<a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/${VIDEO_GUIDES[id]}/" target="_blank" rel="noopener">Video guide</a>` : '';
+const videoGuideLink = id => VIDEO_GUIDES[id] ? `<a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/${VIDEO_GUIDES[id]}/" target="_blank" rel="noopener" data-i18n="guide.video">Video guide</a>` : '';
 let modules = null, modCheckedNode = Symbol();
 function modUpdateTip(u) {
   if (!u) return '';

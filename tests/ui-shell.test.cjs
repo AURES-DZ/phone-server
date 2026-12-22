@@ -23,7 +23,7 @@ test('one shell: seven regular sections in the target order plus bounded Recent'
   assert.ok(nav.indexOf('data-group="recent"') > nav.indexOf('data-group="system"'), 'Recent sits at the end of the bounded nav');
   for (const page of ['overview', 'devices', 'modules', 'files', 'network', 'ai', 'settings'])
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1, `${page} has one nav entry`);
-  assert.match(html, /<h1>Network overview<\/h1>/, 'page name no longer equals its section name');
+  assert.match(html, /<h1[^>]*>Network overview<\/h1>/, 'page name no longer equals its section name');
   assert.ok(!nav.includes('data-cluster-shortcut'), 'Cluster no longer hides inside a collapsed group');
   assert.match(html, /dt\('cluster\.wake\.send', 'Wake up'\)/, 'the per-device wake action is explicit');
   for (const key of ['nav.group.apps', 'nav.group.devices', 'nav.group.ai'])

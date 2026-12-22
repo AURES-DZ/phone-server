@@ -5,7 +5,7 @@
   const catalogs = {
     en: {
       // Navigation & chrome
-      'nav.overview': 'Overview', 'nav.main': 'Main navigation', 'nav.sections': 'Sections', 'nav.phoneToManage': 'Phone to manage', 'nav.collapseSidebar': 'Collapse sidebar', 'nav.expandSidebar': 'Expand sidebar', 'nav.language': 'Language', 'nav.breadcrumb': 'Breadcrumb', 'a11y.skip': 'Skip to content', 'nav.apps': 'Apps', 'nav.storage': 'Storage', 'nav.network': 'Network',
+      'nav.overview': 'Overview', 'nav.main': 'Main navigation', 'nav.sections': 'Sections', 'nav.phoneToManage': 'Phone to manage', 'nav.collapseSidebar': 'Collapse sidebar', 'nav.expandSidebar': 'Expand sidebar', 'nav.language': 'Language', 'nav.breadcrumb': 'Breadcrumb', 'a11y.skip': 'Skip to content', 'guide.video': 'Video guide', 'guide.setup': 'Setup guide', 'state.running': 'Running', 'state.stopped': 'Stopped', 'state.starting': 'Starting', 'state.backoff': 'Retrying', 'state.restart': 'restart', 'state.restarts': 'restarts', 'nav.apps': 'Apps', 'nav.storage': 'Storage', 'nav.network': 'Network',
       'nav.devices': 'Devices',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'Ready', 'opencode.needs': 'Needs a provider', 'opencode.starting': 'Starting', 'opencode.errorState': 'Error',
@@ -830,7 +830,7 @@
     },
     ar: {
       // Navigation & chrome
-      'nav.overview': 'نظرة عامة', 'nav.main': 'التنقل الرئيسي', 'nav.sections': 'الأقسام', 'nav.phoneToManage': 'الهاتف المراد إدارته', 'nav.collapseSidebar': 'طيّ الشريط الجانبي', 'nav.expandSidebar': 'توسيع الشريط الجانبي', 'nav.language': 'اللغة', 'nav.breadcrumb': 'مسار التنقل', 'a11y.skip': 'تخطَّ إلى المحتوى', 'nav.apps': 'التطبيقات', 'nav.storage': 'التخزين', 'nav.network': 'الشبكة',
+      'nav.overview': 'نظرة عامة', 'nav.main': 'التنقل الرئيسي', 'nav.sections': 'الأقسام', 'nav.phoneToManage': 'الهاتف المراد إدارته', 'nav.collapseSidebar': 'طيّ الشريط الجانبي', 'nav.expandSidebar': 'توسيع الشريط الجانبي', 'nav.language': 'اللغة', 'nav.breadcrumb': 'مسار التنقل', 'a11y.skip': 'تخطَّ إلى المحتوى', 'guide.video': 'دليل الفيديو', 'guide.setup': 'دليل الإعداد', 'state.running': 'قيد التشغيل', 'state.stopped': 'متوقف', 'state.starting': 'يبدأ', 'state.backoff': 'إعادة محاولة', 'state.restart': 'إعادة تشغيل', 'state.restarts': 'إعادات تشغيل', 'nav.apps': 'التطبيقات', 'nav.storage': 'التخزين', 'nav.network': 'الشبكة',
       'nav.devices': 'الأجهزة',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'جاهز', 'opencode.needs': 'يحتاج مزوّداً', 'opencode.starting': 'جارٍ البدء', 'opencode.errorState': 'خطأ',
@@ -1652,7 +1652,7 @@
     },
     'pt-BR': {
       // Navigation & chrome
-      'nav.overview': 'Visão geral', 'nav.main': 'Navegação principal', 'nav.sections': 'Seções', 'nav.phoneToManage': 'Telefone para gerenciar', 'nav.collapseSidebar': 'Recolher barra lateral', 'nav.expandSidebar': 'Expandir barra lateral', 'nav.language': 'Idioma', 'nav.breadcrumb': 'Trilha de navegação', 'a11y.skip': 'Pular para o conteúdo', 'nav.apps': 'Apps', 'nav.storage': 'Armazenamento', 'nav.network': 'Rede',
+      'nav.overview': 'Visão geral', 'nav.main': 'Navegação principal', 'nav.sections': 'Seções', 'nav.phoneToManage': 'Telefone para gerenciar', 'nav.collapseSidebar': 'Recolher barra lateral', 'nav.expandSidebar': 'Expandir barra lateral', 'nav.language': 'Idioma', 'nav.breadcrumb': 'Trilha de navegação', 'a11y.skip': 'Pular para o conteúdo', 'guide.video': 'Guia em vídeo', 'guide.setup': 'Guia de configuração', 'state.running': 'Em execução', 'state.stopped': 'Parado', 'state.starting': 'Iniciando', 'state.backoff': 'Nova tentativa', 'state.restart': 'reinício', 'state.restarts': 'reinícios', 'nav.apps': 'Apps', 'nav.storage': 'Armazenamento', 'nav.network': 'Rede',
   'vault.title': 'Cofre de Credenciais', 'vault.sub': 'Armazenamento seguro para todas as senhas dos módulos e chaves de API. Protegido por autenticação biométrica.',
   'vault.loading': 'Carregando cofre…',
   'vault.entries': 'Credenciais Armazenadas', 'vault.add': 'Adicionar Credencial',
@@ -1790,7 +1790,7 @@
   'camera.delete.title': 'Excluir captura', 'camera.delete.text': 'Excluir', 'camera.delete.undo': '? Isto não pode ser desfeito.', 'camera.delete.confirm': 'Excluir', 'camera.delete.done': 'Excluído',
   'camera.empty': 'Nenhuma captura ainda.', 'camera.used': 'Usado', 'camera.free': 'Espaço livre', 'camera.select': 'Selecionar',
   'camera.selectAll': 'Selecionar tudo', 'camera.deleteSelected': 'Excluir selecionadas', 'camera.deleteMany': 'capturas? Isto não pode ser desfeito.',
-      'nav.jump': 'Ir para…', 'nav.customize': 'Personalizar', 'nav.logout': 'Sair', 'nav.update': 'Atualização disponível', 'nav.recent': 'Recentes', 'nav.more': 'Mais',
+      'nav.jump': 'Ir para…', 'nav.customize': 'Personalizar', 'nav.logout': 'Sair', 'nav.liveCluster': 'Cluster ao vivo', 'nav.features': 'Todos os recursos', 'nav.enable': 'Ativar', 'features.title': 'Todos os recursos', 'features.sub': 'Todas as capacidades deste painel, seu estado e o caminho mais curto até elas. Recursos ocultos ou bloqueados continuam listados em vez de desaparecer.', 'features.search': 'Pesquisar recursos', 'features.empty': 'Nenhum recurso corresponde a essa pesquisa.', 'features.state.visible': 'Disponível', 'features.state.buried': 'Enterrado', 'features.state.gated': 'Ative para usar', 'features.state.hidden': 'Somente API', 'features.state.integration': 'Integração', 'features.state.unavailable': 'Indisponível', 'nav.update': 'Atualização disponível', 'nav.recent': 'Recentes', 'nav.more': 'Mais',
       // Navigation group headings
       'nav.group.apps': 'Apps e módulos', 'nav.group.storage': 'Armazenamento', 'nav.group.network': 'Rede',
       'nav.group.devices': 'Dispositivos e cluster', 'nav.group.ai': 'IA e automação', 'nav.group.system': 'Sistema',
