@@ -206,7 +206,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <label class="nodesel hidden" data-nodewrap><select data-nodesel aria-label="Phone to manage"></select></label>
     <div id="kioskHead" aria-hidden="true"><b data-kclock>--:--</b><span data-kdate></span></div>
     <div class="grow"></div><span id="refreshState" role="status"></span>
-    <button class="btn command-trigger" id="commandOpen" aria-label="Jump to a page or action" aria-haspopup="dialog"><svg class="i"><use href="#i-terminal"/></svg><span>Jump to…</span><kbd>⌘ K / Ctrl K</kbd></button>
+    <button class="btn command-trigger" id="commandOpen" aria-label="Jump to… ⌘ K / Ctrl K" aria-haspopup="dialog"><svg class="i"><use href="#i-terminal"/></svg><span>Jump to…</span><kbd>⌘ K / Ctrl K</kbd></button>
     <button class="btn ghost icon" data-act="customize" title="Customize the dashboard" aria-label="Customize the dashboard"><svg class="i"><use href="#i-sliders"/></svg></button>
     <a href="#updates" class="btn ghost icon hidden" data-update-pill title="Update available" aria-label="Update available" style="color:var(--accent)"><svg class="i"><use href="#i-sparkle"/></svg><span class="sr"></span></a>
   </header>
@@ -442,7 +442,6 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <button class="btn ghost sm" type="button" data-act="aiGoOpenCode" data-i18n="ai.sys.ocLink">OpenCode card</button></div>
       </div>
       <div id="aiOff"></div>
-      <div id="openCodeBox"></div>
       <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" style="margin-bottom:12px">
         <button type="button" role="tab" id="aiTab-chat" aria-controls="aiPane-chat" data-ai-tab="chat" aria-selected="true" tabindex="0">Chat</button>
         <button type="button" role="tab" id="aiTab-models" aria-controls="aiPane-models" data-ai-tab="models" aria-selected="false" tabindex="-1">Models</button>
@@ -661,6 +660,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <h2>Use from other apps</h2>
       <div class="card pad ipcam-stack" id="aiConnect"></div>
       </div>
+      <div id="openCodeBox"></div>
     </section>
 
     <section data-view="cameras" class="hidden">
@@ -993,8 +993,8 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div class="card">
             <h2 data-i18n="share.step1.title">Select files &amp; folders</h2>
             <p class="hint" data-i18n="share.step1.hint">Drag files here, or use the buttons below. Folders are uploaded as a zip with structure preserved.</p>
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop files or click to select">
-              <input type="file" id="fileInput" multiple webkitdirectory directory>
+            <div class="dropzone" id="dropzone" role="region" aria-label="Drop files or click to select">
+              <input type="file" id="fileInput" aria-label="Choose files or a folder" multiple webkitdirectory directory>
               <svg class="i" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px;color:var(--muted)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 10l-5 5-5-5M12 15V3"/></svg>
               <div data-i18n="share.step1.drop">Drop files &amp; folders here, or click to select</div>
               <div class="hint" style="margin-top:8px" data-i18n="share.step1.or">or</div>
@@ -1191,7 +1191,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="mcp" class="hidden">
       <div class="page-head"><div class="grow"><h1>MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg>Setup guide</button><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/" target="_blank" rel="noopener">Video guide</a></div>
       <div class="fchips" id="mcpTabs" role="tablist" aria-label="MCP sections" style="margin-bottom:12px">
-        <button type="button" role="tab" id="mcpTab-server" aria-controls="mcpPane-server" data-mcp-tab="server" aria-selected="true" tabindex="0">Server</button>
+        <button type="button" role="tab" id="mcpTab-server" aria-controls="mcpSetup" data-mcp-tab="server" aria-selected="true" tabindex="0">Server</button>
         <button type="button" role="tab" id="mcpTab-clients" aria-controls="mcpPane-clients" data-mcp-tab="clients" aria-selected="false" tabindex="-1">Clients &amp; tokens</button>
         <button type="button" role="tab" id="mcpTab-tools" aria-controls="mcpPane-tools" data-mcp-tab="tools" aria-selected="false" tabindex="-1" data-i18n="mcp.matrix.title">Tool permissions</button>
         <button type="button" role="tab" id="mcpTab-agent" aria-controls="mcpPane-agent" data-mcp-tab="agent" aria-selected="false" tabindex="-1">Agent<span class="count hidden" id="mcpPendingCount"></span></button>
@@ -2221,6 +2221,8 @@ const GROUP_LABELS = {
   apps: 'nav.group.apps', data: 'nav.group.storage', network: 'nav.group.network',
   devices: 'nav.group.devices', ai: 'nav.group.ai', system: 'nav.group.system',
 };
+// Language changes (including the catalogue's own init) must retranslate the crumb.
+document.addEventListener('langchange', () => updateBreadcrumbs());
 function updateBreadcrumbs() {
   const bc = BREADCRUMBS[tab] || {label: 'nav.overview', parent: null};
   const parts = [];
@@ -2508,6 +2510,8 @@ function showApp(bootStatus) {
     window.DashboardI18n.initLanguageSelector?.();
     window.DashboardI18n.translatePage?.();
   }
+  // The catalogue can load after the first route: retranslate the breadcrumb now.
+  updateBreadcrumbs();
   // Route immediately: a remembered node that left the cluster can hold loadCluster()
   // for seconds (peer probes), and first paint must not wait behind it. loadCluster
   // re-routes to a valid node of its own when the remembered one is gone.
@@ -8082,11 +8086,12 @@ function dbSchemaHtml() {
   const diagram = lay.nodes.length ? `<h2>Relations</h2><div class="card pad" style="overflow:auto"><svg class="reldiag" viewBox="0 0 ${lay.width} ${lay.height}" width="${lay.width}" height="${lay.height}" role="img" aria-label="Tables connected by foreign keys">
     <defs><marker id="relArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="rel-arrow"/></marker></defs>
     ${lay.edges.map(e => `<path d="${e.d}" class="rel-edge" marker-end="url(#relArrow)"><title>${esc(e.from)} (${esc(e.label)}) references ${esc(e.to)}</title></path>`).join('')}
-    ${lay.nodes.map(n => `<g class="rel-node" transform="translate(${n.x} ${n.y})" data-act="dbOpenTable" data-table="${esc(n.name)}" tabindex="0" role="button" aria-label="Open ${esc(n.name)}">
+    ${lay.nodes.map(n => `<g class="rel-node" transform="translate(${n.x} ${n.y})">
       <rect width="${n.w}" height="${n.h}" rx="8" class="rel-box"/><path d="M0 28h${n.w}" class="rel-line"/><text x="12" y="19" class="rel-title">${esc(clip(n.name, 22))}</text>
       ${n.columns.map((c, i) => `<text x="12" y="${28 + 19 * i + 15}" class="rel-col${c.pk ? ' pk' : ''}${c.fk ? ' fk' : ''}">${c.pk ? '◆ ' : c.fk ? '→ ' : ''}${esc(clip(c.name, 20))}</text><text x="${n.w - 10}" y="${28 + 19 * i + 15}" text-anchor="end" class="rel-type">${esc(clip(c.type, 10))}</text>`).join('')}
       ${n.more ? `<text x="12" y="${28 + 19 * n.columns.length + 15}" class="rel-type">+ ${n.more} more</text>` : ''}</g>`).join('')}</svg></div>
-    <p class="hint" style="margin-top:6px">◆ primary key · → foreign key. Click a table to browse its rows.</p>` : '';
+    <div class="chips" style="margin-top:8px">${lay.nodes.map(n => `<button type="button" class="btn sm" data-act="dbOpenTable" data-table="${esc(n.name)}">${esc(n.name)}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:6px">◆ primary key · → foreign key. Pick a table above to browse its rows.</p>` : '';
   const tableCard = t => {
     const fks = t.foreignKeys || [], idx = t.indexes || [];
     return `<details class="card dbtable"><summary><span class="ficon">${icon('db')}</span><span class="grow"><b>${esc(t.name)}</b> <span class="badge plain">${esc(t.type)}</span></span>
@@ -8094,8 +8099,8 @@ function dbSchemaHtml() {
       <div class="pad dbtable-body">${t.error ? notice('bad', esc(t.error)) : `<div style="overflow-x:auto"><table class="dtable"><thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Constraints</th><th scope="col">Default</th></tr></thead><tbody>${(t.columns || []).map(c => `<tr>
         <td class="mono">${esc(c.name)}</td><td class="mono muted">${esc(c.type || '—')}</td>
         <td>${c.pk ? '<span class="chip">primary key</span> ' : ''}${c.notnull ? '<span class="chip">not null</span>' : ''}</td><td class="mono muted">${c.default == null ? '' : esc(c.default)}</td></tr>`).join('')}</tbody></table></div>
-        ${idx.length ? `<h4>Indexes</h4><div class="chips">${idx.map(i => `<span class="chip" title="${esc(i.origin)}">${i.unique ? 'unique ' : ''}${esc(i.name)} (${esc((i.columns || []).join(', '))})${i.partial ? ' partial' : ''}</span>`).join('')}</div>` : ''}
-        ${fks.length ? `<h4>Foreign keys</h4><div class="chips">${fks.map(k => `<span class="chip">${esc((k.from || []).join(', '))} → ${esc(k.table)}${k.to?.length ? ' (' + esc(k.to.join(', ')) + ')' : ''}${k.onDelete && k.onDelete !== 'NO ACTION' ? ' · on delete ' + esc(k.onDelete.toLowerCase()) : ''}</span>`).join('')}</div>` : ''}
+        ${idx.length ? `<h3>Indexes</h3><div class="chips">${idx.map(i => `<span class="chip" title="${esc(i.origin)}">${i.unique ? 'unique ' : ''}${esc(i.name)} (${esc((i.columns || []).join(', '))})${i.partial ? ' partial' : ''}</span>`).join('')}</div>` : ''}
+        ${fks.length ? `<h3>Foreign keys</h3><div class="chips">${fks.map(k => `<span class="chip">${esc((k.from || []).join(', '))} → ${esc(k.table)}${k.to?.length ? ' (' + esc(k.to.join(', ')) + ')' : ''}${k.onDelete && k.onDelete !== 'NO ACTION' ? ' · on delete ' + esc(k.onDelete.toLowerCase()) : ''}</span>`).join('')}</div>` : ''}
         ${t.sql ? `<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Definition</summary><pre style="margin-top:8px">${esc(t.sql)}</pre></details>` : ''}
         <div class="row" style="margin-top:12px"><button class="btn sm" type="button" data-act="dbOpenTable" data-table="${esc(t.name)}">${icon('eye')}Browse rows</button>
           <button class="btn sm" type="button" data-act="dbQueryTable" data-table="${esc(t.name)}">${icon('terminal')}Query</button></div>`}</div></details>`;
@@ -8145,9 +8150,12 @@ function dbGrid(columns, types, rows, src, offset = 0, sortable = false) {
     if (x.kind === 'long') return `<td class="c-text"><button type="button" class="cellbtn" data-act="dbCell" data-src="${src}" data-r="${ri}" data-c="${ci}" title="Show all ${x.size.toLocaleString()} characters">${esc(clip(x.text.replace(/\s+/g, ' '), 80))} <i>more (${x.size.toLocaleString()})</i></button></td>`;
     return `<td class="c-text" title="${esc(clip(x.text, 400))}">${x.text.length > 200 ? `<button type="button" class="cellbtn" data-act="dbCell" data-src="${src}" data-r="${ri}" data-c="${ci}">${esc(clip(x.text.replace(/\s+/g, ' '), 80))}</button>` : esc(x.text)}</td>`;
   };
-  return `<div class="gridwrap"><table class="dtable dgrid"><thead><tr><th scope="col" class="rn">#</th>${columns.map((c, i) => {
-    const sort = sortable ? ` data-act="dbSort" data-col="${esc(c)}" tabindex="0" role="button" aria-label="Sort by ${esc(c)}"` : '', on = sortable && dbx.order === c;
-    return `<th scope="col"${sort}${on ? ` aria-sort="${dbx.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${esc(c)}${on ? ` <span class="sortmark">${dbx.dir === 'asc' ? '▲' : '▼'}</span>` : ''}${types?.[i] ? `<small>${esc(types[i])}</small>` : ''}</th>`;
+  return `<div class="gridwrap" tabindex="0"><table class="dtable dgrid"><thead><tr><th scope="col" class="rn">#</th>${columns.map((c, i) => {
+    const on = sortable && dbx.order === c;
+    const sort = sortable ? ` data-act="dbSort" data-col="${esc(c)}"` : '';
+    return `<th scope="col"${on ? ` aria-sort="${dbx.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${sortable
+      ? `<button type="button" class="th-sort"${sort}>${esc(c)}${on ? ` <span class="sortmark">${dbx.dir === 'asc' ? '▲' : '▼'}</span>` : ''}${types?.[i] ? `<small>${esc(types[i])}</small>` : ''}</button>`
+      : `${esc(c)}${types?.[i] ? `<small>${esc(types[i])}</small>` : ''}`}</th>`;
   }).join('')}</tr></thead><tbody>${rows.map((r, ri) => `<tr><td class="rn">${(offset + ri + 1).toLocaleString()}</td>${r.map((c, ci) => td(c, ri, ci)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 // SQL console
@@ -8478,7 +8486,7 @@ async function renderRequestLogs() {
   const entries = r.entries, groups = {};
   entries.forEach(e => { const c = statusClass(e.status); groups[c] = (groups[c] || 0) + 1; });
   $('#rlSummary').textContent = entries.length ? `${entries.length} newest requests · ${['2xx', '3xx', '4xx', '5xx'].filter(c => groups[c]).map(c => `${groups[c]} ${c}`).join(' · ')}` : '';
-  setHTML($('#rlTable'), entries.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">Time</th><th scope="col">Host</th><th scope="col">Request</th><th scope="col">Status</th><th scope="col" class="r">Time taken</th><th scope="col" class="r">Size</th><th scope="col">From</th></tr></thead><tbody>${entries.map(e => `<tr>
+  setHTML($('#rlTable'), entries.length ? `<div class="gridwrap" tabindex="0"><table class="dtable"><thead><tr><th scope="col">Time</th><th scope="col">Host</th><th scope="col">Request</th><th scope="col">Status</th><th scope="col" class="r">Time taken</th><th scope="col" class="r">Size</th><th scope="col">From</th></tr></thead><tbody>${entries.map(e => `<tr>
     <td class="nowrap" title="${esc(dateFmt.format(e.time))}">${esc(clock(e.time))}</td><td class="ellipsis" style="max-width:180px" title="${esc(e.host)}">${esc(e.host)}</td>
     <td class="mono reqcell" title="${esc(e.method + ' ' + e.uri)}"><b>${esc(e.method)}</b> ${esc(clip(e.uri, 70))}</td>
     <td><span class="badge s${statusClass(e.status)[0]}">${e.status}</span></td><td class="r nowrap">${fmtMs(e.duration)}</td><td class="r nowrap">${e.size ? bytes(e.size) : '—'}</td><td class="mono muted">${esc(e.remote)}</td></tr>`).join('')}</tbody></table></div>`
@@ -8758,7 +8766,7 @@ function drawMcpProjectTokens() {
   const expText = t => t.expired ? esc(dt('mcp.tok.expired', 'expired')) : (t.expiresAt ? esc(dateFmt.format(t.expiresAt)) : esc(dt('mcp.tok.never', 'never')));
   setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
     <div class="hint">${esc(dt('mcp.tok.body', 'Scopes decide what a token may do. The secret is shown once; only a hash is kept.'))}</div>
-    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(dt('mcp.projects.name', 'Name'))}</th><th scope="col">${esc(dt('mcp.projects.project', 'Project'))}</th><th scope="col">${esc(dt('mcp.tok.scopes', 'Scopes'))}</th><th scope="col">${esc(dt('mcp.tok.lastUsed', 'Last used'))}</th><th scope="col">${esc(dt('mcp.tok.expires', 'Expires'))}</th><th scope="col">${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project || dt('mcp.tok.anyProject', 'whole server'))}</td><td>${scopeBadges(t)}</td><td class="nowrap">${t.lastUsed ? esc(dateFmt.format(t.lastUsed)) : '—'}</td><td class="nowrap">${expText(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td class="nowrap"><button class="btn ghost sm" data-act="mcpEditToken" data-label="${esc(t.label)}">${esc(dt('mcp.tok.edit', 'Edit'))}</button> <button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No tokens yet.'))}</div>`}
+    ${list.length ? `<div class="gridwrap" tabindex="0"><table class="dtable"><thead><tr><th scope="col">${esc(dt('mcp.projects.name', 'Name'))}</th><th scope="col">${esc(dt('mcp.projects.project', 'Project'))}</th><th scope="col">${esc(dt('mcp.tok.scopes', 'Scopes'))}</th><th scope="col">${esc(dt('mcp.tok.lastUsed', 'Last used'))}</th><th scope="col">${esc(dt('mcp.tok.expires', 'Expires'))}</th><th scope="col">${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project || dt('mcp.tok.anyProject', 'whole server'))}</td><td>${scopeBadges(t)}</td><td class="nowrap">${t.lastUsed ? esc(dateFmt.format(t.lastUsed)) : '—'}</td><td class="nowrap">${expText(t)}</td><td class="mono muted">${esc(t.hint)}…</td><td class="nowrap"><button class="btn ghost sm" data-act="mcpEditToken" data-label="${esc(t.label)}">${esc(dt('mcp.tok.edit', 'Edit'))}</button> <button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No tokens yet.'))}</div>`}
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
       <button class="btn primary sm" data-act="mcpTokNew">${icon('plus')}${esc(dt('mcp.tok.new', 'New token'))}</button>
       <span class="hint grow">${esc(dt('mcp.tok.newHint', 'Copy the secret when shown; only a hash is kept.'))}</span>
@@ -8833,7 +8841,7 @@ async function renderMcpAccounts() {
   }
   if (createBtn) createBtn.disabled = false;
   const createdText = a => a.created ? esc(dateFmt.format(a.created)) : '—';
-  setHTML(listEl, mcpAccountsList.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(mcpAccountText('mcp.accounts.name', 'Name'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.role', 'Role'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.createdAt', 'Created'))}</th><th></th></tr></thead><tbody>${mcpAccountsList.map(a => `<tr><td><b>${esc(a.name)}</b>${a.disabled ? ` <span class="badge plain">${esc(mcpAccountText('mcp.accounts.disabled', 'Disabled'))}</span>` : ''}</td><td><span class="badge plain">${esc(mcpAccountText('mcp.accounts.role.' + a.role, a.role))}</span></td><td class="nowrap">${createdText(a)}</td><td class="nowrap">${a.disabled ? '' : `<button class="btn ghost sm danger" data-act="mcpDisableAccount" data-name="${esc(a.name)}">${esc(mcpAccountText('mcp.accounts.disable', 'Disable'))}</button>`}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(mcpAccountText('mcp.accounts.none', 'No accounts yet.'))}</div>`);
+  setHTML(listEl, mcpAccountsList.length ? `<div class="gridwrap" tabindex="0"><table class="dtable"><thead><tr><th scope="col">${esc(mcpAccountText('mcp.accounts.name', 'Name'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.role', 'Role'))}</th><th scope="col">${esc(mcpAccountText('mcp.accounts.createdAt', 'Created'))}</th><th></th></tr></thead><tbody>${mcpAccountsList.map(a => `<tr><td><b>${esc(a.name)}</b>${a.disabled ? ` <span class="badge plain">${esc(mcpAccountText('mcp.accounts.disabled', 'Disabled'))}</span>` : ''}</td><td><span class="badge plain">${esc(mcpAccountText('mcp.accounts.role.' + a.role, a.role))}</span></td><td class="nowrap">${createdText(a)}</td><td class="nowrap">${a.disabled ? '' : `<button class="btn ghost sm danger" data-act="mcpDisableAccount" data-name="${esc(a.name)}">${esc(mcpAccountText('mcp.accounts.disable', 'Disable'))}</button>`}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(mcpAccountText('mcp.accounts.none', 'No accounts yet.'))}</div>`);
 }
 async function createMcpAccount() {
   const errEl = $('#mcpAccountError'), statusEl = $('#mcpAccountStatus');
@@ -8888,7 +8896,7 @@ function drawGateway(s) {
   $('#mcpGatewayCa').textContent = gwShort(s.caFingerprint);
   const list = s.issued || [], badge = (on, k, f) => on ? ` <span class="badge plain">${esc(tx(k, f))}</span>` : '';
   const th = k => esc(tx('gateway.' + k, k));
-  setHTML($('#mcpGatewayList'), list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${th('project')}</th><th>${th('level')}</th><th>${th('expires')}</th><th>${th('cert')}</th><th></th></tr></thead><tbody>${list.map(c => `<tr><td><b>${esc(c.project)}</b>${badge(c.revoked, 'gateway.revoked', 'Revoked')}</td><td><span class="badge plain">${esc(c.level)}</span></td><td class="nowrap">${c.expired ? badge(1, 'gateway.expired', 'Expired') : esc(dateFmt.format(c.expiresAt))}</td><td class="mono muted">${esc(gwShort(c.fingerprint))}</td><td class="nowrap">${!c.revoked && !c.expired ? `<button class="btn ghost sm danger" data-act="mcpGatewayRevoke" data-fp="${esc(c.fingerprint)}">${esc(tx('gateway.revoke', 'Revoke'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(tx('gateway.none', 'No certificates yet.'))}</div>`);
+  setHTML($('#mcpGatewayList'), list.length ? `<div class="gridwrap" tabindex="0"><table class="dtable"><thead><tr><th>${th('project')}</th><th>${th('level')}</th><th>${th('expires')}</th><th>${th('cert')}</th><th></th></tr></thead><tbody>${list.map(c => `<tr><td><b>${esc(c.project)}</b>${badge(c.revoked, 'gateway.revoked', 'Revoked')}</td><td><span class="badge plain">${esc(c.level)}</span></td><td class="nowrap">${c.expired ? badge(1, 'gateway.expired', 'Expired') : esc(dateFmt.format(c.expiresAt))}</td><td class="mono muted">${esc(gwShort(c.fingerprint))}</td><td class="nowrap">${!c.revoked && !c.expired ? `<button class="btn ghost sm danger" data-act="mcpGatewayRevoke" data-fp="${esc(c.fingerprint)}">${esc(tx('gateway.revoke', 'Revoke'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(tx('gateway.none', 'No certificates yet.'))}</div>`);
 }
 async function renderGateway() {
   const ib = $('#issueGwCert'); ib.onclick = issueGateway;
@@ -9034,7 +9042,7 @@ function startMcpAuditLive() {
 function drawMcpAudit() {
   const q = (mcpx.auditFilter || '').trim().toLowerCase();
   const rows = (q ? mcpx.audit.filter(a => [a.client, a.via, a.tool, a.ok ? 'ok' : (a.error || '')].join(' ').toLowerCase().includes(q)) : mcpx.audit).slice(0, 200);
-  setHTML($('#mcpAudit'), rows.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">Time</th><th scope="col">Client</th><th scope="col">Via</th><th scope="col">Tool</th><th scope="col">Arguments</th><th scope="col">Result</th></tr></thead><tbody>${rows.map(a => `<tr>
+  setHTML($('#mcpAudit'), rows.length ? `<div class="gridwrap" tabindex="0"><table class="dtable"><thead><tr><th scope="col">Time</th><th scope="col">Client</th><th scope="col">Via</th><th scope="col">Tool</th><th scope="col">Arguments</th><th scope="col">Result</th></tr></thead><tbody>${rows.map(a => `<tr>
     <td class="nowrap" title="${esc(dateFmt.format(a.time))}">${esc(clock(a.time))}</td><td class="mono muted">${esc(a.client)}</td><td>${esc(a.via)}</td><td class="mono">${esc(a.tool)}</td>
     <td class="mono muted reqcell" title="${esc(typeof a.args === 'string' ? a.args : JSON.stringify(a.args))}">${esc(clip(typeof a.args === 'string' ? a.args : JSON.stringify(a.args || {}), 60))}</td>
     <td>${a.ok ? '<span class="badge running">OK</span>' : `<span class="badge failed" title="${esc(a.error || '')}">${esc(clip(a.error || 'Failed', 40))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
@@ -9051,7 +9059,7 @@ function drawMcpAnchors() {
   const listEl = $('#mcpAnchorList'); if (!listEl) return;
   const anchors = mcpx.anchors || [];
   const ent = notifyPolicyText('mcp.audit.anchors.entries', 'Entries'), rootT = notifyPolicyText('mcp.audit.anchors.root', 'Root'), atT = notifyPolicyText('mcp.audit.anchors.at', 'At'), srcT = notifyPolicyText('mcp.audit.anchors.source', 'Source'), signT = notifyPolicyText('mcp.audit.anchors.signed', 'signed'), unsignT = notifyPolicyText('mcp.audit.anchors.unsigned', 'unsigned');
-  setHTML(listEl, anchors.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th scope="col">${esc(ent)}</th><th scope="col">${esc(rootT)}</th><th scope="col">${esc(atT)}</th><th scope="col">${esc(srcT)}</th><th scope="col">${esc(signT)}</th></tr></thead><tbody>${anchors.map(a => `<tr><td class="oc-num">${a.entries ?? 0}</td><td class="mono" title="${esc(a.root || '')}">${esc(String(a.root || '').slice(0, 8))}</td><td class="nowrap">${a.at ? esc(dateFmt.format(a.at)) : '—'}</td><td>${esc(a.source || '—')}</td><td><span class="badge ${a.signed ? 'running' : 'plain'}">${esc(a.signed ? signT : unsignT)}</span></td></tr>`).join('')}</tbody></table></div>`
+  setHTML(listEl, anchors.length ? `<div class="gridwrap" tabindex="0"><table class="dtable"><thead><tr><th scope="col">${esc(ent)}</th><th scope="col">${esc(rootT)}</th><th scope="col">${esc(atT)}</th><th scope="col">${esc(srcT)}</th><th scope="col">${esc(signT)}</th></tr></thead><tbody>${anchors.map(a => `<tr><td class="oc-num">${a.entries ?? 0}</td><td class="mono" title="${esc(a.root || '')}">${esc(String(a.root || '').slice(0, 8))}</td><td class="nowrap">${a.at ? esc(dateFmt.format(a.at)) : '—'}</td><td>${esc(a.source || '—')}</td><td><span class="badge ${a.signed ? 'running' : 'plain'}">${esc(a.signed ? signT : unsignT)}</span></td></tr>`).join('')}</tbody></table></div>`
     : `<div class="hint">${esc(notifyPolicyText('mcp.audit.anchors.none', 'No anchors yet. Export a checkpoint to store the first one.'))}</div>`);
   const verdictEl = $('#mcpAnchorVerdict');
   if (verdictEl) {
@@ -9407,12 +9415,12 @@ function drawMp() {
       <button class="btn" data-act="mpImport">${icon('upload')}Import</button><button class="btn" data-act="mpExport">${icon('download')}Export</button>
       <button class="btn" data-act="mpRevert" id="mpRevert">Revert</button><button class="btn primary" data-act="mpSave" id="mpSave">Save</button></div>
     <div id="mpProblems"></div>
-    <div class="tabs" role="tablist" aria-label="Profiles">${m.profiles.map((x, i) => `<button type="button" role="tab" aria-selected="${i === mp.pi}" data-act="mpProfile" data-i="${i}">${esc(x.name)}</button>`).join('')}<button type="button" class="tabadd" data-act="mpAddProfile" aria-label="Add a profile">${icon('plus')}</button></div>
+    <div class="tabs"><div role="tablist" aria-label="Profiles" style="display:contents">${m.profiles.map((x, i) => `<button type="button" role="tab" aria-selected="${i === mp.pi}" data-act="mpProfile" data-i="${i}">${esc(x.name)}</button>`).join('')}</div><button type="button" class="tabadd" data-act="mpAddProfile" aria-label="Add a profile">${icon('plus')}</button></div>
     <div class="row mpprof" style="flex-wrap:wrap;margin-bottom:12px"><label class="field" style="flex:1 1 180px">Profile name<input data-input="mpProfName" value="${esc(p.name)}" maxlength="80"></label>
       <label class="field" style="width:96px">Rows<select data-change="mpGrid" data-d="rows">${[2, 3, 4, 5, 6].map(n => `<option ${n === p.rows ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="field" style="width:96px">Columns<select data-change="mpGrid" data-d="cols">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option ${n === p.cols ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <button class="btn ghost danger" data-act="mpDelProfile" ${m.profiles.length < 2 ? 'disabled' : ''}>${icon('trash')}Delete profile</button></div>
-    <div class="tabs pagetabs" role="tablist" aria-label="Pages">${p.pages.map((x, i) => `<button type="button" role="tab" aria-selected="${i === mp.pg}" data-act="mpPage" data-i="${i}">${esc(x.name)}</button>`).join('')}<button type="button" class="tabadd" data-act="mpAddPage" aria-label="Add a page">${icon('plus')}</button></div>
+    <div class="tabs pagetabs"><div role="tablist" aria-label="Pages" style="display:contents">${p.pages.map((x, i) => `<button type="button" role="tab" aria-selected="${i === mp.pg}" data-act="mpPage" data-i="${i}">${esc(x.name)}</button>`).join('')}</div><button type="button" class="tabadd" data-act="mpAddPage" aria-label="Add a page">${icon('plus')}</button></div>
     <div class="row" style="margin-bottom:12px"><label class="field grow">Page name<input data-input="mpPageName" value="${esc(pg.name)}" maxlength="80"></label>
       <button class="btn ghost danger" style="align-self:flex-end" data-act="mpDelPage" ${p.pages.length < 2 ? 'disabled' : ''}>${icon('trash')}Delete page</button></div>
     <div class="mpwork"><div><div id="mpGrid"></div><div class="hint" style="margin-top:8px">Click a key to edit it, an empty cell to add one, and drag keys to rearrange. This is the layout the phone shows (${p.rows} × ${p.cols}).</div></div><div id="mpKey" class="card pad"></div></div>
@@ -9532,7 +9540,7 @@ function drawMpLook() {
     <div class="tabs" role="tablist" aria-label="Look scope">${[['deck', 'Whole deck'], ['profile', 'This profile'], ['page', 'This page']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${mp.look === k}" data-act="mpLookScope" data-s="${k}">${n}</button>`).join('')}</div>
     <div class="hint">${scope} More specific looks override broader ones option by option. Changes preview in the grid above and are saved with the deck.</div>
     <div class="field"><span>Themes${L.theme ? ` · ${esc((MP_THEMES.find(t => t.id === L.theme) || {name: L.theme}).name)}` : ''}</span><div class="row" style="flex-wrap:wrap;gap:6px">${MP_THEMES.map(t => `<button type="button" class="btn sm ${L.theme === t.id ? 'primary' : ''}" data-act="mpLookTheme" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div></div>
-    <h4 style="margin:6px 0 0">Background</h4>
+    <h3 style="margin:6px 0 0">Background</h3>
     <div class="fgrid">${sel('bg', 'type', 'Type', [['app', 'App default'], ['color', 'Colour'], ['gradient', 'Gradient'], ['image', 'Image'], ['oled', 'OLED black']], type)}
       ${type === 'color' ? colour('bg', 'color', 'Colour') : ''}
       ${type === 'gradient' ? [0, 1, 2].map(i => `<label class="field">${i < 2 ? 'Colour ' + (i + 1) : 'Colour 3 (optional)'}<span class="row"><input type="color" data-input="mpLookStop" data-i="${i}" value="${esc((stops[i] || '#808080').toLowerCase())}" style="width:52px;padding:2px" aria-label="Gradient colour ${i + 1} picker"><input class="mono" data-input="mpLookStop" data-i="${i}" value="${esc(stops[i] || '')}" maxlength="7" aria-label="Gradient colour ${i + 1} hex"></span></label>`).join('') + sel('bg', 'angle', 'Angle', Array.from({length: 8}, (_, i) => [i * 45, i * 45 + '°']), bg.angle ?? 135).replace('data-change="mpLook"', 'data-change="mpLook" data-n') : ''}
@@ -10141,7 +10149,7 @@ function mailInstallHtml(app, installing) {
     <div class="row" style="align-items:flex-start;gap:14px"><div class="avatar" style="background:var(--accent-soft);color:var(--accent)">${icon('mail')}</div>
       <div><h2 style="margin:0 0 6px">Your own email address, on this phone</h2>
       <p style="margin:0;max-width:70ch">This installs <b>Stalwart</b>, a mail server, into the phone’s Linux system.${size} A short setup follows: you give it your domain and say how mail should reach the phone. After that you can make accounts like <span class="mono">you@yourdomain.com</span> and read them in any mail app.</p></div></div>
-    <div class="guide-cols" style="margin-top:0"><div><h4>What you get</h4>${mailBullets(['Mailboxes on your own domain, read over IMAP and sent over SMTP.', 'A web admin page on the phone.', 'The DNS records to copy into your domain provider, and a health check that says what is still wrong.', 'Mail on your home Wi-Fi straight away, with no router setup.'])}</div>
+    <div class="guide-cols" style="margin-top:0"><div><h3>What you get</h3>${mailBullets(['Mailboxes on your own domain, read over IMAP and sent over SMTP.', 'A web admin page on the phone.', 'The DNS records to copy into your domain provider, and a health check that says what is still wrong.', 'Mail on your home Wi-Fi straight away, with no router setup.'])}</div>
       <div><h4>What you need</h4>${mailBullets(['A domain you own, and access to its DNS settings.', 'A phone that stays on, charged and connected.', 'To receive mail from the internet: a router where you can forward ports and a public IP address, or a small VPS that passes mail on.', 'To send mail reliably: an account with an SMTP relay service.'])}</div></div></div>
     <div class="card pad" style="margin-top:16px"><h3 style="margin:0 0 4px">The limits, before you install</h3><p class="hint" style="margin:0 0 8px">A phone on a home connection is not a mail provider. Read these first:</p>
       ${mailBullets((s.limits || []).map(l => esc(l.text)))}</div>
@@ -11782,11 +11790,11 @@ async function renderDevice() {
     <button type="button" class="switch" role="switch" aria-checked="${on === true}" aria-label="${esc(label)}" data-device="${dev}" data-device-mode="toggle" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}"></button>
   </div>`;
   const slider = (dev, capId, label, value, max) => `<div class="conn-row">
-    <div class="grow"><b>${esc(label)}</b><input type="range" min="0" max="${max}" value="${value == null ? max : value}" data-device="${dev}" data-device-mode="slider" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}"></div>
+    <div class="grow"><b>${esc(label)}</b><input type="range" aria-label="${esc(label)}" min="0" max="${max}" value="${value == null ? max : value}" data-device="${dev}" data-device-mode="slider" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}"></div>
     <span class="chip">${value == null ? '—' : esc(String(value))}</span>
   </div>`;
   const select = (dev, capId, label, value, options) => `<div class="conn-row">
-    <div class="grow"><b>${esc(label)}</b><select data-device="${dev}" data-device-mode="select" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}">
+    <div class="grow"><b>${esc(label)}</b><select aria-label="${esc(label)}" data-device="${dev}" data-device-mode="select" ${can(capId) ? '' : 'disabled'} title="${esc(reason(capId))}">
       ${options.map(([v, text]) => `<option value="${v}" ${String(v) === String(value) ? 'selected' : ''}>${esc(text)}</option>`).join('')}
     </select></div>
   </div>`;
