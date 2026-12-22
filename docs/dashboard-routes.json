@@ -572,8 +572,26 @@
       "shape": "json"
     },
     {
+      "method": "POST",
+      "path": "/api/opencode/providers",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/start",
+      "status": "200",
+      "shape": "json"
+    },
+    {
       "method": "GET",
       "path": "/api/opencode/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/test",
       "status": "200",
       "shape": "json"
     },

@@ -1,6 +1,7 @@
 package dev.phoneserver
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -8,11 +9,11 @@ import java.net.URL
 import java.util.Base64
 
 /**
- * Wrapper around the OpenCode module (REQ-20261221-006/007): writes a bounded config that
- * enables only providers with a real key (vault-backed or an existing readable key file),
- * pins model/small_model and the build/plan/title/summary agents to a model that exists, and
- * verifies the running server's /api/provider and /api/model. Secrets stay in CredentialVault
- * and a 0600 key file; values are never returned or logged.
+ * Wrapper around the OpenCode module (REQ-20261221-018): multi-provider catalog, real
+ * connection tests (models + minimal completion), model discovery, relative key-file refs
+ * (`{file:provider.key}`), explicit lifecycle states and verification of the running
+ * server's /api/provider and /api/model. Secrets stay in CredentialVault and 0600 key files;
+ * values are never returned or logged.
  */
 object OpenCode {
     private const val MODULE = "opencode"
@@ -20,19 +21,23 @@ object OpenCode {
     private const val PROOT_LIB = "/var/lib/opencode"
     private const val PROOT_CONFIG = "$PROOT_LIB/.config/opencode"
     private const val PROOT_PASSWORD = "/var/lib/opencode-credentials/password"
+    private const val PREFS = "opencode_providers"
+    private const val KEY_META = "meta"
 
     private fun alpineRoot(paths: Paths) = File(paths.root, "alpine")
-    private fun libDir(paths: Paths) = File(alpineRoot(paths), PROOT_LIB.trimStart('/'))
     private fun configDir(paths: Paths) = File(alpineRoot(paths), PROOT_CONFIG.trimStart('/'))
     fun configFile(paths: Paths) = File(configDir(paths), "opencode.json")
     private fun passwordFile(paths: Paths) = File(alpineRoot(paths), PROOT_PASSWORD.trimStart('/'))
     private fun keyFile(paths: Paths, provider: String) = File(configDir(paths), "$provider.key")
-
     private fun installed(paths: Paths) = File(paths.root, "apps/$MODULE").exists() || File(alpineRoot(paths), "opt/opencode/bin/opencode").isFile
 
-    private fun hostFor(prootPath: String, paths: Paths): File =
-        if (prootPath.startsWith("$PROOT_LIB/") || prootPath.startsWith("/opt/opencode"))
-            File(alpineRoot(paths), prootPath.trimStart('/')) else File(prootPath)
+    /** Resolve a proot path or a config-relative key basename to the host file. */
+    private fun hostFor(prootPath: String, paths: Paths): File = when {
+        prootPath.startsWith("$PROOT_LIB/") || prootPath.startsWith("/opt/opencode") ->
+            File(alpineRoot(paths), prootPath.trimStart('/'))
+        prootPath.startsWith("/") -> File(prootPath)
+        else -> File(configDir(paths), prootPath)
+    }
 
     private fun readJson(file: File): JSONObject? = runCatching {
         if (!file.isFile) null else JSONObject(file.readText())
@@ -53,7 +58,7 @@ object OpenCode {
         if (!tmp.renameTo(file)) { file.writeText(json.toString(2)); tmp.delete(); lockDown(file) }
     }
 
-    /** Vault entries for the OpenCode module: provider id -> (encrypted) secret. */
+    /** Vault entries for OpenCode: provider id -> (encrypted) secret. */
     private fun vaultProviders(ctx: Context): Map<String, String> {
         val vault = CredentialVault(ctx)
         val out = LinkedHashMap<String, String>()
@@ -65,6 +70,26 @@ object OpenCode {
         return out
     }
 
+    private fun meta(ctx: Context): JSONObject = runCatching {
+        JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_META, "") ?: "")
+    }.getOrDefault(JSONObject())
+
+    private fun saveMeta(ctx: Context, m: JSONObject) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_META, m.toString()).apply()
+    }
+
+    private fun providerMeta(ctx: Context): JSONObject = meta(ctx).optJSONObject("providers") ?: JSONObject()
+
+    private fun patchProvider(ctx: Context, id: String, block: (JSONObject) -> Unit) {
+        val root = meta(ctx)
+        val providers = root.optJSONObject("providers") ?: JSONObject()
+        val p = providers.optJSONObject(id) ?: JSONObject()
+        block(p)
+        providers.put(id, p)
+        root.put("providers", providers)
+        saveMeta(ctx, root)
+    }
+
     /** Materialise vault secrets into 0600 key files and build the bounded provider list. */
     private fun configured(ctx: Context, paths: Paths, existing: JSONObject?): List<OpenCodeCore.Configured> {
         val vault = vaultProviders(ctx)
@@ -74,12 +99,32 @@ object OpenCode {
             f.writeText(secret)
             lockDown(f)
         }
+        val pm = providerMeta(ctx)
+        val enabledIds = pm.keys().asSequence().filter { pm.optJSONObject(it)?.optBoolean("enabled", true) != false }.toSet()
+        val ids = (vault.keys + enabledIds).toSet()
         return OpenCodeCore.configuredProviders(
             existing = existing,
-            vaultIds = vault.keys,
+            vaultIds = ids,
             fileExists = { p -> hostFor(p, paths).isFile },
-            keyFileFor = { id -> "$PROOT_CONFIG/$id.key" },
-        )
+            keyFileFor = { id -> "$id.key" },
+            baseUrlFor = { id -> pm.optJSONObject(id)?.optString("baseUrl")?.takeIf { it.isNotBlank() } },
+        ).map { c ->
+            val m = pm.optJSONObject(c.id)
+            val metaModels = m?.optJSONArray("models")?.let { arr -> (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+            c.copy(
+                models = metaModels.ifEmpty { c.models },
+                baseUrl = m?.optString("baseUrl")?.takeIf { it.isNotBlank() } ?: c.baseUrl,
+            )
+        }
+    }
+
+    private fun selection(ctx: Context, configured: List<OpenCodeCore.Configured>, existingDefault: String?): Triple<String?, String?, String?> {
+        val root = meta(ctx)
+        val all = configured.flatMap { c -> c.models.map { "${c.id}/$it" } }.toSet()
+        val default = OpenCodeCore.chooseDefaultModel(configured, existingDefault, root.optString("defaultModel").takeIf { it.isNotBlank() })
+        val title = root.optString("titleModel").takeIf { it in all } ?: default
+        val small = root.optString("smallModel").takeIf { it in all } ?: default
+        return Triple(default, title, small)
     }
 
     /** Writes the pinned config when it differs from disk; returns true when it changed. */
@@ -87,8 +132,8 @@ object OpenCode {
         val file = configFile(paths)
         val existing = readJson(file)
         val configured = configured(ctx, paths, existing)
-        val defaultModel = OpenCodeCore.chooseDefaultModel(configured, existing?.optString("model"))
-        val built = OpenCodeCore.buildConfig(existing, configured, defaultModel)
+        val (defaultModel, title, small) = selection(ctx, configured, existing?.optString("model"))
+        val built = OpenCodeCore.buildConfig(existing, configured, defaultModel, title, small)
         val before = existing?.toString() ?: ""
         val after = built.toString()
         val changed = before != after
@@ -99,8 +144,8 @@ object OpenCode {
     private fun password(paths: Paths): String? =
         passwordFile(paths).takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
 
-    private fun get(port: Int, path: String, pass: String): JSONObject? = runCatching {
-        val c = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
+    private fun localGet(path: String, pass: String): JSONObject? = runCatching {
+        val c = URL("http://127.0.0.1:$PORT$path").openConnection() as HttpURLConnection
         c.connectTimeout = 1200; c.readTimeout = 1800
         c.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString("opencode:$pass".toByteArray()))
         try {
@@ -110,10 +155,10 @@ object OpenCode {
 
     private fun daemon() = ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == MODULE }
 
-    private fun waitForApi(paths: Paths, attempts: Int = 20): Boolean {
+    private fun waitForApi(paths: Paths, attempts: Int = 25): Boolean {
         val pass = password(paths) ?: return false
         repeat(attempts) {
-            if (get(PORT, "/api/provider", pass) != null) return true
+            if (localGet("/api/provider", pass) != null) return true
             Thread.sleep(400)
         }
         return false
@@ -122,97 +167,272 @@ object OpenCode {
     fun restart(ctx: Context, paths: Paths): Boolean {
         val d = daemon()
         if (d != null) { d.restart(); return waitForApi(paths) }
-        // The daemon may not be in the supervisor yet during first start: try the dashboard helper.
         return runCatching { ServerService.restart(ctx); waitForApi(paths) }.getOrDefault(false)
+    }
+
+    /** Explicit Start action for the UI (stopped/config-error -> start/restart + status). */
+    fun start(ctx: Context, paths: Paths, cfg: Config): JSONObject {
+        val d = daemon()
+        if (d != null) runCatching { d.restart() } else runCatching { ServerService.restart(ctx) }
+        waitForApi(paths)
+        return status(ctx, paths, cfg, restartIfChanged = false)
+    }
+
+    private fun logError(d: Supervisor.Daemon): String {
+        val lines = d.log.tail(30)
+        val hit = lines.lastOrNull { Regex("bad file reference|Configuration is invalid|error|failed|crash", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+            ?: lines.lastOrNull()
+        return hit.orEmpty().replace(Regex("(?i)(sk-|key=|token=)[A-Za-z0-9_\\-]+"), "$1[REDACTED]").take(240)
     }
 
     /** Current OpenCode state for the dashboard and module-open gate; never includes secrets. */
     fun status(ctx: Context, paths: Paths, cfg: Config, restartIfChanged: Boolean = true): JSONObject {
-        val out = JSONObject().put("installed", installed(paths))
+        val out = JSONObject().put("installed", installed(paths)).put("catalog", OpenCodeCore.catalogJson())
+            .put("providersMeta", providerMeta(ctx))
         if (!installed(paths)) return out.put("state", "not-installed").put("models", 0)
-            .put("message", "OpenCode is not installed.").put("providers", org.json.JSONArray())
+            .put("message", "OpenCode is not installed.").put("providers", JSONArray())
         val (changed, configured) = runCatching { syncConfig(ctx, paths, cfg) }.getOrElse {
-            return out.put("state", "error").put("models", 0).put("error", "config-write-failed")
-                .put("message", "Could not write the OpenCode configuration: ${it.message?.take(120) ?: "unknown error"}")
+            return out.put("state", "config-error").put("models", 0).put("error", "config-write-failed")
+                .put("message", "Could not write the OpenCode configuration: ${it.message?.take(160) ?: "unknown error"}")
         }
-        out.put("configuredProviders", org.json.JSONArray(configured.map { it.id }))
+        out.put("configuredProviders", JSONArray(configured.map { it.id }))
         out.put("configChanged", changed)
         if (configured.isEmpty()) {
             return out.put("state", "needs-provider").put("models", 0)
-                .put("providers", org.json.JSONArray()).put("defaultModel", JSONObject.NULL)
-                .put("message", "Connect a provider (for example Token Harbor) before starting an OpenCode session.")
+                .put("providers", JSONArray()).put("defaultModel", JSONObject.NULL)
+                .put("availableModels", JSONArray())
+                .put("message", "Connect a provider (for example Token Harbor) and press Test connection before saving.")
         }
-        val defaultModel = OpenCodeCore.chooseDefaultModel(configured, readJson(configFile(paths))?.optString("model"))
+        val (defaultModel, title, small) = selection(ctx, configured, readJson(configFile(paths))?.optString("model"))
         out.put("defaultModel", defaultModel ?: JSONObject.NULL)
-        if (changed && restartIfChanged) restart(ctx, paths)
+            .put("titleModel", title ?: JSONObject.NULL).put("smallModel", small ?: JSONObject.NULL)
         val d = daemon()
-        if (d == null || d.state != Supervisor.State.RUNNING) {
-            return out.put("state", "starting").put("models", 0).put("providers", org.json.JSONArray())
-                .put("message", "OpenCode is starting; models are not verified yet.")
+        if (d == null || d.state == Supervisor.State.STOPPED) {
+            return out.put("state", "stopped").put("models", 0).put("providers", JSONArray())
+                .put("message", "OpenCode is stopped. Press Start to launch the module.")
         }
-        val pass = password(paths) ?: return out.put("state", "error").put("models", 0)
-            .put("providers", org.json.JSONArray()).put("error", "no-password")
+        if (d.state == Supervisor.State.BACKOFF || d.restarts > 2) {
+            return out.put("state", "config-error").put("models", 0).put("providers", JSONArray())
+                .put("error", "module-crash-loop")
+                .put("message", "OpenCode could not stay running: ${logError(d).ifBlank { "crash loop (${d.restarts} restarts)" }}")
+        }
+        if (d.state == Supervisor.State.STARTING) {
+            return out.put("state", "starting").put("models", 0).put("providers", JSONArray())
+                .put("message", "OpenCode is starting; waiting for its API and models…")
+        }
+        if (changed && restartIfChanged) {
+            restart(ctx, paths)
+            daemon()?.let { fresh ->
+                if (fresh.state == Supervisor.State.BACKOFF) {
+                    return out.put("state", "config-error").put("models", 0).put("providers", JSONArray())
+                        .put("error", "module-crash-loop")
+                        .put("message", "OpenCode rejected its configuration: ${logError(fresh).ifBlank { "bad file reference" }}")
+                }
+            }
+        }
+        val pass = password(paths) ?: return out.put("state", "config-error").put("models", 0)
+            .put("providers", JSONArray()).put("error", "no-password")
             .put("message", "OpenCode has no sign-in password file yet.")
-        if (changed && restartIfChanged) waitForApi(paths)
-        val providers = get(PORT, "/api/provider", pass)
-        val models = get(PORT, "/api/model", pass)
+        val providers = localGet("/api/provider", pass)
+        val models = localGet("/api/model", pass)
         if (providers == null || models == null) {
-            return out.put("state", "error").put("models", 0).put("providers", org.json.JSONArray())
-                .put("error", "api-unreachable")
-                .put("message", "OpenCode did not answer its API on port $PORT; check its logs or restart the module.")
+            val tailErr = daemon()?.let { logError(it) }.orEmpty()
+            val badConfig = Regex("bad file reference|Configuration is invalid", RegexOption.IGNORE_CASE).containsMatchIn(tailErr)
+            return out.put("state", if (badConfig) "config-error" else "error").put("models", 0).put("providers", JSONArray())
+                .put("error", if (badConfig) "config-invalid" else "api-unreachable")
+                .put("message", if (tailErr.isNotBlank()) "OpenCode did not answer on port $PORT: $tailErr"
+                    else "OpenCode did not answer its API on port $PORT; check its logs or restart the module.")
         }
         val st = OpenCodeCore.verify(configured, defaultModel, providers, models)
-        out.put("state", st.state).put("providers", org.json.JSONArray(st.providers)).put("models", st.models)
-            .put("defaultModel", st.defaultModel ?: JSONObject.NULL).put("message", st.message)
-            .put("error", st.error ?: JSONObject.NULL)
+        val state = if (st.state == "error") "config-error" else st.state
+        out.put("state", state).put("providers", JSONArray(st.providers)).put("models", st.models)
+            .put("defaultModel", st.defaultModel ?: JSONObject.NULL)
+            .put("availableModels", JSONArray(st.available))
+            .put("message", st.message).put("error", st.error ?: JSONObject.NULL)
         return out
     }
 
-    /** Store an owner-supplied key in CredentialVault and pin/verify the provider config. */
-    fun configureProvider(ctx: Context, paths: Paths, cfg: Config, rawProvider: String, rawKey: String, baseUrl: String = "", models: String = ""): JSONObject {
-        val provider = OpenCodeCore.providerId(rawProvider)
-            ?: return JSONObject().put("ok", false).put("error", "Unknown provider id").put("state", "error")
-        OpenCodeCore.keyError(rawKey)?.let { return JSONObject().put("ok", false).put("error", it).put("state", "error") }
-        val key = rawKey.trim()
-        val existing = readJson(configFile(paths))
-        // Optional custom provider fields (only for providers without a built-in spec).
-        if (baseUrl.isNotBlank() || models.isNotBlank()) {
-            val p = existing?.optJSONObject("provider")?.optJSONObject(provider) ?: JSONObject()
-            val opts = p.optJSONObject("options") ?: JSONObject()
-            if (baseUrl.isNotBlank()) opts.put("baseURL", baseUrl.trim())
-            if (models.isNotBlank()) {
-                val map = JSONObject()
-                for (m in models.split(',').map { it.trim() }.filter { it.isNotEmpty() }) {
-                    map.put(m, JSONObject().put("name", m))
-                }
-                if (map.length() > 0) p.put("models", map)
-            }
-            p.put("options", opts)
-            val providers = existing?.optJSONObject("provider") ?: JSONObject()
-            providers.put(provider, p)
-            existing?.put("provider", providers)
+    private fun headers(spec: OpenCodeCore.ProviderSpec, key: String): Map<String, String> {
+        val h = LinkedHashMap<String, String>()
+        h["Content-Type"] = "application/json"
+        h["Accept"] = "application/json"
+        when (spec.id) {
+            "anthropic" -> { if (key.isNotBlank()) h["x-api-key"] = key; h["anthropic-version"] = "2023-06-01" }
+            "gemini" -> if (key.isNotBlank()) h["x-goog-api-key"] = key
+            else -> if (key.isNotBlank()) h["Authorization"] = "Bearer $key"
         }
-        val vault = CredentialVault(ctx)
-        vault.set("opencode.$provider", MODULE, "$provider API key", provider, key)
+        return h
+    }
+
+    private fun http(url: String, method: String, headers: Map<String, String>, body: JSONObject?, timeoutMs: Int = 20_000): Pair<Int, JSONObject?> {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.requestMethod = method
+        c.connectTimeout = 8_000; c.readTimeout = timeoutMs
+        c.instanceFollowRedirects = false
+        for ((k, v) in headers) c.setRequestProperty(k, v)
+        try {
+            if (body != null) {
+                c.doOutput = true
+                c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val code = c.responseCode
+            val stream = if (code in 200..299) c.inputStream else c.errorStream
+            val text = stream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
+            val json = runCatching { JSONObject(text) }.getOrNull()
+            return code to json
+        } finally { c.disconnect() }
+    }
+
+    private fun errorText(json: JSONObject?, fallback: String): String {
+        val e = json?.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+            ?: json?.optString("error")?.takeIf { it.isNotBlank() && it != "null" }
+            ?: json?.optString("message")?.takeIf { it.isNotBlank() }
+            ?: fallback
+        return e.take(240)
+    }
+
+    /** Real Test connection: provider /models plus one minimal completion; reports latency/count/error. */
+    fun testProvider(
+        ctx: Context, paths: Paths, cfg: Config,
+        rawProvider: String, rawKey: String, baseUrl: String = "", defaultModel: String = "",
+    ): JSONObject {
+        val provider = OpenCodeCore.providerId(rawProvider)
+            ?: return JSONObject().put("ok", false).put("error", "Unknown provider id").put("testedAt", System.currentTimeMillis())
+        val existing = readJson(configFile(paths))
+        val normalizedBase = baseUrl.trim().trimEnd('/').ifEmpty { null }
+        val spec = OpenCodeCore.specFor(provider, existing, normalizedBase)
+        val key = rawKey.trim()
+        val kErr = OpenCodeCore.keyError(key, spec.requiresKey)
+        if (kErr != null) return JSONObject().put("ok", false).put("provider", provider).put("error", kErr).put("testedAt", System.currentTimeMillis())
+        if (spec.baseUrl.isBlank()) return JSONObject().put("ok", false).put("provider", provider)
+            .put("error", "Enter the provider base URL (for example https://host/v1)").put("testedAt", System.currentTimeMillis())
+        val base = spec.baseUrl.trimEnd('/')
+        val h = headers(spec, key)
+        val started = System.currentTimeMillis()
+        var models: List<String> = emptyList()
+        var error: String? = null
+        val modelsUrl = when (provider) {
+            "gemini" -> "$base/models"
+            else -> "$base/models"
+        }
+        try {
+            val (code, json) = http(modelsUrl, "GET", h, null)
+            if (code in 200..299) {
+                models = OpenCodeCore.parseModelIds(json)
+                if (models.isEmpty()) error = "The provider returned an empty model list"
+            } else error = "Models check failed (HTTP $code): ${errorText(json, "no details")}"
+        } catch (e: Exception) {
+            error = "Models check failed: ${e.message?.take(120) ?: e.javaClass.simpleName}"
+        }
+        val picked = defaultModel.trim().takeIf { it in models } ?: models.firstOrNull() ?: spec.models.firstOrNull() ?: "default"
+        var completionOk = false
+        if (error == null) {
+            try {
+                val (code, json) = when (provider) {
+                    "anthropic" -> http("$base/messages", "POST", h,
+                        JSONObject().put("model", picked).put("max_tokens", 1)
+                            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "ping"))))
+                    "gemini" -> http("$base/models/${picked.removePrefix("models/")}:generateContent", "POST", h,
+                        JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "ping")))))
+                            .put("generationConfig", JSONObject().put("maxOutputTokens", 1)))
+                    else -> http("$base/chat/completions", "POST", h,
+                        JSONObject().put("model", picked).put("max_tokens", 1).put("stream", false)
+                            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "ping"))))
+                }
+                if (code in 200..299) completionOk = true
+                else error = "Completion check failed (HTTP $code): ${errorText(json, "no details")}"
+            } catch (e: Exception) {
+                error = "Completion check failed: ${e.message?.take(120) ?: e.javaClass.simpleName}"
+            }
+        }
+        val latency = System.currentTimeMillis() - started
+        val ok = error == null && models.isNotEmpty() && completionOk
+        val result = JSONObject().put("ok", ok).put("provider", provider).put("latencyMs", latency)
+            .put("models", JSONArray(models)).put("modelCount", models.size).put("model", picked)
+            .put("error", error ?: JSONObject.NULL).put("testedAt", System.currentTimeMillis())
+        patchProvider(ctx, provider) {
+            it.put("lastTestedAt", System.currentTimeMillis()).put("lastTestOk", ok)
+                .put("lastTestError", error ?: "").put("lastTestLatencyMs", latency)
+                .put("lastModels", JSONArray(models))
+            if (normalizedBase != null) it.put("baseUrl", normalizedBase)
+        }
+        return result
+    }
+
+    /** Test connection then save through the vault, pin discovered models, restart and verify. */
+    fun configureProvider(
+        ctx: Context, paths: Paths, cfg: Config,
+        rawProvider: String, rawKey: String, baseUrl: String = "", models: String = "",
+        defaultModel: String = "", titleModel: String = "", smallModel: String = "",
+        verified: Boolean = false,
+    ): JSONObject {
+        val provider = OpenCodeCore.providerId(rawProvider)
+            ?: return JSONObject().put("ok", false).put("error", "Unknown provider id").put("state", "config-error")
+        val test = testProvider(ctx, paths, cfg, provider, rawKey, baseUrl, defaultModel)
+        if (!test.optBoolean("ok")) {
+            return test.put("state", "config-error").apply {
+                put("error", test.optString("error", "Connection test failed"))
+                put("message", "Connection test failed: ${test.optString("error", "unknown error")}. Nothing was saved.")
+            }
+        }
+        val discovered = test.optJSONArray("models")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+        val csv = models.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val chosenModels = discovered.ifEmpty { csv }.ifEmpty { OpenCodeCore.specFor(provider, readJson(configFile(paths)), baseUrl).models }
+        val key = rawKey.trim()
+        if (key.isNotEmpty()) {
+            val vault = CredentialVault(ctx)
+            vault.set("opencode.$provider", MODULE, "$provider API key", provider, key)
+        } else if (OpenCodeCore.specFor(provider, readJson(configFile(paths)), baseUrl).requiresKey) {
+            return JSONObject().put("ok", false).put("error", "Enter the provider API key").put("state", "config-error")
+        }
+        val pickedDefault = defaultModel.trim().takeIf { it in chosenModels }
+            ?: (test.optString("model").takeIf { it in chosenModels }) ?: chosenModels.firstOrNull()
+        val pickedTitle = titleModel.trim().takeIf { it in chosenModels } ?: pickedDefault
+        val pickedSmall = smallModel.trim().takeIf { it in chosenModels } ?: pickedDefault
+        patchProvider(ctx, provider) {
+            it.put("enabled", true).put("baseUrl", baseUrl.trim()).put("models", JSONArray(chosenModels))
+                .put("lastTestedAt", test.optLong("testedAt")).put("lastTestOk", true).put("lastTestError", "")
+        }
+        val root = meta(ctx)
+        val qualifiedDefault = pickedDefault?.let { "$provider/$it" }
+        if (qualifiedDefault != null) root.put("defaultModel", qualifiedDefault)
+        if (pickedTitle != null) root.put("titleModel", "$provider/$pickedTitle")
+        if (pickedSmall != null) root.put("smallModel", "$provider/$pickedSmall")
+        saveMeta(ctx, root)
         val (_, _) = syncConfig(ctx, paths, cfg)
         val restarted = restart(ctx, paths)
         val status = status(ctx, paths, cfg, restartIfChanged = false)
         val ready = status.optString("state") == "ready"
         return status.put("ok", ready).put("provider", provider).put("restarted", restarted)
+            .put("test", test)
             .apply {
-                if (!ready && !has("error")) put("error", "provider-not-exposed")
-                if (!ready) put("message", "The OpenCode server did not expose $provider with its default model after restart. " +
-                    (status.optString("message")))
+                if (!ready) {
+                    if (!has("error") || opt("error") == JSONObject.NULL) put("error", "provider-not-exposed")
+                    put("message", "Saved and tested $provider, but OpenCode is not ready: ${status.optString("message")}")
+                }
             }
+    }
+
+    /** Enable/disable a saved provider (disabled providers are excluded from opencode.json). */
+    fun setProviderEnabled(ctx: Context, paths: Paths, cfg: Config, rawProvider: String, enabled: Boolean): JSONObject {
+        val provider = OpenCodeCore.providerId(rawProvider)
+            ?: return JSONObject().put("ok", false).put("error", "Unknown provider id")
+        patchProvider(ctx, provider) { it.put("enabled", enabled) }
+        val (_, _) = syncConfig(ctx, paths, cfg)
+        if (enabled) restart(ctx, paths)
+        return status(ctx, paths, cfg, restartIfChanged = false).put("ok", true).put("provider", provider)
     }
 
     /** HTML page shown instead of the OpenCode UI when no working provider/model is available. */
     fun blockedPage(status: JSONObject): String {
+        val state = status.optString("state")
         val msg = status.optString("message").ifBlank { "OpenCode has no working model." }
             .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        val action = if (state == "stopped") "Press <b>Start</b> in Phone Server → AI → OpenCode." else
+            "Open <a href='/#ai'>AI → OpenCode</a> in Phone Server, choose a provider, press <b>Test connection</b>, then save."
         return "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>" +
-            "<title>OpenCode needs a provider</title><body style='font-family:system-ui;margin:2rem;max-width:40rem'>" +
-            "<h1>OpenCode needs a provider</h1><p>$msg</p>" +
-            "<p>Open <a href='/#ai'>AI → OpenCode</a> in Phone Server and connect a provider key; it is stored in the encrypted vault and never shown in logs.</p></body>"
+            "<title>OpenCode is not ready</title><body style='font-family:system-ui;margin:2rem;max-width:40rem'>" +
+            "<h1>OpenCode is not ready (${state.ifBlank { "unavailable" }})</h1><p>$msg</p>" +
+            "<p>$action Keys are stored in the encrypted vault and never shown in logs.</p></body>"
     }
 }

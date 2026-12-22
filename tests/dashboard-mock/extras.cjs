@@ -1198,7 +1198,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
 function createExtras(cluster) {
   return {cluster, docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
     mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, haStopped: new Set(), haFailover: 'auto', backup: {running: false, done: false, percent: 0, total: 0}, dbRegistryOptions: {},
-    opencode: {installed: true, state: 'ready', providers: ['tokenharbor'], configuredProviders: ['tokenharbor'], models: 93, defaultModel: 'tokenharbor/deepseek-v4.1-flash:free', message: 'Ready: 93 models from tokenharbor; default tokenharbor/deepseek-v4.1-flash:free.', error: null}};
+    opencode: {installed: true, state: 'ready', providers: ['tokenharbor'], configuredProviders: ['tokenharbor'], models: 93, defaultModel: 'tokenharbor/deepseek-v4.1-flash:free', availableModels: ['tokenharbor/deepseek-v4.1-flash:free','tokenharbor/mimo-v2.6-flash:free'], providersMeta: {tokenharbor: {enabled: true, baseUrl: 'https://tokenharbor.ai/v1', lastModels: ['deepseek-v4.1-flash:free','mimo-v2.6-flash:free'], lastTestedAt: Date.now() - 60000, lastTestOk: true, lastTestError: ''}}, catalog: [{id:'tokenharbor',name:'Token Harbor',npm:'@ai-sdk/openai-compatible',baseUrl:'https://tokenharbor.ai/v1',models:['deepseek-v4.1-flash:free','mimo-v2.6-flash:free'],requiresKey:true},{id:'openai',name:'OpenAI',npm:'@ai-sdk/openai',baseUrl:'https://api.openai.com/v1',models:['gpt-4o-mini'],requiresKey:true},{id:'anthropic',name:'Anthropic',npm:'@ai-sdk/anthropic',baseUrl:'https://api.anthropic.com/v1',models:['claude-3-5-haiku-latest'],requiresKey:true},{id:'gemini',name:'Google Gemini',npm:'@ai-sdk/google',baseUrl:'https://generativelanguage.googleapis.com/v1beta',models:['gemini-2.0-flash'],requiresKey:true},{id:'openrouter',name:'OpenRouter',npm:'@ai-sdk/openai-compatible',baseUrl:'https://openrouter.ai/api/v1',models:['openrouter/auto'],requiresKey:true},{id:'groq',name:'Groq',npm:'@ai-sdk/openai-compatible',baseUrl:'https://api.groq.com/openai/v1',models:['llama-3.1-8b-instant'],requiresKey:true},{id:'mistral',name:'Mistral',npm:'@ai-sdk/openai-compatible',baseUrl:'https://api.mistral.ai/v1',models:['mistral-small-latest'],requiresKey:true},{id:'xai',name:'xAI',npm:'@ai-sdk/openai-compatible',baseUrl:'https://api.x.ai/v1',models:['grok-2-latest'],requiresKey:true},{id:'deepseek',name:'DeepSeek',npm:'@ai-sdk/openai-compatible',baseUrl:'https://api.deepseek.com/v1',models:['deepseek-chat'],requiresKey:true},{id:'nvidia',name:'NVIDIA NIM',npm:'@ai-sdk/openai-compatible',baseUrl:'https://integrate.api.nvidia.com/v1',models:['meta/llama-3.1-8b-instruct'],requiresKey:true},{id:'together',name:'Together',npm:'@ai-sdk/openai-compatible',baseUrl:'https://api.together.xyz/v1',models:['meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo'],requiresKey:true},{id:'fireworks',name:'Fireworks',npm:'@ai-sdk/openai-compatible',baseUrl:'https://api.fireworks.ai/inference/v1',models:['accounts/fireworks/models/llama-v3p1-8b-instruct'],requiresKey:true},{id:'ollama',name:'Ollama / local llama.cpp',npm:'@ai-sdk/openai-compatible',baseUrl:'http://127.0.0.1:11434/v1',models:['qwen2.5:0.5b'],requiresKey:false},{id:'custom',name:'Custom OpenAI-compatible',npm:'@ai-sdk/openai-compatible',baseUrl:'',models:['default'],requiresKey:true}], message: 'Ready: 93 models from tokenharbor; default tokenharbor/deepseek-v4.1-flash:free.', error: null}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
 function route(x, p, s, method, b, raw, url, res, send, ctx) {
@@ -1473,13 +1473,38 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   if (area === 'opencode') {
     if (method === 'GET' && (rest.length === 0 || rest[0] === 'status')) return send(res, x.opencode);
     if (method === 'POST' && rest[0] === 'check') return send(res, x.opencode);
+    if (method === 'POST' && rest[0] === 'test') {
+      const provider = String(b.provider || '').trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(provider)) return send(res, {ok: false, provider, error: 'Unknown provider id', testedAt: Date.now()});
+      const key = String(b.apiKey || '').trim();
+      if (provider !== 'ollama' && key.length < 8) return send(res, {ok: false, provider, error: key ? 'The API key is too short' : 'Enter the provider API key', models: [], modelCount: 0, latencyMs: 0, testedAt: Date.now()});
+      const models = provider === 'tokenharbor' ? ['deepseek-v4.1-flash:free', 'mimo-v2.6-flash:free'] : ['gpt-4o-mini', 'gpt-4o'];
+      const r = {ok: true, provider, latencyMs: 42, models, modelCount: models.length, model: models[0], error: null, testedAt: Date.now()};
+      x.opencode.providersMeta = {...(x.opencode.providersMeta || {}), [provider]: {enabled: true, baseUrl: b.baseUrl || '', models, lastModels: models, lastTestedAt: r.testedAt, lastTestOk: true, lastTestError: '', lastTestLatencyMs: 42}};
+      return send(res, r);
+    }
     if (method === 'POST' && rest[0] === 'provider') {
       const provider = String(b.provider || '').trim().toLowerCase();
       if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(provider)) fail(400, 'Unknown provider id');
-      if (String(b.apiKey || '').trim().length < 8) fail(400, 'Enter the provider API key');
+      if (provider !== 'ollama' && String(b.apiKey || '').trim().length < 8) fail(400, 'Enter the provider API key');
+      if (b.verified !== true) fail(400, 'Run Test connection first');
+      const models = Array.isArray(b.models) && b.models.length ? b.models : (provider === 'tokenharbor' ? ['deepseek-v4.1-flash:free', 'mimo-v2.6-flash:free'] : ['gpt-4o-mini', 'gpt-4o']);
+      const model = b.defaultModel || models[0];
       x.opencode = {...x.opencode, state: 'ready', providers: [provider], configuredProviders: [provider],
-        defaultModel: provider + '/deepseek-v4.1-flash:free', message: 'Ready: 93 models from ' + provider + '; default ' + provider + '/deepseek-v4.1-flash:free.', ok: true, error: null};
+        models: models.length + 20, availableModels: models.map(m => provider + '/' + m),
+        defaultModel: provider + '/' + model, titleModel: provider + '/' + (b.titleModel || model), smallModel: provider + '/' + (b.smallModel || model),
+        providersMeta: {...(x.opencode.providersMeta || {}), [provider]: {enabled: true, baseUrl: b.baseUrl || '', models, lastModels: models, lastTestedAt: Date.now(), lastTestOk: true, lastTestError: ''}},
+        message: 'Ready: ' + (models.length + 20) + ' models from ' + provider + '; default ' + provider + '/' + model + '.', ok: true, error: null};
       return send(res, x.opencode);
+    }
+    if (method === 'POST' && rest[0] === 'start') { x.opencode = {...x.opencode, state: 'ready', error: null, message: 'Ready: ' + (x.opencode.models || 0) + ' models.'}; return send(res, x.opencode); }
+    if (method === 'POST' && rest[0] === 'providers') {
+      const provider = String(b.provider || '').trim().toLowerCase();
+      const enabled = b.enabled === true;
+      const meta = x.opencode.providersMeta || {};
+      meta[provider] = {...(meta[provider] || {}), enabled};
+      x.opencode = {...x.opencode, providersMeta: meta, configuredProviders: enabled ? Array.from(new Set([...(x.opencode.configuredProviders || []), provider])) : (x.opencode.configuredProviders || []).filter(p => p !== provider)};
+      return send(res, {...x.opencode, ok: true, provider});
     }
     return false;
   }

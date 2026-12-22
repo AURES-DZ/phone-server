@@ -5055,30 +5055,81 @@ async function renderAi() {
   renderAiModels(s);
   renderAiCloud(s);
 }
-/** OpenCode provider/state card: explicit Connect a provider or verified ready state. */
+/** OpenCode provider setup/lifecycle card (REQ-20261221-018): catalog, real Test
+ * connection before save, model discovery/default selection, explicit lifecycle states. */
+let ocStatus = null, ocSelProvider = 'tokenharbor', ocTest = null;
+function ocStateLabel(state) {
+  return dt('opencode.state.' + state, {
+    ready: 'Ready', 'needs-provider': 'Needs a provider', stopped: 'Stopped', starting: 'Starting',
+    'config-error': 'Configuration error', error: 'Error', 'not-installed': 'Not installed',
+  }[state] || state || 'Error');
+}
 function renderOpenCode(s) {
   const box = $('#openCodeBox'); if (!box) return;
-  if (!s || !s.installed) { setHTML(box, ''); return; }
+  if (!s || !s.installed) { setHTML(box, s ? `<div class="card pad"><b>OpenCode</b><div class="hint">${esc(s.message || dt('opencode.state.not-installed', 'Not installed'))}</div></div>` : ''); return; }
+  ocStatus = s;
+  // Never clobber a field the user is typing in during the 4 s AI poll.
+  const ae = document.activeElement;
+  if (box.contains(ae) && ae && ae.matches?.('input,textarea')) return;
   const state = s.state || 'error';
-  const badge = state === 'ready' ? dt('opencode.ready', 'Ready') : state === 'needs-provider' ? dt('opencode.needs', 'Needs a provider')
-    : state === 'starting' ? dt('opencode.starting', 'Starting') : dt('opencode.errorState', 'Error');
-  const providers = (s.providers || []).join(', ') || '—';
-  const model = s.defaultModel ? ` · <span class="mono">${esc(s.defaultModel)}</span>` : '';
-  const form = state !== 'ready'
-    ? `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
-        <label class="field grow" style="min-width:160px"><span>${esc(dt('opencode.provider', 'Provider'))}</span><select name="ocProvider">
-          <option value="tokenharbor">Token Harbor</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option></select></label>
-        <label class="field grow" style="min-width:220px"><span>${esc(dt('opencode.apiKey', 'API key'))}</span><input name="ocKey" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(dt('opencode.keyPlaceholder', 'Stored in the encrypted vault; never logged'))}"></label>
-        <button class="btn primary sm" type="button" data-act="openCodeSave">${icon('key')}${esc(dt('opencode.save', 'Save and verify'))}</button></div>`
-    : `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><a class="btn primary sm" href="/api/modules/opencode/open" target="_blank" rel="noopener">${icon('external')}${esc(dt('opencode.open', 'Open OpenCode'))}</a>
+  const catalog = Array.isArray(s.catalog) ? s.catalog : [];
+  const meta = s.providersMeta || {};
+  const configured = Array.isArray(s.configuredProviders) ? s.configuredProviders : [];
+  if (!catalog.some(c => c.id === ocSelProvider) && configured.length) ocSelProvider = configured[0];
+  if (ocSelProvider === 'tokenharbor' && !catalog.some(c => c.id === 'tokenharbor') && catalog.length) ocSelProvider = catalog[0].id;
+  const spec = catalog.find(c => c.id === ocSelProvider) || {id: ocSelProvider, name: ocSelProvider, baseUrl: '', models: [], requiresKey: true};
+  const testOk = !!(ocTest && ocTest.ok && ocTest.provider === ocSelProvider);
+  const allModels = Array.from(new Set([
+    ...(ocTest && ocTest.provider === ocSelProvider ? (ocTest.models || []) : []),
+    ...((s.availableModels || []).filter(m => String(m).startsWith(ocSelProvider + '/')).map(m => String(m).slice(ocSelProvider.length + 1))),
+    ...((meta[ocSelProvider]?.lastModels) || []),
+  ]));
+  const curDefault = String(s.defaultModel || '').startsWith(ocSelProvider + '/') ? String(s.defaultModel).slice(ocSelProvider.length + 1) : '';
+  const sel = (id, label, value) => `<label class="field grow" style="min-width:180px"><span>${esc(label)}</span><select id="${id}" ${allModels.length ? '' : 'disabled'}>${allModels.length ? `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` + allModels.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(m)}</option>`).join('') : `<option value="">${esc(dt('opencode.testNoModels', 'No models discovered yet'))}</option>`}</select></label>`;
+  const chosenDefault = testOk && ocTest.model ? ocTest.model : (curDefault || allModels[0] || '');
+  const savedRows = configured.length ? `<div style="margin-top:10px"><b>${esc(dt('opencode.providersSaved', 'Saved providers'))}</b>${configured.map(id => {
+    const m = meta[id] || {}; const enabled = m.enabled !== false;
+    const tested = m.lastTestedAt ? `${new Date(m.lastTestedAt).toLocaleString()} · ${m.lastTestOk ? dt('opencode.testOk', 'Connection verified') : dt('opencode.testFailed', 'Connection failed')}` : dt('opencode.lastTested', 'Not tested yet');
+    return `<div class="item"><span class="grow"><b>${esc(id)}</b><div class="hint">${esc(tested)}${m.lastTestError ? ' · ' + esc(m.lastTestError) : ''}</div></span><span class="badge ${enabled ? 'running' : 'stopped'}">${esc(enabled ? dt('opencode.enabled', 'Enabled') : dt('opencode.disabled', 'Disabled'))}</span><button class="btn sm" type="button" data-act="openCodeToggle" data-provider="${esc(id)}" data-enabled="${enabled ? '0' : '1'}">${esc(enabled ? dt('opencode.disable', 'Disable') : dt('opencode.enable', 'Enable'))}</button></div>`;
+  }).join('')}</div>` : '';
+  const testLine = ocTest && ocTest.provider === ocSelProvider
+    ? (ocTest.ok
+      ? `<div class="notice info wrap" style="margin-top:8px">${icon('check')}<span><b>${esc(dt('opencode.testOk', 'Connection verified'))}</b> · ${esc(String(ocTest.modelCount || 0))} ${esc(dt('opencode.models', 'Models exposed'))} · ${esc(String(ocTest.latencyMs || 0))} ms · <span class="mono">${esc(ocTest.model || '')}</span></span></div>`
+      : `<div class="notice wrap" style="margin-top:8px">${icon('alert')}<span><b>${esc(dt('opencode.testFailed', 'Connection failed'))}:</b> ${esc(ocTest.error || '')}</span></div>`)
+    : '';
+  const form = catalog.length ? `<div class="oc-form" style="margin-top:10px">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
+        <label class="field grow" style="min-width:180px"><span>${esc(dt('opencode.provider', 'Provider'))}</span><select id="ocProvider">${catalog.map(c => `<option value="${esc(c.id)}" ${c.id === ocSelProvider ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.apiKey', 'API key'))}</span><input id="ocKey" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(spec.requiresKey ? dt('opencode.keyPlaceholder', 'Stored in the encrypted vault; never logged') : dt('opencode.keyOptional', 'Optional for local models'))}"></label>
+        <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.baseUrl', 'Base URL (optional)'))}</span><input id="ocBase" type="url" autocomplete="off" spellcheck="false" placeholder="${esc(spec.baseUrl || 'https://host/v1')}"><span class="hint">${esc(dt('opencode.baseUrlHint', 'Leave blank for the provider default'))}</span></label>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+        <button class="btn sm" type="button" data-act="openCodeTest">${icon('sync')}<span>${esc(dt('opencode.test', 'Test connection'))}</span></button>
+        <button class="btn primary sm" type="button" data-act="openCodeSave" ${testOk ? '' : 'disabled title="' + esc(dt('opencode.saveBlocked', 'Run Test connection first')) + '"'}>${icon('key')}<span>${esc(dt('opencode.save', 'Save and verify'))}</span></button>
+        <span class="hint">${esc(dt('opencode.testHint', 'Save stays locked until a real models + completion check succeeds.'))}</span>
+      </div>
+      ${testLine}
+      ${allModels.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+        ${sel('ocModel', dt('opencode.modelDefault', 'Default model'), chosenDefault)}
+        ${sel('ocTitle', dt('opencode.modelTitle', 'Title model'), chosenDefault)}
+        ${sel('ocSmall', dt('opencode.modelSmall', 'Small model'), chosenDefault)}
+      </div>` : ''}
+      ${savedRows}
+    </div>` : '';
+  const actions = state === 'ready'
+    ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><a class="btn primary sm" href="/api/modules/opencode/open" target="_blank" rel="noopener">${icon('external')}${esc(dt('opencode.open', 'Open OpenCode'))}</a>
+        <button class="btn sm" type="button" data-act="openCodeCheck">${icon('sync')}${esc(dt('opencode.verify', 'Verify'))}</button></div>`
+    : `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn ${state === 'stopped' || state === 'config-error' ? 'primary' : ''} sm" type="button" data-act="openCodeStart">${icon('play')}<span>${esc(dt('opencode.start', 'Start OpenCode'))}</span></button>
         <button class="btn sm" type="button" data-act="openCodeCheck">${icon('sync')}${esc(dt('opencode.verify', 'Verify'))}</button></div>`;
-  const tone = state === 'ready' ? 'running' : state === 'needs-provider' ? 'warn' : 'backoff';
+  const tone = state === 'ready' ? 'running' : state === 'needs-provider' || state === 'stopped' || state === 'starting' ? 'starting' : 'backoff';
   setHTML(box, `<div class="card pad" id="openCodeCard" style="margin-bottom:16px">
-    <div class="job-head"><h2 class="grow" style="margin:0">OpenCode</h2><span class="badge ${tone}">${esc(badge)}</span></div>
-    <div class="hint">${esc(s.message || '')}</div>
-    <div class="hint">${esc(dt('opencode.models', 'Models exposed'))}: <b>${s.models || 0}</b> · <span class="mono">${esc(providers)}</span>${model}</div>
-    ${form}
-    <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only providers with a saved key are enabled; the model, title and small-model defaults use the selected working model.'))}</div></div>`);
+    <div class="job-head"><h2 class="grow" style="margin:0">OpenCode</h2><span class="badge ${tone}">${esc(ocStateLabel(state))}</span></div>
+    <div class="hint" id="ocMessage">${esc(s.message || '')}${s.error && s.error !== null ? ` · <span class="mono">${esc(String(s.error))}</span>` : ''}</div>
+    <div class="hint">${esc(dt('opencode.models', 'Models exposed'))}: <b>${s.models || 0}</b> · <span class="mono">${esc((s.providers || []).join(', ') || '—')}</span>${s.defaultModel ? ` · <span class="mono">${esc(s.defaultModel)}</span>` : ''}</div>
+    ${actions}${form}
+    <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only enabled providers with a saved key reach opencode.json; keys are stored in the encrypted vault and the model/title/small defaults come from discovered models.'))}</div></div>`);
+  const ps = $('#ocProvider');
+  if (ps) ps.onchange = () => { ocSelProvider = ps.value; ocTest = null; renderOpenCode(s); };
 }
 function renderAiUsage(usage) {
   const num = x => Number(x || 0).toLocaleString();
@@ -5689,20 +5740,54 @@ const ACT = {
   },
   async notifAccess() { try { await api('notifications/open-access', {method: 'POST', body: {}}); toast(dt('phone.notifications.grant', 'Open access settings')); } catch (e) { toast(e.message, true); } },
   async notifPolicy(b) { const pkg = b.dataset.pkg, mode = b.dataset.mode; try { await api('notifications/policies', {method: 'POST', body: {package: pkg, mode}}); toast(dt('phone.notifications.policySaved', 'Notification policy saved')); renderNotifInbox(); } catch (e) { toast(e.message, true); } },
+  async openCodeTest(b) {
+    const card = b.closest('#openCodeCard');
+    const provider = card?.querySelector('#ocProvider')?.value || 'tokenharbor';
+    const key = card?.querySelector('#ocKey')?.value?.trim() || '';
+    const baseUrl = card?.querySelector('#ocBase')?.value?.trim() || '';
+    b.disabled = true;
+    const old = b.innerHTML;
+    b.innerHTML = `<span class="spinner"></span><span>${esc(dt('opencode.testing', 'Testing…'))}</span>`;
+    try {
+      const r = await api('opencode/test', {method: 'POST', body: {provider, apiKey: key, baseUrl}});
+      ocSelProvider = provider; ocTest = r;
+      renderOpenCode(ocStatus || {});
+      toast(r.ok ? `${dt('opencode.testOk', 'Connection verified')}: ${r.modelCount} models · ${r.latencyMs} ms` : `${dt('opencode.testFailed', 'Connection failed')}: ${r.error || ''}`, !r.ok);
+    } catch (e) {
+      ocTest = {ok: false, provider, error: e.message}; renderOpenCode(ocStatus || {});
+      toast(e.message, true);
+    } finally { b.disabled = false; b.innerHTML = old; }
+  },
   async openCodeSave(b) {
-    const card = b.closest('#openCodeCard') || b.closest('.card');
-    const provider = card?.querySelector('[name="ocProvider"]')?.value || 'tokenharbor';
-    const key = card?.querySelector('[name="ocKey"]')?.value?.trim() || '';
-    if (!key) return toast(dt('opencode.keyMissing', 'Enter the provider API key'), true);
+    const card = b.closest('#openCodeCard');
+    const provider = card?.querySelector('#ocProvider')?.value || ocSelProvider;
+    if (!ocTest || !ocTest.ok || ocTest.provider !== provider) {
+      return toast(dt('opencode.saveBlocked', 'Run Test connection first'), true);
+    }
+    const key = card?.querySelector('#ocKey')?.value?.trim() || '';
+    const baseUrl = card?.querySelector('#ocBase')?.value?.trim() || '';
+    const defaultModel = card?.querySelector('#ocModel')?.value || '';
+    const titleModel = card?.querySelector('#ocTitle')?.value || defaultModel;
+    const smallModel = card?.querySelector('#ocSmall')?.value || defaultModel;
     b.disabled = true;
     try {
-      const r = await api('opencode/provider', {method: 'POST', body: {provider, apiKey: key}});
+      const r = await api('opencode/provider', {method: 'POST', body: {provider, apiKey: key, baseUrl, defaultModel, titleModel, smallModel, verified: true}});
+      ocTest = null;
       toast(dt('opencode.saved', 'Provider saved and verified'));
       renderOpenCode(r);
     } catch (e) {
       toast(e.message, true);
-      api('opencode').then(renderOpenCode).catch(() => {});
+      const msg = $('#ocMessage'); if (msg) msg.textContent = e.message;
     } finally { b.disabled = false; }
+  },
+  async openCodeStart() {
+    try { const s = await api('opencode/start', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || ocStateLabel(s.state)); }
+    catch (e) { toast(e.message, true); }
+  },
+  async openCodeToggle(b) {
+    const provider = b.dataset.provider, enabled = b.dataset.enabled === '1';
+    try { const s = await api('opencode/providers', {method: 'POST', body: {provider, enabled}}); renderOpenCode(s); toast(enabled ? dt('opencode.enabled', 'Enabled') : dt('opencode.disabled', 'Disabled')); }
+    catch (e) { toast(e.message, true); }
   },
   async openCodeCheck() {
     try { const s = await api('opencode/check', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || dt('opencode.verify', 'Verify')); }

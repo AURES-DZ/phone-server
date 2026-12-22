@@ -15,12 +15,12 @@ const i18n = read('app/src/main/assets/dashboard-i18n.js');
 
 test('OpenCode wrapper pins providers, default model and agents and verifies the live API', () => {
   const core = read('app/src/main/java/dev/phoneserver/OpenCodeCore.kt');
-  for (const fn of ['fun buildConfig(', 'fun chooseDefaultModel(', 'fun configuredProviders(', 'fun verify('])
-    assert.ok(core.includes(fn), `core has ${fn}`);
+  const wrapper = read('app/src/main/java/dev/phoneserver/OpenCode.kt');
+  for (const fn of ['fun buildConfig(', 'fun chooseDefaultModel(', 'fun configuredProviders(', 'fun verify(', 'fun testProvider(', 'fun catalogJson('])
+    assert.ok(core.includes(fn) || wrapper.includes(fn), `core/wrapper has ${fn}`);
   assert.match(core, /enabled_providers/);
   assert.match(core, /small_model/);
   assert.match(core, /listOf\("build", "plan", "title", "summary"\)/);
-  const wrapper = read('app/src/main/java/dev/phoneserver/OpenCode.kt');
   assert.match(wrapper, /\/api\/provider/, 'verifies /api/provider');
   assert.match(wrapper, /\/api\/model/, 'verifies /api/model');
   assert.match(wrapper, /CredentialVault\(ctx\)/, 'keys come from the encrypted vault');
@@ -33,17 +33,48 @@ test('OpenCode wrapper pins providers, default model and agents and verifies the
   assert.match(dash, /OpenCode\.blockedPage\(oc\)/, 'module open is gated on a verified provider/model');
 });
 
+test('OpenCode writes relative key refs and exposes the full provider catalog', () => {
+  const core = read('app/src/main/java/dev/phoneserver/OpenCodeCore.kt');
+  const wrapper = read('app/src/main/java/dev/phoneserver/OpenCode.kt');
+  assert.match(core, /fun keyRef\(path: String\): String = path\.trim\(\)\.substringAfterLast\('\/'\)/);
+  assert.match(core, /\{file:\$\{keyRef\(c\.keyFile\)\}\}/, 'buildConfig writes a relative basename');
+  assert.doesNotMatch(core, /\{file:\$\{c\.keyFile\}\}/, 'no absolute key path can be written');
+  assert.match(wrapper, /keyFileFor = \{ id -> "\$id\.key" \}/, 'vault keys are referenced relative to config dir');
+  for (const id of ['tokenharbor', 'openai', 'anthropic', 'gemini', 'openrouter', 'groq', 'mistral', 'xai',
+    'deepseek', 'nvidia', 'together', 'fireworks', 'ollama', 'custom']) {
+    assert.match(core, new RegExp(`"${id}" to ProviderSpec\\(`), `catalog has ${id}`);
+  }
+  assert.match(core, /https:\/\/api\.openai\.com\/v1/);
+  assert.match(core, /https:\/\/api\.anthropic\.com\/v1/);
+  assert.match(core, /https:\/\/generativelanguage\.googleapis\.com\/v1beta/);
+  assert.match(core, /http:\/\/127\.0\.0\.1:11434\/v1/);
+  assert.match(wrapper, /fun testProvider\(/);
+  assert.match(wrapper, /\/models/);
+  assert.match(wrapper, /\/chat\/completions/);
+  assert.match(wrapper, /state", "stopped"/);
+  assert.match(wrapper, /state", "config-error"/);
+  assert.match(wrapper, /fun start\(/);
+  assert.match(wrapper, /setProviderEnabled/);
+  assert.match(core, /fun buildConfig\(/);
+});
+
 test('OpenCode card shows Connect a provider and the setup form without leaking keys', () => {
   assert.match(html, /id="openCodeBox"/);
   assert.match(html, /function renderOpenCode\(s\)/);
-  assert.match(html, /opencode\.needs/);
+  assert.match(html, /opencode\.state\./);
   assert.match(html, /data-act="openCodeSave"/);
   assert.match(html, /type="password"/);
   assert.match(html, /opencode\/provider/);
   for (const key of ['opencode.ready', 'opencode.needs', 'opencode.starting', 'opencode.errorState', 'opencode.provider',
     'opencode.apiKey', 'opencode.keyPlaceholder', 'opencode.save', 'opencode.saved', 'opencode.open', 'opencode.verify',
-    'opencode.models', 'opencode.hint', 'opencode.keyMissing'])
+    'opencode.models', 'opencode.hint', 'opencode.keyMissing', 'opencode.test', 'opencode.testOk', 'opencode.testFailed',
+    'opencode.baseUrl', 'opencode.modelDefault', 'opencode.modelTitle', 'opencode.modelSmall', 'opencode.start',
+    'opencode.providersSaved', 'opencode.enable', 'opencode.disable', 'opencode.state.stopped', 'opencode.state.config-error'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
+  assert.match(html, /data-act="openCodeTest"/);
+  assert.match(html, /data-act="openCodeStart"/);
+  assert.match(html, /data-act="openCodeToggle"/);
+  assert.match(html, /api\('opencode\/test'/);
 });
 
 test('OpenCode setup docs and guide step name the guarded Connect-a-provider path', () => {
@@ -79,7 +110,19 @@ test('mock OpenCode reports a verified provider and rejects an empty key', async
   const bad = await fetch(base + '/provider', {method: 'POST', headers: h, body: JSON.stringify({provider: 'tokenharbor', apiKey: ''})});
   assert.equal(bad.status, 400);
   assert.match(await bad.text(), /Enter the provider API key/);
-  const ok = await (await fetch(base + '/provider', {method: 'POST', headers: h, body: JSON.stringify({provider: 'openai', apiKey: 'sk-test-12345678'})})).json();
+  const test = await (await fetch(base + '/test', {method: 'POST', headers: h, body: JSON.stringify({provider: 'openai', apiKey: 'sk-test-12345678'})})).json();
+  assert.equal(test.ok, true);
+  assert.equal(test.provider, 'openai');
+  assert.ok(test.modelCount > 0);
+  const blocked = await fetch(base + '/provider', {method: 'POST', headers: h, body: JSON.stringify({provider: 'openai', apiKey: 'sk-test-12345678'})});
+  assert.equal(blocked.status, 400);
+  assert.match(await blocked.text(), /Run Test connection first/);
+  const ok = await (await fetch(base + '/provider', {method: 'POST', headers: h, body: JSON.stringify({provider: 'openai', apiKey: 'sk-test-12345678', verified: true, defaultModel: 'gpt-4o-mini'})})).json();
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.providers, ['openai']);
+  assert.ok(ok.availableModels.includes('openai/gpt-4o-mini'));
+  const started = await (await fetch(base + '/start', {method: 'POST', headers: h, body: JSON.stringify({})})).json();
+  assert.equal(started.state, 'ready');
+  const toggled = await (await fetch(base + '/providers', {method: 'POST', headers: h, body: JSON.stringify({provider: 'openai', enabled: false})})).json();
+  assert.equal(toggled.ok, true);
 });

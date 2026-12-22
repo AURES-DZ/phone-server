@@ -10,7 +10,14 @@
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'Ready', 'opencode.needs': 'Needs a provider', 'opencode.starting': 'Starting', 'opencode.errorState': 'Error',
       'opencode.provider': 'Provider', 'opencode.apiKey': 'API key', 'opencode.keyPlaceholder': 'Stored in the encrypted vault; never logged',
-      'opencode.keyMissing': 'Enter the provider API key', 'opencode.save': 'Save and verify', 'opencode.saved': 'Provider saved and verified',
+      'opencode.keyMissing': 'Enter the provider API key',
+      'opencode.test': 'Test connection', 'opencode.testing': 'Testing…', 'opencode.testOk': 'Connection verified', 'opencode.testFailed': 'Connection failed',
+      'opencode.testHint': 'Save stays locked until a real models + completion check succeeds.',
+      'opencode.baseUrl': 'Base URL (optional)', 'opencode.baseUrlHint': 'Leave blank for the provider default', 'opencode.keyOptional': 'Optional for local models',
+      'opencode.modelDefault': 'Default model', 'opencode.modelTitle': 'Title model', 'opencode.modelSmall': 'Small model', 'opencode.chooseModel': 'Choose a model', 'opencode.testNoModels': 'No models discovered yet',
+      'opencode.start': 'Start OpenCode', 'opencode.providersSaved': 'Saved providers', 'opencode.enabled': 'Enabled', 'opencode.disabled': 'Disabled', 'opencode.enable': 'Enable', 'opencode.disable': 'Disable',
+      'opencode.lastTested': 'Not tested yet', 'opencode.saveBlocked': 'Run Test connection first',
+      'opencode.state.ready': 'Ready', 'opencode.state.needs-provider': 'Needs a provider', 'opencode.state.stopped': 'Stopped', 'opencode.state.starting': 'Starting', 'opencode.state.config-error': 'Configuration error', 'opencode.state.error': 'Error', 'opencode.state.not-installed': 'Not installed', 'opencode.save': 'Save and verify', 'opencode.saved': 'Provider saved and verified',
       'opencode.open': 'Open OpenCode', 'opencode.verify': 'Verify', 'opencode.models': 'Models exposed',
       'opencode.hint': 'Only providers with a saved key are enabled; the model, title and small-model defaults use the selected working model.',
       // Unified devices page (REQ-20261220-004)
@@ -786,7 +793,14 @@
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'جاهز', 'opencode.needs': 'يحتاج مزوّداً', 'opencode.starting': 'جارٍ البدء', 'opencode.errorState': 'خطأ',
       'opencode.provider': 'المزوّد', 'opencode.apiKey': 'مفتاح API', 'opencode.keyPlaceholder': 'يُخزَّن في الخزنة المشفّرة ولا يُسجَّل أبداً',
-      'opencode.keyMissing': 'أدخل مفتاح API للمزوّد', 'opencode.save': 'حفظ والتحقق', 'opencode.saved': 'حُفظ المزوّد وتم التحقق منه',
+      'opencode.keyMissing': 'أدخل مفتاح API للمزوّد',
+      'opencode.test': 'اختبار الاتصال', 'opencode.testing': 'جارٍ الاختبار…', 'opencode.testOk': 'تم التحقق من الاتصال', 'opencode.testFailed': 'فشل الاتصال',
+      'opencode.testHint': 'يبقى الحفظ مقفلًا حتى ينجح فحص النماذج وإكمال اختباري حقيقي.',
+      'opencode.baseUrl': 'عنوان Base URL (اختياري)', 'opencode.baseUrlHint': 'اتركه فارغًا لاستخدام افتراضي المزوّد', 'opencode.keyOptional': 'اختياري للنماذج المحلية',
+      'opencode.modelDefault': 'النموذج الافتراضي', 'opencode.modelTitle': 'نموذج العنوان', 'opencode.modelSmall': 'النموذج الصغير', 'opencode.chooseModel': 'اختر نموذجًا', 'opencode.testNoModels': 'لم تُكتشف نماذج بعد',
+      'opencode.start': 'تشغيل OpenCode', 'opencode.providersSaved': 'المزوّدون المحفوظون', 'opencode.enabled': 'مفعّل', 'opencode.disabled': 'معطّل', 'opencode.enable': 'تفعيل', 'opencode.disable': 'تعطيل',
+      'opencode.lastTested': 'لم يُختبر بعد', 'opencode.saveBlocked': 'شغّل اختبار الاتصال أولًا',
+      'opencode.state.ready': 'جاهز', 'opencode.state.needs-provider': 'يحتاج مزوّدًا', 'opencode.state.stopped': 'متوقف', 'opencode.state.starting': 'يبدأ', 'opencode.state.config-error': 'خطأ في الإعداد', 'opencode.state.error': 'خطأ', 'opencode.state.not-installed': 'غير مثبّت', 'opencode.save': 'حفظ والتحقق', 'opencode.saved': 'حُفظ المزوّد وتم التحقق منه',
       'opencode.open': 'فتح OpenCode', 'opencode.verify': 'تحقق', 'opencode.models': 'النماذج المتاحة',
       'opencode.hint': 'تُفعَّل فقط المزوّدات التي لها مفتاح محفوظ؛ النموذج الافتراضي ونموذج العنوان والنموذج الصغير يستخدمون النموذج العامل المختار.',
       // Unified devices page (REQ-20261220-004)
@@ -1567,7 +1581,14 @@
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'Pronto', 'opencode.needs': 'Precisa de um provedor', 'opencode.starting': 'Iniciando', 'opencode.errorState': 'Erro',
       'opencode.provider': 'Provedor', 'opencode.apiKey': 'Chave de API', 'opencode.keyPlaceholder': 'Guardada no cofre criptografado; nunca registrada',
-      'opencode.keyMissing': 'Informe a chave de API do provedor', 'opencode.save': 'Salvar e verificar', 'opencode.saved': 'Provedor salvo e verificado',
+      'opencode.keyMissing': 'Informe a chave de API do provedor',
+      'opencode.test': 'Testar conexão', 'opencode.testing': 'Testando…', 'opencode.testOk': 'Conexão verificada', 'opencode.testFailed': 'Falha na conexão',
+      'opencode.testHint': 'Salvar fica bloqueado até um teste real de modelos e conclusão passar.',
+      'opencode.baseUrl': 'URL base (opcional)', 'opencode.baseUrlHint': 'Deixe em branco para o padrão do provedor', 'opencode.keyOptional': 'Opcional para modelos locais',
+      'opencode.modelDefault': 'Modelo padrão', 'opencode.modelTitle': 'Modelo de título', 'opencode.modelSmall': 'Modelo pequeno', 'opencode.chooseModel': 'Escolha um modelo', 'opencode.testNoModels': 'Nenhum modelo descoberto ainda',
+      'opencode.start': 'Iniciar OpenCode', 'opencode.providersSaved': 'Provedores salvos', 'opencode.enabled': 'Ativado', 'opencode.disabled': 'Desativado', 'opencode.enable': 'Ativar', 'opencode.disable': 'Desativar',
+      'opencode.lastTested': 'Ainda não testado', 'opencode.saveBlocked': 'Execute Testar conexão primeiro',
+      'opencode.state.ready': 'Pronto', 'opencode.state.needs-provider': 'Precisa de provedor', 'opencode.state.stopped': 'Parado', 'opencode.state.starting': 'Iniciando', 'opencode.state.config-error': 'Erro de configuração', 'opencode.state.error': 'Erro', 'opencode.state.not-installed': 'Não instalado', 'opencode.save': 'Salvar e verificar', 'opencode.saved': 'Provedor salvo e verificado',
       'opencode.open': 'Abrir OpenCode', 'opencode.verify': 'Verificar', 'opencode.models': 'Modelos expostos',
       'opencode.hint': 'Somente provedores com chave salva ficam ativos; o modelo padrão, de título e pequeno usam o modelo funcionando escolhido.',
       // Unified devices page (REQ-20261220-004)

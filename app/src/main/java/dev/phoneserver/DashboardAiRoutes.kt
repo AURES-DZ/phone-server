@@ -17,9 +17,22 @@ internal fun Dashboard.dashboardAiRoutes(r: Request, seg: List<String>, peer: Pe
         seg.firstOrNull() == "ai" -> ai.handle(r, seg.drop(1))
         seg.firstOrNull() == "mcp" -> mcp.api(r, seg.drop(1), peer != null)
         r.method == "GET" && (seg == listOf("opencode") || seg == listOf("opencode", "status")) -> Response.json(OpenCode.status(ctx, paths, cfg))
+        r.method == "POST" && seg == listOf("opencode", "test") -> {
+            val b = r.json()
+            Response.json(OpenCode.testProvider(ctx, paths, cfg, b.optString("provider"), b.optString("apiKey"),
+                b.optString("baseUrl"), b.optString("defaultModel")))
+        }
         r.method == "POST" && seg == listOf("opencode", "provider") -> {
             val b = r.json()
-            val res = OpenCode.configureProvider(ctx, paths, cfg, b.optString("provider"), b.optString("apiKey"), b.optString("baseUrl"), b.optString("models"))
+            val res = OpenCode.configureProvider(ctx, paths, cfg, b.optString("provider"), b.optString("apiKey"),
+                b.optString("baseUrl"), b.optString("models"), b.optString("defaultModel"),
+                b.optString("titleModel"), b.optString("smallModel"), b.optBoolean("verified", false))
+            Response.json(res, if (res.optBoolean("ok")) 200 else 400)
+        }
+        r.method == "POST" && seg == listOf("opencode", "start") -> Response.json(OpenCode.start(ctx, paths, cfg))
+        r.method == "POST" && seg == listOf("opencode", "providers") -> {
+            val b = r.json()
+            val res = OpenCode.setProviderEnabled(ctx, paths, cfg, b.optString("provider"), b.optBoolean("enabled", true))
             Response.json(res, if (res.optBoolean("ok")) 200 else 400)
         }
         r.method == "POST" && seg == listOf("opencode", "check") -> Response.json(OpenCode.status(ctx, paths, cfg))

@@ -76,6 +76,25 @@ placeholder key.
 > 💡 Tip: Choose a model that supports tool calls. A model without tool support can chat, but it
 > cannot edit files or run commands.
 
+### Provider setup (OpenCode 1.19+)
+
+The **AI → OpenCode** card now lists the full provider catalog — TokenHarbor, OpenAI, Anthropic,
+Google Gemini, OpenRouter, Groq, Mistral, xAI, DeepSeek, NVIDIA NIM, Together, Fireworks, local
+Ollama/llama.cpp and a custom OpenAI-compatible endpoint. Choose one, paste the key (optional for
+local models), optionally override the base URL, and press **Test connection**. The test performs
+a real `GET /models` plus a one-token completion and reports latency, model count and the exact
+error. **Save and verify** stays locked until that test passes; saving stores the key in
+CredentialVault (0600 key file, written into `opencode.json` as a relative `{file:<provider>.key}`
+reference so OpenCode resolves it inside its config directory), pins the discovered default,
+title and small models, restarts OpenCode and verifies `/api/model` is non-empty. Saved providers
+can be enabled/disabled and show their last test result.
+
+OpenCode lifecycle is explicit: **Stopped**, **Starting**, **Ready**, **Configuration error** (with
+the real log line, never an endless Starting), or **Needs a provider**. Press **Start OpenCode** if
+the module is stopped. The default workspace `/mnt/phoneserver/projects` is linked into OpenCode's
+home as `projects` so its project picker lists it and a new session can start immediately after a
+fresh install.
+
 ### Updates and data
 
 The Modules card reports when a newer npm release exists. **Update** downloads it, verifies the

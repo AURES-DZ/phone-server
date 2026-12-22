@@ -44,8 +44,8 @@ class OpenCodeCoreTest {
         assertFalse(built.getJSONObject("provider").has("nano-gpt"))
         assertEquals(model, built.getJSONObject("agent").getJSONObject("title").getString("model"))
         assertEquals(model, built.getJSONObject("agent").getJSONObject("build").getString("model"))
-        assertTrue(built.getJSONObject("provider").getJSONObject("tokenharbor").getJSONObject("options")
-            .getString("apiKey").startsWith("{file:"))
+        assertEquals("{file:tokenharbor.key}", built.getJSONObject("provider").getJSONObject("tokenharbor")
+            .getJSONObject("options").getString("apiKey"))
     }
 
     @Test fun verifyReportsNeedsProviderWhenNoKeyIsConfigured() {
@@ -68,5 +68,53 @@ class OpenCodeCoreTest {
         assertEquals("ready", ok.state)
         assertEquals(1, ok.models)
         assertEquals("tokenharbor/deepseek-v4.1-flash:free", ok.defaultModel)
+    }
+
+    @Test fun keyRefsAreRelativeBasenamesNeverAbsolute() {
+        assertEquals("tokenharbor.key", OpenCodeCore.keyRef("/var/lib/opencode/.config/opencode/tokenharbor.key"))
+        assertEquals("tokenharbor.key", OpenCodeCore.keyRef("tokenharbor.key"))
+        val cfg = OpenCodeCore.Configured("openai", "@ai-sdk/openai", "https://api.openai.com/v1",
+            listOf("gpt-4o-mini"), "/var/lib/opencode/.config/opencode/openai.key")
+        val built = OpenCodeCore.buildConfig(null, listOf(cfg), "openai/gpt-4o-mini")
+        val ref = built.getJSONObject("provider").getJSONObject("openai").getJSONObject("options").getString("apiKey")
+        assertEquals("{file:openai.key}", ref)
+        assertFalse(ref.contains("/"))
+    }
+
+    @Test fun existingAbsoluteKeyFileNormalizesToRelativeRef() {
+        val existing = JSONObject("""{"provider":{"tokenharbor":{"npm":"@ai-sdk/openai-compatible","options":{"baseURL":"https://tokenharbor.ai/v1","apiKey":"{file:/var/lib/opencode/.config/opencode/tokenharbor.key}"},"models":{"deepseek-v4.1-flash:free":{"name":"DeepSeek"}}}}}""")
+        val cfg = OpenCodeCore.configuredProviders(existing, emptySet(), { it.endsWith("tokenharbor.key") }) { "/x/$it.key" }
+        val built = OpenCodeCore.buildConfig(existing, cfg, "tokenharbor/deepseek-v4.1-flash:free")
+        assertEquals("{file:tokenharbor.key}", built.getJSONObject("provider").getJSONObject("tokenharbor")
+            .getJSONObject("options").getString("apiKey"))
+    }
+
+    @Test fun catalogCoversEveryRequiredProviderAndBaseUrl() {
+        val ids = OpenCodeCore.DEFAULT_SPECS.keys
+        for (id in listOf("tokenharbor", "openai", "anthropic", "gemini", "openrouter", "groq", "mistral",
+            "xai", "deepseek", "nvidia", "together", "fireworks", "ollama", "custom")) assertTrue(id in ids)
+        assertTrue(OpenCodeCore.DEFAULT_SPECS.getValue("openai").baseUrl.startsWith("https://api.openai.com/"))
+        assertTrue(OpenCodeCore.DEFAULT_SPECS.getValue("anthropic").baseUrl.startsWith("https://api.anthropic.com/"))
+        assertTrue(OpenCodeCore.DEFAULT_SPECS.getValue("ollama").baseUrl.startsWith("http://127.0.0.1:11434"))
+        assertFalse(OpenCodeCore.DEFAULT_SPECS.getValue("ollama").requiresKey)
+        assertNull(OpenCodeCore.keyError("", requiresKey = false))
+        assertEquals(14, OpenCodeCore.catalogJson().length())
+    }
+
+    @Test fun keylessLocalProviderBuildsWithoutAFileRef() {
+        val local = OpenCodeCore.Configured("ollama", "@ai-sdk/openai-compatible", "http://127.0.0.1:11434/v1",
+            listOf("qwen2.5:0.5b"), "ollama.key", requiresKey = false)
+        val built = OpenCodeCore.buildConfig(null, listOf(local), "ollama/qwen2.5:0.5b")
+        assertEquals("local", built.getJSONObject("provider").getJSONObject("ollama")
+            .getJSONObject("options").getString("apiKey"))
+    }
+
+    @Test fun parseModelIdsHandlesProviderShapes() {
+        assertEquals(listOf("gpt-4o-mini", "gpt-4o"), OpenCodeCore.parseModelIds(
+            JSONObject("""{"data":[{"id":"gpt-4o-mini"},{"id":"gpt-4o"}]}""")))
+        assertEquals(listOf("gemini-2.0-flash"), OpenCodeCore.parseModelIds(
+            JSONObject("""{"models":[{"name":"models/gemini-2.0-flash"}]}""")))
+        assertEquals(listOf("qwen2.5:0.5b"), OpenCodeCore.parseModelIds(
+            JSONObject("""{"models":[{"name":"qwen2.5:0.5b"}]}""")))
     }
 }
