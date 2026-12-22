@@ -1495,8 +1495,32 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         fail(400, 'action must be lock, wipe or password');
       }
     }
+    if (rest[0] === 'telephony' && rest[1] === 'status' && method === 'GET') return send(res, {
+      ok: true, callPlacement: !!p.callPlacement, dualSim: false,
+      permissions: {call: true, sms: true, callLog: true}, sim: {state: 'ready', carrier: 'Demo Carrier'}});
+    if (rest[0] === 'calllog' && method === 'GET') return send(res, {ok: true, total: 3, entries: [
+      {number: '+213 555 01 02 03', name: 'Mounir', type: 'incoming', time: Date.now() - 3600_000, durationSec: 92},
+      {number: '+213 555 04 05 06', name: '', type: 'outgoing', time: Date.now() - 7200_000, durationSec: 31},
+      {number: '+213 555 07 08 09', name: 'Office', type: 'missed', time: Date.now() - 86400_000, durationSec: 0}]});
+    if (rest[0] === 'messages' && method === 'GET') return send(res, {ok: true, total: 2, messages: [
+      {address: '+213 555 01 02 03', time: Date.now() - 600_000, tier: url.searchParams.get('tier') || 'otp', body: 'Your verification code is 4821'},
+      {address: 'BANK', time: Date.now() - 3600_000, tier: 'otp', body: 'A purchase of 1,200 DZD was approved.'}]});
+    if (rest[0] === 'shell' && method === 'GET') return send(res, {via: ready ? 'shizuku' : 'none'});
+    if (rest[0] === 'shell' && method === 'POST') {
+      const cmd = String(b.command || '');
+      return send(res, {output: cmd.includes('phoneserver-tour-ok') ? 'phoneserver-tour-ok\n' : `$ ${cmd}\n(demo output)\n`, via: ready ? 'shizuku' : 'none'});
+    }
     return false;
   }
+  if (area === 'vault') {
+    if (method === 'GET') return send(res, {entries: [
+      {id: 'v1', label: 'Dashboard password', module: 'dashboard', username: 'admin', updated: Date.now() - 86400_000},
+      {id: 'v2', label: 'OpenAI key', module: 'ai', username: '', updated: Date.now() - 3600_000}]});
+    if (method === 'POST' && rest[0] === 'reveal') return send(res, {value: 'demo-secret'});
+    if (method === 'DELETE') return send(res, ok);
+    return false;
+  }
+  if (area === 'emergency' && method === 'GET') return send(res, {version: '1.0.60', enabled: 12, installed: 18, snapshot: true, safeMode: false});
   if (area === 'opencode') {
     if (method === 'GET' && (rest.length === 0 || rest[0] === 'status')) return send(res, x.opencode);
     if (method === 'POST' && rest[0] === 'check') {
