@@ -1,15 +1,15 @@
 {
   "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-22T15:08:45.852Z",
+  "generatedAt": "2026-12-22T15:28:29.249Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 69,
-    "roadmapPartial": 111,
-    "notesNeedingCheck": 159
+    "roadmapPartial": 112,
+    "notesNeedingCheck": 160
   },
   "missions": [
     {
@@ -665,6 +665,11 @@
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
+      "text": "Burn-in protection for the always-on server screen (BURNIN-R1): the standby clock protects the panel by moving, dimming or both, with an interval, intensity and standby delay, visible in the app Settings and in the dashboard Phone control and persisted in `Con"
+    },
+    {
+      "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
+      "state": "partial",
       "text": "Notification Intelligence, built on the ntfy and Telegram settings routines already use instead of a second notification server: a"
     },
     {
@@ -1049,6 +1054,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.60 — 22 December 2026",
+      "title": "Burn-in protection setting was missing from the dashboard and buried in the app; now a visible mode/interval/intensity setting applied by the standby clock (BURNIN-R1, REQ-20261222-001)",
+      "status": "Fixed — needs device check: Node suites green locally; the visual effect of each mode on a real screen is still owed."
+    },
     {
       "release": "1.0.60 — 22 December 2026",
       "title": "Permissions Center with a verified Grant-All wizard (PERM-R1)",

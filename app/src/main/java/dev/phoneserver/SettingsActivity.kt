@@ -26,6 +26,9 @@ class SettingsActivity : MobileActivity() {
 
     private lateinit var keepOn: MobileUi.SwitchRow
     private lateinit var burnIn: MobileUi.SwitchRow
+    private lateinit var burnInMode: MobileUi.ListRow
+    private lateinit var burnInInterval: MobileUi.ListRow
+    private lateinit var burnInIntensity: MobileUi.ListRow
     private lateinit var standbyAfter: MobileUi.ListRow
     private lateinit var autostart: MobileUi.SwitchRow
     private lateinit var silent: MobileUi.SwitchRow
@@ -109,11 +112,29 @@ class SettingsActivity : MobileActivity() {
         look.item(keepOn.view)
         burnIn = design.switchRow(Icon.Shield, getString(R.string.settings_burn_in), "", cfg.burnInProtection) { cfg.burnInProtection = it; bind() }
         look.item(burnIn.view)
+        burnInMode = design.listRow(Icon.Contrast, getString(R.string.settings_burn_in_mode), getString(R.string.settings_burn_in_mode_body)) {
+            val values = BurnIn.Mode.values().toList()
+            design.choose(getString(R.string.settings_burn_in_mode), values.map { burnInModeName(it) to null },
+                values.indexOf(BurnIn.mode(cfg.burnInMode))) { i -> cfg.burnInMode = values[i].name.lowercase(); bind() }
+        }
+        look.item(burnInMode.view)
+        burnInInterval = design.listRow(Icon.Clock, getString(R.string.settings_burn_in_interval), getString(R.string.settings_burn_in_interval_body)) {
+            design.choose(getString(R.string.settings_burn_in_interval), BurnIn.INTERVALS.map { getString(R.string.settings_minutes_short, it) to null },
+                BurnIn.INTERVALS.indexOf(cfg.burnInInterval)) { i -> cfg.burnInInterval = BurnIn.INTERVALS[i]; bind() }
+        }
+        look.item(burnInInterval.view)
+        burnInIntensity = design.listRow(Icon.Bolt, getString(R.string.settings_burn_in_intensity), getString(R.string.settings_burn_in_intensity_body)) {
+            design.choose(getString(R.string.settings_burn_in_intensity), BurnIn.INTENSITIES.map { "$it" to null },
+                BurnIn.INTENSITIES.indexOf(cfg.burnInIntensity)) { i -> cfg.burnInIntensity = BurnIn.INTENSITIES[i]; bind() }
+        }
+        look.item(burnInIntensity.view)
         standbyAfter = design.listRow(Icon.Clock, getString(R.string.settings_standby), getString(R.string.settings_standby_body)) {
             design.choose(getString(R.string.settings_standby), BurnIn.MINUTES.map { getString(R.string.settings_minutes_short, it) to null },
                 BurnIn.MINUTES.indexOf(cfg.standbyMinutes)) { i -> cfg.standbyMinutes = BurnIn.MINUTES[i]; bind() }
         }
         look.item(standbyAfter.view)
+        page.addView(design.text(getString(R.string.settings_burn_in_note),
+            TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = Space.SM, start = Space.LG, end = Space.LG))
         page.addView(design.text(getString(R.string.settings_dock_note),
             TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = Space.SM, start = Space.LG, end = Space.LG))
 
@@ -522,6 +543,13 @@ class SettingsActivity : MobileActivity() {
         burnIn.set(cfg.burnInProtection, animate = false)
         burnIn.row.setSupporting(if (cfg.burnInProtection) getString(R.string.settings_burn_in_on_body)
             else getString(R.string.settings_burn_in_off_body))
+        val burnMode = BurnIn.mode(cfg.burnInMode)
+        burnInMode.setValue(burnInModeName(burnMode))
+        burnInMode.setVisible(cfg.burnInProtection)
+        burnInInterval.setVisible(cfg.burnInProtection && BurnIn.moves(burnMode))
+        burnInInterval.setValue(getString(R.string.settings_minutes_short, cfg.burnInInterval))
+        burnInIntensity.setVisible(cfg.burnInProtection)
+        burnInIntensity.setValue(cfg.burnInIntensity.toString())
         standbyAfter.setVisible(cfg.burnInProtection)
         standbyAfter.setValue(getString(R.string.settings_minutes_short, cfg.standbyMinutes))
         autostart.set(cfg.autostart, animate = false)
@@ -582,6 +610,13 @@ class SettingsActivity : MobileActivity() {
         LocaleCore.PORTUGUESE_BRAZIL -> getString(R.string.settings_language_portuguese)
         LocaleCore.ARABIC -> getString(R.string.settings_language_arabic)
         else -> getString(R.string.settings_language_system)
+    }
+
+    /** The standby protection mode in the user's language. */
+    private fun burnInModeName(m: BurnIn.Mode): String = when (m) {
+        BurnIn.Mode.MOVE -> getString(R.string.settings_burn_in_mode_move)
+        BurnIn.Mode.DIM -> getString(R.string.settings_burn_in_mode_dim)
+        BurnIn.Mode.MOVE_DIM -> getString(R.string.settings_burn_in_mode_both)
     }
 
     /** "Immediately" or "After 5 minutes", for the lock-after sheet. */

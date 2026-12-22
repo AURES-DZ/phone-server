@@ -2260,6 +2260,7 @@ const FEATURES = [
   {id:'overview', title:'Overview & widgets', section:'Overview', state:'visible', hash:'#overview'},
   {id:'devices', title:'Live cluster & devices', section:'Devices & Cluster', state:'visible', hash:'#devices'},
   {id:'phone', title:'Phone control', section:'Devices & Cluster', state:'visible', hash:'#phone'},
+  {id:'burnin', title:'Screen protection (burn-in)', section:'Devices & Cluster', state:'visible', hash:'#phone/automation'},
   {id:'notifications', title:'Notifications inbox', section:'Devices & Cluster', state:'visible', hash:'#phone/notifications'},
   {id:'calllog', title:'Call log & calls', section:'Devices & Cluster', state:'visible', hash:'#phone/calllog'},
   {id:'messages', title:'Messages & SMS', section:'Devices & Cluster', state:'visible', hash:'#phone/messages'},
@@ -5946,6 +5947,20 @@ const ACT = {
   openCodeFallbackRemove: b => ocSettings({fallback: (ocStatus?.fallbackChain || []).filter((_, i) => i !== +b.dataset.i)},
     dt('opencode.fallbackSaved', 'Fallback chain saved')),
   openCodePreference: () => ocSettings({preference: $('#ocPreference')?.value || 'auto'}, dt('opencode.prefSaved', 'Preference saved')),
+  async burnInSave() {
+    const body = {};
+    const on = $('#burnInEnabled'), mode = $('#burnInMode'), int = $('#burnInInterval'), amt = $('#burnInIntensity'), after = $('#burnInStandby');
+    if (on) body.enabled = on.checked;
+    if (mode) body.mode = mode.value;
+    if (int) body.interval = +int.value;
+    if (amt) body.intensity = +amt.value;
+    if (after) body.standbyMinutes = +after.value;
+    try {
+      const s = await api('power/burn-in', {method: 'POST', body});
+      renderPower();
+      toast(`${tx('burnin.saved', 'Protection settings saved')}: ${s.burnIn?.mode || ''} ${s.burnIn?.enabled ? tx('phone.on', 'on') : tx('phone.off', 'off')}`);
+    } catch (e) { toast(e.message, true); }
+  },
   devOpen(b) {
     const id = b.dataset.id || null;
     if (id !== node) setNode(id);
@@ -10808,6 +10823,7 @@ async function renderBattery() {
   <div class="row wrap">${(s.screens || []).map(sc => `<button class="btn sm" data-act="batteryOpen" data-id="${esc(sc.id)}">${esc(sc.label)}</button>`).join('')}</div>`;
 }
 
+let burnInPreviewTimer = null;
 async function renderPower() {
   const box = $('#powerBox');
   if (!box) return;
@@ -10830,6 +10846,29 @@ async function renderPower() {
     </div>`).join('');
   const missing = (s.needsShizuku || []).length
     ? `<div class="notice wrap">${icon('alert')}<span>${esc(tx('phone.needsShizuku', 'This profile also changes'))} ${esc((s.needsShizuku || []).join(', '))}. ${esc(tx('phone.needsShizukuTail', 'That part needs Shizuku; the server-side part already applied.'))}</span></div>` : '';
+  const bi = s.burnIn || {};
+  const biMode = bi.mode || 'move_dim', biMoves = biMode !== 'dim', biDims = biMode !== 'move';
+  const biOpt = (v, label, cur) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
+  const biModes = [['move', tx('burnin.mode.move', 'Move the clock')], ['dim', tx('burnin.mode.dim', 'Dim the clock')], ['move_dim', tx('burnin.mode.move_dim', 'Move and dim')]];
+  const burnInCard = `<div class="card pad" id="burnInCard" style="margin-top:10px">
+    <div class="job-head"><b class="grow">${esc(tx('burnin.title', 'Screen protection (burn-in)'))}</b>
+      <span class="badge ${bi.enabled ? 'running' : ''}">${esc(bi.enabled ? tx('phone.on', 'on') : tx('phone.off', 'off'))}</span></div>
+    <div class="hint">${esc(tx('burnin.hint', "Applies to the standby clock in the Phone Server app on this phone. The dashboard's own OLED care (pixel shift, dimming, screensaver) is separate, under Customize → Appearance."))}</div>
+    <div class="hint">${esc(tx('burnin.lcd', 'On an LCD screen this is harmless but has no visible burn-in benefit.'))}</div>
+    <div style="position:relative;height:96px;margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;display:grid;place-items:center">
+      <div id="burnInPreview" style="font:600 22px/1 var(--font-mono, monospace);color:#cfcfcf;transition:transform .5s,opacity .5s">12:34</div>
+    </div>
+    <div class="hint">${esc(tx('burnin.preview', 'Preview (accelerated): the standby clock moves and dims like this.'))}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+      <label class="field" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="burnInEnabled" ${bi.enabled ? 'checked' : ''}><span>${esc(tx('burnin.enabled', 'Burn-in protection'))}</span></label>
+      <label class="field grow" style="min-width:170px"><span>${esc(tx('burnin.mode', 'Mode'))}</span><select id="burnInMode">${biModes.map(([v, l]) => biOpt(v, l, biMode)).join('')}</select></label>
+      <label class="field grow" style="min-width:150px"><span>${esc(tx('burnin.interval', 'Move every (minutes)'))}</span><select id="burnInInterval">${(bi.intervals || [1, 2, 5, 10]).map(v => biOpt(v, v, bi.interval)).join('')}</select></label>
+      <label class="field grow" style="min-width:150px"><span>${esc(tx('burnin.intensity', 'Intensity (1–10)'))}</span><select id="burnInIntensity">${(bi.intensities || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).map(v => biOpt(v, v, bi.intensity)).join('')}</select></label>
+      <label class="field grow" style="min-width:150px"><span>${esc(tx('burnin.standby', 'Standby after (minutes)'))}</span><select id="burnInStandby">${(bi.standbyChoices || [1, 2, 5, 10]).map(v => biOpt(v, v, bi.standbyMinutes)).join('')}</select></label>
+      <button class="btn primary sm" data-act="burnInSave">${esc(tx('burnin.save', 'Save protection settings'))}</button>
+    </div>
+    <div class="hint">${esc(tx('burnin.notApplied', 'The app applies this to its standby clock; the dashboard cannot change the screen while you are away from the phone.'))} · ${esc(tx('burnin.measured', 'Saved result'))}: ${biMoves ? esc(tx('burnin.walk', 'walk')) + ' ±' + (bi.amplitudeDp || 18) + ' dp' : esc(tx('burnin.still', 'still'))} · ${biDims ? esc(tx('burnin.bright', 'brightness')) + ' ' + (bi.brightness ?? 0.15) : esc(tx('burnin.noDim', 'no dimming'))}</div>
+  </div>`;
   setHTML(box, `<div class="stack">
     <div class="chips"><span class="badge running">${esc(PowerCoreTitle(s.profile))}</span>
       <span class="chip">${icon('pulse')}${esc(bat)}</span>
@@ -10837,8 +10876,20 @@ async function renderPower() {
       <span class="chip">${esc(tx('phone.batterySaver', 'Battery saver'))}: ${s.batterySaver ? esc(tx('phone.on', 'on')) : esc(tx('phone.off', 'off'))}</span>
       <span class="chip">${esc(tx('phone.usageAccess', 'Usage access'))}: ${s.usageAccess ? esc(tx('phone.allowed', 'allowed')) : esc(tx('phone.notAllowed', 'not allowed'))}</span>
       <span class="chip">Shizuku: ${esc(s.shizuku?.state || 'missing')}</span></div>
-    ${missing}${profiles}
+    ${missing}${profiles}${burnInCard}
   </div>`);
+  // Accelerated preview: one simulated minute every 1.5 s, using the same drift ring as OLED care.
+  clearInterval(burnInPreviewTimer);
+  const pv = $('#burnInPreview');
+  if (pv) {
+    let tick = 0;
+    burnInPreviewTimer = setInterval(() => {
+      tick++;
+      const pos = biMoves ? shiftOffset(tick, Math.max(1, (bi.amplitudeDp || 18) / 6)) : {x: 0, y: 0};
+      pv.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+      pv.style.opacity = biDims ? String(Math.min(1, (bi.brightness || 0.15) * 4)) : '1';
+    }, 1500);
+  }
   box.querySelectorAll('[data-power-profile]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {

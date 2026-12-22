@@ -554,7 +554,7 @@ class MainActivity : MobileActivity() {
             if (BurnIn.shouldStandby(cfg.burnInProtection, lastTouch, now, cfg.standbyMinutes)) enterStandby()
             return
         }
-        val step = BurnIn.step(standbySince, now)
+        val step = BurnIn.step(standbySince, now, cfg.burnInInterval)
         if (step != standbyStep) { standbyStep = step; drawStandby() }
     }
 
@@ -580,7 +580,9 @@ class MainActivity : MobileActivity() {
         overlay.requestFocus()
         standby = overlay
         standbySince = SystemClock.elapsedRealtime(); standbyStep = 0
-        window.attributes = window.attributes.apply { screenBrightness = 0.05f }
+        window.attributes = window.attributes.apply {
+            screenBrightness = BurnIn.brightness(BurnIn.mode(cfg.burnInMode), cfg.burnInIntensity)
+        }
         if (Build.VERSION.SDK_INT >= 30) window.insetsController?.let {
             it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             it.hide(WindowInsets.Type.systemBars())
@@ -606,9 +608,15 @@ class MainActivity : MobileActivity() {
         overlay.findViewWithTag<TextView>("status")?.setTextIfChanged(listOf(state, lastBattery).filter { it.isNotEmpty() }.joinToString(" · "))
         if (overlay.width == 0) return
         box.measure(View.MeasureSpec.makeMeasureSpec(overlay.width, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        val margin = design.dp(24)
-        val (x, y) = BurnIn.position(standbyStep, overlay.width - 2 * margin, overlay.height - 2 * margin, box.measuredWidth, box.measuredHeight)
-        box.translationX = (x + margin).toFloat(); box.translationY = (y + margin).toFloat()
+        if (!BurnIn.moves(BurnIn.mode(cfg.burnInMode))) {
+            // Dim mode keeps the clock still and centred; only its brightness changes.
+            box.translationX = (overlay.width - box.measuredWidth) / 2f
+            box.translationY = (overlay.height - box.measuredHeight) / 2f
+        } else {
+            val margin = design.dp(BurnIn.amplitudeDp(cfg.burnInIntensity))
+            val (x, y) = BurnIn.position(standbyStep, overlay.width - 2 * margin, overlay.height - 2 * margin, box.measuredWidth, box.measuredHeight)
+            box.translationX = (x + margin).toFloat(); box.translationY = (y + margin).toFloat()
+        }
     }
 
     private fun exitStandby() {

@@ -28,7 +28,7 @@ when they are stale.
 - [Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge](#requested-13-december-2026--adguard-root-fix-unified-ui-cluster-lite-mode-phone-storage-bridge) — done 6, in progress 0, open 0
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 8, in progress 0, open 0
-- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 22, open 3
+- [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 23, open 3
 - [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
@@ -48,7 +48,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 131 done, 111 in progress, 69 open.
+**Totals:** 131 done, 112 in progress, 69 open.
 
 ### Status snapshot
 
@@ -69,7 +69,7 @@ when they are stale.
 | Requested 13 December 2026 — AdGuard root fix, unified UI, cluster Lite mode, phone storage bridge | 6 | 0 | 0 |
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 8 | 0 | 0 |
-| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 22 | 3 |
+| 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 23 | 3 |
 | Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 1 |
@@ -1169,6 +1169,8 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   Comfortable/Compact density, reduced motion and high contrast; six professional themes (Light, Dark, OLED, Midnight, Forest, Paper) plus
   high-contrast, `homedroid-*` ids kept as aliases, and the official Phone Server name with Mecheri Abdellatif credited as maintainer
   everywhere.
+- [~] Burn-in protection for the always-on server screen (BURNIN-R1): the standby clock protects the panel by moving, dimming or both, with an interval, intensity and standby delay, visible in the app Settings and in the dashboard Phone control and persisted in `Config`. **Progress (1.0.60):** modes, interval and intensity are applied by the standby clock (`BurnIn` core + tests), the app Settings has the rows and the dashboard card has an accelerated live preview, EN/AR/PT-BR strings and mock parity; a real-phone visual check of each mode remains.
+
 - [~] Notification Intelligence, built on the ntfy and Telegram settings routines already use instead of a second notification server: a
   severity-aware event catalogue (server online, job finished or failed, updates waiting, low battery, low storage, a stopped module), quiet
   hours that never silence critical alerts, per-event cooldowns, a test button, and a history with the result per channel. Shipped in 1.0.17

@@ -216,6 +216,16 @@
     <string name="settings_keep_on">Manter tela ligada</string>
     <string name="settings_keep_on_body">Na Visão geral, para um celular usado como painel de status. Desligado deixa a tela apagar normalmente.</string>
     <string name="settings_burn_in">Proteção contra burn-in</string>
+    <string name="settings_burn_in_mode">Modo de proteção</string>
+    <string name="settings_burn_in_mode_body">Mover o relógio, escurecer ou ambos</string>
+    <string name="settings_burn_in_mode_move">Só mover</string>
+    <string name="settings_burn_in_mode_dim">Só escurecer</string>
+    <string name="settings_burn_in_mode_both">Mover e escurecer</string>
+    <string name="settings_burn_in_interval">Mover a cada</string>
+    <string name="settings_burn_in_interval_body">Minutos entre cada mudança de posição</string>
+    <string name="settings_burn_in_intensity">Intensidade</string>
+    <string name="settings_burn_in_intensity_body">1 leve a 10 forte: movimento maior, escurecimento mais profundo</string>
+    <string name="settings_burn_in_note">Protege o relógio de espera neste telefone. O painel web tem seu próprio cuidado OLED em Personalizar → Aparência; os dois são separados.</string>
     <string name="settings_standby">Entrar em espera após</string>
     <string name="settings_standby_body">Tempo sem toque antes de a Visão geral escurecer</string>
     <string name="settings_dock_note">O modo Dock tem proteção OLED própria, mais forte, para celulares que ficam o dia todo em um suporte.</string>

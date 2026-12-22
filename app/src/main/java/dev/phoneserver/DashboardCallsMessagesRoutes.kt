@@ -21,6 +21,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
         }
         r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
         r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
+        r.method == "POST" && seg == listOf("power", "burn-in") -> Response.json(Power.setBurnIn(ctx, r.json()))
         r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
         r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(Power.installedApps(ctx))
         r.method == "GET" && seg == listOf("phone", "battery") -> Response.json(JSONObject()

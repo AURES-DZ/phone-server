@@ -233,6 +233,16 @@
     <string name="settings_keep_on">إبقاء الشاشة مضاءة</string>
     <string name="settings_keep_on_body">في النظرة العامة، لهاتف يُستخدم كشاشة حالة. الإيقاف يترك الشاشة تنطفئ كالمعتاد.</string>
     <string name="settings_burn_in">حماية من الاحتراق</string>
+    <string name="settings_burn_in_mode">وضع الحماية</string>
+    <string name="settings_burn_in_mode_body">تحريك الساعة أو تخفيتها أو كلاهما</string>
+    <string name="settings_burn_in_mode_move">تحريك فقط</string>
+    <string name="settings_burn_in_mode_dim">تخفيت فقط</string>
+    <string name="settings_burn_in_mode_both">تحريك وتخفيت</string>
+    <string name="settings_burn_in_interval">التحريك كل</string>
+    <string name="settings_burn_in_interval_body">الدقائق بين كل تغيير للموضع</string>
+    <string name="settings_burn_in_intensity">الشدة</string>
+    <string name="settings_burn_in_intensity_body">1 خفيفة إلى 10 قوية: حركة أوسع وتخفيت أعمق</string>
+    <string name="settings_burn_in_note">يحمي ساعة الاستعداد على هذا الهاتف. لوحة التحكم لها رعاية OLED خاصة في التخصيص ← المظهر؛ وهما منفصلان.</string>
     <string name="settings_standby">الاستعداد بعد</string>
     <string name="settings_standby_body">مدة بلا لمس قبل أن تخفت النظرة العامة</string>
     <string name="settings_dock_note">لوضع Dock عناية OLED أقوى خاصّة به للهواتف التي تبقى على حامل طوال اليوم.</string>

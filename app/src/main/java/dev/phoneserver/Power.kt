@@ -39,6 +39,7 @@ object Power {
             .put("profile", p.id)
             .put("profiles", PowerCore.json())
             .put("standbyMinutes", cfg.standbyMinutes)
+            .put("burnIn", burnInJson(cfg))
             .put("appliedAt", cfg.powerAppliedAt)
             .put("auto", cfg.powerAuto)
             .put("batterySaver", pm.isPowerSaveMode)
@@ -48,6 +49,32 @@ object Power {
             .put("needsShizuku", JSONArray(PowerCore.privilegedParts(p)))
             .put("battery", battery(ctx))
             .put("server", ServerPower.status(ctx))
+    }
+
+    /** The standby burn-in protection settings, as the dashboard edits them. */
+    fun burnInJson(cfg: Config): JSONObject = JSONObject()
+        .put("enabled", cfg.burnInProtection)
+        .put("mode", cfg.burnInMode)
+        .put("modes", JSONArray(BurnIn.Mode.values().map { it.name.lowercase() }))
+        .put("interval", cfg.burnInInterval)
+        .put("intervals", JSONArray(BurnIn.INTERVALS))
+        .put("intensity", cfg.burnInIntensity)
+        .put("intensities", JSONArray(BurnIn.INTENSITIES))
+        .put("standbyMinutes", cfg.standbyMinutes)
+        .put("standbyChoices", JSONArray(BurnIn.MINUTES))
+        .put("amplitudeDp", BurnIn.amplitudeDp(cfg.burnInIntensity))
+        .put("brightness", BurnIn.brightness(BurnIn.mode(cfg.burnInMode), cfg.burnInIntensity).toDouble())
+        .put("appliesTo", "The standby clock and dimming on this phone")
+
+    /** Saves the standby burn-in settings; returns the fresh status (never a fake saved flag). */
+    fun setBurnIn(ctx: Context, body: JSONObject): JSONObject {
+        val cfg = Config(ctx)
+        if (body.has("enabled")) cfg.burnInProtection = body.optBoolean("enabled")
+        if (body.has("mode")) cfg.burnInMode = body.optString("mode")
+        if (body.has("interval")) cfg.burnInInterval = body.optInt("interval", BurnIn.DEFAULT_INTERVAL)
+        if (body.has("intensity")) cfg.burnInIntensity = body.optInt("intensity", BurnIn.DEFAULT_INTENSITY)
+        if (body.has("standbyMinutes")) cfg.standbyMinutes = body.optInt("standbyMinutes", BurnIn.DEFAULT_MINUTES)
+        return status(ctx)
     }
 
     private fun battery(ctx: Context): JSONObject {

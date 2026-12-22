@@ -62,6 +62,20 @@ class Config(ctx: Context) {
         get() = prefs.getInt("standby_minutes", BurnIn.DEFAULT_MINUTES).coerceIn(1, 60)
         set(v) = prefs.edit().putInt("standby_minutes", v.coerceIn(1, 60)).apply()
 
+    /** How standby protects the screen (see [BurnIn.Mode]): move, dim or both. */
+    var burnInMode: String
+        get() = BurnIn.mode(prefs.getString("burn_in_mode", null)).name.lowercase()
+        set(v) = prefs.edit().putString("burn_in_mode", BurnIn.mode(v).name.lowercase()).apply()
+
+    /** Minutes between drift steps and how far/dark it goes (clamped by [BurnIn]). */
+    var burnInInterval: Int
+        get() = BurnIn.interval(prefs.getInt("burn_in_interval", BurnIn.DEFAULT_INTERVAL))
+        set(v) = prefs.edit().putInt("burn_in_interval", BurnIn.interval(v)).apply()
+
+    var burnInIntensity: Int
+        get() = BurnIn.intensity(prefs.getInt("burn_in_intensity", BurnIn.DEFAULT_INTENSITY))
+        set(v) = prefs.edit().putInt("burn_in_intensity", BurnIn.intensity(v)).apply()
+
     var cameraEnabled: Boolean
         get() = prefs.getBoolean("camera", false)
         set(v) = prefs.edit().putBoolean("camera", v).apply()

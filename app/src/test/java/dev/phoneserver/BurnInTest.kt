@@ -70,5 +70,47 @@ class BurnInTest {
     fun contentLargerThanTheAreaSitsAtTheCorner() {
         assertEquals(0 to 0, BurnIn.position(7, 300, 300, 600, 600))
     }
+
+    @Test
+    fun modesSayWhatTheyActuallyDo() {
+        assertEquals(BurnIn.Mode.MOVE_DIM, BurnIn.mode(null))
+        assertEquals(BurnIn.Mode.MOVE_DIM, BurnIn.mode("nonsense"))
+        assertEquals(BurnIn.Mode.MOVE, BurnIn.mode(" MOVE "))
+        assertEquals(BurnIn.Mode.DIM, BurnIn.mode("dim"))
+        assertTrue(BurnIn.moves(BurnIn.Mode.MOVE))
+        assertFalse(BurnIn.moves(BurnIn.Mode.DIM))
+        assertFalse(BurnIn.dims(BurnIn.Mode.MOVE))
+        assertTrue(BurnIn.dims(BurnIn.Mode.DIM))
+        assertTrue(BurnIn.moves(BurnIn.Mode.MOVE_DIM))
+        assertTrue(BurnIn.dims(BurnIn.Mode.MOVE_DIM))
+    }
+
+    @Test
+    fun intervalAndIntensityAreClamped() {
+        assertEquals(1, BurnIn.interval(0))
+        assertEquals(1, BurnIn.interval(-5))
+        assertEquals(10, BurnIn.interval(99))
+        assertEquals(5, BurnIn.interval(5))
+        assertEquals(1, BurnIn.intensity(0))
+        assertEquals(10, BurnIn.intensity(42))
+        assertEquals(10, BurnIn.amplitudeDp(1))
+        assertEquals(28, BurnIn.amplitudeDp(10))
+    }
+
+    @Test
+    fun theIntervalChangesHowOftenTheClockMoves() {
+        assertEquals(0, BurnIn.step(1000, 1000 + minute - 1, 5))
+        assertEquals(1, BurnIn.step(1000, 1000 + 5 * minute, 5))
+        assertEquals(2, BurnIn.step(1000, 1000 + 10 * minute, 5))
+        assertEquals(BurnIn.step(1000, 1000 + minute), BurnIn.step(1000, 1000 + minute, 1), "the default stays one minute")
+    }
+
+    @Test
+    fun dimmingIsDarkerWithMoreIntensityAndAbsentInMoveOnly() {
+        assertEquals(0.35f, BurnIn.brightness(BurnIn.Mode.MOVE, 10), 0.0001f)
+        assertTrue(BurnIn.brightness(BurnIn.Mode.DIM, 10) < BurnIn.brightness(BurnIn.Mode.DIM, 1))
+        assertTrue(BurnIn.brightness(BurnIn.Mode.MOVE_DIM, 10) >= 0.05f)
+        assertEquals(BurnIn.brightness(BurnIn.Mode.DIM, 5), BurnIn.brightness(BurnIn.Mode.MOVE_DIM, 5), 0.0001f)
+    }
 }
 

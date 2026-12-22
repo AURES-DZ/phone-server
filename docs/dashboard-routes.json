@@ -927,6 +927,12 @@
     },
     {
       "method": "POST",
+      "path": "/api/power/burn-in",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
       "path": "/api/power/usage",
       "status": "200",
       "shape": "json"

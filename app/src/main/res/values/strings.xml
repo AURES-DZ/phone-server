@@ -225,6 +225,16 @@
     <string name="settings_keep_on">Keep screen on</string>
     <string name="settings_keep_on_body">On the Overview, for a phone used as a status display. Off lets the screen time out as usual.</string>
     <string name="settings_burn_in">Burn-in protection</string>
+    <string name="settings_burn_in_mode">Protection mode</string>
+    <string name="settings_burn_in_mode_body">Move the clock, dim it, or both</string>
+    <string name="settings_burn_in_mode_move">Move only</string>
+    <string name="settings_burn_in_mode_dim">Dim only</string>
+    <string name="settings_burn_in_mode_both">Move and dim</string>
+    <string name="settings_burn_in_interval">Move every</string>
+    <string name="settings_burn_in_interval_body">Minutes between position changes</string>
+    <string name="settings_burn_in_intensity">Intensity</string>
+    <string name="settings_burn_in_intensity_body">1 light to 10 strong: wider movement, darker dimming</string>
+    <string name="settings_burn_in_note">Protects the standby clock on this phone. The web dashboard has its own OLED care in Customize → Appearance; the two are separate.</string>
     <string name="settings_standby">Standby after</string>
     <string name="settings_standby_body">Time without a touch before the Overview dims</string>
     <string name="settings_dock_note">Dock mode has its own, stronger OLED care for phones that stay on a stand all day.</string>

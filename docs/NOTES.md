@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.60 — 22 December 2026
 
+### Burn-in protection setting was missing from the dashboard and buried in the app; now a visible mode/interval/intensity setting applied by the standby clock (BURNIN-R1, REQ-20261222-001)
+- **Report:** owner 2026-12-22: «Restore the missing setting/feature that prevents screen burn-in when running» — the setting disappeared from the app and the control panel.
+- **Cause:** standby protection existed (`BurnIn` with `Config.burnInProtection`/`standbyMinutes`, a bare switch in the app's Display group) but the dashboard had no control at all, there was no mode or intensity, and the switch had no explanation; the web dashboard's OLED care is browser-only, so the server screen's protection looked gone.
+- **Fix:** `BurnIn` gained modes (move / dim / both), interval and intensity with clamping, amplitude and brightness; `Config` persists `burn_in_mode`, `burn_in_interval` and `burn_in_intensity`; the standby clock uses the interval for its drift step, the amplitude for its walk, centres the clock in dim-only mode and sets the window brightness from the mode/intensity; the app Settings Display group shows mode, interval and intensity rows with an honest note; `GET /api/power` returns the burn-in state and `POST /api/power/burn-in` saves it; the dashboard Phone control → Automation card edits it with an accelerated live preview, the measured walk/dim result and honest scope notes, and the feature index links to it; EN/AR/PT-BR strings, mock parity and BurnIn tests.
+- **Status:** Fixed — needs device check: Node suites green locally; the visual effect of each mode on a real screen is still owed.
+
 ### Permissions Center with a verified Grant-All wizard (PERM-R1)
 - **Report:** owner: Phone Server needs many runtime and special Android permissions (35 in the manifest); when one is missing, features fail with confusing errors and the owner must hunt through Android settings. Build one honest Permissions Center showing every permission, its real state, why it is needed and how to grant it, plus a guided Grant-All wizard.
 - **Cause:** the permission audit only counted missing entries for a daily notification, the dashboard pane listed a handful of checks without purpose, Android version applicability or the exact screen, and there was no guided order or OEM background guidance; runtime requests lived in separate activities.
