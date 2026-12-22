@@ -323,7 +323,10 @@
     <string name="settings_phone">Phone &amp; permissions</string>
     <string name="settings_background">Background running</string>
     <string name="settings_permissions">App permissions</string>
-    <string name="settings_permissions_body">Camera, microphone and notifications</string>
+    <string name="settings_permissions_body">Every permission, its real state and the exact screen to grant it</string>
+    <string name="settings_permissions_center">Permissions center</string>
+    <string name="settings_permissions_center_body">Every permission Phone Server uses, its real state, and the exact system screen to grant it. A row only turns green after Android reports it granted.</string>
+    <string name="settings_permissions_state">State: %1$s</string>
     <string name="settings_silent_mode">Silent mode</string>
     <string name="settings_silent_mode_body">Run in the background without notifications or popups; results stay in the app</string>
     <string name="settings_notif_channel">Notification channels</string>

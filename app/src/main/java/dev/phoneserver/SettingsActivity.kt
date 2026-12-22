@@ -276,7 +276,7 @@ class SettingsActivity : MobileActivity() {
         background.end.addView(backgroundPill.view, 0, design.lp(-2, -2, start = Space.SM))
         phone.item(background.view)
         phone.item(design.listRow(Icon.Bell, getString(R.string.settings_permissions), getString(R.string.settings_permissions_body), Trailing.External) {
-            systemSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            permissionsSheet()
         }.view)
         phone.item(design.listRow(Icon.Lock, getString(R.string.settings_admin),
             getString(if (PhoneAdmin.owner(this)) R.string.settings_admin_owner
@@ -994,6 +994,24 @@ class SettingsActivity : MobileActivity() {
      * pairing). Nothing is enrolled from here; the button opens the same system Device
      * administrator flow as the admin row above.
      */
+    /** The Permissions Center on the phone: same matrix states and the exact screen per permission. */
+    private fun permissionsSheet() {
+        val s = design.sheet(getString(R.string.settings_permissions_center))
+        s.body.addView(design.text(getString(R.string.settings_permissions_center_body), TypeStyle.BodyMedium, p.onSurfaceVariant),
+            design.lp(top = Space.SM))
+        for (item in PermissionCenter.items(this)) {
+            if (item.state == PermissionCore.State.UNSUPPORTED) continue
+            val state = getString(R.string.settings_permissions_state, item.state.name.lowercase().replace('_', ' '))
+            val row = design.listRow(Icon.Shield, item.name.replace("android.permission.", ""), state) {
+                if (item.state == PermissionCore.State.GRANTED) return@listRow
+                if (item.runtime) PermissionCenter.requestRuntime(this, listOf(item.name))
+                else PermissionCenter.openSettings(this, item.name)
+            }
+            s.body.addView(row.view, design.lp(top = Space.XS))
+        }
+        s.done(); s.show()
+    }
+
     private fun silentInstallsSheet() {
         val s = design.sheet(getString(R.string.settings_silent_installs))
         s.body.addView(design.text(getString(R.string.settings_silent_installs_sheet_body),

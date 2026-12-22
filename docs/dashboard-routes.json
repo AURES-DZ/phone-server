@@ -849,6 +849,12 @@
     },
     {
       "method": "POST",
+      "path": "/api/phone/permissions/oem",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
       "path": "/api/phone/permissions/request",
       "status": "200",
       "shape": "json"

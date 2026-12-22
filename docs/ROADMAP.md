@@ -18,7 +18,7 @@ when they are stale.
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 8, in progress 3, open 16
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
-- [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 7, open 0
+- [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 7, open 1
@@ -48,7 +48,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 131 done, 110 in progress, 69 open.
+**Totals:** 131 done, 111 in progress, 69 open.
 
 ### Status snapshot
 
@@ -59,7 +59,7 @@ when they are stale.
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 8 | 3 | 16 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
-| Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 7 | 0 |
+| Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
 | Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 7 | 1 |
@@ -632,6 +632,8 @@ dependency order, maximising auto-grants through whatever privilege tier is alre
   - Each tour step primes first (what the permission does, why this phone needs it, current detected state) and only then triggers the system prompt from the user's own tap; no permission is requested cold at first launch.
   - The notification permission is asked late and in context, after the user has seen the benefit (tour/alerts step), with the system rationale shown when the platform requires it; denial keeps the step visibly skipped/blocked with a recovery path.
   - Source: Android Developers — Notification runtime permission best practices / wait until the user is familiar with the app (https://developer.android.com/develop/ui/compose/notifications/notification-permission).
+
+- [~] **Permissions Center + Grant-All wizard (PERM-R1):** one honest matrix of every manifest permission and special access with its real state, EN/AR purpose, exact grant path, Android applicability, mandatory/optional split and OEM autostart guidance; a wizard that opens the exact screen per step and only reports green after a fresh Android check, ending with an honest still-missing list; dashboard + Android parity, audited requests, no silent SMS/call-log requests. **Progress (1.0.60):** `PermissionCore` matrix (reusing the `PermissionAuditCore` catalog), `PermissionCenter` live checks + settings intents, dashboard center/wizard/OEM UI, Android Settings sheet, EN/AR/PT-BR strings, mock parity and pure-core tests shipped; device drills for each runtime group and special screen remain.
 
 ## Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins
 

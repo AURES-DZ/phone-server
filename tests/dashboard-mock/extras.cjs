@@ -1424,10 +1424,26 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       return send(res, {ok: true, message: `Applied ${rest[1]}`});
     }
     if (rest[0] === 'permissions') {
+      const permItem = (name, group, mandatory, state, en, ar, grant = 'runtime') => ({name, group, mandatory, state,
+        purpose: {en, ar}, grant, settings: grant === 'settings' ? 'usageAccess' : '', minSdk: 1, maxSdk: 10000,
+        runtime: grant === 'runtime', inWizard: true});
+      const permItems = [
+        permItem('android.permission.POST_NOTIFICATIONS', 'notifications', true, 'granted', 'Show notifications', 'إظهار الإشعارات'),
+        permItem('android.permission.CAMERA', 'camera', false, 'denied', 'Take photos', 'التقاط الصور'),
+        permItem('android.permission.READ_SMS', 'phone', false, 'not_asked', 'Mirror SMS', 'عرض الرسائل'),
+        permItem('android.permission.PACKAGE_USAGE_STATS', 'special', false, 'not_asked', 'Read app usage', 'قراءة استخدام التطبيقات', 'settings'),
+      ];
+      const permGranted = permItems.filter(i => i.state === 'granted').length;
       if (method === 'GET') return send(res, {usageAccess: true, notificationAccess: false,
         shizuku: {state: x.shizuku}, deviceAdmin: {active: true, owner: false},
-        cameraMic: {camera: true, microphone: false}, overlay: false, exactAlarm: true, batteryExemption: false});
-      if (method === 'POST' && rest[1] === 'request') return send(res, {message: `Opened ${b.type} settings on the phone`});
+        cameraMic: {camera: true, microphone: false}, overlay: false, exactAlarm: true, batteryExemption: false,
+        oemScreens: [{id: 'battery-list', label: 'Android battery optimisation'}, {id: 'app-details', label: 'App info'}],
+        center: {items: permItems,
+          summary: {total: permItems.length, granted: permGranted, mandatoryMissing: 0, optionalMissing: permItems.length - permGranted, unsupported: 0},
+          wizard: permItems.filter(i => i.state !== 'granted').map(i => i.name), stillMissing: [],
+          oem: [{vendor: 'xiaomi', title: 'Xiaomi / Redmi / POCO', path: 'Settings → Apps → Manage apps → Phone Server → Autostart', deepLink: true}]}});
+      if (method === 'POST' && rest[1] === 'request') return send(res, {ok: true, opened: true, message: `Opened ${b.name || b.type} settings on the phone`});
+      if (method === 'POST' && rest[1] === 'oem') return send(res, {ok: true, message: `Posted a notification for ${b.id}`});
     }
     if (rest[0] === 'apps' && rest[1] === 'permissions' && method === 'GET') return send(res, [
       {permission: 'android.permission.CAMERA', granted: true, group: 'camera'},

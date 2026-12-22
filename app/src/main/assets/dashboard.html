@@ -5783,9 +5783,16 @@ const ACT = {
   },
   async permRequest(b) {
     try {
-      const r = await api('phone/permissions/request', {method: 'POST', body: {type: b.dataset.perm}});
+      const name = b.dataset.permName;
+      const r = await api('phone/permissions/request', {method: 'POST', body: name ? {name} : {type: b.dataset.perm}});
       toast(r.message || tx('phone.perms.requested', 'Request sent to the phone'));
       renderPermissions();
+    } catch (e) { toast(e.message, true); }
+  },
+  async permOem(b) {
+    try {
+      const r = await api('phone/permissions/oem', {method: 'POST', body: {id: b.dataset.oemId}});
+      toast(r.message || tx('phone.perms.oemPosted', 'Posted a notification on the phone'));
     } catch (e) { toast(e.message, true); }
   },
   async haMode(b) {
@@ -11313,35 +11320,93 @@ async function renderCapabilities() {
   setHTML(box, `<div class="stack">${rows}<div class="hint">${esc(tx('phone.cap.sub', 'Every action shows the deepest path Android permits. A grey row explains what is missing.'))}</div></div>`);
 }
 
-/** Permissions checklist: what Phone Server has been granted and one-tap requests. */
+/**
+ * Permissions center (PERM-R1): the full permission matrix with real states, the verified
+ * Grant-All wizard and the OEM background guidance. A row only turns green from a fresh check,
+ * never from a button tap.
+ */
+let permShowDevice = false, permWizard = {open: false, skipped: []};
+const PERM_BADGE = {granted: 'running', denied: 'backoff', not_asked: 'starting', restricted: 'backoff', unsupported: ''};
+function permLabel(it) {
+  const n = String(it.name || '');
+  if (n.startsWith('special:')) return dt('phone.perm.special.' + n.slice(8), n.slice(8).replace(/_/g, ' '));
+  const short = n.replace(/^android\.permission\./, '');
+  return dt('phone.perm.name.' + short.toLowerCase(), short);
+}
+function permPurpose(it) { return modLang() === 'ar' ? (it.purpose?.ar || it.purpose?.en || '') : (it.purpose?.en || ''); }
+function permBadge(state) {
+  const label = dt('phone.perm.state.' + state, String(state).replace('_', ' '));
+  return `<span class="badge ${PERM_BADGE[state] || ''}">${esc(label)}</span>`;
+}
+function permRows(center) {
+  const groups = new Map();
+  for (const it of (center.items || [])) { if (!groups.has(it.group)) groups.set(it.group, []); groups.get(it.group).push(it); }
+  return [...groups].map(([g, list]) => `<div class="section-head" style="margin:12px 0 4px"><b>${esc(dt('phone.perm.group.' + g, g))}</b></div>` +
+    list.map(it => `<div class="conn-row">
+      <span class="dot ${it.state === 'granted' ? 'running' : it.state === 'denied' || it.state === 'restricted' ? 'backoff' : ''}"></span>
+      <div class="grow"><b>${esc(permLabel(it))}</b>${it.mandatory ? ` <span class="chip">${esc(dt('phone.perm.required', 'Required'))}</span>` : ''}
+        <div class="hint">${esc(permPurpose(it))}</div>
+        <div class="hint mono">${esc(it.name)}${it.minSdk > 1 || it.maxSdk < 10000 ? ` · Android ${it.minSdk}${it.maxSdk < 10000 ? '–' + it.maxSdk : '+'}` : ''}</div></div>
+      ${permBadge(it.state)}
+      ${it.state === 'granted' || it.state === 'unsupported' ? '' : `<button class="btn sm" data-perm-name="${esc(it.name)}" title="${esc(dt('phone.perms.request', 'Open settings') + ': ' + permLabel(it))}" aria-label="${esc(dt('phone.perms.request', 'Open settings') + ': ' + permLabel(it))}">${esc(dt('phone.perms.request', 'Open settings'))}</button>`}
+    </div>`).join('')).join('');
+}
+function permWizardBox(center) {
+  if (!permWizard.open) return '';
+  const items = center.items || [];
+  const steps = (center.wizard || []).map(name => items.find(x => x.name === name)).filter(Boolean);
+  const cur = steps.find(x => !permWizard.skipped.includes(x.name));
+  const done = items.filter(x => x.state === 'granted').length;
+  const body = cur ? `<div class="notice info wrap">${icon('alert')}<span><b>${esc(dt('phone.perm.wizard.step', 'Step'))} ${steps.indexOf(cur) + 1}/${steps.length}: ${esc(permLabel(cur))}</b><br>${esc(permPurpose(cur))}<br><span class="mono">${esc(cur.name)}</span></span></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+        <button class="btn primary sm" data-perm-name="${esc(cur.name)}">${esc(dt('phone.perms.request', 'Open settings'))}</button>
+        <button class="btn sm" data-perm-skip="${esc(cur.name)}">${esc(dt('phone.perm.wizard.skip', 'Skip'))}</button>
+        <button class="btn sm" data-perm-check="1">${esc(dt('phone.perm.wizard.recheck', 'Check again'))}</button>
+      </div>`
+    : `<div class="notice info wrap">${icon('check')}<span>${esc(dt('phone.perm.wizard.done', 'Every applicable permission was granted or skipped.'))}</span></div>`;
+  const missing = (center.stillMissing || []).length;
+  const names = (center.stillMissing || []).map(n => String(n).replace('android.permission.', '')).join(', ');
+  return `<div class="card pad" id="permWizard" style="margin-top:10px"><div class="job-head"><b class="grow">${esc(dt('phone.perm.wizard.title', 'Grant-All wizard'))}</b><span class="badge ${missing ? 'backoff' : 'running'}">${done} / ${items.length}</span><button class="btn ghost sm" data-perm-wizard-close="1">${esc(dt('common.close', 'Close'))}</button></div>
+    <div class="hint">${esc(dt('phone.perm.wizard.hint', 'Each step opens the exact system screen. A step turns green only after the phone reports it granted; come back and press Check again.'))}</div>
+    ${body}
+    <div class="hint" style="margin-top:8px">${missing ? esc(dt('phone.perm.stillMissing', 'Still missing: ${names}').replace('${names}', names)) : esc(dt('phone.perm.noneMissing', 'No required permission is missing.'))}</div></div>`;
+}
 async function renderPermissions() {
   const box = $('#permsBox'); if (!box) return;
   let s;
-  try { s = await api('phone/permissions'); } catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
-  const item = (key, label, ok, request) => `<div class="conn-row">
-    <span class="dot ${ok ? 'running' : ''}"></span>
-    <div class="grow"><b>${esc(label)}</b></div>
-    <span class="badge ${ok ? 'running' : ''}">${esc(ok ? tx('phone.perms.granted', 'Granted') : tx('phone.perms.missing', 'Not granted'))}</span>
-    ${request ? `<button class="btn sm" data-perm="${esc(key)}">${esc(tx('phone.perms.request', 'Open settings'))}</button>` : ''}
-  </div>`;
-  const cm = s.cameraMic || {}, sh = s.shizuku || {}, ad = s.deviceAdmin || {};
-  const rows = [
-    item('usageAccess', tx('phone.perms.usage', 'Usage access'), !!s.usageAccess, true),
-    item('notificationAccess', tx('phone.perms.notification', 'Notification access'), !!s.notificationAccess, true),
-    item('camera', tx('phone.perms.camera', 'Camera'), !!cm.camera, false),
-    item('microphone', tx('phone.perms.mic', 'Microphone'), !!cm.microphone, false),
-    item('overlay', tx('phone.perms.overlay', 'Draw over other apps'), !!s.overlay, true),
-    item('exactAlarm', tx('phone.perms.alarm', 'Exact alarms'), !!s.exactAlarm, true),
-    item('batteryExemption', tx('phone.perms.battery', 'Ignore battery optimisation'), !!s.batteryExemption, true),
-    item('shizuku', 'Shizuku', sh.state === 'ready', false),
-    item('deviceAdmin', tx('phone.perms.admin', 'Device administrator'), !!(ad.active || ad.owner), false),
-  ];
-  setHTML(box, `<div class="stack">${rows.join('')}<div class="hint">${esc(tx('phone.perms.why', 'Android only reveals these after you grant them in the system settings screen.'))}</div></div>`);
+  try { s = permShowDevice ? await api('phone/permissions?features=deviceControl') : await api('phone/permissions'); } catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  const item = (label, ok) => `<div class="conn-row"><span class="dot ${ok ? 'running' : ''}"></span><div class="grow"><b>${esc(label)}</b></div><span class="badge ${ok ? 'running' : ''}">${esc(ok ? tx('phone.perms.granted', 'Granted') : tx('phone.perms.missing', 'Not granted'))}</span></div>`;
+  const sh = s.shizuku || {}, ad = s.deviceAdmin || {};
+  const center = s.center || {items: [], summary: {}, wizard: [], stillMissing: [], oem: []};
+  const sum = center.summary || {};
+  setHTML(box, `<div class="stack">
+    <div class="chips"><span class="chip">${esc(dt('phone.perm.grantedCount', 'Granted'))}: ${sum.granted || 0} / ${sum.total || 0}</span>
+      <span class="chip">${esc(dt('phone.perm.requiredMissing', 'Required missing'))}: ${sum.mandatoryMissing || 0}</span>
+      <span class="chip">${esc(dt('phone.perm.optionalMissing', 'Optional missing'))}: ${sum.optionalMissing || 0}</span></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+      <button class="btn primary sm" data-perm-wizard-open="1">${icon('check')}${esc(dt('phone.perm.wizard.open', 'Grant all in order'))}</button>
+      <label class="field" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="permDeviceToggle" ${permShowDevice ? 'checked' : ''}><span>${esc(dt('phone.perm.showDeviceControl', 'Include call & SMS permissions'))}</span></label>
+    </div>
+    ${permWizardBox(center)}
+    <div id="permMatrix" style="margin-top:8px">${permRows(center)}</div>
+    <div class="section-head" style="margin:14px 0 4px"><b>${esc(dt('phone.perm.oem.title', 'Keep running in the background'))}</b></div>
+    ${(center.oem || []).map(o => `<div class="hint">${esc(o.title)}: ${esc(o.path)}${o.deepLink ? '' : ' · ' + esc(dt('phone.perm.oem.noLink', 'No vendor deep link: use app info.'))}</div>`).join('')}
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">${(s.oemScreens || []).map(o => `<button class="btn sm" data-oem-id="${esc(o.id)}">${esc(o.label)}</button>`).join('')}</div>
+    ${item('Shizuku', sh.state === 'ready')}${item(tx('phone.perms.admin', 'Device administrator'), !!(ad.active || ad.owner))}
+    <div class="hint">${esc(tx('phone.perms.why', 'Android only reveals these after you grant them in the system settings screen.'))}</div></div>`);
   renderTour(s);
   box.onclick = ev => {
-    const b = ev.target.closest('[data-perm]');
-    if (b) ACT.permRequest(b);
+    const b = ev.target.closest('[data-perm], [data-perm-name], [data-oem-id], [data-perm-skip], [data-perm-check], [data-perm-wizard-open], [data-perm-wizard-close]');
+    if (!b) return;
+    if (b.dataset.oemId) return ACT.permOem(b);
+    if (b.dataset.permSkip) { permWizard.skipped.push(b.dataset.permSkip); return renderPermissions(); }
+    if (b.dataset.permCheck) return renderPermissions();
+    if (b.dataset.permWizardOpen) { permWizard = {open: true, skipped: []}; return renderPermissions(); }
+    if (b.dataset.permWizardClose) { permWizard.open = false; return renderPermissions(); }
+    if (b.dataset.permName || b.dataset.perm) ACT.permRequest(b);
   };
+  const dev = $('#permDeviceToggle');
+  if (dev) dev.onchange = () => { permShowDevice = dev.checked; renderPermissions(); };
 }
 
 // ---- Guided permissions tour -----------------------------------------------------------------

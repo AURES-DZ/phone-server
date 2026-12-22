@@ -288,29 +288,55 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
         }
 
         // Permissions
-        r.method == "GET" && seg == listOf("phone", "permissions") -> Response.json(JSONObject()
-            .put("usageAccess", phoneControl.hasUsageAccess())
-            .put("notificationAccess", phoneControl.hasNotificationAccess())
-            .put("shizuku", ShizukuBridge.status(ctx))
-            .put("deviceAdmin", PhoneAdmin.status(ctx))
-            .put("cameraMic", phoneControl.getCameraMicStatus())
-            .put("overlay", phoneControl.hasOverlayPermission())
-            .put("exactAlarm", phoneControl.hasExactAlarmPermission())
-            .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
-            .put("tour", permissionsTour())
-        )
+        r.method == "GET" && seg == listOf("phone", "permissions") -> {
+            val features = r.query["features"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+            Response.json(JSONObject()
+                .put("usageAccess", phoneControl.hasUsageAccess())
+                .put("notificationAccess", phoneControl.hasNotificationAccess())
+                .put("shizuku", ShizukuBridge.status(ctx))
+                .put("deviceAdmin", PhoneAdmin.status(ctx))
+                .put("cameraMic", phoneControl.getCameraMicStatus())
+                .put("overlay", phoneControl.hasOverlayPermission())
+                .put("exactAlarm", phoneControl.hasExactAlarmPermission())
+                .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
+                .put("center", PermissionCenter.snapshot(ctx, features))
+                .put("oemScreens", PermissionCenter.oemScreens(ctx))
+                .put("tour", permissionsTour()))
+        }
         r.method == "POST" && seg == listOf("phone", "permissions", "request") -> {
             val body = r.json()
-            val message = when (body.optString("type")) {
-                "usageAccess" -> if (phoneControl.requestUsageAccess()) "Opened usage access settings" else "Failed"
-                "notificationAccess" -> if (phoneControl.requestNotificationAccess()) "Opened notification access settings" else "Failed"
-                "overlay" -> if (phoneControl.requestOverlayPermission()) "Opened overlay permission settings" else "Failed"
-                "exactAlarm" -> if (phoneControl.requestExactAlarmPermission()) "Opened exact alarm settings" else "Failed"
-                "batteryExemption" -> if (phoneControl.requestBatteryExemption()) "Opened battery optimization settings" else "Failed"
-                "autostart" -> phoneControl.requestAutostart().second
-                else -> "Unknown permission type"
+            val names = body.optJSONArray("names")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotEmpty) } }
+                ?: body.optString("name").takeIf { it.isNotEmpty() }?.let { listOf(it) } ?: emptyList()
+            if (names.isNotEmpty()) {
+                val runtime = names.filter { PermissionCenter.isRuntime(it) }
+                val openedRuntime = if (runtime.isNotEmpty()) PermissionCenter.requestRuntime(ctx, runtime) else false
+                val settings = names.filter { it !in runtime }.map { PermissionCenter.openSettings(ctx, it) }
+                val opened = openedRuntime || settings.any { it.optBoolean("opened") }
+                // The request is audited by name; whether it was granted is only ever the next real check.
+                mcp.auditEvent(r.client, "dashboard", "permission.request",
+                    JSONObject().put("names", JSONArray(names)), if (opened) null else "not opened")
+                Response.json(JSONObject().put("ok", opened).put("opened", opened)
+                    .put("message", if (opened) "Opened the system screen; check again after granting" else "Could not open the system screen")
+                    .put("runtime", JSONArray(runtime)).put("settings", JSONArray(settings)))
+            } else {
+                val message = when (body.optString("type")) {
+                    "usageAccess" -> if (phoneControl.requestUsageAccess()) "Opened usage access settings" else "Failed"
+                    "notificationAccess" -> if (phoneControl.requestNotificationAccess()) "Opened notification access settings" else "Failed"
+                    "overlay" -> if (phoneControl.requestOverlayPermission()) "Opened overlay permission settings" else "Failed"
+                    "exactAlarm" -> if (phoneControl.requestExactAlarmPermission()) "Opened exact alarm settings" else "Failed"
+                    "batteryExemption" -> if (phoneControl.requestBatteryExemption()) "Opened battery optimization settings" else "Failed"
+                    "autostart" -> phoneControl.requestAutostart().second
+                    else -> "Unknown permission type"
+                }
+                mcp.auditEvent(r.client, "dashboard", "permission.request", JSONObject().put("type", body.optString("type")))
+                Response.json(JSONObject().put("message", message))
             }
-            Response.json(JSONObject().put("message", message))
+        }
+        r.method == "POST" && seg == listOf("phone", "permissions", "oem") -> {
+            val id = r.json().optString("id")
+            val message = PermissionCenter.openOem(ctx, id)
+            mcp.auditEvent(r.client, "dashboard", "permission.settings", JSONObject().put("screen", id))
+            Response.json(JSONObject().put("ok", true).put("message", message))
         }
 
         // Device Settings

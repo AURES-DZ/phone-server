@@ -314,7 +314,10 @@
     <string name="settings_phone">Celular e permissões</string>
     <string name="settings_background">Execução em segundo plano</string>
     <string name="settings_permissions">Permissões do app</string>
-    <string name="settings_permissions_body">Câmera, microfone e notificações</string>
+    <string name="settings_permissions_body">Cada permissão, seu estado real e a tela exata para concedê-la</string>
+    <string name="settings_permissions_center">Central de permissões</string>
+    <string name="settings_permissions_center_body">Cada permissão que o Phone Server usa, seu estado real e a tela exata do sistema para concedê-la. Uma linha só fica verde depois que o Android confirma a concessão.</string>
+    <string name="settings_permissions_state">Estado: %1$s</string>
     <string name="settings_silent_mode">Modo silencioso</string>
     <string name="settings_silent_mode_body">Executar em segundo plano sem notificações ou popups; os resultados ficam no app</string>
     <string name="settings_notif_channel">Canais de notificação</string>

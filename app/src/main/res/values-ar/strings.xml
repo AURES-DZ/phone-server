@@ -335,7 +335,10 @@
     <string name="settings_phone">الهاتف والأذونات</string>
     <string name="settings_background">العمل في الخلفية</string>
     <string name="settings_permissions">أذونات التطبيق</string>
-    <string name="settings_permissions_body">الكاميرا والميكروفون والإشعارات</string>
+    <string name="settings_permissions_body">كل إذن وحالته الفعلية والشاشة المناسبة لمنحه</string>
+    <string name="settings_permissions_center">مركز الأذونات</string>
+    <string name="settings_permissions_center_body">كل إذن يستخدمه Phone Server وحالته الفعلية وشاشة النظام المناسبة لمنحه. لا يتحول الصف إلى أخضر إلا بعد أن يؤكد أندرويد منحه.</string>
+    <string name="settings_permissions_state">الحالة: %1$s</string>
     <string name="settings_silent_mode">الوضع الصامت</string>
     <string name="settings_silent_mode_body">العمل في الخلفية دون إشعارات أو نوافذ منبثقة؛ تبقى النتائج في التطبيق</string>
     <string name="settings_notif_channel">قنوات الإشعارات</string>
