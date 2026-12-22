@@ -99,6 +99,16 @@ test('OpenCode card shows Connect a provider and the setup form without leaking 
   assert.match(html, /api\('opencode\/default'/);
   for (const key of ['opencode.modelsListed', 'opencode.allModels', 'opencode.searchModels', 'opencode.allProviders', 'opencode.repair', 'opencode.useDefault', 'opencode.repaired'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
+  assert.match(html, /class="oc-agent"/, 'per-agent model slots are editable');
+  assert.match(html, /data-act="openCodeAgents"/);
+  assert.match(html, /data-act="openCodeSession"/);
+  assert.match(html, /data-act="openCodeFallbackAdd"/);
+  assert.match(html, /data-act="openCodePreference"/);
+  assert.match(html, /api\('opencode\/settings'/);
+  assert.match(html, /s\.fallbackChain/, 'the fallback chain is shown');
+  assert.match(html, /s\.agents/, 'the saved agent slots are shown');
+  for (const key of ['opencode.agents', 'opencode.session', 'opencode.fallback', 'opencode.preference', 'opencode.pref.local', 'opencode.live', 'opencode.offline'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
 });
 
 test('OpenCode setup docs and guide step name the guarded Connect-a-provider path', () => {
@@ -158,4 +168,15 @@ test('mock OpenCode reports a verified provider and rejects an empty key', async
   assert.equal(picked.defaultModel, stale.availableModels[0]);
   const refused = await fetch(base + '/default', {method: 'POST', headers: h, body: JSON.stringify({model: 'nope/none'})});
   assert.equal(refused.status, 400);
+  // Per-session switch, agent slots, fallback chain and local/cloud preference round-trip.
+  const session = await (await fetch(base + '/settings', {method: 'POST', headers: h, body: JSON.stringify({session: 'work', model: 'openai/gpt-4o'})})).json();
+  assert.equal(session.ok, true);
+  assert.equal(session.sessions.work, 'openai/gpt-4o');
+  const agents = await (await fetch(base + '/settings', {method: 'POST', headers: h, body: JSON.stringify({agents: {build: 'openai/gpt-4o'}})})).json();
+  assert.equal(agents.agents.build, 'openai/gpt-4o');
+  const fb = await (await fetch(base + '/settings', {method: 'POST', headers: h, body: JSON.stringify({fallback: ['openai/gpt-4o', 'nope/x']})})).json();
+  assert.deepEqual(fb.fallbackChain, ['openai/gpt-4o', 'nope/x']);
+  assert.deepEqual(fb.fallbackAttempts.map(a => a.live), [true, false]);
+  const pref = await (await fetch(base + '/settings', {method: 'POST', headers: h, body: JSON.stringify({preference: 'local'})})).json();
+  assert.equal(pref.preference, 'local');
 });

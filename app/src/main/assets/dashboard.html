@@ -5112,6 +5112,14 @@ function renderOpenCode(s) {
     }
     return [...map].map(([p, ids]) => `<optgroup label="${esc(p)}">${ids.map(id => `<option value="${esc(p)}/${esc(id)}">${esc(id)}</option>`).join('')}</optgroup>`).join('');
   };
+  const agentSaved = s.agents && typeof s.agents === 'object' ? s.agents : {};
+  const agentNames = Array.from(new Set([...(s.agentNames || []), ...Object.keys(agentSaved)]));
+  const sessions = s.sessions && typeof s.sessions === 'object' ? s.sessions : {};
+  const fallback = Array.isArray(s.fallbackChain) ? s.fallbackChain : [];
+  const attempts = Array.isArray(s.fallbackAttempts) ? s.fallbackAttempts : [];
+  const preference = s.preference || 'auto';
+  const modelOpts = value => `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` +
+    liveAll.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(m)}</option>`).join('');
   const curDefault = String(s.defaultModel || '').startsWith(ocSelProvider + '/') ? String(s.defaultModel).slice(ocSelProvider.length + 1) : '';
   const sel = (id, label, value) => `<label class="field grow" style="min-width:180px"><span>${esc(label)}</span><select id="${id}" ${allModels.length ? '' : 'disabled'}>${allModels.length ? `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` + allModels.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(m)}</option>`).join('') : `<option value="">${esc(dt('opencode.testNoModels', 'No models discovered yet'))}</option>`}</select></label>`;
   const chosenDefault = testOk && ocTest.model ? ocTest.model : (curDefault || allModels[0] || '');
@@ -5161,6 +5169,44 @@ function renderOpenCode(s) {
       <label class="field grow" style="min-width:220px"><span>${esc(dt('opencode.allProviders', 'Model (all providers)'))}</span><select id="ocModelPick">${modelGroups(liveAll)}</select></label>
       <button class="btn sm" type="button" data-act="openCodeRepair">${icon('sync')}${esc(state === 'config-error' ? dt('opencode.repair', 'Repair') : dt('opencode.useDefault', 'Use as default'))}</button>
     </div>` : ''}
+    <div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px">
+      <b>${esc(dt('opencode.agents', 'Agents'))}</b>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+        ${agentNames.map(n => `<label class="field grow" style="min-width:160px"><span>${esc(n)}</span><select class="oc-agent" data-agent="${esc(n)}">${modelOpts(agentSaved[n] || '')}</select></label>`).join('')}
+        <label class="field grow" style="min-width:140px"><span>${esc(dt('opencode.agentName', 'New agent'))}</span><input id="ocAgentName" autocomplete="off" placeholder="reviewer"></label>
+        <label class="field grow" style="min-width:170px"><span>${esc(dt('opencode.agentModel', 'Agent model'))}</span><select id="ocAgentModel">${modelOpts('')}</select></label>
+        <button class="btn sm" type="button" data-act="openCodeAgents">${icon('key')}${esc(dt('opencode.saveAgents', 'Save agents'))}</button>
+      </div>
+      <b style="display:block;margin-top:10px">${esc(dt('opencode.session', 'Session'))}</b>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+        <label class="field grow" style="min-width:140px"><span>${esc(dt('opencode.sessionId', 'Session id'))}</span><input id="ocSessionId" autocomplete="off" placeholder="default"></label>
+        <label class="field grow" style="min-width:180px"><span>${esc(dt('opencode.sessionModel', 'Session model'))}</span><select id="ocSessionModel">${modelOpts('')}</select></label>
+        <button class="btn sm" type="button" data-act="openCodeSession">${icon('sync')}${esc(dt('opencode.switchModel', 'Switch'))}</button>
+      </div>
+      ${Object.keys(sessions).length ? Object.entries(sessions).map(([sid, m]) => `<div class="item"><span class="grow"><b>${esc(sid)}</b><div class="hint mono">${esc(m)}</div></span><button class="btn sm" type="button" data-act="openCodeSessionClear" data-session="${esc(sid)}">${esc(dt('common.delete', 'Delete'))}</button></div>`).join('') : ''}
+      <b style="display:block;margin-top:10px">${esc(dt('opencode.fallback', 'Fallback chain'))}</b>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+        <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.fallbackPick', 'Add to the chain'))}</span><select id="ocFallbackPick">${modelOpts('')}</select></label>
+        <button class="btn sm" type="button" data-act="openCodeFallbackAdd">${icon('plus')}${esc(dt('common.add', 'Add'))}</button>
+      </div>
+      ${fallback.length ? fallback.map((m, i) => {
+        const a = attempts[i];
+        const badge = a ? (a.live ? `<span class="badge ok">${esc(dt('opencode.live', 'live'))}</span>` : `<span class="badge bad">${esc(dt('opencode.offline', 'offline'))}</span>`) : `<span class="badge">${esc(dt('opencode.unknown', 'unknown'))}</span>`;
+        return `<div class="item"><span class="grow mono">${i + 1}. ${esc(m)}</span>${badge}
+          <button class="btn ghost sm icon" type="button" data-act="openCodeFallbackMove" data-i="${i}" data-by="-1" ${i === 0 ? 'disabled' : ''} aria-label="${esc(dt('opencode.up', 'Move up'))}">↑</button>
+          <button class="btn ghost sm icon" type="button" data-act="openCodeFallbackMove" data-i="${i}" data-by="1" ${i === fallback.length - 1 ? 'disabled' : ''} aria-label="${esc(dt('opencode.down', 'Move down'))}">↓</button>
+          <button class="btn ghost sm icon danger" type="button" data-act="openCodeFallbackRemove" data-i="${i}" aria-label="${esc(dt('common.delete', 'Delete'))}">${icon('trash')}</button></div>`;
+      }).join('') : `<div class="hint">${esc(dt('opencode.fallbackEmpty', 'No fallback models: the first live model is used when the default is gone.'))}</div>`}
+      <b style="display:block;margin-top:10px">${esc(dt('opencode.preference', 'Local or cloud'))}</b>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+        <label class="field grow" style="min-width:160px"><span>${esc(dt('opencode.preference', 'Local or cloud'))}</span><select id="ocPreference">
+          <option value="auto" ${preference === 'auto' ? 'selected' : ''}>${esc(dt('opencode.pref.auto', 'Automatic'))}</option>
+          <option value="local" ${preference === 'local' ? 'selected' : ''}>${esc(dt('opencode.pref.local', 'Prefer this phone'))}</option>
+          <option value="cloud" ${preference === 'cloud' ? 'selected' : ''}>${esc(dt('opencode.pref.cloud', 'Prefer the cloud'))}</option></select></label>
+        <button class="btn sm" type="button" data-act="openCodePreference">${icon('key')}${esc(dt('opencode.savePref', 'Save preference'))}</button>
+        <span class="hint">${esc(dt('opencode.defaultKind', 'Default runs'))}: <b>${esc(s.defaultLocal ? dt('opencode.local', 'on this phone') : dt('opencode.cloud', 'in the cloud'))}</b> · ${s.localModels || 0} ${esc(dt('opencode.localCount', 'local'))} / ${s.cloudModels || 0} ${esc(dt('opencode.cloudCount', 'cloud'))}</span>
+      </div>
+    </div>
     ${warning}
     <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only enabled providers with a saved key reach opencode.json; keys are stored in the encrypted vault and the model/title/small defaults come from discovered models.'))}</div></div>`);
   const ps = $('#ocProvider');
@@ -5595,6 +5641,10 @@ function editRoutine(r) {
 }
 
 // ---- Actions: one delegated listener for every button ------------------------------------
+async function ocSettings(body, msg) {
+  try { const s = await api('opencode/settings', {method: 'POST', body}); renderOpenCode(s); toast(msg); }
+  catch (e) { toast(e.message, true); }
+}
 const ACT = {
   theme() { cycleMode(); },
   async logout() { await api('logout', {method: 'POST'}).catch(() => {}); showLogin(); },
@@ -5863,6 +5913,32 @@ const ACT = {
       toast(s.warning || s.message || dt('opencode.repaired', 'Default model updated'));
     } catch (e) { toast(e.message, true); }
   },
+  async openCodeAgents() {
+    const agents = {};
+    $$('.oc-agent').forEach(sel => { agents[sel.dataset.agent] = sel.value; });
+    const name = $('#ocAgentName')?.value?.trim(), m = $('#ocAgentModel')?.value;
+    if (name && m) agents[name] = m;
+    await ocSettings({agents}, dt('opencode.agentsSaved', 'Agent models saved'));
+  },
+  async openCodeSession() {
+    await ocSettings({session: $('#ocSessionId')?.value?.trim() || 'default', model: $('#ocSessionModel')?.value || ''},
+      dt('opencode.sessionSaved', 'Session model set'));
+  },
+  openCodeSessionClear: b => ocSettings({session: b.dataset.session, model: ''}, dt('opencode.sessionCleared', 'Session model cleared')),
+  async openCodeFallbackAdd() {
+    const pick = $('#ocFallbackPick')?.value;
+    if (!pick) return toast(dt('opencode.chooseModel', 'Choose a model'), true);
+    await ocSettings({fallback: [...(ocStatus?.fallbackChain || []), pick]}, dt('opencode.fallbackSaved', 'Fallback chain saved'));
+  },
+  openCodeFallbackMove(b) {
+    const list = [...(ocStatus?.fallbackChain || [])], i = +b.dataset.i, j = i + +b.dataset.by;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    ocSettings({fallback: list}, dt('opencode.fallbackSaved', 'Fallback chain saved'));
+  },
+  openCodeFallbackRemove: b => ocSettings({fallback: (ocStatus?.fallbackChain || []).filter((_, i) => i !== +b.dataset.i)},
+    dt('opencode.fallbackSaved', 'Fallback chain saved')),
+  openCodePreference: () => ocSettings({preference: $('#ocPreference')?.value || 'auto'}, dt('opencode.prefSaved', 'Preference saved')),
   devOpen(b) {
     const id = b.dataset.id || null;
     if (id !== node) setNode(id);

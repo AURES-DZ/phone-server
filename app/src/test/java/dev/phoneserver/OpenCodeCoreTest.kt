@@ -87,8 +87,7 @@ class OpenCodeCoreTest {
         assertEquals("other/x", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), null, null, listOf("other/x")))
     }
 
-    @Test fun verifyRepairsAStaleDefaultInsteadOfDisablingOpenCode() {
-        val providers = JSONObject("""{"data":[{"id":"tokenharbor"}]}""")
+    @Test fun verifyRepairsAStaleDefaultInsteadOfDisablingOpenCode() {        val providers = JSONObject("""{"data":[{"id":"tokenharbor"}]}""")
         val models = JSONObject("""{"data":[{"id":"mimo-v2.6","providerID":"tokenharbor"},{"id":"deepseek-v4.1-flash","providerID":"tokenharbor"}]}""")
         val s = OpenCodeCore.verify(listOf(vaultProvider), "tokenharbor/gone:free", providers, models)
         assertEquals("ready", s.state)
@@ -100,6 +99,41 @@ class OpenCodeCoreTest {
         assertEquals("ready", same.state)
         assertEquals("tokenharbor/deepseek-v4.1-flash", same.defaultModel)
         assertNull(same.warning)
+    }
+
+    @Test fun fallbackChainIsTriedInOrderAndPreferenceNarrowsIt() {
+        val live = listOf("openai/gpt-4o-mini", "ollama/qwen2.5:0.5b", "tokenharbor/mimo-v2.6")
+        // No usable saved default: the chain decides, in its own order.
+        assertEquals("tokenharbor/mimo-v2.6",
+            OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/x", null, live, listOf("missing/y", "tokenharbor/mimo-v2.6")))
+        // Prefer local narrows the repair pool to the phone's own models.
+        assertEquals("ollama/qwen2.5:0.5b", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/x", null, live, emptyList(), "local"))
+        // Prefer cloud skips them.
+        assertEquals("openai/gpt-4o-mini", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/x", null, live, emptyList(), "cloud"))
+        // An explicit live choice still wins over the preference.
+        assertEquals("openai/gpt-4o-mini", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), null, "openai/gpt-4o-mini", live, emptyList(), "local"))
+        val attempts = OpenCodeCore.fallbackAttempts(listOf("tokenharbor/mimo-v2.6", "gone/x"), live)
+        assertEquals(listOf(true, false), attempts.map { it.live })
+        assertEquals("tokenharbor/mimo-v2.6", attempts[0].matched)
+        assertTrue(OpenCodeCore.isLocalModel("ollama/qwen2.5:0.5b"))
+        assertFalse(OpenCodeCore.isLocalModel("openai/gpt-4o-mini"))
+    }
+
+    @Test fun agentSlotsMergeOldConfigAndDropModelsThatAreGone() {
+        val saved = JSONObject("""{"build":"tokenharbor/mimo-v2.6","reviewer":"tokenharbor/gone"}""")
+        val live = listOf("tokenharbor/mimo-v2.6", "openai/gpt-4o-mini")
+        val merged = OpenCodeCore.agentSlots(saved, JSONObject("""{"plan":"openai/gpt-4o-mini","reviewer":""}"""), live, "openai/gpt-4o-mini")
+        assertEquals("tokenharbor/mimo-v2.6", merged.getString("build"))
+        assertEquals("openai/gpt-4o-mini", merged.getString("plan"))
+        assertFalse(merged.has("reviewer"))
+        // An old config without slots still gets the four defaults.
+        val fresh = OpenCodeCore.agentSlots(null, null, live, "openai/gpt-4o-mini")
+        for (a in OpenCodeCore.AGENTS) assertEquals("openai/gpt-4o-mini", fresh.getString(a))
+        // Nothing model-shaped (like an absolute key path) lands in a slot.
+        assertFalse(OpenCodeCore.agentSlots(JSONObject("""{"x":"/var/lib/opencode/tokenharbor.key"}"""), null, emptyList(), null).has("x"))
+        val built = OpenCodeCore.buildConfig(null, listOf(vaultProvider), "tokenharbor/mimo-v2.6",
+            agentModels = mapOf("build" to "tokenharbor/mimo-v2.6", "reviewer" to "tokenharbor/mimo-v2.6"))
+        assertEquals("tokenharbor/mimo-v2.6", built.getJSONObject("agent").getJSONObject("reviewer").getString("model"))
     }
 
     @Test fun keyRefsAreRelativeBasenamesNeverAbsolute() {

@@ -72,6 +72,8 @@ object OpenCodeCore {
         val available: List<String> = emptyList(),
         /** An honest note when the default model was repaired, never a failure. */
         val warning: String? = null,
+        /** The fallback chain entries and whether the live server offered each one. */
+        val attempts: List<ModelAttempt> = emptyList(),
     )
 
     private val PROVIDER_OK = Regex("^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -156,20 +158,69 @@ object OpenCodeCore {
     /**
      * The default model, always from the models the server really exposes when [liveModels] is
      * given. The owner's explicit choice wins while it is still live, then the existing default,
-     * then the first configured provider (never "opencode"), then the first live model. There is
-     * no pinned model id: any provider/model works.
+     * then the [fallback] chain in order, then the first configured provider (never "opencode"),
+     * then the first live model. [prefer] ("auto", "local" or "cloud") narrows the repair pool:
+     * local models come from the on-phone providers (ollama/llama.cpp). There is no pinned
+     * model id: any provider/model works.
      */
-    fun chooseDefaultModel(configured: List<Configured>, existingDefault: String? = null, preferredDefault: String? = null, liveModels: List<String> = emptyList()): String? {
+    fun chooseDefaultModel(configured: List<Configured>, existingDefault: String? = null, preferredDefault: String? = null, liveModels: List<String> = emptyList(), fallback: List<String> = emptyList(), prefer: String = "auto"): String? {
         val static = configured.flatMap { c -> c.models.map { "${c.id}/$it" } }
         val pool = (if (liveModels.isNotEmpty()) liveModels else static).distinct()
         if (pool.isEmpty()) return null
+        val preferred = when (prefer) {
+            "local" -> pool.filter { isLocalModel(it) }.ifEmpty { pool }
+            "cloud" -> pool.filter { !isLocalModel(it) }.ifEmpty { pool }
+            else -> pool
+        }
         matchModel(preferredDefault, pool)?.let { return it }
         matchModel(existingDefault, pool)?.let { return it }
+        for (f in fallback) matchModel(f, preferred)?.let { return it }
         val first = configured.firstOrNull { it.id != "opencode" && it.models.isNotEmpty() }
             ?: configured.firstOrNull { it.models.isNotEmpty() }
-        first?.let { c -> pool.firstOrNull { defaultModelParts(it)?.providerId == c.id }?.let { return it } }
-        return pool.first()
+        first?.let { c -> preferred.firstOrNull { defaultModelParts(it)?.providerId == c.id }?.let { return it } }
+        return preferred.first()
     }
+
+    /** Providers that run on this phone (llama.cpp through the Ollama-compatible server). */
+    private val LOCAL_PROVIDERS = setOf("ollama", "local", "llama")
+
+    fun isLocalModel(model: String?): Boolean {
+        val provider = defaultModelParts(model)?.providerId?.lowercase() ?: return false
+        return provider in LOCAL_PROVIDERS
+    }
+
+    /** One fallback entry and whether the running server offers it. */
+    data class ModelAttempt(val model: String, val live: Boolean, val matched: String?)
+
+    /** The fallback chain tried in order, each entry honestly marked live or not. */
+    fun fallbackAttempts(fallback: List<String>, live: List<String>): List<ModelAttempt> =
+        fallback.map { ModelAttempt(it, isLiveModel(it, live), matchModel(it, live)) }
+
+    /**
+     * Agent model slots (build/plan/title/summary plus custom agents), merged from [saved] and
+     * [overrides]. Values are matched against [live] when it is known; a blank override removes
+     * a slot. Old configs without slots fall back to [defaultModel].
+     */
+    fun agentSlots(saved: JSONObject?, overrides: JSONObject? = null, live: List<String> = emptyList(), defaultModel: String? = null): JSONObject {
+        val out = JSONObject()
+        fun put(name: String, raw: String?) {
+            val v = raw?.trim().orEmpty()
+            if (v.isEmpty()) return
+            val matched = if (live.isNotEmpty()) matchModel(v, live) else v.takeIf { defaultModelParts(it) != null }
+            if (matched != null) out.put(name, matched)
+        }
+        val savedSlots = saved ?: JSONObject()
+        for (name in savedSlots.keys()) put(name, savedSlots.optString(name))
+        val changed = overrides ?: JSONObject()
+        for (name in changed.keys()) {
+            if (changed.optString(name).isBlank()) out.remove(name) else put(name, changed.optString(name))
+        }
+        defaultModel?.let { d -> for (a in AGENTS) if (!out.has(a)) out.put(a, d) }
+        return out
+    }
+
+    /** The built-in OpenCode agents; custom agents are saved next to them. */
+    val AGENTS = listOf("build", "plan", "title", "summary")
 
     /**
      * Merges the pinned config into [existing]. Only configured providers are enabled, key
@@ -182,6 +233,7 @@ object OpenCodeCore {
         defaultModel: String?,
         titleModel: String? = defaultModel,
         smallModel: String? = defaultModel,
+        agentModels: Map<String, String> = emptyMap(),
     ): JSONObject {
         val out = JSONObject(existing?.toString() ?: "{}")
         val providers = JSONObject()
@@ -205,13 +257,14 @@ object OpenCodeCore {
             out.put("model", defaultModel)
             out.put("small_model", smallModel ?: defaultModel)
             val agents = out.optJSONObject("agent") ?: JSONObject()
-            for (name in listOf("build", "plan", "title", "summary")) {
+            for (name in AGENTS + agentModels.keys.filter { it !in AGENTS }) {
                 val a = agents.optJSONObject(name) ?: JSONObject()
-                a.put("model", when (name) {
+                val m = agentModels[name] ?: when (name) {
                     "title" -> titleModel ?: defaultModel
                     "summary" -> smallModel ?: defaultModel
                     else -> defaultModel
-                })
+                }
+                if (m != null) a.put("model", m)
                 agents.put(name, a)
             }
             out.put("agent", agents)
@@ -312,30 +365,33 @@ object OpenCodeCore {
         defaultModel: String?,
         providerJson: JSONObject?,
         modelJson: JSONObject?,
+        fallback: List<String> = emptyList(),
+        prefer: String = "auto",
     ): Status {
         val providers = parseProviderIds(providerJson)
         val models = parseModels(modelJson)
         val available = models.map { "${it.providerId}/${it.id}" }.sorted()
+        val attempts = fallbackAttempts(fallback, available)
         if (configured.isEmpty()) {
             return Status("needs-provider", emptyList(), 0, null,
                 "Connect a provider (for example Token Harbor) before starting a session.", available = available)
         }
         if (providers.isEmpty() || models.isEmpty()) {
             return Status("error", providers, models.size, defaultModel,
-                "OpenCode exposed no models; check the provider configuration.", "models-empty", available)
+                "OpenCode exposed no models; check the provider configuration.", "models-empty", available, attempts = attempts)
         }
-        val chosen = chooseDefaultModel(configured, defaultModel, null, available) ?: return Status("error",
-            providers, models.size, null, "No default model could be selected from the models OpenCode exposes.", "no-default-model", available)
+        val chosen = chooseDefaultModel(configured, defaultModel, null, available, fallback, prefer) ?: return Status("error",
+            providers, models.size, null, "No default model could be selected from the models OpenCode exposes.", "no-default-model", available, attempts = attempts)
         val matched = matchModel(defaultModel, available)
         if (matched == null) {
             val warning = if (defaultModel.isNullOrBlank()) "Default set to $chosen from the models the server exposes."
                 else "Default changed from $defaultModel to $chosen because $defaultModel is no longer offered."
             return Status("ready", providers, models.size, chosen,
                 "Ready: ${models.size} models from ${providers.joinToString(", ")}; default $chosen. $warning",
-                warning = warning, available = available)
+                warning = warning, available = available, attempts = attempts)
         }
         return Status("ready", providers, models.size, matched,
             "Ready: ${models.size} models from ${providers.joinToString(", ")}; default $matched.",
-            available = available)
+            available = available, attempts = attempts)
     }
 }

@@ -40,6 +40,10 @@ internal fun Dashboard.dashboardAiRoutes(r: Request, seg: List<String>, peer: Pe
             val res = OpenCode.setDefaultModel(ctx, paths, cfg, r.json().optString("model"))
             Response.json(res, if (res.optBoolean("ok")) 200 else 400)
         }
+        r.method == "POST" && seg == listOf("opencode", "settings") -> {
+            val res = OpenCode.updateModels(ctx, paths, cfg, r.json())
+            Response.json(res, if (res.optBoolean("ok")) 200 else 400)
+        }
         else -> null
     }
 }

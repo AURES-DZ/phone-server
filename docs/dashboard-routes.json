@@ -567,6 +567,12 @@
     },
     {
       "method": "POST",
+      "path": "/api/opencode/default",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
       "path": "/api/opencode/provider",
       "status": "200",
       "shape": "json"
@@ -574,6 +580,12 @@
     {
       "method": "POST",
       "path": "/api/opencode/providers",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/settings",
       "status": "200",
       "shape": "json"
     },

@@ -121,11 +121,27 @@ object OpenCode {
     private fun selection(ctx: Context, configured: List<OpenCodeCore.Configured>, existingDefault: String?): Triple<String?, String?, String?> {
         val root = meta(ctx)
         val all = configured.flatMap { c -> c.models.map { "${c.id}/$it" } }.toSet()
-        val default = OpenCodeCore.chooseDefaultModel(configured, existingDefault, root.optString("defaultModel").takeIf { it.isNotBlank() })
+        val default = OpenCodeCore.chooseDefaultModel(configured, existingDefault, root.optString("defaultModel").takeIf { it.isNotBlank() },
+            fallback = fallbackChain(ctx), prefer = preference(ctx))
         val title = root.optString("titleModel").takeIf { it in all } ?: default
         val small = root.optString("smallModel").takeIf { it in all } ?: default
         return Triple(default, title, small)
     }
+
+    /** The ordered models tried when the default is no longer offered. */
+    private fun fallbackChain(ctx: Context): List<String> = meta(ctx).optJSONArray("fallbackChain")
+        ?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+
+    /** "auto", "local" or "cloud": which side the repaired default prefers. */
+    private fun preference(ctx: Context): String =
+        meta(ctx).optString("preference").takeIf { it in setOf("auto", "local", "cloud") } ?: "auto"
+
+    /** Agent model slots from metadata, matched against the live list when it is known. */
+    private fun agentSlots(ctx: Context, live: List<String>, defaultModel: String?): JSONObject =
+        OpenCodeCore.agentSlots(meta(ctx).optJSONObject("agents"), null, live, defaultModel)
+
+    private fun slotsMap(slots: JSONObject): Map<String, String> =
+        slots.keys().asSequence().associateWith { slots.optString(it) }.filterValues { it.isNotBlank() }
 
     /** Writes the pinned config when it differs from disk; returns true when it changed. */
     fun syncConfig(ctx: Context, paths: Paths, cfg: Config): Pair<Boolean, List<OpenCodeCore.Configured>> {
@@ -133,7 +149,8 @@ object OpenCode {
         val existing = readJson(file)
         val configured = configured(ctx, paths, existing)
         val (defaultModel, title, small) = selection(ctx, configured, existing?.optString("model"))
-        val built = OpenCodeCore.buildConfig(existing, configured, defaultModel, title, small)
+        val built = OpenCodeCore.buildConfig(existing, configured, defaultModel, title, small,
+            slotsMap(agentSlots(ctx, emptyList(), defaultModel)))
         val before = existing?.toString() ?: ""
         val after = built.toString()
         val changed = before != after
@@ -243,7 +260,7 @@ object OpenCode {
                 .put("message", if (tailErr.isNotBlank()) "OpenCode did not answer on port $PORT: $tailErr"
                     else "OpenCode did not answer its API on port $PORT; check its logs or restart the module.")
         }
-        val st = OpenCodeCore.verify(configured, defaultModel, providers, models)
+        val st = OpenCodeCore.verify(configured, defaultModel, providers, models, fallbackChain(ctx), preference(ctx))
         val healed = st.defaultModel
         if (st.state == "ready" && healed != null && healed != defaultModel) {
             // Self-heal: the configured default is no longer offered. Keep the live replacement
@@ -256,7 +273,8 @@ object OpenCode {
             if (small != root.optString("smallModel")) root.put("smallModel", small)
             saveMeta(ctx, root)
             runCatching {
-                writeJson(configFile(paths), OpenCodeCore.buildConfig(readJson(configFile(paths)), configured, healed, title, small))
+                val slots = agentSlots(ctx, st.available, healed)
+                writeJson(configFile(paths), OpenCodeCore.buildConfig(readJson(configFile(paths)), configured, healed, title, small, slotsMap(slots)))
             }
         }
         val state = if (st.state == "error") "config-error" else st.state
@@ -265,6 +283,16 @@ object OpenCode {
             .put("availableModels", JSONArray(st.available))
             .put("message", st.message).put("error", st.error ?: JSONObject.NULL)
             .put("warning", st.warning ?: JSONObject.NULL)
+        val root = meta(ctx)
+        out.put("preference", preference(ctx)).put("fallbackChain", JSONArray(fallbackChain(ctx)))
+            .put("fallbackAttempts", JSONArray().apply {
+                st.attempts.forEach { a -> put(JSONObject().put("model", a.model).put("live", a.live).put("matched", a.matched ?: JSONObject.NULL)) }
+            })
+            .put("agents", agentSlots(ctx, st.available, st.defaultModel))
+            .put("sessions", root.optJSONObject("sessions") ?: JSONObject())
+            .put("defaultLocal", OpenCodeCore.isLocalModel(st.defaultModel))
+            .put("localModels", st.available.count { OpenCodeCore.isLocalModel(it) })
+            .put("cloudModels", st.available.count { !OpenCodeCore.isLocalModel(it) })
         return out
     }
 
@@ -438,6 +466,50 @@ object OpenCode {
         val (_, _) = syncConfig(ctx, paths, cfg)
         if (enabled) restart(ctx, paths)
         return status(ctx, paths, cfg, restartIfChanged = false).put("ok", true).put("provider", provider)
+    }
+
+    /**
+     * Edits the model routing kept in metadata: per-agent slots, a per-session model (the
+     * chosen one becomes the live default now and is remembered for that session), the ordered
+     * fallback chain and the local/cloud preference. Backward compatible; keys are never read
+     * or written here.
+     */
+    fun updateModels(ctx: Context, paths: Paths, cfg: Config, body: JSONObject): JSONObject {
+        val current = status(ctx, paths, cfg, restartIfChanged = false)
+        val live = current.optJSONArray("availableModels")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+        val root = meta(ctx)
+        var changed = false
+        body.optJSONObject("agents")?.let { overrides ->
+            root.put("agents", OpenCodeCore.agentSlots(root.optJSONObject("agents"), overrides, live, current.optString("defaultModel").takeIf { it.isNotBlank() }))
+            changed = true
+        }
+        if (body.has("session") && body.has("model")) {
+            val sessions = root.optJSONObject("sessions") ?: JSONObject()
+            val sid = body.optString("session").trim().ifEmpty { "default" }
+            val raw = body.optString("model").trim()
+            if (raw.isEmpty()) {
+                sessions.remove(sid)
+            } else {
+                val picked = OpenCodeCore.matchModel(raw, live)
+                    ?: raw.takeIf { live.isEmpty() && OpenCodeCore.defaultModelParts(it) != null }
+                    ?: return current.put("ok", false).put("error", "Pick a model from the list")
+                sessions.put(sid, picked)
+                root.put("defaultModel", picked).put("titleModel", picked).put("smallModel", picked)
+            }
+            root.put("sessions", sessions)
+            changed = true
+        }
+        body.optJSONArray("fallback")?.let { arr ->
+            val raw = (0 until arr.length()).mapNotNull { arr.optString(it).trim().takeIf(String::isNotEmpty) }
+            val clean = if (live.isNotEmpty()) raw.mapNotNull { OpenCodeCore.matchModel(it, live) } else raw
+            root.put("fallbackChain", JSONArray(clean.distinct()))
+            changed = true
+        }
+        body.optString("preference").takeIf { it in setOf("auto", "local", "cloud") }?.let { root.put("preference", it); changed = true }
+        if (!changed) return current.put("ok", false).put("error", "Nothing to change")
+        saveMeta(ctx, root)
+        syncConfig(ctx, paths, cfg)
+        return status(ctx, paths, cfg, restartIfChanged = false).put("ok", true)
     }
 
     /**
