@@ -102,15 +102,15 @@ class BurnInTest {
         assertEquals(0, BurnIn.step(1000, 1000 + minute - 1, 5))
         assertEquals(1, BurnIn.step(1000, 1000 + 5 * minute, 5))
         assertEquals(2, BurnIn.step(1000, 1000 + 10 * minute, 5))
-        assertEquals(BurnIn.step(1000, 1000 + minute), BurnIn.step(1000, 1000 + minute, 1), "the default stays one minute")
+        assertEquals("the default stays one minute", BurnIn.step(1000, 1000 + minute), BurnIn.step(1000, 1000 + minute, 1))
     }
 
     @Test
     fun dimmingIsDarkerWithMoreIntensityAndAbsentInMoveOnly() {
-        assertEquals(0.35f, BurnIn.brightness(BurnIn.Mode.MOVE, 10), 0.0001f)
+        assertEquals(0.35, BurnIn.brightness(BurnIn.Mode.MOVE, 10).toDouble(), 0.0001)
         assertTrue(BurnIn.brightness(BurnIn.Mode.DIM, 10) < BurnIn.brightness(BurnIn.Mode.DIM, 1))
         assertTrue(BurnIn.brightness(BurnIn.Mode.MOVE_DIM, 10) >= 0.05f)
-        assertEquals(BurnIn.brightness(BurnIn.Mode.DIM, 5), BurnIn.brightness(BurnIn.Mode.MOVE_DIM, 5), 0.0001f)
+        assertEquals(BurnIn.brightness(BurnIn.Mode.DIM, 5).toDouble(), BurnIn.brightness(BurnIn.Mode.MOVE_DIM, 5).toDouble(), 0.0001)
     }
 }
 
