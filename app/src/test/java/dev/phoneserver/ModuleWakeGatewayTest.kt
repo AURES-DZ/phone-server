@@ -45,11 +45,23 @@ class ModuleWakeGatewayTest {
                 } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
                 }
-                val socket = try {
-                    ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"))
-                } catch (e: Exception) {
-                    bindError = e
-                    null
+                // The gateway closes its listener on its own poll tick; retry the bind until
+                // the port is free instead of racing a fixed delay (CI timing must not decide).
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+                var socket: ServerSocket? = null
+                var last: Exception? = null
+                while (running.get() && socket == null && System.nanoTime() < deadline) {
+                    try {
+                        socket = ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"))
+                    } catch (e: Exception) {
+                        last = e
+                        try {
+                            Thread.sleep(10L)
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            break
+                        }
+                    }
                 }
                 if (socket != null) {
                     server = socket
@@ -64,6 +76,7 @@ class ModuleWakeGatewayTest {
                         Thread({ echo(client) }).apply { isDaemon = true; start() }
                     }
                 } else {
+                    if (last != null) bindError = last
                     bound.countDown()
                 }
             }.apply { isDaemon = true; start() }
