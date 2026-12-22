@@ -80,7 +80,7 @@ class MacroPadActivity : MobileActivity() {
     private fun page(): JSONObject = objects(profile().getJSONArray("pages")).firstOrNull { it.getString("id") == pageId }
         ?: profile().getJSONArray("pages").getJSONObject(0).also { pageId = it.getString("id") }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    private fun save(): Boolean = try { pads.save(model); render(); true } catch (e: Exception) { model = pads.read(); toast(e.message ?: "Could not save deck"); false }
+    private fun save(): Boolean = try { pads.save(model); render(); true } catch (e: Exception) { model = pads.read(); toast(e.message ?: getString(R.string.macropad_save_failed)); false }
     @Suppress("DEPRECATION")
     private fun immersive() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -102,17 +102,17 @@ class MacroPadActivity : MobileActivity() {
             setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(6)); clipChildren = false; clipToPadding = false
         }
         val header = ui.row()
-        header.addView(ui.iconButton(Icon.ChevronRight, "Exit MacroPads", color = if (backdrop == null) null else strong) { finish() }.apply { rotation = 180f })
+        header.addView(ui.iconButton(Icon.ChevronRight, getString(R.string.macropad_exit), color = if (backdrop == null) null else strong) { finish() }.apply { rotation = 180f })
         header.addView(ui.text(p.getString("name"), TypeStyle.TitleLarge, strong).apply {
             setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, IconDrawable(Icon.ChevronDown, if (backdrop == null) ui.p.primary else strong, ui.dp(20)), null)
             compoundDrawablePadding = ui.dp(8); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            contentDescription = "Switch profile: ${p.getString("name")}"; setOnClickListener { profiles() }
+            contentDescription = getString(R.string.macropad_switch_profile, p.getString("name")); setOnClickListener { profiles() }
         }, ui.lp(0, -2, 1f, start = 4))
         val tint = if (backdrop == null) null else strong
-        header.addView(ui.iconButton(if (editing) Icon.Check else Icon.Tune, if (editing) "Finish editing" else "Edit deck", color = tint) { editing = !editing; render() })
-        header.addView(ui.iconButton(Icon.Swatch, "Deck appearance", color = tint) { appearance() })
-        header.addView(ui.iconButton(Icon.Dock, "Computers and pairing", color = tint) { computers() })
-        header.addView(ui.iconButton(Icon.Settings, "Deck settings", color = tint) { settings() })
+        header.addView(ui.iconButton(if (editing) Icon.Check else Icon.Tune, if (editing) getString(R.string.macropad_finish_edit) else getString(R.string.macropad_edit), color = tint) { editing = !editing; render() })
+        header.addView(ui.iconButton(Icon.Swatch, getString(R.string.macropad_appearance), color = tint) { appearance() })
+        header.addView(ui.iconButton(Icon.Dock, getString(R.string.macropad_computers), color = tint) { computers() })
+        header.addView(ui.iconButton(Icon.Settings, getString(R.string.macropad_settings), color = tint) { settings() })
         root.addView(header, ui.lp(-1, ui.dp(54)))
         connection = ui.text("", TypeStyle.LabelSmall, if (backdrop == null) ui.p.onSurfaceVariant else onBackground).apply {
             setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(4)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
@@ -355,7 +355,7 @@ class MacroPadActivity : MobileActivity() {
         }); sheet.done(); sheet.show()
     }
     private fun settings() {
-        val sheet = design.sheet("Deck settings", "Long-press any key to start editing")
+        val sheet = design.sheet(getString(R.string.macropad_settings), getString(R.string.macropad_settings_hint))
         val p = JSONObject(profile().toString())
         val pg = objects(p.getJSONArray("pages")).first { it.getString("id") == pageId }
         fun saveProfile(): Boolean {

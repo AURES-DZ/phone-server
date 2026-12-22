@@ -217,7 +217,10 @@ object Shape {
     const val MD = 12
     const val LG = 16
     const val XL = 28
+    /** EXP2 §4 shape scale: 8/12/16/24/pill. */
+    const val XXL = 24
     const val FULL = 999
+    const val PILL = FULL
 }
 
 /** Spacing in dp, on a 4 dp grid — aligned with tokens.json. */
@@ -250,3 +253,103 @@ object Motion {
 
 /** Semantic tone for pills, banners, tiles and buttons. */
 enum class Tone { Neutral, Primary, Success, Warning, Error, Info }
+
+/**
+ * EXP2 §4 semantic roles (Signal Console 2.0), measured 2026-12-22 for WCAG AA.
+ *
+ * These sit on top of [Palette]: existing screens keep their Material roles while new
+ * components read the semantic ones, so the migration is 1:1 and a saved appearance
+ * preference (system/light/dark/OLED + dynamic colour) still works. [border] is decorative
+ * only; [borderStrong] is the token for interactive boundaries and the 2 px focus ring.
+ */
+data class Semantics(
+    val text: Int,
+    val textSecondary: Int,
+    val surface0: Int,
+    val surface1: Int,
+    val surface2: Int,
+    val surface3: Int,
+    val accent: Int,
+    val onAccent: Int,
+    val accentContainer: Int,
+    val onAccentContainer: Int,
+    val success: Int,
+    val warning: Int,
+    val danger: Int,
+    val info: Int,
+    val stale: Int,
+    val border: Int,
+    val borderStrong: Int,
+) {
+    /** The colour for a [Tone]; a status also carries its label and icon (see [StatusRole]). */
+    fun of(tone: Tone): Int = when (tone) {
+        Tone.Neutral -> stale
+        Tone.Primary -> accent
+        Tone.Success -> success
+        Tone.Warning -> warning
+        Tone.Error -> danger
+        Tone.Info -> info
+    }
+
+    companion object {
+        fun dark() = Semantics(Palette.c("#EAF1F6"), Palette.c("#A9B8C5"),
+            Palette.c("#0B1117"), Palette.c("#111A23"), Palette.c("#17232F"), Palette.c("#1D2B38"),
+            Palette.c("#58D9BD"), Palette.c("#062B24"), Palette.c("#163F38"), Palette.c("#58D9BD"),
+            Palette.c("#4ACB8A"), Palette.c("#F3BB55"), Palette.c("#F17878"), Palette.c("#6BAEFF"), Palette.c("#8D9AAA"),
+            Palette.c("#2C3B49"), Palette.c("#5A6F80"))
+
+        fun light() = Semantics(Palette.c("#17212B"), Palette.c("#596B79"),
+            Palette.c("#F4F7F9"), Palette.c("#FFFFFF"), Palette.c("#F8FAFC"), Palette.c("#EEF2F5"),
+            Palette.c("#087F6D"), Palette.c("#FFFFFF"), Palette.c("#D8F4EC"), Palette.c("#06705F"),
+            Palette.c("#167A49"), Palette.c("#8A5A00"), Palette.c("#B42318"), Palette.c("#175EA8"), Palette.c("#5F6B76"),
+            Palette.c("#DCE4EA"), Palette.c("#7C8C98"))
+
+        fun oled() = Semantics(Palette.c("#EAF1F6"), Palette.c("#A9B8C5"),
+            Palette.c("#000000"), Palette.c("#080B0F"), Palette.c("#11161C"), Palette.c("#1A222B"),
+            Palette.c("#58D9BD"), Palette.c("#062B24"), Palette.c("#163F38"), Palette.c("#58D9BD"),
+            Palette.c("#4ACB8A"), Palette.c("#F3BB55"), Palette.c("#F17878"), Palette.c("#6BAEFF"), Palette.c("#8D9AAA"),
+            Palette.c("#1F2B36"), Palette.c("#52697D"))
+
+        /** The §4 set for a created [Palette]; OLED is the true-black background. */
+        fun of(p: Palette): Semantics = when {
+            p.background == Color.BLACK -> oled()
+            p.dark -> dark()
+            else -> light()
+        }
+    }
+}
+
+/** The semantic roles of this palette (see [Semantics]). */
+val Palette.semantics: Semantics get() = Semantics.of(this)
+
+/**
+ * EXP2 §4 type scale in sp: 11/12/13/14/16/20/24/28/32–40 with 1.5 line height.
+ * [TypeStyle] keeps the legacy Material roles; new components use these sizes.
+ */
+object TypeScale {
+    const val XS = 11f
+    const val SM = 12f
+    const val SM2 = 13f
+    const val MD = 14f
+    const val LG = 16f
+    const val XL = 20f
+    const val XXL = 24f
+    const val H1 = 28f
+    const val H2 = 32f
+    const val HERO = 40f
+    const val LINE = 1.5f
+}
+
+/**
+ * A status that is never colour-only: the tone always travels with a label and an icon,
+ * for pills, banners and screen-reader names.
+ */
+data class StatusRole(val tone: Tone, val label: String, val icon: Icon) {
+    companion object {
+        fun success(label: String) = StatusRole(Tone.Success, label, Icon.Check)
+        fun warning(label: String) = StatusRole(Tone.Warning, label, Icon.Warning)
+        fun error(label: String) = StatusRole(Tone.Error, label, Icon.Alert)
+        fun info(label: String) = StatusRole(Tone.Info, label, Icon.Info)
+        fun stale(label: String) = StatusRole(Tone.Neutral, label, Icon.Clock)
+    }
+}

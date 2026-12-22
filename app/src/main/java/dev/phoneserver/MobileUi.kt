@@ -694,6 +694,51 @@ class MobileUi(val activity: Activity) {
         return Pill(v, dot, label, bg).also { it.set(value, tone) }
     }
 
+    /** A status pill: tone + label + icon, so a status is never colour-only. */
+    fun statusPill(status: StatusRole): LinearLayout = row().apply {
+        background = shape(containerOf(status.tone), Shape.PILL)
+        setPadding(dp(10), dp(4), dp(12), dp(4))
+        minimumHeight = dp(32)
+        addView(IconView(activity, status.icon, onContainerOf(status.tone)), lp(dp(14), dp(14), end = 6))
+        addView(text(status.label, TypeStyle.LabelMedium, onContainerOf(status.tone)).apply {
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        contentDescription = status.label
+    }
+
+    /** A compact stat: icon + label, a big value and an optional detail, as one card. */
+    fun statTile(icon: Icon, label: String, value: String, detail: String? = null, tone: Tone = Tone.Neutral): LinearLayout =
+        column().apply {
+            background = shape(containerColor, Shape.LG)
+            setPadding(dp(Space.MD), dp(Space.MD), dp(Space.MD), dp(Space.MD))
+            val head = row()
+            head.addView(iconBadge(icon, containerOf(tone), onContainerOf(tone), 28, Shape.SM))
+            head.addView(text(label, TypeStyle.LabelMedium, p.onSurfaceVariant), lp(0, -2, 1f, start = Space.SM))
+            addView(head)
+            addView(text(value, TypeStyle.HeadlineSmall), lp(top = Space.SM))
+            if (detail != null) addView(text(detail, TypeStyle.BodySmall, p.onSurfaceVariant), lp(top = 2))
+            contentDescription = listOfNotNull(label, value, detail).joinToString(", ")
+        }
+
+    /**
+     * One primary action per card: [primary] keeps its Filled look and every [secondary] is
+     * repainted Tonal, so a row can never show two competing primaries.
+     */
+    fun onePrimary(primary: UiButton, vararg secondary: UiButton): LinearLayout = row().apply {
+        addView(primary)
+        for (b in secondary) { b.paint(ButtonKind.Tonal); addView(b, lp(start = Space.SM)) }
+    }
+
+    /** A labelled form line with a 48 dp control and an optional hint. */
+    fun formRow(parent: LinearLayout, label: String, control: View, hint: String? = null) {
+        val line = column().apply {
+            addView(text(label, TypeStyle.LabelLarge, p.onSurfaceVariant))
+            addView(control, lp(top = Space.XS).apply { height = dp(48) })
+            if (hint != null) addView(text(hint, TypeStyle.BodySmall, p.onSurfaceVariant), lp(top = 2))
+        }
+        parent.addView(line, lp(top = Space.SM))
+    }
+
     /** A tonal message card: icon, title, body and an optional action. */
     inner class Banner(val view: LinearLayout, val title: TextView, val body: TextView, private val badge: IconView, private val bg: GradientDrawable, private val action: TextView?) {
         private var tone: Tone? = null

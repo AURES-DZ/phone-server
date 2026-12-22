@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.SeekBar
-import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -43,11 +42,11 @@ internal class MacroLookEditor(
     private fun num(group: String, key: String, default: Int) = (get(group, key) as? Number)?.toInt() ?: default
 
     fun show(onSave: (JSONObject) -> Boolean, onCancel: () -> Unit) {
-        val sheet = ui.sheet("Deck appearance", "Changes preview live behind this sheet")
+        val sheet = ui.sheet(ui.activity.getString(R.string.macropad_look_title), ui.activity.getString(R.string.macropad_look_subtitle))
         body = sheet.body
         sheet.onClosed = onCancel
         build()
-        sheet.actions("Save look") { onSave(model) }
+        sheet.actions(ui.activity.getString(R.string.macropad_look_save)) { onSave(model) }
         sheet.show()
     }
 
@@ -87,9 +86,9 @@ internal class MacroLookEditor(
         })
         val row = ui.row()
         listOf("#000000", "#101418", "#1B2230", "#285A78", "#67509B", "#A53E54", "#23765A", "#F1E7D0", "#FFFFFF").forEach { c ->
-            row.addView(TextView(ui.activity).apply {
-                text = "●"; textSize = 26f; gravity = Gravity.CENTER; setTextColor(Color.parseColor(c)); contentDescription = "$title $c"; isFocusable = true
-                background = ui.ripple(ui.shape(ui.p.surfaceHigh, 12), ui.shape(Color.WHITE, 12))
+            row.addView(ui.text("●", TypeStyle.HeadlineSmall, Color.parseColor(c)).apply {
+                gravity = Gravity.CENTER; contentDescription = "$title $c"; isFocusable = true
+                background = ui.ripple(ui.shape(ui.p.surfaceHigh, Shape.MD), ui.shape(ui.p.onSurface, Shape.MD))
                 setOnClickListener { field.edit.setText(c) }
             }, ui.lp(0, ui.dp(44), 1f, start = 1, end = 1))
         }
