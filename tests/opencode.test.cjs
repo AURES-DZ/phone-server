@@ -58,6 +58,22 @@ test('OpenCode writes relative key refs and exposes the full provider catalog', 
   assert.match(core, /fun buildConfig\(/);
 });
 
+test('OpenCode default selection is live-driven and self-healing, never pinned to one model', () => {
+  const core = read('app/src/main/java/dev/phoneserver/OpenCodeCore.kt');
+  const wrapper = read('app/src/main/java/dev/phoneserver/OpenCode.kt');
+  assert.doesNotMatch(core, /preferred = listOf\("tokenharbor\//, 'no hardcoded preferred model ids');
+  assert.match(core, /fun normalizeModel\(/);
+  assert.match(core, /fun matchModel\(/);
+  assert.match(core, /liveModels: List<String> = emptyList\(\)/);
+  assert.match(core, /no longer offered/);
+  assert.match(core, /warning = warning/);
+  assert.match(wrapper, /st\.warning/, 'the self-heal warning reaches the dashboard');
+  assert.match(wrapper, /fun setDefaultModel\(/, 'any live model can become the default');
+  assert.match(wrapper, /matchModel\(defaultModel\.trim\(\)\.removePrefix/, 'test/save accept any discovered id');
+  const dash = require('./helpers/dashboard-source.cjs');
+  assert.match(dash, /seg == listOf\("opencode", "default"\)/, 'the default/repair route exists');
+});
+
 test('OpenCode card shows Connect a provider and the setup form without leaking keys', () => {
   assert.match(html, /id="openCodeBox"/);
   assert.match(html, /function renderOpenCode\(s\)/);
@@ -75,6 +91,14 @@ test('OpenCode card shows Connect a provider and the setup form without leaking 
   assert.match(html, /data-act="openCodeStart"/);
   assert.match(html, /data-act="openCodeToggle"/);
   assert.match(html, /api\('opencode\/test'/);
+  assert.match(html, /id="ocModelSearch"/, 'the model picker is searchable');
+  assert.match(html, /id="ocModelPick"/, 'the model picker lists all providers');
+  assert.match(html, /<optgroup label=/, 'models are grouped by provider');
+  assert.match(html, /s\.warning/, 'the self-heal warning is shown honestly');
+  assert.match(html, /data-act="openCodeRepair"/);
+  assert.match(html, /api\('opencode\/default'/);
+  for (const key of ['opencode.modelsListed', 'opencode.allModels', 'opencode.searchModels', 'opencode.allProviders', 'opencode.repair', 'opencode.useDefault', 'opencode.repaired'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
 });
 
 test('OpenCode setup docs and guide step name the guarded Connect-a-provider path', () => {
@@ -125,4 +149,13 @@ test('mock OpenCode reports a verified provider and rejects an empty key', async
   assert.equal(started.state, 'ready');
   const toggled = await (await fetch(base + '/providers', {method: 'POST', headers: h, body: JSON.stringify({provider: 'openai', enabled: false})})).json();
   assert.equal(toggled.ok, true);
+  // A stale saved default is repaired with an honest warning, and any live model can be set.
+  const stale = await (await fetch(base + '/check', {method: 'POST', headers: h, body: JSON.stringify({stale: true})})).json();
+  assert.equal(stale.state, 'ready');
+  assert.match(stale.warning, /no longer offered/);
+  const picked = await (await fetch(base + '/default', {method: 'POST', headers: h, body: JSON.stringify({model: stale.availableModels[0]})})).json();
+  assert.equal(picked.ok, true);
+  assert.equal(picked.defaultModel, stale.availableModels[0]);
+  const refused = await fetch(base + '/default', {method: 'POST', headers: h, body: JSON.stringify({model: 'nope/none'})});
+  assert.equal(refused.status, 400);
 });

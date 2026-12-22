@@ -1472,7 +1472,28 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   }
   if (area === 'opencode') {
     if (method === 'GET' && (rest.length === 0 || rest[0] === 'status')) return send(res, x.opencode);
-    if (method === 'POST' && rest[0] === 'check') return send(res, x.opencode);
+    if (method === 'POST' && rest[0] === 'check') {
+      // `{stale: true}` mimics a saved default that the running server no longer offers: the
+      // backend repairs it and reports a warning instead of a config-error.
+      if (b && b.stale) {
+        const live = x.opencode.availableModels || [];
+        const old = x.opencode.defaultModel;
+        const next = live.find(m => m !== old) || live[0];
+        if (next) x.opencode = {...x.opencode, state: 'ready', error: null, defaultModel: next, titleModel: next, smallModel: next,
+          warning: `Default changed from ${old} to ${next} because ${old} is no longer offered.`,
+          message: `Ready: ${x.opencode.models || 0} models; default ${next}. Default changed from ${old} to ${next} because ${old} is no longer offered.`};
+      }
+      return send(res, x.opencode);
+    }
+    if (method === 'POST' && rest[0] === 'default') {
+      const model = String(b.model || '').trim();
+      const live = x.opencode.availableModels || [];
+      const picked = live.includes(model) ? model : live.find(m => m.toLowerCase().startsWith(model.toLowerCase()));
+      if (!picked) fail(400, 'Pick a model from the list');
+      x.opencode = {...x.opencode, state: 'ready', error: null, defaultModel: picked, titleModel: picked, smallModel: picked, warning: null,
+        message: `Ready: ${x.opencode.models || 0} models; default ${picked}.`};
+      return send(res, {...x.opencode, ok: true, defaultModel: picked});
+    }
     if (method === 'POST' && rest[0] === 'test') {
       const provider = String(b.provider || '').trim().toLowerCase();
       if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(provider)) return send(res, {ok: false, provider, error: 'Unknown provider id', testedAt: Date.now()});

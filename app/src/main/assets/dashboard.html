@@ -5096,6 +5096,22 @@ function renderOpenCode(s) {
     ...((s.availableModels || []).filter(m => String(m).startsWith(ocSelProvider + '/')).map(m => String(m).slice(ocSelProvider.length + 1))),
     ...((meta[ocSelProvider]?.lastModels) || []),
   ]));
+  // Every model the running server exposes, across all providers: the picker is never a fixed list.
+  const liveAll = Array.from(new Set([
+    ...((s.availableModels || []).map(String)),
+    ...(ocTest && ocTest.ok ? (ocTest.models || []).map(m => `${ocTest.provider}/${m}`) : []),
+    ...Object.entries(meta).flatMap(([id, m]) => (m.lastModels || []).map(x => `${id}/${x}`)),
+  ]));
+  const modelGroups = list => {
+    const map = new Map();
+    for (const m of list) {
+      const at = m.indexOf('/'); if (at <= 0) continue;
+      const p = m.slice(0, at), id = m.slice(at + 1);
+      if (!map.has(p)) map.set(p, []);
+      map.get(p).push(id);
+    }
+    return [...map].map(([p, ids]) => `<optgroup label="${esc(p)}">${ids.map(id => `<option value="${esc(p)}/${esc(id)}">${esc(id)}</option>`).join('')}</optgroup>`).join('');
+  };
   const curDefault = String(s.defaultModel || '').startsWith(ocSelProvider + '/') ? String(s.defaultModel).slice(ocSelProvider.length + 1) : '';
   const sel = (id, label, value) => `<label class="field grow" style="min-width:180px"><span>${esc(label)}</span><select id="${id}" ${allModels.length ? '' : 'disabled'}>${allModels.length ? `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` + allModels.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(m)}</option>`).join('') : `<option value="">${esc(dt('opencode.testNoModels', 'No models discovered yet'))}</option>`}</select></label>`;
   const chosenDefault = testOk && ocTest.model ? ocTest.model : (curDefault || allModels[0] || '');
@@ -5109,6 +5125,7 @@ function renderOpenCode(s) {
       ? `<div class="notice info wrap" style="margin-top:8px">${icon('check')}<span><b>${esc(dt('opencode.testOk', 'Connection verified'))}</b> · ${esc(String(ocTest.modelCount || 0))} ${esc(dt('opencode.models', 'Models exposed'))} · ${esc(String(ocTest.latencyMs || 0))} ms · <span class="mono">${esc(ocTest.model || '')}</span></span></div>`
       : `<div class="notice wrap" style="margin-top:8px">${icon('alert')}<span><b>${esc(dt('opencode.testFailed', 'Connection failed'))}:</b> ${esc(ocTest.error || '')}</span></div>`)
     : '';
+  const warning = s.warning ? `<div class="notice wrap" style="margin-top:8px">${icon('alert')}<span>${esc(String(s.warning))}</span></div>` : '';
   const form = catalog.length ? `<div class="oc-form" style="margin-top:10px">
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
         <label class="field grow" style="min-width:180px"><span>${esc(dt('opencode.provider', 'Provider'))}</span><select id="ocProvider">${catalog.map(c => `<option value="${esc(c.id)}" ${c.id === ocSelProvider ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
@@ -5137,11 +5154,23 @@ function renderOpenCode(s) {
   setHTML(box, `<div class="card pad" id="openCodeCard" style="margin-bottom:16px">
     <div class="job-head"><h2 class="grow" style="margin:0">OpenCode</h2><span class="badge ${tone}">${esc(ocStateLabel(state))}</span></div>
     <div class="hint" id="ocMessage">${esc(s.message || '')}${s.error && s.error !== null ? ` · <span class="mono">${esc(String(s.error))}</span>` : ''}</div>
-    <div class="hint">${esc(dt('opencode.models', 'Models exposed'))}: <b>${s.models || 0}</b> · <span class="mono">${esc((s.providers || []).join(', ') || '—')}</span>${s.defaultModel ? ` · <span class="mono">${esc(s.defaultModel)}</span>` : ''}</div>
+    <div class="hint">${esc(dt('opencode.models', 'Models exposed'))}: <b>${s.models || 0}</b> · <b>${liveAll.length}</b> ${esc(dt('opencode.modelsListed', 'models listed'))} · <span class="mono">${esc((s.providers || []).join(', ') || '—')}</span>${s.defaultModel ? ` · <span class="mono">${esc(s.defaultModel)}</span>` : ''}</div>
     ${actions}${form}
+    ${liveAll.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px">
+      <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.allModels', 'All discovered models'))}</span><input id="ocModelSearch" type="search" autocomplete="off" placeholder="${esc(dt('opencode.searchModels', 'Search models'))}"></label>
+      <label class="field grow" style="min-width:220px"><span>${esc(dt('opencode.allProviders', 'Model (all providers)'))}</span><select id="ocModelPick">${modelGroups(liveAll)}</select></label>
+      <button class="btn sm" type="button" data-act="openCodeRepair">${icon('sync')}${esc(state === 'config-error' ? dt('opencode.repair', 'Repair') : dt('opencode.useDefault', 'Use as default'))}</button>
+    </div>` : ''}
+    ${warning}
     <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only enabled providers with a saved key reach opencode.json; keys are stored in the encrypted vault and the model/title/small defaults come from discovered models.'))}</div></div>`);
   const ps = $('#ocProvider');
   if (ps) ps.onchange = () => { ocSelProvider = ps.value; ocTest = null; renderOpenCode(s); };
+  const ms = $('#ocModelSearch');
+  if (ms) ms.oninput = () => {
+    const q = ms.value.trim().toLowerCase();
+    const pick = $('#ocModelPick');
+    if (pick) setHTML(pick, modelGroups(liveAll.filter(m => m.toLowerCase().includes(q))));
+  };
 }
 function renderAiUsage(usage) {
   const num = x => Number(x || 0).toLocaleString();
@@ -5824,6 +5853,15 @@ const ACT = {
   async openCodeCheck() {
     try { const s = await api('opencode/check', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || dt('opencode.verify', 'Verify')); }
     catch (e) { toast(e.message, true); }
+  },
+  async openCodeRepair() {
+    const model = $('#ocModelPick')?.value || '';
+    if (!model) return toast(dt('opencode.chooseModel', 'Choose a model'), true);
+    try {
+      const s = await api('opencode/default', {method: 'POST', body: {model}});
+      renderOpenCode(s);
+      toast(s.warning || s.message || dt('opencode.repaired', 'Default model updated'));
+    } catch (e) { toast(e.message, true); }
   },
   devOpen(b) {
     const id = b.dataset.id || null;

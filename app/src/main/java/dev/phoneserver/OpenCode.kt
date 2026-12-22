@@ -244,11 +244,27 @@ object OpenCode {
                     else "OpenCode did not answer its API on port $PORT; check its logs or restart the module.")
         }
         val st = OpenCodeCore.verify(configured, defaultModel, providers, models)
+        val healed = st.defaultModel
+        if (st.state == "ready" && healed != null && healed != defaultModel) {
+            // Self-heal: the configured default is no longer offered. Keep the live replacement
+            // in the config and the metadata so the next start uses it, without a restart.
+            val root = meta(ctx)
+            val title = OpenCodeCore.matchModel(root.optString("titleModel"), st.available) ?: healed
+            val small = OpenCodeCore.matchModel(root.optString("smallModel"), st.available) ?: healed
+            root.put("defaultModel", healed)
+            if (title != root.optString("titleModel")) root.put("titleModel", title)
+            if (small != root.optString("smallModel")) root.put("smallModel", small)
+            saveMeta(ctx, root)
+            runCatching {
+                writeJson(configFile(paths), OpenCodeCore.buildConfig(readJson(configFile(paths)), configured, healed, title, small))
+            }
+        }
         val state = if (st.state == "error") "config-error" else st.state
         out.put("state", state).put("providers", JSONArray(st.providers)).put("models", st.models)
             .put("defaultModel", st.defaultModel ?: JSONObject.NULL)
             .put("availableModels", JSONArray(st.available))
             .put("message", st.message).put("error", st.error ?: JSONObject.NULL)
+            .put("warning", st.warning ?: JSONObject.NULL)
         return out
     }
 
@@ -324,7 +340,8 @@ object OpenCode {
         } catch (e: Exception) {
             error = "Models check failed: ${e.message?.take(120) ?: e.javaClass.simpleName}"
         }
-        val picked = defaultModel.trim().takeIf { it in models } ?: models.firstOrNull() ?: spec.models.firstOrNull() ?: "default"
+        val picked = OpenCodeCore.matchModel(defaultModel.trim().removePrefix("$provider/"), models)
+            ?: models.firstOrNull() ?: spec.models.firstOrNull() ?: "default"
         var completionOk = false
         if (error == null) {
             try {
@@ -385,10 +402,10 @@ object OpenCode {
         } else if (OpenCodeCore.specFor(provider, readJson(configFile(paths)), baseUrl).requiresKey) {
             return JSONObject().put("ok", false).put("error", "Enter the provider API key").put("state", "config-error")
         }
-        val pickedDefault = defaultModel.trim().takeIf { it in chosenModels }
-            ?: (test.optString("model").takeIf { it in chosenModels }) ?: chosenModels.firstOrNull()
-        val pickedTitle = titleModel.trim().takeIf { it in chosenModels } ?: pickedDefault
-        val pickedSmall = smallModel.trim().takeIf { it in chosenModels } ?: pickedDefault
+        val pickedDefault = OpenCodeCore.matchModel(defaultModel.trim().removePrefix("$provider/"), chosenModels)
+            ?: OpenCodeCore.matchModel(test.optString("model"), chosenModels) ?: chosenModels.firstOrNull()
+        val pickedTitle = OpenCodeCore.matchModel(titleModel.trim().removePrefix("$provider/"), chosenModels) ?: pickedDefault
+        val pickedSmall = OpenCodeCore.matchModel(smallModel.trim().removePrefix("$provider/"), chosenModels) ?: pickedDefault
         patchProvider(ctx, provider) {
             it.put("enabled", true).put("baseUrl", baseUrl.trim()).put("models", JSONArray(chosenModels))
                 .put("lastTestedAt", test.optLong("testedAt")).put("lastTestOk", true).put("lastTestError", "")
@@ -421,6 +438,29 @@ object OpenCode {
         val (_, _) = syncConfig(ctx, paths, cfg)
         if (enabled) restart(ctx, paths)
         return status(ctx, paths, cfg, restartIfChanged = false).put("ok", true).put("provider", provider)
+    }
+
+    /**
+     * Sets the default/title/small model from the full live list (the dashboard's all-models
+     * picker and the Repair action). Any exposed model id is accepted, qualified or bare.
+     */
+    fun setDefaultModel(ctx: Context, paths: Paths, cfg: Config, rawModel: String): JSONObject {
+        val current = status(ctx, paths, cfg, restartIfChanged = false)
+        val live = current.optJSONArray("availableModels")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+        val existing = readJson(configFile(paths))
+        val configured = configured(ctx, paths, existing)
+        val picked = OpenCodeCore.matchModel(rawModel, live)
+            ?: rawModel.trim().takeIf { live.isEmpty() && OpenCodeCore.defaultModelParts(it) != null }
+            ?: return current.put("ok", false).put("error", "Pick a model from the list")
+        val pickedProvider = OpenCodeCore.defaultModelParts(picked)?.providerId
+        if (pickedProvider == null || configured.none { it.id == pickedProvider }) {
+            return current.put("ok", false).put("error", "That model's provider is not saved")
+        }
+        val root = meta(ctx)
+        root.put("defaultModel", picked).put("titleModel", picked).put("smallModel", picked)
+        saveMeta(ctx, root)
+        runCatching { writeJson(configFile(paths), OpenCodeCore.buildConfig(existing, configured, picked, picked, picked)) }
+        return status(ctx, paths, cfg, restartIfChanged = false).put("ok", true).put("defaultModel", picked)
     }
 
     /** HTML page shown instead of the OpenCode UI when no working provider/model is available. */

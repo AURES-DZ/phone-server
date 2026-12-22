@@ -70,6 +70,8 @@ object OpenCodeCore {
         val message: String,
         val error: String? = null,
         val available: List<String> = emptyList(),
+        /** An honest note when the default model was repaired, never a failure. */
+        val warning: String? = null,
     )
 
     private val PROVIDER_OK = Regex("^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -151,16 +153,22 @@ object OpenCodeCore {
         return out.values.sortedBy { it.id }
     }
 
-    /** The default model must exist in a configured provider. */
-    fun chooseDefaultModel(configured: List<Configured>, existingDefault: String? = null, preferredDefault: String? = null): String? {
-        if (configured.isEmpty()) return null
-        val ids = configured.flatMap { c -> c.models.map { "${c.id}/$it" } }.toSet()
-        preferredDefault?.trim()?.takeIf { it in ids }?.let { return it }
-        existingDefault?.takeIf { it in ids }?.let { return it }
-        val preferred = listOf("tokenharbor/deepseek-v4.1-flash:free", "tokenharbor/mimo-v2.6-flash:free")
-        preferred.firstOrNull { it in ids }?.let { return it }
-        configured.firstOrNull { it.id != "opencode" && it.models.isNotEmpty() }?.let { c -> return "${c.id}/${c.models.first()}" }
-        return configured.flatMap { c -> c.models.map { "${c.id}/$it" } }.firstOrNull()
+    /**
+     * The default model, always from the models the server really exposes when [liveModels] is
+     * given. The owner's explicit choice wins while it is still live, then the existing default,
+     * then the first configured provider (never "opencode"), then the first live model. There is
+     * no pinned model id: any provider/model works.
+     */
+    fun chooseDefaultModel(configured: List<Configured>, existingDefault: String? = null, preferredDefault: String? = null, liveModels: List<String> = emptyList()): String? {
+        val static = configured.flatMap { c -> c.models.map { "${c.id}/$it" } }
+        val pool = (if (liveModels.isNotEmpty()) liveModels else static).distinct()
+        if (pool.isEmpty()) return null
+        matchModel(preferredDefault, pool)?.let { return it }
+        matchModel(existingDefault, pool)?.let { return it }
+        val first = configured.firstOrNull { it.id != "opencode" && it.models.isNotEmpty() }
+            ?: configured.firstOrNull { it.models.isNotEmpty() }
+        first?.let { c -> pool.firstOrNull { defaultModelParts(it)?.providerId == c.id }?.let { return it } }
+        return pool.first()
     }
 
     /**
@@ -269,7 +277,36 @@ object OpenCodeCore {
         return ModelRef(d.substring(0, at), d.substring(at + 1))
     }
 
-    /** Verification of the running server against the configured provider/default model. */
+    /**
+     * A model id normalized for matching: provider/model in lower case, without a trailing
+     * `:free` or `:latest`. So `tokenharbor/DeepSeek-V4.1-Flash:FREE` matches
+     * `tokenharbor/deepseek-v4.1-flash`.
+     */
+    fun normalizeModel(raw: String?): String? {
+        val ref = defaultModelParts(raw) ?: return null
+        fun clean(s: String) = s.trim().lowercase().removeSuffix(":free").removeSuffix(":latest")
+        val id = clean(ref.id)
+        if (id.isEmpty()) return null
+        return "${clean(ref.providerId)}/$id"
+    }
+
+    /** The entry of [pool] that is [want] (exact spelling first, then normalized); the pool's spelling wins. */
+    fun matchModel(want: String?, pool: List<String>): String? {
+        val w = want?.trim().orEmpty()
+        if (w.isEmpty()) return null
+        pool.firstOrNull { it == w }?.let { return it }
+        val n = normalizeModel(w) ?: return null
+        return pool.firstOrNull { normalizeModel(it) == n }
+    }
+
+    fun isLiveModel(want: String?, live: List<String>): Boolean = matchModel(want, live) != null
+
+    /**
+     * Verification of the running server against the configured provider/default model.
+     * A default that is no longer offered is repaired from the live list and reported as
+     * [Status.state] "ready" with a [Status.warning]; only real configuration failures
+     * (no provider, no models, no usable model) stay errors.
+     */
     fun verify(
         configured: List<Configured>,
         defaultModel: String?,
@@ -287,18 +324,18 @@ object OpenCodeCore {
             return Status("error", providers, models.size, defaultModel,
                 "OpenCode exposed no models; check the provider configuration.", "models-empty", available)
         }
-        val expected = defaultModelParts(defaultModel)
-        if (expected == null) {
-            return Status("error", providers, models.size, null,
-                "No default model could be selected from the configured providers.", "no-default-model", available)
+        val chosen = chooseDefaultModel(configured, defaultModel, null, available) ?: return Status("error",
+            providers, models.size, null, "No default model could be selected from the models OpenCode exposes.", "no-default-model", available)
+        val matched = matchModel(defaultModel, available)
+        if (matched == null) {
+            val warning = if (defaultModel.isNullOrBlank()) "Default set to $chosen from the models the server exposes."
+                else "Default changed from $defaultModel to $chosen because $defaultModel is no longer offered."
+            return Status("ready", providers, models.size, chosen,
+                "Ready: ${models.size} models from ${providers.joinToString(", ")}; default $chosen. $warning",
+                warning = warning, available = available)
         }
-        if (expected.providerId !in providers || models.none { it.providerId == expected.providerId && it.id == expected.id }) {
-            return Status("error", providers, models.size, defaultModel,
-                "OpenCode did not expose the configured default model ${defaultModel}.",
-                "default-model-missing", available)
-        }
-        return Status("ready", providers, models.size, defaultModel,
-            "Ready: ${models.size} models from ${providers.joinToString(", ")}; default $defaultModel.",
+        return Status("ready", providers, models.size, matched,
+            "Ready: ${models.size} models from ${providers.joinToString(", ")}; default $matched.",
             available = available)
     }
 }

@@ -19,6 +19,7 @@
       'opencode.lastTested': 'Not tested yet', 'opencode.saveBlocked': 'Run Test connection first',
       'opencode.state.ready': 'Ready', 'opencode.state.needs-provider': 'Needs a provider', 'opencode.state.stopped': 'Stopped', 'opencode.state.starting': 'Starting', 'opencode.state.config-error': 'Configuration error', 'opencode.state.error': 'Error', 'opencode.state.not-installed': 'Not installed', 'opencode.save': 'Save and verify', 'opencode.saved': 'Provider saved and verified',
       'opencode.open': 'Open OpenCode', 'opencode.verify': 'Verify', 'opencode.models': 'Models exposed',
+      'opencode.modelsListed': 'models listed', 'opencode.allModels': 'All discovered models', 'opencode.searchModels': 'Search models', 'opencode.allProviders': 'Model (all providers)', 'opencode.repair': 'Repair', 'opencode.useDefault': 'Use as default', 'opencode.repaired': 'Default model updated',
       'opencode.hint': 'Only providers with a saved key are enabled; the model, title and small-model defaults use the selected working model.',
       // Unified devices page (REQ-20261220-004)
       'cluster.title': 'Cluster', 'cluster.sub': 'Live state of every phone in your cluster: presence, last seen, version, modules, CPU, RAM, storage, active jobs and notifications.', 'devices.title': 'Live cluster', 'devices.sub': 'Presence, live vitals and full control for every phone in your cluster, in one place.',
@@ -812,6 +813,7 @@
       'opencode.lastTested': 'لم يُختبر بعد', 'opencode.saveBlocked': 'شغّل اختبار الاتصال أولًا',
       'opencode.state.ready': 'جاهز', 'opencode.state.needs-provider': 'يحتاج مزوّدًا', 'opencode.state.stopped': 'متوقف', 'opencode.state.starting': 'يبدأ', 'opencode.state.config-error': 'خطأ في الإعداد', 'opencode.state.error': 'خطأ', 'opencode.state.not-installed': 'غير مثبّت', 'opencode.save': 'حفظ والتحقق', 'opencode.saved': 'حُفظ المزوّد وتم التحقق منه',
       'opencode.open': 'فتح OpenCode', 'opencode.verify': 'تحقق', 'opencode.models': 'النماذج المتاحة',
+      'opencode.modelsListed': 'نموذجًا مدرجًا', 'opencode.allModels': 'كل النماذج المكتشفة', 'opencode.searchModels': 'ابحث في النماذج', 'opencode.allProviders': 'النموذج (كل المزوّدات)', 'opencode.repair': 'إصلاح', 'opencode.useDefault': 'استخدام كافتراضي', 'opencode.repaired': 'حُدّث النموذج الافتراضي',
       'opencode.hint': 'تُفعَّل فقط المزوّدات التي لها مفتاح محفوظ؛ النموذج الافتراضي ونموذج العنوان والنموذج الصغير يستخدمون النموذج العامل المختار.',
       // Unified devices page (REQ-20261220-004)
       'cluster.title': 'الكلستر', 'cluster.sub': 'الحالة الحية لكل هاتف في الكلستر: الاتصال وآخر ظهور والإصدار والوحدات والمعالج والذاكرة والتخزين والمهام والإشعارات.', 'devices.title': 'الكلستر المباشر', 'devices.sub': 'الحضور والحالة الحية والتحكم الكامل بكل هاتف في الكلستر، في مكان واحد.',
@@ -1610,6 +1612,7 @@
       'opencode.lastTested': 'Ainda não testado', 'opencode.saveBlocked': 'Execute Testar conexão primeiro',
       'opencode.state.ready': 'Pronto', 'opencode.state.needs-provider': 'Precisa de provedor', 'opencode.state.stopped': 'Parado', 'opencode.state.starting': 'Iniciando', 'opencode.state.config-error': 'Erro de configuração', 'opencode.state.error': 'Erro', 'opencode.state.not-installed': 'Não instalado', 'opencode.save': 'Salvar e verificar', 'opencode.saved': 'Provedor salvo e verificado',
       'opencode.open': 'Abrir OpenCode', 'opencode.verify': 'Verificar', 'opencode.models': 'Modelos expostos',
+      'opencode.modelsListed': 'modelos listados', 'opencode.allModels': 'Todos os modelos descobertos', 'opencode.searchModels': 'Pesquisar modelos', 'opencode.allProviders': 'Modelo (todos os provedores)', 'opencode.repair': 'Reparar', 'opencode.useDefault': 'Usar como padrão', 'opencode.repaired': 'Modelo padrão atualizado',
       'opencode.hint': 'Somente provedores com chave salva ficam ativos; o modelo padrão, de título e pequeno usam o modelo funcionando escolhido.',
       // Unified devices page (REQ-20261220-004)
       'cluster.title': 'Cluster', 'cluster.sub': 'Estado ao vivo de cada telefone do cluster: presença, último contato, versão, módulos, CPU, RAM, armazenamento, tarefas e notificações.', 'devices.title': 'Cluster ao vivo', 'devices.sub': 'Presença, sinais vitais ao vivo e controle total de cada telefone do cluster em um só lugar.',

@@ -56,18 +56,50 @@ class OpenCodeCoreTest {
         assertTrue(s.message.contains("Connect a provider"))
     }
 
-    @Test fun verifyRequiresProviderAndDefaultModelFromTheServer() {
-        val providers = JSONObject("""{"data":[{"id":"opencode"}]}""")
-        val models = JSONObject("""{"data":[{"id":"deepseek-v4.1-flash-free","providerID":"opencode"}]}""")
-        val s = OpenCodeCore.verify(listOf(vaultProvider), "tokenharbor/deepseek-v4.1-flash:free", providers, models)
+    @Test fun verifyStillErrorsWhenThereAreNoModels() {
+        val providers = JSONObject("""{"data":[{"id":"tokenharbor"}]}""")
+        val s = OpenCodeCore.verify(listOf(vaultProvider), "tokenharbor/x", providers, JSONObject("""{"data":[]}"""))
         assertEquals("error", s.state)
-        assertEquals("default-model-missing", s.error)
-        val okProviders = JSONObject("""{"data":[{"id":"tokenharbor"}]}""")
-        val okModels = JSONObject("""{"data":[{"id":"deepseek-v4.1-flash:free","providerID":"tokenharbor"}]}""")
-        val ok = OpenCodeCore.verify(listOf(vaultProvider), "tokenharbor/deepseek-v4.1-flash:free", okProviders, okModels)
-        assertEquals("ready", ok.state)
-        assertEquals(1, ok.models)
-        assertEquals("tokenharbor/deepseek-v4.1-flash:free", ok.defaultModel)
+        assertEquals("models-empty", s.error)
+    }
+
+    @Test fun modelIdsMatchAcrossFreeAndLatestSuffixesAndCase() {
+        assertEquals("tokenharbor/deepseek-v4.1-flash", OpenCodeCore.normalizeModel("tokenharbor/DeepSeek-V4.1-Flash:FREE"))
+        assertEquals("tokenharbor/deepseek-v4.1-flash", OpenCodeCore.normalizeModel("tokenharbor/deepseek-v4.1-flash:latest"))
+        assertEquals("tokenharbor/deepseek-v4.1-flash",
+            OpenCodeCore.matchModel("TOKENHARBOR/DeepSeek-v4.1-flash:free", listOf("tokenharbor/deepseek-v4.1-flash")))
+        assertNull(OpenCodeCore.normalizeModel("gpt-4o"))
+        assertNull(OpenCodeCore.matchModel(null, listOf("a/b")))
+    }
+
+    @Test fun theDefaultComesFromTheLiveModelsAndIsNeverPinned() {
+        val live = listOf("openai/gpt-4o-mini", "tokenharbor/mimo-v2.6")
+        // A stale existing default falls to the first configured provider's live model.
+        assertEquals("tokenharbor/mimo-v2.6",
+            OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "tokenharbor/deepseek-v4.1-flash:free", null, live))
+        // The owner's explicit choice wins while it is live.
+        assertEquals("openai/gpt-4o-mini",
+            OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "tokenharbor/mimo-v2.6", "openai/gpt-4o-mini", live))
+        // A normalized match keeps the live spelling (no :free suffix is invented).
+        assertEquals("tokenharbor/mimo-v2.6",
+            OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "tokenharbor/mimo-v2.6:free", null, live))
+        // No hardcoded pin: unrelated live models are used as they are.
+        assertEquals("other/x", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), null, null, listOf("other/x")))
+    }
+
+    @Test fun verifyRepairsAStaleDefaultInsteadOfDisablingOpenCode() {
+        val providers = JSONObject("""{"data":[{"id":"tokenharbor"}]}""")
+        val models = JSONObject("""{"data":[{"id":"mimo-v2.6","providerID":"tokenharbor"},{"id":"deepseek-v4.1-flash","providerID":"tokenharbor"}]}""")
+        val s = OpenCodeCore.verify(listOf(vaultProvider), "tokenharbor/gone:free", providers, models)
+        assertEquals("ready", s.state)
+        assertNull(s.error)
+        assertEquals("tokenharbor/deepseek-v4.1-flash", s.defaultModel)
+        assertTrue(s.warning!!.contains("no longer offered"))
+        // A live default is kept (normalized to the server's spelling) with no warning.
+        val same = OpenCodeCore.verify(listOf(vaultProvider), "tokenharbor/deepseek-v4.1-flash:free", providers, models)
+        assertEquals("ready", same.state)
+        assertEquals("tokenharbor/deepseek-v4.1-flash", same.defaultModel)
+        assertNull(same.warning)
     }
 
     @Test fun keyRefsAreRelativeBasenamesNeverAbsolute() {
