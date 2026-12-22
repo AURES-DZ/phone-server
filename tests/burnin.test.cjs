@@ -46,7 +46,8 @@ test('the dashboard exposes the setting with a live preview and honest scope not
   assert.match(html, /data-act="burnInSave"/);
   assert.match(html, /api\('power\/burn-in'/);
   assert.match(html, /\$\{burnInCard\}/);
-  assert.match(html, /burnInPreviewTimer = setInterval/);
+  assert.match(html, /Polls\.register\('burnin-preview', 1500, /, 'the live preview runs through the central poll coordinator');
+  assert.doesNotMatch(html, /burnInPreviewTimer/, 'no standalone setInterval poller is left');
   assert.match(html, /s\.burnIn/);
   assert.match(html, /id:'burnin'/, 'the feature index has a burn-in row');
   for (const key of ['burnin.title', 'burnin.hint', 'burnin.preview', 'burnin.save', 'burnin.saved',

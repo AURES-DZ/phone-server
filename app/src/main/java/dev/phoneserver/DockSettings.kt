@@ -225,6 +225,9 @@ class DockSettings(private val screen: DockScreen, private val host: DockScreen.
         content.addView(ui.listRow(icon, text(title), detail, Trailing.Chevron) { go() }.view, ui.lp(-1, -2, top = Space.XS))
     }
 
+    /** Same row when the detail is itself a string resource. */
+    private fun action(title: Int, detail: Int, icon: Icon, go: () -> Unit) = action(title, text(detail), icon, go)
+
     private fun tileRow(t: DockCore.Tile, on: List<DockCore.Tile>) {
         val enabled = t in on
         val full = on.size >= DockCore.MAX_TILES

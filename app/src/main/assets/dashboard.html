@@ -10903,6 +10903,17 @@ async function renderPower() {
       <span class="chip">Shizuku: ${esc(s.shizuku?.state || 'missing')}</span></div>
     ${missing}${profiles}${burnInCard}
   </div>`);
+  const pv = $('#burnInPreview');
+  if (pv) {
+    let tick = pvTick;
+    // Live preview through the central poll coordinator (never a standalone setInterval).
+    Polls.register('burnin-preview', 1500, () => {
+      tick++;
+      const pos = biMoves ? shiftOffset(tick, Math.max(1, (bi.amplitudeDp || 18) / 6)) : {x: 0, y: 0};
+      pv.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+      pv.style.opacity = biDims ? String(Math.min(1, (bi.brightness || 0.15) * 4)) : '1';
+    }, {editAware: false});
+  } else Polls.unregister('burnin-preview');
   box.querySelectorAll('[data-power-profile]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {
