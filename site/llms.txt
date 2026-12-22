@@ -1,6 +1,6 @@
 # Phone Server
 
-> Phone Server turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.58. Last updated: 2026-12-21.
+> Phone Server turns an old Android phone into a home server: one APK, no root, a web dashboard. Free software by Mecheri Abdellatif, GPL-3.0. Current documented release: 1.0.59. Last updated: 2026-12-22.
 
 Requires Android 10+. 64-bit recommended; Immich and local llama.cpp need 64-bit. Dashboard: port 8800. Phone Server Desktop is a separate Rust companion for webcam and MacroPads actions on Linux and Windows.
 

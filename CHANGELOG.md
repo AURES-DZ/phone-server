@@ -3,6 +3,19 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.0.59
+
+- **OpenCode provider management (REQ-20261221-018, OPENCODE-R1)**: 14-provider catalog with
+  official base URLs, key files referenced relatively (`{file:<provider>.key}`), a real test
+  connection (`GET /models` + one-token completion) required before saving, model discovery with
+  the provider's order preserved, explicit lifecycle states and the dashboard card (EN/AR/PT).
+- **Wake a phone that is offline (REQ-20261222-003, WAKE-OFFLINE)**: Wake stays enabled for
+  offline members and tries signed UDP → Wake-on-LAN → signed SMS → optional local ADB, reporting
+  every attempt honestly as verified/sent/failed; per-phone MAC/number/broadcast/port targets,
+  signed-SMS verification with expiry and replay guard, and the force-stop limitation always
+  surfaced.
+- Device acceptance on real hardware is still pending.
+
 ## 1.0.58
 
 - **Signal Console control panel (REQ-20261221-014)**: seven-section IA with the duplicate Cluster
