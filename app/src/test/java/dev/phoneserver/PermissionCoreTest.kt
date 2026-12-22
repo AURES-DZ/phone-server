@@ -95,8 +95,10 @@ class PermissionCoreTest {
         val realme = PermissionCore.oemGuide("realme")
         assertFalse(realme.deepLink) // documented path only, no vendor screen in OemCore
         assertTrue(realme.path.isNotBlank())
+        // An unknown vendor is echoed honestly as normalized ("nothing"); the path stays
+        // generic and there is no deep link to pretend worked.
         val other = PermissionCore.oemGuide("Nothing")
-        assertEquals("", other.vendor)
+        assertEquals("nothing", other.vendor)
         assertFalse(other.deepLink)
         assertTrue(other.path.isNotBlank())
         assertEquals(7, PermissionCore.oemGuides().size)
