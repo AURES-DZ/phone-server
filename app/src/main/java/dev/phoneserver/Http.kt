@@ -31,6 +31,8 @@ class Request(
     val remote: String,
     /** On the cluster port: the SHA-256 fingerprint of the certificate the other phone presented. */
     val peer: String? = null,
+    /** On the cluster port: the other phone's certificate DER, used to learn it for signed SMS wake. */
+    val peerCert: ByteArray? = null,
     /**
      * True only for requests constructed in-process (MCP dispatch, cluster quick actions).
      * Socket-served requests always carry false: a loopback source address is NOT proof of
@@ -202,16 +204,22 @@ class Http(
 
     private fun serve(client: Socket) = client.use {
         client.soTimeout = 8_000
-        val peer = (client as? javax.net.ssl.SSLSocket)?.let {
+        val tlsClient = client as? javax.net.ssl.SSLSocket
+        val peer = tlsClient?.let {
             try { it.startHandshake() } catch (_: IOException) { return@use }
             ClusterTls.clientFingerprint(it)
+        }
+        val peerCert = tlsClient?.let {
+            try {
+                (it.session.peerCertificates.firstOrNull() as? java.security.cert.X509Certificate)?.encoded
+            } catch (_: Exception) { null }
         }
         val input = BufferedInputStream(client.getInputStream())
         var acceptEncoding = ""
         var requestPath: String? = null
         val startedNanos = System.nanoTime()
         val response = try {
-            val request = read(input, client.inetAddress.hostAddress.orEmpty(), peer)
+            val request = read(input, client.inetAddress.hostAddress.orEmpty(), peer, peerCert)
                 ?: return@use
             requestPath = request.path
             acceptEncoding = request.headers["accept-encoding"].orEmpty()
@@ -259,7 +267,7 @@ class Http(
         }
     }
 
-    internal fun read(input: InputStream, remote: String, peer: String? = null): Request? {
+    internal fun read(input: InputStream, remote: String, peer: String? = null, peerCert: ByteArray? = null): Request? {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8)
         val requestLine = readLine(input, deadline) ?: return null
         val parts = requestLine.split(' ')
@@ -289,7 +297,7 @@ class Http(
         val query = target.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.associate {
             decode(it.substringBefore('=')) to decode(it.substringAfter('=', ""))
         }
-        return Request(parts[0], path, query, headers, input, length, remote, peer)
+        return Request(parts[0], path, query, headers, input, length, remote, peer, peerCert)
     }
 
     private fun readLine(input: InputStream, deadline: Long): String? {

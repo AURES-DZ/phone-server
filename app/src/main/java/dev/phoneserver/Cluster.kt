@@ -99,6 +99,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
 
     private fun self() = JSONObject().put("id", state.id).put("name", name).put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
         .put("version", version()).put("protocol", ClusterState.PROTOCOL).put("port", ClusterState.PORT)
+        .put("cert", java.util.Base64.getEncoder().encodeToString(identity.cert.encoded))
 
     private fun version() = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
 
@@ -136,6 +137,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             r.method == "GET" && r.path == "/cluster/pair" -> return pairStatus(fp)
         }
         val peer = state.byFingerprint(fp) ?: return Response.error(403, "This phone isn't in the cluster")
+        state.noteCert(peer, r.peerCert)
         state.seen(peer, r.remote)
         return when {
             r.method == "POST" && r.path == "/cluster/heartbeat" -> heartbeat(r, peer)
@@ -175,6 +177,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                     cancelNotification(id)
                     state.remove(id)
                     presence.forget(id)
+                    WakeTargets(ctx).remove(id)
                 }
                 auditJoin("cluster.member_removed", removed?.name, removed?.fingerprint ?: "", r.remote, null)
                 Response.ok()
@@ -216,7 +219,10 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         if (body.optInt("protocol") != ClusterState.PROTOCOL) {
             return Response.error(409, "Update both phones to the same Phone Server version first (this one runs ${version()})")
         }
-        state.byFingerprint(fp)?.let { return Response.json(self().put("state", "approved")) }
+        state.byFingerprint(fp)?.let { existing ->
+            state.noteCert(existing, r.peerCert)
+            return Response.json(self().put("state", "approved"))
+        }
         val name = Peer.cleanName(body.optString("name"))
         val now = System.currentTimeMillis()
         var rejected: JoinGate.Reason? = null
@@ -239,9 +245,12 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             if (!decision.allowed) {
                 rejected = decision.reason
             } else {
+                val certText = body.optString("cert").ifEmpty {
+                    r.peerCert?.let { java.util.Base64.getEncoder().encodeToString(it) }.orEmpty()
+                }
                 val peer = Peer.from(JSONObject().put("id", body.optString("id")).put("name", body.optString("name"))
                     .put("model", body.optString("model")).put("fingerprint", fp).put("address", r.remote.takeUnless(Peer::isLocal) ?: "")
-                    .put("port", body.optInt("port", ClusterState.PORT)))
+                    .put("port", body.optInt("port", ClusterState.PORT)).put("cert", certText))
                 if (peer == null) {
                     invalidBody = true
                 } else {
@@ -367,6 +376,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         if (fp == identity.fingerprint) return Response.error(400, "That's this phone")
         val o = JSONObject().put("address", host).put("port", port).put("id", reply.optString("id"))
             .put("name", reply.optString("name")).put("model", reply.optString("model"))
+            .put("cert", reply.optString("cert"))
             // Computed here, not taken from the reply: only matches B's screen if nobody is in between.
             .put("code", ClusterState.code(identity.fingerprint, fp)).put("state", "waiting").put("started", System.currentTimeMillis())
         outgoing = o

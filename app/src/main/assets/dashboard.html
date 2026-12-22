@@ -367,7 +367,8 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="card pad" id="clWake">
         <b data-i18n="cluster.wake.title">Wake listener</b>
         <div class="hint" id="wbState" style="margin-top:6px">…</div>
-        <div class="hint" data-i18n="cluster.wake.hint">A paired phone can wake this server with a signed request on UDP 8899. If this phone is force-stopped, nothing can wake it until you open the app again.</div>
+        <div class="hint" data-i18n="cluster.wake.hint">A paired phone can wake this server with a signed request on UDP 8899, then Wake on LAN (magic packet), a signed SMS, or local ADB if saved or connected. If this phone is force-stopped, nothing can wake it until you open the app again.</div>
+        <div class="hint" data-i18n="cluster.wake.settingsHint">Tap the gear on a phone card to save its Wi-Fi MAC (Wake-on-LAN) or number (signed SMS). Both are optional; without them Wake tries signed UDP and local ADB only.</div>
         <div class="row"><span class="grow" data-i18n="cluster.wake.enabled">Wake listener on</span><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Wake listener on" data-act="wakeSet" id="wbOn"></button></div>
       </div>
       <h2 data-i18n="cl.ctl.title">Control center</h2>
@@ -4427,7 +4428,8 @@ function deviceCard(d, hb, leaderId = null) {
       ${control('messages', dt('devices.messages', 'Messages'), 'mail')}
       ${control('call', dt('devices.call', 'Call'), 'speaker')}
       ${d.self ? `<button class="btn ghost sm" data-act="renameNode">${icon('edit')}${esc(dt('common.rename', 'Rename'))}</button>`
-        : `<button class="btn sm" data-act="clWake" data-id="${esc(id)}" ${offline ? 'disabled' : ''}>${icon('power')}${esc(dt('cluster.wake.send', 'Wake up'))}</button>
+        : `<button class="btn sm" data-act="clWake" data-id="${esc(id)}">${icon('power')}${esc(dt('cluster.wake.send', 'Wake up'))}</button>
+           <button class="btn sm icon" data-act="wakeCfg" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('cluster.wake.settings', 'Wake settings'))}" aria-label="${esc(dt('cluster.wake.settings', 'Wake settings'))} ${esc(d.name)}">${icon('settings')}</button>
            <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}">${icon('trash')}</button>`}`;
   return `<div class="card mod member device-card ${offline ? 'opacity-50' : ''}" role="listitem" data-member="${esc(d.id || '')}" data-device="${esc(d.id || '')}" data-state="${p.state}"${leader ? ' data-role="leader"' : ''}${d.self ? ' data-self="1"' : ''}${d.nearby ? ' data-nearby="1"' : ''}>
     <div class="mod-head"><div class="avatar" style="background:${p.state === 'online' ? '#137035' : p.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
@@ -4562,8 +4564,18 @@ if(!w){box.textContent=dt('cluster.wake.unavailable','Wake listener status unava
 const W={alive:['cluster.wake.alive','Alive — listening for signed wakes'],'needs-permission':['cluster.wake.needs','Needs permission — exempt this app from battery optimization so the listener stays alive']};
 let t=W[w.state]?dt(W[w.state][0],W[w.state][1]):dt('cluster.wake.stopped','Stopped');
 if(w.lastWakeAt)t+=' · '+dt('cluster.wake.last','Last wake')+' '+new Date(w.lastWakeAt).toLocaleString();
+if(w.lastPath)t+=' · '+dt('cluster.wake.lastPath','Last path')+': '+w.lastPath;
 if(w.lastReject)t+=' · '+dt('cluster.wake.lastReject','Last refusal')+': '+w.lastReject;
 box.textContent=t;const sw=$('#wbOn');if(sw)setSwitch(sw,!!w.enabled)}
+const wakePathLabel = p => dt('cluster.wake.path.' + p, String(p || '').toUpperCase());
+/** Honest per-path result of a wake attempt: verified, sent-only, or refused with the next step. */
+function wakeReportHtml(r) {
+  const attempts = (r.attempts || []).map(a => `<div class="item"><b>${esc(wakePathLabel(a.path))}</b> <span class="badge ${a.state === 'verified' ? 'running' : a.state === 'sent' ? '' : 'backoff'}">${esc(a.state)}</span>${a.detail ? `<div class="hint">${esc(a.detail)}</div>` : ''}${a.reason ? `<div class="hint">${esc(a.reason)}</div>` : ''}</div>`).join('');
+  const head = r.verified ? `<div class="notice wrap">${esc(dt('cluster.wake.verified', 'Phone answered — its server is starting'))}</div>`
+    : r.delivered ? `<div class="notice wrap">${esc(dt('cluster.wake.delivered', 'Wake sent — no acknowledgement yet'))}</div>`
+    : `<div class="notice bad wrap">${esc(dt('cluster.wake.failed', 'Wake refused'))}${r.reason ? ': ' + esc(r.reason) : ''}</div>`;
+  return `${head}${attempts ? `<div style="margin-top:8px">${attempts}</div>` : ''}${r.nextStep ? `<div class="hint" style="margin-top:8px">${esc(dt('cluster.wake.next', 'Next step'))}: ${esc(r.nextStep)}</div>` : ''}${r.forceStop ? `<div class="hint" style="margin-top:8px">${esc(r.forceStop)}</div>` : ''}`;
+}
 
 /** Lease timeline line. */
 function timelineEventText(e) {
@@ -6057,7 +6069,36 @@ const ACT = {
     b.dataset.answer === 'approve' ? 'Phone added to the cluster' : 'Request rejected'),
   async nearbySet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('cluster/nearby',{method:'POST',body:{[b.dataset.key]:on}})}catch(e){toast(e.message||e,true)}renderCluster()},
   async wakeSet(b){const on=b.ariaChecked!=='true';setSwitch(b,on);try{await api('wake-listener',{method:'POST',body:{enabled:on}})}catch(e){toast(e.message||e,true)}wakePaint()},
-  async clWake(b){b.disabled=true;try{const r=await api('wake/send',{method:'POST',body:{peerId:b.dataset.id}});if(r.ok)toast(tx('cluster.wake.sent','Wake sent')+(r.ackStatus?': '+r.ackStatus:''));else toast(tx('cluster.wake.failed','Wake refused')+': '+(r.reason||''),true)}catch(e){toast(e.message||e,true)}b.disabled=false},
+  async wakeCfg(b){
+    const id=b.dataset.id,name=b.dataset.name||id;let t={};
+    try{const all=await api('wake/targets',{local:true});t=(all&&all.targets&&all.targets[id])||{}}catch(e){toast(e.message||e,true);return}
+    formDialog({title:dt('cluster.wake.settings','Wake settings')+' — '+name,confirm:dt('common.save','Save'),
+      body:`<p class="hint">${esc(dt('cluster.wake.settingsHint','Tap the gear on a phone card to save its Wi-Fi MAC (Wake-on-LAN) or number (signed SMS). Both are optional; without them Wake tries signed UDP and local ADB only.'))}</p>
+        <p class="hint">${esc(dt('cluster.wake.forceStopHint','If that phone was force-stopped, Android blocks every wake path until Phone Server is opened on it once. Only a local ADB connection or a reboot can bring it back without touching it.'))}</p>
+        <label class="field"><span>${esc(dt('cluster.wake.mac','Wi-Fi MAC (Wake on LAN, optional)'))}</span><input name="mac" value="${esc(t.mac||'')}" placeholder="3c:7c:3f:12:34:56" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>${esc(dt('cluster.wake.phone','Phone number (signed SMS, optional)'))}</span><input name="phone" value="${esc(t.phone||'')}" placeholder="+213555123456" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>${esc(dt('cluster.wake.broadcast','Broadcast address (optional)'))}</span><input name="broadcast" value="${esc(t.broadcast||'')}" placeholder="192.168.1.255" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>${esc(dt('cluster.wake.port','WOL port'))}</span><input name="port" type="number" min="1" max="65535" value="${esc(String(t.port||9))}"></label>`,
+      submit:async form=>{
+        await api('wake/targets',{method:'POST',body:{peerId:id,mac:form.elements.mac.value.trim(),phone:form.elements.phone.value.trim(),broadcast:form.elements.broadcast.value.trim(),port:Number(form.elements.port.value)||9}});
+        toast(dt('cluster.wake.saved','Wake settings saved'));
+        return true;
+      }});
+  },
+  async clWake(b){
+    if(b.dataset.busy==='1')return;
+    b.dataset.busy='1';b.disabled=true;
+    const prev=b.innerHTML;b.innerHTML=icon('power')+esc(dt('cluster.wake.progress','Waking…'));
+    try{
+      const r=await api('wake/send',{method:'POST',body:{peerId:b.dataset.id}});
+      if(r.verified)toast(dt('cluster.wake.verified','Phone answered — its server is starting'));
+      else if(r.delivered)toast(dt('cluster.wake.delivered','Wake sent — no acknowledgement yet'));
+      else toast(dt('cluster.wake.failed','Wake refused')+(r.reason?': '+r.reason:''),true);
+      await ask({title:dt('cluster.wake.send','Wake up')+' — '+dt('cluster.wake.title','Wake listener'),html:wakeReportHtml(r),confirm:dt('cluster.wake.close','Close')});
+      renderDevices();
+    }catch(e){toast(e.message||e,true)}
+    finally{b.innerHTML=prev;b.disabled=false;b.dataset.busy=''}
+  },
   async telDetail(b){await telDetailPaint(b.dataset.id)},
   manageNode(b) { setNode(b.dataset.id); location.hash = '#overview'; },
   placeApp: b => placeApp(b.dataset.kind, b.dataset.id),

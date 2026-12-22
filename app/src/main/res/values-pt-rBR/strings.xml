@@ -87,6 +87,15 @@
     <string name="cluster_wake_alive">Listener de ativação: ativo</string>
     <string name="cluster_wake_stopped">Listener de ativação: parado</string>
     <string name="cluster_wake_needs">Listener de ativação: precisa de isenção da otimização de bateria</string>
+    <string name="cluster_wake_action">Ativar</string>
+    <string name="cluster_wake_sending">A enviar pedido de ativação…</string>
+    <string name="cluster_wake_verified">O telefone respondeu — o servidor está a iniciar</string>
+    <string name="cluster_wake_delivered">Ativação enviada — sem confirmação ainda</string>
+    <string name="cluster_wake_refused">Ativação recusada</string>
+    <string name="cluster_wake_failed">Falha na ativação</string>
+    <string name="cluster_wake_next_step">Próximo passo</string>
+    <string name="cluster_wake_attempts">Caminhos tentados</string>
+    <string name="cluster_wake_offline_hint">offline · toque para ativar</string>
     <string name="cluster_run">Executar</string>
     <string name="cluster_confirm_title">Executar %1$s?</string>
     <string name="cluster_confirm_body">Risco %1$s. Vai fazer exatamente: %2$s</string>

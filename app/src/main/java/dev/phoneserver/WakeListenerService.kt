@@ -98,7 +98,48 @@ class WakeListenerService : Service() {
                 .put("lastWakeAt", saved.optLong("lastWakeAt", 0))
                 .put("lastReject", saved.optString("lastReject"))
                 .put("lastError", saved.optString("lastError"))
+                .put("lastPath", saved.optString("lastPath"))
                 .put("updatedAt", updatedAt)
+        }
+
+        /** A paired phone can also wake this phone with a signed SMS when there is no shared network. */
+        const val ACTION_START_SERVER = "dev.phoneserver.wake.START_SERVER"
+
+        /** A wake that arrived outside the UDP loop (signed SMS, local ADB) updates the same heartbeat. */
+        fun noteExternalWake(ctx: Context, path: String) {
+            val app = ctx.applicationContext
+            val file = File(app.filesDir, "wake-listener-status.json")
+            val prev = try {
+                if (file.exists()) JSONObject(file.readText()) else JSONObject()
+            } catch (_: Exception) {
+                JSONObject()
+            }
+            val now = System.currentTimeMillis()
+            val next = JSONObject()
+                .put("updatedAt", now)
+                .put("lastWakeAt", now)
+                .put("lastReject", prev.optString("lastReject"))
+                .put("lastError", prev.optString("lastError"))
+                .put("lastPath", path)
+            writeDurably(file, next.toString().toByteArray())
+        }
+
+        /** Records a refused external wake (e.g. an SMS from an unverified sender) for the status surface. */
+        fun recordReject(ctx: Context, reason: String) {
+            val app = ctx.applicationContext
+            val file = File(app.filesDir, "wake-listener-status.json")
+            val prev = try {
+                if (file.exists()) JSONObject(file.readText()) else JSONObject()
+            } catch (_: Exception) {
+                JSONObject()
+            }
+            val next = JSONObject()
+                .put("updatedAt", System.currentTimeMillis())
+                .put("lastWakeAt", prev.optLong("lastWakeAt", 0))
+                .put("lastReject", reason)
+                .put("lastError", prev.optString("lastError"))
+                .put("lastPath", prev.optString("lastPath"))
+            writeDurably(file, next.toString().toByteArray())
         }
     }
 
@@ -126,7 +167,16 @@ class WakeListenerService : Service() {
         Thread({ loop() }, "wake-listener").apply { isDaemon = true; start() }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_START_SERVER) {
+            // The receiver verified a signed SMS wake; start the server from this foreground
+            // service so Android's background-start restriction does not block it.
+            runCatching {
+                applicationContext.startForegroundService(Intent(applicationContext, ServerService::class.java))
+            }
+        }
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         runCatching { socket?.close() }
@@ -156,7 +206,8 @@ class WakeListenerService : Service() {
         return out
     }
 
-    private fun writeStatus(lastWakeAt: Long? = null, lastReject: String? = null, lastError: String? = null) {
+    private fun writeStatus(lastWakeAt: Long? = null, lastReject: String? = null, lastError: String? = null,
+                            lastPath: String? = null) {
         try {
             val file = File(filesDir, "wake-listener-status.json")
             val prev = try {
@@ -170,9 +221,8 @@ class WakeListenerService : Service() {
                 .put("lastWakeAt", lastWakeAt ?: prev.optLong("lastWakeAt", 0))
                 .put("lastReject", lastReject ?: prev.optString("lastReject"))
                 .put("lastError", lastError ?: prev.optString("lastError"))
-            val tmp = File(filesDir, "wake-listener-status.json.tmp")
-            tmp.writeText(next.toString())
-            if (!tmp.renameTo(file)) tmp.copyTo(file, overwrite = true)
+                .put("lastPath", lastPath ?: prev.optString("lastPath"))
+            writeDurably(file, next.toString().toByteArray())
         } catch (_: Exception) {
         }
     }
@@ -270,7 +320,7 @@ class WakeListenerService : Service() {
             Mcp.instance?.auditEvent("wake:" + req.senderFingerprint.take(12), "wake-listener",
                 "wake.start-server", JSONObject().put("result", "started").put("nonce", req.nonce), null)
         }
-        writeStatus(lastWakeAt = now)
+        writeStatus(lastWakeAt = now, lastPath = "udp")
         Jobs.line("wake-listener: wake accepted from paired peer, server start requested")
     }
 }

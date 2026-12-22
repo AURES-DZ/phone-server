@@ -93,6 +93,15 @@
     <string name="cluster_wake_alive">مستمع التنبيه: يعمل</string>
     <string name="cluster_wake_stopped">مستمع التنبيه: متوقف</string>
     <string name="cluster_wake_needs">مستمع التنبيه: يحتاج استثناء تحسين البطارية</string>
+    <string name="cluster_wake_action">تنبيه</string>
+    <string name="cluster_wake_sending">جارٍ إرسال طلب التنبيه…</string>
+    <string name="cluster_wake_verified">أجاب الهاتف — خادمه قيد التشغيل</string>
+    <string name="cluster_wake_delivered">أُرسل التنبيه — لا تأكيد استلام بعد</string>
+    <string name="cluster_wake_refused">رُفض التنبيه</string>
+    <string name="cluster_wake_failed">فشل التنبيه</string>
+    <string name="cluster_wake_next_step">الخطوة التالية</string>
+    <string name="cluster_wake_attempts">المسارات المجرّبة</string>
+    <string name="cluster_wake_offline_hint">غير متصل · اضغط للتنبيه</string>
     <string name="cluster_run">تشغيل</string>
     <string name="cluster_confirm_title">تشغيل %1$s؟</string>
     <string name="cluster_confirm_body">الخطورة %1$s. سينفذ بالضبط: %2$s</string>

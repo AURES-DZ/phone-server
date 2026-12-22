@@ -50,13 +50,53 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             Response.json(WakeListenerService.statusJson(ctx))
         }
         r.method == "POST" && seg == listOf("wake", "send") -> {
-            val peerId = r.json().optString("peerId")
-            val result = WakeClient.send(ctx, peerId)
+            val body = r.json()
+            val peerId = body.optString("peerId")
+            val prefer = body.optString("prefer").trim().ifEmpty { null }
+            val result = WakeClient.send(ctx, peerId, prefer)
             val ok = result.optBoolean("ok")
             mcp.auditEvent(r.client, "dashboard", "wake.send",
-                JSONObject().put("peerId", peerId.take(16)).put("ok", ok),
-                if (ok) null else result.optString("reason"))
+                JSONObject().put("peerId", peerId.take(16)).put("ok", ok)
+                    .put("path", result.optString("path")).put("verified", result.optBoolean("verified"))
+                    .put("delivered", result.optBoolean("delivered")),
+                if (ok || result.optBoolean("delivered")) null else result.optString("reason"))
             Response.json(result)
+        }
+        // Per-phone wake settings (REQ-20261222-003): Wi-Fi MAC for Wake-on-LAN and number for
+        // the signed SMS wake, validated by WakePathsCore before saving and keyed by peer id.
+        r.method == "GET" && seg == listOf("wake", "targets") -> {
+            val report = WakeTargets(ctx).report(cluster)
+            Response.json(JSONObject()
+                .put("targets", report)
+                .put("order", JSONArray(WakePathsCore.ORDER)),
+                headers = mapOf("Cache-Control" to "no-store"))
+        }
+        r.method == "POST" && seg == listOf("wake", "targets") -> {
+            val body = r.json()
+            val peerId = body.optString("peerId").trim()
+            val saved = WakeTargets(ctx).save(peerId, body)
+            saved.fold(
+                onSuccess = { target ->
+                    mcp.auditEvent(r.client, "dashboard", "wake.targets.set",
+                        JSONObject().put("peerId", peerId.take(16))
+                            .put("hasMac", target.optString("mac").isNotEmpty())
+                            .put("hasPhone", target.optString("phone").isNotEmpty()))
+                    Response.json(JSONObject().put("ok", true).put("target", target))
+                },
+                onFailure = { e ->
+                    Response.error(400, e.message ?: "Could not save the wake settings")
+                },
+            )
+        }
+        r.method == "DELETE" && seg == listOf("wake", "targets") -> {
+            val peerId = r.query["peerId"].orEmpty().trim().ifEmpty {
+                runCatching { r.json().optString("peerId") }.getOrDefault("")
+            }
+            if (!Peer.ID.matches(peerId)) return Response.error(400, "Unknown phone")
+            WakeTargets(ctx).remove(peerId)
+            mcp.auditEvent(r.client, "dashboard", "wake.targets.remove",
+                JSONObject().put("peerId", peerId.take(16)))
+            Response.json(JSONObject().put("ok", true))
         }
         r.method == "GET" && seg == listOf("phone", "admin") ->
             Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))

@@ -163,14 +163,24 @@ class ClusterActivity : MobileActivity() {
             val id = m.optString("id")
             val model = m.optString("model")
             if (!online || id.isEmpty()) {
-                // Offline (or a member we cannot address): disabled, with the status-only line.
-                // The quick-action catalog below still runs on this phone only (target=self in
+                // Offline (or a member we cannot address): give the status-only line. The
+                // quick-action catalog below still runs on this phone only (target=self in
                 // runAction); service toggles exist only where the proxy actually answers.
                 val supporting = (listOf(model) + liveBits(m.optJSONObject("status"), false, m.optLong("lastSeenAgeMs", -1)))
                     .filter { it.isNotEmpty() }.joinToString(" · ")
+                val value = if (online) "" else getString(R.string.cluster_wake_offline_hint)
                 val row = design.listRow(Icon.Nodes, m.optString("name"), supporting,
-                    trailing = Trailing.None, value = if (online) "" else getString(R.string.cluster_offline))
-                row.setEnabled(false)
+                    trailing = Trailing.None, value = value)
+                if (!online && id.isNotEmpty()) {
+                    // Wake-up stays available while offline: signed UDP, Wake-on-LAN, signed
+                    // SMS and local ADB are tried by the phone; the result is honest about
+                    // which path answered and why it may have been refused.
+                    row.view.setOnClickListener { wakeMember(id, m.optString("name"), row) }
+                    row.view.isClickable = true
+                    row.view.isFocusable = true
+                } else {
+                    row.setEnabled(false)
+                }
                 membersGroup.item(row.view)
                 continue
             }
@@ -279,6 +289,63 @@ class ClusterActivity : MobileActivity() {
                 confirmAndRun(a)
             }
             actionsGroup.item(row.view)
+        }
+    }
+
+    /** Wakes an offline member through the local dashboard's multi-path route and reports honestly. */
+    private fun wakeMember(id: String, name: String, row: MobileUi.ListRow) {
+        if (row.value.text.toString() == getString(R.string.cluster_wake_sending)) return
+        row.setValue(getString(R.string.cluster_wake_sending))
+        row.setEnabled(false)
+        worker.execute {
+            val result = runCatching {
+                api("POST", "/api/wake/send", JSONObject().put("peerId", id))
+            }
+            runOnUiThread {
+                result.onFailure { e ->
+                    row.setValue(getString(R.string.cluster_wake_refused))
+                    row.setEnabled(true)
+                    design.snackbar(getString(R.string.cluster_wake_failed) + ": " + (e.message ?: e.javaClass.simpleName), long = true)
+                }
+                result.onSuccess { r ->
+                    val verified = r.optBoolean("verified")
+                    val delivered = r.optBoolean("delivered")
+                    val head = when {
+                        verified -> getString(R.string.cluster_wake_verified)
+                        delivered -> getString(R.string.cluster_wake_delivered)
+                        else -> getString(R.string.cluster_wake_refused) +
+                            r.optString("reason").takeIf { it.isNotEmpty() }?.let { ": $it" }.orEmpty()
+                    }
+                    row.setValue(when {
+                        verified -> getString(R.string.cluster_wake_verified)
+                        delivered -> getString(R.string.cluster_wake_delivered)
+                        else -> getString(R.string.cluster_wake_refused)
+                    })
+                    row.setEnabled(true)
+                    val lines = mutableListOf(head)
+                    val attempts = r.optJSONArray("attempts")
+                    if (attempts != null && attempts.length() > 0) {
+                        lines += getString(R.string.cluster_wake_attempts) + ":"
+                        for (i in 0 until attempts.length()) {
+                            val a = attempts.optJSONObject(i) ?: continue
+                            val detail = a.optString("detail")
+                            val reason = a.optString("reason")
+                            lines += "• ${a.optString("path").uppercase()} — ${a.optString("state")}" +
+                                (if (detail.isNotEmpty()) " · $detail" else "") +
+                                (if (reason.isNotEmpty()) " ($reason)" else "")
+                        }
+                    }
+                    val next = r.optString("nextStep")
+                    if (next.isNotEmpty()) lines += getString(R.string.cluster_wake_next_step) + ": " + next
+                    val forceStop = r.optString("forceStop")
+                    if (forceStop.isNotEmpty()) lines += forceStop
+                    AlertDialog.Builder(this@ClusterActivity)
+                        .setTitle(getString(R.string.cluster_wake_action) + " — " + name.ifEmpty { id })
+                        .setMessage(lines.joinToString("\n"))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
+            }
         }
     }
 

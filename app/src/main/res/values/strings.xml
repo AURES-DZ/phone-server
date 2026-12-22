@@ -93,6 +93,15 @@
     <string name="cluster_wake_alive">Wake listener: alive</string>
     <string name="cluster_wake_stopped">Wake listener: stopped</string>
     <string name="cluster_wake_needs">Wake listener: needs battery-optimization exemption</string>
+    <string name="cluster_wake_action">Wake up</string>
+    <string name="cluster_wake_sending">Sending wake request…</string>
+    <string name="cluster_wake_verified">Phone answered — its server is starting</string>
+    <string name="cluster_wake_delivered">Wake sent — no acknowledgement yet</string>
+    <string name="cluster_wake_refused">Wake refused</string>
+    <string name="cluster_wake_failed">Wake failed</string>
+    <string name="cluster_wake_next_step">Next step</string>
+    <string name="cluster_wake_attempts">Paths tried</string>
+    <string name="cluster_wake_offline_hint">offline · tap to wake</string>
     <string name="cluster_run">Run</string>
     <string name="cluster_confirm_title">Run %1$s?</string>
     <string name="cluster_confirm_body">Risk %1$s. It will do exactly: %2$s</string>

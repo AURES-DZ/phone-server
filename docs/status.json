@@ -1,7 +1,7 @@
 {
   "version": "1.0.58",
   "branch": "my-main",
-  "generatedAt": "2026-12-21T19:56:02.721Z",
+  "generatedAt": "2026-12-22T11:49:38.671Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 110,
-    "notesNeedingCheck": 154
+    "notesNeedingCheck": 155
   },
   "missions": [
     {
@@ -1044,6 +1044,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.58 — 21 December 2026",
+      "title": "Offline wake refused to try fallback paths; now signed UDP → WOL → signed SMS → local ADB with honest results (REQ-20261222-003, WAKE-OFFLINE / WAKE-R1)",
+      "status": "Fixed — needs device check: targeted Node suite 126/126 pass incl. `tests/wake-multipath.test.cjs`, full Node suite/preflight green locally; CI/Kotlin tests pending. Real-phone checks owed: cross-phone UDP ack, WOL wake,"
+    },
     {
       "release": "1.0.57 — 21 December 2026",
       "title": "Recent activity incompatible with the phone display at 360/412px (REQ-20261220-002, tsk_9739d330)",

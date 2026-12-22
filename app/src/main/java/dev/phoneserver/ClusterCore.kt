@@ -304,6 +304,12 @@ class Peer(
     @Volatile var port: Int,
     /** Last time this phone answered us, in wall-clock milliseconds; 0 means never. */
     @Volatile var lastSeen: Long = 0,
+    /**
+     * The phone's certificate DER, learned at pairing or from any authenticated cluster
+     * connection. Needed to verify its signed SMS wake when the network is down; null until
+     * learned, and never trusted unless its fingerprint equals [fingerprint].
+     */
+    @Volatile var certDer: ByteArray? = null,
 ) {
     // Every address this phone has been seen at, including [address]. Kept so a phone that
     // moves between Wi-Fi and Tailscale can still be reached at the address that works now.
@@ -327,6 +333,7 @@ class Peer(
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("model", model)
         .put("fingerprint", fingerprint).put("address", address).put("port", port).put("lastSeen", lastSeen)
         .put("addresses", JSONArray().apply { candidates().forEach { put(it) } })
+        .apply { certDer?.let { put("cert", java.util.Base64.getEncoder().encodeToString(it)) } }
 
     companion object {
         fun from(o: JSONObject): Peer? {
@@ -337,6 +344,11 @@ class Peer(
                 o.optString("address").takeIf { validHost(it) && !isLocal(it) } ?: "",
                 o.optInt("port", ClusterState.PORT).takeIf { it in 1..65535 } ?: ClusterState.PORT,
                 o.optLong("lastSeen", 0).coerceAtLeast(0))
+            val certText = o.optString("cert")
+            if (certText.isNotEmpty()) {
+                val der = runCatching { java.util.Base64.getDecoder().decode(certText) }.getOrNull()
+                if (der != null && der.size <= 8192 && WakeProtocolCore.fingerprintOf(der) == fp) peer.certDer = der
+            }
             val list = o.optJSONArray("addresses") ?: o.optJSONArray("ips")
             for (i in 0 until (list?.length() ?: 0)) peer.addAddress(list!!.optString(i))
             return peer
@@ -479,6 +491,18 @@ class ClusterState(
     }
 
     @Synchronized fun remove(peerId: String): Boolean = (peers.remove(peerId) != null).also { if (it) save() }
+
+    /**
+     * Learns [peer]'s certificate from an authenticated cluster connection. Only stored when the
+     * certificate really hashes to the paired fingerprint, once; a later key rotation requires a
+     * fresh pairing (the peer would have a new fingerprint and id check fails in [add]).
+     */
+    @Synchronized fun noteCert(peer: Peer, der: ByteArray?) {
+        if (der == null || der.isEmpty() || der.size > 8192 || peer.certDer != null) return
+        if (WakeProtocolCore.fingerprintOf(der) != peer.fingerprint) return
+        peer.certDer = der
+        save()
+    }
 
     @Synchronized fun clear() { peers.clear(); save() }
 

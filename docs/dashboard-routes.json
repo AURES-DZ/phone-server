@@ -1154,6 +1154,24 @@
       "shape": "json"
     },
     {
+      "method": "DELETE",
+      "path": "/api/wake/targets",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/wake/targets",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/wake/targets",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
       "method": "ANY",
       "path": "/api/wol/**",
       "status": "delegated",

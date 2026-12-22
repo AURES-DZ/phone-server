@@ -137,7 +137,12 @@ function dnsForwardStatus(st) {
 }
 function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku, dbRegistryOptions} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
-  const wakeListener = {state: 'alive', port: 8899, enabled: true, hasPeers: true, batteryExempt: true, lastWakeAt: 0, lastReject: '', lastError: '', updatedAt: Date.now()};
+  const wakeListener = {state: 'alive', port: 8899, enabled: true, hasPeers: true, batteryExempt: true, lastWakeAt: 0, lastReject: '', lastError: '', lastPath: '', updatedAt: Date.now()};
+  // Per-phone wake settings (REQ-20261222-003) the mock keeps in memory, keyed by peer id.
+  const wakeTargets = {};
+  const normWakeMac = v => { const hex = String(v || '').trim().toLowerCase().replace(/[:\-.\s]/g, ''); return /^[0-9a-f]{12}$/.test(hex) && hex !== '000000000000' && hex !== 'ffffffffffff' ? hex.match(/../g).join(':') : null; };
+  const normWakePhone = v => { const s = String(v || '').trim(); const d = s.replace(/\D/g, ''); return d.length >= 7 && d.length <= 15 && !d.startsWith('1900') && !d.startsWith('1976') ? (s.startsWith('+') ? '+' : '') + d : null; };
+  const wakeForceStop = 'If that phone was force-stopped, Android blocks every wake path until Phone Server is opened on it once.';
   // A test can start with Shizuku not granted (elevated cluster actions are gated on it).
   if (shizuku) extras.shizuku = shizuku;
   // Wave-21 registry knobs: password readability / app.ini texts / descriptor overrides.
@@ -725,11 +730,61 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }
     }
     if (s[0] === 'wake' && s[1] === 'send' && method === 'POST') {
-      // Mirrors WakeClient.send: known peer -> verified ack; unknown -> named refusal.
+      // Mirrors WakeClient.send: known peer -> multi-path result (UDP verified by default, plus
+      // WOL/SMS when saved); unknown -> named refusal with a next step.
       const peer = cluster.members.find(m => m.id === b.peerId);
-      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'wake.send', args: JSON.stringify({peerId: String(b.peerId || '').slice(0, 16), ok: !!peer}), ok: !!peer});
-      if (!peer) return send(res, {ok: false, reason: 'unknown-peer'});
-      return send(res, {ok: true, ackStatus: 'started', ackVerified: true, peer: peer.name, address: peer.address || '', rttMs: 12});
+      const t = wakeTargets[b.peerId] || {};
+      const attempts = [];
+      if (peer) {
+        let paths = ['udp'];
+        if (t.mac) paths.push('wol');
+        if (t.phone) paths.push('sms');
+        if (b.prefer && paths.includes(b.prefer)) paths = [b.prefer, ...paths.filter(p => p !== b.prefer)];
+        for (const path of paths) {
+          if (path === 'udp') attempts.push({path, state: 'verified', reason: '', detail: 'verified ack (started)'});
+          else if (path === 'wol') attempts.push({path, state: 'sent', reason: '', detail: 'magic packet sent — no acknowledgement'});
+          else attempts.push({path, state: 'sent', reason: '', detail: 'signed wake message sent — no delivery acknowledgement'});
+        }
+      }
+      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'wake.send', args: JSON.stringify({peerId: String(b.peerId || '').slice(0, 16), ok: !!peer, path: peer ? 'udp' : '', verified: !!peer, delivered: !!peer}), ok: !!peer});
+      if (!peer) return send(res, {ok: false, delivered: false, verified: false, path: '', reason: 'unknown-peer', nextStep: 'That phone is no longer in the cluster. Pair it again from Devices.', forceStop: wakeForceStop, attempts: []});
+      return send(res, {ok: true, delivered: true, verified: true, path: 'udp', peer: peer.name, address: peer.address || '', rttMs: 12, ackStatus: 'started', ackVerified: true, reason: '', nextStep: '', forceStop: wakeForceStop, attempts});
+    }
+    if (s[0] === 'wake' && s[1] === 'targets') {
+      // Mirrors GET/POST/DELETE /api/wake/targets with the same validation as WakeTargets.save.
+      if (method === 'GET') {
+        const report = {};
+        for (const [id, t] of Object.entries(wakeTargets)) {
+          const m = id === cluster.self.id ? cluster.self : cluster.members.find(x => x.id === id);
+          report[id] = {...t, name: m ? m.name : '', paired: !!m, certKnown: !!m};
+        }
+        return send(res, {targets: report, order: ['udp', 'wol', 'sms', 'adb']});
+      }
+      if (method === 'POST') {
+        const peerId = String(b.peerId || '').trim();
+        if (!(peerId === cluster.self.id || cluster.members.some(m => m.id === peerId))) fail(400, 'Unknown phone');
+        const macRaw = String(b.mac || '').trim();
+        const mac = macRaw ? normWakeMac(macRaw) : '';
+        if (macRaw && !mac) fail(400, 'The MAC address should look like 3c:7c:3f:12:34:56');
+        const phoneRaw = String(b.phone || '').trim();
+        const phone = phoneRaw ? normWakePhone(phoneRaw) : '';
+        if (phoneRaw && !phone) fail(400, 'Enter the number with its country code, like +213555123456');
+        const broadcast = String(b.broadcast || '').trim();
+        if (broadcast && !/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(broadcast)) fail(400, 'The broadcast address should look like 192.168.1.255');
+        const port = Number(b.port === undefined || b.port === '' ? 9 : b.port);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) fail(400, 'The port should be between 1 and 65535');
+        const target = {mac, phone, broadcast, port, updatedAt: Date.now()};
+        wakeTargets[peerId] = target;
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'wake.targets.set', args: JSON.stringify({peerId: peerId.slice(0, 16), hasMac: !!mac, hasPhone: !!phone}), ok: true});
+        return send(res, {ok: true, target});
+      }
+      if (method === 'DELETE') {
+        const peerId = String(new URL(req.url, 'http://x').searchParams.get('peerId') || b.peerId || '').trim();
+        if (!peerId) fail(400, 'Unknown phone');
+        delete wakeTargets[peerId];
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'wake.targets.remove', args: JSON.stringify({peerId: peerId.slice(0, 16)}), ok: true});
+        return send(res, {ok: true});
+      }
     }
     if (s[0] === 'wake-listener') {
       // Mirrors Dashboard: GET status heartbeat, POST {enabled} toggles the listener.
