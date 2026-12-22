@@ -38,7 +38,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 <link rel="stylesheet" href="/dashboard.css">
 </head>
 <body>
-<a class="skip-link" href="#mainContent">Skip to content</a>
+<a class="skip-link" href="#mainContent" data-i18n="a11y.skip">Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></symbol>
@@ -206,7 +206,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <label class="nodesel hidden" data-nodewrap><select data-nodesel aria-label="Phone to manage" data-i18n-aria-label="nav.phoneToManage"></select></label>
     <div id="kioskHead" aria-hidden="true"><b data-kclock>--:--</b><span data-kdate></span></div>
     <div class="grow"></div><span id="refreshState" role="status"></span>
-    <button class="btn command-trigger" id="commandOpen" aria-label="Jump to… ⌘ K / Ctrl K" aria-haspopup="dialog"><svg class="i"><use href="#i-terminal"/></svg><span>Jump to…</span><kbd>⌘ K / Ctrl K</kbd></button>
+    <button class="btn command-trigger" id="commandOpen" aria-label="Jump to… ⌘ K / Ctrl K" aria-haspopup="dialog"><svg class="i"><use href="#i-terminal"/></svg><span data-i18n="nav.jump">Jump to…</span><kbd>⌘ K / Ctrl K</kbd></button>
     <button class="btn ghost icon" data-act="customize" title="Customize the dashboard" aria-label="Customize the dashboard"><svg class="i"><use href="#i-sliders"/></svg></button>
     <a href="#updates" class="btn ghost icon hidden" data-update-pill title="Update available" aria-label="Update available" style="color:var(--accent)"><svg class="i"><use href="#i-sparkle"/></svg><span class="sr"></span></a>
   </header>
@@ -416,7 +416,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
     <section data-view="wol" class="hidden">
       <div class="page-head">
-        <div class="grow"><h1>Wake on LAN</h1><div class="sub">Wake computers at home from anywhere: the phone sends the magic packet on your network.</div></div>
+        <div class="grow"><h1 data-i18n="nav.wol">Wake on LAN</h1><div class="sub">Wake computers at home from anywhere: the phone sends the magic packet on your network.</div></div>
         <button class="btn primary" data-act="wolEdit"><svg class="i"><use href="#i-plus"/></svg>Add a device</button>
       </div>
       <div class="grid" id="wolList"></div>
@@ -664,7 +664,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="cameras" class="hidden">
-      <div class="page-head"><div><h1>All cameras</h1><div class="sub">A live view from every phone in the cluster. Each phone streams one camera at a time.</div></div></div>
+      <div class="page-head"><div><h1 data-i18n="nav.cameras">All cameras</h1><div class="sub">A live view from every phone in the cluster. Each phone streams one camera at a time.</div></div></div>
       <div class="grid wall" id="wallTiles"></div>
       <h2>Latest captures</h2>
       <div class="card pad ipcam-stack" id="wallFiles"></div>
@@ -680,14 +680,14 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="overview">
-      <div class="page-head"><div><h1>Overview</h1><div class="sub" id="ovSub">&nbsp;</div></div><div class="ov-tools" id="ovTools"></div></div>
+      <div class="page-head"><div><h1 data-i18n="nav.overview">Overview</h1><div class="sub" id="ovSub">&nbsp;</div></div><div class="ov-tools" id="ovTools"></div></div>
       <div class="dash-tabs" id="dashTabs" role="tablist" aria-label="Dashboards" hidden></div>
       <!-- Widgets are drawn here from the saved dashboard (see Widgets). The four built-in widgets keep their ids. -->
       <div class="wgrid" id="ovGrid"></div>
     </section>
 
     <section data-view="network" class="hidden">
-      <div class="page-head"><h1>Network overview</h1><p class="hint">Diagnostics from the selected phone.</p></div>
+      <div class="page-head"><h1 data-i18n="nav.networkPage">Network overview</h1><p class="hint">Diagnostics from the selected phone.</p></div>
       <div class="card pad"><h2>This phone's network</h2><div id="netPhone"></div><div id="netTraffic"></div></div>
       <div class="card pad" style="margin-top:16px">
         <div class="job-head"><h2 class="grow" data-i18n="network.scanTitle">Network scan</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
@@ -704,7 +704,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="modules" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Modules</h1><div class="sub">Your server, built around you. Enable services and install apps as you need them.</div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.modules">Modules</h1><div class="sub">Your server, built around you. Enable services and install apps as you need them.</div></div>
         <button class="btn ghost sm" type="button" data-act="guide" data-id="modules"><svg class="i"><use href="#i-book"/></svg>Categories</button></div>
       <div id="jobBox"></div>
       <div class="row" style="align-items:end;flex-wrap:wrap;gap:10px">
@@ -742,7 +742,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
     <section data-view="updates" class="hidden">
       <div class="page-head">
-        <div class="grow"><h1>Updates</h1><div class="sub">Everything that can update: Phone Server itself and every installed module. Each update keeps your settings and data.</div></div>
+        <div class="grow"><h1 data-i18n="nav.updates">Updates</h1><div class="sub">Everything that can update: Phone Server itself and every installed module. Each update keeps your settings and data.</div></div>
         <button class="btn ghost sm" type="button" data-act="guide" data-id="updates"><svg class="i"><use href="#i-book"/></svg>How updates work</button>
       </div>
       <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
@@ -761,7 +761,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="settings" class="hidden">
-      <div class="page-head"><div><h1>Settings</h1><div class="sub">Four clear sections instead of one long page: server, appearance, backup and recovery.</div></div></div>
+      <div class="page-head"><div><h1 data-i18n="nav.settings">Settings</h1><div class="sub">Four clear sections instead of one long page: server, appearance, backup and recovery.</div></div></div>
       <div class="hint" id="settingsRouteNote" role="status"></div>
       <div class="tabs" id="settingsTabs" role="tablist" aria-label="Settings sections">
         <button type="button" role="tab" id="stab-server" aria-controls="spanel-server" aria-selected="true" tabindex="0" data-settings-tab="server">Server</button>
@@ -899,7 +899,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="camera" class="hidden">
-      <div class="page-head"><div><h1>IPCam</h1><div class="sub">Cameras, microphone and announcements from your phone.</div></div></div>
+      <div class="page-head"><div><h1 data-i18n="nav.camera">IPCam</h1><div class="sub">Cameras, microphone and announcements from your phone.</div></div></div>
       <div id="cameraStatus" class="notice" role="status"></div>
       <p class="hint">Enable IPCam access in the phone app, then you can turn the display off. Android privacy indicators stay active. Video and microphone audio are saved separately.</p>
       <div class="card live hidden" id="liveBox">
@@ -946,7 +946,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
     <section data-view="deploys" class="hidden">
       <div class="page-head">
-        <div class="grow"><h1>Deployments</h1><div class="sub">Web apps from Git, built and run on the phone: Node.js, Python and static sites.</div></div>
+        <div class="grow"><h1 data-i18n="nav.deployments">Deployments</h1><div class="sub">Web apps from Git, built and run on the phone: Node.js, Python and static sites.</div></div>
         <button class="btn primary" data-act="newDeploy"><svg class="i"><use href="#i-plus"/></svg>New deployment</button>
       </div>
       <div id="depJob"></div>
@@ -955,7 +955,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="files" class="hidden">
-      <div class="page-head"><div><h1>Files</h1><div class="sub">Move files between this device and the phone.</div></div></div>
+      <div class="page-head"><div><h1 data-i18n="nav.files">Files</h1><div class="sub">Move files between this device and the phone.</div></div></div>
       <div class="toolbar">
         <select id="fRoot" aria-label="Location"></select>
         <span class="hint" id="fFree"></span>
@@ -1069,7 +1069,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="ssh" class="hidden">
-      <div class="page-head"><div><h1>Terminal &amp; SSH</h1><div class="sub">A shell on the phone in your browser, SSH keys, and session history.</div></div></div>
+      <div class="page-head"><div><h1 data-i18n="nav.ssh">Terminal &amp; SSH</h1><div class="sub">A shell on the phone in your browser, SSH keys, and session history.</div></div></div>
       <div class="seg" role="tablist" aria-label="Terminal & SSH" style="margin-bottom:12px">
         <button role="tab" id="sshTab-terminal" aria-controls="sshTerminalTab" tabindex="0" data-act="sshTab" data-ssh-tab="terminal" aria-selected="true" data-i18n="ssh.tab.terminal">Terminal</button>
         <button role="tab" id="sshTab-ssh" aria-controls="sshSshTab" tabindex="-1" data-act="sshTab" data-ssh-tab="ssh" aria-selected="false" data-i18n="ssh.tab.ssh">SSH</button>
@@ -1123,25 +1123,25 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="databases" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Databases</h1><div class="sub">Browse the SQLite databases your apps keep: tables and relations, rows, and a SQL console. Read-only unless you switch changes on.</div></div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.databases">Databases</h1><div class="sub">Browse the SQLite databases your apps keep: tables and relations, rows, and a SQL console. Read-only unless you switch changes on.</div></div></div>
       <div id="dbxBody"></div>
     </section>
 
     <section data-view="documents" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Documents</h1><div class="sub">A built-in store of free-form JSON documents in collections, for scripts and apps that need somewhere to keep data.</div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.documents">Documents</h1><div class="sub">A built-in store of free-form JSON documents in collections, for scripts and apps that need somewhere to keep data.</div></div>
         <button class="btn primary" data-act="docNewCol">New collection</button></div>
       <div class="dox"><aside class="card" id="doxCols"><div class="pad"><div class="skeleton" style="width:70%"></div></div></aside><div id="doxMain"></div></div>
     </section>
 
     <section data-view="domains" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Domains</h1><div class="sub">Serve your own domain names from this phone: each name points at a deployment, an app, a folder or a port.</div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.domains">Domains</h1><div class="sub">Serve your own domain names from this phone: each name points at a deployment, an app, a folder or a port.</div></div>
         <button class="btn primary" data-act="domEdit"><svg class="i"><use href="#i-plus"/></svg>Add a domain</button></div>
       <div id="domBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
       <div class="card pad" id="svcNames" style="margin-top:16px"><div class="hint" data-i18n="svc.loading">Reading service names…</div></div>
     </section>
 
     <section data-view="request-logs" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Request logs</h1><div class="sub">Who is visiting your sites: the newest requests Web hosting has served.</div></div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.logs">Request logs</h1><div class="sub">Who is visiting your sites: the newest requests Web hosting has served.</div></div></div>
       <div class="toolbar"><select id="rlHost" data-change="rlHost" aria-label="Host" style="min-width:200px"><option value="">All hosts</option></select>
         <div class="fchips" id="rlChips" role="group" aria-label="Status"><button type="button" data-act="rlStatus" data-s="" aria-pressed="true">All</button><button type="button" data-act="rlStatus" data-s="2xx" aria-pressed="false">2xx</button><button type="button" data-act="rlStatus" data-s="3xx" aria-pressed="false">3xx</button><button type="button" data-act="rlStatus" data-s="4xx" aria-pressed="false">4xx</button><button type="button" data-act="rlStatus" data-s="5xx" aria-pressed="false">5xx</button></div>
         <select data-change="rlLimit" aria-label="How many" style="width:auto"><option value="100">Last 100</option><option value="250">Last 250</option><option value="500">Last 500</option><option value="1000">Last 1000</option></select>
@@ -1152,14 +1152,14 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="ddns" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Dynamic DNS</h1><div class="sub">Keep a DuckDNS or Cloudflare name pointed at your home’s public address, even when your provider changes it.</div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.ddns">Dynamic DNS</h1><div class="sub">Keep a DuckDNS or Cloudflare name pointed at your home’s public address, even when your provider changes it.</div></div>
         <button class="btn primary" data-act="ddnsEdit"><svg class="i"><use href="#i-plus"/></svg>Add an entry</button></div>
       <div class="notice info wrap" style="margin-bottom:16px"><svg class="i"><use href="#i-info"/></svg><span>Dynamic DNS only keeps the name current. To be reachable from outside you still have to <b>forward the port on your router</b> to this phone, or use a Cloudflare Tunnel under Domains instead.</span></div>
       <div id="ddnsBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
     </section>
 
     <section data-view="firewall" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Firewall</h1><div class="sub">Choose which addresses may open the dashboard and your published sites. This page also says plainly what Android can filter and what it cannot.</div></div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.firewall">Firewall</h1><div class="sub">Choose which addresses may open the dashboard and your published sites. This page also says plainly what Android can filter and what it cannot.</div></div></div>
       <div id="fwVerdict" style="margin-bottom:12px"></div>
       <h2 data-i18n="fw.presets.title">Firewall presets</h2>
       <div class="hint" style="margin-bottom:8px" data-i18n="fw.presets.hint">Applying a preset replaces the rules below. No preset here opens the dashboard to public addresses.</div>
@@ -1189,7 +1189,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="mcp" class="hidden">
-      <div class="page-head"><div class="grow"><h1>MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg>Setup guide</button><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/" target="_blank" rel="noopener">Video guide</a></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.mcp">MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg>Setup guide</button><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/" target="_blank" rel="noopener">Video guide</a></div>
       <div class="fchips" id="mcpTabs" role="tablist" aria-label="MCP sections" style="margin-bottom:12px">
         <button type="button" role="tab" id="mcpTab-server" aria-controls="mcpSetup" data-mcp-tab="server" aria-selected="true" tabindex="0">Server</button>
         <button type="button" role="tab" id="mcpTab-clients" aria-controls="mcpPane-clients" data-mcp-tab="clients" aria-selected="false" tabindex="-1">Clients &amp; tokens</button>
@@ -1273,7 +1273,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="desktop" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Desktop &amp; MacroPads</h1><div class="sub">Pair your computers with the phone: run MacroPads keys on them, and use the phone’s camera as a webcam.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/" target="_blank" rel="noopener">Video guide</a>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.desktop">Desktop &amp; MacroPads</h1><div class="sub">Pair your computers with the phone: run MacroPads keys on them, and use the phone’s camera as a webcam.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/" target="_blank" rel="noopener">Video guide</a>
         <button class="btn primary" data-act="dkPair"><svg class="i"><use href="#i-plus"/></svg>Pair a computer</button></div>
       <div id="dkPair" style="margin-bottom:16px"></div>
       <h2 style="margin-top:0">Your computers</h2>
@@ -1285,13 +1285,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="mail" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Mail</h1><div class="sub">Your own email on this phone: a mail server for your domain, with the DNS records, accounts and mail app settings to go with it.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/" target="_blank" rel="noopener">Video guide</a>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.mail">Mail</h1><div class="sub">Your own email on this phone: a mail server for your domain, with the DNS records, accounts and mail app settings to go with it.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mail/" target="_blank" rel="noopener">Video guide</a>
         <a class="btn" href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/mail.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div id="mailBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
     </section>
 
     <section data-view="repeater" class="hidden">
-      <div class="page-head"><div class="grow"><h1>Wi-Fi repeater</h1><div class="sub">Share this phone's internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/" target="_blank" rel="noopener">Video guide</a>
+      <div class="page-head"><div class="grow"><h1 data-i18n="nav.repeater">Wi-Fi repeater</h1><div class="sub">Share this phone's internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/wifi-repeater/" target="_blank" rel="noopener">Video guide</a>
         <a class="btn" href="https://github.com/AURES-DZ/phone-server/blob/main/docs/guides/wifi-repeater.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div class="stack"><div id="rpHead"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div></div></div>
         <div id="rpQr"></div>
@@ -1991,6 +1991,9 @@ function formatClock(date, clock24, seconds = false) {
 // ---- Workspace shortcuts ---------------------------------------------------------------
 const syncSidebarLabel = () => $('#sidebarCollapse')?.setAttribute('aria-label',
   prefs.layout.sidebar === 'collapsed' ? tx('nav.expandSidebar', 'Expand sidebar') : tx('nav.collapseSidebar', 'Collapse sidebar'));
+// The visible text changes with the language, so the accessible name must follow it.
+const syncCommandLabel = () => $('#commandOpen')?.setAttribute('aria-label', `${tx('nav.jump', 'Jump to…')} ⌘ K / Ctrl K`);
+document.addEventListener('langchange', syncCommandLabel);
 $('#sidebarCollapse').onclick = () => { setPref('layout.sidebar', prefs.layout.sidebar === 'collapsed' ? 'expanded' : 'collapsed'); syncSidebarLabel(); };
 document.addEventListener('langchange', syncSidebarLabel);
 let commandItems = [], commandIndex = 0;
@@ -6569,6 +6572,11 @@ async function syncPrefs() {
 document.addEventListener('visibilitychange', () => { if (document.hidden && prefsTimer) pushPrefs(true); syncWakeLock(); });
 
 // ---- Applying the look ----
+let lastThemeMode = 'auto';
+// The theme label is written before the catalogue may load; rewrite it on a language change.
+document.addEventListener('langchange', () => {
+  $$('[data-themelabel]').forEach(s => s.textContent = tx('theme.mode.' + lastThemeMode, lastThemeMode[0].toUpperCase() + lastThemeMode.slice(1)));
+});
 function applyAppearance() {
   const skin = skinById(resolveSkin(prefs, systemDark.matches)), d = rootEl.dataset, t = prefs.theme, f = prefs.font, st = rootEl.style;
   Object.assign(d, {skin: skin.id, nature: skin.dark ? 'dark' : 'light', layout: prefs.layout.shell, width: prefs.layout.width, ov: prefs.layout.overview,
@@ -6583,6 +6591,7 @@ function applyAppearance() {
   bytesMode = prefs.units.bytes;
   document.body.classList.toggle('nav-collapsed', prefs.layout.sidebar === 'collapsed' && ['sidebar', 'split'].includes(prefs.layout.shell));
   const mode = prefs.theme.mode === 'system' ? 'auto' : skin.dark ? 'dark' : 'light';
+  lastThemeMode = mode;
   $$('[data-themeicon]').forEach(u => u.setAttribute('href', '#i-' + ({auto: 'auto', light: 'sun', dark: 'moon'})[mode]));
   $$('[data-themelabel]').forEach(s => s.textContent = tx('theme.mode.' + mode, mode[0].toUpperCase() + mode.slice(1)));
   $$('[data-act="themeMode"]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode === 'system' ? 'auto' : b.dataset.mode) === mode)));

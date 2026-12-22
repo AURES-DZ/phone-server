@@ -113,6 +113,20 @@ test('every literal translated key used by the dashboard exists in English', () 
   const missing = [...used].filter(key => !key.endsWith('.') && !known.has(key));
   assert.deepEqual(missing, [], 'these keys would render as their own name');
 });
+test('no dashboard catalogue repeats a key inside one language', () => {
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const sections = [
+    ['en', i18n.indexOf('en: {'), i18n.indexOf('ar: {')],
+    ['ar', i18n.indexOf('ar: {'), i18n.indexOf("'pt-BR': {")],
+    ['pt-BR', i18n.indexOf("'pt-BR': {"), i18n.lastIndexOf('}')],
+  ];
+  for (const [lang, from, to] of sections) {
+    assert.ok(from >= 0 && to > from, `${lang} section exists`);
+    const keys = [...i18n.slice(from, to).matchAll(/'([^']+)':\s*'/g)].map(m => m[1]);
+    const dup = [...new Set(keys.filter((k, i) => keys.indexOf(k) !== i))];
+    assert.deepEqual(dup, [], `${lang} repeats these keys (the last one silently wins)`);
+  }
+});
 test('the notification centre reuses the routine channels and lists every event', () => {
   assert.match(html, /id="notifyCard"/);
   assert.match(html, /api\('notify'\)/);

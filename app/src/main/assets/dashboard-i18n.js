@@ -5,7 +5,7 @@
   const catalogs = {
     en: {
       // Navigation & chrome
-      'nav.overview': 'Overview', 'nav.main': 'Main navigation', 'nav.sections': 'Sections', 'nav.phoneToManage': 'Phone to manage', 'nav.collapseSidebar': 'Collapse sidebar', 'nav.expandSidebar': 'Expand sidebar', 'nav.language': 'Language', 'nav.breadcrumb': 'Breadcrumb', 'nav.customize': 'Customize', 'nav.apps': 'Apps', 'nav.storage': 'Storage', 'nav.network': 'Network',
+      'nav.overview': 'Overview', 'nav.main': 'Main navigation', 'nav.sections': 'Sections', 'nav.phoneToManage': 'Phone to manage', 'nav.collapseSidebar': 'Collapse sidebar', 'nav.expandSidebar': 'Expand sidebar', 'nav.language': 'Language', 'nav.breadcrumb': 'Breadcrumb', 'a11y.skip': 'Skip to content', 'nav.apps': 'Apps', 'nav.storage': 'Storage', 'nav.network': 'Network',
       'nav.devices': 'Devices',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'Ready', 'opencode.needs': 'Needs a provider', 'opencode.starting': 'Starting', 'opencode.errorState': 'Error',
@@ -43,9 +43,8 @@
       'nav.networkPage': 'Network overview', 'nav.domains': 'Domains', 'nav.ddns': 'Dynamic DNS', 'nav.firewall': 'Firewall',
       'nav.repeater': 'Wi-Fi repeater', 'nav.wol': 'Wake on LAN', 'nav.logs': 'Request logs',
       'nav.phone': 'Phone control', 'nav.camera': 'IPCam', 'nav.cameras': 'All cameras',
-      'nav.cluster': 'Cluster', 'nav.liveCluster': 'Cluster ao vivo', 'nav.features': 'Todos os recursos', 'nav.enable': 'Ativar',
-      'features.title': 'Todos os recursos', 'features.sub': 'Todas as capacidades deste painel, seu estado e o caminho mais curto até elas. Recursos ocultos ou bloqueados continuam listados em vez de desaparecer.', 'features.search': 'Pesquisar recursos', 'features.empty': 'Nenhum recurso corresponde a essa pesquisa.',
-      'features.state.visible': 'Disponível', 'features.state.buried': 'Enterrado', 'features.state.gated': 'Ative para usar', 'features.state.hidden': 'Somente API', 'features.state.integration': 'Integração', 'features.state.unavailable': 'Indisponível', 'nav.liveCluster': 'Live cluster', 'nav.features': 'All features', 'nav.enable': 'Enable',
+      'nav.cluster': 'Cluster',
+      'nav.liveCluster': 'Live cluster', 'nav.features': 'All features', 'nav.enable': 'Enable',
       'features.title': 'All features', 'features.sub': 'Every capability in this control panel, its state and the shortest path to it. Hidden or gated features stay listed instead of disappearing.', 'features.search': 'Search features', 'features.empty': 'No feature matches that search.',
       'features.state.visible': 'Available', 'features.state.buried': 'Buried', 'features.state.gated': 'Enable to use', 'features.state.hidden': 'API only', 'features.state.integration': 'Integration', 'features.state.unavailable': 'Unavailable', 'nav.desktop': 'Desktop & MacroPads',
       'nav.aiPage': 'AI', 'nav.mcp': 'MCP', 'nav.ssh': 'Terminal & SSH', 'nav.updates': 'Updates', 'nav.settings': 'Settings', 'nav.vault': 'Vault',
@@ -184,7 +183,7 @@
   'camera.empty': 'No captures yet.', 'camera.used': 'Used', 'camera.free': 'Free space', 'camera.select': 'Select',
   'camera.selectAll': 'Select all', 'camera.deleteSelected': 'Delete selected', 'camera.deleteMany': 'captures? This cannot be undone.',
   'vault.title': 'Credential Vault', 'vault.sub': 'Secure storage for all your module passwords and API keys. Protected by biometric authentication.',
-  'vault.loading': 'Loading vault…', 'vault.empty': 'No credentials stored yet.',
+  'vault.loading': 'Loading vault…',
   'vault.entries': 'Stored Credentials', 'vault.add': 'Add Credential',
   'vault.addIdPrompt': 'Enter a unique ID for this credential:', 'vault.modulePrompt': 'Module/app name (optional):',
   'vault.labelPrompt': 'Display label:', 'vault.usernamePrompt': 'Username (optional):',
@@ -831,7 +830,7 @@
     },
     ar: {
       // Navigation & chrome
-      'nav.overview': 'نظرة عامة', 'nav.main': 'التنقل الرئيسي', 'nav.sections': 'الأقسام', 'nav.phoneToManage': 'الهاتف المراد إدارته', 'nav.collapseSidebar': 'طيّ الشريط الجانبي', 'nav.expandSidebar': 'توسيع الشريط الجانبي', 'nav.language': 'اللغة', 'nav.breadcrumb': 'مسار التنقل', 'nav.customize': 'تخصيص', 'nav.apps': 'التطبيقات', 'nav.storage': 'التخزين', 'nav.network': 'الشبكة',
+      'nav.overview': 'نظرة عامة', 'nav.main': 'التنقل الرئيسي', 'nav.sections': 'الأقسام', 'nav.phoneToManage': 'الهاتف المراد إدارته', 'nav.collapseSidebar': 'طيّ الشريط الجانبي', 'nav.expandSidebar': 'توسيع الشريط الجانبي', 'nav.language': 'اللغة', 'nav.breadcrumb': 'مسار التنقل', 'a11y.skip': 'تخطَّ إلى المحتوى', 'nav.apps': 'التطبيقات', 'nav.storage': 'التخزين', 'nav.network': 'الشبكة',
       'nav.devices': 'الأجهزة',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'جاهز', 'opencode.needs': 'يحتاج مزوّداً', 'opencode.starting': 'جارٍ البدء', 'opencode.errorState': 'خطأ',
@@ -957,7 +956,7 @@
   'svc.every': 'تحديث الأسماء تلقائياً', 'svc.off': 'إيقاف', 'svc.everySaved': 'حُفظت فترة التحديث',
   'svc.everyHint': 'تُزامَن أسماء الأجهزة وكل اسم أعلاه وفق هذه الفترة. القيمة 0 تُوقف التحديث الدوري؛ أما تشغيل AdGuard Home أو إعادة تثبيته فيُعيد النشر فوراً.',
   'vault.title': 'خزنة بيانات الاعتماد', 'vault.sub': 'تخزين آمن لجميع كلمات مرور الوحدات ومفاتيح API. محمية بالمصادقة البيومترية.',
-  'vault.loading': 'جاري تحميل الخزنة…', 'vault.empty': 'لا توجد بيانات اعتماد مخزنة بعد.',
+  'vault.loading': 'جاري تحميل الخزنة…',
   'vault.entries': 'بيانات الاعتماد المخزنة', 'vault.add': 'إضافة بيانات اعتماد',
   'vault.addIdPrompt': 'أدخل معرف فريد لبيانات الاعتماد هذه:', 'vault.modulePrompt': 'اسم الوحدة/التطبيق (اختياري):',
   'vault.labelPrompt': 'الاسم المعروض:', 'vault.usernamePrompt': 'اسم المستخدم (اختياري):',
@@ -1653,9 +1652,9 @@
     },
     'pt-BR': {
       // Navigation & chrome
-      'nav.overview': 'Visão geral', 'nav.main': 'Navegação principal', 'nav.sections': 'Seções', 'nav.phoneToManage': 'Telefone para gerenciar', 'nav.collapseSidebar': 'Recolher barra lateral', 'nav.expandSidebar': 'Expandir barra lateral', 'nav.language': 'Idioma', 'nav.breadcrumb': 'Trilha de navegação', 'nav.customize': 'Personalizar', 'nav.apps': 'Apps', 'nav.storage': 'Armazenamento', 'nav.network': 'Rede',
+      'nav.overview': 'Visão geral', 'nav.main': 'Navegação principal', 'nav.sections': 'Seções', 'nav.phoneToManage': 'Telefone para gerenciar', 'nav.collapseSidebar': 'Recolher barra lateral', 'nav.expandSidebar': 'Expandir barra lateral', 'nav.language': 'Idioma', 'nav.breadcrumb': 'Trilha de navegação', 'a11y.skip': 'Pular para o conteúdo', 'nav.apps': 'Apps', 'nav.storage': 'Armazenamento', 'nav.network': 'Rede',
   'vault.title': 'Cofre de Credenciais', 'vault.sub': 'Armazenamento seguro para todas as senhas dos módulos e chaves de API. Protegido por autenticação biométrica.',
-  'vault.loading': 'Carregando cofre…', 'vault.empty': 'Nenhuma credencial armazenada ainda.',
+  'vault.loading': 'Carregando cofre…',
   'vault.entries': 'Credenciais Armazenadas', 'vault.add': 'Adicionar Credencial',
   'vault.addIdPrompt': 'Digite um ID único para esta credencial:', 'vault.modulePrompt': 'Nome do módulo/app (opcional):',
   'vault.labelPrompt': 'Rótulo de exibição:', 'vault.usernamePrompt': 'Nome de usuário (opcional):',
