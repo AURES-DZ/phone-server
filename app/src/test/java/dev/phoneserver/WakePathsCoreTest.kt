@@ -32,7 +32,7 @@ class WakePathsCoreTest {
         // A path that cannot run for this target is ignored rather than invented.
         assertEquals(listOf("udp", "wol", "sms"), WakePathsCore.plan(target, adbAvailable = false, prefer = "adb"))
         assertEquals(listOf("udp"), WakePathsCore.plan(WakePathsCore.Target(), adbAvailable = false))
-        assertEquals(listOf("wol", "udp", "sms"),
+        assertEquals(listOf("wol", "udp"),
             WakePathsCore.plan(WakePathsCore.Target(mac = "3c:7c:3f:12:34:56"), adbAvailable = false, prefer = "wol"))
     }
 
