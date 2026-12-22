@@ -17,7 +17,7 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.59 — 22 December 2026
+## 1.0.60 — 22 December 2026
 
 ### OpenCode was pinned to one model and disabled itself on a stale id; now it is model-agnostic, self-healing, with per-agent/session models, a fallback chain and local/cloud preference (REQ-20261222-010)
 - **Report:** owner 2026-12-22 (Arabic): «يجب تحسين opencode حتى يعمل بطريقة أفضل و يكون شامل و ليس مربوطا فقط بنموذج معين» — improve OpenCode so it works better, is comprehensive and is not tied to one model. The screenshot showed OpenCode stuck at config-error "did not expose the configured default model tokenharbor/deepseek-v4.1-flash:free" while the live provider list exposed 10819 models.
@@ -30,6 +30,8 @@ the reports behind them and for anything that is not a feature.
 - **Cause:** `renderAiCloud` drew a Check button per provider, but the `aiHealth` action only called `POST /api/ai/providers/{id}/health` and showed a toast; it never changed a status or colour, and the backend returned `{ok,ms,models,error}` without storing it, so the result was lost on reload.
 - **Fix:** `Provider` now carries an optional `Health` (ok, latencyMs, models, error, checkedAt) stored with the provider config and returned by `GET /api/ai`; `Ai.checkProvider` persists every probe from the health and refresh routes with `AiCore.safeHealthError` (removes the API key and Authorization/Bearer tokens, one line, max 300 chars), and old stored configs without the block still load; the dashboard row shows a neutral "Not checked" badge before the first check and a green "Answers" / red "No answer" badge plus button colour, latency, model count, error and checked time in the title/aria-label afterwards, updating from the Check response and on fetch failure without a full re-render; EN/AR/PT labels added; the mock health endpoint answers ok or `{fail:true}` and stores the result; `tests/ai-health.test.cjs` and the mock suite guard green/red, error escaping and persistence.
 - **Status:** Fixed — needs device check: dashboard tests green locally (`tests/ai-health.test.cjs`, `tests/dashboard-mock.test.cjs`, `tests/dashboard-syntax.test.cjs`, `tests/mobile-dashboard.test.cjs`, `tests/dashboard-redesign.test.cjs`); checking a real provider key and a truly unreachable provider on the phone is still owed.
+
+## 1.0.59 — 22 December 2026
 
 ### OpenCode setup: relative key refs, 14-provider catalog, real test connection, model discovery, lifecycle states and dashboard UI (REQ-20261221-018, OPENCODE-R1)
 - **Report:** owner/GM REQ-20261221-018: OpenCode setup must reference key files relatively, offer the whole provider catalog, really test a provider connection, discover models without reordering them, and show explicit lifecycle states in the dashboard instead of silent failures.

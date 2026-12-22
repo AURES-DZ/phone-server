@@ -1,6 +1,6 @@
 # Phone Server: an old Android phone as a home server
 
-Version: 1.0.59
+Version: 1.0.60
 Last updated: 2026-12-22
 Author: Mecheri Abdellatif
 Website: https://aures-dz.github.io/phone-server/

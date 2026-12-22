@@ -35,15 +35,14 @@ mock API data, not hardware benchmarks. Last updated: 22 December 2026.*
 
 ## What’s new
 
-**1.0.59** is the current release: **OpenCode provider management** with a 14-provider catalog,
-key files referenced relatively, a real test connection before saving, model discovery in the
-provider's own order, explicit lifecycle states and a full dashboard card; and **offline wake**,
-which stays enabled for an offline phone and tries signed UDP → Wake-on-LAN → signed SMS → local
-ADB, reporting every attempt honestly, with per-phone targets, signed-SMS expiry and replay
-guards, and the force-stop limitation always surfaced. Device acceptance on real hardware is
-still pending.
+**1.0.60** is the current release: **AI provider health at a glance** (the Check button now turns
+green **Answers** or red **No answer**, with latency, model count, error and last-checked time,
+persisted across reloads) and a **model-agnostic OpenCode** that picks its default from the live
+models, self-heals a stale one with an honest warning instead of a config error, and adds a
+searchable all-provider picker, per-agent and per-session model slots, an ordered fallback chain
+and a local/cloud preference. Device acceptance on real hardware is still pending.
 
-[1.0.59 release notes](docs/releases/v1.0.59.md) and the [changelog](CHANGELOG.md) for every
+[1.0.60 release notes](docs/releases/v1.0.60.md) and the [changelog](CHANGELOG.md) for every
 change.
 
 **1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
@@ -147,7 +146,7 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.59**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.60**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 [**Download the latest release**](https://github.com/AURES-DZ/phone-server/releases/latest) — the

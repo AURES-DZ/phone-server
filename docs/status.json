@@ -1,7 +1,7 @@
 {
-  "version": "1.0.59",
+  "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-22T14:05:05.612Z",
+  "generatedAt": "2026-12-22T14:28:38.024Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -1045,7 +1045,7 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.0.59 — 22 December 2026",
+      "release": "1.0.60 — 22 December 2026",
       "title": "OpenCode was pinned to one model and disabled itself on a stale id; now it is model-agnostic, self-healing, with per-agent/session models, a fallback chain and local/cloud preference (REQ-20261222-010)",
       "status": "Fixed — needs device check: `tests/opencode.test.cjs`, `tests/dashboard-syntax.test.cjs`, `tests/dashboard-mock.test.cjs` and the dashboard suites pass locally; Kotlin core tests were added but only CI runs Gradle. Real-"
     },
@@ -1835,5 +1835,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.59.md"
+  "latestRelease": "v1.0.60.md"
 }

@@ -3,6 +3,18 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.0.60
+
+- **AI provider health status (REQ-20261222-008)**: the Check button shows a green **Answers** /
+  red **No answer** badge (neutral before the first check) with latency, model count, error and
+  last-checked time; the result is persisted with the provider and survives reloads, and stored
+  errors are stripped of keys and Authorization headers.
+- **OpenCode is model-agnostic (REQ-20261222-010)**: the default comes from the live models (no
+  pinned ids), a stale default self-heals with an honest warning instead of config-error,
+  normalized id matching, a searchable all-provider picker, per-agent and per-session model
+  slots, an ordered fallback chain with live/offline results and a local/cloud preference.
+- Device acceptance on real hardware is still pending.
+
 ## 1.0.59
 
 - **OpenCode provider management (REQ-20261221-018, OPENCODE-R1)**: 14-provider catalog with
