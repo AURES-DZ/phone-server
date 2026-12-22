@@ -1,7 +1,7 @@
 {
   "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-22T16:41:49.205Z",
+  "generatedAt": "2026-12-22T19:16:47.153Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 69,
     "roadmapPartial": 114,
-    "notesNeedingCheck": 162
+    "notesNeedingCheck": 163
   },
   "missions": [
     {
@@ -1064,6 +1064,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.60 — 22 December 2026",
+      "title": "OpenCode reported config-error while its real providers were loaded on the legacy /provider catalog (OPENCODE-R4)",
+      "status": "Fixed — needs device check: JVM core tests and node suites pass locally; confirm on the phone after install that AI → OpenCode reads Ready with the real provider models and no config-error."
+    },
     {
       "release": "1.0.60 — 22 December 2026",
       "title": "OpenCode could rewrite a stale default before asking the live server; now selection is live-driven (OPENCODE-R3)",

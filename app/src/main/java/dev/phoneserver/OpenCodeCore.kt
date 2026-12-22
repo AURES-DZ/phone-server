@@ -4,12 +4,29 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Pure logic for the OpenCode module (REQ-20261221-018): provider catalog, bounded config,
- * relative key refs (`{file:provider.key}` — OpenCode resolves file refs relative to the
- * config directory), model discovery, default/title/small selection and verification of the
- * running server against /api/provider and /api/model.
+ * Pure logic for the OpenCode module (REQ-20261221-018, OPENCODE-R4): provider catalog, bounded
+ * config, relative key refs (`{file:provider.key}` — OpenCode resolves file refs relative to
+ * the config directory), model discovery, default/title/small selection and verification of
+ * the running server. OpenCode 1.19 exposes its configured providers on `/provider` (legacy:
+ * `all` + `connected`, models keyed by id); the newer `/api/provider` + `/api/model` pair is
+ * kept as a fallback and is always filtered to configured providers.
  */
 object OpenCodeCore {
+    data class ProviderState(
+        val id: String,
+        val state: String, // "loaded" | "not-loaded" | "no-models"
+        val models: Int = 0,
+        val reason: String = "",
+    )
+
+    data class LiveCatalog(
+        val source: String, // "legacy" | "v2"
+        val providers: List<String>,
+        val connected: List<String>,
+        val models: List<ModelRef>,
+        val states: List<ProviderState>,
+    )
+
     data class ProviderSpec(
         val id: String,
         val name: String,
@@ -74,6 +91,10 @@ object OpenCodeCore {
         val warning: String? = null,
         /** The fallback chain entries and whether the live server offered each one. */
         val attempts: List<ModelAttempt> = emptyList(),
+        /** Per configured provider: loaded, no models or not loaded by the running server. */
+        val providerStates: List<ProviderState> = emptyList(),
+        /** Which catalog shape answered: "legacy" (/provider) or "v2" (/api/provider+/api/model). */
+        val catalogSource: String = "",
     )
 
     private val PROVIDER_OK = Regex("^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -295,6 +316,65 @@ object OpenCodeCore {
         }
     }
 
+    /** Model ids of one /provider entry: an object keyed by id, or an array of ids/objects. */
+    private fun modelIdsOf(provider: JSONObject?): List<String> {
+        val models = provider?.opt("models") ?: return emptyList()
+        val out = LinkedHashSet<String>()
+        if (models is JSONObject) {
+            for (k in models.keys()) if (k.isNotBlank()) out += k
+        } else if (models is JSONArray) {
+            for (i in 0 until models.length()) when (val item = models.opt(i)) {
+                is JSONObject -> item.optString("id").ifEmpty { item.optString("name") }.takeIf { it.isNotBlank() }?.let { out += it }
+                is String -> item.takeIf { it.isNotBlank() }?.let { out += it }
+            }
+        }
+        return out.toList()
+    }
+
+    /**
+     * The running server's real catalog, reconciled across both OpenCode shapes:
+     * - legacy `/provider` (OpenCode 1.19): `all` entries with `models`, plus `connected`;
+     * - newer `/api/provider` + `/api/model`: `data` arrays.
+     * Only providers in [configuredIds] are offered, and a model counts as available only when
+     * its provider is loaded by the server (never from a models.dev list of unconfigured ones).
+     */
+    fun parseLiveCatalog(providerJson: JSONObject?, modelJson: JSONObject? = null, configuredIds: Set<String> = emptySet()): LiveCatalog {
+        val keep: (String) -> Boolean = { configuredIds.isEmpty() || it in configuredIds }
+        val all = providerJson?.optJSONArray("all")
+        if (all != null) {
+            val byId = LinkedHashMap<String, JSONObject>()
+            for (i in 0 until all.length()) {
+                val o = all.optJSONObject(i) ?: continue
+                val id = o.optString("id").ifEmpty { o.optString("name") }
+                if (id.isNotEmpty()) byId[id] = o
+            }
+            val connectedArr = providerJson?.optJSONArray("connected")
+            val connected = if (connectedArr == null) byId.keys.toList() else
+                (0 until connectedArr.length()).mapNotNull { connectedArr.optString(it).takeIf(String::isNotBlank) }
+            val known = connected.toSet()
+            val models = LinkedHashSet<ModelRef>()
+            for ((id, o) in byId) if (id in known && keep(id)) for (m in modelIdsOf(o)) models += ModelRef(id, m)
+            val states = (connected + byId.keys).distinct().filter(keep).map { id ->
+                val n = models.count { it.providerId == id }
+                when {
+                    id !in known -> ProviderState(id, "not-loaded", 0, "Listed by OpenCode but not connected")
+                    n > 0 -> ProviderState(id, "loaded", n)
+                    else -> ProviderState(id, "no-models", 0, "Connected but exposed no models")
+                }
+            } + configuredIds.filter { it !in byId }.sorted().map { ProviderState(it, "not-loaded", 0, "Saved here but the running server does not list it") }
+            return LiveCatalog("legacy", connected.filter(keep), connected.filter(keep), models.toList(), states)
+        }
+        val allProviders = parseProviderIds(providerJson)
+        val known = allProviders.toSet()
+        val providers = allProviders.filter(keep)
+        val models = parseModels(modelJson).filter { it.providerId in known && keep(it.providerId) }
+        val states = providers.map { id ->
+            val n = models.count { it.providerId == id }
+            if (n > 0) ProviderState(id, "loaded", n) else ProviderState(id, "no-models", 0, "The provider is configured but exposed no models")
+        } + configuredIds.filter { it !in known }.sorted().map { ProviderState(it, "not-loaded", 0, "Saved here but the running server does not list it") }
+        return LiveCatalog("v2", providers, providers, models, states)
+    }
+
     /** Parses discovered model ids from provider /models responses (OpenAI, Anthropic, Gemini, Ollama). */
     fun parseModelIds(response: JSONObject?): List<String> {
         if (response == null) return emptyList()
@@ -368,30 +448,37 @@ object OpenCodeCore {
         fallback: List<String> = emptyList(),
         prefer: String = "auto",
     ): Status {
-        val providers = parseProviderIds(providerJson)
-        val models = parseModels(modelJson)
-        val available = models.map { "${it.providerId}/${it.id}" }.sorted()
+        val catalog = parseLiveCatalog(providerJson, modelJson, configured.map { it.id }.toSet())
+        val providers = catalog.providers
+        val available = catalog.models.map { "${it.providerId}/${it.id}" }.sorted()
         val attempts = fallbackAttempts(fallback, available)
         if (configured.isEmpty()) {
             return Status("needs-provider", emptyList(), 0, null,
-                "Connect a provider (for example Token Harbor) before starting a session.", available = available)
+                "Connect a provider (for example Token Harbor) before starting a session.", available = available,
+                providerStates = catalog.states, catalogSource = catalog.source)
         }
-        if (providers.isEmpty() || models.isEmpty()) {
-            return Status("error", providers, models.size, defaultModel,
-                "OpenCode exposed no models; check the provider configuration.", "models-empty", available, attempts = attempts)
+        if (available.isEmpty()) {
+            val states = catalog.states.ifEmpty {
+                configured.map { ProviderState(it.id, "not-loaded", 0, "Saved here but the running server does not list it") }
+            }
+            val detail = states.joinToString("; ") { "${it.id}: ${it.reason.ifBlank { it.state }}" }
+            return Status("error", providers, 0, defaultModel,
+                "OpenCode is running but none of your saved providers loaded a model ($detail). Restart OpenCode or check the provider key.",
+                "models-empty", available, attempts = attempts, providerStates = states, catalogSource = catalog.source)
         }
         val chosen = chooseDefaultModel(configured, defaultModel, null, available, fallback, prefer) ?: return Status("error",
-            providers, models.size, null, "No default model could be selected from the models OpenCode exposes.", "no-default-model", available, attempts = attempts)
+            providers, available.size, null, "No default model could be selected from the models OpenCode exposes.", "no-default-model", available,
+            attempts = attempts, providerStates = catalog.states, catalogSource = catalog.source)
         val matched = matchModel(defaultModel, available)
         if (matched == null) {
             val warning = if (defaultModel.isNullOrBlank()) "Default set to $chosen from the models the server exposes."
                 else "Default changed from $defaultModel to $chosen because $defaultModel is no longer offered."
-            return Status("ready", providers, models.size, chosen,
-                "Ready: ${models.size} models from ${providers.joinToString(", ")}; default $chosen. $warning",
-                warning = warning, available = available, attempts = attempts)
+            return Status("ready", providers, available.size, chosen,
+                "Ready: ${available.size} models from ${providers.joinToString(", ")}; default $chosen. $warning",
+                warning = warning, available = available, attempts = attempts, providerStates = catalog.states, catalogSource = catalog.source)
         }
-        return Status("ready", providers, models.size, matched,
-            "Ready: ${models.size} models from ${providers.joinToString(", ")}; default $matched.",
-            available = available, attempts = attempts)
+        return Status("ready", providers, available.size, matched,
+            "Ready: ${available.size} models from ${providers.joinToString(", ")}; default $matched.",
+            available = available, attempts = attempts, providerStates = catalog.states, catalogSource = catalog.source)
     }
 }

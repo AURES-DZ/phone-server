@@ -891,15 +891,15 @@ Board refreshed in `ROADMAP.md` and here; postmortem/audit updated with Website 
 
 ---
 
-## 20. Round 19 (2026-12-22) — REV-R1 merged + 2.0.0 phase order
+## 20. Round 19 (2026-12-22) — REV-R1 merged + 1.1.0 phase order
 
 > **Skills:** `code-review-and-quality`, `security-and-hardening`, `performance-optimization`, `spec-driven-development`, `frontend-design-review`, `accessibility-engineering`, `planning-and-task-breakdown`, `documentation-and-adrs`.
 > **Baseline:** `my-main` `91725dc`; version 1.0.58/10058; latest published v1.0.57 (14 assets); v1.0.58 cut, publication pending.
 
 | Item | State |
 |---|---|
-| REL2-R0 plan (`docs/RELEASE-2.0.0-PLAN.md`) | **MERGED** (`663bfb67`; green run `91725dc` per GM) |
+| REL2-R0 plan (`docs/RELEASE-1.1.0-PLAN.md`) | **MERGED** (`663bfb67`; green run `91725dc` per GM) |
 | REV-R1 (`docs/FEATURE-REVIEW-REQ015.md`) | **DELIVERED this round** — per-capability review: 5 P0 / 13 P1 / 9 P2, acceptance + 6 batches |
 | Top P0s | Direct Share auth + 501 fallback; cluster presence alerts (critical/visibility/fingerprint/POST_NOTIFICATIONS); AI+DDNS secrets to vault/Keystore; route-snapshot auth coverage; device-control verification + security PASS |
 
-**2.0.0 phase order:** v1.0.58 publish → OPENCODE-R1 → PERM-R1 → WAKE-R1 → REV-R2 (P0/P1 batches) → remaining 2.0.0 features → REL2-R2 verify (gates G1–G10) → 2.0.0 release (`2.0.0`/`20000`), target 2026-12-31.
+**1.1.0 phase order:** v1.0.58 publish → OPENCODE-R1 → PERM-R1 → WAKE-R1 → REV-R2 (P0/P1 batches) → remaining 1.1.0 features → REL2-R2 verify (gates G1–G10) → 1.1.0 release (`1.1.0`/`10100`), target 2026-12-31.

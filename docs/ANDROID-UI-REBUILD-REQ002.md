@@ -1,7 +1,7 @@
 # ANDROID UI REBUILD — REQ-20261222-002 · AUI-R1 (study & target spec, docs only)
 
 > **Applied skills (CAPABILITY_POLICY, COMPLEX_PLANNING / Command):** `frontend-design-review` (quality pillars + creative direction), `frontend-ui-engineering` (Material 3 component architecture), `accessibility-engineering` (WCAG 2.2 AA, TouchTarget 48 dp, TalkBack), `image-ui-analysis` (visual/DOM-equivalent analysis of the native views; **not an installed skill package in this session** — done from layout code + existing screenshots, stated honestly), `spec-driven-development` (target spec + acceptance), `planning-and-task-breakdown` (AUI-R2…R5), `documentation-and-adrs` (this audit).
-> **Mission:** `REQ-20261222-002` / `tsk_30376425` — the **Android app** needs a total UI review: duplications (Updates, Appearance/theme/formatting, button order), radical professional redesign for 2.0.0 with professional UX, distinctive design, comprehensive control, full section coverage.
+> **Mission:** `REQ-20261222-002` / `tsk_30376425` — the **Android app** needs a total UI review: duplications (Updates, Appearance/theme/formatting, button order), radical professional redesign for 1.1.0 with professional UX, distinctive design, comprehensive control, full section coverage.
 > **Baseline:** `my-main` **`023b695`** (v1.0.58 / `10058`); Android Kotlin **66,084 lines**; `MobileUi.kt` **1,261 lines**; `strings.xml` **628 keys × 3 locales** (en / ar / pt-BR). Docs only; no code changed.
 
 ---
@@ -58,7 +58,7 @@
 
 ---
 
-## 4. Target IA for the Android app (2.0.0) — "Signal Console, native"
+## 4. Target IA for the Android app (1.1.0) — "Signal Console, native"
 
 **5 bottom tabs** (max 5, Material 3 navigation bar): **Home · Devices · Apps · Activity · Settings** — or 4 + More; every existing capability maps natively or links to its web page with a single, explicit "Open in dashboard" row (never a duplicate native screen).
 
@@ -93,7 +93,7 @@
 
 ## 6. Control coverage matrix (native today → target)
 
-| Capability | Native today | Target 2.0.0 |
+| Capability | Native today | Target 1.1.0 |
 |---|---|---|
 | Start/stop server, address, credentials | Home hero | Home |
 | Vitals (battery/temp/CPU/RAM/storage/network) | Home gauges | Home strip |
@@ -136,7 +136,7 @@
 ### 7.2 Screenshot matrix
 Screens (Home, Devices, PhoneControl, Apps, Updates, Activity, Settings ×6 sub-nav, Appearance, Permissions wizard, Notifications, Calls/Messages, Dock, MacroPads, Lock, Onboarding) × {360, 412, 800 dp} × {LTR, RTL} × {dark, light, oled} → **~270 baselines** generated from emulator/UI tests; naming `<screen>-<width>-<dir>-<theme>.png`.
 
-### 7.3 Phases (for 2.0.0)
+### 7.3 Phases (for 1.1.0)
 
 | Phase | Scope | Owner / skills | Exit |
 |---|---|---|---|
@@ -144,9 +144,9 @@ Screens (Home, Devices, PhoneControl, Apps, Updates, Activity, Settings ×6 sub-
 | **AUI-R2** foundation | 5-tab shell, tokens extended (semantic roles, density, Arabic typography), `MobileUi` v2 components (button hierarchy, list rows, stat tiles, states); migrate `DockSettings` + `MacroPad` to MobileUi; kill hardcoded strings | EXEC + ASSURANCE · frontend-ui-engineering, accessibility | AUI-A1/A4/A6/A7 |
 | **AUI-R3** sections | Home, Devices (live cluster + PhoneControl), Apps + **UpdatesScreen**, Activity (notifications/calls/messages/alerts), Settings sub-nav; remove duplicated rows/entry points | EXEC + ASSURANCE · spec-driven, accessibility | AUI-A2/A3/A8 |
 | **AUI-R4** completeness | PermissionWizard (35), OnboardingWizard, AppearanceScreen, Vault/Backup/Diagnostics native screens, "Open dashboard" rows for WebView-only features, RTL/LTR + Arabic pass, screenshot matrix | EXEC + ASSURANCE · frontend-design-review, accessibility | AUI-A5/A9/A10 |
-| **AUI-R5** quality gate + release | UI tests, TalkBack pass, 200 % font, 360/412 screenshots, performance (startup/Jank), release notes + CHANGELOG, bundled in **v2.0.0** | ASSURANCE + GOVERNANCE · shipping-and-launch | AUI-A11; gates in `docs/RELEASE-2.0.0-PLAN.md` |
+| **AUI-R5** quality gate + release | UI tests, TalkBack pass, 200 % font, 360/412 screenshots, performance (startup/Jank), release notes + CHANGELOG, bundled in **v1.1.0** | ASSURANCE + GOVERNANCE · shipping-and-launch | AUI-A11; gates in `docs/RELEASE-1.1.0-PLAN.md` |
 
-Target: AUI-R2 **2026-12-24**, AUI-R3 **2026-12-27**, AUI-R4 **2026-12-29**, AUI-R5 with 2.0.0 release **2026-12-31**.
+Target: AUI-R2 **2026-12-24**, AUI-R3 **2026-12-27**, AUI-R4 **2026-12-29**, AUI-R5 with 1.1.0 release **2026-12-31**.
 
 ---
 
@@ -156,6 +156,6 @@ Target: AUI-R2 **2026-12-24**, AUI-R3 **2026-12-27**, AUI-R4 **2026-12-29**, AUI
 - Line evidence: bottom nav `MobileUi.kt:317`; Settings duplicates `SettingsActivity.kt:131,140–144,303` (updates), `147–151,202–204` (cluster), `186,263` (terminal), `216–222` (MCP); display group `88–117`; DockSettings own toolkit `DockSettings.kt:107–267`; OLED/burn-in `DockSettings.kt:147–155`; hardcoded literals in `MacroPadActivity.kt` (19), `DockSettings.kt` (all), `AppsActivity.kt` (8), `DashboardActivity.kt` (4); cards actions `AppsActivity.kt:352–387`; sheet action order `MobileUi.kt:1034–1041`.
 - `strings.xml`: 628 keys × 3 locales (en, ar, pt-BR).
 - Existing screenshots: `docs/screenshots/phone-*.png`; tests: `tests/i18n.test.cjs`, `tests/ui-shell.test.cjs`, `tests/mobile-dashboard.test.cjs` (web side).
-- Related: `docs/CONTROL-PANEL-REBUILD-REQ014.md` (web IA to mirror), `docs/RELEASE-2.0.0-PLAN.md` (2.0.0 phases).
+- Related: `docs/CONTROL-PANEL-REBUILD-REQ014.md` (web IA to mirror), `docs/RELEASE-1.1.0-PLAN.md` (1.1.0 phases).
 
 **Status:** AUI-R1 COMPLETE — inventory, duplication map, IA, design language, coverage matrix, acceptance and phases delivered. No code changed.

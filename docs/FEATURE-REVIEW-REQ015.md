@@ -1,7 +1,7 @@
 # FEATURE REVIEW — REQ-20261221-015 · REV-R1 (study, docs only)
 
 > **Applied skills (CAPABILITY_POLICY, COMPLEX_PLANNING / Command):** `spec-driven-development` (acceptance per proposal), `code-review-and-quality` (source review), `performance-optimization` (budgets), `security-and-hardening` (auth/secrets/guards), `frontend-design-review` (UX gaps), `accessibility-engineering` (WCAG 2.2 AA, touch/keyboard), `documentation-and-adrs` (this review), `context-engineering`.
-> **Mission:** `REQ-20261221-015` / `tsk_2761e18e` — review every shipped capability and improve/fix it: current behavior, defects, UX gaps, missing controls, performance/security risks, a concrete proposal with acceptance, and a prioritized P0/P1 backlog for **2.0.0**.
+> **Mission:** `REQ-20261221-015` / `tsk_2761e18e` — review every shipped capability and improve/fix it: current behavior, defects, UX gaps, missing controls, performance/security risks, a concrete proposal with acceptance, and a prioritized P0/P1 backlog for **1.1.0**.
 > **Baseline:** `my-main` **`91725dc`** (v1.0.58 / `10058`); latest published release v1.0.57 (14 assets); v1.0.58 cut on the branch. Sources: `Dashboard*.kt` route modules + 15 core/route files, `dashboard.html`, `docs/RELEASES`, `docs/NOTES.md` (52 open entries), `docs/CONTROL-PANEL-REBUILD-REQ014.md`, `docs/DASHBOARD-REFACTOR-REQ012.md`, `docs/dashboard-routes.json` (190 entries). Docs only; no code changed.
 
 ---
@@ -67,7 +67,7 @@ v1.0.58 is a substantial, mostly well-guarded release: DASH-R2 split the 3.9k-li
 - **D-T3 (P2):** call-log reveal toggle UI exists (`telReveal`); audit is append-only but **no UI viewer for the audit** beyond the CP-R3 viewer — ensure it shows masked entries only.
 - **D-T4 (P2):** acceptance 3.1 partial (capture only, no retrieval/preview) and 3.6 mirror cast not implemented.
 
-**Proposal:** device verification run (with named phone + grant log), provider queries off-thread, finish 3.1 screenshot retrieval and 3.6 view-only cast in 2.0.0, review → PASS.
+**Proposal:** device verification run (with named phone + grant log), provider queries off-thread, finish 3.1 screenshot retrieval and 3.6 view-only cast in 1.1.0, review → PASS.
 **Acceptance:** device checklist signed; p95 call-log page < 500 ms; screenshot preview works; cast consent flow recorded.
 **Priority: P0 (verification) / P1 (3.1/3.6).**
 
@@ -206,16 +206,16 @@ v1.0.58 is a substantial, mostly well-guarded release: DASH-R2 split the 3.9k-li
 
 ---
 
-## 15. Prioritized P0/P1 backlog for 2.0.0
+## 15. Prioritized P0/P1 backlog for 1.1.0
 
-### P0 (blocks 2.0.0; security/verification)
+### P0 (blocks 1.1.0; security/verification)
 1. **Direct Share auth + fallback** (D-F1/D-F2) — token-gated signaling, rate limit, implement or hide fallback; tests.
 2. **Cluster presence alerts** (D-C1) — critical offline, lock-screen visibility, fingerprint identity, runtime POST_NOTIFICATIONS; tests + device check.
 3. **Secrets at rest** (D-AI1/D-A3) — AI keys + DDNS tokens to vault/Keystore with migration; no plaintext at rest test.
 4. **Route auth coverage** (D-S1) — snapshot `auth` field + 100 % `/api/**` test.
 5. **Device-control verification + security PASS** (D-T1) — device grants, confirmation cards, live mute, real calls/SMS; review → PASS.
 
-### P1 (2.0.0 flagship quality)
+### P1 (1.1.0 flagship quality)
 6. Diagnostics cache + per-probe timeout (D-G1/G2).
 7. `presenceTick` failure logging/backoff (D-C2/C3).
 8. OpenCode persistence on restart (D-AI3).
@@ -235,7 +235,7 @@ Module restart/rollback (D-M3), rollout progress/cancel (D-C4), diagnostics expo
 
 ---
 
-## 16. Suggested 2.0.0 batches (feeds REL2-R1a…j)
+## 16. Suggested 1.1.0 batches (feeds REL2-R1a…j)
 
 | Batch | Items | Owner |
 |---|---|---|

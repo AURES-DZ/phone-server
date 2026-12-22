@@ -52,8 +52,12 @@ project in the control panel, or point **Settings → Developer workspace** at a
 ### Connect a model (required before a session can answer)
 
 OpenCode lists hundreds of models.dev providers even with no key, so a session used to open and
-then produce no output. Phone Server now verifies the live `/api/provider` and `/api/model`
-endpoints and gates OpenCode on a working provider:
+then produce no output. Phone Server now verifies the running server's live catalog and gates
+OpenCode on a working provider. OpenCode 1.19 answers the legacy `/provider` endpoint (`all`
+providers with their `models`, plus `connected`); newer builds use `/api/provider` and
+`/api/model`. Phone Server reconciles both shapes, keeps only providers saved in the vault or
+config, and shows each one as **loaded**, **no models** or **not loaded** instead of trusting a
+models.dev list:
 
 1. Open **AI → OpenCode** in the control panel. The card shows **Needs a provider** (or the exact
    error) and the **Connect a provider** form when no model is available; the **Open OpenCode**
@@ -174,9 +178,10 @@ gives a silent session (HTTP 401/402/429) or no output. Phone Server now wraps t
 3. Phone Server writes `/var/lib/opencode/.config/opencode/opencode.json` with
    `enabled_providers` limited to providers that have a key, `model`/`small_model` and the
    `build`/`plan`/`title`/`summary` agents pinned to a working model (Token Harbor defaults to
-   `tokenharbor/deepseek-v4.1-flash:free`), restarts OpenCode, and verifies
-   `GET /api/provider` and `GET /api/model` expose it. If not, the dashboard shows the explicit
-   error instead of opening a silent session.
+   `tokenharbor/deepseek-v4.1-flash:free`), restarts OpenCode, and verifies the live catalog
+   exposes it (`GET /provider` on OpenCode 1.19, or `GET /api/provider` + `GET /api/model` on
+   newer builds). If not, the dashboard shows the explicit error and a per-provider state
+   instead of opening a silent session.
 4. A manual provider block with a readable `{file:...}` key (the earlier Token Harbor setup)
    keeps working: discovery treats it as configured, disables keyless providers, pins the
    default model and repairs the defaults on the next OpenCode start.

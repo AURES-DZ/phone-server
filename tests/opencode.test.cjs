@@ -23,6 +23,9 @@ test('OpenCode wrapper pins providers, default model and agents and verifies the
   assert.match(core, /listOf\("build", "plan", "title", "summary"\)/);
   assert.match(wrapper, /\/api\/provider/, 'verifies /api/provider');
   assert.match(wrapper, /\/api\/model/, 'verifies /api/model');
+  assert.match(wrapper, /fetchProviders\(pass: String\): JSONObject\? = localGet\("\/provider", pass\) \?: localGet\("\/api\/provider", pass\)/,
+    'the legacy /provider catalog is read first');
+  assert.match(core, /fun parseLiveCatalog\(/, 'both catalog shapes are reconciled in one pure parser');
   assert.match(wrapper, /CredentialVault\(ctx\)/, 'keys come from the encrypted vault');
   assert.match(wrapper, /encrypted vault and never shown in logs/);
   assert.match(wrapper, /needs-provider/);
@@ -77,10 +80,13 @@ test('model selection reads the cached live catalog before writing config', () =
   const wrapper = read('app/src/main/java/dev/phoneserver/OpenCode.kt');
   assert.match(wrapper, /private fun lastLiveModels\(ctx: Context\)/);
   assert.match(wrapper, /liveModels: List<String> = lastLiveModels\(ctx\)/, 'selection is live-driven by default');
-  assert.match(wrapper, /rememberLiveModels\(ctx, OpenCodeCore\.parseModels\(liveModels\)/);
+  assert.match(wrapper, /val allowed = if \(configured\.isEmpty\(\)\) liveModels/, 'only saved providers are selectable');
   const status = wrapper.slice(wrapper.indexOf('fun status('), wrapper.indexOf('private fun headers('));
-  assert.ok(status.indexOf('rememberLiveModels') < status.indexOf('syncConfig('), 'read live -> select -> write');
-  assert.ok(status.indexOf('liveProviders ?: localGet') > status.indexOf('syncConfig('), 'the early read is reused after the write');
+  assert.ok(status.indexOf('fetchProviders(earlyPass!!)') < status.indexOf('syncConfig('), 'read live before writing');
+  assert.match(status, /syncConfig\(ctx, paths, cfg, earlyLive\)/, 'the fresh catalog reaches selection');
+  assert.ok(status.indexOf('rememberLiveModels\(ctx, earlyLoaded\)') > status.indexOf('syncConfig('), 'only saved providers are remembered');
+  assert.ok(status.indexOf('modelsFrom\(configured') > status.indexOf('syncConfig('), 'the remembered list is filtered by configured providers');
+  assert.ok(status.indexOf('providers = liveProviders ?: fetchProviders(pass)') > status.indexOf('syncConfig('), 'the early read is reused after the write');
 });
 
 test('OpenCode card shows Connect a provider and the setup form without leaking keys', () => {
@@ -104,6 +110,9 @@ test('OpenCode card shows Connect a provider and the setup form without leaking 
   assert.match(html, /id="ocModelPick"/, 'the model picker lists all providers');
   assert.match(html, /<optgroup label=/, 'models are grouped by provider');
   assert.match(html, /s\.warning/, 'the self-heal warning is shown honestly');
+  assert.match(html, /s\.providerStates/, 'per-provider loaded/no-models/not-loaded states are shown');
+  for (const key of ['opencode.providersLive', 'opencode.pstate.loaded', 'opencode.pstate.no-models', 'opencode.pstate.not-loaded', 'opencode.retry'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
   assert.match(html, /data-act="openCodeRepair"/);
   assert.match(html, /api\('opencode\/default'/);
   for (const key of ['opencode.modelsListed', 'opencode.allModels', 'opencode.searchModels', 'opencode.allProviders', 'opencode.repair', 'opencode.useDefault', 'opencode.repaired'])
@@ -128,6 +137,7 @@ test('OpenCode setup docs and guide step name the guarded Connect-a-provider pat
   assert.match(guide, /0600/);
   assert.match(guide, /\/api\/provider/);
   assert.match(guide, /\/api\/model/);
+  assert.match(guide, /\/provider\b/, 'the legacy catalog OpenCode 1.19 answers is documented');
   assert.match(guide, /never returned or logged/);
   const step = [...i18n.matchAll(/'guide\.opencode\.step4\.text': '([^']*)'/g)].map(m => m[1]);
   assert.equal(step.length, 3, 'guide step 4 in en/ar/pt');

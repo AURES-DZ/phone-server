@@ -201,6 +201,47 @@ class OpenCodeCoreTest {
             .getJSONObject("options").getString("apiKey"))
     }
 
+    @Test fun legacyProviderCatalogIsAuthoritativeAndModelsComeFromIt() {
+        val legacy = JSONObject("""{"all":[{"id":"tokenharbor","models":{"deepseek-v4.1-flash:free":{},"mimo-v2.6-flash:free":{}}},{"id":"openai","models":{"gpt-4o-mini":{}}}],"connected":["tokenharbor","openai"],"default":{}}""")
+        val cat = OpenCodeCore.parseLiveCatalog(legacy, null, setOf("tokenharbor"))
+        assertEquals("legacy", cat.source)
+        assertEquals(listOf("tokenharbor"), cat.providers)
+        assertEquals(listOf("tokenharbor/deepseek-v4.1-flash:free", "tokenharbor/mimo-v2.6-flash:free"),
+            cat.models.map { "${it.providerId}/${it.id}" })
+        assertTrue(cat.states.any { it.id == "tokenharbor" && it.state == "loaded" && it.models == 2 })
+        // /api/model never overrides the legacy catalog that answered.
+        val again = OpenCodeCore.parseLiveCatalog(legacy, JSONObject("""{"data":[{"id":"ghost","providerID":"other"}]}"""), setOf("tokenharbor"))
+        assertEquals(2, again.models.size)
+    }
+
+    @Test fun unconfiguredProvidersAreNeverOfferedOrChosen() {
+        val providers = JSONObject("""{"data":[{"id":"tokenharbor"}]}""")
+        val models = JSONObject("""{"data":[{"id":"beam-free","providerID":"opencode"},{"id":"mimo-v2.6","providerID":"tokenharbor"}]}""")
+        val cat = OpenCodeCore.parseLiveCatalog(providers, models, setOf("tokenharbor"))
+        assertEquals(listOf("tokenharbor/mimo-v2.6"), cat.models.map { "${it.providerId}/${it.id}" })
+        assertEquals("tokenharbor/mimo-v2.6", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider),
+            "opencode/beam-free", null, cat.models.map { "${it.providerId}/${it.id}" }))
+    }
+
+    @Test fun aSavedProviderMissingFromTheServerIsReportedNotLoaded() {
+        val providers = JSONObject("""{"data":[{"id":"tokenharbor"}]}""")
+        val models = JSONObject("""{"data":[{"id":"mimo-v2.6","providerID":"tokenharbor"}]}""")
+        val cat = OpenCodeCore.parseLiveCatalog(providers, models, setOf("tokenharbor", "openai"))
+        assertEquals("not-loaded", cat.states.first { it.id == "openai" }.state)
+        val s = OpenCodeCore.verify(listOf(vaultProvider), "openai/gpt-4o", providers, models)
+        assertEquals("ready", s.state)
+        assertEquals("tokenharbor/mimo-v2.6", s.defaultModel)
+        assertTrue(s.warning!!.contains("no longer offered"))
+    }
+
+    @Test fun anEmptyV2ProviderListIsHonestEvenWhenModelJsonIsFull() {
+        val models = JSONObject("""{"data":[{"id":"gpt-4o-mini","providerID":"openai"}]}""")
+        val s = OpenCodeCore.verify(listOf(vaultProvider), "openai/gpt-4o-mini", JSONObject("""{"data":[]}"""), models)
+        assertEquals("error", s.state)
+        assertEquals("models-empty", s.error)
+        assertTrue(s.message.contains("tokenharbor"))
+    }
+
     @Test fun parseModelIdsHandlesProviderShapes() {
         assertEquals(listOf("gpt-4o-mini", "gpt-4o"), OpenCodeCore.parseModelIds(
             JSONObject("""{"data":[{"id":"gpt-4o-mini"},{"id":"gpt-4o"}]}""")))

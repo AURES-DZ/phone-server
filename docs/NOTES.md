@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.1.0 — unreleased (22 December 2026)
+
+### OpenCode reported config-error while its real providers were loaded on the legacy /provider catalog (OPENCODE-R4)
+- **Report:** owner 2026-12-22: OpenCode shows a configuration error and no model can be selected, although Token Harbor and OpenAI are saved on the phone.
+- **Cause:** OpenCode 1.19.6 answers the legacy `/provider` endpoint (`all` + `connected`, models keyed by id) while the wrapper read only the newer `/api/provider`, which returns an empty `data` on this server; `parseProviderIds` therefore saw no providers, `verify` failed and the state mapped to `config-error`. A second path cached `/api/model` (which can list models.dev providers with no key) and let selection pick an unconfigured provider such as the stale `opencode/beam-free`.
+- **Fix:** `OpenCodeCore.parseLiveCatalog` reconciles both shapes, keeps only saved providers and only models of providers the running server actually lists; `/provider` is probed first (also by `waitForApi`); selection filters the cached live list to configured providers; the status reports per-provider loaded/no-models/not-loaded with dashboard badges and a Retry action. No key is read, logged or returned.
+- **Status:** Fixed — needs device check: JVM core tests and node suites pass locally; confirm on the phone after install that AI → OpenCode reads Ready with the real provider models and no config-error.
+
 ## 1.0.60 — 22 December 2026
 
 ### OpenCode could rewrite a stale default before asking the live server; now selection is live-driven (OPENCODE-R3)

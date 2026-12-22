@@ -121,10 +121,14 @@ object OpenCode {
     private fun selection(ctx: Context, configured: List<OpenCodeCore.Configured>, existingDefault: String?,
                           liveModels: List<String> = lastLiveModels(ctx)): Triple<String?, String?, String?> {
         val root = meta(ctx)
-        val all = (if (liveModels.isNotEmpty()) liveModels
+        // A catalog entry only counts while its provider is still saved: an unconfigured
+        // provider (for example a leftover opencode/beam-free) can never be selected.
+        val allowed = if (configured.isEmpty()) liveModels
+            else liveModels.filter { m -> configured.any { c -> m.startsWith("${c.id}/") } }
+        val all = (if (allowed.isNotEmpty()) allowed
             else configured.flatMap { c -> c.models.map { "${c.id}/$it" } }).distinct()
         val default = OpenCodeCore.chooseDefaultModel(configured, existingDefault, root.optString("defaultModel").takeIf { it.isNotBlank() },
-            liveModels, fallback = fallbackChain(ctx), prefer = preference(ctx))
+            allowed, fallback = fallbackChain(ctx), prefer = preference(ctx))
         val title = OpenCodeCore.matchModel(root.optString("titleModel"), all) ?: default
         val small = OpenCodeCore.matchModel(root.optString("smallModel"), all) ?: default
         return Triple(default, title, small)
@@ -160,11 +164,11 @@ object OpenCode {
         slots.keys().asSequence().associateWith { slots.optString(it) }.filterValues { it.isNotBlank() }
 
     /** Writes the pinned config when it differs from disk; returns true when it changed. */
-    fun syncConfig(ctx: Context, paths: Paths, cfg: Config): Pair<Boolean, List<OpenCodeCore.Configured>> {
+    fun syncConfig(ctx: Context, paths: Paths, cfg: Config, liveModels: List<String> = lastLiveModels(ctx)): Pair<Boolean, List<OpenCodeCore.Configured>> {
         val file = configFile(paths)
         val existing = readJson(file)
         val configured = configured(ctx, paths, existing)
-        val (defaultModel, title, small) = selection(ctx, configured, existing?.optString("model"))
+        val (defaultModel, title, small) = selection(ctx, configured, existing?.optString("model"), liveModels)
         val built = OpenCodeCore.buildConfig(existing, configured, defaultModel, title, small,
             slotsMap(agentSlots(ctx, emptyList(), defaultModel)))
         val before = existing?.toString() ?: ""
@@ -191,11 +195,24 @@ object OpenCode {
     private fun waitForApi(paths: Paths, attempts: Int = 25): Boolean {
         val pass = password(paths) ?: return false
         repeat(attempts) {
-            if (localGet("/api/provider", pass) != null) return true
+            // Legacy /provider is what OpenCode 1.19 answers; /api/provider covers newer builds.
+            if (localGet("/provider", pass) != null || localGet("/api/provider", pass) != null) return true
             Thread.sleep(400)
         }
         return false
     }
+
+    /** The running server's provider catalog: legacy /provider first, then the v2 /api/provider. */
+    private fun fetchProviders(pass: String): JSONObject? = localGet("/provider", pass) ?: localGet("/api/provider", pass)
+
+    /** /api/model only exists in the v2 shape; the legacy /provider carries its models itself. */
+    private fun fetchModels(pass: String, providers: JSONObject?): JSONObject? =
+        if (providers == null || providers.optJSONArray("all") != null) null else localGet("/api/model", pass)
+
+    /** The models of saved providers only, never a models.dev list of unconfigured ones. */
+    private fun modelsFrom(configured: List<OpenCodeCore.Configured>, providers: JSONObject?, models: JSONObject?): List<String> =
+        OpenCodeCore.parseLiveCatalog(providers, models, configured.map { it.id }.toSet())
+            .models.map { "${it.providerId}/${it.id}" }
 
     fun restart(ctx: Context, paths: Paths): Boolean {
         val d = daemon()
@@ -228,15 +245,20 @@ object OpenCode {
         // from a healed live default to a stale saved id.
         val earlyDaemon = daemon()
         val earlyPass = password(paths)
-        var liveProviders = if (earlyDaemon?.state == Supervisor.State.RUNNING && earlyPass != null) localGet("/api/provider", earlyPass) else null
-        var liveModels = if (liveProviders != null && earlyPass != null) localGet("/api/model", earlyPass) else null
-        if (liveModels != null) rememberLiveModels(ctx, OpenCodeCore.parseModels(liveModels).map { "${it.providerId}/${it.id}" })
-        val (changed, configured) = runCatching { syncConfig(ctx, paths, cfg) }.getOrElse {
+        val earlyRunning = earlyDaemon?.state == Supervisor.State.RUNNING && earlyPass != null
+        var liveProviders = if (earlyRunning) fetchProviders(earlyPass!!) else null
+        var liveModels = if (earlyRunning) fetchModels(earlyPass!!, liveProviders) else null
+        // OpenCode's real catalog feeds selection; it is filtered to saved providers inside
+        // selection(), then remembered only for those providers.
+        val earlyLive = OpenCodeCore.parseLiveCatalog(liveProviders, liveModels).models.map { "${it.providerId}/${it.id}" }
+        val (changed, configured) = runCatching { syncConfig(ctx, paths, cfg, earlyLive) }.getOrElse {
             return out.put("state", "config-error").put("models", 0).put("error", "config-write-failed")
                 .put("message", "Could not write the OpenCode configuration: ${it.message?.take(160) ?: "unknown error"}")
         }
         out.put("configuredProviders", JSONArray(configured.map { it.id }))
         out.put("configChanged", changed)
+        val earlyLoaded = modelsFrom(configured, liveProviders, liveModels)
+        if (earlyLoaded.isNotEmpty()) rememberLiveModels(ctx, earlyLoaded)
         if (configured.isEmpty()) {
             return out.put("state", "needs-provider").put("models", 0)
                 .put("providers", JSONArray()).put("defaultModel", JSONObject.NULL)
@@ -274,10 +296,9 @@ object OpenCode {
         val pass = password(paths) ?: return out.put("state", "config-error").put("models", 0)
             .put("providers", JSONArray()).put("error", "no-password")
             .put("message", "OpenCode has no sign-in password file yet.")
-        val providers = liveProviders ?: localGet("/api/provider", pass)
-        val models = liveModels ?: localGet("/api/model", pass)
-        if (providers != null && models != null) rememberLiveModels(ctx, OpenCodeCore.parseModels(models).map { "${it.providerId}/${it.id}" })
-        if (providers == null || models == null) {
+        val providers = liveProviders ?: fetchProviders(pass)
+        val models = liveModels ?: fetchModels(pass, providers)
+        if (providers == null || (providers.optJSONArray("all") == null && models == null)) {
             val tailErr = daemon()?.let { logError(it) }.orEmpty()
             val badConfig = Regex("bad file reference|Configuration is invalid", RegexOption.IGNORE_CASE).containsMatchIn(tailErr)
             return out.put("state", if (badConfig) "config-error" else "error").put("models", 0).put("providers", JSONArray())
@@ -286,6 +307,7 @@ object OpenCode {
                     else "OpenCode did not answer its API on port $PORT; check its logs or restart the module.")
         }
         val st = OpenCodeCore.verify(configured, defaultModel, providers, models, fallbackChain(ctx), preference(ctx))
+        rememberLiveModels(ctx, st.available)
         val healed = st.defaultModel
         if (st.state == "ready" && healed != null && healed != defaultModel) {
             // Self-heal: the configured default is no longer offered. Keep the live replacement
@@ -308,6 +330,11 @@ object OpenCode {
             .put("availableModels", JSONArray(st.available))
             .put("message", st.message).put("error", st.error ?: JSONObject.NULL)
             .put("warning", st.warning ?: JSONObject.NULL)
+            .put("catalogSource", st.catalogSource)
+            .put("providerStates", JSONArray().apply {
+                st.providerStates.forEach { p -> put(JSONObject().put("id", p.id).put("state", p.state)
+                    .put("models", p.models).put("reason", p.reason)) }
+            })
         val root = meta(ctx)
         out.put("preference", preference(ctx)).put("fallbackChain", JSONArray(fallbackChain(ctx)))
             .put("fallbackAttempts", JSONArray().apply {

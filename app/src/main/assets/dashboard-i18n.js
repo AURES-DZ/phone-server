@@ -9,7 +9,7 @@
       'nav.devices': 'Devices',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'Ready', 'opencode.needs': 'Needs a provider', 'opencode.starting': 'Starting', 'opencode.errorState': 'Error',
-      'opencode.provider': 'Provider', 'opencode.apiKey': 'API key', 'opencode.keyPlaceholder': 'Stored in the encrypted vault; never logged',
+      'opencode.providersLive': 'Providers on the running server', 'opencode.pstate.loaded': 'loaded', 'opencode.pstate.no-models': 'no models', 'opencode.pstate.not-loaded': 'not loaded', 'opencode.retry': 'Retry', 'opencode.provider': 'Provider', 'opencode.apiKey': 'API key', 'opencode.keyPlaceholder': 'Stored in the encrypted vault; never logged',
       'opencode.keyMissing': 'Enter the provider API key',
       'opencode.test': 'Test connection', 'opencode.testing': 'Testing…', 'opencode.testOk': 'Connection verified', 'opencode.testFailed': 'Connection failed',
       'opencode.testHint': 'Save stays locked until a real models + completion check succeeds.',
@@ -827,7 +827,7 @@
       'nav.devices': 'الأجهزة',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'جاهز', 'opencode.needs': 'يحتاج مزوّداً', 'opencode.starting': 'جارٍ البدء', 'opencode.errorState': 'خطأ',
-      'opencode.provider': 'المزوّد', 'opencode.apiKey': 'مفتاح API', 'opencode.keyPlaceholder': 'يُخزَّن في الخزنة المشفّرة ولا يُسجَّل أبداً',
+      'opencode.providersLive': 'المزوّدون على الخادم العامل', 'opencode.pstate.loaded': 'محمَّل', 'opencode.pstate.no-models': 'بلا نماذج', 'opencode.pstate.not-loaded': 'غير محمَّل', 'opencode.retry': 'إعادة المحاولة', 'opencode.provider': 'المزوّد', 'opencode.apiKey': 'مفتاح API', 'opencode.keyPlaceholder': 'يُخزَّن في الخزنة المشفّرة ولا يُسجَّل أبداً',
       'opencode.keyMissing': 'أدخل مفتاح API للمزوّد',
       'opencode.test': 'اختبار الاتصال', 'opencode.testing': 'جارٍ الاختبار…', 'opencode.testOk': 'تم التحقق من الاتصال', 'opencode.testFailed': 'فشل الاتصال',
       'opencode.testHint': 'يبقى الحفظ مقفلًا حتى ينجح فحص النماذج وإكمال اختباري حقيقي.',
@@ -1650,7 +1650,7 @@
       'nav.devices': 'Dispositivos',
       // OpenCode provider card (REQ-20261221-006/007)
       'opencode.ready': 'Pronto', 'opencode.needs': 'Precisa de um provedor', 'opencode.starting': 'Iniciando', 'opencode.errorState': 'Erro',
-      'opencode.provider': 'Provedor', 'opencode.apiKey': 'Chave de API', 'opencode.keyPlaceholder': 'Guardada no cofre criptografado; nunca registrada',
+      'opencode.providersLive': 'Provedores no servidor ativo', 'opencode.pstate.loaded': 'carregado', 'opencode.pstate.no-models': 'sem modelos', 'opencode.pstate.not-loaded': 'não carregado', 'opencode.retry': 'Tentar de novo', 'opencode.provider': 'Provedor', 'opencode.apiKey': 'Chave de API', 'opencode.keyPlaceholder': 'Guardada no cofre criptografado; nunca registrada',
       'opencode.keyMissing': 'Informe a chave de API do provedor',
       'opencode.test': 'Testar conexão', 'opencode.testing': 'Testando…', 'opencode.testOk': 'Conexão verificada', 'opencode.testFailed': 'Falha na conexão',
       'opencode.testHint': 'Salvar fica bloqueado até um teste real de modelos e conclusão passar.',
