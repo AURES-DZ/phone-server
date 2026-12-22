@@ -122,10 +122,22 @@ test('no dashboard catalogue repeats a key inside one language', () => {
   ];
   for (const [lang, from, to] of sections) {
     assert.ok(from >= 0 && to > from, `${lang} section exists`);
-    const keys = [...i18n.slice(from, to).matchAll(/'([^']+)':\s*'/g)].map(m => m[1]);
+    const keys = [...i18n.slice(from, to).matchAll(/'([^']+)':\s*['"]/g)].map(m => m[1]);
     const dup = [...new Set(keys.filter((k, i) => keys.indexOf(k) !== i))];
     assert.deepEqual(dup, [], `${lang} repeats these keys (the last one silently wins)`);
   }
+});
+test('every dashboard catalogue has exactly the English key set', () => {
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const sections = [
+    ['en', i18n.indexOf('en: {'), i18n.indexOf('ar: {')],
+    ['ar', i18n.indexOf('ar: {'), i18n.indexOf("'pt-BR': {")],
+    ['pt-BR', i18n.indexOf("'pt-BR': {"), i18n.lastIndexOf('}')],
+  ];
+  const sets = Object.fromEntries(sections.map(([lang, from, to]) =>
+    [lang, [...i18n.slice(from, to).matchAll(/'([^']+)':\s*['"]/g)].map(m => m[1]).sort()]));
+  assert.deepEqual(sets.ar, sets.en, 'Arabic covers every English key and adds none');
+  assert.deepEqual(sets['pt-BR'], sets.en, 'Portuguese covers every English key and adds none');
 });
 test('the notification centre reuses the routine channels and lists every event', () => {
   assert.match(html, /id="notifyCard"/);
