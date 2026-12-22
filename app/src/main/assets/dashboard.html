@@ -279,7 +279,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="card pad ipcam-stack" id="smsSendBox">
           <label class="field"><span data-i18n="phone.sms.address">Recipient</span><input id="telSmsAddress" placeholder="+213..." autocomplete="off" spellcheck="false"></label>
           <label class="field"><span data-i18n="phone.sms.body">Message</span><textarea id="telSmsBody" rows="3" maxlength="1600"></textarea></label>
-          <div class="row"><button class="btn primary sm" type="button" data-act="telSms" data-i18n="phone.sms.send">Send (confirms on phone)</button></div>
+          <div class="row"><button class="btn primary sm" type="button" data-act="telSms" data-i18n="phone.sms.send">Send (confirms on phone)</button><span class="hint grow" id="telSmsCount" role="status" aria-live="polite">0 / 1600</span></div>
           <div class="hint" data-i18n="phone.sms.hint">SMS is confirmed on the phone first; premium and short codes are refused; audit stores only the masked recipient.</div>
         </div>
       </div>
@@ -5847,7 +5847,30 @@ const ACT = {
   async telDial() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: false}}); toast(r.ok ? dt('phone.call.requested', 'Confirm on the phone') : tx(r.reason || 'phone.call.reason.shape', r.reason || 'Check the number'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telCall() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: true}}); toast(r.ok ? dt('phone.call.requested', 'Confirm on the phone') : tx(r.reason || 'phone.call.reason.placementOff', r.reason || 'Placement is off'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telSms() { const address = $('#telSmsAddress')?.value?.trim() || ''; const body = $('#telSmsBody')?.value || ''; try { const r = await api('phone/sms', {method: 'POST', body: {address, body}}); toast(r.ok ? dt('phone.sms.requested', 'Confirm the SMS on the phone') : tx(r.reason || 'phone.sms.reason.body', r.reason || 'Check the recipient and message'), !r.ok); } catch (e) { toast(e.message, true); } },
-  async telReveal() { try { const d = await api('phone/calllog?limit=50&reveal=1'); renderCallLogData(d); } catch (e) { toast(e.message, true); } },
+  async telReveal() { comms.calls.reveal = !comms.calls.reveal; await renderCallLog(); },
+  callBack(b) {
+    const f = $('#telCallNumber');
+    if (f) { f.value = b.dataset.number || ''; f.scrollIntoView({block: 'center'}); f.focus(); }
+    toast(dt('comms.callBackReady', 'Number ready: confirm the call below'));
+  },
+  smsReply(b) {
+    const f = $('#telSmsAddress'), body = $('#telSmsBody');
+    if (f) f.value = b.dataset.address || '';
+    if (body) { body.scrollIntoView({block: 'center'}); body.focus(); }
+  },
+  async notifDismiss(b) {
+    try { await api('notifications/dismiss', {method: 'POST', body: {key: b.dataset.key}}); renderNotifInbox(); }
+    catch (e) { toast(e.message, true); }
+  },
+  async notifDismissAll(b) {
+    const pkg = b.dataset.pkg || '';
+    if (!await ask({title: dt('comms.clearApp', "Clear this app's notifications"), text: pkg, confirm: dt('comms.clearConfirm', 'Dismiss'), danger: true})) return;
+    try {
+      await api('notifications/dismiss-all', {method: 'POST', body: pkg ? {package: pkg} : {}});
+      toast(dt('comms.cleared', 'Notifications dismissed'));
+      renderNotifInbox();
+    } catch (e) { toast(e.message, true); }
+  },
   async telPlacement(b) {
     const on = b.getAttribute('aria-checked') !== 'true';
     try { const r = await api('phone/telephony/placement', {method: 'POST', body: {enabled: on}}); setSwitch(b, !!r.enabled); const m = $('#telPlacementMsg'); if (m) m.textContent = dt('phone.placement.saved', 'Call placement setting saved'); }
@@ -11781,42 +11804,206 @@ async function renderDevice() {
 }
 
 /** Phone control: one surface with Overview, Apps, Permissions, Device and Automation. */
+/**
+ * Shared state for Calls / Messages / Notifications (CALLSUX-R1). Filters live here so the
+ * 5-second poll never resets them, and a tab's toolbar is built once so typing keeps focus.
+ */
+const comms = {
+  calls: {q: '', type: 'all', windowDays: 30, reveal: false, limit: 50, rows: []},
+  sms: {q: '', tier: 'otp', limit: 50, rows: []},
+  notif: {q: '', app: 'all', mutedOnly: false},
+};
+const COMMS_TYPES = ['all', 'incoming', 'outgoing', 'missed', 'voicemail', 'rejected', 'blocked'];
+const COMMS_TIERS = ['otp', 'metadata', 'full'];
+const commsDur = sec => { const s = Math.max(0, Number(sec) || 0); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`; };
+const commsWhen = ms => !ms ? '' : (() => {
+  const diff = Date.now() - ms;
+  if (diff < 60000) return dt('comms.now', 'now');
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m`;
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
+  return new Date(ms).toLocaleDateString();
+})();
+/** Colour is never the only signal: the badge also carries the type name. */
+const commsTone = type => ['missed', 'rejected', 'blocked'].includes(type) ? 'failed'
+  : type === 'incoming' ? 'running' : type === 'voicemail' ? 'starting' : 'plain';
+/** Builds a tab's toolbar once; later renders only replace the list, so typing keeps focus. */
+function commsChrome(box, key, html) {
+  if (box.dataset.chrome === key) return false;
+  box.dataset.chrome = key;
+  setHTML(box, html);
+  return true;
+}
+/** Exports the rows the user can see as CSV, through a temporary object URL. */
+function commsExport(name, header, rows) {
+  try {
+    const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (e) { toast(e.message, true); }
+}
+function commsError(box, message) {
+  delete box.dataset.chrome;
+  setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(message)}</span></div>`);
+}
+function callRowsHtml(rows) {
+  const q = comms.calls.q.trim().toLowerCase();
+  const shown = rows.filter(x => !q || `${x.number || ''} ${x.name || ''} ${x.type || ''}`.toLowerCase().includes(q));
+  if (!shown.length) return `<div class="hint">${esc(dt('comms.noMatch', 'Nothing matches these filters.'))}</div>`;
+  return shown.map(x => `<div class="item">
+    <span class="badge ${commsTone(x.type)}">${esc(x.type || 'other')}</span>
+    <div class="grow"><div class="name">${esc(x.name || x.number || '·')}${x.masked ? ` <span class="hint">· ${esc(dt('comms.masked', 'Masked'))}</span>` : ''}</div>
+      <div class="hint">${esc(x.number || '')} · ${esc(commsDur(x.durationSec))} · ${esc(commsWhen(x.time))}</div></div>
+    <div class="acts">${x.masked ? '' : `<button class="btn ghost sm icon" type="button" data-act="callBack" data-number="${esc(x.number)}" title="${esc(dt('comms.callBack', 'Call back'))}" aria-label="${esc(dt('comms.callBack', 'Call back'))}">${icon('play')}</button>`}</div>
+  </div>`).join('');
+}
+function drawCalls(d = {}) {
+  const u = comms.calls, list = $('#callsList');
+  if (!list) return;
+  list.setAttribute('aria-busy', 'false');
+  const total = d.total ?? u.rows.length;
+  setHTML(list, `<div class="hint" style="margin-bottom:6px">${esc(dt('comms.showing', 'Showing'))} ${u.rows.length}${total ? ` / ${total}` : ''} · ${esc(dt('phone.calllog.masked', 'Numbers are masked by default'))}</div>` +
+    callRowsHtml(u.rows) +
+    (d.hasMore ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" type="button" id="callsMore">${esc(dt('comms.loadMore', 'Load more'))}</button></div>` : ''));
+  const more = $('#callsMore');
+  if (more) more.onclick = () => { u.limit = Math.min(200, u.limit + 50); renderCallLog(); };
+}
+/** Newest first per sender; the API already sorts by time. */
+function messageGroups(rows) {
+  const groups = new Map();
+  for (const m of rows) {
+    const k = m.address || '?';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(m);
+  }
+  return [...groups.entries()].map(([address, list]) => ({address, list}))
+    .sort((a, b) => (b.list[0]?.time || 0) - (a.list[0]?.time || 0));
+}
+function smsGroupsHtml(rows) {
+  const groups = messageGroups(rows);
+  if (!groups.length) return `<div class="hint">${esc(dt('comms.noMatch', 'Nothing matches these filters.'))}</div>`;
+  return groups.map(g => `<div class="card pad" style="margin-bottom:8px">
+    <div class="job-head"><b class="grow mono">${esc(g.address)}</b><span class="badge plain">${g.list.length}</span>
+      <button class="btn ghost sm" type="button" data-act="smsReply" data-address="${esc(g.address)}">${icon('mail')}${esc(dt('comms.reply', 'Reply'))}</button></div>
+    ${g.list.slice(0, 20).map((m, i) => `<div class="item"><div class="grow"><div class="${i === 0 ? 'name' : 'hint'}" style="white-space:pre-wrap">${esc(m.body || '')}</div>
+      <div class="hint">${esc(commsWhen(m.time))}${m.tier ? ` · ${esc(m.tier)}` : ''}</div></div></div>`).join('')}
+    ${g.list.length > 20 ? `<div class="hint">+${g.list.length - 20}</div>` : ''}</div>`).join('');
+}
+function drawSms(d = {}) {
+  const u = comms.sms, list = $('#smsList');
+  if (!list) return;
+  list.setAttribute('aria-busy', 'false');
+  setHTML(list, `<div class="hint" style="margin-bottom:6px">${esc(dt('phone.messages.count', 'Messages'))}: <b>${d.total ?? u.rows.length}</b> · ${esc(dt('phone.messages.tier', 'Minimization'))}: <b>${esc(d.tier || u.tier)}</b>${d.rcsAbsentNote ? ` · ${esc(dt('phone.messages.rcsAbsent', 'RCS is not available here; SMS only'))}` : ''}${u.q && u.tier === 'otp' ? ` · ${esc(dt('comms.tierHint', 'Search works in Full or Metadata mode.'))}` : ''}</div>` +
+    smsGroupsHtml(u.rows) +
+    (d.hasMore ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" type="button" id="smsMore">${esc(dt('comms.loadMore', 'Load more'))}</button></div>` : ''));
+  const more = $('#smsMore');
+  if (more) more.onclick = () => { u.limit = Math.min(200, u.limit + 50); renderSmsInbox(); };
+}
+function notifGroupsHtml(d, pol, sum) {
+  const n = comms.notif, policies = (pol && pol.packages) || {};
+  const counts = new Map(((sum && sum.packages) || []).map(x => [x.packageName, x.count]));
+  const byPkg = new Map();
+  for (const e of (d.entries || [])) {
+    const k = e.packageName || '?';
+    if (!byPkg.has(k)) byPkg.set(k, []);
+    byPkg.get(k).push(e);
+  }
+  const pkgs = [...new Set([...byPkg.keys(), ...Object.keys(policies), ...counts.keys()])].sort()
+    .filter(pkg => !n.mutedOnly || policies[pkg] === 'mute');
+  if (!pkgs.length) return `<div class="hint">${esc(dt('phone.notifications.empty', 'No notifications captured yet.'))}</div>`;
+  return pkgs.map(pkg => {
+    const muted = policies[pkg] === 'mute', list = byPkg.get(pkg) || [];
+    return `<div class="card pad" style="margin-bottom:8px">
+      <div class="job-head"><b class="grow mono">${esc(pkg)}</b>
+        <span class="badge ${muted ? 'failed' : 'running'}">${esc(muted ? dt('phone.notifications.muted', 'Muted') : dt('phone.notifications.allow', 'Allow'))}</span>
+        <span class="hint">${counts.get(pkg) ?? list.length}</span>
+        <button class="btn sm ${muted ? 'primary' : ''}" type="button" data-act="notifPolicy" data-pkg="${esc(pkg)}" data-mode="allow" aria-pressed="${!muted}">${esc(dt('phone.notifications.allow', 'Allow'))}</button>
+        <button class="btn sm ${muted ? 'primary' : ''}" type="button" data-act="notifPolicy" data-pkg="${esc(pkg)}" data-mode="mute" aria-pressed="${muted}">${esc(dt('phone.notifications.mute', 'Mute'))}</button>
+        <button class="btn ghost sm icon danger" type="button" data-act="notifDismissAll" data-pkg="${esc(pkg)}" title="${esc(dt('comms.clearApp', "Clear this app's notifications"))}" aria-label="${esc(dt('comms.clearApp', "Clear this app's notifications"))}">${icon('trash')}</button></div>
+      ${list.map(e => `<div class="item"><div class="grow"><b>${esc(e.title || '')}</b><div class="hint">${esc(e.text || '')}</div>
+        <div class="hint">${esc(commsWhen(e.time))}${e.category ? ` · ${esc(e.category)}` : ''}</div></div>
+        <button class="btn ghost sm icon" type="button" data-act="notifDismiss" data-key="${esc(e.key)}" title="${esc(dt('comms.dismiss', 'Dismiss'))}" aria-label="${esc(dt('comms.dismiss', 'Dismiss'))}">${icon('x')}</button></div>`).join('')
+        || `<div class="hint">${esc(dt('phone.notifications.empty', 'No notifications captured yet.'))}</div>`}
+    </div>`;
+  }).join('');
+}
+
 /** Per-device notifications inbox + per-app allow/mute controls (/api/notifications). */
 async function renderNotifInbox() {
   const box = $('#notifInboxBox'); if (!box) return;
+  const n = comms.notif;
+  const built = commsChrome(box, 'notif', `<div class="row" role="search" style="margin-bottom:8px;flex-wrap:wrap">
+      <label class="field grow"><span>${esc(dt('comms.search', 'Search'))}</span><input id="notifSearch" type="search" autocomplete="off" value="${esc(n.q)}"></label>
+      <label class="field"><span>${esc(dt('comms.allApps', 'App'))}</span><select id="notifApp"><option value="all">${esc(dt('comms.allApps', 'All apps'))}</option></select></label>
+      <label class="check" style="align-self:end"><input type="checkbox" id="notifMuted" ${n.mutedOnly ? 'checked' : ''}><span>${esc(dt('comms.mutedOnly', 'Muted only'))}</span></label>
+      <button class="btn sm" type="button" id="notifRefresh" style="align-self:end">${icon('sync')}${esc(dt('comms.refresh', 'Refresh'))}</button></div>
+    <div id="notifAccessRow"></div>
+    <div id="notifList" role="region" aria-live="polite" aria-busy="true"><div class="hint">${esc(dt('comms.loading', 'Loading…'))}</div></div>`);
+  if (built) {
+    $('#notifSearch').onchange = e => { n.q = e.target.value.trim(); renderNotifInbox(); };
+    $('#notifApp').onchange = e => { n.app = e.target.value; renderNotifInbox(); };
+    $('#notifMuted').onchange = e => { n.mutedOnly = e.target.checked; renderNotifInbox(); };
+    $('#notifRefresh').onclick = () => renderNotifInbox();
+  }
   let d, pol, sum;
-  try { [d, pol, sum] = await Promise.all([api('notifications?limit=100'), api('notifications/policies'), api('notifications/summary')]); }
-  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
-  const entries = d.entries || [];
+  try { [d, pol, sum] = await Promise.all([
+    api(`notifications?limit=100${n.app !== 'all' ? `&package=${encodeURIComponent(n.app)}` : ''}${n.q ? `&q=${encodeURIComponent(n.q)}` : ''}`),
+    api('notifications/policies'), api('notifications/summary')]); }
+  catch (e) { commsError(box, e.message); return; }
   const policies = (pol && pol.packages) || {};
-  const pkgs = [...new Set([...Object.keys(policies), ...((sum && sum.packages) || []).map(x => x.packageName)])].sort();
-  const head = `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(d.access ? dt('phone.notifications.accessOk', 'Notification access granted') : dt('phone.notifications.accessMissing', 'Notification access is not granted on this phone.'))}</span>
-    ${d.access ? '' : `<button class="btn sm" type="button" data-act="notifAccess">${esc(dt('phone.notifications.grant', 'Open access settings'))}</button>`}</div>`;
-  const appRows = pkgs.length ? `<div class="card pad" style="margin-bottom:8px;background:var(--surface-2)"><b>${esc(dt('phone.notifications.perApp', 'Per-app control'))}</b><div class="hint">${esc(dt('phone.notifications.policyHint', 'Muted apps stay out of the inbox; allow captures them again.'))}</div>${pkgs.map(pkg => {
-    const muted = policies[pkg] === 'mute';
-    const count = ((sum && sum.packages) || []).find(x => x.packageName === pkg)?.count || 0;
-    return `<div class="item"><span class="grow mono">${esc(pkg)} <span class="hint">(${count})</span></span><div class="row"><button class="btn sm ${muted ? '' : 'primary'}" type="button" data-act="notifPolicy" data-pkg="${esc(pkg)}" data-mode="allow">${esc(dt('phone.notifications.allow', 'Allow'))}</button><button class="btn sm ${muted ? 'primary' : ''}" type="button" data-act="notifPolicy" data-pkg="${esc(pkg)}" data-mode="mute">${esc(dt('phone.notifications.mute', 'Mute'))}</button></div></div>`;
-  }).join('')}</div>` : '';
-  setHTML(box, head + appRows + (entries.length ? entries.map(x => `<div class="item"><span class="grow"><b>${esc(x.title || x.packageName || '')}</b><div class="hint">${esc(x.text || '')}</div></span><span class="hint mono">${esc(x.packageName || '')}</span>${policies[x.packageName] === 'mute' ? `<span class="badge backoff">${esc(dt('phone.notifications.muted', 'Muted'))}</span>` : ''}</div>`).join('')
-    : `<div class="hint">${esc(dt('phone.notifications.empty', 'No notifications captured yet.'))}</div>`));
+  const apps = [...new Set([...Object.keys(policies), ...((sum && sum.packages) || []).map(x => x.packageName)])].sort();
+  if (n.app !== 'all' && !apps.includes(n.app)) n.app = 'all';
+  const sel = $('#notifApp');
+  if (sel) {
+    setHTML(sel, `<option value="all">${esc(dt('comms.allApps', 'All apps'))}</option>` +
+      apps.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join(''));
+    sel.value = n.app;
+  }
+  const access = $('#notifAccessRow');
+  if (access) setHTML(access, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(d.access ? dt('phone.notifications.accessOk', 'Notification access granted') : dt('phone.notifications.accessMissing', 'Notification access is not granted on this phone.'))}</span>
+    ${d.access ? '' : `<button class="btn sm" type="button" data-act="notifAccess">${esc(dt('phone.notifications.grant', 'Open access settings'))}</button>`}</div>`);
+  const list = $('#notifList');
+  if (list) {
+    list.setAttribute('aria-busy', 'false');
+    setHTML(list, notifGroupsHtml(d, pol, sum));
+  }
 }
 /** Call log mirror: masked by default, reveal is a separate explicit action. */
 async function renderCallLog() {
   const box = $('#callLogBox'); if (!box) return;
+  const u = comms.calls;
+  const built = commsChrome(box, 'calls', `<div class="row" role="search" style="margin-bottom:8px;flex-wrap:wrap">
+      <label class="field grow"><span>${esc(dt('comms.search', 'Search'))}</span><input id="callsSearch" type="search" autocomplete="off" value="${esc(u.q)}"></label>
+      <label class="field"><span>${esc(dt('comms.allTypes', 'Type'))}</span><select id="callsType">${COMMS_TYPES.map(t => `<option value="${t}"${u.type === t ? ' selected' : ''}>${esc(t === 'all' ? dt('comms.allTypes', 'All types') : t)}</option>`).join('')}</select></label>
+      <label class="field"><span>${esc(dt('comms.window', 'Window'))}</span><select id="callsWindow">${[7, 30, 90].map(d => `<option value="${d}"${u.windowDays === d ? ' selected' : ''}>${d} ${esc(dt('comms.days', 'days'))}</option>`).join('')}</select></label>
+      <div class="row" style="align-items:end">
+        <button class="btn sm" type="button" id="callsReveal" aria-pressed="${u.reveal}">${icon(u.reveal ? 'eyeoff' : 'eye')}${esc(u.reveal ? dt('comms.hide', 'Hide') : dt('comms.reveal', 'Reveal'))}</button>
+        <button class="btn sm" type="button" id="callsRefresh">${icon('sync')}${esc(dt('comms.refresh', 'Refresh'))}</button>
+        <button class="btn ghost sm" type="button" id="callsExport">${icon('download')}${esc(dt('comms.export', 'Export'))}</button></div></div>
+    <div id="callsList" role="region" aria-live="polite" aria-busy="true"><div class="hint">${esc(dt('comms.loading', 'Loading…'))}</div></div>`);
+  if (built) {
+    $('#callsSearch').oninput = e => { u.q = e.target.value; drawCalls(); };
+    $('#callsType').onchange = e => { u.type = e.target.value; u.limit = 50; renderCallLog(); };
+    $('#callsWindow').onchange = e => { u.windowDays = +e.target.value; u.limit = 50; renderCallLog(); };
+    $('#callsReveal').onclick = () => { u.reveal = !u.reveal; renderCallLog(); };
+    $('#callsRefresh').onclick = () => renderCallLog();
+    $('#callsExport').onclick = () => commsExport('call-log.csv', ['number', 'name', 'type', 'time', 'durationSec'],
+      u.rows.map(x => [x.number, x.name, x.type, x.time ? new Date(x.time).toISOString() : '', x.durationSec]));
+  }
   let st, d;
-  try { [st, d] = await Promise.all([api('phone/telephony/status'), api('phone/calllog?limit=50')]); }
-  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  try { [st, d] = await Promise.all([api('phone/telephony/status'), api(`phone/calllog?limit=${u.limit}&windowDays=${u.windowDays}${u.type !== 'all' ? `&type=${encodeURIComponent(u.type)}` : ''}${u.reveal ? '&reveal=1' : ''}`)]); }
+  catch (e) { commsError(box, e.message); return; }
   if (!d.ok) {
+    delete box.dataset.chrome;
     setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(tx(d.reason || 'phone.telephony.needCallLogPermission', 'Call log permission is required on this phone.'))}</span>
       <button class="btn primary sm" type="button" data-act="telPermissions">${esc(dt('phone.permissions.request', 'Request permissions'))}</button></div>`);
     return;
   }
-  const rows = d.entries || [];
+  u.rows = d.entries || [];
   const pl = $('#telPlacement'); if (pl) setSwitch(pl, !!(st && st.callPlacement));
-  setHTML(box, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(dt('phone.calllog.count', 'Entries'))}: <b>${d.total ?? rows.length}</b> · ${esc(dt('phone.calllog.masked', 'Numbers are masked by default'))}</span>
-    <button class="btn sm" type="button" data-act="telReveal">${esc(dt('phone.calllog.reveal', 'Reveal numbers'))}</button></div>` +
-    (rows.length ? rows.map(x => `<div class="item"><span class="grow"><b>${esc(x.number || '')}</b><div class="hint">${esc(x.name || '')} · ${esc(x.type || '')} · ${esc(String(x.duration || 0))}s</div></span><span class="hint">${x.time ? esc(new Date(x.time).toLocaleString()) : ''}</span></div>`).join('')
-      : `<div class="hint">${esc(dt('phone.calllog.empty', 'No calls in the selected window.'))}</div>`));
+  drawCalls(d);
   renderTelAudit();
 }
 async function renderTelAudit() {
@@ -11827,29 +12014,48 @@ async function renderTelAudit() {
     setHTML(box, rows.length ? rows.map(e => `<div class="item"><span class="hint mono">${e.time ? esc(new Date(e.time).toLocaleString()) : ''}</span><span class="mono grow">${esc(JSON.stringify(e))}</span></div>`).join('') : `<div class="hint">${esc(dt('phone.audit.empty', 'No telephony audit entries yet.'))}</div>`);
   } catch (e) { setHTML(box, `<div class="hint">${esc(e.message)}</div>`); }
 }
-/** SMS mirror: minimization tiers + guarded send. */
+/** SMS mirror: minimization tiers + guarded send, grouped into conversations. */
 async function renderSmsInbox() {
   const box = $('#smsBox'); if (!box) return;
+  const u = comms.sms;
+  const built = commsChrome(box, 'sms', `<div class="row" role="search" style="margin-bottom:8px;flex-wrap:wrap">
+      <label class="field grow"><span>${esc(dt('comms.search', 'Search'))}</span><input id="smsSearch" type="search" autocomplete="off" value="${esc(u.q)}"></label>
+      <label class="field"><span>${esc(dt('phone.messages.tier', 'Minimization'))}</span><select id="smsTier">${COMMS_TIERS.map(t => `<option value="${t}"${u.tier === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <div class="row" style="align-items:end">
+        <button class="btn sm" type="button" id="smsRefresh">${icon('sync')}${esc(dt('comms.refresh', 'Refresh'))}</button>
+        <button class="btn ghost sm" type="button" id="smsExport">${icon('download')}${esc(dt('comms.export', 'Export'))}</button></div></div>
+    <div id="smsList" role="region" aria-live="polite" aria-busy="true"><div class="hint">${esc(dt('comms.loading', 'Loading…'))}</div></div>`);
+  if (built) {
+    $('#smsSearch').onchange = e => { u.q = e.target.value.trim(); renderSmsInbox(); };
+    $('#smsTier').onchange = e => { u.tier = e.target.value; u.limit = 50; renderSmsInbox(); };
+    $('#smsRefresh').onclick = () => renderSmsInbox();
+    $('#smsExport').onclick = () => commsExport('messages.csv', ['address', 'time', 'tier', 'body'],
+      u.rows.map(x => [x.address, x.time ? new Date(x.time).toISOString() : '', x.tier, x.body]));
+  }
   let st, d;
-  try { [st, d] = await Promise.all([api('phone/telephony/status'), api('phone/messages?tier=otp&limit=50')]); }
-  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  try { [st, d] = await Promise.all([api('phone/telephony/status'), api(`phone/messages?tier=${encodeURIComponent(u.tier)}&limit=${u.limit}${u.q ? `&q=${encodeURIComponent(u.q)}` : ''}`)]); }
+  catch (e) { commsError(box, e.message); return; }
   if (!d.ok) {
+    delete box.dataset.chrome;
     setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(tx(d.reason || 'phone.telephony.needSmsPermission', 'SMS permission is required on this phone.'))}</span>
       <button class="btn primary sm" type="button" data-act="telPermissions">${esc(dt('phone.permissions.request', 'Request permissions'))}</button></div>`);
     return;
   }
-  const rows = d.messages || [];
-  setHTML(box, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(dt('phone.messages.tier', 'Minimization'))}: <b>${esc(d.tier || 'otp')}</b> · ${esc(dt('phone.messages.count', 'Messages'))}: <b>${d.total ?? rows.length}</b>${d.rcsAbsentNote ? ` · ${esc(dt('phone.messages.rcsAbsent', 'RCS is not available here; SMS only'))}` : ''}</span></div>` +
-    (rows.length ? rows.map(x => `<div class="item"><span class="grow"><b>${esc(x.address || '')}</b><div class="hint">${esc(x.body || '')}</div></span><span class="hint">${x.time ? esc(new Date(x.time).toLocaleString()) : ''}</span></div>`).join('')
-      : `<div class="hint">${esc(dt('phone.messages.empty', 'No messages in the selected window.'))}</div>`));
+  u.rows = d.messages || [];
+  drawSms(d);
 }
 
 function renderCallLogData(d) {
-  const box = $('#callLogBox'); if (!box) return;
-  const rows = d.entries || [];
-  setHTML(box, `<div class="row" style="margin-bottom:8px"><span class="hint grow">${esc(dt('phone.calllog.count', 'Entries'))}: <b>${d.total ?? rows.length}</b></span></div>` +
-    (rows.length ? rows.map(x => `<div class="item"><span class="grow"><b>${esc(x.number || '')}</b><div class="hint">${esc(x.name || '')} · ${esc(x.type || '')} · ${esc(String(x.duration || 0))}s</div></span><span class="hint">${x.time ? esc(new Date(x.time).toLocaleString()) : ''}</span></div>`).join('') : `<div class="hint">${esc(dt('phone.calllog.empty', 'No calls in the selected window.'))}</div>`));
+  if (!d) return;
+  comms.calls.rows = d.entries || [];
+  drawCalls(d);
 }
+// Live counter for the guarded SMS composer (the send itself still confirms on the phone).
+const smsBodyEl = $('#telSmsBody');
+if (smsBodyEl) smsBodyEl.oninput = () => {
+  const c = $('#telSmsCount');
+  if (c) c.textContent = `${smsBodyEl.value.length} / 1600`;
+};
 
 async function renderPhone() {
   showPhoneTab(phoneSubTab, false); // polls re-render often: never scroll the window for the strip
