@@ -362,7 +362,9 @@ object OpenCodeCore {
                     else -> ProviderState(id, "no-models", 0, "Connected but exposed no models")
                 }
             } + configuredIds.filter { it !in byId }.sorted().map { ProviderState(it, "not-loaded", 0, "Saved here but the running server does not list it") }
-            return LiveCatalog("legacy", connected.filter(keep), connected.filter(keep), models.toList(), states)
+            // JSONObject keys have no stable order; sort so the catalog is deterministic.
+            return LiveCatalog("legacy", connected.filter(keep), connected.filter(keep),
+                models.sortedWith(compareBy({ it.providerId }, { it.id })), states)
         }
         val allProviders = parseProviderIds(providerJson)
         val known = allProviders.toSet()

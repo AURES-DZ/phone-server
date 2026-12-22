@@ -206,8 +206,9 @@ class OpenCodeCoreTest {
         val cat = OpenCodeCore.parseLiveCatalog(legacy, null, setOf("tokenharbor"))
         assertEquals("legacy", cat.source)
         assertEquals(listOf("tokenharbor"), cat.providers)
+        // JSONObject keys have no stable order: compare the set, and the parser sorts it.
         assertEquals(listOf("tokenharbor/deepseek-v4.1-flash:free", "tokenharbor/mimo-v2.6-flash:free"),
-            cat.models.map { "${it.providerId}/${it.id}" })
+            cat.models.map { "${it.providerId}/${it.id}" }.sorted())
         assertTrue(cat.states.any { it.id == "tokenharbor" && it.state == "loaded" && it.models == 2 })
         // /api/model never overrides the legacy catalog that answered.
         val again = OpenCodeCore.parseLiveCatalog(legacy, JSONObject("""{"data":[{"id":"ghost","providerID":"other"}]}"""), setOf("tokenharbor"))

@@ -212,7 +212,7 @@ object OpenCode {
     /** The models of saved providers only, never a models.dev list of unconfigured ones. */
     private fun modelsFrom(configured: List<OpenCodeCore.Configured>, providers: JSONObject?, models: JSONObject?): List<String> =
         OpenCodeCore.parseLiveCatalog(providers, models, configured.map { it.id }.toSet())
-            .models.map { "${it.providerId}/${it.id}" }
+            .models.map { "${it.providerId}/${it.id}" }.sorted()
 
     fun restart(ctx: Context, paths: Paths): Boolean {
         val d = daemon()
