@@ -27,6 +27,14 @@ test('the AI page separates Phone Server AI from OpenCode and links both cards',
   assert.match(oc, /ai\.sys\.separate/);
 });
 
+test('the AI page chrome and tab strip are in the catalogue, not English literals', () => {
+  for (const key of ['ai.tabsLabel', 'ai.tab.chat', 'ai.tab.models', 'ai.tab.providers', 'ai.tab.ondevice', 'ai.tab.automation', 'ai.tab.usage', 'ai.title', 'ai.sub'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
+  assert.match(html, /data-i18n-aria-label="ai\.tabsLabel"/);
+  for (const tab of ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage'])
+    assert.match(html, new RegExp(`data-ai-tab="${tab}"[^>]*data-i18n="ai\\.tab\\.${tab}"`));
+});
+
 test('advanced AI settings are behind disclosures while every control stays in the DOM', () => {
   assert.match(html, /<summary style="cursor:pointer;font-weight:600" data-i18n="ai\.advanced">/);
   assert.match(html, /id="aiChainTask"/, 'the routing chain is still present');

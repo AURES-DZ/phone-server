@@ -432,7 +432,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="ai" class="hidden">
-      <div class="page-head"><div class="grow"><h1>AI</h1><div class="sub">Chat with a model on this phone or a cloud service you connect, and use them from your other apps.</div></div></div>
+      <div class="page-head"><div class="grow"><h1 data-i18n="ai.title">AI</h1><div class="sub" data-i18n="ai.sub">Chat with a model on this phone or a cloud service you connect, and use them from your other apps.</div></div></div>
       <div class="grid ai-systems" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:12px">
         <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.ps">Phone Server AI</b><span class="badge running">AI</span></div>
           <div class="hint" data-i18n="ai.sys.psText">Chats and routines: a model on this phone or a cloud service you connect below.</div>
@@ -442,13 +442,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <button class="btn ghost sm" type="button" data-act="aiGoOpenCode" data-i18n="ai.sys.ocLink">OpenCode card</button></div>
       </div>
       <div id="aiOff"></div>
-      <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" style="margin-bottom:12px">
-        <button type="button" role="tab" id="aiTab-chat" aria-controls="aiPane-chat" data-ai-tab="chat" aria-selected="true" tabindex="0">Chat</button>
-        <button type="button" role="tab" id="aiTab-models" aria-controls="aiPane-models" data-ai-tab="models" aria-selected="false" tabindex="-1">Models</button>
-        <button type="button" role="tab" id="aiTab-providers" aria-controls="aiPane-providers" data-ai-tab="providers" aria-selected="false" tabindex="-1">Providers</button>
-        <button type="button" role="tab" id="aiTab-ondevice" aria-controls="aiPane-ondevice" data-ai-tab="ondevice" aria-selected="false" tabindex="-1">On this phone</button>
-        <button type="button" role="tab" id="aiTab-automation" aria-controls="aiPane-automation" data-ai-tab="automation" aria-selected="false" tabindex="-1">Automation</button>
-        <button type="button" role="tab" id="aiTab-usage" aria-controls="aiPane-usage" data-ai-tab="usage" aria-selected="false" tabindex="-1">Usage &amp; API</button>
+      <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" data-i18n-aria-label="ai.tabsLabel" style="margin-bottom:12px">
+        <button type="button" role="tab" id="aiTab-chat" aria-controls="aiPane-chat" data-ai-tab="chat" aria-selected="true" tabindex="0" data-i18n="ai.tab.chat">Chat</button>
+        <button type="button" role="tab" id="aiTab-models" aria-controls="aiPane-models" data-ai-tab="models" aria-selected="false" tabindex="-1" data-i18n="ai.tab.models">Models</button>
+        <button type="button" role="tab" id="aiTab-providers" aria-controls="aiPane-providers" data-ai-tab="providers" aria-selected="false" tabindex="-1" data-i18n="ai.tab.providers">Providers</button>
+        <button type="button" role="tab" id="aiTab-ondevice" aria-controls="aiPane-ondevice" data-ai-tab="ondevice" aria-selected="false" tabindex="-1" data-i18n="ai.tab.ondevice">On this phone</button>
+        <button type="button" role="tab" id="aiTab-automation" aria-controls="aiPane-automation" data-ai-tab="automation" aria-selected="false" tabindex="-1" data-i18n="ai.tab.automation">Automation</button>
+        <button type="button" role="tab" id="aiTab-usage" aria-controls="aiPane-usage" data-ai-tab="usage" aria-selected="false" tabindex="-1" data-i18n="ai.tab.usage">Usage &amp; API</button>
       </div>
       <div data-ai-pane="chat" id="aiPane-chat" role="tabpanel" aria-labelledby="aiTab-chat">
       <div class="row ai-sessionbar" style="margin-bottom:10px;flex-wrap:wrap">
