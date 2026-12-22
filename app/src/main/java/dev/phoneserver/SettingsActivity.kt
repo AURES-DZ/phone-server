@@ -244,6 +244,9 @@ class SettingsActivity : MobileActivity() {
         ai.item(mcpWrite.view)
         mcpToken = design.listRow(Icon.Key, getString(R.string.settings_mcp_token), getString(R.string.settings_mcp_token_body)) { tokenSheet() }
         ai.item(mcpToken.view)
+        ai.item(design.listRow(Icon.Sparkle, getString(R.string.settings_ai_center), getString(R.string.settings_ai_center_body), Trailing.External) {
+            DashboardActivity.open(this, "ai")
+        }.view)
 
         // Credential vault: saved module/tool passwords, encrypted on this phone.
         val vaultGroup = design.group(page, getString(R.string.settings_vault), getString(R.string.settings_vault_body))

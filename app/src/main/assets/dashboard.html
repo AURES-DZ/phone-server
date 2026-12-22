@@ -433,6 +433,14 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
     <section data-view="ai" class="hidden">
       <div class="page-head"><div class="grow"><h1>AI</h1><div class="sub">Chat with a model on this phone or a cloud service you connect, and use them from your other apps.</div></div></div>
+      <div class="grid ai-systems" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:12px">
+        <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.ps">Phone Server AI</b><span class="badge running">AI</span></div>
+          <div class="hint" data-i18n="ai.sys.psText">Chats and routines: a model on this phone or a cloud service you connect below.</div>
+          <button class="btn ghost sm" type="button" data-act="aiGoProviders" data-i18n="ai.sys.psLink">Cloud services</button></div>
+        <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.oc">OpenCode</b><span class="badge">separate</span></div>
+          <div class="hint" data-i18n="ai.sys.ocText">The coding agent has its own providers and models; it does not use the AI models above.</div>
+          <button class="btn ghost sm" type="button" data-act="aiGoOpenCode" data-i18n="ai.sys.ocLink">OpenCode card</button></div>
+      </div>
       <div id="aiOff"></div>
       <div id="openCodeBox"></div>
       <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" style="margin-bottom:12px">
@@ -457,6 +465,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <select id="aiModel" aria-label="Model" style="width:auto;max-width:100%;flex:1 1 14rem"></select>
           <span class="hint grow" id="aiWhere"></span>
           <button class="btn ghost sm" data-act="aiManageModels" data-i18n="ai.models">Models</button>
+          <button class="btn ghost sm" data-act="aiModelToOpenCode" data-i18n="ai.useInOpenCode">Use in OpenCode</button>
         </div>
         <div class="ai-log" id="aiLog" aria-live="polite"></div>
         <form class="ai-input" id="aiForm">
@@ -590,8 +599,9 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="pad" style="border-top:1px solid var(--line)">
           <label class="field">When the model on this phone can't answer (not running, or the phone is too hot)<select id="aiFallback"></select></label>
         </div>
-        <div class="pad" style="border-top:1px solid var(--line)">
-          <div class="row" style="flex-wrap:wrap">
+        <details class="pad" style="border-top:1px solid var(--line)">
+          <summary style="cursor:pointer;font-weight:600" data-i18n="ai.advanced">Advanced: routing chain</summary>
+          <div class="row" style="flex-wrap:wrap;margin-top:10px">
             <div class="grow"><b data-i18n="ai.chain.title">Routing chain</b>
               <div class="hint" data-i18n="ai.chain.text">When the model you picked cannot answer, these models are tried in order. Chat uses this chain; the OpenAI API uses it when the caller sends an X-PhoneServer-Task header.</div></div>
             <button class="btn sm" data-act="aiChainSave" data-i18n="common.save">Save</button>
@@ -602,7 +612,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
             <div style="align-self:end"><button class="btn" data-act="aiChainAddBtn" data-i18n="ai.chain.addBtn">Add</button></div>
           </div>
           <div id="aiChainList"></div>
-        </div>
+        </details>
       </div>
 
       </div>
@@ -5170,7 +5180,8 @@ function renderOpenCode(s) {
       <label class="field grow" style="min-width:220px"><span>${esc(dt('opencode.allProviders', 'Model (all providers)'))}</span><select id="ocModelPick">${modelGroups(liveAll)}</select></label>
       <button class="btn sm" type="button" data-act="openCodeRepair">${icon('sync')}${esc(state === 'config-error' ? dt('opencode.repair', 'Repair') : dt('opencode.useDefault', 'Use as default'))}</button>
     </div>` : ''}
-    <div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px">
+    <details style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px">
+      <summary style="cursor:pointer;font-weight:600">${esc(dt('opencode.advanced', 'Advanced: agents, sessions, fallback'))}</summary>
       <b>${esc(dt('opencode.agents', 'Agents'))}</b>
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
         ${agentNames.map(n => `<label class="field grow" style="min-width:160px"><span>${esc(n)}</span><select class="oc-agent" data-agent="${esc(n)}">${modelOpts(agentSaved[n] || '')}</select></label>`).join('')}
@@ -5207,9 +5218,10 @@ function renderOpenCode(s) {
         <button class="btn sm" type="button" data-act="openCodePreference">${icon('key')}${esc(dt('opencode.savePref', 'Save preference'))}</button>
         <span class="hint">${esc(dt('opencode.defaultKind', 'Default runs'))}: <b>${esc(s.defaultLocal ? dt('opencode.local', 'on this phone') : dt('opencode.cloud', 'in the cloud'))}</b> · ${s.localModels || 0} ${esc(dt('opencode.localCount', 'local'))} / ${s.cloudModels || 0} ${esc(dt('opencode.cloudCount', 'cloud'))}</span>
       </div>
-    </div>
+    </details>
     ${warning}
-    <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only enabled providers with a saved key reach opencode.json; keys are stored in the encrypted vault and the model/title/small defaults come from discovered models.'))}</div></div>`);
+    <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only enabled providers with a saved key reach opencode.json; keys are stored in the encrypted vault and the model/title/small defaults come from discovered models.'))}</div>
+    <div class="hint"><button class="btn ghost sm" type="button" data-act="aiGoProviders">${esc(dt('ai.sys.psLink', 'Cloud services'))}</button> ${esc(dt('ai.sys.separate', 'Phone Server AI and OpenCode are separate systems with separate keys and models.'))}</div></div>`);
   const ps = $('#ocProvider');
   if (ps) ps.onchange = () => { ocSelProvider = ps.value; ocTest = null; renderOpenCode(s); };
   const ms = $('#ocModelSearch');
@@ -5911,6 +5923,17 @@ const ACT = {
   async openCodeCheck() {
     try { const s = await api('opencode/check', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || dt('opencode.verify', 'Verify')); }
     catch (e) { toast(e.message, true); }
+  },
+  aiGoProviders: () => { location.hash = '#ai/providers'; },
+  aiGoOpenCode: () => { $('#openCodeBox')?.scrollIntoView({block: 'start'}); },
+  async aiModelToOpenCode() {
+    const model = $('#aiModel')?.value || '';
+    if (!model) return toast(tx('ai.chooseModelFirst', 'Choose a model first'), true);
+    try {
+      const s = await api('opencode/default', {method: 'POST', body: {model}});
+      renderOpenCode(s);
+      toast(s.warning || tx('ai.sentToOpenCode', 'OpenCode default updated'));
+    } catch (e) { toast(`${tx('ai.openCodeRefused', 'OpenCode did not accept it')}: ${e.message}`, true); }
   },
   async openCodeRepair() {
     const model = $('#ocModelPick')?.value || '';
@@ -10823,7 +10846,6 @@ async function renderBattery() {
   <div class="row wrap">${(s.screens || []).map(sc => `<button class="btn sm" data-act="batteryOpen" data-id="${esc(sc.id)}">${esc(sc.label)}</button>`).join('')}</div>`;
 }
 
-let burnInPreviewTimer = null;
 async function renderPower() {
   const box = $('#powerBox');
   if (!box) return;
@@ -10848,6 +10870,9 @@ async function renderPower() {
     ? `<div class="notice wrap">${icon('alert')}<span>${esc(tx('phone.needsShizuku', 'This profile also changes'))} ${esc((s.needsShizuku || []).join(', '))}. ${esc(tx('phone.needsShizukuTail', 'That part needs Shizuku; the server-side part already applied.'))}</span></div>` : '';
   const bi = s.burnIn || {};
   const biMode = bi.mode || 'move_dim', biMoves = biMode !== 'dim', biDims = biMode !== 'move';
+  const pvTick = Math.floor(Date.now() / 1500);
+  const pvPos = biMoves ? shiftOffset(pvTick, Math.max(1, (bi.amplitudeDp || 18) / 6)) : {x: 0, y: 0};
+  const pvOpacity = biDims ? Math.min(1, (bi.brightness || 0.15) * 4) : 1;
   const biOpt = (v, label, cur) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(label)}</option>`;
   const biModes = [['move', tx('burnin.mode.move', 'Move the clock')], ['dim', tx('burnin.mode.dim', 'Dim the clock')], ['move_dim', tx('burnin.mode.move_dim', 'Move and dim')]];
   const burnInCard = `<div class="card pad" id="burnInCard" style="margin-top:10px">
@@ -10856,7 +10881,7 @@ async function renderPower() {
     <div class="hint">${esc(tx('burnin.hint', "Applies to the standby clock in the Phone Server app on this phone. The dashboard's own OLED care (pixel shift, dimming, screensaver) is separate, under Customize → Appearance."))}</div>
     <div class="hint">${esc(tx('burnin.lcd', 'On an LCD screen this is harmless but has no visible burn-in benefit.'))}</div>
     <div style="position:relative;height:96px;margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;display:grid;place-items:center">
-      <div id="burnInPreview" style="font:600 22px/1 var(--font-mono, monospace);color:#cfcfcf;transition:transform .5s,opacity .5s">12:34</div>
+      <div id="burnInPreview" style="font:600 22px/1 var(--font-mono, monospace);color:#cfcfcf;transition:transform .5s,opacity .5s;transform:translate(${pvPos.x}px, ${pvPos.y}px);opacity:${pvOpacity}">12:34</div>
     </div>
     <div class="hint">${esc(tx('burnin.preview', 'Preview (accelerated): the standby clock moves and dims like this.'))}</div>
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
@@ -10878,18 +10903,6 @@ async function renderPower() {
       <span class="chip">Shizuku: ${esc(s.shizuku?.state || 'missing')}</span></div>
     ${missing}${profiles}${burnInCard}
   </div>`);
-  // Accelerated preview: one simulated minute every 1.5 s, using the same drift ring as OLED care.
-  clearInterval(burnInPreviewTimer);
-  const pv = $('#burnInPreview');
-  if (pv) {
-    let tick = 0;
-    burnInPreviewTimer = setInterval(() => {
-      tick++;
-      const pos = biMoves ? shiftOffset(tick, Math.max(1, (bi.amplitudeDp || 18) / 6)) : {x: 0, y: 0};
-      pv.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
-      pv.style.opacity = biDims ? String(Math.min(1, (bi.brightness || 0.15) * 4)) : '1';
-    }, 1500);
-  }
   box.querySelectorAll('[data-power-profile]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {

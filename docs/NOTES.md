@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.60 — 22 December 2026
 
+### AI section simplified: Phone Server AI and OpenCode separated, advanced routing collapsed, model hand-off made real (AIUX-R1, REQ-20261222-012)
+- **Report:** owner 2026-12-22 (Arabic): «تعقيد كبير يجب تصحيح قسم ai» — the AI section is too complex and must be corrected; earlier: models cannot be selected and passed from Phone Server AI to OpenCode.
+- **Cause:** the AI page mixed two different systems under one tab strip with no explanation (Phone Server AI cloud/local models vs OpenCode's own provider/model config), repeated model controls (chat picker, fallback, routing chain, OpenCode default/title/small and the all-model picker) with no hierarchy, and there was no honest way to pass the selected AI model to OpenCode (only re-saving an OpenCode provider changed its default).
+- **Fix:** the AI page opens with two explainer cards that name the systems and cross-link them (the OpenCode card links back to Phone Server AI); the routing chain and OpenCode's agents/sessions/fallback/preference block sit behind "Advanced" disclosures while every control stays in the DOM; the chat model row gained **Use in OpenCode**, which calls the real `POST /api/opencode/default` route and reports the server's refusal ("provider is not saved") instead of faking success; the chat model picker keeps persisting to the session and localStorage and the fallback/chain controls write their real routes; Android Settings adds an "AI & OpenCode" row that opens the web AI page and states the two systems are separate; EN/AR/PT-BR strings and `tests/ai-ux.test.cjs`.
+- **Status:** Fixed — needs device check: `tests/ai-ux.test.cjs` and the dashboard suites pass locally; real-phone model selection and the OpenCode hand-off with a saved provider are still owed.
+
 ### Burn-in protection setting was missing from the dashboard and buried in the app; now a visible mode/interval/intensity setting applied by the standby clock (BURNIN-R1, REQ-20261222-001)
 - **Report:** owner 2026-12-22: «Restore the missing setting/feature that prevents screen burn-in when running» — the setting disappeared from the app and the control panel.
 - **Cause:** standby protection existed (`BurnIn` with `Config.burnInProtection`/`standbyMinutes`, a bare switch in the app's Display group) but the dashboard had no control at all, there was no mode or intensity, and the switch had no explanation; the web dashboard's OLED care is browser-only, so the server screen's protection looked gone.

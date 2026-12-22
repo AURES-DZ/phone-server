@@ -756,4 +756,6 @@
     <string name="macropad_look_title">Deck appearance</string>
     <string name="macropad_look_subtitle">Changes preview live behind this sheet</string>
     <string name="macropad_look_save">Save look</string>
+    <string name="settings_ai_center">AI &amp; OpenCode</string>
+    <string name="settings_ai_center_body">Providers, models and OpenCode are set up in the web control panel; Phone Server AI and OpenCode are separate systems</string>
 </resources>

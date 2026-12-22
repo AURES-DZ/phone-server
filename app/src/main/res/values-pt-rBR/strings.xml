@@ -748,4 +748,6 @@
     <string name="macropad_look_title">Aparência do deck</string>
     <string name="macropad_look_subtitle">As mudanças são pré-visualizadas ao vivo atrás desta janela</string>
     <string name="macropad_look_save">Salvar aparência</string>
+    <string name="settings_ai_center">IA e OpenCode</string>
+    <string name="settings_ai_center_body">Provedores, modelos e OpenCode são configurados no painel web; a IA do Phone Server e o OpenCode são sistemas separados</string>
 </resources>

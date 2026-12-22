@@ -777,4 +777,6 @@
     <string name="macropad_look_title">مظهر اللوحة</string>
     <string name="macropad_look_subtitle">التغييرات تُعاين مباشرة خلف هذه النافذة</string>
     <string name="macropad_look_save">حفظ المظهر</string>
+    <string name="settings_ai_center">الذكاء الاصطناعي وOpenCode</string>
+    <string name="settings_ai_center_body">المزوّدون والنماذج وOpenCode تُضبط من لوحة التحكم؛ ذكاء Phone Server وOpenCode نظامان منفصلان</string>
 </resources>
