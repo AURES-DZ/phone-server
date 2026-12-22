@@ -76,6 +76,30 @@ class AiCoreTest {
         assertEquals("sk-1", Provider.from(openai.toStored()).apiKey)
     }
 
+    @Test fun healthResultsRoundTripAndOldConfigsStillLoad() {
+        val h = Provider.Health(false, 120, 0, "HTTP 401", 1_700_000_000_000)
+        val checked = openai.withHealth(h)
+        val back = Provider.from(checked.toStored()).health
+        assertEquals(false, back?.ok)
+        assertEquals(120L, back?.latencyMs)
+        assertEquals(0, back?.models)
+        assertEquals("HTTP 401", back?.error)
+        assertEquals(1_700_000_000_000, back?.checkedAt)
+        // A config stored before health existed has no block and must still load.
+        val old = JSONObject("""{"id":"openai","type":"openai","name":"OpenAI","baseUrl":"https://api.openai.com/v1","apiKey":"sk-1","models":["gpt-4o-mini"]}""")
+        assertNull(Provider.from(old).health)
+        assertFalse(openai.toPublic().toString().contains("sk-1"))
+    }
+
+    @Test fun healthErrorsDropKeysAndAuthorization() {
+        assertEquals("HTTP 401", AiCore.safeHealthError("HTTP 401", "sk-secret"))
+        assertNull(AiCore.safeHealthError(null))
+        assertNull(AiCore.safeHealthError("   "))
+        val safe = AiCore.safeHealthError("Authorization: Bearer sk-secret-123 rejected for sk-secret-123", "sk-secret-123")!!
+        assertFalse(safe.contains("sk-secret-123"))
+        assertTrue(safe.contains("[redacted]"))
+    }
+
     @Test fun hiddenModelsAreKeptOutOfThePicker() {
         val p = Provider("openrouter", "compatible", "OpenRouter", "https://openrouter.ai/api/v1", "sk-2",
             listOf("a/one", "b/two", "c/three"))

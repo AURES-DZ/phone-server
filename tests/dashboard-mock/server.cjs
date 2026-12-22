@@ -418,9 +418,14 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     }
     if (method !== 'POST') return false;
     if (s.length === 3 && s[0] === 'providers' && s[2] === 'health') {
-      need(a.providers.find(x => x.id === s[1]), 'No such service');
+      const pr = need(a.providers.find(x => x.id === s[1]), 'No such service');
       const cloud = (F.aiJson(p).models || []).filter(m => !m.local).length;
-      return send(res, {ok: true, ms: 42, models: cloud || 1, error: null});
+      // `{"fail": true}` lets a test see the red state; the real endpoint probes the service.
+      const h = b && b.fail
+        ? {ok: false, ms: 8, models: 0, error: 'connect failed: simulated unreachable', checkedAt: Date.now()}
+        : {ok: true, ms: 42, models: cloud || 1, error: null, checkedAt: Date.now()};
+      pr.health = h;
+      return send(res, h);
     }
     if (action === 'chat') {
       if (!a.enabled) fail(409, 'Turn on AI first');

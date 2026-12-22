@@ -431,18 +431,14 @@ class Ai(context: Context) {
             r.method == "POST" && seg == listOf("providers") -> saveProvider(body)
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "refresh" -> {
                 val p = cfg.providers.firstOrNull { it.id == seg[1] } ?: return Response.error(404, "No such service")
-                refresh(p).fold({ Response.json(it.toPublic()) }, { Response.error(502, it.message ?: "Couldn't list models") })
+                val h = checkProvider(p, saveModels = true)
+                val updated = cfg.providers.firstOrNull { it.id == p.id }
+                if (h.ok && updated != null) Response.json(updated.toPublic()) else Response.error(502, h.error ?: "Couldn't list models")
             }
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "models" -> saveModelVisibility(seg[1], body)
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "health" -> {
                 val p = cfg.providers.firstOrNull { it.id == seg[1] } ?: return Response.error(404, "No such service")
-                val started = System.currentTimeMillis()
-                val probe = refresh(p, save = false)
-                Response.json(JSONObject()
-                    .put("ok", probe.isSuccess)
-                    .put("ms", System.currentTimeMillis() - started)
-                    .put("models", probe.getOrNull()?.models?.size ?: 0)
-                    .put("error", probe.exceptionOrNull()?.message ?: JSONObject.NULL))
+                Response.json(checkProvider(p).json())
             }
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "prices" -> savePrices(seg[1], body)
             r.method == "DELETE" && seg.size == 2 && seg[0] == "providers" -> {
@@ -593,6 +589,22 @@ class Ai(context: Context) {
             if (models.isEmpty()) throw IOException("it offers no chat models")
             p.withModels(models).also { updated -> if (save) cfg.providers = cfg.providers.map { if (it.id == p.id) updated else it } }
         } finally { conn.disconnect() }
+    }
+
+    /**
+     * Probes [p] and stores the result as its last health check (the dashboard shows it green or
+     * red, also after a reload). The stored error never carries the key or an Authorization
+     * header. With [saveModels] a successful listing also refreshes the saved model list.
+     */
+    private fun checkProvider(p: Provider, saveModels: Boolean = false): Provider.Health {
+        val started = System.currentTimeMillis()
+        val result = refresh(p, save = saveModels)
+        val checkedAt = System.currentTimeMillis()
+        val h = Provider.Health(result.isSuccess, checkedAt - started, result.getOrNull()?.models?.size ?: 0,
+            AiCore.safeHealthError(result.exceptionOrNull()?.message, p.apiKey), checkedAt)
+        val updated = (result.getOrNull() ?: p).withHealth(h)
+        cfg.providers = cfg.providers.map { if (it.id == p.id) updated else it }
+        return h
     }
 
     private fun startDownload(body: JSONObject): Response {

@@ -22,22 +22,39 @@ class Provider(
     val priceIn: Double = 0.0,
     /** Dollars per million output tokens, 0 when the user did not set a price. */
     val priceOut: Double = 0.0,
+    /** The last health check, kept across restarts; null until one ran (old stored configs). */
+    val health: Health? = null,
 ) {
+    /** One /health probe: whether the service answered, how fast, how many models and why not. */
+    class Health(val ok: Boolean, val latencyMs: Long, val models: Int, val error: String?, val checkedAt: Long) {
+        fun json(): JSONObject = JSONObject().put("ok", ok).put("ms", latencyMs).put("models", models)
+            .put("error", error ?: JSONObject.NULL).put("checkedAt", checkedAt)
+        companion object {
+            fun from(o: JSONObject?): Health? = o?.takeIf { it.has("ok") }?.let {
+                Health(it.optBoolean("ok"), it.optLong("ms"), it.optInt("models"),
+                    it.optString("error").takeIf { s -> s.isNotEmpty() && s != "null" }, it.optLong("checkedAt"))
+            }
+        }
+    }
+
     /** For the dashboard: never the key itself. */
     fun toPublic(): JSONObject = JSONObject().put("id", id).put("type", type).put("name", name).put("baseUrl", baseUrl)
         .put("hasKey", apiKey.isNotEmpty()).put("models", JSONArray(models)).put("hidden", JSONArray(hidden))
-        .put("priceIn", priceIn).put("priceOut", priceOut)
+        .put("priceIn", priceIn).put("priceOut", priceOut).put("health", health?.json() ?: JSONObject.NULL)
 
     fun toStored(): JSONObject = toPublic().put("apiKey", apiKey).apply { remove("hasKey") }
 
     /** Keeps the hidden names even when a model disappears for a while; it stays hidden if it returns. */
-    fun withModels(m: List<String>) = Provider(id, type, name, baseUrl, apiKey, m, hidden, priceIn, priceOut)
+    fun withModels(m: List<String>) = Provider(id, type, name, baseUrl, apiKey, m, hidden, priceIn, priceOut, health)
 
     /** Hides [h]; any name that is not in [models] is ignored. */
-    fun withHidden(h: Collection<String>) = Provider(id, type, name, baseUrl, apiKey, models, models.filter { it in h }, priceIn, priceOut)
+    fun withHidden(h: Collection<String>) = Provider(id, type, name, baseUrl, apiKey, models, models.filter { it in h }, priceIn, priceOut, health)
 
     /** Stores the prices used to estimate the cost of new requests. */
-    fun withPrices(input: Double, output: Double) = Provider(id, type, name, baseUrl, apiKey, models, hidden, input, output)
+    fun withPrices(input: Double, output: Double) = Provider(id, type, name, baseUrl, apiKey, models, hidden, input, output, health)
+
+    /** Stores the last health check, so the dashboard keeps its colour after a reload. */
+    fun withHealth(h: Health?) = Provider(id, type, name, baseUrl, apiKey, models, hidden, priceIn, priceOut, h)
 
     /** The models this service should show: the full list minus the hidden ones. */
     val visibleModels get() = AiCore.visibleModels(models, hidden)
@@ -47,7 +64,7 @@ class Provider(
             o.getString("id"), o.getString("type"), o.optString("name"), o.getString("baseUrl"), o.optString("apiKey"),
             o.optJSONArray("models")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
             o.optJSONArray("hidden")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
-            o.optDouble("priceIn", 0.0), o.optDouble("priceOut", 0.0),
+            o.optDouble("priceIn", 0.0), o.optDouble("priceOut", 0.0), Health.from(o.optJSONObject("health")),
         )
     }
 }
@@ -274,5 +291,18 @@ object AiCore {
         val o = JSONObject(body)
         o.optJSONObject("error")?.optString("message")?.takeIf { it.isNotEmpty() } ?: o.optString("error").ifEmpty { body.take(300) }
     } catch (_: Exception) { body.take(300) }
+
+    /**
+     * A provider error as it may be stored and shown: no API key, no Authorization/Bearer
+     * token, one line, at most 300 characters. Null when there is nothing to report.
+     */
+    fun safeHealthError(message: String?, apiKey: String? = null): String? {
+        var s = message?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+        if (s.isEmpty() || s == "null") return null
+        if (!apiKey.isNullOrEmpty()) s = s.replace(apiKey, "[redacted]")
+        s = s.replace(Regex("(?i)(authorization\\s*[:=]\\s*)(bearer\\s+)?\\S+")) { m -> m.groupValues[1] + "[redacted]" }
+        s = s.replace(Regex("(?i)\\bbearer\\s+[A-Za-z0-9._~+/=-]{8,}"), "Bearer [redacted]")
+        return s.take(300)
+    }
 }
 

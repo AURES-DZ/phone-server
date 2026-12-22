@@ -601,7 +601,7 @@ const HaCore = {
   }
 };
 
-test('AI provider health check answers with latency and model count', async t => {
+test('AI provider health check answers with latency and model count, and keeps the result', async t => {
   const f = await fixture(t);
   const list = (await f.request('ai')).data;
   const p = (list.providers || [])[0];
@@ -611,6 +611,18 @@ test('AI provider health check answers with latency and model count', async t =>
   assert.equal(h.data.ok, true);
   assert.ok(h.data.ms >= 0);
   assert.ok(h.data.models >= 0);
+  assert.ok(h.data.checkedAt > 0);
+  const savedOk = (await f.request('ai')).data.providers.find(x => x.id === p.id);
+  assert.equal(savedOk.health.ok, true);
+  assert.equal(savedOk.health.models, h.data.models);
+  // A failing probe turns the same row red and stores the error.
+  const bad = await f.request(`ai/providers/${encodeURIComponent(p.id)}/health`, 'POST', {fail: true});
+  assert.equal(bad.status, 200);
+  assert.equal(bad.data.ok, false);
+  assert.match(bad.data.error, /unreachable/);
+  const savedBad = (await f.request('ai')).data.providers.find(x => x.id === p.id);
+  assert.equal(savedBad.health.ok, false);
+  assert.match(savedBad.health.error, /unreachable/);
   assert.equal((await f.request('ai/providers/nope/health', 'POST', {})).status, 404);
 });
 

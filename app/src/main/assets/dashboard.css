@@ -503,6 +503,11 @@ dialog[open] { animation: pop .14s var(--ease); }
 .badge.ok { background: var(--ok-soft); color: var(--ok); }
 .badge.warn { background: var(--warn-soft); color: var(--warn); }
 .badge.bad { background: var(--bad-soft); color: var(--bad); }
+/* AI provider health: green when the service answers, red when it is unreachable. */
+.ai-health { flex: none; }
+.ai-health-line { color: var(--muted); }
+.btn.ghost.ai-check.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.btn.ghost.ai-check.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 .tour-highlight { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .tour-row-skipped { opacity: .55; }
 .tour-row-delta { border-color: var(--accent); border-radius: 8px; }

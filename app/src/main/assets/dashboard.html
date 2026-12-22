@@ -5205,16 +5205,36 @@ function aiChainMove(i, by) {
   [list[i], list[j]] = [list[j], list[i]];
   aiState.chainDirty = true; drawAiChain();
 }
-function renderAiCloud(s) {
+function aiHealthLabel(h) {
+  return !h ? tx('ai.healthUnknown', 'Not checked') : h.ok ? tx('ai.healthOk', 'Answers') : tx('ai.healthBad', 'No answer');
+}
+function aiHealthDetail(h) {
+  if (!h) return '';
+  const parts = [`${h.ms || 0} ms`, `${h.models || 0} ${tx('ai.healthModels', 'models')}`];
+  if (h.error) parts.push(h.error);
+  if (h.checkedAt) parts.push(`${tx('ai.checkedAt', 'checked')} ${new Date(h.checkedAt).toLocaleTimeString()}`);
+  return parts.join(' · ');
+}
+function aiHealthBadge(h) {
+  const label = aiHealthLabel(h), detail = aiHealthDetail(h), text = detail ? `${label} · ${detail}` : label;
+  const cls = h ? (h.ok ? 'badge ok ai-health' : 'badge bad ai-health') : 'badge ai-health';
+  return `<span class="${cls}" role="status" title="${esc(text)}" aria-label="${esc(text)}">${esc(label)}</span>`;
+}
+function drawAiProviders(s) {
   setHTML($('#aiProviders'), s.providers.map(p => {
     const hidden = p.hidden || [], visible = p.models.filter(m => !hidden.includes(m)).length;
+    const h = p.health, detail = aiHealthDetail(h);
+    const checkTitle = h ? `${tx('ai.health', 'Check')} · ${aiHealthLabel(h)}${detail ? ' · ' + detail : ''}` : tx('ai.health', 'Check');
     return `<div class="item"><span class="ficon">${icon('sparkle')}</span>
-      <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
+      <div class="grow"><div class="name">${esc(p.name)} ${aiHealthBadge(h)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div>${detail ? `<div class="hint ai-health-line">${esc(detail)}</div>` : ''}</div>
       <div class="acts"><button class="btn ghost sm" data-act="aiProviderModels" data-id="${esc(p.id)}">${icon('edit')}${tx('ai.models', 'Models')}</button>
       <button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}${tx('common.refresh', 'Refresh')}</button>
-      <button class="btn ghost sm" data-act="aiHealth" data-id="${esc(p.id)}">${icon('info')}${tx('ai.health', 'Check')}</button>
+      <button class="btn ghost sm ai-check ${h ? (h.ok ? 'ok' : 'bad') : ''}" data-act="aiHealth" data-id="${esc(p.id)}" title="${esc(checkTitle)}" aria-label="${esc(checkTitle)}">${icon('info')}${tx('ai.health', 'Check')}</button>
       <button class="btn ghost sm icon danger" data-act="aiRemoveProvider" data-id="${esc(p.id)}" data-name="${esc(p.name)}" title="Remove" aria-label="Remove">${icon('trash')}</button></div></div>`;
   }).join('') || `<div class="empty">${icon('sparkle')}<div>${tx('ai.noServices', 'No cloud services connected.')}</div></div>`);
+}
+function renderAiCloud(s) {
+  drawAiProviders(s);
   const presetSel = $('#aiPreset');
   if (presetSel && !presetSel.options.length && (s.providerPresets || []).length) {
     setHTML(presetSel, s.providerPresets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''));
@@ -6218,10 +6238,19 @@ const ACT = {
   },
   aiRefresh: b => run(api(`ai/providers/${encodeURIComponent(b.dataset.id)}/refresh`, {method: 'POST'}), 'Model list updated'),
   async aiHealth(b) {
+    const p = aiState.s?.providers?.find(x => x.id === b.dataset.id);
+    b.disabled = true; b.textContent = tx('ai.healthChecking', 'Checking…');
     try {
       const r = await api(`ai/providers/${encodeURIComponent(b.dataset.id)}/health`, {method: 'POST'});
+      if (p) p.health = {ok: !!r.ok, ms: r.ms || 0, models: r.models || 0, error: r.error || null, checkedAt: r.checkedAt || Date.now()};
       toast(`${r.ok ? tx('ai.healthOk', 'Answers') : tx('ai.healthBad', 'No answer')}: ${r.ms} ms · ${r.models} ${tx('ai.healthModels', 'models')}${r.error ? ' · ' + r.error : ''}`, !r.ok);
-    } catch (e) { toast(e.message, true); }
+    } catch (e) {
+      if (p) p.health = {ok: false, ms: 0, models: 0, error: e.message, checkedAt: Date.now()};
+      toast(e.message, true);
+    } finally {
+      b.disabled = false;
+      if (aiState.s) drawAiProviders(aiState.s);
+    }
   },
   async aiRemoveProvider(b) {
     if (await ask({title: `Disconnect ${b.dataset.name}?`, text: 'Its key is deleted from the phone. Routines using its models stop working.', confirm: 'Disconnect', danger: true}))
