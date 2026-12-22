@@ -108,8 +108,8 @@ class OpenCodeCoreTest {
             OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/x", null, live, listOf("missing/y", "tokenharbor/mimo-v2.6")))
         // Prefer local narrows the repair pool to the phone's own models.
         assertEquals("ollama/qwen2.5:0.5b", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/x", null, live, emptyList(), "local"))
-        // Prefer cloud skips them.
-        assertEquals("openai/gpt-4o-mini", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/x", null, live, emptyList(), "cloud"))
+        // Prefer cloud excludes the local model, then prefers the configured provider over list order.
+        assertEquals("tokenharbor/mimo-v2.6", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/x", null, live, emptyList(), "cloud"))
         // An explicit live choice still wins over the preference.
         assertEquals("openai/gpt-4o-mini", OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), null, "openai/gpt-4o-mini", live, emptyList(), "local"))
         val attempts = OpenCodeCore.fallbackAttempts(listOf("tokenharbor/mimo-v2.6", "gone/x"), live)
