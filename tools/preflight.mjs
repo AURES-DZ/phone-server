@@ -209,7 +209,7 @@ const MAP = [
   [/^docs\/ROADMAP\.md$/i, () => ['tests/roadmap.test.cjs', 'tests/handoff.test.cjs']],
   [/^docs\/releases\//i, () => ['tests/handoff.test.cjs', 'tests/notes.test.cjs']],
   [/^docs\//i, () => ['tests/handoff.test.cjs', 'tests/notes.test.cjs']],
-  [/^version\.properties$/i, () => ['tests/handoff.test.cjs', 'tests/notes.test.cjs', 'tests/readme-links.test.cjs']],
+  [/^version\.properties$/i, () => ['tests/handoff.test.cjs', 'tests/notes.test.cjs', 'tests/readme-links.test.cjs', 'tests/control-panel-quality.test.cjs']],
   [/^(?:README\.md|docs\/guides\/|site\/)/i, () => ['tests/readme-links.test.cjs', 'tests/release-docs.test.cjs']],
 ];
 

@@ -48,9 +48,17 @@ test('CP-R4 exposed controls keep labels, confirmation hooks and touch-safe clas
 
 test('CP-R4 release docs and version are consistent', () => {
   const version = /^VERSION_NAME=(.+)$/m.exec(read('version.properties'))[1].trim();
-  assert.equal(version, '1.0.58');
+  const esc = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hint = `after bumping version.properties to ${version}, update docs/releases/v${version}.md, CHANGELOG.md, docs/NOTES.md and docs/status.json`;
+  const notesPath = `docs/releases/v${version}.md`;
+  assert.ok(fs.existsSync(path.join(root, notesPath)), `${notesPath} is missing: ${hint}`);
+  const notes = read(notesPath);
+  assert.match(notes, new RegExp(`^# Phone Server ${esc}\\b`), `${notesPath} must start with "# Phone Server ${version}": ${hint}`);
+  assert.ok(notes.trim().length > 200, `${notesPath} is too short to be real release notes: ${hint}`);
+  assert.match(read('CHANGELOG.md'), new RegExp(`^## ${esc}\\b`, 'm'), `CHANGELOG.md has no "## ${version}" section: ${hint}`);
+  assert.match(read('docs/NOTES.md'), new RegExp(`^## ${esc}\\b`, 'm'), `docs/NOTES.md has no "## ${version}" heading: ${hint}`);
+  assert.match(read('docs/status.json'), new RegExp(`"version": "${esc}"`), `docs/status.json does not name ${version}: ${hint}`);
+  // The history stays documented after it leaves the current release.
   assert.match(read('docs/releases/v1.0.58.md'), /Signal Console/);
   assert.match(read('CHANGELOG.md'), /## 1\.0\.58/);
-  assert.match(read('docs/NOTES.md'), /## 1\.0\.58 — 21 December 2026/);
-  assert.match(read('docs/status.json'), /"version": "1\.0\.58"/);
 });
