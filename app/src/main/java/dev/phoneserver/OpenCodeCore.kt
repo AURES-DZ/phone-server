@@ -259,7 +259,7 @@ object OpenCodeCore {
                 if (id.isNotEmpty()) out += id
             }
         }
-        return out.toList().sorted()
+        return out.toList()
     }
 
     fun defaultModelParts(defaultModel: String?): ModelRef? {
