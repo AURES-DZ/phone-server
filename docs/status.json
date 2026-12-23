@@ -1,15 +1,15 @@
 {
   "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-22T19:31:06.030Z",
+  "generatedAt": "2026-12-23T09:40:10.186Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 69,
+    "roadmapOpen": 77,
     "roadmapPartial": 114,
-    "notesNeedingCheck": 165
+    "notesNeedingCheck": 167
   },
   "missions": [
     {
@@ -799,6 +799,46 @@
     },
     {
       "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "Voice AI Studio (VOICEAI, REQ-20261222-036): a fully local, privacy-first voice subsystem in Phone Server - TTS, ASR, consent-gated voice cloning/design, Audiobook Studio and video dubbing - behind an isolated gateway with a model manager, hardware detection, "
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "VOICEAI-R0 Phase 0: repository/reuse audit, AGPL-3.0 licensing ADR (VoiceStudio), roadmap integration, resource plan."
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "VOICEAI-R1 Phase 1: Voice AI Gateway, persistent job queue, Model Manager, hardware detection, resource governor."
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "VOICEAI-R2 Phase 2: verified lightweight local TTS + ASR (Android/ARM64), model install/remove."
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "VOICEAI-R3 Phase 3: consent-gated voice cloning/design and Audiobook Studio."
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "VOICEAI-R4 Phase 4: video dubbing pipeline."
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "VOICEAI-R5 Phase 5: MCP/API/automation and the premium Studio UI."
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "open",
+      "text": "VOICEAI-R6 Phase 6: security, Android compatibility, Playwright evidence, documentation and release."
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
       "state": "partial",
       "text": "OpenCode live-driven model selection (OPENCODE-R3): selection reads the cached live catalog before writing config, so a healed live default can never be rewritten as a stale saved id. **Progress (1.0.60):** `lastLiveModels` cached after every successful `/api/"
     },
@@ -1073,6 +1113,16 @@
       "release": "1.0.60 — 22 December 2026",
       "title": "Start, stop and hibernate controls for the on-device AI model, with a configurable idle unload (REQ-20261222-019)",
       "status": "Fixed — needs device check: node suites pass locally; confirm on the phone that Hibernate frees memory, the next chat reloads, and Stop stays stopped."
+    },
+    {
+      "release": "1.0.60 — 22 December 2026",
+      "title": "Voice AI Gateway phase-1 core: lifecycle, persistent jobs, model manager, hardware profiles and resource governor (VOICEAI-R1, REQ-20261222-036)",
+      "status": "Fixed — needs device check: the pure core and its unit tests are delivered; the Android service wrapper (`VoiceGateway.kt`), file-backed persistence, dashboard/MCP routes, engine adapters and on-phone measurements remain"
+    },
+    {
+      "release": "1.0.60 — 22 December 2026",
+      "title": "Arabic AI page: untranslated chrome and placeholders, clipped model ids and a wrapped Send button (AIUX-R2)",
+      "status": "Fixed — needs device check: ai-ux, dashboard-syntax, i18n and encoding suites pass locally; a real Arabic RTL browser pass and the Android AI screen remain to be checked."
     },
     {
       "release": "1.0.60 — 22 December 2026",
