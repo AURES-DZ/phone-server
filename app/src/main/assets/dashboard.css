@@ -603,6 +603,12 @@ dialog[open] { animation: pop .14s var(--ease); }
 .ai-msg.error { border-color: var(--bad); color: var(--bad); }
 .ai-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: flex-end; }
 .ai-input textarea { resize: vertical; min-height: 42px; max-height: 40vh; }
+/* AIUX-R2: the Send label never breaks into two lines, and Latin model ids stay
+   readable left-to-right inside Arabic RTL instead of being clipped at the start. */
+.ai-input .btn { white-space: nowrap; flex: 0 0 auto; min-width: 4.5rem; }
+#aiModel { min-width: 8rem; text-overflow: ellipsis; }
+#aiModel option { direction: ltr; }
+[dir="rtl"] .ai-chat .job-head { flex-wrap: wrap; }
 .ai-row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); align-items: start; }
 .wall { grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); }
 .wall .vf { aspect-ratio: 4 / 3; }

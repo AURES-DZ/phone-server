@@ -453,22 +453,22 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div data-ai-pane="chat" id="aiPane-chat" role="tabpanel" aria-labelledby="aiTab-chat">
       <div class="row ai-sessionbar" style="margin-bottom:10px;flex-wrap:wrap">
         <label class="field grow" style="margin:0;min-width:12rem"><span data-i18n="ai.session">Chat session</span>
-          <select id="aiSession" aria-label="Chat session"></select></label>
+          <select id="aiSession" aria-label="Chat session" data-i18n-aria-label="ai.session"></select></label>
         <button class="btn ghost sm" data-act="aiNew"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="ai.newChat">New chat</span></button>
         <button class="btn ghost sm" data-act="aiRenameSession" data-i18n="ai.rename">Rename</button>
-        <button class="btn ghost sm icon danger" data-act="aiDeleteSession" title="Delete chat" aria-label="Delete chat"><svg class="i"><use href="#i-trash"/></svg></button>
+        <button class="btn ghost sm icon danger" data-act="aiDeleteSession" title="Delete chat" aria-label="Delete chat" data-i18n-title="ai.deleteChat" data-i18n-aria-label="ai.deleteChat"><svg class="i"><use href="#i-trash"/></svg></button>
       </div>
       <div class="card ai-chat">
         <div class="job-head" style="flex-wrap:wrap">
-          <input id="aiModelFilter" type="search" placeholder="Filter models…" aria-label="Filter models" style="flex:1 1 10rem;min-width:8rem">
-          <select id="aiModel" aria-label="Model" style="width:auto;max-width:100%;flex:1 1 14rem"></select>
+          <input id="aiModelFilter" type="search" aria-label="Filter models" data-i18n-aria-label="ai.filterModels" style="flex:1 1 10rem;min-width:8rem">
+          <select id="aiModel" aria-label="Model" data-i18n-aria-label="ai.modelLabel" dir="ltr" style="width:auto;max-width:100%;flex:1 1 14rem"></select>
           <span class="hint grow" id="aiWhere"></span>
           <button class="btn ghost sm" data-act="aiManageModels" data-i18n="ai.models">Models</button>
           <button class="btn ghost sm" data-act="aiModelToOpenCode" data-i18n="ai.useInOpenCode">Use in OpenCode</button>
         </div>
         <div class="ai-log" id="aiLog" aria-live="polite"></div>
         <form class="ai-input" id="aiForm">
-          <textarea id="aiText" rows="2" placeholder="Ask anything…" aria-label="Message"></textarea>
+          <textarea id="aiText" rows="2" aria-label="Message" data-i18n-aria-label="ai.messageLabel"></textarea>
           <button class="btn primary" id="aiSend" type="submit">Send</button>
         </form>
       </div>
@@ -4940,7 +4940,7 @@ function msgHtml(m) {
 }
 function drawChat() {
   const log = $('#aiLog'), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30, keepTop = log.scrollTop;
-  setHTML(log, aiState.msgs.map(msgHtml).join('') || `<div class="empty">${icon('sparkle')}<div>Pick a model and ask something. Answers stream in as they're written.</div></div>`);
+  setHTML(log, aiState.msgs.map(msgHtml).join('') || `<div class="empty">${icon('sparkle')}<div>${esc(tx('ai.chatEmpty', "Pick a model and ask something. Answers stream in as they're written."))}</div></div>`);
   log.scrollTop = atEnd ? log.scrollHeight : keepTop;
 }
 async function aiSend(text) {
@@ -4952,7 +4952,7 @@ async function aiSend(text) {
   aiState.msgs.push(reply); drawChat();
   const history = aiState.msgs.filter(m => m !== reply && !m.error).slice(-20).map(({role, content}) => ({role, content}));
   const ctrl = aiState.ctrl = new AbortController();
-  $('#aiSend').textContent = 'Stop';
+  $('#aiSend').textContent = tx('ai.stop', 'Stop');
   let shown = 0;
   try {
     const res = await fetch(apiBase() + 'ai/chat', {method: 'POST', signal: ctrl.signal,
@@ -4981,7 +4981,7 @@ async function aiSend(text) {
     if (ctrl.signal.aborted) reply.content += reply.content ? ' …' : '(stopped)';
     else reply.error = e.message;
   } finally {
-    aiState.ctrl = null; $('#aiSend').textContent = 'Send';
+    aiState.ctrl = null; $('#aiSend').textContent = tx('ai.send', 'Send');
     aiSave(); drawChat();
   }
 }
@@ -4999,7 +4999,11 @@ $('#aiModel').onchange = e => {
 };
 function aiModelOptions() {
   const sel = $('#aiModel'); if (!sel) return;
-  const q = ($('#aiModelFilter')?.value || '').trim().toLowerCase();
+  // Latin model ids stay LTR in Arabic, and the placeholders follow the catalogue.
+  const filter = $('#aiModelFilter'), text = $('#aiText');
+  if (filter) filter.placeholder = tx('ai.filterModels', 'Filter models…');
+  if (text) text.placeholder = tx('ai.askPlaceholder', 'Ask anything…');
+  const q = (filter?.value || '').trim().toLowerCase();
   const models = (aiState.s?.models || []).filter(m => !q || `${m.name} ${m.label}`.toLowerCase().includes(q));
   const groups = {};
   models.forEach(m => (groups[m.local ? tx('ai.local', 'On this phone') : m.label] ||= []).push(m));
@@ -5007,6 +5011,7 @@ function aiModelOptions() {
     || `<option value="">${q ? tx('ai.noMatch', 'No model matches this filter') : tx('ai.noModels', 'No models yet: download one or connect a service below')}</option>`;
   const had = sel.value || aiCurrent()?.model || stored('aiModel') || '';
   if (setHTML(sel, picker)) sel.value = models.some(m => m.id === had) ? had : models[0]?.id || '';
+  sel.title = sel.value || ''; // full id on hover: the closed select may ellipsize
   aiWhere();
 }
 function aiWhere() {
@@ -5040,6 +5045,8 @@ async function renderAi() {
   api('opencode').then(renderOpenCode).catch(() => {});
   drawSessions();
   aiModelOptions();
+  const sendBtn = $('#aiSend');
+  if (sendBtn && !aiState.ctrl) sendBtn.textContent = tx('ai.send', 'Send');
 
   const st = {ready: ['running', 'Ready'], loading: ['starting', 'Loading the model…'], starting: ['starting', 'Starting…'], benchmarking: ['starting', 'Benchmarking…'], sleeping: ['sleeping', tx('hibernation.sleeping', 'Sleeping')], backoff: ['backoff', 'Keeps crashing: see its logs'], stopped: ['', 'Not running'], none: ['', 'No model chosen']}[s.localState] || ['', s.localState];
   const hibMin = Number(s.hibernateMinutes ?? 10), sleeping = s.localSleeping === true;
@@ -7109,7 +7116,7 @@ const PAINT = {
     const list = clusterDeviceList(c);
     setHTML(el, list.length > 1 ? `<div class="wlist">${list.map(m => `<div><span class="dot ${m.online !== false ? 'running' : ''}"></span><span class="grow ellipsis">${esc(nodeLabel(m.self ? null : m.id, m.name))}</span><span class="hint wnum">${m.status ? `${m.status.metrics?.cpu?.toFixed?.(0) ?? '–'}% · ${m.status.battery}%` : m.self ? 'this phone' : 'offline'}</span></div>`).join('')}</div>` : wEmpty('cluster', 'This is your only phone.', '#devices', 'Add a phone'));
   }},
-  ai: {shell: () => `<textarea rows="2" data-wai placeholder="Ask anything…" aria-label="Ask the AI"></textarea><div class="row"><button class="btn primary sm" data-act="wAsk">${icon('sparkle')}Ask</button><span class="hint">Opens the AI page with your question.</span></div>`, paint() {}},
+  ai: {shell: () => `<textarea rows="2" data-wai placeholder="${esc(tx('ai.askPlaceholder', 'Ask anything…'))}" aria-label="${esc(tx('ai.askTheAi', 'Ask the AI'))}"></textarea><div class="row"><button class="btn primary sm" data-act="wAsk">${icon('sparkle')}Ask</button><span class="hint">Opens the AI page with your question.</span></div>`, paint() {}},
   ipcam: {shell: () => skel(4), async paint(el, w) {
     const at = wAt(w), s = await wFetch(w, () => api('camera', {at}), 15000), base = at === undefined ? apiBase() : at ? `/api/nodes/${encodeURIComponent(at)}/` : '/api/';
     const pic = s.files?.find(f => f.name.endsWith('.jpg'));

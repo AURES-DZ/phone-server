@@ -80,6 +80,32 @@ test('the new AI labels exist in EN, AR and PT-BR', () => {
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt-BR`);
 });
 
+test('Arabic RTL: chat controls are translated and a primary button never wraps to two lines', () => {
+  for (const key of ['ai.send', 'ai.stop', 'ai.chatEmpty', 'ai.filterModels', 'ai.askPlaceholder',
+    'ai.modelLabel', 'ai.messageLabel', 'ai.deleteChat', 'ai.askTheAi'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
+  // The Arabic catalogue carries real translations, not the English fallback.
+  assert.match(i18n, /'ai\.send': 'إرسال'/);
+  assert.match(i18n, /'ai\.stop': 'إيقاف'/);
+  assert.match(i18n, /'ai\.filterModels': 'تصفية النماذج…'/);
+  assert.match(i18n, /'ai\.askPlaceholder': 'اسأل أي شيء…'/);
+  assert.match(i18n, /'ai\.chatEmpty': 'اختر نموذجًا/);
+  // No bare English literal is left in the chat chrome or the empty state.
+  assert.doesNotMatch(html, /placeholder="Filter models…"/);
+  assert.doesNotMatch(html, /placeholder="Ask anything…"/);
+  assert.doesNotMatch(html, /<div>Pick a model and ask something/);
+  for (const call of ["tx('ai.chatEmpty'", "tx('ai.send', 'Send')", "tx('ai.stop', 'Stop')"])
+    assert.ok(html.includes(call), `${call} is translated`);
+  // Latin model ids render LTR and the full value is available on hover.
+  assert.match(html, /id="aiModel"[^>]*dir="ltr"/);
+  assert.match(html, /sel\.title = sel\.value/);
+  // Layout guards: the primary button cannot wrap; RTL rows wrap instead.
+  const css = read('app/src/main/assets/dashboard.css');
+  assert.match(css, /\.ai-input \.btn \{[^}]*white-space: nowrap/);
+  assert.match(css, /\.ai-input \.btn \{[^}]*flex: 0 0 auto/);
+  assert.match(css, /\[dir="rtl"\] \.ai-chat \.job-head \{ flex-wrap: wrap; \}/);
+});
+
 test('the Android settings row explains where AI and OpenCode live, in every locale', () => {
   const settings = read('app/src/main/java/dev/phoneserver/SettingsActivity.kt');
   assert.match(settings, /settings_ai_center/);
