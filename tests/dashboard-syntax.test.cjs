@@ -70,8 +70,9 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // added measured inline code: 901,486 B; re-derived once at ceil(measured * 1.005) so the
 // new shell fits; CP-R3 exposure controls measured 907,532 B; OPENCODE-R1 provider form measured 915,451 B, re-derived once at ceil(measured * 1.005);
 // AI health status measured 921,455 B, re-derived the same way; OpenCode model/agent routing measured 931,522 B, re-derived the same way; permissions center measured 937,820 B, re-derived the same way; burn-in protection measured 942,726 B, re-derived the same way; Calls/Messages/Notifications UX (CALLSUX-R1) measured 956,866 B, re-derived the same way; Arabic RTL AI polish (AIUX-R2) measured 961,999 B, re-derived the same way.
+// Re-measured 23 December 2026: gzip 314,220 B after the Arabic localization sweep, SAVEFB-R1 save feedback and CLUSTERCALL-R1 call badges; re-derived once with the same ceil(measured * 1.005) formula.
 const DASHBOARD_RAW_BUDGET = 1_150_000;
-const DASHBOARD_GZIP_BUDGET = 314_038;
+const DASHBOARD_GZIP_BUDGET = 315_792;
 const DASHBOARD_INLINE_SCRIPT_BUDGET = 966_809;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {

@@ -40,6 +40,7 @@ internal fun Dashboard.status(): JSONObject {
             JSONObject().put("count", entries.size)
                 .put("latestAgeMs", if (latest > 0) System.currentTimeMillis() - latest else JSONObject.NULL)
         }.getOrDefault(JSONObject().put("count", 0)))
+        .put("telephonyCallState", CallState.current())
         .put("node", JSONObject().put("id", cluster.state.id).put("name", cluster.name))
 }
 

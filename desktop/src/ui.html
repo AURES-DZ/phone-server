@@ -613,7 +613,7 @@ const $ = id => document.getElementById(id), token = '__TOKEN__';
 let state = {}, settings = {}, signature = '', previewOn = false, busy = false, timer;
 function notice(s) { $('notice').textContent = s; $('notice').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('notice').hidden = true, 6500); }
 async function post(path, v) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Phone Server-Token': token }, body: JSON.stringify(v) });
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PhoneServer-Token': token }, body: JSON.stringify(v) });
   const j = await r.json();
   if (!r.ok) throw Error(j.error || 'Request failed');
 }

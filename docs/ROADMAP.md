@@ -16,7 +16,7 @@ when they are stale.
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 8, in progress 3, open 16
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 5, in progress 12, open 5
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 6, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
@@ -48,7 +48,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 131 done, 114 in progress, 70 open.
+**Totals:** 132 done, 114 in progress, 70 open.
 
 ### Status snapshot
 
@@ -57,7 +57,7 @@ when they are stale.
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 8 | 3 | 16 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 5 | 12 | 5 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 6 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
@@ -466,6 +466,11 @@ really supports) so no new dead controls are built.
 - [~] Extended Arabic localization of the phones/services interface:
   - Complete Arabic strings for the rebuilt/new surfaces, with correct RTL layout.
   - Arabic labels for toggles, per-service alerts/passwords, app lock and cluster states, kept at parity with English in the i18n tests.
+
+- [x] Live call state in the cluster (CLUSTERCALL-R1, REQ-20261222-044): each phone reports only
+  `idle`/`ringing`/`offhook`/`unknown` (never a number, a contact or call content); the device
+  cards and `ClusterActivity` show an "In a call" / "Ringing" text badge in en/ar/pt-BR.
+  Device check: a real call between two paired phones.
 
 - [ ] Silent mode via notification channels (per-service importance):
   - Map per-service alerts to Android notification channels with per-service importance; silent mode suppresses all channels while status remains visible in the app's own surfaces (no notification is shown, per the maintainer's silent-mode requirement).
@@ -1638,6 +1643,11 @@ itself; the feature they touch keeps its item further up this file.
   website routes (`site/ar/`, index and FAQ, RTL) with the language selector, `hreflang` and sitemap updated. Still to do: guide page bodies
   and the in-dashboard guide copy. (Canonical guides/i18n programme: "Unified guides and
   onboarding" in 1.1 → 1.2; this item is its language/RTL execution detail.)
+  **Progress (23 December 2026):** every static English literal in `dashboard.html` that is user
+  copy now carries a catalogue key in en/ar/pt-BR (the shell, all 24 page bodies, dialogs and
+  forms; ~270 new keys, existing keys reused instead of duplicated), and `translatePage` also
+  localizes `data-i18n-placeholder`; the JS-rendered copy (cards, tables, toasts built in template
+  literals) is the remaining sweep.
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
 - [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way,

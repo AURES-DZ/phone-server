@@ -24,6 +24,17 @@ tar xf phone-server-desktop-*-linux-x86_64.tar.gz
 ./phone-server-desktop
 ```
 
+On Windows, unpack the zip and run from **that folder** (PowerShell or Command Prompt):
+
+```bat
+cd %USERPROFILE%\Downloads\phone-server-desktop-v1.0.60-windows-x86_64
+.\phone-server-desktop.exe
+```
+
+`phone-server-desktop` is not in your PATH, so `phone-server-desktop` alone is not recognized
+(Windows searches PATH, not the whole disk). Prefix it with `.\` and keep the `.exe` suffix, or
+use the included `phone-server-desktop.cmd` launcher from this folder.
+
 With no arguments it starts the local control page at <http://127.0.0.1:8891> (and opens it in
 your browser) where you can pair, start the webcam, pick camera/size/fps, allow commands, watch
 a live preview and see the recent MacroPads actions.
@@ -34,7 +45,10 @@ On the phone open **Desktop** and tap **Pair a computer**; it shows a 6-digit co
 minutes. Then either use the page above or:
 
 ```sh
+# Linux/macOS
 phone-server-desktop pair 192.168.1.20 123456      # port 8800 is the default
+# Windows (from the folder that holds the exe)
+.\phone-server-desktop.exe pair 192.168.1.20 123456
 phone-server-desktop run                           # MacroPads
 phone-server-desktop webcam --camera back --size 1280x720 --fps 30 --quality 80 [--mirror]
 phone-server-desktop status                        # connection, fps, latency, virtual camera

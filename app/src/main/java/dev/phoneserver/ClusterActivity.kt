@@ -116,10 +116,15 @@ class ClusterActivity : MobileActivity() {
         }
     }
 
-    private fun liveBits(st: JSONObject?, online: Boolean, lastSeenAgeMs: Long?): List<String> {
+    private fun liveBits(st: JSONObject?, online: Boolean, lastSeenAgeMs: Long?, callState: String? = null): List<String> {
         val out = mutableListOf<String>()
         if (!online) { out += getString(R.string.cluster_offline); return out }
         if (lastSeenAgeMs != null && lastSeenAgeMs > 90_000L) out += getString(R.string.cluster_live_stale)
+        // Call state is the only telephony field a peer reports (CLUSTERCALL-R1): no number, no contact.
+        when (CallStateCore.fromWire(callState)) {
+            CallStateCore.RINGING -> out += getString(R.string.cluster_call_ringing)
+            CallStateCore.OFFHOOK -> out += getString(R.string.cluster_call_active)
+        }
         val s = st ?: return out
         val mt = s.optJSONObject("metrics")
         s.optString("version").takeIf { it.isNotEmpty() }?.let { out += "v$it" }
@@ -145,7 +150,7 @@ class ClusterActivity : MobileActivity() {
             else -> null
         }
         wakeLabel?.let { bits.add(it) }
-        bits.addAll(liveBits(self?.optJSONObject("status"), true, 0))
+        bits.addAll(liveBits(self?.optJSONObject("status"), true, 0, self?.optString("callState")))
         (self?.optJSONArray("ips")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList())
             .let { if (it.isNotEmpty()) bits.add(it.joinToString(", ")) }
         selfRow.setSupporting(bits.joinToString(" · "))
@@ -166,7 +171,7 @@ class ClusterActivity : MobileActivity() {
                 // Offline (or a member we cannot address): give the status-only line. The
                 // quick-action catalog below still runs on this phone only (target=self in
                 // runAction); service toggles exist only where the proxy actually answers.
-                val supporting = (listOf(model) + liveBits(m.optJSONObject("status"), false, m.optLong("lastSeenAgeMs", -1)))
+                val supporting = (listOf(model) + liveBits(m.optJSONObject("status"), false, m.optLong("lastSeenAgeMs", -1), m.optString("callState")))
                     .filter { it.isNotEmpty() }.joinToString(" · ")
                 val value = if (online) "" else getString(R.string.cluster_wake_offline_hint)
                 val row = design.listRow(Icon.Nodes, m.optString("name"), supporting,
@@ -186,7 +191,7 @@ class ClusterActivity : MobileActivity() {
             }
             val expanded = id in expandedMembers
             val state = memberServices[id]
-            val live = liveBits(m.optJSONObject("status"), true, if (m.has("lastSeenAgeMs")) m.optLong("lastSeenAgeMs") else null)
+            val live = liveBits(m.optJSONObject("status"), true, if (m.has("lastSeenAgeMs")) m.optLong("lastSeenAgeMs") else null, m.optString("callState"))
             val supporting = when {
                 !expanded -> listOf(model, getString(R.string.cluster_member_services_hint)) + live
                 state != null && state.loading && state.services == null ->

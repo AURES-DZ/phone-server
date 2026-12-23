@@ -681,6 +681,8 @@
     <string name="phone_permission_denied">Algumas permissões não foram concedidas</string>
     <string name="cluster_live_controls">Controle total</string>
     <string name="cluster_live_notifications">Notificações</string>
+    <string name="cluster_call_active">Em chamada</string>
+    <string name="cluster_call_ringing">Tocando</string>
     <string name="cluster_live_calllog">Registro de chamadas</string>
     <string name="cluster_live_messages">Mensagens</string>
     <string name="cluster_live_calls">Chamadas</string>

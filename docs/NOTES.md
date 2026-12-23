@@ -19,6 +19,18 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — unreleased (22 December 2026)
 
+### The cluster did not show a phone's live call state (CLUSTERCALL-R1, REQ-20261222-044)
+- **Report:** owner 2026-12-22: the cluster does not show the live state of each phone; for example, when a phone is in a call or making a call, nothing shows it.
+- **Cause:** the phone's `/api/status` carried no telephony field, nothing observed the Android call state, and the device card had no call badge; the only call data in the app was the call-log mirror, which is history, not the live state.
+- **Fix:** `CallStateCore` defines the state-only vocabulary (idle/ringing/offhook/unknown); `CallState` registers `TelephonyCallback` (`PhoneStateListener` below API 31) with READ_PHONE_STATE, guarded by try/catch so a missing permission degrades to `unknown`, and the number argument is ignored and never stored; `/api/status` adds only `telephonyCallState`; `memberCallState` clamps it for every peer and the cluster JSON exposes `callState` for self and each member; the dashboard device card and `ClusterActivity` live bits render text badges ("In a call" / "Ringing") in en/ar/pt-BR. `ClusterCoreTest` and `tests/cluster-call.test.cjs` guard it.
+- **Status:** Fixed — needs device check: make a call between two paired phones and confirm the card shows Ringing then In a call, and that a phone without READ_PHONE_STATE stays honestly empty (unknown).
+
+### Settings saves gave no confirmation (SAVEFB-R1, REQ-20261222-042)
+- **Report:** owner 2026-12-22: «عند تغيير إعداد والضغط على حفظ لا يظهر ما يؤكد أن الإعدادات حُفظت» (when a settings change is made and the Save button is pressed, nothing appears to confirm that the settings were saved).
+- **Cause:** each save path had its own ad-hoc feedback: some wrote only a small inline hint, several re-enabled the button with no message at all, and most had no toast; only a few actions toasted.
+- **Fix:** one `savedFeedback(btn, message)` helper (the existing toast + a check-icon "Saved" button state, disabled for 1.5 s with the original label restored + a `#saveLive` polite live region for screen readers) is now used by every settings save path: dashboard settings, routine mail/push settings, notifications, AI run settings and local providers, SSH keys, camera settings/storage, deployment settings, firewall rules, MCP rate limit, MacroPads deck, OpenCode provider, burn-in, hibernation, AI routing chain, AI idle unload, developer folder and mail setup; `run()` forwards a save button so form submits confirm too. `tests/save-feedback.test.cjs` guards the helper, every path and the en/ar/pt copy.
+- **Status:** Fixed — needs device check: node suites pass locally; confirm on a phone that the toast, the 1.5 s button state and the screen-reader announcement appear for Settings, Notifications and AI saves.
+
 ### OpenCode reported config-error while its real providers were loaded on the legacy /provider catalog (OPENCODE-R4)
 - **Report:** owner 2026-12-22: OpenCode shows a configuration error and no model can be selected, although Token Harbor and OpenAI are saved on the phone.
 - **Cause:** OpenCode 1.19.6 answers the legacy `/provider` endpoint (`all` + `connected`, models keyed by id) while the wrapper read only the newer `/api/provider`, which returns an empty `data` on this server; `parseProviderIds` therefore saw no providers, `verify` failed and the state mapped to `config-error`. A second path cached `/api/model` (which can list models.dev providers with no key) and let selection pick an unconfigured provider such as the stale `opencode/beam-free`.

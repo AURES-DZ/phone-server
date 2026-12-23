@@ -67,13 +67,39 @@ fn handle(s: &mut TcpStream, app: &Arc<App>) -> io::Result<()> {
     if method == "GET" {
         return match path{
         "/"=>{let page=include_str!("ui.html").replace("__TOKEN__",&app.token);let nonce=&app.token;write!(s,"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'\r\n\r\n{page}",page.len())},
-        "/api/status"=>json_reply(s,200,&app.status()),"/stream"=>stream(s,app),"/favicon.ico"=>reply(s,200,"image/svg+xml",b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='#b1f177'/><path d='M16 44V20h8v9h16v-9h8v24h-8v-9H24v9z' fill='#132015'/></svg>"),_=>reply(s,404,"text/plain",b"Not found")};
+        "/api/status"=>json_reply(s,200,&app.status()),"/stream"=>stream(s,app),"/favicon.ico"=>reply(s,200,"image/svg+xml",br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Phone Server">
+  <title>Phone Server</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101c30"/>
+      <stop offset="1" stop-color="#070c16"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0.1" x2="0" y2="0.95">
+      <stop offset="0" stop-color="#8bf0a8"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#tile)"/>
+  <!-- The phone that broadcasts a service. -->
+  <rect x="60" y="10" width="136" height="236" rx="32" fill="#16223a"/>
+  <rect x="60" y="10" width="136" height="236" rx="32" fill="none" stroke="url(#accent)" stroke-width="7"/>
+  <rect x="72" y="32" width="112" height="192" rx="16" fill="#08111f"/>
+  <rect x="116" y="19" width="24" height="5" rx="2.5" fill="#3a4a63"/>
+  <circle cx="128" cy="140" r="11" fill="url(#accent)"/>
+  <path d="M101.04 126.85 A30 30 0 0 1 154.96 126.85" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M84.86 118.96 A48 48 0 0 1 171.14 118.96" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M72.27 112.82 A62 62 0 0 1 183.73 112.82" fill="none" stroke="url(#accent)" stroke-width="10" stroke-linecap="round"/>
+  <rect x="94" y="178" width="68" height="32" rx="9" fill="url(#accent)"/>
+  <circle cx="110" cy="194" r="5" fill="#08111f"/>
+  <circle cx="126" cy="194" r="5" fill="#08111f"/>
+  <rect x="140" y="191" width="14" height="6" rx="3" fill="#08111f"/>
+</svg>"##),_=>reply(s,404,"text/plain",b"Not found")};
     }
     if method != "POST" {
         return reply(s, 405, "text/plain", b"Method not allowed");
     }
     if h.get("origin").map(String::as_str) != Some(ORIGIN)
-        || h.get("x-phone-server-token") != Some(&app.token)
+        || h.get("x-phoneserver-token") != Some(&app.token)
     {
         return reply(
             s,

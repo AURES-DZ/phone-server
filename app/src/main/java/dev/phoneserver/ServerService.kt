@@ -180,6 +180,8 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         startInForeground()
         // Dock mode's "open when charging" listens for the charger while the server runs.
         DockLauncher.register(this)
+        // Live call state for the status payload and the cluster; unknown without permission.
+        runCatching { CallState.start(this) }
         Jobs.onActiveChanged = { ServerPower.setJobActive(it) }
         ServerPower.start(this)
         // Re-arm the keepalive on every start: the alarm is one-shot, and an OEM that kills the
@@ -369,6 +371,7 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
 
     override fun onDestroy() {
         DockLauncher.unregister(this)
+        runCatching { CallState.stop() }
         active = false
         if (current === this) current = null
         try {

@@ -768,7 +768,8 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 .put("lastSeen", p.lastSeen)
                 .put("lastSeenAgeMs", if (p.lastSeen > 0) now - p.lastSeen else JSONObject.NULL)
                 .put("lastError", lastErrors[p.id] ?: o.optString("error").takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
-                .put("fingerprint", p.fingerprint.take(16)))
+                .put("fingerprint", p.fingerprint.take(16))
+                .put("callState", memberCallState(o.optJSONObject("status"))))
         }
         cached = System.currentTimeMillis() to out
         return out
@@ -845,7 +846,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         // Wave 18 privacy gates, top-level booleans for the dashboard toggles (see Config).
         .put("discoverable", cfg.clusterDiscoverable)
         .put("acceptJoins", cfg.clusterAcceptJoins)
-        .put("self", self().put("fingerprint", identity.fingerprint.take(16)).put("ips", jsonArray(Device(ctx).ips)))
+        .put("self", self().put("fingerprint", identity.fingerprint.take(16)).put("ips", jsonArray(Device(ctx).ips)).put("callState", CallState.current()))
         .put("members", membersJson())
         .put("pending", JSONArray().apply {
             val now = System.currentTimeMillis()

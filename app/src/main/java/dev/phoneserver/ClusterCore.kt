@@ -833,3 +833,10 @@ object JoinGate {
     }
 }
 
+
+/**
+ * A member's call state, clamped to idle/ringing/offhook/unknown (CLUSTERCALL-R1).
+ * Reads only the state field: never the number, the contact or any call content.
+ */
+internal fun memberCallState(status: JSONObject?): String =
+    CallStateCore.fromWire(status?.optString("telephonyCallState"))

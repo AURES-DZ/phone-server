@@ -120,12 +120,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 <div id="loginView" class="login hidden">
   <form class="card" id="loginForm">
     <div class="brand"><img src="/favicon.svg" alt="">Phone Server</div>
-    <div class="muted">Enter the dashboard password shown in the Phone Server app on your phone.</div>
-    <label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <div class="muted" data-i18n="login.intro">Enter the dashboard password shown in the Phone Server app on your phone.</div>
+    <label class="field"><span data-i18n="login.password">Password</span><input id="password" type="password" autocomplete="current-password" required></label>
     <label class="check"><input id="loginRemember" type="checkbox" style="width:auto"><span data-i18n="login.remember">Keep me signed in on this device</span></label>
     <label class="field hidden" id="loginDurationWrap"><span data-i18n="login.duration">Stay signed in for</span><select id="loginDuration"><option value="1" data-i18n="login.dur1h">1 hour</option><option value="24" selected data-i18n="login.dur24h">24 hours</option><option value="168" data-i18n="login.dur7d">7 days</option><option value="720" data-i18n="login.dur30d">30 days</option></select><span class="hint" data-i18n="login.durationHint">Expiry is absolute from sign-in; using the dashboard does not extend it.</span></label>
     <div id="loginError" class="hint" style="color:var(--bad)"></div>
-    <button class="btn primary" type="submit" style="height:38px">Log in</button>
+    <button class="btn primary" type="submit" style="height:38px" data-i18n="login.submit">Log in</button>
   </form>
 </div>
 
@@ -202,7 +202,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <button class="btn ghost icon" id="navToggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
     <div class="brand"><img src="/favicon.svg" alt="">Phone Server</div>
     <button class="btn ghost icon" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar"><svg class="i"><use href="#i-chev-right"/></svg></button>
-    <span class="context-label">Workspace <b>/</b></span>
+    <span class="context-label"><span data-i18n="shell.workspace">Workspace</span> <b>/</b></span>
     <label class="nodesel hidden" data-nodewrap><select data-nodesel aria-label="Phone to manage" data-i18n-aria-label="nav.phoneToManage"></select></label>
     <div id="kioskHead" aria-hidden="true"><b data-kclock>--:--</b><span data-kdate></span></div>
     <div class="grow"></div><span id="refreshState" role="status"></span>
@@ -211,12 +211,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <a href="#updates" class="btn ghost icon hidden" data-update-pill title="Update available" aria-label="Update available" style="color:var(--accent)"><svg class="i"><use href="#i-sparkle"/></svg><span class="sr"></span></a>
   </header>
 
-  <aside id="inspector" aria-label="Live inspector">
-    <div class="insp-head">Live status</div>
+  <aside id="inspector" aria-label="Live inspector" data-i18n-aria-label="inspector.title">
+    <div class="insp-head" data-i18n="inspector.liveStatus">Live status</div>
     <div class="card" id="inspVitals"><div class="skeleton" style="width:60%"></div></div>
-    <div class="insp-head">Services</div>
+    <div class="insp-head" data-i18n="inspector.services">Services</div>
     <div class="card" id="inspServices"><div class="skeleton" style="width:80%"></div></div>
-    <a class="btn sm" href="#modules">Manage modules</a>
+    <a class="btn sm" href="#modules" data-i18n="inspector.manageModules">Manage modules</a>
   </aside>
 
   <main id="mainContent" tabindex="-1">
@@ -307,7 +307,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <h2 data-i18n="phone.perms.title">Permissions &amp; access</h2>
         <div class="card pad ipcam-stack" id="permsBox"><div class="hint" data-i18n="phone.perms.loading">Checking permissions…</div></div>
         <h2 data-i18n="phone.optional">Optional access</h2>
-        <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint">Checking Shizuku…</div></div>
+        <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint" data-i18n="phone.shizuku.checking">Checking Shizuku…</div></div>
         <div class="card pad ipcam-stack" id="adminBox"><div class="hint" data-i18n="admin.loading">Checking the device administrator…</div></div>
       </div>
 
@@ -344,8 +344,8 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="devices" class="hidden">
       <div class="page-head">
         <div class="grow"><h1 data-i18n="devices.title">Live cluster</h1><div class="sub" data-i18n="devices.sub">Presence, live vitals and full control for every phone in your cluster, in one place.</div></div>
-        <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
-        <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg><span data-i18n="ha.how">How failover works</span></button>
+        <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="devices.add">Add a phone</span></button>
       </div>
       <div class="row filter-row" id="deviceFilterRow">
         <label class="field grow"><span data-i18n="devices.filter">Filter devices</span><input id="deviceFilter" type="search" placeholder="Name, model or IP" autocomplete="off" spellcheck="false"></label>
@@ -390,13 +390,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div id="clNetBox" class="hidden"></div>
       <div id="clTimelineBox" class="hidden"></div>
       <div id="clPlacementBox" class="hidden">
-        <h2>Where apps run</h2>
+        <h2 data-i18n="cl.placement.title">Where apps run</h2>
         <div id="clJobs"></div>
         <div class="card" style="overflow-x:auto"><table class="ftable placement" id="clPlacement"></table></div>
-        <div class="hint" style="margin-top:8px">Move an app to run it on another phone: its settings and database go with it, and its library if you choose. Deployments are rebuilt from Git on the new phone.</div>
+        <div class="hint" style="margin-top:8px" data-i18n="cl.placement.hint">Move an app to run it on another phone: its settings and database go with it, and its library if you choose. Deployments are rebuilt from Git on the new phone.</div>
       </div>
       <div id="clHaBox" class="hidden">
-        <h2>High availability</h2>
+        <h2 data-i18n="ha.title">High availability</h2>
         <div class="card pad stack">
           <div class="hint" id="clHaStatus"></div>
           <div id="clHaSingle"></div>
@@ -410,23 +410,23 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div id="clHaReplication"></div>
         </div>
       </div>
-      <div class="row" style="margin-top:20px"><div class="grow hint">Phones find each other on the same Wi-Fi network. Traffic between them is encrypted, and each phone only trusts the others it was paired with.</div>
-        <button class="btn ghost sm danger hidden" data-act="leaveCluster" id="clLeave">Leave the cluster</button></div>
+      <div class="row" style="margin-top:20px"><div class="grow hint" data-i18n="cl.trustHint">Phones find each other on the same Wi-Fi network. Traffic between them is encrypted, and each phone only trusts the others it was paired with.</div>
+        <button class="btn ghost sm danger hidden" data-act="leaveCluster" id="clLeave" data-i18n="cl.leave">Leave the cluster</button></div>
     </section>
 
     <section data-view="wol" class="hidden">
       <div class="page-head">
         <div class="grow"><h1 data-i18n="nav.wol">Wake on LAN</h1><div class="sub" data-i18n="wol.sub">Wake computers at home from anywhere: the phone sends the magic packet on your network.</div></div>
-        <button class="btn primary" data-act="wolEdit"><svg class="i"><use href="#i-plus"/></svg>Add a device</button>
+        <button class="btn primary" data-act="wolEdit"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="wol.addDevice">Add a device</span></button>
       </div>
       <div class="grid" id="wolList"></div>
-      <details class="card pad" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">Getting a computer ready for Wake on LAN</summary>
+      <details class="card pad" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600" data-i18n="wol.readyTitle">Getting a computer ready for Wake on LAN</summary>
         <ul class="hint" style="margin:10px 0 0;padding-inline-start:18px;display:grid;gap:6px">
-          <li>Turn on <b>Wake on LAN</b> (sometimes <i>Power on by PCI-E</i>) in the computer's BIOS or UEFI settings.</li>
-          <li>Windows: in Device Manager, open the network adapter's <b>Power Management</b> and <b>Advanced</b> tabs and allow <i>Wake on Magic Packet</i>. Turning off <i>Fast startup</i> helps a shut-down PC wake.</li>
-          <li>Linux: <span class="mono">ethtool -s &lt;interface&gt; wol g</span>. Mac: <i>Wake for network access</i> in Energy settings.</li>
-          <li>Use a network cable if you can; few computers wake over Wi-Fi. The MAC address is the wired adapter's (<span class="mono">ipconfig /all</span>, <span class="mono">ip link</span>).</li>
-          <li>From scripts and phone shortcuts: <span class="mono">POST /api/wol/wake</span> with <span class="mono">{"id": "…"}</span> or <span class="mono">{"mac": "…"}</span> and the dashboard password as a Bearer token.</li>
+          <li data-i18n-html="wol.readyBios">Turn on <b>Wake on LAN</b> (sometimes <i>Power on by PCI-E</i>) in the computer's BIOS or UEFI settings.</li>
+          <li data-i18n-html="wol.readyWindows">Windows: in Device Manager, open the network adapter's <b>Power Management</b> and <b>Advanced</b> tabs and allow <i>Wake on Magic Packet</i>. Turning off <i>Fast startup</i> helps a shut-down PC wake.</li>
+          <li data-i18n-html="wol.readyLinuxMac">Linux: <span class="mono">ethtool -s &lt;interface&gt; wol g</span>. Mac: <i>Wake for network access</i> in Energy settings.</li>
+          <li data-i18n-html="wol.readyCable">Use a network cable if you can; few computers wake over Wi-Fi. The MAC address is the wired adapter's (<span class="mono">ipconfig /all</span>, <span class="mono">ip link</span>).</li>
+          <li data-i18n-html="wol.readyScripts">From scripts and phone shortcuts: <span class="mono">POST /api/wol/wake</span> with <span class="mono">{"id": "…"}</span> or <span class="mono">{"mac": "…"}</span> and the dashboard password as a Bearer token.</li>
         </ul>
       </details>
     </section>
@@ -437,7 +437,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.ps">Phone Server AI</b><span class="badge running">AI</span></div>
           <div class="hint" data-i18n="ai.sys.psText">Chats and routines: a model on this phone or a cloud service you connect below.</div>
           <button class="btn ghost sm" type="button" data-act="aiGoProviders" data-i18n="ai.sys.psLink">Cloud services</button></div>
-        <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.oc">OpenCode</b><span class="badge">separate</span></div>
+        <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.oc">OpenCode</b><span class="badge" data-i18n="ai.separate">separate</span></div>
           <div class="hint" data-i18n="ai.sys.ocText">The coding agent has its own providers and models; it does not use the AI models above.</div>
           <button class="btn ghost sm" type="button" data-act="aiGoOpenCode" data-i18n="ai.sys.ocLink">OpenCode card</button></div>
       </div>
@@ -469,37 +469,37 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="ai-log" id="aiLog" aria-live="polite"></div>
         <form class="ai-input" id="aiForm">
           <textarea id="aiText" rows="2" aria-label="Message" data-i18n-aria-label="ai.messageLabel"></textarea>
-          <button class="btn primary" id="aiSend" type="submit">Send</button>
+          <button class="btn primary" id="aiSend" type="submit" data-i18n="ai.send">Send</button>
         </form>
       </div>
 
       </div>
       <div data-ai-pane="automation" id="aiPane-automation" role="tabpanel" aria-labelledby="aiTab-automation" class="hidden">
-      <div class="row" style="margin-top:4px"><h2 class="grow" style="margin:0">Routines</h2>
-        <button class="btn primary sm" data-act="rtNew">New routine</button></div>
-      <p class="hint" style="margin:6px 0 10px">Scheduled tasks: read news, the weather, your phones and unread email, then brief you by voice, in Briefs below, or as a push to your phone. Routines only read; they can't send email or act for you.</p>
+      <div class="row" style="margin-top:4px"><h2 class="grow" style="margin:0" data-i18n="rt.routines">Routines</h2>
+        <button class="btn primary sm" data-act="rtNew" data-i18n="rt.new">New routine</button></div>
+      <p class="hint" style="margin:6px 0 10px" data-i18n="rt.intro">Scheduled tasks: read news, the weather, your phones and unread email, then brief you by voice, in Briefs below, or as a push to your phone. Routines only read; they can't send email or act for you.</p>
       <div class="grid" id="rtList"></div>
-      <div class="row" style="margin-top:20px"><h2 class="grow" style="margin:0">Briefs</h2><button class="btn ghost sm" data-act="rtClearBriefs">Clear</button></div>
+      <div class="row" style="margin-top:20px"><h2 class="grow" style="margin:0" data-i18n="rt.briefs">Briefs</h2><button class="btn ghost sm" data-act="rtClearBriefs" data-i18n="rt.clearBriefs">Clear</button></div>
       <div class="card" id="rtBriefs" style="margin-top:10px"></div>
-      <details class="card pad" style="margin-top:12px" id="rtSettingsBox"><summary style="cursor:pointer;font-weight:600">Email and push settings for routines</summary>
+      <details class="card pad" style="margin-top:12px" id="rtSettingsBox"><summary style="cursor:pointer;font-weight:600" data-i18n="rt.settingsTitle">Email and push settings for routines</summary>
         <form id="rtSettings" class="ipcam-stack" style="margin-top:12px">
-          <div class="hint">Email is read over IMAP with an <b>app password</b> (Gmail, Outlook, iCloud and Fastmail all offer one in their security settings). Nothing is marked as read, and email only goes to cloud models in routines where you allow it.</div>
+          <div class="hint" data-i18n-html="rt.emailIntro">Email is read over IMAP with an <b>app password</b> (Gmail, Outlook, iCloud and Fastmail all offer one in their security settings). Nothing is marked as read, and email only goes to cloud models in routines where you allow it.</div>
           <div class="ai-row">
-            <label class="field">IMAP server<input name="host" placeholder="imap.gmail.com" autocomplete="off" spellcheck="false"></label>
-            <label class="field">Port<input name="port" type="number" min="1" max="65535" value="993"></label>
-            <label class="field">Email address<input name="user" autocomplete="off" spellcheck="false"></label>
-            <label class="field">App password<input name="password" type="password" autocomplete="new-password"></label>
-            <label class="field">Look back (hours)<input name="hours" type="number" min="1" max="168" value="12"></label>
+            <label class="field"><span data-i18n="rt.imapServer">IMAP server</span><input name="host" placeholder="imap.gmail.com" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span data-i18n="mod.port">Port</span><input name="port" type="number" min="1" max="65535" value="993"></label>
+            <label class="field"><span data-i18n="rt.emailAddress">Email address</span><input name="user" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span data-i18n="rt.appPassword">App password</span><input name="password" type="password" autocomplete="new-password"></label>
+            <label class="field"><span data-i18n="rt.lookBack">Look back (hours)</span><input name="hours" type="number" min="1" max="168" value="12"></label>
           </div>
-          <div class="hint">Push to your own phone, also away from home: <b>ntfy</b> (install the ntfy app and subscribe to a hard-to-guess topic) or a <b>Telegram</b> bot (create one with @BotFather, then message it once; the chat id is your user id, from @userinfobot).</div>
+          <div class="hint" data-i18n-html="rt.pushIntro">Push to your own phone, also away from home: <b>ntfy</b> (install the ntfy app and subscribe to a hard-to-guess topic) or a <b>Telegram</b> bot (create one with @BotFather, then message it once; the chat id is your user id, from @userinfobot).</div>
           <div class="ai-row">
-            <label class="field">ntfy server<input name="ntfyServer" value="https://ntfy.sh" spellcheck="false"></label>
-            <label class="field">ntfy topic<input name="ntfyTopic" placeholder="phone-server-7f3k2q" spellcheck="false"></label>
-            <label class="field">ntfy token (optional)<input name="ntfyToken" type="password" autocomplete="off"></label>
-            <label class="field">Telegram bot token<input name="tgToken" type="password" autocomplete="off" placeholder="123456:ABC…"></label>
-            <label class="field">Telegram chat id<input name="tgChat" placeholder="123456789" spellcheck="false"></label>
+            <label class="field"><span data-i18n="rt.ntfyServer">ntfy server</span><input name="ntfyServer" value="https://ntfy.sh" spellcheck="false"></label>
+            <label class="field"><span data-i18n="rt.ntfyTopic">ntfy topic</span><input name="ntfyTopic" placeholder="phone-server-7f3k2q" spellcheck="false"></label>
+            <label class="field"><span data-i18n="rt.ntfyToken">ntfy token (optional)</span><input name="ntfyToken" type="password" autocomplete="off"></label>
+            <label class="field"><span data-i18n="rt.tgToken">Telegram bot token</span><input name="tgToken" type="password" autocomplete="off" placeholder="123456:ABC…"></label>
+            <label class="field"><span data-i18n="rt.tgChat">Telegram chat id</span><input name="tgChat" placeholder="123456789" spellcheck="false"></label>
           </div>
-          <div class="row"><button class="btn" type="submit">Save</button><span class="hint" id="rtSettingsMsg"></span></div>
+          <div class="row"><button class="btn" type="submit" data-i18n="common.save">Save</button><span class="hint" id="rtSettingsMsg" aria-live="polite"></span></div>
         </form>
       </details>
 
@@ -517,7 +517,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
             <select id="notifyMin"><option value="info" data-i18n="notify.sev.info">Info</option><option value="warning" data-i18n="notify.sev.warning">Warning</option><option value="critical" data-i18n="notify.sev.critical">Critical</option></select>
           </label>
           <label class="field"><span data-i18n="notify.repeat">Repeat at most every</span>
-            <select id="notifyCooldown"><option value="0" data-i18n="notify.off">No wait</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="360">6 h</option><option value="1440">24 h</option></select>
+            <select id="notifyCooldown"><option value="0" data-i18n="notify.off">No wait</option><option value="15" data-i18n="notify.min15">15 min</option><option value="30" data-i18n="notify.min30">30 min</option><option value="60" data-i18n="notify.h1">1 h</option><option value="360" data-i18n="notify.h6">6 h</option><option value="1440" data-i18n="notify.h24">24 h</option></select>
           </label>
         </div>
         <label class="check"><input type="checkbox" id="notifyQuiet"><span data-i18n="notify.quiet">Quiet hours (critical alerts still arrive)</span></label>
@@ -549,54 +549,54 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
       </div>
       <div data-ai-pane="ondevice" id="aiPane-ondevice" role="tabpanel" aria-labelledby="aiTab-ondevice" class="hidden">
-      <h2>On this phone</h2>
+      <h2 data-i18n="ai.local">On this phone</h2>
       <div class="card pad ipcam-stack">
         <div id="aiLocalStatus"></div>
         <form id="aiRunForm" class="ai-row">
-          <label class="field">Model to run<select name="localModel"></select></label>
-          <label class="field">Context<select name="contextSize"><option value="2048">2k tokens</option><option value="4096">4k tokens</option><option value="8192">8k tokens</option><option value="16384">16k tokens</option></select></label>
-          <label class="field">Run on<select name="device"><option value="auto">Auto (fastest)</option><option value="cpu">CPU</option><option value="gpu">GPU</option></select></label>
-          <label class="field">CPU threads<select name="threads"></select></label>
-          <label class="field">Models are kept<select name="modelsDir"></select></label>
-          <div style="align-self:end"><button class="btn" type="submit">Save</button></div>
+          <label class="field"><span data-i18n="ai.modelToRun">Model to run</span><select name="localModel"></select></label>
+          <label class="field"><span data-i18n="ai.context">Context</span><select name="contextSize"><option value="2048" data-i18n="ai.context2k">2k tokens</option><option value="4096" data-i18n="ai.context4k">4k tokens</option><option value="8192" data-i18n="ai.context8k">8k tokens</option><option value="16384" data-i18n="ai.context16k">16k tokens</option></select></label>
+          <label class="field"><span data-i18n="ai.runOn">Run on</span><select name="device"><option value="auto" data-i18n="ai.autoFastest">Auto (fastest)</option><option value="cpu" data-i18n="devices.cpu">CPU</option><option value="gpu" data-i18n="ai.gpu">GPU</option></select></label>
+          <label class="field"><span data-i18n="ai.cpuThreads">CPU threads</span><select name="threads"></select></label>
+          <label class="field"><span data-i18n="ai.modelsKept">Models are kept</span><select name="modelsDir"></select></label>
+          <div style="align-self:end"><button class="btn" type="submit" data-i18n="common.save">Save</button></div>
         </form>
       </div>
       </div>
       <div data-ai-pane="models" id="aiPane-models" role="tabpanel" aria-labelledby="aiTab-models" class="hidden">
-      <h2>Models</h2>
+      <h2 data-i18n="ai.models">Models</h2>
       <div class="card pad ipcam-stack">
         <div id="aiDownload"></div>
         <div id="aiCatalog"></div>
         
-        <div class="section-head" style="margin-top:24px"><h3>Downloaded models</h3><span class="hint" id="aiStorageInfo"></span></div>
+        <div class="section-head" style="margin-top:24px"><h3 data-i18n="ai.downloadedModels">Downloaded models</h3><span class="hint" id="aiStorageInfo"></span></div>
         <div class="grid" id="aiModelList"></div>
         <form id="aiUrlForm" class="row" style="flex-wrap:wrap; margin-top:16px">
           <input name="url" aria-label="Model download URL" placeholder="Paste Hugging Face link to .gguf file" spellcheck="false" autocomplete="off" style="flex:1 1 260px">
-          <button class="btn" type="submit">Download</button>
+          <button class="btn" type="submit" data-i18n="dock.download">Download</button>
         </form>
-        <div class="hint">Models run on the phone's CPU with llama.cpp. Bigger models answer better but slower, use more memory and make the phone warm. You can also upload a .gguf file to <b>AI models</b> in Files.</div>
+        <div class="hint" data-i18n-html="ai.modelsHint">Models run on the phone's CPU with llama.cpp. Bigger models answer better but slower, use more memory and make the phone warm. You can also upload a .gguf file to <b>AI models</b> in Files.</div>
       </div>
 
       </div>
       <div data-ai-pane="providers" id="aiPane-providers" role="tabpanel" aria-labelledby="aiTab-providers" class="hidden">
-      <h2>Cloud services</h2>
+      <h2 data-i18n="ai.sys.psLink">Cloud services</h2>
       <div class="card">
         <div id="aiProviders"></div>
         <form id="aiAddForm" class="pad ipcam-stack" style="border-top:1px solid var(--line)">
           <div class="ai-row">
-            <label class="field">Service<select name="preset" id="aiPreset" aria-label="AI service"></select></label>
-            <label class="field" data-compat>Name<input name="name" placeholder="My PC" autocomplete="off"></label>
-            <label class="field" data-compat>API address<input name="baseUrl" placeholder="http://192.168.1.10:11434/v1" spellcheck="false" autocomplete="off"></label>
-            <label class="field" data-compat>Model<input name="model" placeholder="e.g. llama3.1:8b or gpt-4o-mini" spellcheck="false" autocomplete="off"></label>
-            <label class="field" data-key>API key<input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span data-i18n="ai.service">Service</span><select name="preset" id="aiPreset" aria-label="AI service" data-i18n-aria-label="ai.service"></select></label>
+            <label class="field" data-compat><span data-i18n="common.name">Name</span><input name="name" placeholder="My PC" autocomplete="off"></label>
+            <label class="field" data-compat><span data-i18n="ai.apiAddress">API address</span><input name="baseUrl" placeholder="http://192.168.1.10:11434/v1" spellcheck="false" autocomplete="off"></label>
+            <label class="field" data-compat><span data-i18n="ai.modelLabel">Model</span><input name="model" placeholder="e.g. llama3.1:8b or gpt-4o-mini" spellcheck="false" autocomplete="off"></label>
+            <label class="field" data-key><span data-i18n="opencode.apiKey">API key</span><input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
           </div>
           <div class="hint" id="aiPresetHint"></div>
-          <div class="row"><button class="btn primary" type="submit">Connect</button><span class="hint" id="aiAddMsg"></span>
+          <div class="row"><button class="btn primary" type="submit" data-i18n="ai.connect">Connect</button><span class="hint" id="aiAddMsg"></span>
             <a class="btn ghost sm hidden" id="aiKeyLink" target="_blank" rel="noopener" data-i18n="ai.getKey">Get a key</a></div>
-          <div class="hint">The key is checked, then stored only on this phone; the dashboard never shows it again. <b>Cloud models send your messages to that company.</b></div>
+          <div class="hint" data-i18n-html="ai.keyStoredHint">The key is checked, then stored only on this phone; the dashboard never shows it again. <b>Cloud models send your messages to that company.</b></div>
         </form>
         <div class="pad" style="border-top:1px solid var(--line)">
-          <label class="field">When the model on this phone can't answer (not running, or the phone is too hot)<select id="aiFallback"></select></label>
+          <label class="field"><span data-i18n="ai.whenCannotAnswer">When the model on this phone can't answer (not running, or the phone is too hot)</span><select id="aiFallback"></select></label>
         </div>
         <details class="pad" style="border-top:1px solid var(--line)">
           <summary style="cursor:pointer;font-weight:600" data-i18n="ai.advanced">Advanced: routing chain</summary>
@@ -616,48 +616,48 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
       </div>
       <div data-ai-pane="usage" id="aiPane-usage" role="tabpanel" aria-labelledby="aiTab-usage" class="hidden">
-      <h2>Usage & Cost</h2>
+      <h2 data-i18n="ai.usageTitle">Usage & Cost</h2>
       <div class="card">
         <div class="grid" style="gap:16px">
           <div class="stat">
-            <div class="k">Total Requests</div>
+            <div class="k" data-i18n="ai.totalRequests">Total Requests</div>
             <div class="v" id="aiUsageRequests">—</div>
           </div>
           <div class="stat">
-            <div class="k">Total Tokens</div>
+            <div class="k" data-i18n="ai.totalTokens">Total Tokens</div>
             <div class="v" id="aiUsageTokens">—</div>
           </div>
           <div class="stat">
-            <div class="k">Est. Cost (USD)</div>
+            <div class="k" data-i18n="ai.estCost">Est. Cost (USD)</div>
             <div class="v" id="aiUsageCost">—</div>
           </div>
           <div class="stat">
-            <div class="k">Avg Latency</div>
+            <div class="k" data-i18n="ai.avgLatency">Avg Latency</div>
             <div class="v" id="aiUsageLatency">—</div>
           </div>
         </div>
-        <div class="section-head" style="margin-top:24px"><h2>Per Provider</h2></div>
+        <div class="section-head" style="margin-top:24px"><h2 data-i18n="ai.perProvider">Per Provider</h2></div>
         <div class="card" style="overflow-x:auto">
         <table class="ftable" id="aiUsageTable">
           <thead>
             <tr>
-              <th scope="col">Provider</th>
-              <th scope="col">Model</th>
-              <th scope="col">Requests</th>
-              <th scope="col">Tokens (in/out)</th>
-              <th scope="col">Cost (USD)</th>
-              <th scope="col">Avg Latency</th>
-              <th scope="col">Errors</th>
+              <th scope="col" data-i18n="opencode.provider">Provider</th>
+              <th scope="col" data-i18n="ai.modelLabel">Model</th>
+              <th scope="col" data-i18n="ai.requests">Requests</th>
+              <th scope="col" data-i18n="ai.tokensInOut">Tokens (in/out)</th>
+              <th scope="col" data-i18n="ai.costUsd">Cost (USD)</th>
+              <th scope="col" data-i18n="ai.avgLatency">Avg Latency</th>
+              <th scope="col" data-i18n="ai.errors">Errors</th>
             </tr>
           </thead>
           <tbody id="aiUsageBody"></tbody>
         </table>
         </div>
-        <div class="hint" style="margin-top:12px">Data is stored locally on this phone. Reset clears all counters.</div>
-        <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="aiUsageReset">Reset Counters</button></div>
+        <div class="hint" style="margin-top:12px" data-i18n="ai.usageStored">Data is stored locally on this phone. Reset clears all counters.</div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="aiUsageReset" data-i18n="ai.resetCounters">Reset Counters</button></div>
       </div>
 
-      <h2>Use from other apps</h2>
+      <h2 data-i18n="ai.useFromApps">Use from other apps</h2>
       <div class="card pad ipcam-stack" id="aiConnect"></div>
       </div>
       <div id="openCodeBox"></div>
@@ -666,9 +666,9 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="cameras" class="hidden">
       <div class="page-head"><div><h1 data-i18n="nav.cameras">All cameras</h1><div class="sub" data-i18n="cameras.sub">A live view from every phone in the cluster. Each phone streams one camera at a time.</div></div></div>
       <div class="grid wall" id="wallTiles"></div>
-      <h2>Latest captures</h2>
+      <h2 data-i18n="cameras.latest">Latest captures</h2>
       <div class="card pad ipcam-stack" id="wallFiles"></div>
-      <p class="hint">The newest photos, videos and recordings from every phone. Open a phone's IPCam page for recording, monitoring and its settings.</p>
+      <p class="hint" data-i18n="cameras.hint">The newest photos, videos and recordings from every phone. Open a phone's IPCam page for recording, monitoring and its settings.</p>
     </section>
 
     <section data-view="features" class="hidden">
@@ -687,10 +687,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     </section>
 
     <section data-view="network" class="hidden">
-      <div class="page-head"><h1 data-i18n="nav.networkPage">Network overview</h1><p class="hint">Diagnostics from the selected phone.</p></div>
-      <div class="card pad"><h2>This phone's network</h2><div id="netPhone"></div><div id="netTraffic"></div></div>
+      <div class="page-head"><h1 data-i18n="nav.networkPage">Network overview</h1><p class="hint" data-i18n="network.diagHint">Diagnostics from the selected phone.</p></div>
+      <div class="card pad"><h2 data-i18n="network.thisPhone">This phone's network</h2><div id="netPhone"></div><div id="netTraffic"></div></div>
       <div class="card pad" style="margin-top:16px">
-        <div class="job-head"><h2 class="grow" data-i18n="network.scanTitle">Network scan</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
+        <div class="job-head"><h2 class="grow" data-i18n="network.scanTitle">Network scan</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover" data-i18n="network.discover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
         <p class="hint" data-i18n-html="network.discoveryHint">mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class="mono">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.</p>
         <div style="overflow-x:auto"><table class="ftable" style="min-width:520px"><thead><tr>
           <th scope="col" data-i18n="network.scanStatus">Scan</th>
@@ -699,30 +699,30 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <th scope="col" data-i18n="network.scanDevices">Devices</th>
         </tr></thead><tbody id="netDevSummary" aria-live="polite"></tbody></table></div>
       </div>
-      <h2>Tools</h2><div class="grid" id="netTools"></div>
-      <div class="card pad" style="margin-top:16px"><div class="job-head"><h3 class="grow">iperf3 server :5201</h3><button class="switch" role="switch" aria-checked="false" aria-label="Run iperf3 server" data-act="netServer" id="netServer"></button></div><p class="hint">Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.</p><pre class="mono" id="netServerOutput" style="max-height:160px;overflow:auto;white-space:pre-wrap"></pre></div>
+      <h2 data-i18n="network.tools">Tools</h2><div class="grid" id="netTools"></div>
+      <div class="card pad" style="margin-top:16px"><div class="job-head"><h3 class="grow" data-i18n="network.iperfTitle">iperf3 server :5201</h3><button class="switch" role="switch" aria-checked="false" aria-label="Run iperf3 server" data-i18n-aria-label="network.iperfRun" data-act="netServer" id="netServer"></button></div><p class="hint" data-i18n="network.iperfHint">Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.</p><pre class="mono" id="netServerOutput" style="max-height:160px;overflow:auto;white-space:pre-wrap"></pre></div>
     </section>
 
     <section data-view="modules" class="hidden">
       <div class="page-head"><div class="grow"><h1 data-i18n="nav.modules">Modules</h1><div class="sub" data-i18n="modules.sub">Your server, built around you. Enable services and install apps as you need them.</div></div>
-        <button class="btn ghost sm" type="button" data-act="guide" data-id="modules"><svg class="i"><use href="#i-book"/></svg>Categories</button></div>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="modules"><svg class="i"><use href="#i-book"/></svg><span data-i18n="modules.categories">Categories</span></button></div>
       <div id="jobBox"></div>
       <div class="row" style="align-items:end;flex-wrap:wrap;gap:10px">
-        <label class="field" style="flex:1 1 14rem">Search modules<input id="modSearch" type="search" data-input="modSearch"></label>
-        <label class="field" style="flex:0 1 12rem">Category<select id="modCategory" aria-label="Filter modules by category">
-          <option value="">All categories</option>
-          <option value="system">Built-in &amp; system</option>
-          <option value="network">Network &amp; remote access</option>
-          <option value="media">Media</option>
-          <option value="home">Home &amp; automation</option>
-          <option value="files">Files, notes &amp; photos</option>
-          <option value="dev">Developer &amp; monitoring</option>
-          <option value="security">Security &amp; passwords</option>
-          <option value="mail">Mail</option>
-          <option value="ai">AI</option>
-          <option value="other">Other apps</option>
+        <label class="field" style="flex:1 1 14rem"><span data-i18n="modules.searchLabel">Search modules</span><input id="modSearch" type="search" data-input="modSearch"></label>
+        <label class="field" style="flex:0 1 12rem"><span data-i18n="modules.category">Category</span><select id="modCategory" aria-label="Filter modules by category" data-i18n-aria-label="modules.filterByCategory">
+          <option value="" data-i18n="modules.allCategories">All categories</option>
+          <option value="system" data-i18n="modcat.system">Built-in &amp; system</option>
+          <option value="network" data-i18n="modcat.network">Network &amp; remote access</option>
+          <option value="media" data-i18n="cat.media">Media</option>
+          <option value="home" data-i18n="cat.home">Home &amp; automation</option>
+          <option value="files" data-i18n="cat.files">Files, notes &amp; photos</option>
+          <option value="dev" data-i18n="cat.dev">Developer &amp; monitoring</option>
+          <option value="security" data-i18n="cat.security">Security &amp; passwords</option>
+          <option value="mail" data-i18n="nav.mail">Mail</option>
+          <option value="ai" data-i18n="nav.aiPage">AI</option>
+          <option value="other" data-i18n="cat.other">Other apps</option>
         </select></label>
-        <label class="field" style="flex:0 1 10rem">Sort<select id="modSort" aria-label="Sort modules" data-i18n-aria="mod.sortLabel">
+        <label class="field" style="flex:0 1 10rem"><span data-i18n="modules.sortAria">Sort</span><select id="modSort" aria-label="Sort modules" data-i18n-aria-label="modules.sortAria">
           <option value="state" data-i18n="mod.sortState">Status</option>
           <option value="name" data-i18n="mod.sortName">Name</option>
           <option value="category" data-i18n="mod.sortCategory">Category</option>
@@ -730,10 +730,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
       <p id="modCategoryHint" class="hint" role="status"></p>
       <p id="modNoMatches" class="hint hidden" role="status"></p>
-      <h2 id="modCoreHeading">Built-in</h2>
+      <h2 id="modCoreHeading" data-i18n="modules.builtIn">Built-in</h2>
       <div class="grid" id="modCore"></div>
       <div class="section-head" id="modAppsHeading">
-        <h2>Apps</h2>
+        <h2 data-i18n="nav.apps">Apps</h2>
         <div class="acts" id="modAppsActs"></div>
       </div>
       <div class="grid" id="modApps"></div>
@@ -754,10 +754,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="hint" id="shizukuInstallMsg" role="status"></div>
       </div>
       <div class="card pad ipcam-stack" style="margin-top:14px">
-        <div class="hint"><b>Not updating from the card above?</b> Force a fresh download of the latest release.</div>
-        <div class="row ipcam-actions"><button class="btn" type="button" data-act="emUpdate">Force update to latest</button><button class="btn ghost" type="button" data-act="guide" data-id="updates">How updates work</button></div>
+        <div class="hint" data-i18n-html="updates.forceHint"><b>Not updating from the card above?</b> Force a fresh download of the latest release.</div>
+        <div class="row ipcam-actions"><button class="btn" type="button" data-act="emUpdate" data-i18n="updates.force">Force update to latest</button><button class="btn ghost" type="button" data-act="guide" data-id="updates" data-i18n="updates.guide">How updates work</button></div>
       </div>
-      <p class="hint">Every installed module is listed above with its own version and Update button. You can also see install, data and logs from <a href="#modules">Modules</a>.</p>
+      <p class="hint" data-i18n-html="updates.installedHint">Every installed module is listed above with its own version and Update button. You can also see install, data and logs from <a href="#modules">Modules</a>.</p>
     </section>
 
     <section data-view="settings" class="hidden">
@@ -772,7 +772,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
       <!-- Settings search (Phase F - minimal searchable settings list) -->
       <div class="guide-search" style="margin-bottom:16px" id="settingsSearchBox">
-        <label for="settingsSearch" style="display:block;font-weight:600;margin-bottom:8px">Search settings</label>
+        <label for="settingsSearch" style="display:block;font-weight:600;margin-bottom:8px" data-i18n="settings.search">Search settings</label>
         <input type="search" id="settingsSearch" placeholder="Filter settings…" autocomplete="off" style="width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--text);min-height:44px">
         <p class="guide-search-status" id="settingsSearchStatus" aria-live="polite" style="margin-top:8px;color:var(--text-2);font-size:var(--text-sm)"></p>
       </div>
@@ -780,19 +780,19 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="settings-pane" id="spanel-server" role="tabpanel" aria-labelledby="stab-server" data-settings-pane="server">
         <form class="card pad ipcam-stack" id="settingsForm">
           <label class="check"><input id="settingsAutostart" type="checkbox" style="width:auto"><span data-i18n="settings.autostart">Start server when the phone boots</span></label>
-          <div class="hint">IPCam access must be enabled on the phone after each restart.</div>
-          <h2>SSH &amp; DNS</h2>
+          <div class="hint" data-i18n="settings.ipcamRestart">IPCam access must be enabled on the phone after each restart.</div>
+          <h2 data-i18n="settings.sshDns">SSH &amp; DNS</h2>
           <div class="ai-row">
-            <label class="field">SSH port<input id="settingsSshPort" type="number" min="1024" max="65535" step="1" required aria-describedby="sshPortHelp"><span class="hint" id="sshPortHelp">1024–65535. Changing this restarts SSH; reconnect with the new port.</span></label>
-            <label class="field">App DNS servers<input id="settingsAppsDns" placeholder="Automatic" spellcheck="false" autocomplete="off" aria-describedby="appsDnsHelp"><span class="hint" id="appsDnsHelp">If app installs fail with DNS errors, try 1.1.1.1, 9.9.9.9. Up to three IP addresses, separated by commas. Leave empty for automatic DNS.</span></label>
+            <label class="field"><span data-i18n="settings.sshPort">SSH port</span><input id="settingsSshPort" type="number" min="1024" max="65535" step="1" required aria-describedby="sshPortHelp"><span class="hint" id="sshPortHelp" data-i18n="settings.sshPortHelp">1024–65535. Changing this restarts SSH; reconnect with the new port.</span></label>
+            <label class="field"><span data-i18n="settings.appsDns">App DNS servers</span><input id="settingsAppsDns" placeholder="Automatic" spellcheck="false" autocomplete="off" aria-describedby="appsDnsHelp"><span class="hint" id="appsDnsHelp" data-i18n="settings.appsDnsHelp">If app installs fail with DNS errors, try 1.1.1.1, 9.9.9.9. Up to three IP addresses, separated by commas. Leave empty for automatic DNS.</span></label>
           </div>
-          <h2>Dashboard password</h2>
-          <label class="field">Current password<input id="currentPassword" type="password" autocomplete="current-password"></label>
-          <label class="field">New password<input id="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password"></label>
-          <label class="field">Confirm new password<input id="confirmPassword" type="password" maxlength="128" autocomplete="new-password"></label>
-          <div class="hint">Use 12–128 characters. The current password remains visible in the phone app. Changing it signs out other browser sessions.</div>
-          <label class="field">Session duration<select id="settingsSessionHours"><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select><span class="hint">Default signed-in length. At login, «Keep me signed in» can extend it up to 30 days on that device.</span></label>
-          <div class="row ipcam-actions"><button class="btn primary" id="saveSettings" type="submit">Save settings</button></div>
+          <h2 data-i18n="admin.pw">Dashboard password</h2>
+          <label class="field"><span data-i18n="settings.currentPassword">Current password</span><input id="currentPassword" type="password" autocomplete="current-password"></label>
+          <label class="field"><span data-i18n="settings.newPassword">New password</span><input id="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password" data-i18n-placeholder="settings.keepPassword"></label>
+          <label class="field"><span data-i18n="settings.confirmPassword">Confirm new password</span><input id="confirmPassword" type="password" maxlength="128" autocomplete="new-password"></label>
+          <div class="hint" data-i18n="settings.passwordHint">Use 12–128 characters. The current password remains visible in the phone app. Changing it signs out other browser sessions.</div>
+          <label class="field"><span data-i18n="settings.sessionDuration">Session duration</span><select id="settingsSessionHours"><option value="1" data-i18n="settings.session1h">1 hour</option><option value="24" data-i18n="settings.session24h">24 hours</option><option value="168" data-i18n="settings.session7d">7 days</option><option value="720" data-i18n="settings.session30d">30 days</option></select><span class="hint" data-i18n="settings.sessionHint">Default signed-in length. At login, «Keep me signed in» can extend it up to 30 days on that device.</span></label>
+          <div class="row ipcam-actions"><button class="btn primary" id="saveSettings" type="submit" data-i18n="settings.save">Save settings</button></div>
           <div id="settingsMessage" role="status"></div>
         </form>
         <div class="card pad ipcam-stack" id="dnsForwardBox">
@@ -836,30 +836,30 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div class="row ipcam-actions"><button class="btn danger sm" type="button" data-act="serverRestart"><svg class="i"><use href="#i-power"/></svg><span data-i18n="settings.restart.action">Restart server…</span></button></div>
           <div class="hint" id="serverRestartMsg" role="status"></div>
         </div>
-        <h2>This server</h2>
-        <p class="hint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
-        <div class="card pad" id="settingsConnections"><div class="hint">Loading connections…</div></div>
+        <h2 data-i18n="settings.serverTitle">This server</h2>
+        <p class="hint" data-i18n="settings.serverHint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
+        <div class="card pad" id="settingsConnections"><div class="hint" data-i18n="settings.loadingConnections">Loading connections…</div></div>
         <h2>About</h2>
         <div class="card pad ipcam-stack" id="aboutBox"></div>
       </div>
 
       <div class="settings-pane hidden" id="spanel-appearance" role="tabpanel" aria-labelledby="stab-appearance" data-settings-pane="appearance">
-        <h2 style="margin-top:0">Appearance</h2>
-        <p class="hint">Layouts, 13 themes, fonts, widgets and OLED burn-in care. Saved on this phone, so every browser gets the same look.</p>
+        <h2 style="margin-top:0" data-i18n="tab.appearance">Appearance</h2>
+        <p class="hint" data-i18n="settings.appearanceHint">Layouts, 13 themes, fonts, widgets and OLED burn-in care. Saved on this phone, so every browser gets the same look.</p>
         <div class="card pad ipcam-stack" id="appearanceBox">
-          <div class="row" style="flex-wrap:wrap"><div class="grow"><div style="font-weight:600" data-appear-summary>Theme, layout and fonts</div><div class="hint">Change the whole look in one place, or fine-tune individual pieces.</div></div>
-            <button class="btn" type="button" data-act="guide" data-id="dock">Dock strip</button>
-            <button class="btn primary" type="button" data-act="customize">Customize…</button></div>
-          <div class="row"><span class="hint">Colour mode</span><div class="seg" role="group" aria-label="Colour mode"><button type="button" data-act="themeMode" data-mode="system">System</button><button type="button" data-act="themeMode" data-mode="light">Light</button><button type="button" data-act="themeMode" data-mode="dark">Dark</button></div></div>
+          <div class="row" style="flex-wrap:wrap"><div class="grow"><div style="font-weight:600" data-appear-summary data-i18n="settings.themeLayoutFonts">Theme, layout and fonts</div><div class="hint" data-i18n="settings.appearanceCardHint">Change the whole look in one place, or fine-tune individual pieces.</div></div>
+            <button class="btn" type="button" data-act="guide" data-id="dock" data-i18n="settings.dockStrip">Dock strip</button>
+            <button class="btn primary" type="button" data-act="customize" data-i18n="settings.customize">Customize…</button></div>
+          <div class="row"><span class="hint" data-i18n="settings.colourMode">Colour mode</span><div class="seg" role="group" aria-label="Colour mode" data-i18n-aria-label="settings.colourMode"><button type="button" data-act="themeMode" data-mode="system" data-i18n="theme.mode.system">System</button><button type="button" data-act="themeMode" data-mode="light" data-i18n="theme.mode.light">Light</button><button type="button" data-act="themeMode" data-mode="dark" data-i18n="theme.mode.dark">Dark</button></div></div>
         </div>
       </div>
 
       <div class="settings-pane hidden" id="spanel-backup" role="tabpanel" aria-labelledby="stab-backup" data-settings-pane="backup">
-        <h2 style="margin-top:0">Backup &amp; restore</h2>
-        <p class="hint">One file holds everything. Keep it somewhere safe before a big change or a phone reset.</p>
+        <h2 style="margin-top:0" data-i18n="settings.backup.title">Backup &amp; restore</h2>
+        <p class="hint" data-i18n="settings.backupHint">One file holds everything. Keep it somewhere safe before a big change or a phone reset.</p>
         <div class="card pad ipcam-stack" id="backupBox">
-          <div class="hint"><b>Save full backup:</b> one file with every installed module's data, the Tailscale identity and settings. You choose where to save it.</div>
-          <div class="hint"><b>Restore from a file:</b> missing modules are installed, their data is put back and the server restarts — no re-registration.</div>
+          <div class="hint" data-i18n-html="settings.saveBackupIntro"><b>Save full backup:</b> one file with every installed module's data, the Tailscale identity and settings. You choose where to save it.</div>
+          <div class="hint" data-i18n-html="settings.restoreIntro"><b>Restore from a file:</b> missing modules are installed, their data is put back and the server restarts — no re-registration.</div>
           <div class="hint" data-i18n="bk.include">Choose what the backup includes:</div>
           <div class="row" style="flex-wrap:wrap;gap:14px" id="backupInclude">
             <label class="check"><input type="checkbox" data-bk-inc="settings" checked><span data-i18n="bk.settings">Settings and identity</span></label>
@@ -868,10 +868,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
             <label class="check"><input type="checkbox" data-bk-inc="databases" checked><span data-i18n="bk.databases">Database dumps</span></label>
           </div>
           <div class="row ipcam-actions" style="flex-wrap:wrap">
-            <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
-            <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
+            <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file" data-i18n-title="settings.saveBackupTitle" data-i18n="settings.saveBackupBtn">Save full backup…</button>
+            <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file" data-i18n-title="settings.restoreTitle" data-i18n="settings.restoreBtn">Restore from a file…</button>
             <button class="btn ghost" type="button" data-act="backupSqlImport" data-i18n="bk.sqlImport" title="Load the SQL dump a restored backup carried back into MariaDB/PostgreSQL">Import the SQL dumps</button>
-            <button class="btn ghost" type="button" data-act="guide" data-id="backup">How backups work</button>
+            <button class="btn ghost" type="button" data-act="guide" data-id="backup" data-i18n="settings.backupGuide">How backups work</button>
           </div>
           <div class="hint" id="bkSqlMsg" data-i18n="bk.sqlHint">A backup also carries a SQL dump of each database module. Restore the files first, then import the dumps here: they go in only where the data folder could not be restored.</div>
           <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
@@ -879,16 +879,16 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
 
       <div class="settings-pane hidden" id="spanel-recovery" role="tabpanel" aria-labelledby="stab-recovery" data-settings-pane="recovery">
-        <h2 style="margin-top:0">Emergency &amp; recovery</h2>
-        <p class="hint">Use these if a release or a module broke the panel or a service. Nothing here deletes module data.</p>
+        <h2 style="margin-top:0" data-i18n="settings.recoveryTitle">Emergency &amp; recovery</h2>
+        <p class="hint" data-i18n="settings.recoveryHint">Use these if a release or a module broke the panel or a service. Nothing here deletes module data.</p>
         <div class="card pad ipcam-stack" id="emergencyBox">
-          <div class="hint" id="emergencyStatus">Loading…</div>
+          <div class="hint" id="emergencyStatus" data-i18n="common.loading">Loading…</div>
           <div class="row ipcam-actions" style="flex-wrap:wrap">
-            <button class="btn" type="button" data-act="emSafe">Enter safe mode</button>
-            <button class="btn" type="button" data-act="emExit">Leave safe mode</button>
-            <button class="btn" type="button" data-act="emResetUi">Reset panel layout</button>
-            <button class="btn" type="button" data-act="emSnapshot">Snapshot settings</button>
-            <button class="btn" type="button" data-act="emRestore">Restore settings snapshot</button>
+            <button class="btn" type="button" data-act="emSafe" data-i18n="settings.enterSafe">Enter safe mode</button>
+            <button class="btn" type="button" data-act="emExit" data-i18n="settings.leaveSafe">Leave safe mode</button>
+            <button class="btn" type="button" data-act="emResetUi" data-i18n="settings.resetLayout">Reset panel layout</button>
+            <button class="btn" type="button" data-act="emSnapshot" data-i18n="settings.snapshot">Snapshot settings</button>
+            <button class="btn" type="button" data-act="emRestore" data-i18n="settings.restoreSnapshot">Restore settings snapshot</button>
           </div>
         </div>
       </div>
@@ -901,53 +901,53 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="camera" class="hidden">
       <div class="page-head"><div><h1 data-i18n="nav.camera">IPCam</h1><div class="sub" data-i18n="ipcam.sub">Cameras, microphone and announcements from your phone.</div></div></div>
       <div id="cameraStatus" class="notice" role="status"></div>
-      <p class="hint">Enable IPCam access in the phone app, then you can turn the display off. Android privacy indicators stay active. Video and microphone audio are saved separately.</p>
+      <p class="hint" data-i18n="camera.accessHint">Enable IPCam access in the phone app, then you can turn the display off. Android privacy indicators stay active. Video and microphone audio are saved separately.</p>
       <div class="card live hidden" id="liveBox">
         <div class="job-head">
-          <span class="badge live-badge" id="liveBadge">Live</span>
+          <span class="badge live-badge" id="liveBadge" data-i18n="camera.liveBadge">Live</span>
           <div class="grow ellipsis" id="liveName" style="font-weight:600"></div>
-          <button class="btn ghost sm" data-act="liveClose"><svg class="i"><use href="#i-x"/></svg>Close</button>
+          <button class="btn ghost sm" data-act="liveClose"><svg class="i"><use href="#i-x"/></svg><span data-i18n="common.close">Close</span></button>
         </div>
-        <div class="vf" id="liveFrame"><div class="vf-wait" id="liveWait">Starting the camera…</div><canvas id="liveImg" role="img" aria-label="Live camera view"></canvas></div>
+        <div class="vf" id="liveFrame"><div class="vf-wait" id="liveWait" data-i18n="camera.starting">Starting the camera…</div><canvas id="liveImg" role="img" aria-label="Live camera view" data-i18n-aria-label="camera.liveView"></canvas></div>
         <div class="row ipcam-actions pad" id="liveActions"></div>
       </div>
       <div id="captureNotice"></div>
       <div class="grid" id="cameraControls"></div>
-      <h2>Camera settings</h2>
-      <p class="hint">Settings are saved on the phone separately for each camera. One camera can monitor continuously at a time, even with this page closed. Stop monitoring before taking a manual photo or video. Supported hardware sizes and frame rates may differ from your preset.</p>
+      <h2 data-i18n="camera.settingsTitle">Camera settings</h2>
+      <p class="hint" data-i18n="camera.settingsHint">Settings are saved on the phone separately for each camera. One camera can monitor continuously at a time, even with this page closed. Stop monitoring before taking a manual photo or video. Supported hardware sizes and frame rates may differ from your preset.</p>
       <div class="grid" id="cameraSettings"></div>
-      <h2>Capture storage</h2>
+      <h2 data-i18n="camera.storageTitle">Capture storage</h2>
       <form id="cameraStorage" class="card pad ipcam-stack">
         <div id="cameraStorageStatus" role="status"></div>
-        <label class="field">Total space for all captures (MB)<input id="cameraQuota" type="number" min="128" max="102400" step="1" required></label>
-        <div><button class="btn" type="submit">Save storage limit</button></div>
-        <p class="hint">Includes videos, photos and microphone recordings. When space fills up, the phone deletes the oldest completed captures automatically. Active recordings are protected. Reducing the limit also removes old captures; download anything you want to keep first.</p>
+        <label class="field"><span data-i18n="camera.storageQuota">Total space for all captures (MB)</span><input id="cameraQuota" type="number" min="128" max="102400" step="1" required></label>
+        <div><button class="btn" type="submit" data-i18n="camera.storageSave">Save storage limit</button></div>
+        <p class="hint" data-i18n="camera.storageHint">Includes videos, photos and microphone recordings. When space fills up, the phone deletes the oldest completed captures automatically. Active recordings are protected. Reducing the limit also removes old captures; download anything you want to keep first.</p>
       </form>
-      <div class="ipcam-grid"><div><h2>Microphone</h2>
+      <div class="ipcam-grid"><div><h2 data-i18n="phone.perms.mic">Microphone</h2>
       <div class="card pad ipcam-stack">
         <div id="microphoneStatus" role="status"></div>
         <div class="row ipcam-actions">
-          <button class="btn" id="listenMic"><svg class="i"><use href="#i-audio"/></svg>Listen</button>
-          <button class="btn primary" id="recordMic"><svg class="i"><use href="#i-mic"/></svg>Record microphone</button>
-          <button class="btn danger" id="stopMic">Stop microphone</button>
+          <button class="btn" id="listenMic"><svg class="i"><use href="#i-audio"/></svg><span data-i18n="camera.listen">Listen</span></button>
+          <button class="btn primary" id="recordMic"><svg class="i"><use href="#i-mic"/></svg><span data-i18n="camera.recordMic">Record microphone</span></button>
+          <button class="btn danger" id="stopMic" data-i18n="camera.stopMic">Stop microphone</button>
         </div>
-        <div class="hint">Use Stop microphone to end remote access; Stop listening only mutes this browser. Audio recordings stop after 30 minutes. Use headphones when listening to avoid feedback.</div>
+        <div class="hint" data-i18n="camera.micHint">Use Stop microphone to end remote access; Stop listening only mutes this browser. Audio recordings stop after 30 minutes. Use headphones when listening to avoid feedback.</div>
       </div>
-      </div><div><h2>Announce</h2>
+      </div><div><h2 data-i18n="camera.announceTitle">Announce</h2>
       <form class="card pad ipcam-stack" id="announceForm">
-        <label class="field">Message<textarea id="announcement" rows="2" maxlength="500" required placeholder="Enter a message to speak on the phone"></textarea></label>
-        <div class="row ipcam-actions"><button class="btn primary" id="announceButton" type="submit"><svg class="i"><use href="#i-speaker"/></svg>Announce</button></div>
-        <div class="hint">Uses the phone’s text-to-speech voice, media volume and current audio output.</div>
+        <label class="field"><span data-i18n="ai.messageLabel">Message</span><textarea id="announcement" rows="2" maxlength="500" required placeholder="Enter a message to speak on the phone"></textarea></label>
+        <div class="row ipcam-actions"><button class="btn primary" id="announceButton" type="submit"><svg class="i"><use href="#i-speaker"/></svg><span data-i18n="camera.announce">Announce</span></button></div>
+        <div class="hint" data-i18n="camera.announceHint">Uses the phone’s text-to-speech voice, media volume and current audio output.</div>
       </form>
-      </div></div><h2>Saved captures</h2>
+      </div></div><h2 data-i18n="camera.saved">Saved captures</h2>
       <div class="card pad ipcam-stack" id="cameraFiles"></div>
-      <p class="hint">Latest 100 captures. Saved in the app’s camera folder; download files to keep a copy. Clip duration follows that camera’s saved settings. Continued motion starts a new clip when the maximum length is reached.</p>
+      <p class="hint" data-i18n="camera.savedHint">Latest 100 captures. Saved in the app’s camera folder; download files to keep a copy. Clip duration follows that camera’s saved settings. Continued motion starts a new clip when the maximum length is reached.</p>
     </section>
 
     <section data-view="deploys" class="hidden">
       <div class="page-head">
         <div class="grow"><h1 data-i18n="nav.deployments">Deployments</h1><div class="sub" data-i18n="deploys.sub">Web apps from Git, built and run on the phone: Node.js, Python and static sites.</div></div>
-        <button class="btn primary" data-act="newDeploy"><svg class="i"><use href="#i-plus"/></svg>New deployment</button>
+        <button class="btn primary" data-act="newDeploy"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="deploys.new">New deployment</span></button>
       </div>
       <div id="depJob"></div>
       <div id="depListView"><div class="grid" id="depList"></div></div>
@@ -957,12 +957,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="files" class="hidden">
       <div class="page-head"><div><h1 data-i18n="nav.files">Files</h1><div class="sub" data-i18n="files.sub">Move files between this device and the phone.</div></div></div>
       <div class="toolbar">
-        <select id="fRoot" aria-label="Location"></select>
+        <select id="fRoot" aria-label="Location" data-i18n-aria-label="files.location"></select>
         <span class="hint" id="fFree"></span>
         <div class="grow"></div>
-        <button class="btn" data-act="mkdir" title="New folder"><svg class="i"><use href="#i-folder-plus"/></svg><span class="lbl">New folder</span></button>
-        <button class="btn" data-act="pickDir" title="Upload a folder"><svg class="i"><use href="#i-folder"/></svg><span class="lbl">Upload folder</span></button>
-        <button class="btn primary" data-act="pickFiles"><svg class="i"><use href="#i-upload"/></svg>Upload</button>
+        <button class="btn" data-act="mkdir" title="New folder" data-i18n-title="files.newFolder"><svg class="i"><use href="#i-folder-plus"/></svg><span class="lbl" data-i18n="files.newFolder">New folder</span></button>
+        <button class="btn" data-act="pickDir" title="Upload a folder" data-i18n-title="files.uploadFolder"><svg class="i"><use href="#i-folder"/></svg><span class="lbl" data-i18n="files.uploadFolder">Upload folder</span></button>
+        <button class="btn primary" data-act="pickFiles"><svg class="i"><use href="#i-upload"/></svg><span data-i18n="files.upload">Upload</span></button>
         <input type="file" id="fPick" multiple class="hidden">
         <input type="file" id="fPickDir" webkitdirectory multiple class="hidden">
       </div>
@@ -972,12 +972,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="crumbs" id="fCrumbs"></div>
         <table class="ftable">
           <thead><tr>
-            <th scope="col" tabindex="0" data-sort="name">Name</th><th scope="col" class="c-size" tabindex="0" data-sort="size">Size</th><th scope="col" class="c-date" tabindex="0" data-sort="modified">Modified</th><th scope="col" class="c-acts"><span class="sr">Actions</span></th>
+            <th scope="col" tabindex="0" data-sort="name" data-i18n="common.name">Name</th><th scope="col" class="c-size" tabindex="0" data-sort="size" data-i18n="share.step3.size">Size</th><th scope="col" class="c-date" tabindex="0" data-sort="modified" data-i18n="files.modified">Modified</th><th scope="col" class="c-acts"><span class="sr" data-i18n="share.step3.actions">Actions</span></th>
           </tr></thead>
           <tbody id="fRows"></tbody>
         </table>
       </div>
-      <div class="hint" style="margin-top:10px">Drop files or folders on the list to upload them into the open folder. Folders download as zip files.</div>
+      <div class="hint" style="margin-top:10px" data-i18n="files.dropHint">Drop files or folders on the list to upload them into the open folder. Folders download as zip files.</div>
     </section>
 
     <section data-view="shares" class="hidden">
@@ -1081,12 +1081,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
               <button data-act="termKind" data-kind="phone" aria-pressed="true" data-i18n="ssh.term.phone">Phone shell</button>
               <button data-act="termKind" data-kind="alpine" aria-pressed="false" data-i18n="ssh.term.alpine">Alpine Linux</button>
             </div>
-            <span class="hint" id="termState">Not connected</span>
+            <span class="hint" id="termState" data-i18n="ssh.notConnected">Not connected</span>
             <div class="grow"></div>
             <button class="btn sm" data-act="termStop" id="termStop" disabled><svg class="i"><use href="#i-x"/></svg><span data-i18n="ssh.disconnect">Disconnect</span></button>
             <button class="btn primary sm" data-act="termStart" id="termStart"><span data-i18n="ssh.connect">Connect</span></button>
           </div>
-          <div class="term-wrap" id="termBox"><div class="term-idle"><div>Connect to open a shell on the phone.<br><span style="opacity:.75">Type <span class="mono">alpine</span> in the phone shell for Linux, or pick Alpine above.</span></div></div></div>
+          <div class="term-wrap" id="termBox"><div class="term-idle"><div data-i18n-html="ssh.connectHint">Connect to open a shell on the phone.<br><span style="opacity:.75">Type <span class="mono">alpine</span> in the phone shell for Linux, or pick Alpine above.</span></div></div></div>
         </div>
       </div>
       <div id="sshSshTab" role="tabpanel" aria-labelledby="sshTab-ssh" hidden>
@@ -1096,12 +1096,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
             <div class="card">
               <div id="keyList"></div>
               <form id="keyForm" class="pad" style="border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
-                <label class="field">Add a public key<textarea name="key" rows="3" class="mono" required spellcheck="false" placeholder="ssh-ed25519 AAAA… you@laptop"></textarea></label>
+                <label class="field"><span data-i18n="keyForm.addKey">Add a public key</span><textarea name="key" rows="3" class="mono" required spellcheck="false" placeholder="ssh-ed25519 AAAA… you@laptop"></textarea></label>
                 <div class="row">
                   <input name="name" aria-label="Key name" placeholder="Name (optional), e.g. Work laptop" autocomplete="off" style="flex:1">
                   <button class="btn primary" type="submit"><svg class="i"><use href="#i-key"/></svg><span data-i18n="ssh.addKey">Add key</span></button>
                 </div>
-                <div class="hint">On your computer: <span class="mono">cat ~/.ssh/id_ed25519.pub</span> (or create one with <span class="mono">ssh-keygen -t ed25519</span>). Then connect with <span class="mono" id="sshCmd">Loading SSH connection…</span>.</div>
+                <div class="hint"><span data-i18n="keyForm.onComputer">On your computer:</span> <span class="mono">cat ~/.ssh/id_ed25519.pub</span> <span data-i18n="keyForm.orCreate">(or create one with</span> <span class="mono">ssh-keygen -t ed25519</span><span data-i18n="keyForm.thenConnect">). Then connect with</span> <span class="mono" id="sshCmd" data-i18n="ssh.cmdLoading">Loading SSH connection…</span>.</div>
               </form>
             </div>
           </div>
@@ -1129,32 +1129,32 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
     <section data-view="documents" class="hidden">
       <div class="page-head"><div class="grow"><h1 data-i18n="nav.documents">Documents</h1><div class="sub" data-i18n="documents.sub">A built-in store of free-form JSON documents in collections, for scripts and apps that need somewhere to keep data.</div></div>
-        <button class="btn primary" data-act="docNewCol">New collection</button></div>
+        <button class="btn primary" data-act="docNewCol" data-i18n="documents.newCollection">New collection</button></div>
       <div class="dox"><aside class="card" id="doxCols"><div class="pad"><div class="skeleton" style="width:70%"></div></div></aside><div id="doxMain"></div></div>
     </section>
 
     <section data-view="domains" class="hidden">
       <div class="page-head"><div class="grow"><h1 data-i18n="nav.domains">Domains</h1><div class="sub" data-i18n="domains.sub">Serve your own domain names from this phone: each name points at a deployment, an app, a folder or a port.</div></div>
-        <button class="btn primary" data-act="domEdit"><svg class="i"><use href="#i-plus"/></svg>Add a domain</button></div>
+        <button class="btn primary" data-act="domEdit"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="domains.add">Add a domain</span></button></div>
       <div id="domBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
       <div class="card pad" id="svcNames" style="margin-top:16px"><div class="hint" data-i18n="svc.loading">Reading service names…</div></div>
     </section>
 
     <section data-view="request-logs" class="hidden">
       <div class="page-head"><div class="grow"><h1 data-i18n="nav.logs">Request logs</h1><div class="sub" data-i18n="requestLogs.sub">Who is visiting your sites: the newest requests Web hosting has served.</div></div></div>
-      <div class="toolbar"><select id="rlHost" data-change="rlHost" aria-label="Host" style="min-width:200px"><option value="">All hosts</option></select>
-        <div class="fchips" id="rlChips" role="group" aria-label="Status"><button type="button" data-act="rlStatus" data-s="" aria-pressed="true">All</button><button type="button" data-act="rlStatus" data-s="2xx" aria-pressed="false">2xx</button><button type="button" data-act="rlStatus" data-s="3xx" aria-pressed="false">3xx</button><button type="button" data-act="rlStatus" data-s="4xx" aria-pressed="false">4xx</button><button type="button" data-act="rlStatus" data-s="5xx" aria-pressed="false">5xx</button></div>
-        <select data-change="rlLimit" aria-label="How many" style="width:auto"><option value="100">Last 100</option><option value="250">Last 250</option><option value="500">Last 500</option><option value="1000">Last 1000</option></select>
-        <div class="grow"></div><label class="row" style="gap:8px">Auto-refresh<button type="button" class="switch" role="switch" aria-checked="false" aria-label="Auto-refresh" data-act="rlAuto"></button></label>
-        <button class="btn" data-act="rlRefresh"><svg class="i"><use href="#i-sync"/></svg>Refresh</button></div>
+      <div class="toolbar"><select id="rlHost" data-change="rlHost" aria-label="Host" data-i18n-aria-label="conn.host" style="min-width:200px"><option value="" data-i18n="rl.allHosts">All hosts</option></select>
+        <div class="fchips" id="rlChips" role="group" aria-label="Status" data-i18n-aria-label="mod.sortState"><button type="button" data-act="rlStatus" data-s="" aria-pressed="true">All</button><button type="button" data-act="rlStatus" data-s="2xx" aria-pressed="false">2xx</button><button type="button" data-act="rlStatus" data-s="3xx" aria-pressed="false">3xx</button><button type="button" data-act="rlStatus" data-s="4xx" aria-pressed="false">4xx</button><button type="button" data-act="rlStatus" data-s="5xx" aria-pressed="false">5xx</button></div>
+        <select data-change="rlLimit" aria-label="How many" data-i18n-aria-label="rl.howMany" style="width:auto"><option value="100" data-i18n="rl.last100">Last 100</option><option value="250" data-i18n="rl.last250">Last 250</option><option value="500" data-i18n="rl.last500">Last 500</option><option value="1000" data-i18n="rl.last1000">Last 1000</option></select>
+        <div class="grow"></div><label class="row" style="gap:8px"><span data-i18n="rl.autoRefresh">Auto-refresh</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Auto-refresh" data-i18n-aria-label="rl.autoRefresh" data-act="rlAuto"></button></label>
+        <button class="btn" data-act="rlRefresh"><svg class="i"><use href="#i-sync"/></svg><span data-i18n="common.refresh">Refresh</span></button></div>
       <div class="hint" id="rlSummary" style="margin-bottom:8px"></div>
       <div class="card" id="rlTable"><div class="pad"><div class="skeleton" style="height:200px"></div></div></div>
     </section>
 
     <section data-view="ddns" class="hidden">
       <div class="page-head"><div class="grow"><h1 data-i18n="nav.ddns">Dynamic DNS</h1><div class="sub" data-i18n="ddns.sub">Keep a DuckDNS or Cloudflare name pointed at your home’s public address, even when your provider changes it.</div></div>
-        <button class="btn primary" data-act="ddnsEdit"><svg class="i"><use href="#i-plus"/></svg>Add an entry</button></div>
-      <div class="notice info wrap" style="margin-bottom:16px"><svg class="i"><use href="#i-info"/></svg><span>Dynamic DNS only keeps the name current. To be reachable from outside you still have to <b>forward the port on your router</b> to this phone, or use a Cloudflare Tunnel under Domains instead.</span></div>
+        <button class="btn primary" data-act="ddnsEdit"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="ddns.add">Add an entry</span></button></div>
+      <div class="notice info wrap" style="margin-bottom:16px"><svg class="i"><use href="#i-info"/></svg><span data-i18n-html="ddns.note">Dynamic DNS only keeps the name current. To be reachable from outside you still have to <b>forward the port on your router</b> to this phone, or use a Cloudflare Tunnel under Domains instead.</span></div>
       <div id="ddnsBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
     </section>
 
@@ -1165,46 +1165,46 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="hint" style="margin-bottom:8px" data-i18n="fw.presets.hint">Applying a preset replaces the rules below. No preset here opens the dashboard to public addresses.</div>
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px"><div class="fchips grow" id="fwPresetBar" role="group" aria-label="Firewall presets"><span class="hint">…</span></div><button class="btn primary sm" id="fwPresetApplyBtn" data-act="fwPresetApply" disabled><span data-i18n="fw.presets.apply">Apply preset</span></button></div>
       <div class="hint" id="fwPresetNote" style="margin-bottom:12px"></div>
-      <h2>What this protects</h2>
+      <h2 data-i18n="firewall.protects">What this protects</h2>
       <div id="fwCoverage"></div>
-      <h2>Safe starting points</h2>
+      <h2 data-i18n="firewall.safePoints">Safe starting points</h2>
       <div id="fwPresets"></div>
       <div class="two">
-        <div class="card pad stack"><div class="row"><b class="grow">Your address</b><span class="mono badge plain" id="fwYou" style="font-size:var(--text-sm)">…</span></div>
-          <div class="hint">How rules are checked, in plain words:</div>
-          <ol class="hint" style="margin:0;padding-inline-start:20px;display:grid;gap:6px"><li>This phone itself (and a tunnel running on it) is <b>always let in</b>, so you can’t lock yourself out of the phone.</li>
-            <li>If a <b>Deny</b> rule matches a visitor’s address, they are blocked. Deny always wins, so the order of the rules doesn’t matter.</li>
-            <li>If there are <b>Allow</b> rules for a part (dashboard or web sites), only addresses matching one of them get in. With no Allow rules, everyone who isn’t denied gets in.</li></ol></div>
-        <div class="card pad stack"><b>Try an address</b><input id="fwTestIp" data-input="fwTest" class="mono" placeholder="203.0.113.7" aria-label="Address to test" spellcheck="false" autocomplete="off"><div id="fwTestOut" class="row" style="flex-wrap:wrap"></div>
-          <div class="hint">See what your current (unsaved) rules do for any address.</div></div>
+        <div class="card pad stack"><div class="row"><b class="grow" data-i18n="firewall.yourAddress">Your address</b><span class="mono badge plain" id="fwYou" style="font-size:var(--text-sm)">…</span></div>
+          <div class="hint" data-i18n="firewall.howChecked">How rules are checked, in plain words:</div>
+          <ol class="hint" style="margin:0;padding-inline-start:20px;display:grid;gap:6px"><li data-i18n-html="firewall.ruleSelf">This phone itself (and a tunnel running on it) is <b>always let in</b>, so you can’t lock yourself out of the phone.</li>
+            <li data-i18n-html="firewall.ruleDeny">If a <b>Deny</b> rule matches a visitor’s address, they are blocked. Deny always wins, so the order of the rules doesn’t matter.</li>
+            <li data-i18n-html="firewall.ruleAllow">If there are <b>Allow</b> rules for a part (dashboard or web sites), only addresses matching one of them get in. With no Allow rules, everyone who isn’t denied gets in.</li></ol></div>
+        <div class="card pad stack"><b data-i18n="firewall.tryAddress">Try an address</b><input id="fwTestIp" data-input="fwTest" class="mono" placeholder="203.0.113.7" aria-label="Address to test" data-i18n-aria-label="firewall.testAddressAria" spellcheck="false" autocomplete="off"><div id="fwTestOut" class="row" style="flex-wrap:wrap"></div>
+          <div class="hint" data-i18n="firewall.testHint">See what your current (unsaved) rules do for any address.</div></div>
       </div>
-      <h2>Rules</h2>
+      <h2 data-i18n="firewall.rules">Rules</h2>
       <div id="fwState" style="margin-bottom:12px"></div>
-      <div class="card"><div class="fwhead"><span>Action</span><span>Address or range</span><span>Applies to</span><span>Note</span><span></span></div><div id="fwRules" class="pad" style="padding-top:8px"></div>
-        <div class="row pad" style="border-top:1px solid var(--line);flex-wrap:wrap"><button class="btn" data-act="fwAdd" data-a="allow"><svg class="i"><use href="#i-plus"/></svg>Allow rule</button><button class="btn" data-act="fwAdd" data-a="deny"><svg class="i"><use href="#i-plus"/></svg>Deny rule</button>
-          <button class="btn ghost" data-act="fwAdd" data-a="allow" data-cidr="192.168.0.0/16" data-note="Home network">+ Home network</button><button class="btn ghost" data-act="fwAddMe">+ My address</button>
-          <div class="grow"></div><button class="btn" id="fwRevert" data-act="fwRevert" disabled>Revert</button><button class="btn primary" id="fwSave" data-act="fwSave" disabled>Save rules</button></div></div>
-      <h2>Other ports on this phone</h2>
+      <div class="card"><div class="fwhead"><span data-i18n="firewall.colAction">Action</span><span data-i18n="firewall.colAddress">Address or range</span><span data-i18n="firewall.colApplies">Applies to</span><span data-i18n="firewall.colNote">Note</span><span></span></div><div id="fwRules" class="pad" style="padding-top:8px"></div>
+        <div class="row pad" style="border-top:1px solid var(--line);flex-wrap:wrap"><button class="btn" data-act="fwAdd" data-a="allow"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="firewall.allowRule">Allow rule</span></button><button class="btn" data-act="fwAdd" data-a="deny"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="firewall.denyRule">Deny rule</span></button>
+          <button class="btn ghost" data-act="fwAdd" data-a="allow" data-cidr="192.168.0.0/16" data-note="Home network" data-i18n="firewall.homeNetwork">+ Home network</button><button class="btn ghost" data-act="fwAddMe" data-i18n="firewall.myAddress">+ My address</button>
+          <div class="grow"></div><button class="btn" id="fwRevert" data-act="fwRevert" disabled data-i18n="firewall.revert">Revert</button><button class="btn primary" id="fwSave" data-act="fwSave" disabled data-i18n="firewall.saveRules">Save rules</button></div></div>
+      <h2 data-i18n="firewall.otherPorts">Other ports on this phone</h2>
       <div id="fwExposure"></div>
     </section>
 
     <section data-view="mcp" class="hidden">
       <div class="page-head"><div class="grow"><h1 data-i18n="nav.mcp">MCP</h1><div class="sub" data-i18n="mcp.sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg data-i18n="guide.setup">Setup guide</button><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/" target="_blank" rel="noopener" data-i18n="guide.video">Video guide</a></div>
       <div class="fchips" id="mcpTabs" role="tablist" aria-label="MCP sections" style="margin-bottom:12px">
-        <button type="button" role="tab" id="mcpTab-server" aria-controls="mcpSetup" data-mcp-tab="server" aria-selected="true" tabindex="0">Server</button>
-        <button type="button" role="tab" id="mcpTab-clients" aria-controls="mcpPane-clients" data-mcp-tab="clients" aria-selected="false" tabindex="-1">Clients &amp; tokens</button>
+        <button type="button" role="tab" id="mcpTab-server" aria-controls="mcpSetup" data-mcp-tab="server" aria-selected="true" tabindex="0" data-i18n="tab.server">Server</button>
+        <button type="button" role="tab" id="mcpTab-clients" aria-controls="mcpPane-clients" data-mcp-tab="clients" aria-selected="false" tabindex="-1" data-i18n="mcp.tab.clients">Clients &amp; tokens</button>
         <button type="button" role="tab" id="mcpTab-tools" aria-controls="mcpPane-tools" data-mcp-tab="tools" aria-selected="false" tabindex="-1" data-i18n="mcp.matrix.title">Tool permissions</button>
-        <button type="button" role="tab" id="mcpTab-agent" aria-controls="mcpPane-agent" data-mcp-tab="agent" aria-selected="false" tabindex="-1">Agent<span class="count hidden" id="mcpPendingCount"></span></button>
-        <button type="button" role="tab" id="mcpTab-audit" aria-controls="mcpPane-audit" data-mcp-tab="audit" aria-selected="false" tabindex="-1">Audit log</button>
+        <button type="button" role="tab" id="mcpTab-agent" aria-controls="mcpPane-agent" data-mcp-tab="agent" aria-selected="false" tabindex="-1"><span data-i18n="mcp.tab.agent">Agent</span><span class="count hidden" id="mcpPendingCount"></span></button>
+        <button type="button" role="tab" id="mcpTab-audit" aria-controls="mcpPane-audit" data-mcp-tab="audit" aria-selected="false" tabindex="-1" data-i18n="mcp.audit.title">Audit log</button>
       </div>
       <div class="chips" id="mcpStatusChips" style="margin-bottom:12px"></div>
       <div data-mcp-pane="server" id="mcpSetup" role="tabpanel" aria-labelledby="mcpTab-server">
       <div id="mcpSettings"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
-        <h2>Server addresses</h2><div id="mcpEndpoints"></div>
-        <h2>Token</h2><div id="mcpToken"></div>
+        <h2 data-i18n="mcp.serverAddresses">Server addresses</h2><div id="mcpEndpoints"></div>
+        <h2 data-i18n="mcp.token">Token</h2><div id="mcpToken"></div>
       </div>
       <div data-mcp-pane="clients" id="mcpPane-clients" role="tabpanel" aria-labelledby="mcpTab-clients" class="hidden">
-        <h2>Connect a client</h2><div id="mcpClients"></div>
+        <h2 data-i18n="mcp.connectClient">Connect a client</h2><div id="mcpClients"></div>
         <h2 data-i18n="mcp.tok.title">Tokens</h2><div id="mcpProjectTokens"></div>
         <h2 data-i18n="mcp.accounts.title">MCP accounts</h2>
         <div class="card pad ipcam-stack" id="mcpAccountsCard">
@@ -1243,13 +1243,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <h2 data-i18n="mcp.test.title">Test a tool</h2><div id="mcpTest"></div>
       </div>
       <div data-mcp-pane="agent" id="mcpPane-agent" role="tabpanel" aria-labelledby="mcpTab-agent" class="hidden">
-        <h2>Agent</h2>
+        <h2 data-i18n="mcp.tab.agent">Agent</h2>
       <div id="mcpPending"></div>
       <div class="card ai-chat">
-        <div class="job-head" style="flex-wrap:wrap"><select id="mcpModel" aria-label="Model" style="width:auto;max-width:100%"></select><span class="hint grow">Uses the same tools. Anything that changes something asks you first.</span><button class="btn ghost sm" data-act="mcpNew">New chat</button></div>
+        <div class="job-head" style="flex-wrap:wrap"><select id="mcpModel" aria-label="Model" data-i18n-aria-label="ai.modelLabel" style="width:auto;max-width:100%"></select><span class="hint grow" data-i18n="mcp.agentHint">Uses the same tools. Anything that changes something asks you first.</span><button class="btn ghost sm" data-act="mcpNew" data-i18n="ai.newChat">New chat</button></div>
         <div id="mcpNoModel"></div>
         <div class="ai-log" id="mcpLog" aria-live="polite"></div>
-        <form class="ai-input" id="mcpForm"><textarea id="mcpText" rows="2" placeholder="Ask about your phone…" aria-label="Message"></textarea><button class="btn primary" id="mcpSend" type="submit">Send</button></form>
+        <form class="ai-input" id="mcpForm"><textarea id="mcpText" rows="2" placeholder="Ask about your phone…" data-i18n-placeholder="mcp.chatPlaceholder" aria-label="Message" data-i18n-aria-label="ai.messageLabel"></textarea><button class="btn primary" id="mcpSend" type="submit" data-i18n="ai.send">Send</button></form>
       </div>
       <h2 style="margin-top:28px" data-i18n="dev.folder.title">Phone folder for the agent</h2>
       <div class="card pad ipcam-stack">
@@ -1260,7 +1260,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
       </div>
       <div data-mcp-pane="audit" id="mcpPane-audit" role="tabpanel" aria-labelledby="mcpTab-audit" class="hidden">
-        <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" aria-label="Filter audit log" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditVerify">Verify chain</button><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button><span class="row" style="gap:8px;align-items:center"><span data-i18n="mcp.audit.live">Live</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Live audit tail" id="mcpAuditLiveBtn" data-act="mcpAuditLive"></button></span></div>
+        <div class="row" style="margin-top:4px;flex-wrap:wrap"><h2 class="grow" style="margin:0" data-i18n="mcp.audit.title">Audit log</h2><input id="mcpAuditFilter" type="search" placeholder="Filter by client, tool or result…" data-i18n-placeholder="mcp.filterAudit" aria-label="Filter audit log" data-i18n-aria-label="mcp.filterAuditAria" style="width:auto;max-width:280px"><button class="btn ghost sm" data-act="mcpAuditVerify" data-i18n="mcp.verifyChain">Verify chain</button><button class="btn ghost sm" data-act="mcpAuditRefresh" data-i18n="common.refresh">Refresh</button><span class="row" style="gap:8px;align-items:center"><span data-i18n="mcp.audit.live">Live</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Live audit tail" data-i18n-aria-label="mcp.liveTail" id="mcpAuditLiveBtn" data-act="mcpAuditLive"></button></span></div>
         <div class="hint" style="margin-top:6px" data-i18n="mcp.audit.liveHint">New audit entries appear here as they are written. Leaving this tab stops the tail.</div>
         <div class="card" id="mcpAudit" style="margin-top:10px"></div>
         <div class="card pad ipcam-stack" id="mcpAnchors" style="margin-top:10px">
@@ -1274,13 +1274,13 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 
     <section data-view="desktop" class="hidden">
       <div class="page-head"><div class="grow"><h1 data-i18n="nav.desktop">Desktop &amp; MacroPads</h1><div class="sub" data-i18n="desktop.sub">Pair your computers with the phone: run MacroPads keys on them, and use the phone’s camera as a webcam.</div></div><a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/desktop/" target="_blank" rel="noopener" data-i18n="guide.video">Video guide</a>
-        <button class="btn primary" data-act="dkPair"><svg class="i"><use href="#i-plus"/></svg>Pair a computer</button></div>
+        <button class="btn primary" data-act="dkPair"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="desktop.pairComputer">Pair a computer</span></button></div>
       <div id="dkPair" style="margin-bottom:16px"></div>
-      <h2 style="margin-top:0">Your computers</h2>
+      <h2 style="margin-top:0" data-i18n="desktop.yourComputers">Your computers</h2>
       <div id="dkComputers"><div class="card pad"><div class="skeleton" style="width:50%"></div></div></div>
-      <div class="card pad" style="margin-top:16px"><div class="row" style="align-items:flex-start;gap:12px"><svg class="i" style="margin-top:3px;color:var(--accent)"><use href="#i-camera"/></svg><div><b>Use the phone as a webcam</b>
-        <div class="hint" style="margin-top:4px">Pair a computer, then on the phone open <b>MacroPads</b> → <b>Your computers</b> and choose <b>Enable Desktop webcam</b> (it asks for camera permission and keeps a notification while it is ready). Then pick the phone as the camera in Phone Server Desktop. Stop IPCam capture first: only one of them can use the camera at a time. The webcam can’t be turned on from this dashboard because the phone has to grant camera access itself.</div></div></div></div>
-      <h2>MacroPads deck</h2>
+      <div class="card pad" style="margin-top:16px"><div class="row" style="align-items:flex-start;gap:12px"><svg class="i" style="margin-top:3px;color:var(--accent)"><use href="#i-camera"/></svg><div><b data-i18n="desktop.webcamTitle">Use the phone as a webcam</b>
+        <div class="hint" style="margin-top:4px" data-i18n-html="desktop.webcamHint">Pair a computer, then on the phone open <b>MacroPads</b> → <b>Your computers</b> and choose <b>Enable Desktop webcam</b> (it asks for camera permission and keeps a notification while it is ready). Then pick the phone as the camera in Phone Server Desktop. Stop IPCam capture first: only one of them can use the camera at a time. The webcam can’t be turned on from this dashboard because the phone has to grant camera access itself.</div></div></div></div>
+      <h2 data-i18n="desktop.macroPadsDeck">MacroPads deck</h2>
       <div id="mpEditor"><div class="card pad"><div class="skeleton" style="height:240px"></div></div></div>
     </section>
 
@@ -1341,24 +1341,24 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 </dialog>
 <dialog id="customize" class="slideover" aria-labelledby="custTitle">
   <div class="cust-head"><h3 id="custTitle" data-i18n="nav.customize">Customize</h3>
-    <button class="btn ghost sm" type="button" data-act="custExport" title="Download your layout, theme and widgets as a file">Export</button>
+    <button class="btn ghost sm" type="button" data-act="custExport" title="Download your layout, theme and widgets as a file" data-i18n-title="customize.exportTitle" data-i18n="comms.export">Export</button>
     <button class="btn ghost sm" type="button" data-act="custImport">Import</button>
-    <button class="btn ghost sm" type="button" data-act="custReset">Reset</button>
+    <button class="btn ghost sm" type="button" data-act="custReset" data-i18n="customize.reset">Reset</button>
     <button class="btn ghost icon" type="button" data-act="custClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
-  <div class="cust-presets" id="custPresets" role="group" aria-label="Presets"></div>
-  <div class="cust-tabs" id="custTabs" role="tablist" aria-label="Customize sections"></div>
+  <div class="cust-presets" id="custPresets" role="group" aria-label="Presets" data-i18n-aria-label="customize.presets"></div>
+  <div class="cust-tabs" id="custTabs" role="tablist" aria-label="Customize sections" data-i18n-aria-label="customize.sections"></div>
   <div class="cust-body" id="custBody" role="tabpanel"></div>
   <input type="file" id="custFile" accept="application/json,.json" class="hidden">
 </dialog>
 <dialog id="widgetGallery" aria-labelledby="galTitle" class="wide">
-  <div class="dlg-head"><h3 id="galTitle">Add a widget</h3><button class="btn ghost icon" type="button" data-act="galClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-head"><h3 id="galTitle" data-i18n="gal.title">Add a widget</h3><button class="btn ghost icon" type="button" data-act="galClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="gal" id="galGrid"></div><div style="height:20px"></div>
 </dialog>
 <dialog id="widgetSettings" aria-labelledby="wsTitle"><form method="dialog" id="wsForm"></form></dialog>
-<dialog id="commandPalette" aria-label="Jump to a page or action">
-  <div class="command-search"><label class="sr" for="commandInput">Search pages and actions</label><input id="commandInput" placeholder="Where would you like to go?" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="commandResults" aria-autocomplete="list"></div>
-  <div class="command-results" id="commandResults" role="listbox" aria-label="Pages and actions"></div>
-  <div class="command-footer">↑ ↓ to navigate · Enter to open · Esc to close</div>
+<dialog id="commandPalette" aria-label="Jump to a page or action" data-i18n-aria-label="cmd.open">
+  <div class="command-search"><label class="sr" for="commandInput" data-i18n="cmd.search">Search pages and actions</label><input id="commandInput" placeholder="Where would you like to go?" data-i18n-placeholder="cmd.placeholder" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="commandResults" aria-autocomplete="list"></div>
+  <div class="command-results" id="commandResults" role="listbox" aria-label="Pages and actions" data-i18n-aria-label="cmd.results"></div>
+  <div class="command-footer" data-i18n="cmd.footer">↑ ↓ to navigate · Enter to open · Esc to close</div>
 </dialog>
 <nav id="dock" aria-label="Pages"></nav>
 <div id="dockStrip" role="status" aria-live="polite"></div>
@@ -1367,14 +1367,15 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
   <a href="#modules" data-tab="modules" data-i18n="nav.apps"><svg class="i"><use href="#i-modules"/></svg><span>Apps</span></a>
   <a href="#files" data-tab="files" data-i18n="nav.storage"><svg class="i"><use href="#i-folder"/></svg><span>Data</span></a>
   <a href="#phone" data-tab="phone" data-i18n="nav.devices"><svg class="i"><use href="#i-battery"/></svg><span>Devices</span></a>
-  <button class="btn ghost icon" aria-label="More" data-act="openMoreDrawer"><svg class="i"><use href="#i-grid"/></svg><span data-i18n="nav.more">More</span></button>
+  <button class="btn ghost icon" aria-label="More" data-i18n-aria-label="nav.more" data-act="openMoreDrawer"><svg class="i"><use href="#i-grid"/></svg><span data-i18n="nav.more">More</span></button>
 </nav>
-<button class="btn" id="focusMenu" data-act="palette" aria-label="Open the page menu" aria-haspopup="dialog"><svg class="i"><use href="#i-menu"/></svg><span>Menu</span><kbd>Ctrl K</kbd></button>
+<button class="btn" id="focusMenu" data-act="palette" aria-label="Open the page menu" data-i18n-aria-label="focus.openMenu" aria-haspopup="dialog"><svg class="i"><use href="#i-menu"/></svg><span data-i18n="focus.menu">Menu</span><kbd>Ctrl K</kbd></button>
 <div id="saver" aria-hidden="true"><div class="sv"><b data-sclock>--:--</b><i data-sdot></i></div></div>
 <div id="dimLayer" aria-hidden="true"></div>
 <div id="railTip" role="tooltip" hidden></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="sr" id="wLive" role="status" aria-live="polite"></div>
+<div class="sr" id="saveLive" role="status" aria-live="polite"></div>
 
 <script>
  'use strict';
@@ -1596,9 +1597,27 @@ function toast(msg, bad = false) {
   t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg;
   $('#toasts').append(t); setTimeout(() => t.remove(), bad ? 5000 : 2800);
 }
+/** One confirmation for every save: toast + a 1.5 s confirmed button state + a polite announcement. */
+function savedFeedback(btn, message) {
+  const say = (k, f) => (typeof tx === 'function' ? tx(k, f) : f);
+  const msg = message || say('common.saved', 'Saved');
+  toast(msg);
+  const live = $('#saveLive');
+  if (live) live.textContent = msg;
+  if (!btn || !btn.dataset) return;
+  if (btn._savedTimer) clearTimeout(btn._savedTimer);
+  if (btn._savedHtml == null) btn._savedHtml = btn.innerHTML;
+  const restoreDisabled = btn.disabled;
+  btn.disabled = true;
+  btn.innerHTML = `<svg class="i"><use href="#i-check"/></svg><span>${esc(say('common.saved', 'Saved'))}</span>`;
+  btn._savedTimer = setTimeout(() => {
+    if (btn._savedHtml != null) btn.innerHTML = btn._savedHtml;
+    btn._savedHtml = null; btn._savedTimer = null; btn.disabled = restoreDisabled;
+  }, 1500);
+}
 /** Runs an action: toast on success or error, then refresh the view. Resolves true on success. */
-async function run(promise, done) {
-  try { await promise; if (done) toast(done); refresh(); return true; }
+async function run(promise, done, btn) {
+  try { await promise; if (done) { if (btn) savedFeedback(btn, done); else toast(done); } refresh(); return true; }
   catch (e) { toast(e.message, true); refresh(); return false; }
 }
 /** Saves a download (folder picker when supported; picker opens before the fetch). */
@@ -3805,9 +3824,11 @@ document.addEventListener('submit', async e => {
   if (d.source === 'git') { body.branch = f.elements.branch.value.trim() || 'main'; body.autoDeploy = f.elements.autoDeploy.checked; }
   if (f.elements.envOn.checked) body.env = envToMap(f.elements.env.value);
   btn.disabled = true; err.innerHTML = '';
-  try { await api(`deploys/${encodeURIComponent(d.id)}/settings`, {method: 'POST', body}); toast('Settings saved'); dep.force = true; refresh(); }
+  let done = false;
+  try { await api(`deploys/${encodeURIComponent(d.id)}/settings`, {method: 'POST', body}); dep.force = true; refresh(); done = true; }
   catch (x) { err.innerHTML = notice('bad', esc(x.message)); err.scrollIntoView({block: 'nearest'}); }
   btn.disabled = false;
+  if (done) savedFeedback(btn, tx('common.saved', 'Saved'));
 });
 // Hooks
 const depOrigin = () => hookOrigin(location, node ? cluster?.members.find(m => m.id === node)?.address : null);
@@ -4281,7 +4302,7 @@ async function renderSsh() {
 $('#keyForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target;
-  if (await run(api('ssh/keys', {method: 'POST', body: {key: f.elements.key.value, name: f.elements.name.value}}), 'Key added')) f.reset();
+  if (await run(api('ssh/keys', {method: 'POST', body: {key: f.elements.key.value, name: f.elements.name.value}}), 'Key added', f.querySelector('button[type="submit"]'))) f.reset();
 };
 
 // ---- Cluster ---------------------------------------------------------------------------
@@ -4418,6 +4439,13 @@ function devicePresence(d, hb) {
   if (online && age > 90_000) return {state: 'suspect', label: dt('devices.stale', 'Stale'), at};
   return {state: online ? 'online' : 'down', label: online ? healthState(d, cluster, hb).label : dt('devices.offline', 'Offline'), at};
 }
+/** "In a call" / "Ringing" from the state-only telephony field (never a number or contact). */
+function callBadge(d, st) {
+  const call = d.callState || st?.telephonyCallState || 'unknown';
+  if (call === 'offhook') return ` <span class="badge running call-badge" data-call="offhook">${icon('speaker')}${esc(dt('devices.inCall', 'In a call'))}</span>`;
+  if (call === 'ringing') return ` <span class="badge starting call-badge" data-call="ringing">${icon('info')}${esc(dt('devices.ringing', 'Ringing'))}</span>`;
+  return '';
+}
 /** The single device card used by the one devices list. */
 function deviceCard(d, hb, leaderId = null) {
   const p = devicePresence(d, hb), st = d.status || null, mods = d.modules || st?.modules || null;
@@ -4458,7 +4486,7 @@ function deviceCard(d, hb, leaderId = null) {
     <div class="mod-head"><div class="avatar" style="background:${p.state === 'online' ? '#137035' : p.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
       <div class="grow"><div class="title ellipsis">${esc(d.name)}</div>
         <div class="hint"><span class="mono">${esc(String(d.id || '').slice(0, 8) || '—')}</span>${d.self ? ' · ' + esc(dt('devices.self', 'This phone')) : ''}${d.nearby ? ' · ' + esc(dt('devices.nearby', 'Nearby')) : ''}</div>
-        <span class="badge ${p.state}">${esc(p.label)}</span>${leader ? ` <span class="badge running">${esc(dt('devices.leader', 'Leader'))}</span>` : ''}</div></div>
+        <span class="badge ${p.state}">${esc(p.label)}</span>${leader ? ` <span class="badge running">${esc(dt('devices.leader', 'Leader'))}</span>` : ''}${callBadge(d, st)}</div></div>
     <div class="hint">${esc(d.model || '')}${d.address ? ' · ' : ''}${d.address ? `<span class="mono">${esc(d.address)}</span>` : ''}${d.fingerprint ? ' · ' : ''}${d.fingerprint ? `<span class="mono">${esc(String(d.fingerprint).slice(0, 16))}…</span>` : ''}</div>
     <div class="hint">${icon('modules')} ${esc(dt('devices.modules', 'Modules'))}: <span class="mono">${esc(modLine)}</span></div>
     <div class="mini facts">${facts.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
@@ -5381,7 +5409,7 @@ $('#aiRunForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target.elements;
   const ok = await run(api('ai/settings', {method: 'POST', body: {localModel: f.localModel.value, contextSize: +f.contextSize.value, threads: +f.threads.value, device: f.device.value,
-    ...(f.modelsDir.closest('label').classList.contains('hidden') ? {} : {modelsDir: f.modelsDir.value})}}), 'Saved; the model restarts');
+    ...(f.modelsDir.closest('label').classList.contains('hidden') ? {} : {modelsDir: f.modelsDir.value})}}), 'Saved; the model restarts', e.submitter || e.target.querySelector('button[type="submit"]'));
   if (ok) delete e.target.dataset.dirty;
 };
 $('#aiUrlForm').onsubmit = async e => {
@@ -5408,17 +5436,20 @@ function aiPreset() {
 $('#aiAddForm').elements.preset.onchange = aiPreset;
 $('#aiAddForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target.elements, b = e.submitter; b.disabled = true; $('#aiAddMsg').textContent = tx('ai.checking', 'Checking the key…');
+  const f = e.target.elements, b = e.submitter || e.target.querySelector('button[type="submit"]'); b.disabled = true; $('#aiAddMsg').textContent = tx('ai.checking', 'Checking the key…');
   const p = (aiState.s?.providerPresets || []).find(x => x.id === f.preset.value);
+  let done = '';
   try {
     const saved = await api('ai/providers', {method: 'POST', body: {
       type: p?.type || 'compatible', name: f.name.value, baseUrl: p?.type === 'compatible' ? f.baseUrl.value : '', model: p?.type === 'compatible' ? f.model.value.trim() : '', apiKey: f.apiKey.value,
     }});
     e.target.reset(); aiPreset();
-    $('#aiAddMsg').textContent = `${tx('ai.connected', 'Connected')} ${saved.name}: ${saved.models.length} ${tx('ai.modelsCount', 'models')}`;
+    done = `${tx('ai.connected', 'Connected')} ${saved.name}: ${saved.models.length} ${tx('ai.modelsCount', 'models')}`;
+    $('#aiAddMsg').textContent = done;
     refresh();
   } catch (err) { $('#aiAddMsg').textContent = err.message; }
   finally { b.disabled = false; }
+  if (done) savedFeedback(b, done);
 };
 async function aiManageModels(providerId) {
   const s = aiState.s;
@@ -5602,16 +5633,18 @@ function phoneName() {
 }
 $('#rtSettings').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target.elements, b = e.submitter; b.disabled = true; $('#rtSettingsMsg').textContent = f.host.value ? 'Saving and checking the mailbox…' : 'Saving…';
+  const f = e.target.elements, b = e.submitter || e.target.querySelector('button[type="submit"]'); b.disabled = true; $('#rtSettingsMsg').textContent = f.host.value ? 'Saving and checking the mailbox…' : 'Saving…';
+  let saved = false;
   try {
     await api('ai/routines/settings', {method: 'POST', body: {
       email: {host: f.host.value.trim(), port: +f.port.value, user: f.user.value.trim(), password: f.password.value, hours: +f.hours.value},
       ntfy: {server: f.ntfyServer.value.trim(), topic: f.ntfyTopic.value.trim(), token: f.ntfyToken.value},
       telegram: {token: f.tgToken.value.trim(), chat: f.tgChat.value.trim()}}});
     f.password.value = ''; f.ntfyToken.value = ''; f.tgToken.value = ''; delete e.target.dataset.loaded;
-    $('#rtSettingsMsg').textContent = 'Saved';
+    saved = true; $('#rtSettingsMsg').textContent = tx('common.saved', 'Saved');
   } catch (err) { $('#rtSettingsMsg').textContent = err.message; }
   finally { b.disabled = false; refresh(); }
+  if (saved) savedFeedback(b, tx('common.saved', 'Saved'));
 };
 
 const TEMPLATES = {
@@ -5958,15 +5991,16 @@ const ACT = {
     const titleModel = card?.querySelector('#ocTitle')?.value || defaultModel;
     const smallModel = card?.querySelector('#ocSmall')?.value || defaultModel;
     b.disabled = true;
+    let done = '';
     try {
       const r = await api('opencode/provider', {method: 'POST', body: {provider, apiKey: key, baseUrl, defaultModel, titleModel, smallModel, verified: true}});
       ocTest = null;
-      toast(dt('opencode.saved', 'Provider saved and verified'));
-      renderOpenCode(r);
+      renderOpenCode(r); done = dt('opencode.saved', 'Provider saved and verified');
     } catch (e) {
       toast(e.message, true);
       const msg = $('#ocMessage'); if (msg) msg.textContent = e.message;
     } finally { b.disabled = false; }
+    if (done) savedFeedback(b, done);
   },
   async openCodeStart() {
     try { const s = await api('opencode/start', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || ocStateLabel(s.state)); }
@@ -6027,7 +6061,7 @@ const ACT = {
   openCodeFallbackRemove: b => ocSettings({fallback: (ocStatus?.fallbackChain || []).filter((_, i) => i !== +b.dataset.i)},
     dt('opencode.fallbackSaved', 'Fallback chain saved')),
   openCodePreference: () => ocSettings({preference: $('#ocPreference')?.value || 'auto'}, dt('opencode.prefSaved', 'Preference saved')),
-  async burnInSave() {
+  async burnInSave(b) {
     const body = {};
     const on = $('#burnInEnabled'), mode = $('#burnInMode'), int = $('#burnInInterval'), amt = $('#burnInIntensity'), after = $('#burnInStandby');
     if (on) body.enabled = on.checked;
@@ -6038,7 +6072,7 @@ const ACT = {
     try {
       const s = await api('power/burn-in', {method: 'POST', body});
       renderPower();
-      toast(`${tx('burnin.saved', 'Protection settings saved')}: ${s.burnIn?.mode || ''} ${s.burnIn?.enabled ? tx('phone.on', 'on') : tx('phone.off', 'off')}`);
+      savedFeedback(b, `${tx('burnin.saved', 'Protection settings saved')}: ${s.burnIn?.mode || ''} ${s.burnIn?.enabled ? tx('phone.on', 'on') : tx('phone.off', 'off')}`);
     } catch (e) { toast(e.message, true); }
   },
   devOpen(b) {
@@ -6201,12 +6235,13 @@ const ACT = {
     box.querySelectorAll('[data-act="hibToggle"][data-id]').forEach(s => put(s.dataset.id, 'on', s.getAttribute('aria-checked') === 'true'));
     box.querySelectorAll('[data-hib-threshold]').forEach(s => put(s.dataset.hibThreshold, 'thresholdMs', Number(s.value)));
     b.disabled = true;
+    let saved = false;
     try {
       const data = await api('hibernation', {method: 'PUT', body: {enabled: $('#hibMaster')?.getAttribute('aria-checked') === 'true', elements}});
-      hibLoaded = false; renderHibernationBox(data);
-      toast(tx('hibernation.savedToast', 'Saved'));
+      hibLoaded = false; renderHibernationBox(data); saved = true;
     } catch (e) { toast(e.message, true); }
     finally { b.disabled = false; }
+    if (saved) savedFeedback(b, tx('hibernation.savedToast', 'Saved'));
   },
   async wakeMod(b) {
     const x = findMod(b.dataset.id); b.disabled = true;
@@ -6350,7 +6385,7 @@ const ACT = {
   rtSpeak(b) { const x = rt.briefs.find(y => y.id === b.dataset.id); run(api('ai/speak', {method: 'POST', body: {text: x.text}}), 'Reading it aloud on the phone'); },
   rtDeleteBrief: b => run(api(`ai/briefs/${encodeURIComponent(b.dataset.id)}`, {method: 'DELETE'})),
   async rtClearBriefs() { if (await ask({title: 'Delete all briefs?', confirm: 'Delete', danger: true})) run(api('ai/briefs', {method: 'DELETE'}), 'Cleared'); },
-  async notifySave() {
+  async notifySave(b) {
     const events = [...document.querySelectorAll('[data-notify-event]')].filter(x => x.checked).map(x => x.dataset.notifyEvent);
     const routes = {};
     for (const x of document.querySelectorAll('[data-notify-chan]')) {
@@ -6368,6 +6403,7 @@ const ACT = {
         webhook: $('#notifyWebhook').value, digest: $('#notifyDigest').value}});
       $('#notifyMsg').textContent = tx('notify.saved', 'Saved');
       await renderNotify();
+      savedFeedback(b, tx('notify.saved', 'Saved'));
     } catch (e) { $('#notifyMsg').textContent = e.message; }
   },
   async notifyTest() {
@@ -6434,11 +6470,11 @@ const ACT = {
     (aiState.chain[task] || []).splice(+b.dataset.i, 1);
     aiState.chainDirty = true; drawAiChain();
   },
-  async aiChainSave() {
+  async aiChainSave(b) {
     try {
       const r = await api('ai/chain', {method: 'POST', body: {tasks: aiState.chain}});
       aiState.chain = JSON.parse(r.chain || '{}'); aiState.chainDirty = false;
-      drawAiChain(); toast(tx('ai.chain.saved', 'Routing chain saved'));
+      drawAiChain(); savedFeedback(b, tx('ai.chain.saved', 'Routing chain saved'));
     } catch (e) { toast(e.message, true); }
   },
   aiUse: b => run(api('ai/settings', {method: 'POST', body: {localModel: b.dataset.file}}), tx('ai.modelStarted', 'Model started')),
@@ -6449,7 +6485,7 @@ const ACT = {
   aiLocalStart: () => run(api('ai/local/start', {method: 'POST', body: {}}), tx('ai.localStarted', 'Local model started')),
   aiLocalHibernate: () => run(api('ai/local/hibernate', {method: 'POST', body: {}}), tx('ai.localHibernated', 'Hibernated: the model is out of memory and reloads on the next request.')),
   aiLocalStop: () => run(api('ai/local/stop', {method: 'POST', body: {}}), tx('ai.localStopped', 'Local model stopped')),
-  aiHibSave: () => run(api('ai/settings', {method: 'POST', body: {hibernateMinutes: +(document.querySelector('#aiHibMinutes')?.value || 0)}}), tx('ai.settingsSaved', 'Saved')),
+  aiHibSave: b => run(api('ai/settings', {method: 'POST', body: {hibernateMinutes: +(document.querySelector('#aiHibMinutes')?.value || 0)}}), tx('ai.settingsSaved', 'Saved'), b),
   aiDownload: b => run(api('ai/download', {method: 'POST', body: {id: b.dataset.id}}), 'Downloading'),
   aiCancel: () => run(api('ai/download/cancel', {method: 'POST'})),
   async aiDelete(b) {
@@ -8692,9 +8728,10 @@ Object.assign(ACT, {
   async fwSave(b) {
     const p = fwProblems(fw.rules, fw.you); if (!p.valid || p.lockout) return;
     b.disabled = true;
-    try { const d = await api('firewall', {method: 'POST', body: fwBody(fw.rules)}); fw.rules = (d.rules || []).map(r => ({...r})); fw.you = d.you; fw.saved = JSON.stringify(fwBody(fw.rules)); fw.error = ''; drawFwRules(); toast('Firewall saved'); }
+    try { const d = await api('firewall', {method: 'POST', body: fwBody(fw.rules)}); fw.rules = (d.rules || []).map(r => ({...r})); fw.you = d.you; fw.saved = JSON.stringify(fwBody(fw.rules)); fw.error = ''; drawFwRules(); }
     catch (e) { fw.error = e.message; }
     fwSync();
+    if (!fw.error) savedFeedback(b, tx('common.saved', 'Saved'));
   },
 });
 registerPage('firewall', renderFirewall, 0);
@@ -9175,12 +9212,12 @@ Object.assign(ACT, {
       drawMcpTools();
     } catch (e) { setSwitch(b, !on); toast(e.message, true); }
   },
-  async mcpRateSave() {
+  async mcpRateSave(b) {
     const n = Number($('#mcpRateLimit').value);
     if (!Number.isInteger(n) || n < 0 || n > 600) return toast(dt('mcp.rateInvalid', 'Choose 0–600 requests per minute'), true);
     try {
       mcpx.s = await api('mcp/settings', {method: 'POST', body: {rateLimit: n}});
-      toast(dt('mcp.rateSaved', 'Request limit saved')); drawMcpTools();
+      drawMcpTools(); savedFeedback(b, dt('mcp.rateSaved', 'Request limit saved'));
     } catch (e) { toast(e.message, true); }
   },
   async mcpTestRun(b) {
@@ -9264,14 +9301,14 @@ Object.assign(ACT, {
       if (out) out.textContent = r.output || '(no output)';
     } catch (e) { if (out) out.textContent = e.message; toast(e.message, true); }
   },
-  devFolderSave: async () => {
+  devFolderSave: async b => {
     const path = ($('#devFolder')?.value || '').trim();
     try {
       const r = await api('developer/folder', {method: 'POST', body: {path}});
       if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.saved', 'Saved. Restart the server to apply it.');
       if ($('#devFolder')) $('#devFolder').value = r.path || '';
-      toast(tx('common.saved', 'Saved'));
       loadDevFolder();
+      savedFeedback(b, tx('common.saved', 'Saved'));
     } catch (e) { toast(e.message, true); }
   },
   devFolderPrepare: async () => {
@@ -9768,9 +9805,10 @@ Object.assign(ACT, {
   async mpSave(b) {
     const probs = macroProblems(mp.model); if (probs.length) { mpSyncState(); return; }
     b.disabled = true;
-    try { await api('macropads', {method: 'PUT', body: mp.model}); mp.saved = JSON.stringify(mp.model); mp.serverErr = ''; toast('Saved to the phone'); }
+    try { await api('macropads', {method: 'PUT', body: mp.model}); mp.saved = JSON.stringify(mp.model); mp.serverErr = ''; }
     catch (e) { mp.serverErr = 'The phone rejected the deck: ' + e.message; }
     mpSyncState(); drawMpKey();
+    if (!mp.serverErr) savedFeedback(b, tx('common.saved', 'Saved'));
   },
   async mpRevert() { if (await ask({title: 'Discard your changes?', text: 'The deck goes back to what is saved on the phone.', confirm: 'Discard', danger: true})) { mp.loaded = false; mp.rec = null; refresh(); } },
   mpExport() {
@@ -10283,11 +10321,11 @@ Object.assign(ACT, {
   mailGoto: b => +b.dataset.i < mail.step && mailGoStep(+b.dataset.i),
   mailMode(b) { mail.form.mode = b.dataset.id; $$('.mode').forEach(x => x.setAttribute('aria-checked', x === b)); mailShowErrors(); },
   mailDmarc(b) { mail.form.dmarc = b.dataset.v; setSeg(b); $('#mailDmarcHint').textContent = MAIL_DMARC_HINT[b.dataset.v]; },
-  async mailSave() {
+  async mailSave(b) {
     const all = mailAllErrors(mail.form);
     if (!all.valid) { mail.error = 'Some answers need fixing first.'; mailGoStep(all.first); mail.tried = true; mailShowErrors(); return; }
     mail.saving = true; mail.error = ''; drawMailWizard();
-    try { await api('mail/setup', {method: 'POST', body: mailSetupBody(mail.form)}); toast(mail.editing ? 'Settings saved; restarting the mail server' : 'Settings saved; starting the mail server'); mail.editing = false; mail.view = ''; mail.tab = 'overview'; mail.saving = false; refresh(); }
+    try { const done = mail.editing ? 'Settings saved; restarting the mail server' : 'Settings saved; starting the mail server'; await api('mail/setup', {method: 'POST', body: mailSetupBody(mail.form)}); savedFeedback(b, done); mail.editing = false; mail.view = ''; mail.tab = 'overview'; mail.saving = false; refresh(); }
     catch (e) { mail.saving = false; mail.error = e.message; drawMailWizard(); }
   },
   mailEdit() { mail.editing = true; refresh(); },
@@ -10691,7 +10729,7 @@ function syncCameraNavigation(settings) {
   if (!enabled && tab === 'camera') { stopListening(); location.hash = '#overview'; return false; }
   return true;
 }
-function cameraAction(path, opts, done) { return run(api(path, {method: 'POST', ...opts}), done); }
+function cameraAction(path, opts, done, btn) { return run(api(path, {method: 'POST', ...opts}), done, btn); }
 let settingsLoaded = false;
 const settingsDirty = new Set();
 $('#settingsForm').oninput = e => { if (e.target.id) settingsDirty.add(e.target.id); };
@@ -12254,13 +12292,16 @@ $('#settingsForm').onsubmit = async e => {
     $('#settingsMessage').textContent = 'Enter your current password and a new password of 12–128 characters'; return;
   }
   $('#saveSettings').disabled = true;
+  let saved = '';
   try {
     await api('settings', {method: 'POST', body: {autostart: $('#settingsAutostart').checked, sshPort: Number($('#settingsSshPort').value), appsDns: $('#settingsAppsDns').value.trim(), sessionTimeoutHours: Number($('#settingsSessionHours').value || 24), password, currentPassword: $('#currentPassword').value}});
     $('#currentPassword').value = ''; $('#newPassword').value = ''; $('#confirmPassword').value = '';
     settingsDirty.clear(); settingsLoaded = false; await renderSettings();
-    $('#settingsMessage').textContent = password ? 'Settings saved. Other sessions have been signed out. The phone now shows the new password.' : 'Settings saved';
+    saved = password ? 'Settings saved. Other sessions have been signed out. The phone now shows the new password.' : tx('common.saved', 'Saved');
+    $('#settingsMessage').textContent = saved;
   } catch (err) { $('#settingsMessage').textContent = err.message; }
   finally { $('#saveSettings').disabled = false; }
+  if (saved) savedFeedback($('#saveSettings'), saved);
 };
 
 // ---- App updates -----------------------------------------------------------------------
@@ -12568,15 +12609,17 @@ $('#cameraSettings').onsubmit = async e => {
   const values = Object.fromEntries(new FormData(form));
   for (const key of ['resolution', 'fps', 'rotation', 'sensitivity', 'quietSeconds', 'clipSeconds']) values[key] = Number(values[key]);
   button.disabled = true;
+  let done = false;
   try {
     await api('camera/settings', {method: 'POST', body: {id: form.dataset.cameraSettings, ...values}});
-    form.querySelector('[data-settings-message]').textContent = 'Settings saved on the phone.'; await renderCamera();
+    form.querySelector('[data-settings-message]').textContent = 'Settings saved on the phone.'; done = true;
   } catch (e) { form.querySelector('[data-settings-message]').textContent = e.message; }
   finally { button.disabled = false; }
+  if (done) { savedFeedback(button, 'Settings saved on the phone.'); await renderCamera(); }
 };
 $('#cameraStorage').onsubmit = async e => {
   e.preventDefault();
-  await cameraAction('camera/storage', {body: {quotaMb: Number($('#cameraQuota').value)}}, 'Storage limit saved');
+  await cameraAction('camera/storage', {body: {quotaMb: Number($('#cameraQuota').value)}}, 'Storage limit saved', e.submitter || e.target.querySelector('button[type="submit"]'));
   await renderCamera();
 };
 async function renderCamera() {
