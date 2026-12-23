@@ -3,6 +3,27 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.0.61
+
+- **OpenCode uses your saved providers (OPENCODE-R4)**: the legacy `/provider` catalog is read
+  first, unconfigured providers can never be selected, and each saved provider shows loaded /
+  no models / not loaded with a Retry action.
+- **Calls, messages and notifications rebuilt (CALLSUX-R1)**: shared filters, search, grouped
+  rows, actions and bounded paging driven by the UI state.
+- **On-device model control (REQ-20261222-019)**: explicit Start/Stop/Hibernate, a configurable
+  idle unload, and wake-on-request.
+- **Cluster live call state (CLUSTERCALL-R1)**: state only, never the number.
+- **Save feedback (SAVEFB-R1)**: one accessible confirmation for every settings save.
+- **Voice AI Studio programme (VOICEAI-R1)**: gateway core with jobs, model manager, hardware
+  profiles and a resource governor; no engine bundled yet.
+- **Arabic and accessibility sweep (REQ-20261222-015)**: page chrome, subtitles, tabs and nav
+  attributes in en/ar/pt with parity guards (AIUX-R2), plus the axe-core critical/serious fixes.
+- **Desktop companion**: current brand icon, runnable Windows instructions and launcher, and a
+  valid token header that the server checks.
+- **Documentation**: emergency continuity plans; the planned 2.0.0 release is renamed 1.1.0.
+
+Device checks are still owed for hardware-dependent items.
+
 ## 1.0.60
 
 - **AI provider health status (REQ-20261222-008)**: the Check button shows a green **Answers** /

@@ -17,7 +17,7 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.1.0 — unreleased (22 December 2026)
+## 1.0.61 — 23 December 2026
 
 ### The cluster did not show a phone's live call state (CLUSTERCALL-R1, REQ-20261222-044)
 - **Report:** owner 2026-12-22: the cluster does not show the live state of each phone; for example, when a phone is in a call or making a call, nothing shows it.
