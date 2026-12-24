@@ -201,6 +201,14 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (b.password && b.currentPassword !== p.password) fail(403, 'Wrong current password');
     if (b.password && (b.password.length < 12 || b.password.length > 128 || /[\x00-\x1f\x7f]/.test(b.password))) fail(400, 'Use 12–128 characters without control characters');
     if ('autostart' in b && typeof b.autostart !== 'boolean') fail(400, 'Invalid startup preference');
+    if ('connAlertsEnabled' in b) {
+      if (typeof b.connAlertsEnabled !== 'boolean') fail(400, 'Invalid connection-alerts preference');
+      p.connAlertsEnabled = b.connAlertsEnabled;
+    }
+    if ('sensitiveApproval' in b) {
+      if (!['ask', 'approved'].includes(b.sensitiveApproval)) fail(400, 'sensitiveApproval must be ask or approved');
+      p.sensitiveApproval = b.sensitiveApproval;
+    }
     if ('sshPort' in b) {
       if (!Number.isInteger(b.sshPort) || b.sshPort < 1024 || b.sshPort > 65535 || [8800, 8801, 8080].includes(b.sshPort)) fail(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use");
       if (p.apps.some(a => a.installed && a.enabled && a.def.port === b.sshPort)) fail(409, `Another app on the phone is already using port ${b.sshPort}`);
@@ -344,7 +352,8 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, F.frame(++c.frame, p.variant === 'self' ? 0 : 40), 200, {'Content-Type': 'image/png', 'X-Frame': String(c.frame)});
     }
     if (method !== 'POST') return false;
-    if (!['photo', 'record', 'stop', 'torch', 'live/start', 'live/stop', 'microphone/start', 'microphone/stop', 'announce', 'settings', 'storage', 'monitor/start', 'monitor/stop'].includes(action)) return false;
+    if (!['photo', 'record', 'stop', 'torch', 'live/start', 'live/stop', 'microphone/start', 'microphone/stop', 'announce', 'talk', 'settings', 'storage', 'monitor/start', 'monitor/stop'].includes(action)) return false;
+    if (action === 'announce' && 'volume' in b && (!Number.isInteger(b.volume) || b.volume < 0 || b.volume > 100)) fail(400, 'volume must be 0-100');
     if (['photo', 'record', 'torch', 'live/start', 'monitor/start', 'settings'].includes(action)) need(c.cameras.find(x => x.id === b.id), 'Unknown camera');
     if (!c.armed && !['settings', 'storage'].includes(action)) fail(409, 'Enable IPCam access in the phone app');
     switch (action) {
@@ -359,6 +368,15 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       case 'microphone/start': Object.assign(c.mic, {running: true, recording: !!b.record, startedAt: Date.now()}); break;
       case 'microphone/stop': if (c.mic.recording) addCapture(p, 'wav'); c.mic.running = c.mic.recording = false; break;
       case 'announce': if (!b.text?.trim() || b.text.length > 500) fail(400, 'Enter a message of up to 500 characters'); break;
+      case 'talk': {
+        if (!['start', 'chunk', 'stop'].includes(b.op)) fail(400, 'talk op must be start, chunk or stop');
+        if (b.op === 'chunk') {
+          const bytes = Buffer.from(String(b.pcm || ''), 'base64');
+          if (!Number.isInteger(b.seq) || b.seq < 0) fail(400, 'Talk chunk needs a sequence number');
+          if (!bytes.length || bytes.length > 8192 || bytes.length % 2) fail(400, 'Talk chunk must be 1-8192 bytes of PCM16');
+        }
+        break;
+      }
       case 'settings': { const {id, ...settings} = b; Object.assign(c.settings[id], settings); return send(res, {saved: true}); }
       case 'storage': if (!Number.isInteger(b.quotaMb) || b.quotaMb < 128 || b.quotaMb > 102400) fail(400, 'Storage must be between 128 and 102400 MB'); c.quotaMb = b.quotaMb; return send(res, {saved: true});
     }
@@ -1038,6 +1056,26 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'server.restart', args: '{}', ok: true});
       return send(res, ok);
     }
+    if (action === 'printers' && method === 'GET') return send(res, {
+      saved: [{id: 'pt-demo', name: 'Front desk', kind: 'network', address: '192.168.1.50', port: 9100, status: 'saved', saved: true}],
+      usb: [{name: '/dev/bus/usb/001/002', address: '/dev/bus/usb/001/002', kind: 'usb', product: 'USB Printer', manufacturer: 'Demo', vendorId: 1, productId: 2, hasPermission: false}],
+      bluetooth: {available: true, devices: [{name: 'BT Printer', address: 'AA:BB:CC:DD:EE:FF', kind: 'bluetooth', status: 'bonded'}]},
+      ports: [9100, 631, 515], maxPayload: 65536, usbPrinting: false,
+    });
+    if (action === 'printers/discover' && method === 'POST') return send(res, {ok: true, hosts: 2,
+      found: [{id: 'net-192.168.1.50-9100', name: '192.168.1.50:9100', kind: 'network', address: '192.168.1.50', port: 9100, status: 'found', saved: false}],
+      saved: [{id: 'pt-demo', name: 'Front desk', kind: 'network', address: '192.168.1.50', port: 9100, status: 'found', saved: true}]});
+    if (action === 'printers/add' && method === 'POST') {
+      if (!/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|127\.)/.test(String(b.address || ''))) return send(res, {ok: false, error: 'Printers are local: use a private LAN address'}, 400);
+      return send(res, {ok: true, printer: {id: 'pt-new', name: b.name || b.address, kind: b.kind || 'network', address: b.address, port: b.port || 9100, status: 'saved', saved: true}});
+    }
+    if (action === 'printers/remove' && method === 'POST') return send(res, {ok: true, saved: []});
+    if (action === 'printers/test' && method === 'POST') return send(res, {ok: b.id === 'pt-demo', status: b.id === 'pt-demo' ? 'reachable' : 'error', error: b.id === 'pt-demo' ? null : 'Unknown printer'});
+    if (action === 'printers/print' && method === 'POST') {
+      if (!String(b.text || '').trim()) return send(res, {ok: false, error: 'Nothing to print', bytes: 0, truncated: false});
+      return send(res, {ok: true, bytes: Math.min(String(b.text).length + 8, 65536), truncated: false, error: null});
+    }
+    if (action === 'printers/usb' && method === 'POST') return send(res, {ok: true, pending: true, granted: false, message: 'Android is asking; the device shows the answer on the next read'});
     if (action === 'ha/analyze' && method === 'GET') return send(res, {ok: true, verdict: 'healthy', findings: [], checkedAt: Date.now()});
     if (action === 'ha/recommend' && method === 'GET') return send(res, {ok: true, focus: url.searchParams.get('focus') || 'all', recommendations: [], checkedAt: Date.now()});
     if (action === 'ha/replication' && method === 'GET') return send(res, {apps: (p.haApps || []).map(id => ({id, state: 'synced', lagSec: 0, lastSnapshot: Date.now() - 60_000}))});

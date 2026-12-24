@@ -43,7 +43,7 @@ test('the dashboard card shows a text badge, not colour alone', () => {
   assert.match(html, /d\.callState \|\| st\?\.telephonyCallState \|\| 'unknown'/);
   assert.match(html, /data-call="offhook"[\s\S]{0,160}dt\('devices\.inCall'/, 'in-call badge has visible text');
   assert.match(html, /data-call="ringing"[\s\S]{0,160}dt\('devices\.ringing'/, 'ringing badge has visible text');
-  assert.match(html, /\$\{callBadge\(d, st\)\}/, 'the card renders the badge');
+  assert.match(html, /\$\{show\.call \? callBadge\(d, st\) : ''\}/, 'the card renders the badge (and the appearance editor can hide it)');
 });
 
 test('the call labels exist exactly once in each catalogue', () => {

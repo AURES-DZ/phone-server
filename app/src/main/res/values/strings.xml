@@ -414,6 +414,7 @@
 
     <string name="settings_version">Phone Server %1$s\nYour old phone, now a home server.</string>
     <string name="settings_maintained_by">Maintained by</string>
+    <string name="settings_published_by">Published by</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
     <string name="settings_burn_in_on_body">An untouched Overview turns into a dim clock that moves every minute</string>
     <string name="settings_burn_in_off_body">Off: the Overview stays as it is while the screen is on</string>
@@ -690,6 +691,7 @@
     <string name="cluster_live_controls">Full control</string>
     <string name="cluster_live_notifications">Notifications</string>
     <string name="cluster_call_active">In a call</string>
+    <string name="cluster_live_android">Android %1$s</string>
     <string name="cluster_call_ringing">Ringing</string>
     <string name="cluster_live_calllog">Call log</string>
     <string name="cluster_live_messages">Messages</string>

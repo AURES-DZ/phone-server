@@ -1021,7 +1021,8 @@ test('wave12: 60-second simulated run counts requests per surface and stays quie
   assert.ok(pollsAt > 0 && slice.includes('register(name, ms, fn'), 'Polls slice found');
   const doc = {hidden: false, activeElement: null, addEventListener() {}};
   const ctx = vm.createContext({document: doc, setTimeout: () => 1, clearTimeout() {}});
-  vm.runInContext(slice + '\nthis.Polls = Polls;', ctx);
+  const helper = script.slice(script.indexOf('function focusPath'), pollsAt);
+  vm.runInContext(helper + slice + '\nthis.Polls = Polls;', ctx);
   const counts = {page: 0, inspector: 0, dock: 0, cluster: 0, clocks: 0, jobFast: 0};
   let busy = false;
   ctx.Polls.register('page', () => busy ? 1500 : 5000, () => { counts.page++; }, {exempt: () => busy});

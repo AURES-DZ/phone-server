@@ -225,11 +225,22 @@ class PhoneTelephony(private val ctx: Context) {
         runCatching {
             Toast.makeText(ctx, ctx.getString(R.string.phone_sms_read_toast), Toast.LENGTH_SHORT).show()
         }
+        // SMSUX-R1: the Phone Server copy can hide a message or keep a read state when the
+        // app is not the default SMS app. The system provider is never modified here.
+        val ops = smsOps(), hidden = smsHidden(ops), reads = smsReads(ops)
+        val visible = messages.mapNotNull { m ->
+            when {
+                m.id in hidden -> null
+                reads.has(m.id.toString()) -> m.copy(read = reads.optBoolean(m.id.toString()))
+                else -> m
+            }
+        }
         val chosentier = SmsCore.tier(tier)
-        val result = SmsCore.query(messages, chosentier, query, limit ?: SmsCore.DEFAULT_PAGE, offset ?: 0, now)
+        val result = SmsCore.query(visible, chosentier, query, limit ?: SmsCore.DEFAULT_PAGE, offset ?: 0, now)
         val audit = SmsCore.audit(chosentier, result.getInt("total")).put("actor", actor).put("at", now)
         PhoneAudit.append(ctx, JSONObject().put("kind", "sms.read").put("audit", audit))
         return result.put("ok", true).put("audit", audit)
+            .put("isDefaultSmsApp", isDefaultSmsApp()).put("hiddenCount", hidden.size)
     }
 
     // --- Guarded calling (§5) and SMS send (§4) -------------------------------------------
@@ -267,6 +278,30 @@ class PhoneTelephony(private val ctx: Context) {
         val times = timesOf(if (place) KEY_CALL_TIMES else KEY_DIAL_TIMES)
         if (!PhoneCallCore.rateAllowed(times, now)) {
             return JSONObject().put("ok", false).put("reason", "phone.call.reason.rate")
+        }
+        // APPROVE-R1: a one-time approval skips only the confirmation card. The permission,
+        // placement and rate checks above already ran, and the system call screen stays.
+        val approval = ApprovalCore.decide(
+            Config(ctx).sensitiveApproval,
+            if (place) ApprovalCore.Kind.CALL else ApprovalCore.Kind.DIAL,
+            granted(Manifest.permission.CALL_PHONE),
+            callPlacementEnabled(),
+        )
+        if (approval.route == ApprovalCore.Route.BLOCKED) {
+            return JSONObject().put("ok", false).put("reason",
+                if (approval.reason == "placement-off") "phone.call.reason.placementOff" else "phone.call.reason.needCallPermission")
+        }
+        if (approval.route == ApprovalCore.Route.DIRECT) {
+            saveTimes(if (place) KEY_CALL_TIMES else KEY_DIAL_TIMES, times + now)
+            val result = if (place) executeCall(validation.normalized) else executeDial(validation.normalized)
+            val audit = PhoneCallCore.audit(validation.normalized, place, result)
+            PhoneAudit.append(ctx, JSONObject().put("kind", "call.request").put("audit", audit)
+                .put("actor", actor).put("approval", ApprovalCore.APPROVED))
+            return JSONObject().put("ok", result in setOf("dialed", "fallback_view", "placed"))
+                .put("result", result).put("approved", true)
+                .put("mode", if (place) "ACTION_CALL" else "ACTION_DIAL")
+                .put("place", place).put("confirm", "not-needed")
+                .put("number", PhoneCallCore.mask(validation.normalized)).put("audit", audit)
         }
         val pending = JSONObject()
             .put("id", UUID.randomUUID().toString())
@@ -312,6 +347,19 @@ class PhoneTelephony(private val ctx: Context) {
         }
         val times = timesOf(KEY_SMS_TIMES)
         if (!SmsCore.rateAllowed(times, now)) return JSONObject().put("ok", false).put("reason", "phone.sms.reason.rate")
+        // APPROVE-R1: same rule as calls - only the confirmation card is skipped.
+        val approval = ApprovalCore.decide(Config(ctx).sensitiveApproval, ApprovalCore.Kind.SMS,
+            granted(Manifest.permission.SEND_SMS))
+        if (approval.route == ApprovalCore.Route.DIRECT) {
+            saveTimes(KEY_SMS_TIMES, times + now)
+            val result = executeSms(address.trim(), body.trim())
+            val audit = JSONObject().put("address", SmsCore.maskAddress(address.trim()))
+                .put("tier", SmsCore.TIER_FULL).put("result", result)
+            PhoneAudit.append(ctx, JSONObject().put("kind", "sms.request").put("audit", audit)
+                .put("actor", actor).put("approval", ApprovalCore.APPROVED))
+            return JSONObject().put("ok", result == "sent").put("result", result).put("approved", true)
+                .put("confirm", "not-needed").put("address", SmsCore.maskAddress(address.trim())).put("audit", audit)
+        }
         val pending = JSONObject()
             .put("id", UUID.randomUUID().toString())
             .put("kind", "sms")
@@ -447,6 +495,115 @@ class PhoneTelephony(private val ctx: Context) {
         }
     }
 
+    // --- inbox operations (SMSUX-R1) --------------------------------------------------------
+
+    fun isDefaultSmsApp(): Boolean = try {
+        Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName
+    } catch (_: Exception) { false }
+
+    private fun smsOps(): JSONObject = runCatching {
+        JSONObject(prefs.getString(KEY_SMS_OPS, "{}") ?: "{}")
+    }.getOrDefault(JSONObject())
+
+    private fun saveSmsOps(o: JSONObject) { prefs.edit().putString(KEY_SMS_OPS, o.toString()).apply() }
+
+    private fun smsHidden(o: JSONObject): LinkedHashSet<Long> = LinkedHashSet<Long>().apply {
+        val a = o.optJSONArray("hidden") ?: return@apply
+        for (i in 0 until a.length()) add(a.optLong(i))
+    }
+
+    private fun smsReads(o: JSONObject): JSONObject = o.optJSONObject("read") ?: JSONObject()
+
+    private fun pushHidden(o: JSONObject, id: Long) {
+        val set = smsHidden(o); set.remove(id); set.add(id)
+        o.put("hidden", JSONArray().apply { set.toList().takeLast(SmsCore.MAX_OPS).forEach { put(it) } })
+    }
+
+    /**
+     * Marks one message read or unread. As the default SMS app it updates the system
+     * provider; otherwise it records the state in the Phone Server copy and says so.
+     */
+    fun setSmsRead(actor: String, id: Long, read: Boolean): JSONObject {
+        val plan = SmsCore.opPlan(isDefaultSmsApp(), SmsCore.OpTarget.MESSAGE, id)
+        if (plan.route == SmsCore.OpRoute.REFUSED) return JSONObject().put("ok", false).put("reason", plan.reason)
+        return if (plan.route == SmsCore.OpRoute.SYSTEM) {
+            if (!granted(Manifest.permission.READ_SMS)) return unavailable("phone.telephony.needSmsPermission", "READ_SMS")
+            val updated = try {
+                ctx.contentResolver.update(
+                    Telephony.Sms.CONTENT_URI,
+                    android.content.ContentValues().apply { put(Telephony.Sms.READ, if (read) 1 else 0) },
+                    "${Telephony.Sms._ID} = ?", arrayOf(id.toString()),
+                )
+            } catch (e: Exception) {
+                return JSONObject().put("ok", false).put("reason", "phone.sms.op.failed").put("message", (e.message ?: "").take(200))
+            }
+            PhoneAudit.append(ctx, JSONObject().put("kind", "sms.readState").put("actor", actor)
+                .put("audit", JSONObject().put("id", id).put("read", read).put("route", "system").put("updated", updated)))
+            JSONObject().put("ok", updated > 0).put("route", "system").put("updated", updated).put("systemCopyStays", false)
+        } else {
+            val o = smsOps(), reads = smsReads(o)
+            reads.put(id.toString(), read); o.put("read", reads); saveSmsOps(o)
+            PhoneAudit.append(ctx, JSONObject().put("kind", "sms.readState").put("actor", actor)
+                .put("audit", JSONObject().put("id", id).put("read", read).put("route", "local")))
+            JSONObject().put("ok", true).put("route", "local").put("systemCopyStays", true).put("reason", plan.reason)
+        }
+    }
+
+    /**
+     * Deletes one message or one conversation. Only the default SMS app can delete system
+     * SMS; otherwise the Phone Server copy is hidden and the answer says the system copy
+     * stays (with the way to change the default app).
+     */
+    fun deleteSms(actor: String, id: Long, targetText: String?, address: String?): JSONObject {
+        val target = if (targetText == "conversation") SmsCore.OpTarget.CONVERSATION else SmsCore.OpTarget.MESSAGE
+        val addr = address?.trim().orEmpty()
+        if (target == SmsCore.OpTarget.CONVERSATION && !SmsCore.validAddress(addr)) {
+            return JSONObject().put("ok", false).put("reason", "phone.sms.reason.address")
+        }
+        val plan = SmsCore.opPlan(isDefaultSmsApp(), target, id.takeIf { it > 0 })
+        if (plan.route == SmsCore.OpRoute.REFUSED) return JSONObject().put("ok", false).put("reason", plan.reason)
+        if (!granted(Manifest.permission.READ_SMS)) return unavailable("phone.telephony.needSmsPermission", "READ_SMS")
+        val masked = if (addr.isEmpty()) "" else SmsCore.maskAddress(addr)
+        return if (plan.route == SmsCore.OpRoute.SYSTEM) {
+            val where = if (target == SmsCore.OpTarget.MESSAGE) "${Telephony.Sms._ID} = ?" else "${Telephony.Sms.ADDRESS} = ?"
+            val args = if (target == SmsCore.OpTarget.MESSAGE) arrayOf(id.toString()) else arrayOf(addr)
+            val deleted = try { ctx.contentResolver.delete(Telephony.Sms.CONTENT_URI, where, args) }
+            catch (e: Exception) { return JSONObject().put("ok", false).put("reason", "phone.sms.op.failed").put("message", (e.message ?: "").take(200)) }
+            PhoneAudit.append(ctx, JSONObject().put("kind", "sms.delete").put("actor", actor)
+                .put("audit", JSONObject().put("target", target.name.lowercase()).put("route", "system")
+                    .put("deleted", deleted).put("address", masked)))
+            JSONObject().put("ok", deleted > 0).put("route", "system").put("deleted", deleted).put("systemCopyStays", false)
+        } else {
+            val o = smsOps(); var count = 0
+            if (target == SmsCore.OpTarget.MESSAGE) { pushHidden(o, id); count = 1 }
+            else {
+                try {
+                    ctx.contentResolver.query(Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID),
+                        "${Telephony.Sms.ADDRESS} = ?", arrayOf(addr), "${Telephony.Sms._ID} DESC")?.use { c ->
+                        while (c.moveToNext() && count < SmsCore.MAX_OPS) { pushHidden(o, c.getLong(0)); count++ }
+                    }
+                } catch (e: Exception) {
+                    return JSONObject().put("ok", false).put("reason", "phone.sms.op.failed").put("message", (e.message ?: "").take(200))
+                }
+            }
+            saveSmsOps(o)
+            PhoneAudit.append(ctx, JSONObject().put("kind", "sms.delete").put("actor", actor)
+                .put("audit", JSONObject().put("target", target.name.lowercase()).put("route", "local")
+                    .put("hidden", count).put("address", masked)))
+            JSONObject().put("ok", count > 0).put("route", "local").put("hidden", count)
+                .put("systemCopyStays", true).put("reason", plan.reason)
+        }
+    }
+
+    /** Opens Android's default-apps settings so the owner can make Phone Server the SMS app. */
+    fun requestDefaultSmsApp(): JSONObject = try {
+        ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        JSONObject().put("ok", true).put("opened", true)
+    } catch (e: Exception) {
+        JSONObject().put("ok", false).put("reason", "phone.sms.reason.settings")
+    }
+
     // --- pending store / audit -------------------------------------------------------------
 
     private fun loadPending(): JSONObject? {
@@ -538,6 +695,7 @@ class PhoneTelephony(private val ctx: Context) {
         const val KEY_CALL_TIMES = "call_times"
         const val KEY_DIAL_TIMES = "dial_times"
         const val KEY_SMS_TIMES = "sms_times"
+        const val KEY_SMS_OPS = "sms_ops"
     }
 }
 

@@ -447,6 +447,19 @@ class PhoneControl(private val ctx: Context) {
             .getOrElse { false to (it.message ?: "Android refused the change") }
     }
 
+    /** The real current level of one stream; a field is null when Android will not read it. */
+    fun volumeState(stream: Int): JSONObject {
+        val audio = ctx.getSystemService(AudioManager::class.java)
+        val index = runCatching { audio.getStreamVolume(stream) }.getOrNull()
+        val max = runCatching { audio.getStreamMaxVolume(stream) }.getOrNull()
+        return JSONObject()
+            .put("stream", VolumeCore.streamName(stream))
+            .put("index", index ?: JSONObject.NULL)
+            .put("max", max ?: JSONObject.NULL)
+            .put("percent", VolumeCore.toPercent(index, max) ?: JSONObject.NULL)
+            .put("muted", index == 0)
+    }
+
     /** Set volume (stream, 0-100): Shizuku, else AudioManager directly. */
     fun setVolume(stream: Int, level: Int): Pair<Boolean, String> {
         if (ShizukuBridge.ready()) return ShizukuBridge.mediaVolume(ctx, stream, level)

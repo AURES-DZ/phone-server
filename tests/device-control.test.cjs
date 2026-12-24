@@ -51,7 +51,7 @@ test('web UI has notifications, call log, messages and calls tabs with confirm/a
   assert.match(dash, /phone\/calllog\?limit=\$\{u\.limit\}/);
   assert.match(dash, /calls: \{[^}]*limit: 50/);
   assert.match(dash, /phone\/messages\?tier=\$\{encodeURIComponent\(u\.tier\)\}/);
-  assert.match(dash, /sms: \{[^}]*tier: 'otp'[^}]*limit: 50/);
+  assert.match(dash, /sms: \{[^}]*tier: stored\('ps\.smsTier'\) \|\| 'full'[^}]*limit: 50/);
   assert.match(dash, /confirm on the phone|confirmed on the phone first/i);
   for (const key of ['phone.tab.calllog', 'phone.tab.messages', 'phone.tab.notifications', 'phone.calllog.reveal',
     'phone.call.reason.placementOff', 'phone.sms.reason.needPermission', 'phone.telephony.needCallLogPermission',

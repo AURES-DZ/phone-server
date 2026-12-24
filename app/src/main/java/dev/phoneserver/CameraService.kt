@@ -216,12 +216,43 @@ class CameraService : Service() {
                         preferences.monitorId = null
                         cleanup()
                     }
+                    "talk" -> {
+                        // IPCTALK-R1: audio only flows while a dashboard press holds a session.
+                        when (body.optString("op")) {
+                            "start" -> TalkPlayer.start(applicationContext)
+                            "stop" -> { TalkPlayer.stop(); JSONObject().put("running", false) }
+                            "chunk" -> {
+                                val bytes = runCatching { android.util.Base64.decode(body.optString("pcm"), android.util.Base64.NO_WRAP) }.getOrNull()
+                                require(TalkCore.validChunk(bytes)) { "Talk chunk must be 1-8192 bytes of PCM16" }
+                                val seq = body.optLong("seq", -1)
+                                require(seq >= 0) { "Talk chunk needs a sequence number" }
+                                JSONObject().put("accepted", TalkPlayer.offer(seq, bytes!!))
+                                    .put("dropped", TalkPlayer.buffer.dropped)
+                            }
+                            else -> TalkPlayer.status()
+                        }
+                        TalkPlayer.status()
+                    }
                     "announce" -> {
                         val text = body.getString("text").trim()
                         require(text.isNotEmpty() && text.length <= 500) { "Enter an announcement of 1–500 characters" }
                         check(speechReady) { "Text-to-speech is unavailable or still starting; check the phone speech settings" }
+                        // Optional IPCAVOL-R1 volume: set the media stream for this announcement
+                        // and restore the previous level shortly after it starts playing.
+                        val requested = if (body.has("volume")) body.optInt("volume", -1) else null
+                        require(requested == null || VolumeCore.validLevel(requested)) { "volume must be 0-100" }
+                        val phone = PhoneControl(applicationContext)
+                        val previous = if (requested == null) null else phone.volumeState(VolumeCore.stream("music")!!).optInt("percent", -1).takeIf { it >= 0 }
+                        if (requested != null) {
+                            val (ok, msg) = phone.setVolume(VolumeCore.stream("music")!!, requested)
+                            check(ok) { msg }
+                        }
                         speech?.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
                         check(speech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ipcam-announce") == TextToSpeech.SUCCESS) { "Announcement failed" }
+                        if (requested != null && previous != null) {
+                            val words = text.split(Regex("\\s+")).size.coerceAtLeast(1)
+                            handler.postDelayed({ runCatching { phone.setVolume(VolumeCore.stream("music")!!, previous) } }, 1500L + words * 600L)
+                        }
                     }
                     "microphone/start" -> {
                         check(checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {

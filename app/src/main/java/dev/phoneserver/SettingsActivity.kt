@@ -327,6 +327,7 @@ class SettingsActivity : MobileActivity() {
         about.item(design.listRow(Icon.Download, getString(R.string.settings_updates), getString(R.string.settings_updates_body), Trailing.External) { DashboardActivity.open(this, "updates") }.view)
         // The maintainer's credit: the app has no signed-in user, so say plainly whose work this is.
         about.item(design.listRow(Icon.Star, getString(R.string.settings_maintainer), getString(R.string.settings_maintained_by), Trailing.None).view)
+        about.item(design.listRow(Icon.Cloud, getString(R.string.settings_maintainer), getString(R.string.settings_published_by), Trailing.None).view)
         val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         page.addView(design.text(getString(R.string.settings_version, version), TypeStyle.BodySmall, p.onSurfaceVariant).apply {
             gravity = android.view.Gravity.CENTER

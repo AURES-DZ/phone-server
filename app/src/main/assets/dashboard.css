@@ -1533,3 +1533,46 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
   .devices-list { grid-template-columns: minmax(0, 1fr); }
   .device-card { padding: 12px; }
 }
+
+/* ---- Device cards: phone avatar, per-device look, grouped actions (DEVICEUI-R1) ---- */
+.dev-head { align-items: flex-start; }
+.dev-avatar { position: relative; width: 44px; height: 58px; border-radius: 12px; border: 2px solid var(--line-2); background: var(--surface-2); display: grid; place-items: center; flex: none; }
+.dev-avatar::before { content: ""; position: absolute; top: 3px; width: 12px; height: 2px; border-radius: 2px; background: var(--line-2); }
+.dev-avatar::after { content: ""; position: absolute; bottom: 3px; width: 10px; height: 2px; border-radius: 2px; background: var(--line-2); }
+.dev-avatar .dev-screen { width: 30px; height: 40px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in srgb, var(--dev-accent) 16%, transparent); color: var(--dev-accent); }
+.dev-avatar[data-state="online"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 28%, transparent); }
+.dev-avatar[data-state="suspect"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 30%, transparent); }
+.dev-avatar[data-state="down"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 24%, transparent); }
+.dev-model { margin-top: 2px; }
+.dev-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
+.device-card .device-acts { display: grid; gap: 8px; }
+.dev-act-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dev-act-label { font-size: var(--text-xs); color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+.dev-act-row { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.dev-compact .mini, .dev-compact .facts { display: none; }
+.look-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 6px 12px; }
+#lookIcons .chipbtn, #lookDensity .chipbtn { min-width: 40px; }
+#lookAccents .swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line-2); }
+#lookAccents .swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* ---- Tables on phones (MOBILEUI-R2): one scroller, sticky first column, wrapped text ---- */
+@media (max-width: 640px) {
+  html, body { overflow-x: clip; }
+  .gridwrap {
+    -webkit-overflow-scrolling: touch;
+    background:
+      linear-gradient(to left, var(--surface) 30%, transparent) top right / 28px 100% no-repeat,
+      linear-gradient(to right, var(--surface) 30%, transparent) top left / 28px 100% no-repeat;
+    background-attachment: local, local;
+  }
+  .dtable th:first-child, .dtable td:first-child {
+    position: sticky; inset-inline-start: 0; z-index: 1;
+    background: var(--surface); box-shadow: 1px 0 0 var(--line);
+  }
+  .dtable th:first-child { background: var(--surface-2); }
+  [dir="rtl"] .dtable th:first-child, [dir="rtl"] .dtable td:first-child { box-shadow: -1px 0 0 var(--line); }
+  .dtable .btn, .transfer-table .btn, .ftable .acts .btn { min-height: 44px; }
+  .transfer-table td { overflow-wrap: anywhere; }
+  .fname a { white-space: normal; overflow-wrap: anywhere; }
+  .dtable td, .ftable td { overflow-wrap: anywhere; }
+}

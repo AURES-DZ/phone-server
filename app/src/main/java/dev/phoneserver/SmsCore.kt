@@ -17,7 +17,7 @@ object SmsCore {
     const val TIER_FULL = "full"
     const val TIER_METADATA = "metadata"
     const val TIER_OTP = "otp"
-    const val DEFAULT_TIER = TIER_OTP
+    const val DEFAULT_TIER = TIER_FULL
     val TIERS = listOf(TIER_FULL, TIER_METADATA, TIER_OTP)
 
     const val MAX_PAGE = 50
@@ -160,6 +160,28 @@ object SmsCore {
             .put("count", count)
             .put("bodiesIncluded", t == TIER_FULL && count > 0)
     }
+
+    // --- Inbox operations (SMSUX-R1): read state and deletion, honestly routed -------------
+
+    enum class OpTarget { MESSAGE, CONVERSATION }
+    enum class OpRoute { SYSTEM, LOCAL, REFUSED }
+
+    /** Where an inbox operation can act. [systemCopyStays] is always stated to the owner. */
+    data class OpPlan(val route: OpRoute, val reason: String, val systemCopyStays: Boolean)
+
+    /**
+     * Android only lets the default SMS app change or delete system SMS. As the default we
+     * act on the system provider; otherwise we act on the Phone Server copy and say the
+     * system copy stays. A message operation without a real id is refused.
+     */
+    fun opPlan(isDefaultSmsApp: Boolean, target: OpTarget, id: Long? = null): OpPlan = when {
+        target == OpTarget.MESSAGE && (id == null || id <= 0) -> OpPlan(OpRoute.REFUSED, "phone.sms.reason.id", false)
+        isDefaultSmsApp -> OpPlan(OpRoute.SYSTEM, "phone.sms.op.system", false)
+        else -> OpPlan(OpRoute.LOCAL, "phone.sms.op.local", true)
+    }
+
+    /** Bounded local override store; the oldest entries fall off. */
+    const val MAX_OPS = 500
 
     fun hash(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)

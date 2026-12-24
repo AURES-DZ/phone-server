@@ -260,6 +260,24 @@ convenience reintroduces both vectors on the owner's bill.
 
 ## 6. Mirror cast (live screen) — last, consent-bound
 
+**Verification (24 December 2026, REQ-20261223-076).** Re-checked directly:
+`git log --all -S MediaProjection` and `git grep MediaProjection` over the rev-list
+hit only documentation (`DEVICE-CONTROL-PROGRAM.md`, `PLAN-1.1.md`,
+`SECURITY-REVIEW-DEVICE-CONTROL.md`, `dev26-command.md`); there is no
+MediaProjection/VirtualDisplay/scrcpy code in any commit, and none in the current
+tree. The owner's memory of a cast feature therefore cannot refer to shipped code
+in this repository - it was planned (this section, RELEASE-1.1.0-PLAN view-only
+1.1.0) but never implemented. Claiming otherwise would be false.
+
+**State machine landed; capture service pending.** `MirrorCastCore` (pure,
+`MirrorCastCoreTest`) now owns the session rules: casting is reachable only via
+per-session consent, every stop path (user, server stop, revoked) clears the size
+and lands stopped, and sizes are bounded before consent. The Android capture
+service (consent intent -> mediaProjection FGS -> VirtualDisplay -> encoder ->
+existing authenticated stream) is NOT implemented and NOT VERIFIED: it needs a
+real device to prove the consent flow, the FGS type at targetSdk 36 and rotation
+handling, so it is recorded as blocked on device verification rather than faked.
+
 **History.** Never implemented (§ table). What exists: still capture
 (§1), camera-sensor streaming (`CameraService`,
 `DesktopWebcamService`), WebRTC for files only, and a reusable

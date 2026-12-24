@@ -780,7 +780,8 @@ test('wave12: Polls coordinator skips hidden/editing, exempts fast paths, dedupe
     showLogin() { throw new Error('must not log out'); },
     fetch: async path => { seen12.push(path); return {status: 200, ok: true, json: async () => ({path})}; },
   });
-  vm.runInContext(pollsSlice + '\nthis.Polls = Polls; this.api = api;', ctx12);
+  const helper12 = full.slice(full.indexOf('function focusPath'), pollsAt);
+  vm.runInContext(helper12 + pollsSlice + '\nthis.Polls = Polls; this.api = api;', ctx12);
   const Polls12 = ctx12.Polls;
   assert.deepEqual([...Polls12.EXEMPT], ['job-fast', 'camera-live', 'audit-live', 'terminal', 'update-install', 'listen-audio'],
     'exemptions are a named list in code');

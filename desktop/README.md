@@ -1,5 +1,7 @@
 # Phone Server Desktop
 
+Published by **Mecheri Abdellatif**.
+
 A small companion program (one static binary, about 1 MB, no runtime, no async framework) that
 connects your computer to your Phone Server phone:
 

@@ -90,7 +90,7 @@ internal fun Dashboard.cameraRoute(r: Request, seg: List<String>): Response {
             Response.json(JSONObject().put("saved", true))
         } catch (e: Exception) { Response.error(400, e.message ?: "Invalid storage settings") }
     }
-    if (r.method == "POST" && seg.joinToString("/") in setOf("photo", "record", "stop", "torch", "live/start", "live/stop", "microphone/start", "microphone/stop", "announce", "settings", "storage", "monitor/start", "monitor/stop")) {
+    if (r.method == "POST" && seg.joinToString("/") in setOf("photo", "record", "stop", "torch", "live/start", "live/stop", "microphone/start", "microphone/stop", "announce", "talk", "settings", "storage", "monitor/start", "monitor/stop")) {
         return service?.request(seg.joinToString("/"), r.json())
             ?: Response.error(409, "Enable IPCam camera and microphone access in the phone app first")
     }

@@ -229,6 +229,28 @@ class Alerts(context: Context, notify: Notify = Notify(context.applicationContex
         prefs.edit().putString("cooldowns", next.toString()).apply()
     }
 
+    /**
+     * REQ-20261223-087: file one alert for a source outside the allowed networks.
+     * ip|port dedupe + one-hour cooldown live in [ConnectionGuardCore]; the alert body
+     * carries only ip, port, verdict and time - never a token or a payload.
+     */
+    fun fileConnection(ip: String, port: Int) {
+        if (!Config(ctx).connAlertsEnabled) return
+        val key = ConnectionGuardCore.dedupKey(ip, port)
+        val now = System.currentTimeMillis()
+        if (!ConnectionGuardCore.shouldAlert(ip, port, cooldowns()[key] ?: 0L, now, enabled = true)) return
+        saveCooldown(key, now)
+        val verdict = ConnectionGuardCore.classify(ip)
+        fileViaGate(
+            AlertCore.Alert(
+                "phone", NotifyCore.Severity.WARNING,
+                "Connection attempt from outside your networks",
+                "$ip:$port · ${verdict.wire} · ${java.time.Instant.ofEpochMilli(now)}",
+                key,
+            ),
+        )
+    }
+
     private fun audit(client: String, source: String, args: JSONObject, error: String?) {
         runCatching {
             Mcp.instance?.auditEvent(client, "alerts", "alert.ingest:$source", args, error)

@@ -11,9 +11,9 @@ class SmsCoreTest {
     private fun msg(id: Long, body: String, address: String = "+213555123456", time: Long = 10_000L) =
         SmsCore.Message(id, address, body, time, 1, true)
 
-    @Test fun tiersClampAndDefaultToOtp() {
-        assertEquals("otp", SmsCore.tier(null))
-        assertEquals("otp", SmsCore.tier("unknown"))
+    @Test fun tiersClampAndDefaultToFullContent() {
+        assertEquals("full", SmsCore.tier(null))
+        assertEquals("full", SmsCore.tier("unknown"))
         assertEquals("full", SmsCore.tier(" FULL "))
         assertEquals(1, SmsCore.clampLimit(0))
         assertEquals(50, SmsCore.clampLimit(999))
@@ -104,5 +104,19 @@ class SmsCoreTest {
         val otp = SmsCore.audit("otp", 2)
         assertFalse(otp.getBoolean("bodiesIncluded"))
         assertEquals(16, SmsCore.hash("secret").length)
+    }
+
+    @Test fun inboxOperationsFollowTheDefaultSmsAppRule() {
+        // As the default SMS app, operations act on the system provider.
+        assertEquals(SmsCore.OpRoute.SYSTEM, SmsCore.opPlan(true, SmsCore.OpTarget.MESSAGE, 12).route)
+        assertEquals(SmsCore.OpRoute.SYSTEM, SmsCore.opPlan(true, SmsCore.OpTarget.CONVERSATION).route)
+        assertFalse(SmsCore.opPlan(true, SmsCore.OpTarget.MESSAGE, 12).systemCopyStays)
+        // Otherwise they act on the Phone Server copy and say the system copy stays.
+        assertEquals(SmsCore.OpRoute.LOCAL, SmsCore.opPlan(false, SmsCore.OpTarget.MESSAGE, 12).route)
+        assertEquals(SmsCore.OpRoute.LOCAL, SmsCore.opPlan(false, SmsCore.OpTarget.CONVERSATION).route)
+        assertTrue(SmsCore.opPlan(false, SmsCore.OpTarget.CONVERSATION).systemCopyStays)
+        // A message without a real id is refused either way.
+        assertEquals(SmsCore.OpRoute.REFUSED, SmsCore.opPlan(true, SmsCore.OpTarget.MESSAGE, null).route)
+        assertEquals(SmsCore.OpRoute.REFUSED, SmsCore.opPlan(false, SmsCore.OpTarget.MESSAGE, 0).route)
     }
 }

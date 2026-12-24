@@ -121,7 +121,15 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** `POST /api/ai/local/{start,stop,hibernate}` give explicit control (`hibernate` sleeps the daemon and frees its process, `stop` stays stopped, `start` wakes or starts and waits for health). The idle window is saved (`hibernateMinutes`, 0 = never, default 10) and passed to llama.cpp's `--sleep-idle-seconds`, so the model lets go of memory when idle. A chat request for a hibernated local model wakes it first; the AI card shows a distinct Sleeping state with Start/Hibernate/Stop and the idle selector. Node mock + `tests/ai-local-lifecycle.test.cjs` guard it.
 - **Status:** Fixed — needs device check: node suites pass locally; confirm on the phone that Hibernate frees memory, the next chat reloads, and Stop stays stopped.
 
-## 1.0.60 — 22 December 2026
+## 1.0.61
+
+### Signal Console CP-R4 quality gate release (v1.0.61)
+- **Report:** release bookkeeping from the other session line merged in during reconciliation (REQ-20261223-102 Step 1).
+- **Cause:** local clone had diverged (107 ahead / 89 behind, merge-base 1e70955); merging origin/my-main brought the v1.0.61 release docs, changelog and version bump.
+- **Fix:** took the remote release files (version.properties 1.0.61/10061, CHANGELOG, README, site, releases/v1.0.61.md) and kept this session's feature files; the full node suite arbitrates the merge.
+- **Status:** Fixed - verified locally: see the reconciliation commit.
+
+ — 22 December 2026
 
 ### Voice AI Gateway phase-1 core: lifecycle, persistent jobs, model manager, hardware profiles and resource governor (VOICEAI-R1, REQ-20261222-036)
 - **Report:** owner spec REQ-20261222-036: integrate a local-first Voice AI Studio with an isolated gateway, a model manager that respects hardware, and resource limits that protect Phone Server instead of embedding heavy engines in the main process.

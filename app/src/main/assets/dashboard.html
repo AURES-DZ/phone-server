@@ -89,6 +89,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/></symbol>
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
   <symbol id="i-cluster" viewBox="0 0 24 24"><rect x="2.5" y="3" width="8" height="13" rx="1.8"/><rect x="13.5" y="8" width="8" height="13" rx="1.8"/><path d="M10.5 9.5h3M6.5 13h.01M17.5 18h.01"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3M11 18.5h2"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
@@ -409,6 +410,21 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div id="clHaAdvisor" class="hint" role="status"></div>
           <div id="clHaReplication"></div>
         </div>
+      </div>
+      <div class="card pad ipcam-stack" id="printersBox" style="margin-top:16px">
+        <div class="job-head"><h2 class="grow" data-i18n="print.title">Devices &amp; printers</h2>
+          <button class="btn sm" type="button" data-act="prDiscover" data-i18n="print.discover">Discover printers</button></div>
+        <div class="hint" data-i18n="print.hint">Network printers on your local network, plus bonded Bluetooth and USB devices. An open port is a candidate, not a confirmed printer, and nothing prints without asking.</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:end">
+          <label class="field grow"><span data-i18n="common.name">Name</span><input id="prName" placeholder="Front desk"></label>
+          <label class="field"><span data-i18n="print.kind">Type</span><select id="prKind"><option value="network" data-i18n="print.kind.network">Network</option><option value="bluetooth" data-i18n="print.kind.bluetooth">Bluetooth</option><option value="usb" data-i18n="print.kind.usb">USB</option></select></label>
+          <label class="field grow"><span data-i18n="print.address">Address</span><input id="prAddress" placeholder="192.168.1.50:9100" dir="ltr" spellcheck="false"></label>
+          <label class="field"><span data-i18n="mod.port">Port</span><input id="prPort" type="number" min="1" max="65535" value="9100"></label>
+          <button class="btn primary" type="button" data-act="prAdd" data-i18n="print.add">Add printer</button>
+        </div>
+        <div id="prList" class="stack"></div>
+        <div class="section-head" style="margin-top:10px"><b data-i18n="print.otherDevices">Other devices</b></div>
+        <div id="prDevices" class="hint"></div>
       </div>
       <div class="row" style="margin-top:20px"><div class="grow hint" data-i18n="cl.trustHint">Phones find each other on the same Wi-Fi network. Traffic between them is encrypted, and each phone only trusts the others it was paired with.</div>
         <button class="btn ghost sm danger hidden" data-act="leaveCluster" id="clLeave" data-i18n="cl.leave">Leave the cluster</button></div>
@@ -780,6 +796,16 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="settings-pane" id="spanel-server" role="tabpanel" aria-labelledby="stab-server" data-settings-pane="server">
         <form class="card pad ipcam-stack" id="settingsForm">
           <label class="check"><input id="settingsAutostart" type="checkbox" style="width:auto"><span data-i18n="settings.autostart">Start server when the phone boots</span></label>
+          <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-start">
+            <div class="grow"><b data-i18n="approval.title">One-time approval for calls and messages</b>
+              <div class="hint" data-i18n="approval.hint">When on, calls and messages you start from the dashboard run without the per-action confirmation card on the phone. Android’s own permission prompt and the system call screen still apply. Off means every action is confirmed on the phone first.</div></div>
+            <button class="switch" role="switch" aria-checked="false" aria-label="One-time approval" data-i18n-aria-label="approval.title" id="sensitiveApproval" data-act="sensitiveApproval"></button>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-start">
+            <div class="grow"><b data-i18n="connAlert.title">Alert on outside connection attempts</b>
+              <div class="hint" data-i18n="connAlert.hint">An alert is filed when a source outside loopback, your LAN and Tailscale/CGNAT tries this phone. One alert per address and port per hour. Only the address, port and verdict are recorded.</div></div>
+            <button class="switch" role="switch" aria-checked="true" aria-label="Connection alerts" data-i18n-aria-label="connAlert.title" id="connAlerts" data-act="connAlerts"></button>
+          </div>
           <div class="hint" data-i18n="settings.ipcamRestart">IPCam access must be enabled on the phone after each restart.</div>
           <h2 data-i18n="settings.sshDns">SSH &amp; DNS</h2>
           <div class="ai-row">
@@ -901,6 +927,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="camera" class="hidden">
       <div class="page-head"><div><h1 data-i18n="nav.camera">IPCam</h1><div class="sub" data-i18n="ipcam.sub">Cameras, microphone and announcements from your phone.</div></div></div>
       <div id="cameraStatus" class="notice" role="status"></div>
+      <div class="card pad ipcam-stack" data-cam-perm aria-live="polite"></div>
       <p class="hint" data-i18n="camera.accessHint">Enable IPCam access in the phone app, then you can turn the display off. Android privacy indicators stay active. Video and microphone audio are saved separately.</p>
       <div class="card live hidden" id="liveBox">
         <div class="job-head">
@@ -923,6 +950,18 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div><button class="btn" type="submit" data-i18n="camera.storageSave">Save storage limit</button></div>
         <p class="hint" data-i18n="camera.storageHint">Includes videos, photos and microphone recordings. When space fills up, the phone deletes the oldest completed captures automatically. Active recordings are protected. Reducing the limit also removes old captures; download anything you want to keep first.</p>
       </form>
+      <div class="card pad ipcam-stack" style="margin-top:12px">
+        <div class="job-head"><h2 class="grow" data-i18n="camera.volumeTitle">Speaker volume</h2><span class="hint" id="phoneVolumeVal" aria-live="polite"></span></div>
+        <div class="row" style="align-items:center;gap:10px">
+          <label class="field grow"><span data-i18n="camera.volumeHint">Phone speaker (media stream, used by announcements)</span><input id="phoneVolume" type="range" min="0" max="100" step="1" value="50" aria-label="Phone volume" data-i18n-aria-label="camera.volumeTitle"></label>
+          <button class="btn sm" type="button" id="phoneMute" aria-pressed="false"><span data-i18n="camera.mute">Mute</span></button>
+        </div>
+        <div class="row" style="align-items:center;gap:10px">
+          <label class="field grow"><span data-i18n="camera.listenVolume">Listening volume (this browser)</span><input id="listenVolume" type="range" min="0" max="100" step="1" value="100" aria-label="Listening volume" data-i18n-aria-label="camera.listenVolume"></label>
+          <span class="hint" id="listenVolumeVal"></span>
+        </div>
+        <div class="hint" data-i18n="camera.volumeNote">The phone value is read back after every change; if Android refuses (fixed volume, Do Not Disturb), the real value stays shown.</div>
+      </div>
       <div class="ipcam-grid"><div><h2 data-i18n="phone.perms.mic">Microphone</h2>
       <div class="card pad ipcam-stack">
         <div id="microphoneStatus" role="status"></div>
@@ -930,13 +969,26 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <button class="btn" id="listenMic"><svg class="i"><use href="#i-audio"/></svg><span data-i18n="camera.listen">Listen</span></button>
           <button class="btn primary" id="recordMic"><svg class="i"><use href="#i-mic"/></svg><span data-i18n="camera.recordMic">Record microphone</span></button>
           <button class="btn danger" id="stopMic" data-i18n="camera.stopMic">Stop microphone</button>
+          <button class="btn primary" id="talkBtn" type="button" aria-pressed="false" data-i18n-aria-label="camera.talk"><svg class="i"><use href="#i-speaker"/></svg><span data-i18n="camera.talk">Talk</span></button>
         </div>
         <div class="hint" data-i18n="camera.micHint">Use Stop microphone to end remote access; Stop listening only mutes this browser. Audio recordings stop after 30 minutes. Use headphones when listening to avoid feedback.</div>
+        <div class="hint" data-i18n="camera.talkHint">Hold Talk (or press it) to send this browser’s microphone sound to the phone speaker. Nothing is recorded and nothing sends before the press.</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:end">
+          <label class="field"><span data-i18n="audio.quality">Talk quality</span><select id="talkQuality">
+            <option value="low" data-i18n="audio.quality.low">Low</option><option value="standard" data-i18n="audio.quality.standard">Standard</option>
+            <option value="high" data-i18n="audio.quality.high">High</option><option value="custom" data-i18n="audio.quality.custom">Custom</option></select></label>
+          <label class="field"><span data-i18n="audio.transport">Transport</span><select id="talkTransport">
+            <option value="reliable" data-i18n="audio.transport.reliable">Reliable (guaranteed)</option>
+            <option value="low-latency" data-i18n="audio.transport.lowlatency">Low latency</option></select></label>
+          <span class="hint grow" id="talkStats" aria-live="polite"></span>
+        </div>
+        <div class="hint" id="talkTransportHint">Reliable sends every chunk in order; higher latency.</div>
       </div>
       </div><div><h2 data-i18n="camera.announceTitle">Announce</h2>
       <form class="card pad ipcam-stack" id="announceForm">
         <label class="field"><span data-i18n="ai.messageLabel">Message</span><textarea id="announcement" rows="2" maxlength="500" required placeholder="Enter a message to speak on the phone"></textarea></label>
         <div class="row ipcam-actions"><button class="btn primary" id="announceButton" type="submit"><svg class="i"><use href="#i-speaker"/></svg><span data-i18n="camera.announce">Announce</span></button></div>
+        <label class="check"><input type="checkbox" id="announceVolumeUse" style="width:auto"><span data-i18n="camera.announceVolume">Set the announcement volume above for this announcement, then restore it</span></label>
         <div class="hint" data-i18n="camera.announceHint">Uses the phone’s text-to-speech voice, media volume and current audio output.</div>
       </form>
       </div></div><h2 data-i18n="camera.saved">Saved captures</h2>
@@ -1279,7 +1331,8 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <h2 style="margin-top:0" data-i18n="desktop.yourComputers">Your computers</h2>
       <div id="dkComputers"><div class="card pad"><div class="skeleton" style="width:50%"></div></div></div>
       <div class="card pad" style="margin-top:16px"><div class="row" style="align-items:flex-start;gap:12px"><svg class="i" style="margin-top:3px;color:var(--accent)"><use href="#i-camera"/></svg><div><b data-i18n="desktop.webcamTitle">Use the phone as a webcam</b>
-        <div class="hint" style="margin-top:4px" data-i18n-html="desktop.webcamHint">Pair a computer, then on the phone open <b>MacroPads</b> → <b>Your computers</b> and choose <b>Enable Desktop webcam</b> (it asks for camera permission and keeps a notification while it is ready). Then pick the phone as the camera in Phone Server Desktop. Stop IPCam capture first: only one of them can use the camera at a time. The webcam can’t be turned on from this dashboard because the phone has to grant camera access itself.</div></div></div></div>
+        <div class="hint" style="margin-top:4px" data-i18n-html="desktop.webcamHint">Pair a computer, then on the phone open <b>MacroPads</b> → <b>Your computers</b> and choose <b>Enable Desktop webcam</b> (it asks for camera permission and keeps a notification while it is ready). Then pick the phone as the camera in Phone Server Desktop. Stop IPCam capture first: only one of them can use the camera at a time. If camera access is missing, grant it below.</div></div></div></div>
+      <div class="card pad" data-cam-perm aria-live="polite" style="margin-top:12px"></div>
       <h2 data-i18n="desktop.macroPadsDeck">MacroPads deck</h2>
       <div id="mpEditor"><div class="card pad"><div class="skeleton" style="height:240px"></div></div></div>
     </section>
@@ -1513,6 +1566,49 @@ async function paintBootSnapshot(settingsP) {
 }
 
 /** One scheduler for every dashboard timer (visibility-aware polling). */
+/** Path back to a focused node across a re-render, so a poll can restore focus. */
+function focusPath(el) {
+  if (!el || el === document.body || el.nodeType !== 1) return null;
+  if (el.id) return '#' + (typeof window !== 'undefined' && window.CSS?.escape ? window.CSS.escape(el.id) : el.id);
+  const parts = [];
+  let node = el;
+  while (node && node !== document.body && parts.length < 8) {
+    if (node.dataset?.act) { parts.unshift(`[data-act="${node.dataset.act}"]`); break; }
+    const parent = node.parentElement;
+    if (!parent) return null;
+    const same = [...parent.children].filter(x => x.tagName === node.tagName);
+    parts.unshift(`${node.tagName.toLowerCase()}:nth-of-type(${same.indexOf(node) + 1})`);
+    node = parent;
+  }
+  return parts.length ? parts.join(' > ') : null;
+}
+
+/**
+ * Runs one poll render and puts the viewport and the focused element back afterwards.
+ * A poll updates in place: it must never move the reader to the top of the page.
+ */
+function keepScroll(fn) {
+  return async (...args) => {
+    const win = typeof window === 'undefined' ? {} : window;
+    const x = Number(win.scrollX) || 0, y = Number(win.scrollY) || 0;
+    const focused = document.activeElement;
+    const path = focusPath(focused);
+    const put = () => { if (typeof win.scrollTo === 'function') win.scrollTo(x, y); };
+    try {
+      return await fn(...args);
+    } finally {
+      if (Math.abs((Number(win.scrollY) || 0) - y) > 2 || Math.abs((Number(win.scrollX) || 0) - x) > 2) {
+        put();
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => { if (Math.abs((Number(win.scrollY) || 0) - y) > 2) put(); });
+        }
+      }
+      if (path && focused && !focused.isConnected) {
+        try { document.querySelector(path)?.focus({preventScroll: true}); } catch (e) {}
+      }
+    }
+  };
+}
 const Polls = (() => {
   const defs = new Map();
   let timer = 0;
@@ -1535,9 +1631,11 @@ const Polls = (() => {
     EXEMPT: ['job-fast', 'camera-live', 'audit-live', 'terminal', 'update-install', 'listen-audio'],
     isEditing,
     register(name, ms, fn, o = {}) {
+      // Every poll render runs inside keepScroll: in-place updates never move the viewport.
+      const wrapped = keepScroll(fn);
       const d = defs.get(name);
-      if (d) Object.assign(d, {ms, fn, exempt: o.exempt, editAware: o.editAware, when: o.when});
-      else defs.set(name, {ms, fn, exempt: o.exempt, editAware: o.editAware, when: o.when, last: Date.now(), running: false});
+      if (d) Object.assign(d, {ms, fn: wrapped, exempt: o.exempt, editAware: o.editAware, when: o.when});
+      else defs.set(name, {ms, fn: wrapped, exempt: o.exempt, editAware: o.editAware, when: o.when, last: Date.now(), running: false});
       if (!timer) loop();
       return () => defs.delete(name);
     },
@@ -1605,6 +1703,7 @@ function savedFeedback(btn, message) {
   const live = $('#saveLive');
   if (live) live.textContent = msg;
   if (!btn || !btn.dataset) return;
+  if (btn.getAttribute?.('role') === 'switch') return;
   if (btn._savedTimer) clearTimeout(btn._savedTimer);
   if (btn._savedHtml == null) btn._savedHtml = btn.innerHTML;
   const restoreDisabled = btn.disabled;
@@ -4439,12 +4538,43 @@ function devicePresence(d, hb) {
   if (online && age > 90_000) return {state: 'suspect', label: dt('devices.stale', 'Stale'), at};
   return {state: online ? 'online' : 'down', label: online ? healthState(d, cluster, hb).label : dt('devices.offline', 'Offline'), at};
 }
+// ---- Per-device card appearance (this browser only; never changes phone data) ----------
+const DEVICE_LOOK_KEY = 'ps.deviceLook';
+const DEVICE_LOOK_ICONS = ['phone', 'camera', 'battery', 'modules', 'wifi', 'shield', 'speaker', 'key', 'desktop', 'cluster'];
+const DEVICE_LOOK_ACCENTS = ['accent', 'ok', 'warn', 'bad', 'info'];
+const DEVICE_LOOK_FACTS = ['battery', 'cpu', 'ram', 'storage', 'temperature', 'modules', 'job', 'notifications', 'call'];
+/** The saved looks, one per device id; a corrupt or foreign value falls back to {}. */
+function deviceLooks() {
+  try { const v = JSON.parse(stored(DEVICE_LOOK_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+  catch (e) { return {}; }
+}
+/** One device's look, clamped to the offered icons/accents/densities and every fact by default. */
+function deviceLook(id) {
+  const l = (id && deviceLooks()[id]) || {}, facts = {};
+  for (const k of DEVICE_LOOK_FACTS) facts[k] = l.facts?.[k] !== false;
+  return {
+    icon: DEVICE_LOOK_ICONS.includes(l.icon) ? l.icon : 'phone',
+    accent: DEVICE_LOOK_ACCENTS.includes(l.accent) ? l.accent : 'accent',
+    density: l.density === 'compact' ? 'compact' : 'comfortable',
+    facts,
+  };
+}
+function saveDeviceLook(id, look) {
+  if (!id) return;
+  const all = deviceLooks(); all[id] = look;
+  store(DEVICE_LOOK_KEY, JSON.stringify(all));
+}
+const deviceAccent = name => (name === 'accent' ? 'var(--accent)' : `var(--${name})`);
 /** "In a call" / "Ringing" from the state-only telephony field (never a number or contact). */
 function callBadge(d, st) {
   const call = d.callState || st?.telephonyCallState || 'unknown';
   if (call === 'offhook') return ` <span class="badge running call-badge" data-call="offhook">${icon('speaker')}${esc(dt('devices.inCall', 'In a call'))}</span>`;
   if (call === 'ringing') return ` <span class="badge starting call-badge" data-call="ringing">${icon('info')}${esc(dt('devices.ringing', 'Ringing'))}</span>`;
   return '';
+}
+/** Header avatar: a phone silhouette carrying the chosen icon and a ring for the real state. */
+function deviceAvatar(p, look) {
+  return `<div class="dev-avatar" data-state="${p.state}" style="--dev-accent:${deviceAccent(look.accent)}" aria-hidden="true"><span class="dev-screen">${icon(look.icon)}</span></div>`;
 }
 /** The single device card used by the one devices list. */
 function deviceCard(d, hb, leaderId = null) {
@@ -4453,15 +4583,19 @@ function deviceCard(d, hb, leaderId = null) {
   const id = d.nodeId == null ? '' : d.nodeId, offline = !d.self && !d.nearby && d.online === false;
   const why = offline ? dt('devices.offlineReason', 'This phone is offline.') : '';
   const last = p.at ? (Date.now() - p.at < 75_000 ? dt('ha.fact.now', 'just now') : ago(Math.max(1, (Date.now() - p.at) / 1000))) : dt('devices.neverSeen', 'Never seen');
-  const modLine = mods ? `${mods.running || 0} ${dt('devices.modRunning', 'running')} · ${mods.installed || 0} ${dt('devices.modInstalled', 'installed')}` : dt('devices.modNone', 'No module snapshot yet.');
   const job = st?.job || null, notes = st?.notifications?.count || 0;
-  const snap = st ? `<div class="mini">
-      <div><b>${st.battery}%</b><span>${esc(dt('devices.battery', 'Battery'))}</span></div>
-      <div><b>${gb(st.storageFreeMb)} GB</b><span>${esc(dt('devices.storage', 'Storage free'))}</span></div>
-      <div><b>${pct((st.ramTotalMb || 0) - (st.ramFreeMb || 0), st.ramTotalMb || 1)}%</b><span>RAM</span></div>
-      <div><b>${st.metrics?.cpu != null ? Math.round(st.metrics.cpu) + '%' : '—'}</b><span>${esc(dt('devices.cpu', 'CPU'))}</span></div>
-      <div><b>${notes}</b><span>${esc(dt('devices.notificationsCount', 'Notifications'))}</span></div>
-      <div><b>${job?.running ? esc(String(job.title || 'Working')) : '—'}</b><span>${esc(dt('devices.job', 'Active job'))}</span></div></div>` : '';
+  const look = deviceLook(d.id || ''), show = look.facts;
+  const snapCell = (key, value, label) => `<div data-fact="${key}"><b>${value}</b><span>${esc(label)}</span></div>`;
+  const snapItems = st ? [
+    show.battery ? snapCell('battery', `${st.battery}%`, dt('devices.battery', 'Battery')) : '',
+    show.storage ? snapCell('storage', `${gb(st.storageFreeMb)} GB`, dt('devices.storage', 'Storage free')) : '',
+    show.ram ? snapCell('ram', `${pct((st.ramTotalMb || 0) - (st.ramFreeMb || 0), st.ramTotalMb || 1)}%`, 'RAM') : '',
+    show.cpu ? snapCell('cpu', st.metrics?.cpu != null ? Math.round(st.metrics.cpu) + '%' : '—', dt('devices.cpu', 'CPU')) : '',
+    show.temperature && st.batteryTemp != null ? snapCell('temperature', `${st.batteryTemp}°C`, dt('devices.temperature', 'Temperature')) : '',
+    show.notifications ? snapCell('notifications', notes, dt('devices.notificationsCount', 'Notifications')) : '',
+    show.job ? snapCell('job', job?.running ? esc(String(job.title || 'Working')) : '—', dt('devices.job', 'Active job')) : '',
+  ].filter(Boolean) : [];
+  const snap = snapItems.length ? `<div class="mini">${snapItems.join('')}</div>` : '';
   const facts = [
     [dt('ha.fact.health', 'Health'), p.label],
     [dt('ha.fact.heartbeat', 'Heartbeat age'), last],
@@ -4469,30 +4603,40 @@ function deviceCard(d, hb, leaderId = null) {
     [dt('ha.fact.version', 'Version'), st?.version || '—'],
   ];
   const control = (kind, label, iconName) => `<button class="btn sm" type="button" data-act="devControl" data-kind="${kind}" data-id="${esc(id)}" ${offline ? `disabled title="${esc(why)}"` : ''}>${icon(iconName)}${esc(label)}</button>`;
-  const actions = d.nearby
-    ? `<button class="btn primary sm" type="button" data-act="pairNearby" data-address="${esc(d.address || '')}" data-port="${esc(d.port || 8801)}">${icon('plus')}${esc(dt('devices.pair', 'Pair'))}</button>`
-    : `<button class="btn sm" type="button" data-act="devOpen" data-kind="modules" data-id="${esc(id)}" ${offline ? `disabled title="${esc(why)}"` : ''}>${icon('modules')}${esc(dt('devices.openModules', 'Modules'))}</button>
+  const group = (label, body) => body ? `<div class="dev-act-group"><span class="dev-act-label">${esc(label)}</span><div class="dev-act-row">${body}</div></div>` : '';
+  const pair = d.nearby ? `<button class="btn primary sm" type="button" data-act="pairNearby" data-address="${esc(d.address || '')}" data-port="${esc(d.port || 8801)}">${icon('plus')}${esc(dt('devices.pair', 'Pair'))}</button>` : '';
+  const open = !d.nearby ? `<button class="btn sm" type="button" data-act="devOpen" data-kind="modules" data-id="${esc(id)}" ${offline ? `disabled title="${esc(why)}"` : ''}>${icon('modules')}${esc(dt('devices.openModules', 'Modules'))}</button>
       ${d.self ? `<button class="btn sm" type="button" data-act="devOpen" data-kind="dashboard" data-id="">${icon('overview')}${esc(dt('devices.openDashboard', 'Open dashboard'))}</button>`
-        : d.address ? `<a class="btn sm" href="http://${esc(d.address.includes(':') ? `[${d.address}]` : d.address)}:8800" target="_blank" rel="noopener">${icon('external')}${esc(dt('devices.openDashboard', 'Open dashboard'))}</a>` : ''}
-      ${control('notifications', dt('devices.notifications', 'Notifications'), 'info')}
+        : d.address ? `<a class="btn sm" href="http://${esc(d.address.includes(':') ? `[${d.address}]` : d.address)}:8800" target="_blank" rel="noopener">${icon('external')}${esc(dt('devices.openDashboard', 'Open dashboard'))}</a>` : ''}` : '';
+  const ctrl = !d.nearby ? `${control('notifications', dt('devices.notifications', 'Notifications'), 'info')}
       ${control('calllog', dt('devices.callLog', 'Call log'), 'history')}
       ${control('messages', dt('devices.messages', 'Messages'), 'mail')}
-      ${control('call', dt('devices.call', 'Call'), 'speaker')}
-      ${d.self ? `<button class="btn ghost sm" data-act="renameNode">${icon('edit')}${esc(dt('common.rename', 'Rename'))}</button>`
-        : `<button class="btn sm" data-act="clWake" data-id="${esc(id)}">${icon('power')}${esc(dt('cluster.wake.send', 'Wake up'))}</button>
-           <button class="btn sm icon" data-act="wakeCfg" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('cluster.wake.settings', 'Wake settings'))}" aria-label="${esc(dt('cluster.wake.settings', 'Wake settings'))} ${esc(d.name)}">${icon('settings')}</button>
-           <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}">${icon('trash')}</button>`}`;
-  return `<div class="card mod member device-card ${offline ? 'opacity-50' : ''}" role="listitem" data-member="${esc(d.id || '')}" data-device="${esc(d.id || '')}" data-state="${p.state}"${leader ? ' data-role="leader"' : ''}${d.self ? ' data-self="1"' : ''}${d.nearby ? ' data-nearby="1"' : ''}>
-    <div class="mod-head"><div class="avatar" style="background:${p.state === 'online' ? '#137035' : p.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
-      <div class="grow"><div class="title ellipsis">${esc(d.name)}</div>
-        <div class="hint"><span class="mono">${esc(String(d.id || '').slice(0, 8) || '—')}</span>${d.self ? ' · ' + esc(dt('devices.self', 'This phone')) : ''}${d.nearby ? ' · ' + esc(dt('devices.nearby', 'Nearby')) : ''}</div>
-        <span class="badge ${p.state}">${esc(p.label)}</span>${leader ? ` <span class="badge running">${esc(dt('devices.leader', 'Leader'))}</span>` : ''}${callBadge(d, st)}</div></div>
-    <div class="hint">${esc(d.model || '')}${d.address ? ' · ' : ''}${d.address ? `<span class="mono">${esc(d.address)}</span>` : ''}${d.fingerprint ? ' · ' : ''}${d.fingerprint ? `<span class="mono">${esc(String(d.fingerprint).slice(0, 16))}…</span>` : ''}</div>
-    <div class="hint">${icon('modules')} ${esc(dt('devices.modules', 'Modules'))}: <span class="mono">${esc(modLine)}</span></div>
+      ${control('call', dt('devices.call', 'Call'), 'speaker')}` : '';
+  const phone = d.self ? `<button class="btn ghost sm" data-act="renameNode">${icon('edit')}${esc(dt('common.rename', 'Rename'))}</button>`
+    : d.nearby ? '' : `<button class="btn sm" data-act="clWake" data-id="${esc(id)}">${icon('power')}${esc(dt('cluster.wake.send', 'Wake up'))}</button>
+       <button class="btn sm icon" data-act="wakeCfg" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('cluster.wake.settings', 'Wake settings'))}" aria-label="${esc(dt('cluster.wake.settings', 'Wake settings'))} ${esc(d.name)}">${icon('settings')}</button>
+       <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(id)}" data-name="${esc(d.name)}" title="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(d.name)}">${icon('trash')}</button>`;
+  return `<div class="card mod member device-card ${offline ? 'opacity-50' : ''} dev-${look.density}" role="listitem" data-member="${esc(d.id || '')}" data-device="${esc(d.id || '')}" data-state="${p.state}"${leader ? ' data-role="leader"' : ''}${d.self ? ' data-self="1"' : ''}${d.nearby ? ' data-nearby="1"' : ''}>
+    <div class="mod-head dev-head">
+      ${deviceAvatar(p, look)}
+      <div class="grow">
+        <div class="title ellipsis">${esc(d.name)}</div>
+        <div class="hint dev-model">${esc(d.model || '')}${st?.android ? ' · ' + esc(dt('devices.android', 'Android')) + ' ' + esc(String(st.android)) : ''}</div>
+        <div class="dev-badges"><span class="badge ${p.state}">${esc(p.label)}</span>${d.self ? ` <span class="badge plain">${esc(dt('devices.self', 'This phone'))}</span>` : ''}${d.nearby ? ` <span class="badge plain">${esc(dt('devices.nearby', 'Nearby'))}</span>` : ''}${leader ? ` <span class="badge running">${esc(dt('devices.leader', 'Leader'))}</span>` : ''}${show.call ? callBadge(d, st) : ''}</div>
+      </div>
+      <button class="btn ghost sm icon" type="button" data-act="devLook" data-id="${esc(d.id || '')}" data-name="${esc(d.name || '')}" title="${esc(dt('devices.lookTitle', 'Card appearance'))}" aria-label="${esc(dt('devices.lookTitle', 'Card appearance'))}: ${esc(d.name || '')}">${icon('sliders')}</button>
+    </div>
+    <div class="hint dev-ident"><span class="mono">${esc(String(d.id || '').slice(0, 8) || '—')}</span>${d.address ? ' · ' : ''}${d.address ? `<span class="mono">${esc(d.address)}</span>` : ''}${d.fingerprint ? ' · ' : ''}${d.fingerprint ? `<span class="mono">${esc(String(d.fingerprint).slice(0, 16))}…</span>` : ''}</div>
+    ${show.modules ? `<div class="hint">${icon('modules')} ${esc(dt('devices.modules', 'Modules'))}: <span class="mono">${esc(mods ? `${mods.running || 0} ${dt('devices.modRunning', 'running')} · ${mods.installed || 0} ${dt('devices.modInstalled', 'installed')}` : dt('devices.modNone', 'No module snapshot yet.'))}</span></div>` : ''}
     <div class="mini facts">${facts.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>
     ${snap}
-    <div class="acts device-acts">${actions}</div></div>`;
+    <div class="device-acts">
+      ${group(dt('devices.actOpen', 'Open'), pair + open)}
+      ${group(dt('devices.actControl', 'Control'), ctrl)}
+      ${group(d.self ? dt('devices.self', 'This phone') : dt('devices.actPhone', 'Phone'), phone)}
+    </div></div>`;
 }
+
 /** Renders the one devices list; every other surface uses [clusterDeviceList] for identity/pickers. */
 async function renderDevices(c = null, ha = undefined) {
   const box = $('#devicesList'); if (!box) return;
@@ -4503,6 +4647,7 @@ async function renderDevices(c = null, ha = undefined) {
   const leaderId = ha?.leader || null;
   setHTML(box, list.map(d => deviceCard(d, healthById.get(d.id), leaderId)).join(''));
   applyDeviceFilter();
+  renderPrinters().catch(() => {});
 }
 /** Client-side filter for the one devices list (name/model/ip or status text). */
 function applyDeviceFilter() {
@@ -4511,6 +4656,45 @@ function applyDeviceFilter() {
   document.querySelectorAll('#devicesList .device-card').forEach(c => c.classList.toggle('hidden', !!q && !c.textContent.toLowerCase().includes(q)));
 }
 $('#deviceFilter')?.addEventListener('input', applyDeviceFilter);
+
+// ---- Printers and device inventory (PRINT-R1) -------------------------------------------
+let printerState = {at: 0, data: null, busy: ''};
+/** Reads /api/printers (cached 30 s) and redraws the list; force after an action. */
+async function renderPrinters(force = false) {
+  const box = $('#prList'); if (!box) return;
+  if (!force && printerState.data && Date.now() - printerState.at < 30000) return drawPrinters();
+  try { printerState.data = await api('printers'); printerState.at = Date.now(); }
+  catch (e) { setHTML(box, `<div class="hint">${esc(e.message)}</div>`); return; }
+  drawPrinters();
+}
+function drawPrinters() {
+  const d = printerState.data || {}, saved = d.saved || [];
+  const status = k => esc(dt('print.status.' + k, k));
+  setHTML($('#prList'), saved.length ? saved.map(p => `<div class="item" data-printer="${esc(p.id)}">
+      <span class="ficon">${icon(p.kind === 'network' ? 'globe' : p.kind === 'bluetooth' ? 'speaker' : 'plug')}</span>
+      <span class="grow"><span class="name">${esc(p.name)}</span><br><span class="hint"><span class="mono" dir="ltr">${esc(p.address)}${p.port ? ':' + p.port : ''}</span> · ${esc(p.kind)} · ${status(p.status)}</span></span>
+      <button class="btn sm" type="button" data-act="prTest" data-id="${esc(p.id)}" ${printerState.busy ? 'disabled' : ''}>${esc(dt('print.test', 'Test'))}</button>
+      <button class="btn sm" type="button" data-act="prPrint" data-id="${esc(p.id)}">${esc(dt('print.print', 'Print'))}</button>
+      <button class="btn ghost sm icon danger" type="button" data-act="prRemove" data-id="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="${esc(dt('common.remove', 'Remove'))} ${esc(p.name)}">${icon('trash')}</button>
+    </div>`).join('') : `<div class="hint">${esc(dt('print.none', 'No printer added yet.'))}</div>`);
+  const bt = d.bluetooth || {}, usb = d.usb || [];
+  const btRows = bt.available === false
+    ? `<div class="hint">${esc(dt('print.bt.unavailable', 'Bluetooth is not available here'))}${bt.reason ? ': <span class="mono">' + esc(bt.reason) + '</span>' : ''}</div>`
+    : (bt.devices || []).map(x => `<div class="row"><span class="grow mono" dir="ltr">${esc(x.name)} · ${esc(x.address)}</span><button class="btn sm" type="button" data-act="prAddDevice" data-kind="bluetooth" data-address="${esc(x.address)}" data-name="${esc(x.name)}">${esc(dt('print.use', 'Use'))}</button></div>`).join('') || `<div class="hint">${esc(dt('print.bt.none', 'No paired Bluetooth devices.'))}</div>`;
+  const usbRows = usb.map(x => `<div class="row"><span class="grow"><span class="mono" dir="ltr">${esc(x.product || x.name)}</span>${x.manufacturer ? ' · ' + esc(x.manufacturer) : ''}</span><span class="badge ${x.hasPermission ? 'running' : ''}">${esc(x.hasPermission ? dt('print.usb.allowed', 'Allowed') : dt('print.usb.ask', 'Permission needed'))}</span>${x.hasPermission ? '' : `<button class="btn sm" type="button" data-act="prUsb" data-name="${esc(x.name)}">${esc(dt('print.usb.request', 'Ask Android'))}</button>`}</div>`).join('') || `<div class="hint">${esc(dt('print.usb.none', 'No USB device connected.'))}</div>`;
+  setHTML($('#prDevices'), btRows + usbRows + `<div class="hint" style="margin-top:6px">${esc(dt('print.usb.limit', 'USB printing is not supported yet: devices are listed and permission can be requested, nothing is sent.'))}</div>`);
+}
+/** One printer action: POST, redraw from the server and toast only a real success. */
+async function printerAction(path, body, done) {
+  try {
+    const r = await api('printers/' + path, {method: 'POST', body});
+    printerState.data = null;
+    await renderPrinters(true);
+    if (done && r.ok !== false) toast(done);
+    return r;
+  } catch (e) { toast(e.message, true); }
+}
+
 
 function editionCard(ed) {
   const mode = ed?.mode === 'lite' ? 'lite' : 'full';
@@ -5908,14 +6092,45 @@ const ACT = {
     try { const r = await api('phone/telephony/permissions', {method: 'POST', body: {types: []}}); toast(r.ok ? dt('phone.permissions.requested', 'Permission dialog opened on the phone') : (r.reason || 'blocked'), !r.ok); }
     catch (e) { toast(e.message, true); }
   },
-  async telDial() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: false}}); toast(r.ok ? dt('phone.call.requested', 'Confirm on the phone') : tx(r.reason || 'phone.call.reason.shape', r.reason || 'Check the number'), !r.ok); } catch (e) { toast(e.message, true); } },
-  async telCall() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: true}}); toast(r.ok ? dt('phone.call.requested', 'Confirm on the phone') : tx(r.reason || 'phone.call.reason.placementOff', r.reason || 'Placement is off'), !r.ok); } catch (e) { toast(e.message, true); } },
-  async telSms() { const address = $('#telSmsAddress')?.value?.trim() || ''; const body = $('#telSmsBody')?.value || ''; try { const r = await api('phone/sms', {method: 'POST', body: {address, body}}); toast(r.ok ? dt('phone.sms.requested', 'Confirm the SMS on the phone') : tx(r.reason || 'phone.sms.reason.body', r.reason || 'Check the recipient and message'), !r.ok); } catch (e) { toast(e.message, true); } },
+  async telDial() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: false}}); toast(r.ok ? (r.approved ? dt('phone.call.done', 'Call handled without asking again') : dt('phone.call.requested', 'Confirm on the phone')) : tx(r.reason || 'phone.call.reason.shape', r.reason || 'Check the number'), !r.ok); } catch (e) { toast(e.message, true); } },
+  async telCall() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: true}}); toast(r.ok ? (r.approved ? dt('phone.call.done', 'Call handled without asking again') : dt('phone.call.requested', 'Confirm on the phone')) : tx(r.reason || 'phone.call.reason.placementOff', r.reason || 'Placement is off'), !r.ok); } catch (e) { toast(e.message, true); } },
+  async telSms() { const address = $('#telSmsAddress')?.value?.trim() || ''; const body = $('#telSmsBody')?.value || ''; try { const r = await api('phone/sms', {method: 'POST', body: {address, body}}); toast(r.ok ? (r.approved ? dt('phone.sms.sent', 'Message sent') : dt('phone.sms.requested', 'Confirm the SMS on the phone')) : tx(r.reason || 'phone.sms.reason.body', r.reason || 'Check the recipient and message'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telReveal() { comms.calls.reveal = !comms.calls.reveal; await renderCallLog(); },
   callBack(b) {
     const f = $('#telCallNumber');
     if (f) { f.value = b.dataset.number || ''; f.scrollIntoView({block: 'center'}); f.focus(); }
     toast(dt('comms.callBackReady', 'Number ready: confirm the call below'));
+  },
+  smsOpen(b) { comms.sms.open = b.dataset.address || ''; renderSmsInbox(); },
+  smsBack() { comms.sms.open = ''; renderSmsInbox(); },
+  async smsRead(b) {
+    try {
+      const r = await api('phone/messages/read', {method: 'POST', body: {id: Number(b.dataset.id), read: b.dataset.read !== '1'}});
+      toast(r.ok ? dt('comms.readSaved', 'Read state saved') : (r.reason || dt('comms.opFailed', 'Could not change it')), !r.ok);
+      renderSmsInbox();
+    } catch (e) { toast(e.message, true); }
+  },
+  async smsDel(b) {
+    if (!await ask({title: dt('comms.deleteMessageAsk', 'Delete this message?'), text: dt('comms.deleteMessageText', 'If Phone Server is not the default SMS app, only its own copy is removed and the system copy stays.'), confirm: dt('common.delete', 'Delete'), danger: true})) return;
+    try {
+      const r = await api('phone/messages/delete', {method: 'POST', body: {id: Number(b.dataset.id), target: 'message'}});
+      toast(r.systemCopyStays ? dt('comms.deletedLocal', 'Removed from Phone Server; the system copy stays') : `${dt('comms.deleted', 'Deleted')}: ${r.deleted || 0}`, !r.ok);
+      renderSmsInbox();
+    } catch (e) { toast(e.message, true); }
+  },
+  async smsDelConv(b) {
+    if (!await ask({title: `${dt('comms.deleteConversation', 'Delete conversation')} ${b.dataset.address}?`, text: dt('comms.deleteMessageText', 'If Phone Server is not the default SMS app, only its own copy is removed and the system copy stays.'), confirm: dt('common.delete', 'Delete'), danger: true})) return;
+    try {
+      const r = await api('phone/messages/delete', {method: 'POST', body: {target: 'conversation', address: b.dataset.address}});
+      toast(r.systemCopyStays ? dt('comms.deletedLocal', 'Removed from Phone Server; the system copy stays') : `${dt('comms.deleted', 'Deleted')}: ${r.deleted || 0}`, !r.ok);
+      renderSmsInbox();
+    } catch (e) { toast(e.message, true); }
+  },
+  async smsDefaultApp() {
+    try {
+      const r = await api('phone/messages/default-app', {method: 'POST', body: {}});
+      toast(r.ok ? dt('comms.defaultOpened', 'Android settings opened: choose Phone Server as the SMS app') : (r.reason || dt('comms.opFailed', 'Could not change it')), !r.ok);
+    } catch (e) { toast(e.message, true); }
   },
   smsReply(b) {
     const f = $('#telSmsAddress'), body = $('#telSmsBody');
@@ -5933,6 +6148,22 @@ const ACT = {
       await api('notifications/dismiss-all', {method: 'POST', body: pkg ? {package: pkg} : {}});
       toast(dt('comms.cleared', 'Notifications dismissed'));
       renderNotifInbox();
+    } catch (e) { toast(e.message, true); }
+  },
+  async connAlerts(b) {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    try {
+      await api('settings', {method: 'POST', body: {connAlertsEnabled: on}});
+      setSwitch(b, on);
+      savedFeedback(b, tx('common.saved', 'Saved'));
+    } catch (e) { toast(e.message, true); }
+  },
+  async sensitiveApproval(b) {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    try {
+      await api('settings', {method: 'POST', body: {sensitiveApproval: on ? 'approved' : 'ask'}});
+      setSwitch(b, on);
+      savedFeedback(b, dt(on ? 'approval.on' : 'approval.off', on ? 'One-time approval is on' : 'Every action asks again'));
     } catch (e) { toast(e.message, true); }
   },
   async telPlacement(b) {
@@ -6074,6 +6305,95 @@ const ACT = {
       renderPower();
       savedFeedback(b, `${tx('burnin.saved', 'Protection settings saved')}: ${s.burnIn?.mode || ''} ${s.burnIn?.enabled ? tx('phone.on', 'on') : tx('phone.off', 'off')}`);
     } catch (e) { toast(e.message, true); }
+  },
+  devLook(b) {
+    const id = b.dataset.id || '', name = b.dataset.name || '';
+    const look = deviceLook(id);
+    const pick = (set, value, label, body) => `<button type="button" class="chipbtn" data-set="${set}" data-v="${value}" aria-pressed="${String(value === look[set])}" aria-label="${esc(label)}">${body}</button>`;
+    const iconBtns = DEVICE_LOOK_ICONS.map(i => pick('icon', i, dt('devices.icon', 'Icon') + ' ' + i, icon(i))).join('');
+    const accentBtns = DEVICE_LOOK_ACCENTS.map(a => `<button type="button" class="swatch" data-set="accent" data-v="${a}" aria-pressed="${String(a === look.accent)}" aria-label="${esc(dt('devices.accent.' + a, a))}" style="background:${deviceAccent(a)}"></button>`).join('');
+    const densityBtns = ['comfortable', 'compact'].map(v => {
+      const label = v === 'compact' ? dt('devices.densityCompact', 'Compact') : dt('devices.densityComfortable', 'Comfortable');
+      return pick('density', v, label, esc(label));
+    }).join('');
+    const FACT_LABELS = {battery: 'devices.battery', cpu: 'devices.cpu', ram: 'devices.fact.ram', storage: 'nav.storage', temperature: 'devices.temperature', modules: 'devices.modules', job: 'devices.job', notifications: 'devices.notifications', call: 'devices.fact.call'};
+    const factBoxes = DEVICE_LOOK_FACTS.map(k => `<label class="check"><input type="checkbox" data-fact="${k}" ${look.facts[k] ? 'checked' : ''}><span>${esc(dt(FACT_LABELS[k] || k, k))}</span></label>`).join('');
+    formDialog({
+      title: `${dt('devices.lookTitle', 'Card appearance')}${name ? ' · ' + name : ''}`,
+      body: `<div class="hint">${esc(dt('devices.lookHint', 'Saved in this browser for this phone only. The phone’s real data never changes.'))}</div>
+        <div class="field"><span>${esc(dt('devices.icon', 'Icon'))}</span><div class="fchips" id="lookIcons">${iconBtns}</div></div>
+        <div class="field"><span>${esc(dt('devices.accent', 'Accent'))}</span><div class="fchips" id="lookAccents">${accentBtns}</div></div>
+        <div class="field"><span>${esc(dt('devices.density', 'Density'))}</span><div class="fchips" id="lookDensity">${densityBtns}</div></div>
+        <fieldset class="field"><legend>${esc(dt('devices.facts', 'Facts to show'))}</legend><div class="look-facts">${factBoxes}</div></fieldset>`,
+      confirm: dt('common.save', 'Save'),
+      setup: form => {
+        form.querySelectorAll('[data-set]').forEach(x => x.onclick = () => {
+          form.querySelectorAll(`[data-set="${x.dataset.set}"]`).forEach(y => y.setAttribute('aria-pressed', String(y === x)));
+        });
+      },
+      submit: () => {
+        const chosen = set => [...$('#modalForm').querySelectorAll(`[data-set="${set}"][aria-pressed="true"]`)].map(x => x.dataset.v)[0];
+        const facts = {};
+        for (const k of DEVICE_LOOK_FACTS) facts[k] = $('#modalForm').querySelector(`[data-fact="${k}"]`)?.checked !== false;
+        saveDeviceLook(id, {icon: chosen('icon') || 'phone', accent: chosen('accent') || 'accent', density: chosen('density') || 'comfortable', facts});
+        renderDevices();
+        toast(dt('devices.lookSaved', 'Appearance saved'));
+      },
+    });
+  },
+  async prDiscover(b) {
+    b.disabled = true;
+    try {
+      const r = await printerAction('discover');
+      if (r) toast(`${(r.found || []).length} ${dt('print.foundCount', 'candidate(s) found')} · ${r.hosts || 0} ${dt('print.hosts', 'hosts')}`);
+    } finally { b.disabled = false; }
+  },
+  async prAdd() {
+    const body = {name: $('#prName').value, kind: $('#prKind').value, address: $('#prAddress').value, port: Number($('#prPort').value || 9100)};
+    const r = await printerAction('add', body, dt('print.added', 'Printer added'));
+    if (r) { $('#prAddress').value = ''; $('#prName').value = ''; }
+  },
+  async prTest(b) {
+    b.disabled = true;
+    try {
+      const r = await printerAction('test', {id: b.dataset.id});
+      if (r) toast(r.ok ? dt('print.reachable', 'Reachable') : (r.error || dt('print.failed', 'Failed')), !r.ok);
+    } finally { b.disabled = false; }
+  },
+  async prRemove(b) {
+    if (!await ask({title: `${dt('print.removeAsk', 'Remove')} ${b.dataset.name}?`, confirm: dt('common.remove', 'Remove'), danger: true})) return;
+    await printerAction('remove', {id: b.dataset.id}, dt('print.removed', 'Removed'));
+  },
+  prPrint(b) {
+    const id = b.dataset.id;
+    formDialog({
+      title: dt('print.printTitle', 'Print'),
+      body: `<label class="field"><span>${esc(dt('print.printText', 'Text to print'))}</span><textarea name="text" rows="6" maxlength="60000" spellcheck="false"></textarea></label>
+        <label class="field"><span>${esc(dt('print.pickFile', 'Or read a text file'))}</span><input type="file" name="file" accept="text/*,.txt,.log,.md,.json,.csv"></label>`,
+      confirm: dt('print.print', 'Print'),
+      setup: form => {
+        form.elements.file.onchange = async () => {
+          const f = form.elements.file.files[0];
+          if (f) form.elements.text.value = await f.text();
+        };
+      },
+      submit: async form => {
+        const r = await printerAction('print', {id, text: form.elements.text.value});
+        if (!r) throw new Error(dt('print.failed', 'Failed'));
+        if (!r.ok) throw new Error(r.error || dt('print.failed', 'Failed'));
+        toast(`${dt('print.sent', 'Sent')} · ${r.bytes} B${r.truncated ? ' · ' + dt('print.truncated', 'cut at the limit') : ''}`);
+      },
+    });
+  },
+  prAddDevice(b) {
+    $('#prName').value = b.dataset.name || '';
+    $('#prKind').value = b.dataset.kind || 'bluetooth';
+    $('#prAddress').value = b.dataset.address || '';
+    $('#prAddress').focus();
+  },
+  async prUsb(b) {
+    const r = await printerAction('usb', {name: b.dataset.name});
+    if (r) toast(r.message || dt('print.usb.asked', 'Android is asking; the answer shows after the next read'));
   },
   devOpen(b) {
     const id = b.dataset.id || null;
@@ -9440,6 +9760,7 @@ const mpPage = () => mpProf().pages[mp.pg] || mpProf().pages[0];
 const mpBtn = () => mpPage().buttons.find(b => b.id === mp.sel);
 const mpDirty = () => mp.loaded && JSON.stringify(mp.model) !== mp.saved;
 async function renderDesktop() {
+  renderCameraPermissions().catch(() => {});
   const d = await api('macropads');
   mp.computers = d.computers || [];
   drawComputers();
@@ -11534,7 +11855,8 @@ function permRows(center) {
         <div class="hint">${esc(permPurpose(it))}</div>
         <div class="hint mono">${esc(it.name)}${it.minSdk > 1 || it.maxSdk < 10000 ? ` · Android ${it.minSdk}${it.maxSdk < 10000 ? '–' + it.maxSdk : '+'}` : ''}</div></div>
       ${permBadge(it.state)}
-      ${it.state === 'granted' || it.state === 'unsupported' ? '' : `<button class="btn sm" data-perm-name="${esc(it.name)}" title="${esc(dt('phone.perms.request', 'Open settings') + ': ' + permLabel(it))}" aria-label="${esc(dt('phone.perms.request', 'Open settings') + ': ' + permLabel(it))}">${esc(dt('phone.perms.request', 'Open settings'))}</button>`}
+      <span class="badge ${it.state === 'granted' ? 'running' : it.state === 'denied' || it.state === 'restricted' ? 'backoff' : ''}">${esc(dt('phone.perm.state.' + it.state, it.state))}</span>
+      ${it.state === 'granted' || it.state === 'unsupported' ? '' : `<button class="btn sm" data-perm-name="${esc(it.name)}" title="${esc((it.runtime ? dt('phone.perm.grant', 'Grant') : dt('phone.perms.request', 'Open settings')) + ': ' + permLabel(it))}" aria-label="${esc((it.runtime ? dt('phone.perm.grant', 'Grant') : dt('phone.perms.request', 'Open settings')) + ': ' + permLabel(it))}">${esc(it.runtime ? dt('phone.perm.grant', 'Grant') : dt('phone.perms.request', 'Open settings'))}</button>`}
     </div>`).join('')).join('');
 }
 function permWizardBox(center) {
@@ -11895,7 +12217,7 @@ async function renderDevice() {
  */
 const comms = {
   calls: {q: '', type: 'all', windowDays: 30, reveal: false, limit: 50, rows: []},
-  sms: {q: '', tier: 'otp', limit: 50, rows: []},
+  sms: {q: '', tier: stored('ps.smsTier') || 'full', limit: 50, rows: [], open: '', isDefault: true},
   notif: {q: '', app: 'all', mutedOnly: false},
 };
 const COMMS_TYPES = ['all', 'incoming', 'outgoing', 'missed', 'voicemail', 'rejected', 'blocked'];
@@ -11966,22 +12288,45 @@ function messageGroups(rows) {
   return [...groups.entries()].map(([address, list]) => ({address, list}))
     .sort((a, b) => (b.list[0]?.time || 0) - (a.list[0]?.time || 0));
 }
+/** One message with its real fields and the actions the platform actually allows. */
+function smsMessageHtml(m) {
+  const id = m.id == null ? '' : String(m.id), tier = m.tier || 'full', unread = m.read === false;
+  const act = unread ? 'comms.markRead' : 'comms.markUnread', actText = unread ? 'Mark read' : 'Mark unread';
+  return `<div class="item" data-sms-id="${esc(id)}">
+    <div class="grow"><div class="hint">${esc(commsWhen(m.time))} · ${esc(dt('comms.tier.' + tier, tier))}${unread ? ' · ' + esc(dt('comms.unread', 'Unread')) : ''}</div>
+      <div class="sms-body" dir="auto" style="white-space:pre-wrap">${esc(m.body || m.code || '')}</div></div>
+    ${id ? `<button class="btn ghost sm icon" type="button" data-act="smsRead" data-id="${esc(id)}" data-read="${unread ? '1' : '0'}" title="${esc(dt(act, actText))}" aria-label="${esc(dt(act, actText))}">${icon(unread ? 'eye' : 'eyeoff')}</button>
+      <button class="btn ghost sm icon danger" type="button" data-act="smsDel" data-id="${esc(id)}" title="${esc(dt('common.delete', 'Delete'))}" aria-label="${esc(dt('common.delete', 'Delete'))}">${icon('trash')}</button>` : ''}</div>`;
+}
 function smsGroupsHtml(rows) {
   const groups = messageGroups(rows);
   if (!groups.length) return `<div class="hint">${esc(dt('comms.noMatch', 'Nothing matches these filters.'))}</div>`;
   return groups.map(g => `<div class="card pad" style="margin-bottom:8px">
-    <div class="job-head"><b class="grow mono">${esc(g.address)}</b><span class="badge plain">${g.list.length}</span>
-      <button class="btn ghost sm" type="button" data-act="smsReply" data-address="${esc(g.address)}">${icon('mail')}${esc(dt('comms.reply', 'Reply'))}</button></div>
-    ${g.list.slice(0, 20).map((m, i) => `<div class="item"><div class="grow"><div class="${i === 0 ? 'name' : 'hint'}" style="white-space:pre-wrap">${esc(m.body || '')}</div>
-      <div class="hint">${esc(commsWhen(m.time))}${m.tier ? ` · ${esc(m.tier)}` : ''}</div></div></div>`).join('')}
-    ${g.list.length > 20 ? `<div class="hint">+${g.list.length - 20}</div>` : ''}</div>`).join('');
+    <div class="job-head"><button class="btn ghost sm" type="button" data-act="smsOpen" data-address="${esc(g.address)}"><b class="mono" dir="auto">${esc(g.address)}</b></button><span class="badge plain">${g.list.length}</span>
+      <button class="btn ghost sm" type="button" data-act="smsReply" data-address="${esc(g.address)}">${icon('mail')}${esc(dt('comms.reply', 'Reply'))}</button>
+      <button class="btn ghost sm icon danger" type="button" data-act="smsDelConv" data-address="${esc(g.address)}" title="${esc(dt('comms.deleteConversation', 'Delete conversation'))}" aria-label="${esc(dt('comms.deleteConversation', 'Delete conversation'))}: ${esc(g.address)}">${icon('trash')}</button></div>
+    ${g.list.slice(0, 3).map((m, i) => `<div class="item"><div class="grow"><div class="${i === 0 ? 'name' : 'hint'}" dir="auto" style="white-space:pre-wrap">${esc(m.body || m.code || '')}</div>
+      <div class="hint">${esc(commsWhen(m.time))}${m.tier ? ` · ${esc(dt('comms.tier.' + m.tier, m.tier))}` : ''}</div></div></div>`).join('')}
+    ${g.list.length > 3 ? `<div class="hint">+${g.list.length - 3}</div>` : ''}</div>`).join('');
+}
+/** One conversation expanded: every loaded message, with a way back. */
+function smsThreadHtml(address) {
+  const u = comms.sms, list = u.rows.filter(m => (m.address || '?') === address);
+  return `<div class="card pad" style="margin-bottom:8px">
+    <div class="job-head"><button class="btn ghost sm" type="button" data-act="smsBack">${icon('back')}${esc(dt('common.back', 'Back'))}</button>
+      <b class="grow mono" dir="auto">${esc(address)}</b><span class="badge plain">${list.length}</span>
+      <button class="btn ghost sm" type="button" data-act="smsReply" data-address="${esc(address)}">${icon('mail')}${esc(dt('comms.reply', 'Reply'))}</button>
+      <button class="btn ghost sm danger" type="button" data-act="smsDelConv" data-address="${esc(address)}">${icon('trash')}${esc(dt('comms.deleteConversation', 'Delete conversation'))}</button></div>
+    ${list.map(smsMessageHtml).join('') || `<div class="hint">${esc(dt('comms.noMatch', 'Nothing matches these filters.'))}</div>`}
+    ${u.isDefault ? '' : `<div class="row" style="margin-top:8px"><span class="hint grow">${esc(dt('comms.smsNotDefault', 'Phone Server is not the SMS app: deleting removes its copy only'))}</span><button class="btn sm" type="button" data-act="smsDefaultApp">${esc(dt('comms.makeSmsApp', 'Make Phone Server the SMS app'))}</button></div>`}</div>`;
 }
 function drawSms(d = {}) {
   const u = comms.sms, list = $('#smsList');
   if (!list) return;
   list.setAttribute('aria-busy', 'false');
-  setHTML(list, `<div class="hint" style="margin-bottom:6px">${esc(dt('phone.messages.count', 'Messages'))}: <b>${d.total ?? u.rows.length}</b> · ${esc(dt('phone.messages.tier', 'Minimization'))}: <b>${esc(d.tier || u.tier)}</b>${d.rcsAbsentNote ? ` · ${esc(dt('phone.messages.rcsAbsent', 'RCS is not available here; SMS only'))}` : ''}${u.q && u.tier === 'otp' ? ` · ${esc(dt('comms.tierHint', 'Search works in Full or Metadata mode.'))}` : ''}</div>` +
-    smsGroupsHtml(u.rows) +
+  u.isDefault = d.isDefaultSmsApp !== false;
+  setHTML(list, `<div class="hint" style="margin-bottom:6px">${esc(dt('phone.messages.count', 'Messages'))}: <b>${d.total ?? u.rows.length}</b> · ${esc(dt('phone.messages.tier', 'Minimization'))}: <b>${esc(dt('comms.tier.' + (d.tier || u.tier), d.tier || u.tier))}</b>${d.rcsAbsentNote ? ` · ${esc(dt('phone.messages.rcsAbsent', 'RCS is not available here; SMS only'))}` : ''}${u.q && u.tier === 'otp' ? ` · ${esc(dt('comms.tierHint', 'Search works in Full or Metadata mode.'))}` : ''}</div>` +
+    (u.open ? smsThreadHtml(u.open) : smsGroupsHtml(u.rows)) +
     (d.hasMore ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" type="button" id="smsMore">${esc(dt('comms.loadMore', 'Load more'))}</button></div>` : ''));
   const more = $('#smsMore');
   if (more) more.onclick = () => { u.limit = Math.min(200, u.limit + 50); renderSmsInbox(); };
@@ -12105,14 +12450,15 @@ async function renderSmsInbox() {
   const u = comms.sms;
   const built = commsChrome(box, 'sms', `<div class="row" role="search" style="margin-bottom:8px;flex-wrap:wrap">
       <label class="field grow"><span>${esc(dt('comms.search', 'Search'))}</span><input id="smsSearch" type="search" autocomplete="off" value="${esc(u.q)}"></label>
-      <label class="field"><span>${esc(dt('phone.messages.tier', 'Minimization'))}</span><select id="smsTier">${COMMS_TIERS.map(t => `<option value="${t}"${u.tier === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label class="field"><span>${esc(dt('phone.messages.tier', 'Minimization'))}</span><select id="smsTier">${COMMS_TIERS.map(t => `<option value="${t}"${u.tier === t ? ' selected' : ''}>${esc(dt('comms.tier.' + t, t))}</option>`).join('')}</select></label>
       <div class="row" style="align-items:end">
         <button class="btn sm" type="button" id="smsRefresh">${icon('sync')}${esc(dt('comms.refresh', 'Refresh'))}</button>
         <button class="btn ghost sm" type="button" id="smsExport">${icon('download')}${esc(dt('comms.export', 'Export'))}</button></div></div>
+    <div class="hint" id="smsTierHint" style="margin:-2px 0 8px">${esc(dt('comms.tier.' + u.tier + '.hint', ''))}</div>
     <div id="smsList" role="region" aria-live="polite" aria-busy="true"><div class="hint">${esc(dt('comms.loading', 'Loading…'))}</div></div>`);
   if (built) {
-    $('#smsSearch').onchange = e => { u.q = e.target.value.trim(); renderSmsInbox(); };
-    $('#smsTier').onchange = e => { u.tier = e.target.value; u.limit = 50; renderSmsInbox(); };
+    $('#smsSearch').onchange = e => { u.q = e.target.value.trim(); u.open = ''; renderSmsInbox(); };
+    $('#smsTier').onchange = e => { u.tier = e.target.value; store('ps.smsTier', u.tier); u.limit = 50; u.open = ''; renderSmsInbox(); };
     $('#smsRefresh').onclick = () => renderSmsInbox();
     $('#smsExport').onclick = () => commsExport('messages.csv', ['address', 'time', 'tier', 'body'],
       u.rows.map(x => [x.address, x.time ? new Date(x.time).toISOString() : '', x.tier, x.body]));
@@ -12129,7 +12475,6 @@ async function renderSmsInbox() {
   u.rows = d.messages || [];
   drawSms(d);
 }
-
 function renderCallLogData(d) {
   if (!d) return;
   comms.calls.rows = d.entries || [];
@@ -12272,6 +12617,8 @@ async function renderSettings() {
     const data = await api('settings');
     connectionSettings = data;
     if (!settingsDirty.has('settingsAutostart')) $('#settingsAutostart').checked = data.autostart;
+    $('#sensitiveApproval')?.setAttribute?.('aria-checked', String(data.sensitiveApproval === 'approved'));
+    $('#connAlerts')?.setAttribute?.('aria-checked', String(data.connAlertsEnabled !== false));
     if (!settingsDirty.has('settingsSshPort')) $('#settingsSshPort').value = data.sshPort || 8022;
     if (!settingsDirty.has('settingsAppsDns')) $('#settingsAppsDns').value = data.appsDns || '';
     if (!settingsDirty.has('settingsSessionHours') && data.sessionTimeoutHours) $('#settingsSessionHours').value = String(data.sessionTimeoutHours);
@@ -12281,6 +12628,7 @@ async function renderSettings() {
     renderNotifyPolicies();
     if (typeof renderDnsForward === 'function') renderDnsForward();
     setHTML($('#aboutBox'), `${authorSignature()}
+      <div class="hint" data-i18n="about.published">Published by Mecheri Abdellatif</div>
       <div class="hint">Phone Server is open source. <a href="https://github.com/mecheri-abdellatif-dz/phone-server" target="_blank" rel="noopener">Source code and releases</a> · <a href="#updates">What's new</a></div>`);
   } catch (e) { $('#settingsMessage').textContent = e.message; }
 }
@@ -12622,7 +12970,54 @@ $('#cameraStorage').onsubmit = async e => {
   await cameraAction('camera/storage', {body: {quotaMb: Number($('#cameraQuota').value)}}, 'Storage limit saved', e.submitter || e.target.querySelector('button[type="submit"]'));
   await renderCamera();
 };
+// ---- Camera & microphone access from the control panel (PERMWEB-R1) --------------------
+// Android shows its own runtime prompt on the phone: the dashboard only asks for it and
+// then re-reads the real state. Nothing is ever granted automatically from here.
+const CAM_MIC = [
+  {key: 'camera', name: 'android.permission.CAMERA', label: 'camera.perm.camera', fallback: 'Camera', why: 'camera.perm.cameraWhy'},
+  {key: 'microphone', name: 'android.permission.RECORD_AUDIO', label: 'phone.perms.mic', fallback: 'Microphone', why: 'camera.perm.micWhy'},
+];
+let camPerm = {at: 0, data: null, pending: ''};
+async function renderCameraPermissions() {
+  const boxes = $$('[data-cam-perm]');
+  if (!boxes.length) return;
+  if (!camPerm.data || Date.now() - camPerm.at > 30000) {
+    try { camPerm.data = await api('phone/permissions'); camPerm.at = Date.now(); }
+    catch (e) { boxes.forEach(b => setHTML(b, `<div class="hint">${esc(e.message)}</div>`)); return; }
+  }
+  const status = camPerm.data.cameraMic || {};
+  const rows = CAM_MIC.map(p => {
+    const granted = !!status[p.key], pending = camPerm.pending === p.name;
+    return `<div class="conn-row">
+      <span class="dot ${granted ? 'running' : 'backoff'}"></span>
+      <div class="grow"><b>${esc(dt(p.label, p.fallback))}</b><div class="hint">${esc(dt(p.why, ''))}</div>
+        ${pending ? `<div class="hint" role="status">${esc(dt('camera.perm.pending', 'The phone opened its permission prompt. Allow it there, then check again.'))}</div>` : ''}</div>
+      <span class="badge ${granted ? 'running' : 'backoff'}">${esc(granted ? dt('phone.perms.granted', 'Granted') : dt('phone.perms.missing', 'Not granted'))}</span>
+      ${granted ? '' : pending
+        ? `<button class="btn sm" type="button" data-cam-check="1">${esc(dt('camera.perm.check', 'Check again'))}</button>`
+        : `<button class="btn sm" type="button" data-cam-grant="${esc(p.name)}">${esc(dt('phone.perm.grant', 'Grant'))}</button>`}
+    </div>`;
+  }).join('');
+  const markup = `<div class="job-head"><b class="grow">${esc(dt('camera.perm.title', 'Camera & microphone access'))}</b><button class="btn ghost sm" type="button" data-cam-check="1">${esc(dt('camera.perm.check', 'Check again'))}</button></div>
+    <div class="hint">${esc(dt('camera.perm.hint', 'Android asks on the phone itself; nothing is granted automatically from this page.'))}</div>${rows}`;
+  boxes.forEach(b => setHTML(b, markup));
+}
+async function requestCameraPermission(name) {
+  try {
+    const r = await api('phone/permissions/request', {method: 'POST', body: {name}});
+    camPerm.pending = name; camPerm.data = null;
+    toast(r.message || (r.ok ? dt('camera.perm.pending', 'The phone opened its permission prompt. Allow it there, then check again.') : dt('camera.perm.failed', 'Could not open the permission prompt')), !r.ok);
+  } catch (e) { toast(e.message, true); }
+  renderCameraPermissions();
+}
+document.addEventListener('click', e => {
+  const grant = e.target.closest?.('[data-cam-grant]');
+  if (grant) return requestCameraPermission(grant.dataset.camGrant);
+  if (e.target.closest?.('[data-cam-check]')) { camPerm.pending = ''; camPerm.data = null; renderCameraPermissions(); }
+});
 async function renderCamera() {
+  renderCameraPermissions().catch(() => {});
+  refreshPhoneVolume().catch(() => {});
   try {
     const state = await api('camera'); cameraState = state;
     $('#cameraStatus').textContent = !state.armed ? (state.reason || 'IPCam is on but the camera service is not armed. Turn IPCam off and on, or open Phone Server on the phone.')
@@ -12950,7 +13345,7 @@ function noteNewCapture(files) {
 function stopListening() {
   listening = false; audioGeneration++; clearTimeout(audioTimer);
   if (audioContext) audioContext.close().catch(() => {});
-  audioContext = null;
+  audioContext = null; listenGain = null;
   const button = $('#listenMic'); if (button) button.textContent = 'Listen';
 }
 async function pollAudio(generation) {
@@ -12965,7 +13360,7 @@ async function pollAudio(generation) {
       const buffer = audioContext.createBuffer(1, Math.floor(bytes.length / 2), data.rate);
       const samples = buffer.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(i * 2, true) / 32768;
-      const source = audioContext.createBufferSource(); source.buffer = buffer; source.connect(audioContext.destination);
+      const source = audioContext.createBufferSource(); source.buffer = buffer; source.connect(listenGain || audioContext.destination);
       audioTime = Math.max(audioTime, audioContext.currentTime + 0.05);
       // Drop old backlog after a suspended tab or slow connection.
       if (audioTime < audioContext.currentTime + 1) { source.start(audioTime); audioTime += buffer.duration; }
@@ -12974,6 +13369,121 @@ async function pollAudio(generation) {
     audioTimer = setTimeout(() => pollAudio(generation), 150);
   } catch (e) { stopListening(); toast(e.message); }
 }
+let listenGain = null, phoneVolumeLevel = null;
+// IPCAVOL-R1: real phone output level (read back) + the browser's own listening gain.
+async function refreshPhoneVolume() {
+  const slider = $('#phoneVolume'), val = $('#phoneVolumeVal'), mute = $('#phoneMute');
+  if (!slider) return;
+  try {
+    const v = await api('phone/device/volume?stream=music');
+    if (typeof v.percent === 'number') {
+      phoneVolumeLevel = v.percent;
+      if (document.activeElement !== slider) slider.value = v.percent;
+      slider.setAttribute('aria-valuetext', v.percent + '%');
+      if (val) val.textContent = v.percent + '%';
+    } else if (val) val.textContent = '—';
+    if (mute) mute.setAttribute('aria-pressed', String(v.muted === true));
+  } catch (e) { if (val) val.textContent = e.message; }
+}
+async function setPhoneVolume(level, btn) {
+  const slider = $('#phoneVolume'), val = $('#phoneVolumeVal');
+  try {
+    const r = await api('phone/device/volume', {method: 'POST', body: {stream: 'music', level}});
+    const back = r.volume?.percent;
+    if (typeof back === 'number') {
+      phoneVolumeLevel = back;
+      if (slider) { slider.value = back; slider.setAttribute('aria-valuetext', back + '%'); }
+      if (val) val.textContent = back + '%';
+    }
+    if (btn) savedFeedback(btn, tx('common.saved', 'Saved'));
+    else if (r.ok) toast(tx('common.saved', 'Saved'));
+    if (!r.ok) toast(r.message || 'Volume refused', true);
+    return r;
+  } catch (e) {
+    toast(e.message, true);
+    refreshPhoneVolume();
+    return null;
+  }
+}
+const phoneVolEl = $('#phoneVolume');
+if (phoneVolEl) phoneVolEl.addEventListener('change', e => setPhoneVolume(Number(e.target.value)));
+const phoneMuteEl = $('#phoneMute');
+if (phoneMuteEl) phoneMuteEl.addEventListener('click', async e => {
+  const on = e.currentTarget.getAttribute('aria-pressed') === 'true';
+  const level = on ? (phoneVolumeLevel || 50) : 0;
+  e.currentTarget.setAttribute('aria-pressed', String(!on));
+  await setPhoneVolume(level, e.currentTarget);
+});
+const listenVolEl = $('#listenVolume');
+if (listenVolEl) {
+  listenVolEl.value = stored('ps.listenVolume') ?? 100;
+  if ($('#listenVolumeVal')) $('#listenVolumeVal').textContent = listenVolEl.value + '%';
+  listenVolEl.addEventListener('input', e => {
+    const v = Number(e.target.value);
+    store('ps.listenVolume', String(v));
+    if ($('#listenVolumeVal')) $('#listenVolumeVal').textContent = v + '%';
+    e.target.setAttribute('aria-valuetext', v + '%');
+    if (listenGain) listenGain.gain.value = v / 100;
+  });
+}
+// IPCTALK-R1: explicit press only - getUserMedia starts on Talk, everything is released on let-go.
+let talkStream = null, talkCtx = null, talkNode = null, talkSeq = 0, talkBusy = false, talkPointerAt = 0;
+const talkBytes = float => { const b = new Int16Array(float.length); for (let i = 0; i < float.length; i++) b[i] = Math.max(-32768, Math.min(32767, Math.round(float[i] * 32767))); return b; };
+const talkB64 = int16 => { const u = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength); let bin = ''; for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(bin); };
+async function startTalk() {
+  const btn = $('#talkBtn');
+  if (!btn || btn.getAttribute('aria-pressed') === 'true') return;
+  try {
+    talkStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, channelCount: 1}});
+  } catch (e) { toast(dt('camera.talkDenied', 'Microphone permission was refused in this browser'), true); return; }
+  try {
+    await api('camera/talk', {method: 'POST', body: {op: 'start', quality: $('#talkQuality')?.value || 'standard', transport: $('#talkTransport')?.value || 'reliable'}});
+    talkCtx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: talkRate()});
+    const source = talkCtx.createMediaStreamSource(talkStream);
+    talkNode = talkCtx.createScriptProcessor(1600, 1, 1);
+    talkNode.onaudioprocess = e => {
+      if (talkBusy) return; // one chunk in flight; the phone drops the rest instead of queueing
+      const pcm = talkB64(talkBytes(e.inputBuffer.getChannelData(0)));
+      talkBusy = true;
+      api('camera/talk', {method: 'POST', body: {op: 'chunk', seq: talkSeq++, pcm}}).then(r => {
+        const stats = $('#talkStats');
+        if (stats && r) stats.textContent = talkBitrate() + ' kbps · ' + (r.dropped ?? 0) + ' ' + dt('audio.dropped', 'dropped');
+      }).catch(() => {}).finally(() => { talkBusy = false; });
+    };
+    source.connect(talkNode); talkNode.connect(talkCtx.destination);
+    btn.setAttribute('aria-pressed', 'true');
+    btn.querySelector('span')?.replaceChildren(document.createTextNode(dt('camera.talking', 'Talking — release to stop')));
+  } catch (e) { stopTalk(); toast(e.message, true); }
+}
+async function stopTalk() {
+  const btn = $('#talkBtn');
+  if (talkNode) { talkNode.onaudioprocess = null; talkNode.disconnect(); talkNode = null; }
+  if (talkStream) { talkStream.getTracks().forEach(t => t.stop()); talkStream = null; }
+  if (talkCtx) { talkCtx.close().catch(() => {}); talkCtx = null; }
+  if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.querySelector('span')?.replaceChildren(document.createTextNode(dt('camera.talk', 'Talk'))); }
+  try { await api('camera/talk', {method: 'POST', body: {op: 'stop'}}); } catch (e) {}
+}
+const talkBtnEl = $('#talkBtn');
+if (talkBtnEl) {
+  talkBtnEl.addEventListener('pointerdown', e => { if (e.button === 0) { talkPointerAt = Date.now(); startTalk(); } });
+  talkBtnEl.addEventListener('pointerup', () => { if (Date.now() - talkPointerAt > 50) stopTalk(); });
+  talkBtnEl.addEventListener('pointerleave', () => { if (talkBtnEl.getAttribute('aria-pressed') === 'true') stopTalk(); });
+  const tq = $('#talkQuality'), tt = $('#talkTransport');
+  if (tq) tq.value = stored('ps.talkQuality') || 'standard';
+  if (tt) tt.value = stored('ps.talkTransport') || 'reliable';
+  const talkRate = () => ({low: 8000, standard: 16000, high: 44100, custom: 16000}[tq?.value] || 16000);
+  const talkBitrate = () => ({low: 128, standard: 256, high: 512, custom: 256}[tq?.value] || 256);
+  const talkRestart = () => {
+    if (tt) { const h = $('#talkTransportHint'); if (h) h.textContent = dt(tt.value === 'reliable' ? 'audio.transport.hintReliable' : 'audio.transport.hintLow', ''); }
+    if (talkBtnEl.getAttribute('aria-pressed') === 'true') { stopTalk().then(() => startTalk()); }
+  };
+  tq?.addEventListener('change', e => { store('ps.talkQuality', e.target.value); talkRestart(); });
+  tt?.addEventListener('change', e => { store('ps.talkTransport', e.target.value); talkRestart(); });
+  talkBtnEl.addEventListener('click', () => {
+    if (Date.now() - talkPointerAt < 600) return; // the pointer press already handled this one
+    if (talkBtnEl.getAttribute('aria-pressed') === 'true') stopTalk(); else startTalk();
+  });
+}
 $('#listenMic').onclick = async () => {
   if (listening) { stopListening(); return; }
   const generation = ++audioGeneration;
@@ -12981,6 +13491,9 @@ $('#listenMic').onclick = async () => {
   try {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
     await audioContext.resume();
+    listenGain = audioContext.createGain();
+    listenGain.gain.value = Number(stored('ps.listenVolume') ?? 100) / 100;
+    listenGain.connect(audioContext.destination);
     if (generation !== audioGeneration) return;
     if (!cameraState.microphone?.running) await api('camera/microphone/start', {method: 'POST', body: {record: false}});
     const initial = await api('camera/audio');
@@ -12993,11 +13506,14 @@ $('#listenMic').onclick = async () => {
   finally { $('#listenMic').disabled = !cameraState.armed; }
 };
 $('#recordMic').onclick = () => cameraAction('camera/microphone/start', {body: {record: true}}, 'Recording microphone');
-$('#stopMic').onclick = () => { stopListening(); cameraAction('camera/microphone/stop', {}, 'Microphone stopped'); };
+$('#stopMic').onclick = () => { stopListening(); stopTalk(); cameraAction('camera/microphone/stop', {}, 'Microphone stopped'); };
 $('#announceForm').onsubmit = async e => {
   e.preventDefault();
   $('#announceButton').disabled = true;
-  await cameraAction('camera/announce', {body: {text: $('#announcement').value}}, 'Announcement requested');
+  const body = {text: $('#announcement').value};
+  if ($('#announceVolumeUse')?.checked) body.volume = Number($('#phoneVolume')?.value || 50);
+  await cameraAction('camera/announce', {body}, 'Announcement requested');
+  refreshPhoneVolume().catch(() => {});
   await renderCamera();
 };
 

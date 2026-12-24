@@ -14,6 +14,8 @@ import java.security.MessageDigest
 internal fun Dashboard.settings() = JSONObject().put("autostart", cfg.autostart).put("sessionTimeoutHours", cfg.sessionTimeoutHours).put("cameraEnabled", cfg.cameraEnabled).put("wolEnabled", cfg.wolEnabled)
     .put("dashboardPort", cfg.dashboardPort).put("sshPort", cfg.sshPort).put("webPort", cfg.webPort)
     .put("appsDns", cfg.appsDns)
+    .put("sensitiveApproval", cfg.sensitiveApproval)
+    .put("connAlertsEnabled", cfg.connAlertsEnabled)
     // Status of the built-in connection services, for the Settings overview. No secrets.
     .put("sshEnabled", cfg.sshEnabled)
     .put("webEnabled", cfg.webEnabled)
@@ -51,6 +53,15 @@ internal fun Dashboard.saveSettings(r: Request): Response = synchronized(auth) {
         cfg.appsDns = dns.joinToString(", ")
         Thread({ runCatching { Alpine(ctx, paths).refresh() } }, "dns").start()
     }
+    if (body.has("connAlertsEnabled")) {
+        if (body.opt("connAlertsEnabled") !is Boolean) return Response.error(400, "Invalid connection-alerts preference")
+        cfg.connAlertsEnabled = body.getBoolean("connAlertsEnabled")
+    }
+    if (body.has("sensitiveApproval")) {
+        val mode = body.optString("sensitiveApproval").trim().lowercase()
+        if (mode != ApprovalCore.ASK && mode != ApprovalCore.APPROVED) return Response.error(400, "sensitiveApproval must be ask or approved")
+        cfg.sensitiveApproval = mode
+    }
     if (body.has("sshPort")) {
         val port = body.optInt("sshPort", -1)
         if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use")
@@ -79,6 +90,8 @@ internal fun Dashboard.allSettings(): JSONObject = JSONObject()
         .put("sshPort", cfg.sshPort)
         .put("webPort", cfg.webPort)
         .put("appsDns", cfg.appsDns)
+        .put("sensitiveApproval", cfg.sensitiveApproval)
+    .put("connAlertsEnabled", cfg.connAlertsEnabled)
         .put("sshEnabled", cfg.sshEnabled)
         .put("webEnabled", cfg.webEnabled)
         .put("tunnelEnabled", cfg.tunnelToken.isNotEmpty())

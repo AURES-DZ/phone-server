@@ -706,4 +706,6 @@ async function refresh() {
   $('log').replaceChildren(...state.log.slice().reverse().map(l => { const li = document.createElement('li'); li.textContent = `${new Date(l.time).toLocaleTimeString()} · ${l.kind} · ${l.ok ? 'OK' : l.error}`; return li; }));
 }
 async function poll() { if (!busy) try { await refresh(); } catch (e) { $('connection').textContent = 'Desktop disconnected'; } setTimeout(poll, 1500); } poll();
-</script></body></html>
+</script>
+<footer style="text-align:center;opacity:.75;font-size:12px;padding:14px 8px">Phone Server Desktop · Published by <b>Mecheri Abdellatif</b></footer>
+</body></html>

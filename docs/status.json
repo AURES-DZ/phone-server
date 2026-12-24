@@ -1,7 +1,7 @@
 {
-  "version": "1.0.60",
+  "version": "1.0.61",
   "branch": "my-main",
-  "generatedAt": "2026-12-24T14:31:54.163Z",
+  "generatedAt": "2026-12-24T14:40:55.721Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -1275,47 +1275,47 @@
       "status": "Fixed — needs device check: JVM core tests and node suites pass locally; confirm on the phone after install that AI → OpenCode reads Ready with the real provider models and no config-error."
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "Start, stop and hibernate controls for the on-device AI model, with a configurable idle unload (REQ-20261222-019)",
       "status": "Fixed — needs device check: node suites pass locally; confirm on the phone that Hibernate frees memory, the next chat reloads, and Stop stays stopped."
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "Voice AI Gateway phase-1 core: lifecycle, persistent jobs, model manager, hardware profiles and resource governor (VOICEAI-R1, REQ-20261222-036)",
       "status": "Fixed — needs device check: the pure core and its unit tests are delivered; the Android service wrapper (`VoiceGateway.kt`), file-backed persistence, dashboard/MCP routes, engine adapters and on-phone measurements remain"
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "Arabic AI page: untranslated chrome and placeholders, clipped model ids and a wrapped Send button (AIUX-R2)",
       "status": "Fixed — needs device check: ai-ux, dashboard-syntax, i18n and encoding suites pass locally; a real Arabic RTL browser pass and the Android AI screen remain to be checked."
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "Calls, Messages and Notifications rebuilt as modern grouped, filterable surfaces with real controls (CALLSUX-R1, REQ-20261222-013)",
       "status": "Fixed — needs device check: `tests/callsux.test.cjs` (6/6), `tests/dashboard-syntax.test.cjs`, `tests/i18n.test.cjs` and the affected suites pass locally; the inline-script budget was re-derived with the documented formu"
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "OpenCode could rewrite a stale default before asking the live server; now selection is live-driven (OPENCODE-R3)",
       "status": "Fixed — needs device check: pure-core tests cover stale+live, live with an empty static catalog and an empty live catalog; node source/mock suites pass locally. A real-phone check of the flip-flop path is still owed."
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "AI section simplified: Phone Server AI and OpenCode separated, advanced routing collapsed, model hand-off made real (AIUX-R1, REQ-20261222-012)",
       "status": "Fixed — needs device check: `tests/ai-ux.test.cjs` and the dashboard suites pass locally; real-phone model selection and the OpenCode hand-off with a saved provider are still owed."
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "Burn-in protection setting was missing from the dashboard and buried in the app; now a visible mode/interval/intensity setting applied by the standby clock (BURNIN-R1, REQ-20261222-001)",
       "status": "Fixed — needs device check: Node suites green locally; the visual effect of each mode on a real screen is still owed."
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "Permissions Center with a verified Grant-All wizard (PERM-R1)",
       "status": "Fixed — needs device check: `tests/permission-center.test.cjs` and the existing permission suites pass locally; granting/denying every runtime group and opening each special screen on a real phone is still owed."
     },
     {
-      "release": "1.0.60 — 22 December 2026",
+      "release": "1.0.61",
       "title": "OpenCode was pinned to one model and disabled itself on a stale id; now it is model-agnostic, self-healing, with per-agent/session models, a fallback chain and local/cloud preference (REQ-20261222-010)",
       "status": "Fixed — needs device check: `tests/opencode.test.cjs`, `tests/dashboard-syntax.test.cjs`, `tests/dashboard-mock.test.cjs` and the dashboard suites pass locally; Kotlin core tests were added but only CI runs Gradle. Real-"
     },
@@ -2105,5 +2105,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.60.md"
+  "latestRelease": "v1.0.61.md"
 }

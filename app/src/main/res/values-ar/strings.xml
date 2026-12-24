@@ -430,6 +430,7 @@
 
     <string name="settings_version">Phone Server %1$s\nهاتفك القديم، صار خادماً منزلياً.</string>
     <string name="settings_maintained_by">يُشرف عليه</string>
+    <string name="settings_published_by">نُشر بواسطة</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
     <string name="settings_burn_in_on_body">النظرة العامة غير الملموسة تتحوّل إلى ساعة خافتة تتحرّك كل دقيقة</string>
     <string name="settings_burn_in_off_body">إيقاف: تبقى النظرة العامة كما هي ما دامت الشاشة مضاءة</string>
@@ -711,6 +712,7 @@
     <string name="cluster_live_controls">التحكم الكامل</string>
     <string name="cluster_live_notifications">الإشعارات</string>
     <string name="cluster_call_active">في مكالمة</string>
+    <string name="cluster_live_android">Android %1$s</string>
     <string name="cluster_call_ringing">يرن</string>
     <string name="cluster_live_calllog">سجل المكالمات</string>
     <string name="cluster_live_messages">الرسائل</string>

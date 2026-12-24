@@ -104,6 +104,21 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("wol", false)
         set(v) = prefs.edit().putBoolean("wol", v).apply()
 
+    /**
+     * One-time approval for outbound calls and messages (APPROVE-R1): "ask" (default)
+     * confirms every action on the phone; "approved" runs it directly after the same
+     * permission, placement and rate checks. Read per request, so switching back applies
+     * immediately.
+     */
+    /** Alert (through the Alerts inbox) when a source outside loopback/LAN/CGNAT knocks. */
+    var connAlertsEnabled: Boolean
+        get() = prefs.getBoolean("conn_alerts", true)
+        set(v) = prefs.edit().putBoolean("conn_alerts", v).apply()
+
+    var sensitiveApproval: String
+        get() = ApprovalCore.normalize(prefs.getString("sensitive_approval", ApprovalCore.ASK))
+        set(v) = prefs.edit().putString("sensitive_approval", ApprovalCore.normalize(v)).apply()
+
     /** The Cloudflare solver (see [Solver]): a FlareSolverr-compatible service for Prowlarr, on this phone only. */
     var solverEnabled: Boolean
         get() = prefs.getBoolean("solver", false)

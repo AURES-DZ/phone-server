@@ -241,6 +241,9 @@ class Dashboard(internal val ctx: Context) {
         if (r.method != "GET") invalidateAggregates()
         // Loopback (the phone itself) is never blocked; see FirewallCore.allows.
         if (!firewall.allows(r)) return Response.error(403, "This address is blocked by the dashboard firewall")
+        // REQ-20261223-087: note knocks from outside loopback/LAN/CGNAT (alerts are deduped
+        // and cooled down in Alerts; allowed sources never reach the inbox).
+        runCatching { alerts.fileConnection(r.remote, cfg.dashboardPort) }
         if (r.path == DirectShare.API || r.path.startsWith("${DirectShare.API}/")) {
             return directShare.handle(r) { authorized(r) }
         }
@@ -341,6 +344,7 @@ class Dashboard(internal val ctx: Context) {
         dashboardUpdatesRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardSettingsRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardCallsMessagesRoutes(r, seg, peer, phoneControl)?.let { return it }
+        dashboardPrinterRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardSystemRoutes(r, seg, peer, phoneControl)?.let { return it }
         return Response.error(404, "no such endpoint")
     }

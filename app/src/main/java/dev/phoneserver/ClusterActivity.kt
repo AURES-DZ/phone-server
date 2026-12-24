@@ -67,7 +67,7 @@ class ClusterActivity : MobileActivity() {
         page.addView(status, design.lp(bottom = Space.SM))
 
         val self = design.group(page, getString(R.string.cluster_self))
-        selfRow = design.listRow(Icon.Nodes, "", getString(R.string.cluster_loading))
+        selfRow = design.listRow(Icon.Phone, "", getString(R.string.cluster_loading))
         self.item(selfRow.view)
 
         membersGroup = design.group(page, getString(R.string.cluster_members))
@@ -128,6 +128,7 @@ class ClusterActivity : MobileActivity() {
         val s = st ?: return out
         val mt = s.optJSONObject("metrics")
         s.optString("version").takeIf { it.isNotEmpty() }?.let { out += "v$it" }
+        s.optString("android").takeIf { it.isNotEmpty() }?.let { out += getString(R.string.cluster_live_android, it) }
         mt?.let { m -> out += "CPU ${m.optDouble("cpu", 0.0).toInt()}%" }
         s.optJSONObject("modules")?.let { m -> out += "${m.optInt("running")} mods" }
         s.optJSONObject("job")?.takeIf { it.optBoolean("running") }?.optString("title")?.takeIf { it.isNotEmpty() }?.let { out += "job: $it" }
@@ -174,7 +175,7 @@ class ClusterActivity : MobileActivity() {
                 val supporting = (listOf(model) + liveBits(m.optJSONObject("status"), false, m.optLong("lastSeenAgeMs", -1), m.optString("callState")))
                     .filter { it.isNotEmpty() }.joinToString(" · ")
                 val value = if (online) "" else getString(R.string.cluster_wake_offline_hint)
-                val row = design.listRow(Icon.Nodes, m.optString("name"), supporting,
+                val row = design.listRow(Icon.Phone, m.optString("name"), supporting,
                     trailing = Trailing.None, value = value)
                 if (!online && id.isNotEmpty()) {
                     // Wake-up stays available while offline: signed UDP, Wake-on-LAN, signed
@@ -200,7 +201,7 @@ class ClusterActivity : MobileActivity() {
                 // Expanded and read: the service rows below carry the state, not this line.
                 else -> listOf(model)
             }.filter { it.isNotEmpty() }.joinToString(" · ").takeIf { it.isNotEmpty() }
-            val row = design.listRow(Icon.Nodes, m.optString("name"), supporting) {
+            val row = design.listRow(Icon.Phone, m.optString("name"), supporting) {
                 toggleMemberExpanded(id)
             }
             membersGroup.item(row.view)
