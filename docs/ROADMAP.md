@@ -39,7 +39,7 @@ when they are stale.
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
-- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 0, in progress 1, open 13
+- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 1, in progress 1, open 12
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 6, in progress 0, open 5
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 1, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 1, open 1
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 151 done, 119 in progress, 90 open.
+**Totals:** 152 done, 119 in progress, 89 open.
 
 ### Status snapshot
 
@@ -84,7 +84,7 @@ when they are stale.
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
-| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 0 | 1 | 13 |
+| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 1 | 1 | 12 |
 | Runtime Guardian & Always-On Availability | 6 | 0 | 5 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 1 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 0 | 1 | 1 |
@@ -1687,7 +1687,7 @@ and living-state layers on top of the same shell, nav model and parity gates.
 - [~] AURORA-00 Phase 0 baseline: inventory (28 web views, 9 Android activities,
   desktop surface), measured sizes (html 324,443 B gzip, inline script 997,004 B),
   duplication and risks recorded. Screenshots NOT VERIFIED (no browser run here).
-- [ ] AURORA-01 Token audit + parity extension: every skin token in one table,
+- [x] AURORA-01 Token audit + parity extension: every skin token in one table,
   token-parity gate extended; acceptance: gate green, no new raw hex outside tokens.
 - [ ] AURORA-02 Motion tokens + reduced-motion: durations/easings as tokens,
   prefers-reduced-motion disables non-essential animation; acceptance: a11y test.
