@@ -1,14 +1,14 @@
 {
   "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-24T10:12:18.646Z",
+  "generatedAt": "2026-12-24T10:26:27.564Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 101,
-    "roadmapPartial": 118,
+    "roadmapOpen": 102,
+    "roadmapPartial": 119,
     "notesNeedingCheck": 170
   },
   "missions": [
@@ -1076,6 +1076,16 @@
       "section": "OpenCode in-app chat (REQ-20261223-086 / 084)",
       "state": "open",
       "text": "OCUI-1 ChatGPT-like OpenCode surface in the dashboard: conversation list, streaming"
+    },
+    {
+      "section": "Immich ML opt-in (REQ-20261223-089)",
+      "state": "partial",
+      "text": "IMML-0 Feasibility audit: `docs/IMMICH-ML-AUDIT.md` - ML is a separate service"
+    },
+    {
+      "section": "Immich ML opt-in (REQ-20261223-089)",
+      "state": "open",
+      "text": "IMML-1 `immich-ml` companion entry (pinned image, oci driver) + card toggle with"
     },
     {
       "section": "Interface & localisation",

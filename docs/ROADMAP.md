@@ -42,6 +42,7 @@ when they are stale.
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 0, in progress 1, open 13
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 1, in progress 0, open 10
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 1, open 1
+- [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 1, open 1
 - [Interface & localisation](#interface--localisation) — done 24, in progress 3, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
@@ -51,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 146 done, 118 in progress, 94 open.
+**Totals:** 146 done, 119 in progress, 95 open.
 
 ### Status snapshot
 
@@ -86,6 +87,7 @@ when they are stale.
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 0 | 1 | 13 |
 | Runtime Guardian & Always-On Availability | 1 | 0 | 10 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 1 | 1 |
+| Immich ML opt-in (REQ-20261223-089) | 0 | 1 | 1 |
 | Interface & localisation | 24 | 3 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
@@ -1739,6 +1741,17 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   with copy, dark/light, Arabic RTL, 360px. Acceptance: mock-backed node tests prove
   exclusion of unconfigured providers and no key in logs/responses; device answer
   NOT VERIFIED until tried on the phone.
+
+## Immich ML opt-in (REQ-20261223-089)
+
+- [~] IMML-0 Feasibility audit: `docs/IMMICH-ML-AUDIT.md` - ML is a separate service
+  (server env already `IMMICH_MACHINE_LEARNING_ENABLED=false`), heavy on phone CPU;
+  catalog services are unconditional, so the honest slice is a separate `immich-ml`
+  entry + toggle. Default stays OFF.
+- [ ] IMML-1 `immich-ml` companion entry (pinned image, oci driver) + card toggle with
+  CPU/RAM/battery/heat warning; on = env true + ML URL + restart, off = restored default.
+  Acceptance: catalog tests, mock round-trip, i18n parity; idle CPU/RAM measured on a
+  device or marked NOT VERIFIED.
 
 ## Interface & localisation
 - [x] Poll renders update in place (POLLUX-R1, REQ-20261222-045): every `Polls.register`
