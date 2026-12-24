@@ -4805,7 +4805,7 @@ if(w.lastReject)t+=' · '+dt('cluster.wake.lastReject','Last refusal')+': '+w.la
 box.textContent=t;const sw=$('#wbOn');if(sw)setSwitch(sw,!!w.enabled);
  try{const g=await api('phone/guardian',{local:true});const gs=$('#guardianState');
  if(gs&&g&&g.ok){const sup=g.supervisor||{},srv=g.server||{};
-  gs.textContent=(srv.running?dt('guardian.running','Running'):dt('guardian.stopped','Stopped'))+' · '+dt('guardian.autostart','Start on boot')+': '+(srv.autostart?dt('common.on','On'):dt('common.off','Off'))+' · '+(sup.running||0)+' '+(sup.daemons?.length||0)+' '+dt('ov.servicesRunning','services running')+' · '+dt('guardian.forceStop','If this app is force-stopped, nothing can wake this phone until it is opened again.');}}catch(e){}}
+  gs.textContent=(srv.running?dt('guardian.running','Running'):dt('guardian.stopped','Stopped'))+' · '+dt('guardian.autostart','Start on boot')+': '+(srv.autostart?dt('common.on','On'):dt('common.off','Off'))+' · '+(sup.running||0)+' '+(sup.daemons?.length||0)+' '+dt('ov.servicesRunning','services running')+' · '+dt(g.bootWatchdog?.jobArmed?'guardian.watchdogArmed':'guardian.watchdogOff','Watchdog armed')+' · '+dt('guardian.forceStop','If this app is force-stopped, nothing can wake this phone until it is opened again.');}}catch(e){}}
 const wakePathLabel = p => dt('cluster.wake.path.' + p, String(p || '').toUpperCase());
 /** Honest per-path result of a wake attempt: verified, sent-only, or refused with the next step. */
 function wakeReportHtml(r) {

@@ -4,6 +4,8 @@
 (function() {
   const catalogs = {
     en: {
+      'guardian.watchdogArmed': 'Watchdog armed',
+      'guardian.watchdogOff': 'Watchdog not armed',
       'common.on': 'On',
       'common.off': 'Off',
       // Runtime Guardian status line (RG-P2, REQ-083)
@@ -1212,6 +1214,8 @@
       'diag.permissions.next': 'Next: ${step}',
     },
     ar: {
+      'guardian.watchdogArmed': 'المراقب مفعّل',
+      'guardian.watchdogOff': 'المراقب غير مفعّل',
       'common.on': 'مفعّل',
       'common.off': 'معطّل',
       // Runtime Guardian status line (RG-P2, REQ-083)
@@ -2417,6 +2421,8 @@
       'diag.permissions.next': 'التالي: ${step}',
     },
     'pt-BR': {
+      'guardian.watchdogArmed': 'Watchdog armado',
+      'guardian.watchdogOff': 'Watchdog não armado',
       'common.on': 'Ativado',
       'common.off': 'Desativado',
       // Runtime Guardian status line (RG-P2, REQ-083)

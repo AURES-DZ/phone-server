@@ -70,7 +70,9 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                     .put("present", sup != null))
                 .put("wakeListener", WakeListenerService.statusJson(ctx))
                 .put("wakeAfterForceStop", false)
-                .put("bootWatchdog", JSONObject().put("autostart", cfg.autostart)))
+                .put("bootWatchdog", JSONObject().put("autostart", cfg.autostart)
+                    .put("jobArmed", BootWatchdog.jobArmed(ctx))
+                    .put("intervalMinutes", BootCore.WATCHDOG_MINUTES)))
         }
         r.method == "GET" && seg == listOf("wake-listener") ->
             Response.json(WakeListenerService.statusJson(ctx), headers = mapOf("Cache-Control" to "no-store"))

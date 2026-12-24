@@ -27,6 +27,12 @@ object BootWatchdog {
         scheduleAlarm(ctx)
     }
 
+    /** True when the persisted periodic job is still scheduled; the alarm has no query API. */
+    fun jobArmed(ctx: Context): Boolean = runCatching {
+        ctx.getSystemService(JobScheduler::class.java)
+            ?.allPendingJobs?.any { it.id == BootCore.WATCHDOG_JOB_ID } == true
+    }.getOrDefault(false)
+
     fun cancel(ctx: Context) {
         runCatching { ctx.getSystemService(JobScheduler::class.java)?.cancel(BootCore.WATCHDOG_JOB_ID) }
         cancelAlarm(ctx)

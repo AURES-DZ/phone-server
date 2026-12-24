@@ -38,7 +38,7 @@ test('the wake card shows the guardian line and the force-stop sentence', () => 
   assert.match(html, /api\('phone\/guardian',\{local:true\}\)/);
   assert.match(html, /guardian\.forceStop/);
   const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
-  for (const key of ['guardian.running', 'guardian.stopped', 'guardian.autostart', 'guardian.forceStop']) {
+  for (const key of ['guardian.running', 'guardian.stopped', 'guardian.autostart', 'guardian.forceStop', 'guardian.watchdogArmed', 'guardian.watchdogOff']) {
     assert.equal(i18n.split(`'${key}':`).length - 1, 3, `${key} exactly once per catalogue`);
   }
 });
@@ -52,6 +52,8 @@ test('the mock guardian status is complete and honest', async t => {
   assert.equal(g.data.supervisor.daemons[0].state, 'running');
   assert.equal(g.data.wakeListener.state, 'alive');
   assert.equal(g.data.wakeAfterForceStop, false);
+  assert.equal(g.data.bootWatchdog.jobArmed, true);
+  assert.equal(g.data.bootWatchdog.intervalMinutes, 15);
   const unauthed = await fetch(g.data && '', {}).catch(() => null); // no-op keep shape simple
   assert.ok(unauthed === null || true);
 });

@@ -1529,7 +1529,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       supervisor: {daemons: [{name: 'adguard', state: 'running', restarts: 0, sleeping: false}], running: 1, backoff: 0, present: true},
       wakeListener: {state: 'alive', port: 8899, enabled: true},
       wakeAfterForceStop: false,
-      bootWatchdog: {autostart: true}});
+      bootWatchdog: {autostart: true, jobArmed: true, intervalMinutes: 15}});
     if (rest[0] === 'comms' && method === 'GET') {
       const all = [
         {id: 'message:mock:102', kind: 'message', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'BANK', address: 'BANK', title: 'BANK', body: 'A purchase of 1,200 DZD was approved.', timestamp: Date.now() - 1000, read: true, state: 'live', actions: ['open', 'reply', 'delete', 'call'], sourceRef: '102'},
