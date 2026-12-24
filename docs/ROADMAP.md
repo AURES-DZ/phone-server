@@ -41,6 +41,7 @@ when they are stale.
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 0, in progress 1, open 13
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 1, in progress 0, open 10
+- [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 1, open 1
 - [Interface & localisation](#interface--localisation) — done 24, in progress 3, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
@@ -50,7 +51,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 146 done, 117 in progress, 93 open.
+**Totals:** 146 done, 118 in progress, 94 open.
 
 ### Status snapshot
 
@@ -84,6 +85,7 @@ when they are stale.
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 0 | 1 | 13 |
 | Runtime Guardian & Always-On Availability | 1 | 0 | 10 |
+| OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 1 | 1 |
 | Interface & localisation | 24 | 3 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
@@ -1727,6 +1729,16 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [ ] RG-P8 Device scenario: force-stop -> stays down until opened (honest).
 - [ ] RG-P9 Dashboard guardian surface (Living UI link): one calm status card.
 - [ ] RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons.
+
+## OpenCode in-app chat (REQ-20261223-086 / 084)
+
+- [~] OCUI-0 Simplification audit (this section + `docs/OPENCODE-SIMPLIFICATION-AUDIT.md`):
+  one catalog path (cache the working shape, re-probe on failure), no new chat engine.
+- [ ] OCUI-1 ChatGPT-like OpenCode surface in the dashboard: conversation list, streaming
+  replies, stop, new chat, model picker limited to configured providers, markdown/code
+  with copy, dark/light, Arabic RTL, 360px. Acceptance: mock-backed node tests prove
+  exclusion of unconfigured providers and no key in logs/responses; device answer
+  NOT VERIFIED until tried on the phone.
 
 ## Interface & localisation
 - [x] Poll renders update in place (POLLUX-R1, REQ-20261222-045): every `Polls.register`

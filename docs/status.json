@@ -1,14 +1,14 @@
 {
   "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-24T10:11:39.101Z",
+  "generatedAt": "2026-12-24T10:12:18.646Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 100,
-    "roadmapPartial": 117,
+    "roadmapOpen": 101,
+    "roadmapPartial": 118,
     "notesNeedingCheck": 170
   },
   "missions": [
@@ -1066,6 +1066,16 @@
       "section": "Runtime Guardian & Always-On Availability",
       "state": "open",
       "text": "RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons."
+    },
+    {
+      "section": "OpenCode in-app chat (REQ-20261223-086 / 084)",
+      "state": "partial",
+      "text": "OCUI-0 Simplification audit (this section + `docs/OPENCODE-SIMPLIFICATION-AUDIT.md`):"
+    },
+    {
+      "section": "OpenCode in-app chat (REQ-20261223-086 / 084)",
+      "state": "open",
+      "text": "OCUI-1 ChatGPT-like OpenCode surface in the dashboard: conversation list, streaming"
     },
     {
       "section": "Interface & localisation",
