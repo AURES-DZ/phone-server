@@ -16,7 +16,7 @@ when they are stale.
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
 - [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 8, in progress 3, open 16
-- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 6, in progress 12, open 5
+- [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 11, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
@@ -39,7 +39,9 @@ when they are stale.
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
-- [Interface & localisation](#interface--localisation) — done 16, in progress 1, open 0
+- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 0, in progress 1, open 13
+- [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 1, in progress 0, open 10
+- [Interface & localisation](#interface--localisation) — done 24, in progress 3, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
@@ -48,7 +50,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 132 done, 114 in progress, 70 open.
+**Totals:** 146 done, 117 in progress, 93 open.
 
 ### Status snapshot
 
@@ -57,7 +59,7 @@ when they are stale.
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
 | Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 8 | 3 | 16 |
-| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 6 | 12 | 5 |
+| Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 11 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
@@ -80,7 +82,9 @@ when they are stale.
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
-| Interface & localisation | 16 | 1 | 0 |
+| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 0 | 1 | 13 |
+| Runtime Guardian & Always-On Availability | 1 | 0 | 10 |
+| Interface & localisation | 24 | 3 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
 | Update experience | 6 | 0 | 0 |
@@ -471,6 +475,40 @@ really supports) so no new dead controls are built.
   `idle`/`ringing`/`offhook`/`unknown` (never a number, a contact or call content); the device
   cards and `ClusterActivity` show an "In a call" / "Ringing" text badge in en/ar/pt-BR.
   Device check: a real call between two paired phones.
+
+- [x] Realistic cluster device cards with a per-device appearance editor (DEVICEUI-R1, REQ-20261222-046):
+  a phone-shaped avatar with the device's icon/accent/state ring, its name, model, Android version and
+  state/self/nearby/leader/call badges; quick actions grouped Open / Control / Phone; and a local editor
+  for icon, accent, density and visible facts (saved per device id in this browser, never in the phone's
+  real data). `ClusterActivity` rows carry the phone icon and the Android version.
+  Device check: the card and editor on the phone in EN/AR/PT.
+
+- [x] Grant camera and microphone access from the control panel (PERMWEB-R1, REQ-20261222-047):
+  the IPCam and Desktop webcam pages show the live camera/microphone state from
+  `GET phone/permissions` and a Grant action through `POST phone/permissions/request` (Android
+  shows its own prompt on the phone; the page shows the pending state and a Check again
+  action), plus a state badge and a Grant label in the Permissions matrix. Never granted
+  automatically. Device check: allow the prompt on the phone and watch the page flip to Granted.
+
+- [x] Devices & printers inventory with ESC/POS printing (PRINT-R1, REQ-20261222-048):
+  pure `PrinterCore` (address/MAC validation, private-LAN-only hosts, discovery merge, bounded
+  ESC/POS builder) with JVM tests; `Printers` probes private /24 hosts on 9100/631/515 with short
+  timeouts, lists bonded Bluetooth devices and USB devices with Android permission requests; the
+  Devices page card adds/discovers/tests/prints/removes printers and prints a text file. USB
+  printing is deliberately not claimed, and real printer output stays NOT VERIFIED.
+
+- [x] One-time approval for calls and messages (APPROVE-R1, REQ-20261222-049): `sensitiveApproval`
+  (`ask` default / `approved`) is persisted, exposed in `/api/settings` and editable in Settings →
+  Server; `ApprovalCore` decides per action kind and the direct path keeps every permission,
+  placement and rate check and audits the result. `ApprovalCoreTest` + `tests/approval.test.cjs`.
+  Device check: place a call and send an SMS in both modes.
+
+- [x] Readable Messages with full capabilities (SMSUX-R1, REQ-20261222-050): full-content tier by
+  default (remembered), translated OTP/metadata privacy modes, a conversation drill-down with
+  every field and bilingual text direction, read/unread, export, guarded reply, and
+  message/conversation deletion with the honest default-SMS-app limit (the system copy is never
+  claimed deleted); bounded local overrides and audited routes. `SmsCoreTest` op matrix +
+  `tests/sms-ux.test.cjs`. Device check: delete with and without being the default SMS app.
 
 - [ ] Silent mode via notification channels (per-service importance):
   - Map per-service alerts to Android notification channels with per-service importance; silent mode suppresses all channels while status remains visible in the app's own surfaces (no notification is shown, per the maintainer's silent-mode requirement).
@@ -1635,7 +1673,113 @@ itself; the feature they touch keeps its item further up this file.
   - Progress (sender slice + kill/re-arm mock, 15 December 2026): `WakeClient` sends the signed wake to a paired phone by member id (tries every known peer address, 4 s ack budget each) and accepts the ack only when its certificate fingerprint-pins to that peer, the nonce echoes, and the signature verifies (`WakeProtocolCore.parseAck`; the listener ack now carries the receiver cert for pinning); `POST /api/wake/send` behind the dashboard session with audit, cluster member-card **Wake** button (en/ar/pt), mock `wake/send` + a mock lifecycle test (alive → stopped → re-armed alive, verified ack, unknown-peer refusal) exercising the dashboard-visible states. Still NOT VERIFIED on device: an actual cross-phone wake (sleeping phone woken by a paired phone), real kill → re-arm latency, native-app state parity, and the 24 h resource soak — the item stays `[~]` until that evidence exists. CI gate closed literally: Build #261 (run 49648604497 on `c1a7233020`) completed/success all jobs, monitoring-verified 15 December 2026; the mock lifecycle (alive → stopped → re-armed alive) is simulated only — real kill/re-arm latency and the 24 h soak remain the named device remainders. Native-app parity shipped 15 December 2026: the Android cluster screen's self card now shows the same wake-listener state word (alive / stopped / needs-permission with the battery-exemption remediation) from the same heartbeat status source, with en/ar/pt resources; on-device rendering remains NOT VERIFIED until the update installs.
   - Progress (offline multi-path wake, WAKE-OFFLINE, 22 December 2026): `WakePathsCore`/`WakeClient`/`WakeSmsCore`/`WakeNonceStore`/`WakeSmsReceiver`/`WakeTargets` add signed UDP → Wake-on-LAN magic packet (saved MAC) → signed SMS (saved number, sender certificate pinned, expiry + persisted replay guard) → optional local ADB (`am start`) in that order, with `prefer` override, honest `verified`/`sent`/`failed` attempt log, named next step and the force-stop limitation; peer certs are learned at pairing/authenticated cluster requests only when their DER fingerprint matches; `GET/POST/DELETE /api/wake/targets` store validated per-phone settings (removed with the member); dashboard and native cluster offline Wake stay enabled with progress/result details in EN/AR/PT; `WakePathsCoreTest` + `tests/wake-multipath.test.cjs` guard the rules (Node suite green locally). Device acceptance still owed: real UDP/WOL/SMS receive/FGS-start/ADB/force-stop checks and the 24 h soak.
 
+## Requested 23 December 2026 — Aurora visual identity and next-generation interface
+
+Programme: Aurora Adaptive (REQ-20261222-066). Source of truth for the baseline:
+`docs/AURORA-BASELINE.md` (measured 24 December 2026). This extends the EXP2 /
+Signal Console shell work - no duplicate entries; Aurora adds the token, motion
+and living-state layers on top of the same shell, nav model and parity gates.
+
+- [~] AURORA-00 Phase 0 baseline: inventory (28 web views, 9 Android activities,
+  desktop surface), measured sizes (html 324,443 B gzip, inline script 997,004 B),
+  duplication and risks recorded. Screenshots NOT VERIFIED (no browser run here).
+- [ ] AURORA-01 Token audit + parity extension: every skin token in one table,
+  token-parity gate extended; acceptance: gate green, no new raw hex outside tokens.
+- [ ] AURORA-02 Motion tokens + reduced-motion: durations/easings as tokens,
+  prefers-reduced-motion disables non-essential animation; acceptance: a11y test.
+- [ ] AURORA-03 Heartbeat: a living pulse driven only by real poll state; stopped
+  services render flat. Acceptance: vm test proves no fake telemetry.
+- [ ] AURORA-04 Server Core visual: one status surface from /api/overview only.
+- [ ] AURORA-05 Network viz from real discovery data (never invented nodes).
+- [ ] AURORA-06 Living service cards: state ring from real daemon state (DEVICEUI pattern).
+- [ ] AURORA-07 Telemetry strip: RED metrics already exposed, rendered honestly.
+- [ ] AURORA-08 Wake-Up Listener viz linked to Runtime Guardian (REQ-083).
+- [ ] AURORA-09 Dashboard shell polish within existing budgets.
+- [ ] AURORA-10 Modules surface polish. AURORA-11 Files surface. AURORA-12 Devices &
+  Communications surface (with MSC-R1). AURORA-13 Settings surface.
+- [ ] AURORA-14 Android token parity (UiTokens follows the web identity).
+- [ ] AURORA-15 Desktop surface polish (DESKTOP2 link).
+- [ ] AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets
+  stay green; evidence committed, never claimed without a run.
+
+## Runtime Guardian & Always-On Availability
+
+Owner directive REQ-20261223-083. Audit: `docs/RUNTIME-GUARDIAN-AUDIT.md` (P0, real files).
+Hard rules: never defeat Force Stop, no hidden persistence, explicit user shutdown wins,
+wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT VERIFIED.
+
+- [x] RG-P0 Audit of service/listeners/receivers/recovery (this section + audit doc).
+  Note (24 Dec 2026): the GAPGS host session guardian (scripts/session_guardian.py --loop 60)
+  died with a host restart and was manually restarted; cron cannot start it there. P5 owns
+  the boot-integration decision and the exact limitation wording.
+- [ ] RG-P1 One guardian status projection (/api/guardian/status): boot, watchdog,
+  supervisor, dead-man, wake listener - one honest JSON; tests green.
+- [ ] RG-P2 Honest states in UI: force-stop means nothing wakes the phone; every wake
+  surface says so. Acceptance: copy tests en/ar/pt.
+- [ ] RG-P3 Watchdog re-arm audit: one-shot alarm re-armed on schedule; status shows
+  armed/disarmed + last re-arm. Device check listed.
+- [ ] RG-P4 Wake-listener security re-verification: bind address, token, replay,
+  rate limit, redacted logs - evidence before any change.
+- [ ] RG-P5 Boot/update integration: start guardians at boot where Android permits;
+  document the host session-guardian limitation exactly (no fake claim).
+- [ ] RG-P6 Device scenario: reboot -> server back (autostart on), evidence recorded.
+- [ ] RG-P7 Device scenario: app kill (not force-stop) -> watchdog/wake recovery.
+- [ ] RG-P8 Device scenario: force-stop -> stays down until opened (honest).
+- [ ] RG-P9 Dashboard guardian surface (Living UI link): one calm status card.
+- [ ] RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons.
+
 ## Interface & localisation
+- [x] Poll renders update in place (POLLUX-R1, REQ-20261222-045): every `Polls.register`
+  callback runs inside `keepScroll`, which restores the viewport and re-focuses the replaced
+  element with `preventScroll`, so a background refresh never sends the reader back to the top;
+  no poll re-routes or replaces the whole page. Device check: a long page left scrolled during a
+  5 s refresh.
+- [x] Owner signature and publisher metadata (SIGN-R1, REQ-20261222-053): the Windows exe embeds a
+  version resource (CompanyName/Publisher "Mecheri Abdellatif", ProductName "Phone Server Desktop",
+  LegalCopyright with the name and year) via build.rs and windows/version.rc; Authenticode runs in
+  desktop.yml only when WINDOWS_SIGN_PFX_BASE64/WINDOWS_SIGN_PASSWORD exist (timestamped, temp pfx
+  deleted, never faked, no certificate committed); credits name the publisher in the desktop UI,
+  Android About and dashboard About. NOT VERIFIED until a Windows CI build is inspected.
+
+- [~] Unified Communications section (MSC-R1, REQ-20261223-078, P0): one smart section for the
+  cluster's calls, messages, notifications and devices (S1 Inbox · S2 Messages · S3 Calls ·
+  S4 Notifications · S5 Devices · S6 Settings & Approvals), real data only, per-device
+  attribution, stale never shown as live, RTL/360/412px, guarded+audited actions.
+  **Phase 0 (24 December 2026):** audit committed in `docs/MSC-R1-PHASE0-AUDIT.md` - every
+  capability mapped to its real file/route/permission/test (REAL/PARTIAL/MISSING), the
+  normalized item contract and the Playwright evidence plan; `tests/msc-phase0.test.cjs`
+  pins the map. P1 landed: pure `CommsCore` + `CommsCoreTest`
+  (normalize/merge/stale/redaction, no route reads it yet); P2 (Inbox + Messages section)
+  follows the queue order.
+- [x] IPCam speaker and listening volume (IPCAVOL-R1, REQ-20261222-058): pure `VolumeCore`
+  (named streams, 0-100), a validating volume route with readback, IPCam sliders for the phone
+  speaker (with mute) and the browser's own listening gain (persisted), and an optional
+  per-announcement volume that restores afterwards. NOT VERIFIED on a real speaker.
+- [x] Outside-connection alerts (REQ-20261223-087, SECMON-R1 first slice): pure
+  `ConnectionGuardCore` classifier (loopback/LAN/CGNAT allowed; public/unknown alert),
+  ip|port dedupe + 1 h cooldown through the existing Alerts gate, `connAlertsEnabled`
+  toggle in Settings. External-attempt device test NOT VERIFIED.
+- [~] View-only mirror cast (REQ-20261223-076): history re-verified 24 December 2026 -
+  `MediaProjection` exists only in docs across all commits, never in code, so this is a
+  new 1.1.0 feature, not a re-merge. Landed: pure `MirrorCastCore` consent state machine
+  + `MirrorCastCoreTest`. **Blocked:** the Android capture service (consent -> FGS ->
+  VirtualDisplay -> encoder -> stream) needs a real device to verify; input control
+  stays deferred to 2.0.x per RELEASE-1.1.0-PLAN.
+- [x] Desktop parity audit (DESKTOP2-R0, REQ-20261222-054): `docs/DESKTOP-PARITY-AUDIT.md`
+  maps the desktop build (webcam, MacroPads, pairing) against every phone/dashboard
+  capability with gaps, priorities and the DESKTOP2-R1..R4 plan. Read-only; no app code
+  changed. `tests/desktop-parity.test.cjs` pins it.
+- [x] Phone-friendly tables (MOBILEUI-R2, REQ-20261222-059): at ≤640px one scroller with a sticky
+  first column, a scroll fade affordance, wrapped text, end-aligned numbers and 44px targets;
+  semantic tables kept, desktop layout unchanged. Rendered widths NOT VERIFIED (no browser run).
+- [x] IPCam push-to-talk to the phone speaker (IPCTALK-R1, REQ-20261222-063): explicit-press
+  capture only (mono 16 kHz, echo-cancelled), bounded sequenced chunks over the authenticated
+  camera route, AudioTrack playback from a drop-oldest jitter buffer, everything released on
+  let-go. Two-way audio NOT VERIFIED on a real phone.
+- [x] Talk audio quality and transport control (AUDIOQ-R1, REQ-20261222-064): pure
+  `AudioQualityCore` (profiles, clamped custom rates/bitrate, AAC only when reported,
+  guarantee always selects the reliable transport, checksum framing) plus IPCam selectors
+  with live drop stats. Real loss/quality NOT VERIFIED on a phone.
 - [x] Arabic for the Android app with Latin digits.
 - [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full
   RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.14 adds

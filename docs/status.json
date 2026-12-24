@@ -1,15 +1,15 @@
 {
-  "version": "1.0.61",
+  "version": "1.0.60",
   "branch": "my-main",
-  "generatedAt": "2026-12-23T12:29:38.998Z",
+  "generatedAt": "2026-12-24T10:11:39.101Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 77,
-    "roadmapPartial": 114,
-    "notesNeedingCheck": 169
+    "roadmapOpen": 100,
+    "roadmapPartial": 117,
+    "notesNeedingCheck": 170
   },
   "missions": [
     {
@@ -948,6 +948,136 @@
       "text": "Permanent lightweight wake listener for cluster-triggered app start:"
     },
     {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "partial",
+      "text": "AURORA-00 Phase 0 baseline: inventory (28 web views, 9 Android activities,"
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-01 Token audit + parity extension: every skin token in one table,"
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-02 Motion tokens + reduced-motion: durations/easings as tokens,"
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-03 Heartbeat: a living pulse driven only by real poll state; stopped"
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-04 Server Core visual: one status surface from /api/overview only."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-05 Network viz from real discovery data (never invented nodes)."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-06 Living service cards: state ring from real daemon state (DEVICEUI pattern)."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-07 Telemetry strip: RED metrics already exposed, rendered honestly."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-08 Wake-Up Listener viz linked to Runtime Guardian (REQ-083)."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-09 Dashboard shell polish within existing budgets."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-10 Modules surface polish. AURORA-11 Files surface. AURORA-12 Devices &"
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-14 Android token parity (UiTokens follows the web identity)."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-15 Desktop surface polish (DESKTOP2 link)."
+    },
+    {
+      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
+      "state": "open",
+      "text": "AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets"
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P1 One guardian status projection (/api/guardian/status): boot, watchdog,"
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P2 Honest states in UI: force-stop means nothing wakes the phone; every wake"
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P3 Watchdog re-arm audit: one-shot alarm re-armed on schedule; status shows"
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P4 Wake-listener security re-verification: bind address, token, replay,"
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P5 Boot/update integration: start guardians at boot where Android permits;"
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P6 Device scenario: reboot -> server back (autostart on), evidence recorded."
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P7 Device scenario: app kill (not force-stop) -> watchdog/wake recovery."
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P8 Device scenario: force-stop -> stays down until opened (honest)."
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P9 Dashboard guardian surface (Living UI link): one calm status card."
+    },
+    {
+      "section": "Runtime Guardian & Always-On Availability",
+      "state": "open",
+      "text": "RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons."
+    },
+    {
+      "section": "Interface & localisation",
+      "state": "partial",
+      "text": "Unified Communications section (MSC-R1, REQ-20261223-078, P0): one smart section for the"
+    },
+    {
+      "section": "Interface & localisation",
+      "state": "partial",
+      "text": "View-only mirror cast (REQ-20261223-076): history re-verified 24 December 2026 -"
+    },
+    {
       "section": "Interface & localisation",
       "state": "partial",
       "text": "Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full"
@@ -1105,17 +1235,22 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.0.61 — 23 December 2026",
+      "release": "1.1.0 — unreleased (22 December 2026)",
+      "title": "The control panel refresh sent the view back to the top (POLLUX-R1, REQ-20261222-045)",
+      "status": "Fixed — needs device check: node suites pass locally; confirm on the phone that a 5 s refresh while scrolled down a long page (Modules, AI, Devices) no longer moves the view and keeps the focused control."
+    },
+    {
+      "release": "1.1.0 — unreleased (22 December 2026)",
       "title": "The cluster did not show a phone's live call state (CLUSTERCALL-R1, REQ-20261222-044)",
       "status": "Fixed — needs device check: make a call between two paired phones and confirm the card shows Ringing then In a call, and that a phone without READ_PHONE_STATE stays honestly empty (unknown)."
     },
     {
-      "release": "1.0.61 — 23 December 2026",
+      "release": "1.1.0 — unreleased (22 December 2026)",
       "title": "Settings saves gave no confirmation (SAVEFB-R1, REQ-20261222-042)",
       "status": "Fixed — needs device check: node suites pass locally; confirm on a phone that the toast, the 1.5 s button state and the screen-reader announcement appear for Settings, Notifications and AI saves."
     },
     {
-      "release": "1.0.61 — 23 December 2026",
+      "release": "1.1.0 — unreleased (22 December 2026)",
       "title": "OpenCode reported config-error while its real providers were loaded on the legacy /provider catalog (OPENCODE-R4)",
       "status": "Fixed — needs device check: JVM core tests and node suites pass locally; confirm on the phone after install that AI → OpenCode reads Ready with the real provider models and no config-error."
     },
@@ -1950,5 +2085,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.61.md"
+  "latestRelease": "v1.0.60.md"
 }
