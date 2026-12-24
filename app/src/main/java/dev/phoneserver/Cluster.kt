@@ -820,6 +820,13 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         }
     }
 
+    /** Normalized comms items from [p]'s own /api/phone/comms (MSC-R1 P2b). */
+    fun peerCommsItems(p: Peer): List<CommsCore.Item> {
+        val (_, reply) = peerJson(p, "GET", "/api/phone/comms?limit=50")
+        val arr = reply.optJSONArray("items") ?: JSONArray()
+        return (0 until arr.length()).mapNotNull { CommsCore.fromJson(arr.optJSONObject(it)) }
+    }
+
     /** GET /api/status from [p], trying every address it has been seen at. */
     private fun peerStatus(p: Peer): JSONObject {
         var last: Exception? = null
@@ -846,7 +853,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         // Wave 18 privacy gates, top-level booleans for the dashboard toggles (see Config).
         .put("discoverable", cfg.clusterDiscoverable)
         .put("acceptJoins", cfg.clusterAcceptJoins)
-        .put("self", self().put("fingerprint", identity.fingerprint.take(16)).put("ips", jsonArray(Device(ctx).ips)).put("callState", CallState.current()))
+        .put("self", self().put("fingerprint", identity.fingerprint.take(16)).put("ips", jsonArray(Device(ctx).ips)).put("android", Device(ctx).android).put("callState", CallState.current()))
         .put("members", membersJson())
         .put("pending", JSONArray().apply {
             val now = System.currentTimeMillis()

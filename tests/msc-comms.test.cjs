@@ -44,6 +44,11 @@ test('the mock comms read is merged, filtered and counted', async t => {
   for (const item of all.data.items) {
     assert.ok(item.id && item.deviceId && item.sourceRef && item.state, 'contract fields present');
   }
+  const cluster = await f.request('phone/comms/cluster');
+  assert.equal(cluster.data.devices.length, 3);
+  assert.equal(cluster.data.devices[2].online, false, 'an offline peer is listed, never hidden');
+  assert.equal(cluster.data.items[1].state, 'stale', 'peer data past the window is stale');
+  assert.equal(cluster.data.items[1].deviceName, 'Kitchen Phone');
   const calls = await f.request('phone/comms?kind=call');
   assert.equal(calls.data.items.length, 1);
   assert.equal(calls.data.items[0].kind, 'call');

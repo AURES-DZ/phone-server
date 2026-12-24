@@ -1515,6 +1515,15 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       if (p.sensitiveApproval === 'approved') return send(res, {ok: true, approved: true, result: 'sent', confirm: 'not-needed'});
       return send(res, {ok: true, approved: false, result: 'pending', confirm: 'on-phone'});
     }
+    if (rest[0] === 'comms' && rest[1] === 'cluster' && method === 'GET') {
+      return send(res, {ok: true, total: 2, hasMore: false,
+        items: [
+          {id: 'message:mock:102', kind: 'message', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'BANK', address: 'BANK', title: 'BANK', body: 'A purchase.', timestamp: Date.now() - 1000, read: true, state: 'live', actions: ['open', 'reply', 'delete', 'call'], sourceRef: '102'},
+          {id: 'call:peer:2', kind: 'call', deviceId: 'peer-1', deviceName: 'Kitchen Phone', direction: 'missed', appOrContact: 'Mounir', address: '+213 555 01 02 03', title: 'Mounir', body: '', timestamp: Date.now() - 200000, read: false, state: 'stale', actions: ['open', 'call'], sourceRef: '2'},
+        ],
+        counts: {total: 2, calls: 1, missed: 1, messages: 1, notifications: 0, unread: 1},
+        devices: [{id: 'mock', name: 'Demo Phone', online: true}, {id: 'peer-1', name: 'Kitchen Phone', online: true}, {id: 'peer-2', name: 'Old Phone', online: false, error: 'No answer'}]});
+    }
     if (rest[0] === 'comms' && method === 'GET') {
       const all = [
         {id: 'message:mock:102', kind: 'message', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'BANK', address: 'BANK', title: 'BANK', body: 'A purchase of 1,200 DZD was approved.', timestamp: Date.now() - 1000, read: true, state: 'live', actions: ['open', 'reply', 'delete', 'call'], sourceRef: '102'},

@@ -231,49 +231,45 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             val kindFilter = r.query["kind"]?.trim()?.lowercase().orEmpty()
             val limit = (r.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 200)
             val offset = (r.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
-            val deviceId = cluster.state.id
-            val deviceName = cluster.name
-            val items = mutableListOf<CommsCore.Item>()
-            val telephony = PhoneTelephony(ctx)
-            val calls = telephony.readCallLog(r.client, null, 100, null, null, 90, false)
-            if (calls.optBoolean("ok")) {
-                val arr = calls.optJSONArray("entries") ?: JSONArray()
-                for (i in 0 until arr.length()) {
-                    val e = arr.optJSONObject(i) ?: continue
-                    items += CommsCore.fromCall(
-                        CallLogCore.Entry(
-                            e.optLong("id"), e.optString("number"), e.optString("name"),
-                            e.optInt("typeCode", 1), e.optLong("time"), e.optInt("durationSec", 0),
-                            e.optBoolean("masked", false) && e.optString("name").isEmpty(),
-                        ), deviceId, deviceName, CommsCore.State.LIVE,
-                    )
-                }
-            }
-            val sms = telephony.readSms(r.client, SmsCore.TIER_FULL, q.ifEmpty { null }, 100, 0)
-            if (sms.optBoolean("ok")) {
-                val arr = sms.optJSONArray("messages") ?: JSONArray()
-                for (i in 0 until arr.length()) {
-                    val m = arr.optJSONObject(i) ?: continue
-                    items += CommsCore.fromMessage(
-                        SmsCore.Message(
-                            m.optLong("id"), m.optString("address"), m.optString("body"),
-                            m.optLong("time"), if (m.optString("type") == "sent") 2 else 1, m.optBoolean("read", true),
-                        ), deviceId, deviceName, CommsCore.State.LIVE,
-                    )
-                }
-            }
-            for (e in NotificationInbox.load(ctx)) {
-                if (q.isNotEmpty() && !e.title.lowercase().contains(q) && !e.text.lowercase().contains(q) && !e.packageName.lowercase().contains(q)) continue
-                items += CommsCore.fromNotification(e, deviceId, deviceName, CommsCore.State.LIVE)
-            }
-            val merged = CommsCore.merge(items)
+            val merged = CommsCore.merge(localCommsItems(r.client, q))
                 .filter { kindFilter.isEmpty() || it.kind.wire == kindFilter }
             val page = merged.drop(offset).take(limit)
             Response.json(JSONObject().put("ok", true)
                 .put("items", CommsCore.listJson(page))
                 .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
                 .put("counts", CommsCore.counts(merged))
-                .put("deviceId", deviceId).put("deviceName", deviceName))
+                .put("deviceId", cluster.state.id).put("deviceName", cluster.name))
+        }
+        r.method == "GET" && seg == listOf("phone", "comms", "cluster") -> {
+            // MSC-R1 P2b: this phone plus every peer's own comms, merged by CommsCore.
+            // A peer that does not answer is listed as offline with its error - never hidden.
+            val q = r.query["q"]?.trim()?.lowercase().orEmpty()
+            val kindFilter = r.query["kind"]?.trim()?.lowercase().orEmpty()
+            val limit = (r.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 200)
+            val offset = (r.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
+            val items = localCommsItems(r.client, q).toMutableList()
+            val devices = JSONArray().put(JSONObject().put("id", cluster.state.id).put("name", cluster.name).put("online", true))
+            val now = System.currentTimeMillis()
+            for (p in cluster.state.peers()) {
+                try {
+                    val age = if (p.lastSeen > 0) now - p.lastSeen else Long.MAX_VALUE / 2
+                    val state = CommsCore.stateFor(true, age)
+                    for (item in cluster.peerCommsItems(p)) items += CommsCore.withState(item, state)
+                    devices.put(JSONObject().put("id", p.id).put("name", p.name).put("online", true))
+                } catch (e: Exception) {
+                    devices.put(JSONObject().put("id", p.id).put("name", p.name).put("online", false)
+                        .put("error", e.message ?: e.javaClass.simpleName))
+                }
+            }
+            val merged = CommsCore.merge(items)
+                .filter { kindFilter.isEmpty() || it.kind.wire == kindFilter }
+                .filter { q.isEmpty() || it.title.lowercase().contains(q) || it.address.lowercase().contains(q) || it.body.lowercase().contains(q) || it.appOrContact.lowercase().contains(q) }
+            val page = merged.drop(offset).take(limit)
+            Response.json(JSONObject().put("ok", true)
+                .put("items", CommsCore.listJson(page))
+                .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
+                .put("counts", CommsCore.counts(merged))
+                .put("devices", devices))
         }
         r.method == "POST" && seg == listOf("phone", "call") -> {
             val b = r.json()
@@ -491,4 +487,44 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             }
         else -> null
     }
+}
+
+// MSC-R1: this phone's normalized items from its real providers (shared by the comms routes).
+private fun Dashboard.localCommsItems(client: String, q: String): List<CommsCore.Item> {
+    val deviceId = cluster.state.id
+    val deviceName = cluster.name
+    val items = mutableListOf<CommsCore.Item>()
+    val telephony = PhoneTelephony(ctx)
+    val calls = telephony.readCallLog(client, null, 100, null, null, 90, false)
+    if (calls.optBoolean("ok")) {
+        val arr = calls.optJSONArray("entries") ?: JSONArray()
+        for (i in 0 until arr.length()) {
+            val e = arr.optJSONObject(i) ?: continue
+            items += CommsCore.fromCall(
+                CallLogCore.Entry(
+                    e.optLong("id"), e.optString("number"), e.optString("name"),
+                    e.optInt("typeCode", 1), e.optLong("time"), e.optInt("durationSec", 0),
+                    e.optBoolean("masked", false) && e.optString("name").isEmpty(),
+                ), deviceId, deviceName, CommsCore.State.LIVE,
+            )
+        }
+    }
+    val sms = telephony.readSms(client, SmsCore.TIER_FULL, q.ifEmpty { null }, 100, 0)
+    if (sms.optBoolean("ok")) {
+        val arr = sms.optJSONArray("messages") ?: JSONArray()
+        for (i in 0 until arr.length()) {
+            val m = arr.optJSONObject(i) ?: continue
+            items += CommsCore.fromMessage(
+                SmsCore.Message(
+                    m.optLong("id"), m.optString("address"), m.optString("body"),
+                    m.optLong("time"), if (m.optString("type") == "sent") 2 else 1, m.optBoolean("read", true),
+                ), deviceId, deviceName, CommsCore.State.LIVE,
+            )
+        }
+    }
+    for (e in NotificationInbox.load(ctx)) {
+        if (q.isNotEmpty() && !e.title.lowercase().contains(q) && !e.text.lowercase().contains(q) && !e.packageName.lowercase().contains(q)) continue
+        items += CommsCore.fromNotification(e, deviceId, deviceName, CommsCore.State.LIVE)
+    }
+    return items
 }

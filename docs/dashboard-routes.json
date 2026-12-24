@@ -747,6 +747,12 @@
     },
     {
       "method": "GET",
+      "path": "/api/phone/comms/cluster",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
       "path": "/api/phone/comms",
       "status": "200",
       "shape": "json"

@@ -106,7 +106,9 @@ the fields this contract needs, so P1 is a projection, not a new provider.
 
 P2a landed (24 December 2026): `GET /api/phone/comms` merges this phone's call log, SMS
 (full tier) and notification inbox through `CommsCore` with kind filter, search,
-pagination and counts. Cluster-wide merge (per-node fetch) is P2b; the section UI is P2c.
+pagination and counts. P2b landed: `GET /api/phone/comms/cluster` additionally fetches
+every peer's own comms over the existing mTLS peer transport, marks data stale past
+the heartbeat window, and lists offline peers with their error. Section UI is P2c.
 
 Phase 0 = this document + `tests/msc-phase0.test.cjs` (pins every file/route named
 above so the map cannot silently rot). Next slice by the owner's queue order:
