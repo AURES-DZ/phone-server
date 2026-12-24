@@ -40,7 +40,7 @@ when they are stale.
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 0, in progress 1, open 13
-- [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 5, in progress 0, open 6
+- [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 6, in progress 0, open 5
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 1, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 1, open 1
 - [Interface & localisation](#interface--localisation) — done 24, in progress 3, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 150 done, 119 in progress, 91 open.
+**Totals:** 151 done, 119 in progress, 90 open.
 
 ### Status snapshot
 
@@ -85,7 +85,7 @@ when they are stale.
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 0 | 1 | 13 |
-| Runtime Guardian & Always-On Availability | 5 | 0 | 6 |
+| Runtime Guardian & Always-On Availability | 6 | 0 | 5 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 1 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 0 | 1 | 1 |
 | Interface & localisation | 24 | 3 | 0 |
@@ -1724,7 +1724,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   armed/disarmed + last re-arm. Device check listed.
 - [x] RG-P4 Wake-listener security re-verification: bind address, token, replay,
   rate limit, redacted logs - evidence before any change.
-- [ ] RG-P5 Boot/update integration: start guardians at boot where Android permits;
+- [x] RG-P5 Boot/update integration: start guardians at boot where Android permits;
   document the host session-guardian limitation exactly (no fake claim).
 - [ ] RG-P6 Device scenario: reboot -> server back (autostart on), evidence recorded.
 - [ ] RG-P7 Device scenario: app kill (not force-stop) -> watchdog/wake recovery.

@@ -67,3 +67,20 @@ no rate limit, so a paired peer could flood start+ack cycles; `wakeAllowed`
 now enforces a 5 s cooldown (pure decision, `WakeRateLimitTest` +
 `tests/wake-security.test.cjs`). The socket binds the wildcard port, which is
 safe only because the scope check runs first — recorded honestly, not hidden.
+
+## RG-P5 verdict (24 December 2026)
+
+Boot/update integration already exists end-to-end and needed no new code:
+`BootReceiver` is direct-boot aware; on LOCKED_BOOT_COMPLETED it only
+schedules the watchdog (never reads credential-encrypted Config); on unlock
+it starts the server when autostart is on; on MY_PACKAGE_REPLACED it resumes
+only when the updater armed `resumeAfterUpdate` (set before install, consumed
+once by the receiver). `tests/guardian-boot.test.cjs` pins the manifest
+receiver, the locked-storage deferral and the resume lifecycle.
+
+Host-side limitation (exact): the GAPGS `scripts/session_guardian.py --loop 60`
+is a host process, not phone code. It died with the 24 Dec host restart
+because that environment cannot start it from cron; it was restarted manually.
+Android cannot host it, and this repo must not pretend otherwise — the phone
+equivalent is BootReceiver + BootWatchdog above. Starting the host guardian at
+host boot is a GAPGS host decision (P5 follow-up outside phone-work).
