@@ -746,6 +746,12 @@
       "shape": "json"
     },
     {
+      "method": "GET",
+      "path": "/api/phone/comms",
+      "status": "200",
+      "shape": "json"
+    },
+    {
       "method": "POST",
       "path": "/api/phone/device/airplane",
       "status": "200",
@@ -818,9 +824,15 @@
       "shape": "json"
     },
     {
-      "method": "POST",
+      "method": "GET",
       "path": "/api/phone/device/volume",
       "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/device/volume",
+      "status": "200/400/409",
       "shape": "json"
     },
     {
@@ -832,6 +844,24 @@
     {
       "method": "GET",
       "path": "/api/phone/device",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/messages/default-app",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/messages/delete",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/messages/read",
       "status": "200",
       "shape": "json"
     },
@@ -940,6 +970,48 @@
     {
       "method": "GET",
       "path": "/api/power",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/printers/add",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/printers/discover",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/printers/print",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/printers/remove",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/printers/test",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/printers/usb",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/printers",
       "status": "200",
       "shape": "json"
     },

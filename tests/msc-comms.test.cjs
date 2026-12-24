@@ -1,0 +1,50 @@
+'use strict';
+// MSC-R1 P2a: one normalized read over this phone's real providers.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {createMockServer} = require('./dashboard-mock/server.cjs');
+
+const routes = fs.readFileSync('app/src/main/java/dev/phoneserver/DashboardCallsMessagesRoutes.kt', 'utf8');
+
+async function fixture(t) {
+  const server = createMockServer({log: () => {}, delayMs: 1, jobStepMs: 1});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const request = async (route, method = 'GET', body) => {
+    const res = await fetch(base + '/api/' + route, {
+      method,
+      headers: {Authorization: 'Bearer demo', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return {status: res.status, data: await res.json()};
+  };
+  return {request};
+}
+
+test('the route merges all three real providers through CommsCore', () => {
+  assert.match(routes, /listOf\("phone", "comms"\)/);
+  assert.match(routes, /CommsCore\.fromCall/);
+  assert.match(routes, /CommsCore\.fromMessage/);
+  assert.match(routes, /CommsCore\.fromNotification/);
+  assert.match(routes, /CommsCore\.merge\(items\)/);
+  assert.match(routes, /CommsCore\.counts\(merged\)/);
+  assert.match(routes, /NotificationInbox\.load\(ctx\)/);
+});
+
+test('the mock comms read is merged, filtered and counted', async t => {
+  const f = await fixture(t);
+  const all = await f.request('phone/comms');
+  assert.equal(all.status, 200);
+  assert.equal(all.data.items.length, 3);
+  assert.equal(all.data.items[0].kind, 'message', 'newest first');
+  assert.equal(all.data.counts.messages, 1);
+  assert.equal(all.data.counts.unread, 1);
+  for (const item of all.data.items) {
+    assert.ok(item.id && item.deviceId && item.sourceRef && item.state, 'contract fields present');
+  }
+  const calls = await f.request('phone/comms?kind=call');
+  assert.equal(calls.data.items.length, 1);
+  assert.equal(calls.data.items[0].kind, 'call');
+});

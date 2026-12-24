@@ -1,6 +1,7 @@
 package dev.phoneserver
 
 import android.content.Context
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
@@ -11,6 +12,12 @@ import org.json.JSONObject
 import java.security.MessageDigest
 
 // DASH-R2 structural split: moved verbatim from Dashboard.kt; behavior unchanged.
+// The volume route accepts a named stream ("music") or the legacy integer stream.
+private fun volumeStreamOf(body: JSONObject): Int? {
+    val named = VolumeCore.stream(body.optString("stream"))
+    return named ?: if (body.has("stream") && body.opt("stream") is Number) body.optInt("stream") else null
+}
+
 internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String>, peer: Peer?, phoneControl: PhoneControl): Response? {
     return when {
         r.method == "GET" && seg == listOf("phone", "shell") -> Response.json(JSONObject()
@@ -205,6 +212,69 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                 offset = q["offset"]?.toIntOrNull(),
             ))
         }
+        r.method == "POST" && seg == listOf("phone", "messages", "read") -> {
+            val b = r.json()
+            Response.json(PhoneTelephony(ctx).setSmsRead(r.client, b.optLong("id"), b.optBoolean("read", true)))
+        }
+        r.method == "POST" && seg == listOf("phone", "messages", "delete") -> {
+            val b = r.json()
+            Response.json(PhoneTelephony(ctx).deleteSms(r.client, b.optLong("id"), b.optString("target"), b.optString("address")))
+        }
+        r.method == "POST" && seg == listOf("phone", "messages", "default-app") -> {
+            val out = PhoneTelephony(ctx).requestDefaultSmsApp()
+            mcp.auditEvent(r.client, "dashboard", "sms.default_app", JSONObject().put("ok", out.optBoolean("ok")))
+            Response.json(out)
+        }
+        r.method == "GET" && seg == listOf("phone", "comms") -> {
+            // MSC-R1 P2a: one normalized read over this phone's real providers.
+            val q = r.query["q"]?.trim()?.lowercase().orEmpty()
+            val kindFilter = r.query["kind"]?.trim()?.lowercase().orEmpty()
+            val limit = (r.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 200)
+            val offset = (r.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
+            val deviceId = cluster.state.id
+            val deviceName = cluster.name
+            val items = mutableListOf<CommsCore.Item>()
+            val telephony = PhoneTelephony(ctx)
+            val calls = telephony.readCallLog(r.client, null, 100, null, null, 90, false)
+            if (calls.optBoolean("ok")) {
+                val arr = calls.optJSONArray("entries") ?: JSONArray()
+                for (i in 0 until arr.length()) {
+                    val e = arr.optJSONObject(i) ?: continue
+                    items += CommsCore.fromCall(
+                        CallLogCore.Entry(
+                            e.optLong("id"), e.optString("number"), e.optString("name"),
+                            e.optInt("typeCode", 1), e.optLong("time"), e.optInt("durationSec", 0),
+                            e.optBoolean("masked", false) && e.optString("name").isEmpty(),
+                        ), deviceId, deviceName, CommsCore.State.LIVE,
+                    )
+                }
+            }
+            val sms = telephony.readSms(r.client, SmsCore.TIER_FULL, q.ifEmpty { null }, 100, 0)
+            if (sms.optBoolean("ok")) {
+                val arr = sms.optJSONArray("messages") ?: JSONArray()
+                for (i in 0 until arr.length()) {
+                    val m = arr.optJSONObject(i) ?: continue
+                    items += CommsCore.fromMessage(
+                        SmsCore.Message(
+                            m.optLong("id"), m.optString("address"), m.optString("body"),
+                            m.optLong("time"), if (m.optString("type") == "sent") 2 else 1, m.optBoolean("read", true),
+                        ), deviceId, deviceName, CommsCore.State.LIVE,
+                    )
+                }
+            }
+            for (e in NotificationInbox.load(ctx)) {
+                if (q.isNotEmpty() && !e.title.lowercase().contains(q) && !e.text.lowercase().contains(q) && !e.packageName.lowercase().contains(q)) continue
+                items += CommsCore.fromNotification(e, deviceId, deviceName, CommsCore.State.LIVE)
+            }
+            val merged = CommsCore.merge(items)
+                .filter { kindFilter.isEmpty() || it.kind.wire == kindFilter }
+            val page = merged.drop(offset).take(limit)
+            Response.json(JSONObject().put("ok", true)
+                .put("items", CommsCore.listJson(page))
+                .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
+                .put("counts", CommsCore.counts(merged))
+                .put("deviceId", deviceId).put("deviceName", deviceName))
+        }
         r.method == "POST" && seg == listOf("phone", "call") -> {
             val b = r.json()
             Response.json(PhoneTelephony(ctx).requestCall(r.client, b.optString("number"), b.optBoolean("place", false)))
@@ -377,9 +447,23 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             val body = r.json()
             phoneControl.setRotation(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
         }
+        r.method == "GET" && seg == listOf("phone", "device", "volume") -> {
+            val stream = VolumeCore.stream(r.query["stream"]) ?: AudioManager.STREAM_MUSIC
+            Response.json(phoneControl.volumeState(stream))
+        }
         r.method == "POST" && seg == listOf("phone", "device", "volume") -> {
             val body = r.json()
-            phoneControl.setVolume(body.optInt("stream", 3), body.optInt("level", 50)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            val stream = volumeStreamOf(body)
+            if (stream == null) return Response.error(400, "stream must be music, alarm, notification, ring or system")
+            if (!body.has("level") || !VolumeCore.validLevel(body.optInt("level", -1))) {
+                return Response.error(400, "level must be 0-100")
+            }
+            val level = body.optInt("level")
+            phoneControl.setVolume(stream, level).let { (ok, msg) ->
+                val out = JSONObject().put("ok", ok).put("message", msg).put("stream", VolumeCore.streamName(stream)).put("level", level)
+                out.put("volume", phoneControl.volumeState(stream))
+                if (ok) Response.json(out) else Response.error(409, msg)
+            }
         }
         r.method == "POST" && seg == listOf("phone", "device", "dnd") -> {
             val body = r.json()

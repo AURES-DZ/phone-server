@@ -1419,6 +1419,13 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       });
       return send(res, {shizuku: ready, owner, admin, android: 35, actions});
     }
+    if (rest[0] === 'device' && rest[1] === 'volume' && method === 'GET') return send(res, {stream: 'music', index: 9, max: 15, percent: 60, muted: false});
+    if (rest[0] === 'device' && rest[1] === 'volume' && method === 'POST') {
+      if (!['music', 'alarm', 'notification', 'ring', 'system'].includes(b.stream)) fail(400, 'stream must be music, alarm, notification, ring or system');
+      if (!Number.isInteger(b.level) || b.level < 0 || b.level > 100) fail(400, 'level must be 0-100');
+      return send(res, {ok: true, message: 'Volume set', stream: b.stream, level: b.level,
+        volume: {stream: b.stream, index: Math.round(15 * b.level / 100), max: 15, percent: b.level, muted: b.level === 0}});
+    }
     if (rest[0] === 'device' && method === 'GET') return send(res, {
       brightness: 128, autoBrightness: false, rotation: true, timeoutMs: 30000, volume: 60, dnd: 0,
       wifi: true, mobileData: false, bluetooth: true, airplane: false, location: true});
@@ -1498,13 +1505,46 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     if (rest[0] === 'telephony' && rest[1] === 'status' && method === 'GET') return send(res, {
       ok: true, callPlacement: !!p.callPlacement, dualSim: false,
       permissions: {call: true, sms: true, callLog: true}, sim: {state: 'ready', carrier: 'Demo Carrier'}});
+    if (rest[0] === 'call' && method === 'POST') {
+      // APPROVE-R1: the same route answers whether the confirmation card was needed.
+      if (p.sensitiveApproval === 'approved') return send(res, {ok: true, approved: true, result: 'dialed', confirm: 'not-needed'});
+      return send(res, {ok: true, approved: false, result: 'pending', confirm: 'on-phone'});
+    }
+    if (rest[0] === 'sms' && method === 'POST') {
+      if (!String(b.body || '').trim()) fail(400, 'Write the message first');
+      if (p.sensitiveApproval === 'approved') return send(res, {ok: true, approved: true, result: 'sent', confirm: 'not-needed'});
+      return send(res, {ok: true, approved: false, result: 'pending', confirm: 'on-phone'});
+    }
+    if (rest[0] === 'comms' && method === 'GET') {
+      const all = [
+        {id: 'message:mock:102', kind: 'message', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'BANK', address: 'BANK', title: 'BANK', body: 'A purchase of 1,200 DZD was approved.', timestamp: Date.now() - 1000, read: true, state: 'live', actions: ['open', 'reply', 'delete', 'call'], sourceRef: '102'},
+        {id: 'call:mock:2', kind: 'call', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'Mounir', address: '+213 555 01 02 03', title: 'Mounir', body: '', timestamp: Date.now() - 2000, read: true, state: 'live', actions: ['open', 'call'], sourceRef: '2'},
+        {id: 'notification:mock:abc', kind: 'notification', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'none', appOrContact: 'com.chat', address: 'com.chat', title: 'Hi', body: 'secret body', timestamp: Date.now() - 3000, read: false, state: 'live', actions: ['open'], sourceRef: 'com.chat|7|1'},
+      ];
+      const kind = url.searchParams.get('kind') || '';
+      const items = kind ? all.filter(x => x.kind === kind) : all;
+      return send(res, {ok: true, items, total: items.length, hasMore: false,
+        counts: {total: items.length, calls: items.filter(x => x.kind === 'call').length, missed: 0, messages: items.filter(x => x.kind === 'message').length, notifications: items.filter(x => x.kind === 'notification').length, unread: items.filter(x => !x.read).length},
+        deviceId: 'mock', deviceName: 'Demo Phone'});
+    }
     if (rest[0] === 'calllog' && method === 'GET') return send(res, {ok: true, total: 3, entries: [
       {number: '+213 555 01 02 03', name: 'Mounir', type: 'incoming', time: Date.now() - 3600_000, durationSec: 92},
       {number: '+213 555 04 05 06', name: '', type: 'outgoing', time: Date.now() - 7200_000, durationSec: 31},
       {number: '+213 555 07 08 09', name: 'Office', type: 'missed', time: Date.now() - 86400_000, durationSec: 0}]});
-    if (rest[0] === 'messages' && method === 'GET') return send(res, {ok: true, total: 2, messages: [
-      {address: '+213 555 01 02 03', time: Date.now() - 600_000, tier: url.searchParams.get('tier') || 'otp', body: 'Your verification code is 4821'},
-      {address: 'BANK', time: Date.now() - 3600_000, tier: 'otp', body: 'A purchase of 1,200 DZD was approved.'}]});
+    if (rest[0] === 'messages' && method === 'GET') return send(res, {ok: true, total: 2, isDefaultSmsApp: false, hiddenCount: 0, messages: [
+      {id: 101, address: '+213 555 01 02 03', time: Date.now() - 600_000, tier: url.searchParams.get('tier') || 'full', read: false, body: 'Your verification code is 4821'},
+      {id: 102, address: 'BANK', time: Date.now() - 3600_000, tier: 'full', read: true, body: 'A purchase of 1,200 DZD was approved.'}]});
+    if (rest[0] === 'messages' && rest[1] === 'read' && method === 'POST') {
+      if (!Number.isInteger(b.id) || b.id <= 0) return send(res, {ok: false, reason: 'phone.sms.reason.id'}, 400);
+      return send(res, {ok: true, route: 'local', systemCopyStays: true, reason: 'phone.sms.op.local'});
+    }
+    if (rest[0] === 'messages' && rest[1] === 'delete' && method === 'POST') {
+      const target = b.target === 'conversation' ? 'conversation' : 'message';
+      if (target === 'message' && (!Number.isInteger(b.id) || b.id <= 0)) return send(res, {ok: false, reason: 'phone.sms.reason.id'}, 400);
+      if (target === 'conversation' && !String(b.address || '').trim()) return send(res, {ok: false, reason: 'phone.sms.reason.address'}, 400);
+      return send(res, {ok: true, route: 'local', hidden: 1, systemCopyStays: true, reason: 'phone.sms.op.local'});
+    }
+    if (rest[0] === 'messages' && rest[1] === 'default-app' && method === 'POST') return send(res, {ok: true, opened: true});
     if (rest[0] === 'shell' && method === 'GET') return send(res, {via: ready ? 'shizuku' : 'none'});
     if (rest[0] === 'shell' && method === 'POST') {
       const cmd = String(b.command || '');

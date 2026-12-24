@@ -1774,8 +1774,8 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   capability mapped to its real file/route/permission/test (REAL/PARTIAL/MISSING), the
   normalized item contract and the Playwright evidence plan; `tests/msc-phase0.test.cjs`
   pins the map. P1 landed: pure `CommsCore` + `CommsCoreTest`
-  (normalize/merge/stale/redaction, no route reads it yet); P2 (Inbox + Messages section)
-  follows the queue order.
+  (normalize/merge/stale/redaction, no route reads it yet); P2a landed: `GET /api/phone/comms` normalized merge over this phone (mock + guards);
+  P2b cluster fetch and P2c section UI follow.
 - [x] IPCam speaker and listening volume (IPCAVOL-R1, REQ-20261222-058): pure `VolumeCore`
   (named streams, 0-100), a validating volume route with readback, IPCam sliders for the phone
   speaker (with mute) and the browser's own listening gain (persisted), and an optional
