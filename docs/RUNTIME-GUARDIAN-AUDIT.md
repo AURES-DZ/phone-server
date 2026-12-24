@@ -54,3 +54,16 @@ P0 audit (this doc) → P1 landed: GET /api/phone/guardian (server/supervisor/wa
 P3 watchdog re-arm audit → P4 wake-listener security re-verification →
 P5 boot integration incl. host-guardian limitation → P6–P8 device scenarios →
 P9 dashboard guardian surface → P10 release gate evidence.
+
+## RG-P4 verdict (24 December 2026)
+
+Re-verified in code (`WakeListenerService.handle`, `WakeProtocolCore`):
+source scope (configured LAN networks + CGNAT 100.64/10) is checked **before**
+any signature work; packets are capped at 8,192 bytes; accepted wakes need a
+valid peer signature, a fresh expiry (60 s) and an unseen nonce (replay cache
+with expiry pruning); audits carry only the result and a truncated sender
+fingerprint — never packet bytes. One gap found and closed: accepted wakes had
+no rate limit, so a paired peer could flood start+ack cycles; `wakeAllowed`
+now enforces a 5 s cooldown (pure decision, `WakeRateLimitTest` +
+`tests/wake-security.test.cjs`). The socket binds the wildcard port, which is
+safe only because the scope check runs first — recorded honestly, not hidden.

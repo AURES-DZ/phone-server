@@ -151,3 +151,21 @@ class WakeProtocolCoreTest {
         assertEquals("stopped", WakeProtocolCore.stateFor(running = false, enabled = true, hasPeers = true, batteryExempt = true))
     }
 }
+
+class WakeRateLimitTest {
+    @org.junit.Test fun acceptedWakesAreRateLimited() {
+        org.junit.Assert.assertTrue(WakeProtocolCore.wakeAllowed(0L, 1_000L))
+        org.junit.Assert.assertFalse(WakeProtocolCore.wakeAllowed(1_000L, 2_000L))
+        org.junit.Assert.assertFalse(WakeProtocolCore.wakeAllowed(1_000L, 1_000L + WakeProtocolCore.WAKE_COOLDOWN_MS - 1))
+        org.junit.Assert.assertTrue(WakeProtocolCore.wakeAllowed(1_000L, 1_000L + WakeProtocolCore.WAKE_COOLDOWN_MS))
+    }
+
+    @org.junit.Test fun scopeCoversLanAndCgnatOnly() {
+        fun ip(a: Int, b: Int, c: Int, d: Int) = byteArrayOf(a.toByte(), b.toByte(), c.toByte(), d.toByte())
+        val lan = listOf(ip(192, 168, 1, 0) to ip(255, 255, 255, 0))
+        org.junit.Assert.assertTrue(WakeProtocolCore.inScope(ip(192, 168, 1, 9), lan))
+        org.junit.Assert.assertTrue(WakeProtocolCore.inScope(ip(100, 64, 0, 9), lan))
+        org.junit.Assert.assertFalse(WakeProtocolCore.inScope(ip(8, 8, 8, 8), lan))
+        org.junit.Assert.assertFalse(WakeProtocolCore.inScope(ip(192, 168, 2, 9), lan))
+    }
+}

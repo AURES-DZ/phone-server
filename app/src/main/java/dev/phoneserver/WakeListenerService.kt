@@ -145,6 +145,7 @@ class WakeListenerService : Service() {
 
     @Volatile private var socket: DatagramSocket? = null
     private val nonceSeen = linkedMapOf<String, Long>()
+    @Volatile private var lastWakeAcceptedMs = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -298,6 +299,12 @@ class WakeListenerService : Service() {
             return
         }
         acceptedNonce?.let { synchronized(nonceSeen) { nonceSeen[it] = acceptedExpiry } }
+        if (!WakeProtocolCore.wakeAllowed(lastWakeAcceptedMs, now)) {
+            writeStatus(lastReject = "rate-limited")
+            Jobs.line("wake-listener: accepted wake rate-limited")
+            return
+        }
+        lastWakeAcceptedMs = now
         // Verified signed wake from a paired phone: start the server service
         // (no-op if already running) and ack with our own signature.
         runCatching {

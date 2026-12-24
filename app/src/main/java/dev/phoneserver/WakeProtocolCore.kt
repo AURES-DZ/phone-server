@@ -210,6 +210,12 @@ object WakeProtocolCore {
         return false
     }
 
+    /** Minimum gap between two accepted wakes (RG-P4): a paired peer cannot flood acks. */
+    const val WAKE_COOLDOWN_MS: Long = 5_000L
+
+    fun wakeAllowed(lastAcceptedMs: Long, nowMs: Long): Boolean =
+        lastAcceptedMs <= 0L || nowMs - lastAcceptedMs >= WAKE_COOLDOWN_MS
+
     /** Dashboard state word: alive / stopped / needs-permission. */
     fun stateFor(running: Boolean, enabled: Boolean, hasPeers: Boolean, batteryExempt: Boolean): String = when {
         !enabled || !hasPeers -> "stopped"
