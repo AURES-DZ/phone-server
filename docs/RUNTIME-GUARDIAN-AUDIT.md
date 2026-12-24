@@ -50,7 +50,7 @@ NOT VERIFIED.
 
 ## Phase map (summary; roadmap section is canonical)
 
-P0 audit (this doc) → P1 guardian status → P2 honest copy/force-stop states →
+P0 audit (this doc) → P1 landed: GET /api/phone/guardian (server/supervisor/wake listener, wakeAfterForceStop=false) → P2 honest copy/force-stop states →
 P3 watchdog re-arm audit → P4 wake-listener security re-verification →
 P5 boot integration incl. host-guardian limitation → P6–P8 device scenarios →
 P9 dashboard guardian surface → P10 release gate evidence.

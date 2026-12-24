@@ -49,6 +49,29 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
         r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
         r.method == "POST" && seg == listOf("power", "app") ->
             r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
+        r.method == "GET" && seg == listOf("phone", "guardian") -> {
+            // RG-P1: one honest projection of every recovery layer on this phone.
+            val sup = ServerService.supervisor
+            val daemons = JSONArray()
+            var runningCount = 0
+            var backoffCount = 0
+            for (d in sup?.daemons.orEmpty()) {
+                if (d.wireState == "running") runningCount++
+                if (d.state == Supervisor.State.BACKOFF) backoffCount++
+                daemons.put(JSONObject().put("name", d.spec.name).put("state", d.wireState)
+                    .put("restarts", d.restarts).put("sleeping", d.sleeping))
+            }
+            Response.json(JSONObject().put("ok", true)
+                .put("server", JSONObject().put("running", ServerService.running)
+                    .put("autostart", cfg.autostart)
+                    .put("version", runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: JSONObject.NULL))
+                .put("supervisor", JSONObject().put("daemons", daemons)
+                    .put("running", runningCount).put("backoff", backoffCount)
+                    .put("present", sup != null))
+                .put("wakeListener", WakeListenerService.statusJson(ctx))
+                .put("wakeAfterForceStop", false)
+                .put("bootWatchdog", JSONObject().put("autostart", cfg.autostart)))
+        }
         r.method == "GET" && seg == listOf("wake-listener") ->
             Response.json(WakeListenerService.statusJson(ctx), headers = mapOf("Cache-Control" to "no-store"))
         r.method == "POST" && seg == listOf("wake-listener") -> {

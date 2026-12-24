@@ -1524,6 +1524,12 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         counts: {total: 2, calls: 1, missed: 1, messages: 1, notifications: 0, unread: 1},
         devices: [{id: 'mock', name: 'Demo Phone', online: true}, {id: 'peer-1', name: 'Kitchen Phone', online: true}, {id: 'peer-2', name: 'Old Phone', online: false, error: 'No answer'}]});
     }
+    if (rest[0] === 'guardian' && method === 'GET') return send(res, {ok: true,
+      server: {running: true, autostart: true, version: 'demo'},
+      supervisor: {daemons: [{name: 'adguard', state: 'running', restarts: 0, sleeping: false}], running: 1, backoff: 0, present: true},
+      wakeListener: {state: 'alive', port: 8899, enabled: true},
+      wakeAfterForceStop: false,
+      bootWatchdog: {autostart: true}});
     if (rest[0] === 'comms' && method === 'GET') {
       const all = [
         {id: 'message:mock:102', kind: 'message', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'BANK', address: 'BANK', title: 'BANK', body: 'A purchase of 1,200 DZD was approved.', timestamp: Date.now() - 1000, read: true, state: 'live', actions: ['open', 'reply', 'delete', 'call'], sourceRef: '102'},

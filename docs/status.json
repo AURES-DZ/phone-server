@@ -1,13 +1,13 @@
 {
   "version": "1.0.61",
   "branch": "my-main",
-  "generatedAt": "2026-12-24T14:40:55.721Z",
+  "generatedAt": "2026-12-24T14:56:30.788Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 102,
+    "roadmapOpen": 101,
     "roadmapPartial": 119,
     "notesNeedingCheck": 170
   },
@@ -1016,11 +1016,6 @@
       "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
       "state": "open",
       "text": "AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets"
-    },
-    {
-      "section": "Runtime Guardian & Always-On Availability",
-      "state": "open",
-      "text": "RG-P1 One guardian status projection (/api/guardian/status): boot, watchdog,"
     },
     {
       "section": "Runtime Guardian & Always-On Availability",

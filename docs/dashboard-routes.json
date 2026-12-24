@@ -854,6 +854,12 @@
       "shape": "json"
     },
     {
+      "method": "GET",
+      "path": "/api/phone/guardian",
+      "status": "200",
+      "shape": "json"
+    },
+    {
       "method": "POST",
       "path": "/api/phone/messages/default-app",
       "status": "200",
