@@ -263,6 +263,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                 .put("items", CommsCore.listJson(page))
                 .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
                 .put("counts", CommsCore.counts(merged))
+                .put("callState", CallState.current())
                 .put("deviceId", cluster.state.id).put("deviceName", cluster.name))
         }
         r.method == "GET" && seg == listOf("phone", "comms", "cluster") -> {
@@ -273,14 +274,15 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             val limit = (r.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 200)
             val offset = (r.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
             val items = localCommsItems(r.client, q).toMutableList()
-            val devices = JSONArray().put(JSONObject().put("id", cluster.state.id).put("name", cluster.name).put("online", true))
+            val devices = JSONArray().put(JSONObject().put("id", cluster.state.id).put("name", cluster.name).put("online", true).put("callState", CallState.current()))
             val now = System.currentTimeMillis()
             for (p in cluster.state.peers()) {
                 try {
                     val age = if (p.lastSeen > 0) now - p.lastSeen else Long.MAX_VALUE / 2
                     val state = CommsCore.stateFor(true, age)
-                    for (item in cluster.peerCommsItems(p)) items += CommsCore.withState(item, state)
-                    devices.put(JSONObject().put("id", p.id).put("name", p.name).put("online", true))
+                    val (peerItems, peerCall) = cluster.peerComms(p)
+                    for (item in peerItems) items += CommsCore.withState(item, state)
+                    devices.put(JSONObject().put("id", p.id).put("name", p.name).put("online", true).put("callState", peerCall))
                 } catch (e: Exception) {
                     devices.put(JSONObject().put("id", p.id).put("name", p.name).put("online", false)
                         .put("error", e.message ?: e.javaClass.simpleName))

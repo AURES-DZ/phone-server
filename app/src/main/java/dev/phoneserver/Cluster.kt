@@ -820,12 +820,15 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         }
     }
 
-    /** Normalized comms items from [p]'s own /api/phone/comms (MSC-R1 P2b). */
-    fun peerCommsItems(p: Peer): List<CommsCore.Item> {
+    /** Normalized comms items + call state from [p]'s own /api/phone/comms (MSC-R1 P2b/P3). */
+    fun peerComms(p: Peer): Pair<List<CommsCore.Item>, String> {
         val (_, reply) = peerJson(p, "GET", "/api/phone/comms?limit=50")
         val arr = reply.optJSONArray("items") ?: JSONArray()
-        return (0 until arr.length()).mapNotNull { CommsCore.fromJson(arr.optJSONObject(it)) }
+        val items = (0 until arr.length()).mapNotNull { CommsCore.fromJson(arr.optJSONObject(it)) }
+        return items to CallStateCore.fromWire(reply.optString("callState"))
     }
+
+    fun peerCommsItems(p: Peer): List<CommsCore.Item> = peerComms(p).first
 
     /** GET /api/status from [p], trying every address it has been seen at. */
     private fun peerStatus(p: Peer): JSONObject {

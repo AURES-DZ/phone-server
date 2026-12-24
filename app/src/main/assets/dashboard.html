@@ -700,6 +700,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <label class="check" style="align-self:end"><input type="checkbox" id="commsUnreadOnly" style="width:auto"><span data-i18n="comms.unreadOnly">Unread only</span></label>
         <button class="btn sm" type="button" id="commsRefresh"><span data-i18n="comms.refresh">Refresh</span></button>
       </div>
+      <div id="commsCallBanner"></div>
       <div id="commsList" role="list" aria-live="polite"><div class="hint"></div></div>
     </section>
     <section data-view="features" class="hidden">
@@ -11061,6 +11062,8 @@ async function renderComms() {
   u.items = d.items || []; u.devices = d.devices || [];
   const devSel = $('#commsDevice');
   if (devSel) setHTML(devSel, `<option value="">${esc(dt('comms.allDevices', 'All devices'))}</option>` + u.devices.map(x => `<option value="${esc(x.id)}"${u.device === x.id ? ' selected' : ''}>${esc(x.name || x.id)}${x.online === false ? ' · ' + esc(dt('devices.offline', 'Offline')) : ''}</option>`).join(''));
+  const busy = (u.devices || []).find(x => x.callState === 'offhook' || x.callState === 'ringing');
+  setHTML($('#commsCallBanner'), busy ? `<div class="notice wrap" role="status">${icon('speaker')}<span>${esc(dt(busy.callState === 'offhook' ? 'comms.inCallBanner' : 'comms.ringingBanner', busy.callState === 'offhook' ? 'In a call on' : 'Ringing on'))} <b>${esc(busy.name || busy.id)}</b></span></div>` : '');
   const rows = u.items.filter(m => (!u.device || m.deviceId === u.device) && (!u.unreadOnly || m.read === false));
   setHTML(box, rows.length ? rows.map(commsRowHtml).join('') : `<div class="hint">${esc(dt('comms.empty', 'Nothing here yet. Calls, messages and notifications from every phone will appear here.'))}</div>`);
 }

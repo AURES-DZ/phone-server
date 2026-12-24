@@ -4,6 +4,8 @@
 (function() {
   const catalogs = {
     en: {
+      'comms.inCallBanner': 'In a call on',
+      'comms.ringingBanner': 'Ringing on',
       // Communications section (MSC-R1 P2c)
       'nav.comms': 'Communications',
       'comms.title': 'Communications',
@@ -1228,6 +1230,8 @@
       'diag.permissions.next': 'Next: ${step}',
     },
     ar: {
+      'comms.inCallBanner': 'في مكالمة على',
+      'comms.ringingBanner': 'يرن على',
       // Communications section (MSC-R1 P2c)
       'nav.comms': 'الاتصالات',
       'comms.title': 'الاتصالات',
@@ -2449,6 +2453,8 @@
       'diag.permissions.next': 'التالي: ${step}',
     },
     'pt-BR': {
+      'comms.inCallBanner': 'Em chamada em',
+      'comms.ringingBanner': 'Tocando em',
       // Communications section (MSC-R1 P2c)
       'nav.comms': 'Comunicações',
       'comms.title': 'Comunicações',

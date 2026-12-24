@@ -1522,7 +1522,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
           {id: 'call:peer:2', kind: 'call', deviceId: 'peer-1', deviceName: 'Kitchen Phone', direction: 'missed', appOrContact: 'Mounir', address: '+213 555 01 02 03', title: 'Mounir', body: '', timestamp: Date.now() - 200000, read: false, state: 'stale', actions: ['open', 'call'], sourceRef: '2'},
         ],
         counts: {total: 2, calls: 1, missed: 1, messages: 1, notifications: 0, unread: 1},
-        devices: [{id: 'mock', name: 'Demo Phone', online: true}, {id: 'peer-1', name: 'Kitchen Phone', online: true}, {id: 'peer-2', name: 'Old Phone', online: false, error: 'No answer'}]});
+        devices: [{id: 'mock', name: 'Demo Phone', online: true, callState: 'idle'}, {id: 'peer-1', name: 'Kitchen Phone', online: true, callState: 'offhook'}, {id: 'peer-2', name: 'Old Phone', online: false, error: 'No answer', callState: 'unknown'}]});
     }
     if (rest[0] === 'guardian' && method === 'GET') return send(res, {ok: true,
       server: {running: true, autostart: true, version: 'demo'},

@@ -43,6 +43,15 @@ test('the Communications section has exactly one nav entry and a deep link', () 
   assert.match(html, /data-i18n="comms\.title"/);
 });
 
+test('the active-call banner is read-only and device-attributed', () => {
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  assert.match(html, /id="commsCallBanner"/);
+  assert.match(html, /x\.callState === 'offhook' \|\| x\.callState === 'ringing'/);
+  assert.match(html, /comms\.inCallBanner/);
+  assert.match(html, /comms\.ringingBanner/);
+  assert.doesNotMatch(html.split('commsCallBanner')[1].slice(0, 900), /hangup|speaker.*button/i);
+});
+
 test('the mock comms read is merged, filtered and counted', async t => {
   const f = await fixture(t);
   const all = await f.request('phone/comms');
@@ -59,6 +68,7 @@ test('the mock comms read is merged, filtered and counted', async t => {
   assert.equal(cluster.data.devices[2].online, false, 'an offline peer is listed, never hidden');
   assert.equal(cluster.data.items[1].state, 'stale', 'peer data past the window is stale');
   assert.equal(cluster.data.items[1].deviceName, 'Kitchen Phone');
+  assert.equal(cluster.data.devices[1].callState, 'offhook', 'peer call state rides the devices list');
   const calls = await f.request('phone/comms?kind=call');
   assert.equal(calls.data.items.length, 1);
   assert.equal(calls.data.items[0].kind, 'call');
