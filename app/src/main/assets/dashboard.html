@@ -143,6 +143,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices &amp; Cluster</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
         <a title="Live cluster" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.liveCluster">Live cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
+        <a title="Communications" href="#comms" data-tab="comms"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label" data-i18n="nav.comms">Communications</span></a>
         <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav data-gate="camera"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
         <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav data-gate="cameras"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
         <a title="Desktop &amp; MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
@@ -688,6 +689,19 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <p class="hint" data-i18n="cameras.hint">The newest photos, videos and recordings from every phone. Open a phone's IPCam page for recording, monitoring and its settings.</p>
     </section>
 
+    <section data-view="comms" class="hidden">
+      <div class="page-head"><div class="grow"><h1 data-i18n="comms.title">Communications</h1><div class="sub" data-i18n="comms.sub">Every call, message and notification from every phone in the cluster, in one honest timeline.</div></div></div>
+      <div class="toolbar" role="search">
+        <label class="field grow"><span data-i18n="comms.search">Search</span><input id="commsSearch" type="search" autocomplete="off"></label>
+        <label class="field"><span data-i18n="phone.messages.tier">Minimization</span><select id="commsKind">
+          <option value="" data-i18n="comms.kind.all">All kinds</option><option value="call" data-i18n="comms.kind.call">Calls</option>
+          <option value="message" data-i18n="comms.kind.message">Messages</option><option value="notification" data-i18n="comms.kind.notification">Notifications</option></select></label>
+        <label class="field"><span data-i18n="comms.device">Device</span><select id="commsDevice"></select></label>
+        <label class="check" style="align-self:end"><input type="checkbox" id="commsUnreadOnly" style="width:auto"><span data-i18n="comms.unreadOnly">Unread only</span></label>
+        <button class="btn sm" type="button" id="commsRefresh"><span data-i18n="comms.refresh">Refresh</span></button>
+      </div>
+      <div id="commsList" role="list" aria-live="polite"><div class="hint"></div></div>
+    </section>
     <section data-view="features" class="hidden">
       <div class="page-head">
         <div class="grow"><h1 data-i18n="features.title">All features</h1><div class="sub" data-i18n="features.sub">Every capability in this control panel, its state and the shortest path to it. Hidden or gated features stay listed instead of disappearing.</div></div>
@@ -2334,6 +2348,7 @@ const BREADCRUMBS = {
   cameras: {label: 'nav.cameras', parent: 'devices'},
   devices: {label: 'nav.liveCluster', parent: 'devices'},
   features: {label: 'nav.features', parent: null},
+  comms: {label: 'nav.comms', parent: 'devices'},
   desktop: {label: 'nav.desktop', parent: 'devices'},
   ai: {label: 'nav.aiPage', parent: 'ai'},
   mcp: {label: 'nav.mcp', parent: 'ai'},
@@ -11023,6 +11038,49 @@ Object.assign(ACT, {
 });
 INP.rpName = t => { const el = $('#rpNamePrev .mono'); if (el) el.textContent = repeaterName(t.value); };
 registerPage('repeater', renderRepeater, 3000);
+const commsBox = {kind: '', q: '', device: '', unreadOnly: false, items: [], devices: []};
+function commsRowHtml(m) {
+  const stale = m.state && m.state !== 'live';
+  const iconName = m.kind === 'call' ? 'speaker' : m.kind === 'message' ? 'mail' : 'info';
+  return `<div class="item" role="listitem" data-comms-kind="${esc(m.kind)}" data-comms-device="${esc(m.deviceId || '')}">
+    <span class="ficon">${icon(iconName)}</span>
+    <div class="grow"><div><b dir="auto">${esc(m.title || m.appOrContact || '')}</b> <span class="badge plain">${esc(m.deviceName || m.deviceId || '')}</span>${m.read === false ? ` <span class="badge starting">${esc(dt('comms.unread', 'Unread'))}</span>` : ''}${stale ? ` <span class="badge backoff">${esc(dt('comms.stale', 'Stale'))}</span>` : ''}</div>
+    <div class="hint" dir="auto">${esc(m.body || m.address || '')}</div>
+    <div class="hint">${esc(commsWhen(m.timestamp))} · ${esc(dt('comms.kind.' + m.kind, m.kind))}</div></div>
+    <button class="btn ghost sm" type="button" data-act="commsOpen" data-kind="${esc(m.kind)}">${esc(dt('comms.open', 'Open'))}</button></div>`;
+}
+async function renderComms() {
+  const box = $('#commsList'); if (!box) return;
+  const u = commsBox;
+  const qs = new URLSearchParams({limit: '100'});
+  if (u.kind) qs.set('kind', u.kind);
+  if (u.q) qs.set('q', u.q);
+  let d;
+  try { d = await api('phone/comms/cluster?' + qs, {local: true}); }
+  catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
+  u.items = d.items || []; u.devices = d.devices || [];
+  const devSel = $('#commsDevice');
+  if (devSel) setHTML(devSel, `<option value="">${esc(dt('comms.allDevices', 'All devices'))}</option>` + u.devices.map(x => `<option value="${esc(x.id)}"${u.device === x.id ? ' selected' : ''}>${esc(x.name || x.id)}${x.online === false ? ' · ' + esc(dt('devices.offline', 'Offline')) : ''}</option>`).join(''));
+  const rows = u.items.filter(m => (!u.device || m.deviceId === u.device) && (!u.unreadOnly || m.read === false));
+  setHTML(box, rows.length ? rows.map(commsRowHtml).join('') : `<div class="hint">${esc(dt('comms.empty', 'Nothing here yet. Calls, messages and notifications from every phone will appear here.'))}</div>`);
+}
+Object.assign(ACT, {
+  commsOpen(b) {
+    const kind = b.dataset.kind;
+    location.hash = kind === 'call' ? '#phone/calllog' : kind === 'notification' ? '#phone/notifications' : '#phone/messages';
+  },
+});
+const commsQ = $('#commsSearch');
+if (commsQ) commsQ.addEventListener('change', e => { commsBox.q = e.target.value.trim(); renderComms(); });
+const commsK = $('#commsKind');
+if (commsK) commsK.addEventListener('change', e => { commsBox.kind = e.target.value; renderComms(); });
+const commsD = $('#commsDevice');
+if (commsD) commsD.addEventListener('change', e => { commsBox.device = e.target.value; renderComms(); });
+const commsU = $('#commsUnreadOnly');
+if (commsU) commsU.addEventListener('change', e => { commsBox.unreadOnly = e.target.checked; renderComms(); });
+const commsR = $('#commsRefresh');
+if (commsR) commsR.addEventListener('click', () => renderComms());
+registerPage('comms', renderComms, 10000);
 registerPage('phone', renderPhone, 5000);
 registerPage('shares', renderShares, 0);
 registerPage('vault', renderVault, 0);

@@ -33,6 +33,16 @@ test('the route merges all three real providers through CommsCore', () => {
   assert.match(routes, /NotificationInbox\.load\(ctx\)/);
 });
 
+test('the Communications section has exactly one nav entry and a deep link', () => {
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  assert.equal((html.match(/href="#comms" data-tab="comms"/g) || []).length, 1, 'one sidebar entry');
+  assert.match(html, /<section data-view="comms" class="hidden">/);
+  assert.match(html, /registerPage\('comms', renderComms, 10000\)/);
+  assert.match(html, /\bcomms: \{label: 'nav\.comms', parent: 'devices'\}/, 'breadcrumb registered');
+  assert.match(html, /api\('phone\/comms\/cluster\?' \+ qs, \{local: true\}\)/, 'reads the cluster merge');
+  assert.match(html, /data-i18n="comms\.title"/);
+});
+
 test('the mock comms read is merged, filtered and counted', async t => {
   const f = await fixture(t);
   const all = await f.request('phone/comms');

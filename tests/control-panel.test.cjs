@@ -28,7 +28,7 @@ test('exactly seven top-level sections in the CP-R2 IA order', () => {
 });
 
 test('pages follow the target IA (no page equals its section)', () => {
-  assert.deepEqual([...group('devices').matchAll(/data-tab="([^"]+)"/g)].map(m => m[1]), ['devices', 'phone', 'camera', 'cameras', 'desktop']);
+  assert.deepEqual([...group('devices').matchAll(/data-tab="([^"]+)"/g)].map(m => m[1]), ['devices', 'phone', 'comms', 'camera', 'cameras', 'desktop']);
   assert.deepEqual([...group('apps').matchAll(/data-tab="([^"]+)"/g)].map(m => m[1]), ['modules', 'updates', 'deploys', 'mail']);
   assert.deepEqual([...group('data').matchAll(/data-tab="([^"]+)"/g)].map(m => m[1]), ['files', 'shares', 'databases', 'documents']);
   assert.deepEqual([...group('system').matchAll(/data-tab="([^"]+)"/g)].map(m => m[1]), ['settings', 'ssh', 'vault', 'diagnostics']);
