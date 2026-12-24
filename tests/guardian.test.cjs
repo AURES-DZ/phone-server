@@ -32,6 +32,17 @@ test('the route projects server, supervisor and wake listener honestly', () => {
   assert.match(audit, /never defeat Android Force Stop/i);
 });
 
+test('the wake card shows the guardian line and the force-stop sentence', () => {
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  assert.match(html, /id="guardianState"/);
+  assert.match(html, /api\('phone\/guardian',\{local:true\}\)/);
+  assert.match(html, /guardian\.forceStop/);
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['guardian.running', 'guardian.stopped', 'guardian.autostart', 'guardian.forceStop']) {
+    assert.equal(i18n.split(`'${key}':`).length - 1, 3, `${key} exactly once per catalogue`);
+  }
+});
+
 test('the mock guardian status is complete and honest', async t => {
   const f = await fixture(t);
   const g = await f.request('phone/guardian');

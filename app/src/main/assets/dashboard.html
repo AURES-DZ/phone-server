@@ -368,6 +368,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="card pad" id="clWake">
         <b data-i18n="cluster.wake.title">Wake listener</b>
         <div class="hint" id="wbState" style="margin-top:6px">…</div>
+        <div class="hint" id="guardianState" role="status"></div>
         <div class="hint" data-i18n="cluster.wake.hint">A paired phone can wake this server with a signed request on UDP 8899, then Wake on LAN (magic packet), a signed SMS, or local ADB if saved or connected. If this phone is force-stopped, nothing can wake it until you open the app again.</div>
         <div class="hint" data-i18n="cluster.wake.settingsHint">Tap the gear on a phone card to save its Wi-Fi MAC (Wake-on-LAN) or number (signed SMS). Both are optional; without them Wake tries signed UDP and local ADB only.</div>
         <div class="row"><span class="grow" data-i18n="cluster.wake.enabled">Wake listener on</span><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Wake listener on" data-act="wakeSet" id="wbOn"></button></div>
@@ -4801,7 +4802,10 @@ let t=W[w.state]?dt(W[w.state][0],W[w.state][1]):dt('cluster.wake.stopped','Stop
 if(w.lastWakeAt)t+=' · '+dt('cluster.wake.last','Last wake')+' '+new Date(w.lastWakeAt).toLocaleString();
 if(w.lastPath)t+=' · '+dt('cluster.wake.lastPath','Last path')+': '+w.lastPath;
 if(w.lastReject)t+=' · '+dt('cluster.wake.lastReject','Last refusal')+': '+w.lastReject;
-box.textContent=t;const sw=$('#wbOn');if(sw)setSwitch(sw,!!w.enabled)}
+box.textContent=t;const sw=$('#wbOn');if(sw)setSwitch(sw,!!w.enabled);
+ try{const g=await api('phone/guardian',{local:true});const gs=$('#guardianState');
+ if(gs&&g&&g.ok){const sup=g.supervisor||{},srv=g.server||{};
+  gs.textContent=(srv.running?dt('guardian.running','Running'):dt('guardian.stopped','Stopped'))+' · '+dt('guardian.autostart','Start on boot')+': '+(srv.autostart?dt('common.on','On'):dt('common.off','Off'))+' · '+(sup.running||0)+' '+(sup.daemons?.length||0)+' '+dt('ov.servicesRunning','services running')+' · '+dt('guardian.forceStop','If this app is force-stopped, nothing can wake this phone until it is opened again.');}}catch(e){}}
 const wakePathLabel = p => dt('cluster.wake.path.' + p, String(p || '').toUpperCase());
 /** Honest per-path result of a wake attempt: verified, sent-only, or refused with the next step. */
 function wakeReportHtml(r) {

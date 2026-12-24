@@ -4,6 +4,13 @@
 (function() {
   const catalogs = {
     en: {
+      'common.on': 'On',
+      'common.off': 'Off',
+      // Runtime Guardian status line (RG-P2, REQ-083)
+      'guardian.running': 'Running',
+      'guardian.stopped': 'Stopped',
+      'guardian.autostart': 'Start on boot',
+      'guardian.forceStop': 'If this app is force-stopped, nothing can wake this phone until it is opened again.',
       // Outside connection alerts (REQ-20261223-087)
       'connAlert.title': 'Alert on outside connection attempts',
       'connAlert.hint': 'An alert is filed when a source outside loopback, your LAN and Tailscale/CGNAT tries this phone. One alert per address and port per hour. Only the address, port and verdict are recorded.',
@@ -1205,6 +1212,13 @@
       'diag.permissions.next': 'Next: ${step}',
     },
     ar: {
+      'common.on': 'مفعّل',
+      'common.off': 'معطّل',
+      // Runtime Guardian status line (RG-P2, REQ-083)
+      'guardian.running': 'يعمل',
+      'guardian.stopped': 'متوقف',
+      'guardian.autostart': 'يبدأ عند التشغيل',
+      'guardian.forceStop': 'إذا أُوقف التطبيق قسرًا، لا شيء يستطيع إيقاظ هذا الهاتف حتى يُفتح التطبيق مجددًا.',
       // Outside connection alerts (REQ-20261223-087)
       'connAlert.title': 'تنبيه عند محاولات اتصال خارجية',
       'connAlert.hint': 'يُحفظ تنبيه عندما يحاول مصدر خارج الحلقة المحلية وشبكتك وTailscale/CGNAT الاتصال بهذا الهاتف. تنبيه واحد لكل عنوان ومنفذ في الساعة. يُسجَّل العنوان والمنفذ والحكم فقط.',
@@ -2403,6 +2417,13 @@
       'diag.permissions.next': 'التالي: ${step}',
     },
     'pt-BR': {
+      'common.on': 'Ativado',
+      'common.off': 'Desativado',
+      // Runtime Guardian status line (RG-P2, REQ-083)
+      'guardian.running': 'Em execução',
+      'guardian.stopped': 'Parado',
+      'guardian.autostart': 'Iniciar com o sistema',
+      'guardian.forceStop': 'Se este app for forçado a parar, nada pode acordar este telefone até o app ser aberto de novo.',
       // Outside connection alerts (REQ-20261223-087)
       'connAlert.title': 'Alertar tentativas externas de conexão',
       'connAlert.hint': 'Um alerta é registrado quando uma fonte fora do loopback, da sua LAN e do Tailscale/CGNAT tenta este telefone. Um alerta por endereço e porta por hora. Só endereço, porta e veredito são registrados.',
