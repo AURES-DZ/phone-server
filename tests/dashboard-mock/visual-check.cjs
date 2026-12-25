@@ -533,6 +533,74 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
         paintBeforeOverviewResolved, paintSelector: paint.sel, snapshot, pageErrors};
     } finally { await context.close(); }
   }
+  // ---- MSC-R1 Communications matrix ------------------------------------------
+  // 360/412px x ar/en x light/dark x six comms screens: zero horizontal overflow,
+  // zero console/page errors, zero failed requests, and real fixture content only
+  // (no "undefined"/"[object Object]" rendering). Screenshots are CI artifacts.
+  async function runCommsMatrix() {
+    const spec = {
+      widths: [360, 412],
+      langs: ['en', 'ar'],
+      themes: ['light', 'dark'],
+      screens: {
+        inbox: '#comms',
+        messages: '#phone/messages',
+        calls: '#phone/calllog',
+        notifications: '#phone/notifications',
+        devices: '#devices',
+        settings: '#settings/server',
+      },
+    };
+    const matrixIssues = [], checks = [], shots = [];
+    for (const lang of spec.langs) {
+      const context = await browser.newContext({viewport: {width: 360, height: 800}, colorScheme: 'dark', reducedMotion: 'reduce'});
+      try {
+        const page = await context.newPage();
+        const pageErrors = [], consoleErrors = [], failed = [];
+        page.on('pageerror', e => pageErrors.push(e.message));
+        page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+        page.on('response', r => { if (r.status() >= 400 && r.status() !== 401) failed.push(`${r.status()} ${r.url()}`); });
+        await page.addInitScript(l => { try { localStorage.setItem('ps.lang', l); } catch (e) {} }, lang);
+        await page.goto(base);
+        await page.locator('#password').fill('demo');
+        await page.locator('#loginForm button[type=submit]').click();
+        await page.locator('#ovServices .item').first().waitFor();
+        await page.evaluate(l => window.DashboardI18n && window.DashboardI18n.setLanguage(l), lang);
+        for (const w of spec.widths) {
+          await page.setViewportSize({width: w, height: w === 360 ? 800 : 892});
+          for (const theme of spec.themes) {
+            await page.evaluate(t => setThemeMode(t), theme);
+            for (const [screen, hash] of Object.entries(spec.screens)) {
+              pageErrors.length = 0; consoleErrors.length = 0; failed.length = 0;
+              await page.evaluate(h => { location.hash = h; }, hash);
+              await page.waitForTimeout(260);
+              const m = await page.evaluate(() => {
+                const html = document.documentElement;
+                const text = document.body.innerText || '';
+                return {
+                  dir: html.dir || 'ltr', overflow: html.scrollWidth > innerWidth + 1,
+                  scrollWidth: html.scrollWidth, innerWidth,
+                  brokenText: /\bundefined\b|\[object Object\]/.test(text),
+                  viewVisible: [...document.querySelectorAll('main section[data-view]')].some(sec => !sec.classList.contains('hidden') && sec.offsetParent !== null),
+                };
+              });
+              const entry = {screen, width: w, lang, theme, ...m,
+                pageErrors: [...pageErrors], consoleErrors: [...consoleErrors], failed: [...failed]};
+              checks.push(entry);
+              if (m.overflow || !m.viewVisible || m.brokenText || pageErrors.length || consoleErrors.length || failed.length)
+                matrixIssues.push(entry);
+              if (entry.brokenText) matrixIssues.push({...entry, brokenText: true});
+              if (m.dir !== (lang === 'ar' ? 'rtl' : 'ltr')) matrixIssues.push({...entry, expectedDir: lang === 'ar' ? 'rtl' : 'ltr'});
+              const shot = `comms-${screen}-${w}-${lang}-${theme}.png`;
+              await page.screenshot({path: path.join(output, shot)});
+              shots.push(shot);
+            }
+          }
+        }
+      } finally { await context.close(); }
+    }
+    return {pass: matrixIssues.length === 0, checks: checks.length, issues: matrixIssues, screenshots: shots.length};
+  }
   const editionSummary = r => ({edition: r.perf.edition, checks: r.measurements.length, issues: r.issues,
     clsMax: r.perf.clsMax, clsViewsMeasured: r.perf.clsViewsMeasured,
     coldClsMax: r.perf.coldCls.max, coldCls: r.perf.coldCls.views,
@@ -577,9 +645,11 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     const swrWarm = await runSwrWarm().catch(e => ({paintMs: null, statusRequests: null, overviewRequests: null,
       settingsAllRequests: null, pass: false, error: String(e && e.message || e)}));
     if (!swrWarm.pass) issues.push(JSON.stringify({swrWarm}));
-    const perf = {...full.perf, editions, parity, swrWarm};
+    const commsMatrix = await runCommsMatrix().catch(e => ({pass: false, error: String(e && e.message || e)}));
+    if (!commsMatrix.pass) issues.push(JSON.stringify({commsMatrix}));
+    const perf = {...full.perf, editions, parity, swrWarm, commsMatrix};
     fs.writeFileSync(path.join(output, 'browser-report.json'), JSON.stringify({issues, measurements, perf}, null, 2) + '\n');
-    console.log(JSON.stringify({screens: output, checks: measurements.length, issues, clsMax: perf.clsMax, inp: perf.inp, pollBudget: perf.pollBudget, editions, parity, swrWarm}, null, 2));
+    console.log(JSON.stringify({screens: output, checks: measurements.length, issues, clsMax: perf.clsMax, inp: perf.inp, pollBudget: perf.pollBudget, editions, parity, swrWarm, commsMatrix}, null, 2));
     assert.deepEqual(issues, []);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
