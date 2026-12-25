@@ -202,3 +202,23 @@ test('S5 Devices: per-phone cards from real cluster state and comms counts', asy
   const comms = await f.request('phone/comms/cluster');
   assert.ok(comms.data.devices.every(x => 'online' in x && 'callState' in x), 'comms devices carry presence + call state');
 });
+
+test('Playwright comms matrix covers 360/412 x ar/en x light/dark screens without fake pass', () => {
+  const visual = fs.readFileSync('tests/dashboard-mock/visual-check.cjs', 'utf8');
+  assert.match(visual, /async function runCommsMatrix\(/);
+  assert.match(visual, /widths: \[360, 412\]/);
+  assert.match(visual, /langs: \['en', 'ar'\]/);
+  assert.match(visual, /themes: \['light', 'dark'\]/);
+  for (const screen of ['inbox', 'messages', 'calls', 'notifications', 'devices', 'settings'])
+    assert.ok(visual.includes(`${screen}: '`), `screen ${screen} mapped to its hash`);
+  assert.match(visual, /comms-\$\{screen\}-\$\{w\}-\$\{lang\}-\$\{theme\}\.png/);
+  assert.match(visual, /window\.DashboardI18n\.setLanguage\(lang\)|ps\.lang/);
+  assert.match(visual, /scrollWidth > .*innerWidth|scrollWidth/, 'overflow checked per screen');
+  assert.match(visual, /console\.error|pageerror/, 'console/page errors captured');
+  assert.match(visual, /commsMatrix/);
+  assert.match(visual, /if \(!commsMatrix\.pass\) issues\.push\(JSON\.stringify\(\{commsMatrix\}\)\)/);
+  // Screens must be reachable deep links already pinned by the spec/sub-nav.
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  for (const hash of ['#comms', '#phone/messages', '#phone/calllog', '#phone/notifications', '#devices', '#settings/server'])
+    assert.ok(html.includes(`href="${hash}"`) || hash === '#comms');
+});
