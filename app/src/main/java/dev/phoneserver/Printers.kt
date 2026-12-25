@@ -148,17 +148,20 @@ class Printers(private val ctx: Context) {
     }
 
     /** Opens and closes the real connection; sends nothing, so no paper is used. */
-    private fun probe(p: PrinterCore.Printer): String? = try {
-        when (p.kind) {
-            PrinterCore.Kind.NETWORK -> Socket().use { it.connect(InetSocketAddress(p.address, p.port), 1500) }
-            PrinterCore.Kind.BLUETOOTH -> bluetoothSocket(p.address).use { it.connect() }
-            PrinterCore.Kind.USB -> return "USB printing is not supported yet"
+    private fun probe(p: PrinterCore.Printer): String? {
+        if (p.kind == PrinterCore.Kind.USB) return "USB printing is not supported yet"
+        return try {
+            when (p.kind) {
+                PrinterCore.Kind.NETWORK -> Socket().use { it.connect(InetSocketAddress(p.address, p.port), 1500) }
+                PrinterCore.Kind.BLUETOOTH -> bluetoothSocket(p.address).use { it.connect() }
+                PrinterCore.Kind.USB -> null
+            }
+            null
+        } catch (e: SecurityException) {
+            "Permission denied"
+        } catch (e: Exception) {
+            e.message ?: e.javaClass.simpleName
         }
-        null
-    } catch (e: SecurityException) {
-        "Permission denied"
-    } catch (e: Exception) {
-        e.message ?: e.javaClass.simpleName
     }
 
     fun printText(id: String, text: String): JSONObject {
@@ -171,23 +174,26 @@ class Printers(private val ctx: Context) {
             .put("error", error ?: JSONObject.NULL)
     }
 
-    private fun send(p: PrinterCore.Printer, payload: ByteArray): String? = try {
-        when (p.kind) {
-            PrinterCore.Kind.NETWORK -> Socket().use {
-                it.connect(InetSocketAddress(p.address, p.port), 1500)
-                it.getOutputStream().apply { write(payload); flush() }
+    private fun send(p: PrinterCore.Printer, payload: ByteArray): String? {
+        if (p.kind == PrinterCore.Kind.USB) return "USB printing is not supported yet"
+        return try {
+            when (p.kind) {
+                PrinterCore.Kind.NETWORK -> Socket().use {
+                    it.connect(InetSocketAddress(p.address, p.port), 1500)
+                    it.getOutputStream().apply { write(payload); flush() }
+                }
+                PrinterCore.Kind.BLUETOOTH -> bluetoothSocket(p.address).use {
+                    it.connect()
+                    it.outputStream.apply { write(payload); flush() }
+                }
+                PrinterCore.Kind.USB -> null
             }
-            PrinterCore.Kind.BLUETOOTH -> bluetoothSocket(p.address).use {
-                it.connect()
-                it.outputStream.apply { write(payload); flush() }
-            }
-            PrinterCore.Kind.USB -> return "USB printing is not supported yet"
+            null
+        } catch (e: SecurityException) {
+            "Permission denied"
+        } catch (e: Exception) {
+            e.message ?: e.javaClass.simpleName
         }
-        null
-    } catch (e: SecurityException) {
-        "Permission denied"
-    } catch (e: Exception) {
-        e.message ?: e.javaClass.simpleName
     }
 
     private fun bluetoothAdapter(): BluetoothAdapter? =

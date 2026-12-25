@@ -50,6 +50,16 @@ test('the Android layer probes only private LAN hosts and is honest about USB', 
   assert.match(printers, /catch \(_: SecurityException\)|catch \(e: SecurityException\)/, 'a missing permission degrades');
 });
 
+test('no multi-declarator val or expression-body return (CI compile guard)', () => {
+  for (const file of ['Printers.kt', 'PhoneTelephony.kt', 'DashboardPrinterRoutes.kt']) {
+    const src = fs.readFileSync('app/src/main/java/dev/phoneserver/' + file, 'utf8');
+    assert.doesNotMatch(src, /val \w+ = [^\n]*, \w+ = /, `${file} splits its vals`);
+  }
+  const printersSrc = fs.readFileSync('app/src/main/java/dev/phoneserver/Printers.kt', 'utf8');
+  assert.doesNotMatch(printersSrc, /fun probe\(p:[^)]*\): String\? = try/, 'probe uses a block body');
+  assert.doesNotMatch(printersSrc, /fun send\(p:[^)]*payload[^)]*\): String\? = try/, 'send uses a block body');
+});
+
 test('the dashboard has one Devices & printers card with real actions', () => {
   assert.match(html, /id="printersBox"/);
   for (const act of ['prDiscover', 'prAdd', 'prTest', 'prPrint', 'prRemove', 'prUsb']) assert.match(html, new RegExp(`data-act="${act}"`), act);
