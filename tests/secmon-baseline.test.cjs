@@ -59,3 +59,19 @@ test('SECMON baseline is linked from the roadmap with a standing rule', () => {
   const doc = read('docs/SECMON-R1-BASELINE.md');
   assert.match(doc, /security-and-hardening/);
 });
+
+test('SECMON CI guard runs the baseline inventory and the periodic report is current', () => {
+  const wf = read('.github/workflows/build.yml');
+  assert.match(wf, /- name: SECMON baseline inventory\n\s+run: node tools\/secmon-baseline\.mjs --json > \.ci-logs\/secmon-baseline\.json/);
+  const report = read('docs/SECMON-R1-REPORT-20261225.md');
+  assert.match(report, /SECMON-R1 periodic report/);
+  assert.match(report, /25 December 2026/);
+  assert.match(report, /Arabic|بالعربية|الملخص/);
+  assert.match(report, /New: \d+ · Fixed: \d+ · Open: \d+|new \/ fixed \/ open/i);
+  assert.match(report, /SEC-001/);
+  assert.match(report, /SEC-004/);
+  assert.match(report, /NOT RUN locally/);
+  assert.doesNotMatch(report, /sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}/);
+  const roadmap = read('docs/ROADMAP.md');
+  assert.match(roadmap, /SECMON-R1-REPORT-20261225\.md/);
+});

@@ -53,6 +53,11 @@ jobs:
           set -o pipefail
           node --test tests/*.test.cjs 2>&1 | tee .ci-logs/node-tests.txt
 
+      # SECMON-R1 baseline: reproducible secret/manifest/dependency/workflow inventory;
+      # exits non-zero on a high-confidence secret hit, output kept in the failure-log artifact.
+      - name: SECMON baseline inventory
+        run: node tools/secmon-baseline.mjs --json > .ci-logs/secmon-baseline.json
+
       # Caches the Gradle distribution, dependencies and build cache (written from main only).
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
 
