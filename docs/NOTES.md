@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### AI model/provider lists should keep only free usable models, strength-ordered (REQ-20261223-116)
+- **Report:** «اريد منك تحديث قائمة النماذج المتوفرة من قبل الموفرين و ترتيبهم حسب قوة كل نموذج (حتى يظهر مرتب في القأمة و حذف كل ماهو مدفوع و لا يمكن استخدامه(ابقاء المجاني فقط).»
+- **Cause:** the app-facing lists offered paid providers (OpenAI/DeepSeek/xAI/Together/Fireworks in presets and OpenCode specs) and discovery order, so a paid or unusable model could appear first or be picked as a default; the GAPGS free-route matrix (`FREE_MODEL_ROUTES.md`, live-proven 25 December 2026) was not reflected in Phone Server.
+- **Fix:** new pure `AiModelsCore` pins the 14 adopted GAPGS free routes in strength order and classifies free vs paid (`:free`/`-free`/`big-pickle`, local providers, free-tier clouds, explicit per-provider prices, paid-provider blocklist). Phone Server AI presets now offer only NVIDIA NIM / Token Harbor free routes first, then Gemini/Groq/Mistral/OpenRouter free tiers and local/custom gateways; paid presets removed from the offered list. `/api/ai` models carry `free`/`paid` and sort local/free (GAPGS rank) before paid; the dashboard picker, fallback select and routing-chain add-list label paid models and choose a free model first when the saved choice is gone. OpenCode `ProviderSpec.paid` marks paid providers, catalog/available models sort free-first (`AiModelsCore.sortRefs`/`rank`, `catalogJson` exposes `paid`, status exposes `freeRoutes`), defaults prefer free, and the setup form hides paid providers from the free-first list while saved paid providers stay manageable. Mock fixtures mirror presets, model flags/sort and OpenCode catalog. Guarded by `tests/ai-models-prune.test.cjs` and `AiModelsCoreTest`.
+- **Status:** Fixed — needs device check: live free-route availability and strength beyond the GAPGS live-proven list are NOT VERIFIED on the phone (no paid/private provider keys are used or claimed here); paid models already saved by the user keep working when explicitly chosen.
+
+
 ### Timed stop exists but is incomplete and does not work (REQ-20261223-120)
 - **Report:** «الخدمة موجودة لكن ناقصة و لا تعمل اريد تحسينها تنظيمها تطويرها.»
 - **Cause:** the existing pieces were real but never connected: Routines' clock only runs AI routines, BootWatchdog restores the service, no prefs or settings section stored a stop plan, nothing called `ServerService.stop(ctx)` on a timer, and neighbouring settings sections were no-op placeholders (`docs/TIMED-STOP-AUDIT.md` maps each piece with file:line and state).

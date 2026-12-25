@@ -121,8 +121,15 @@ class AiCoreTest {
     @Test fun presetsCoverTheCommonServices() {
         val ids = AiCore.PRESETS.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        for (id in listOf("openai", "gemini", "openrouter", "groq", "deepseek", "mistral", "nvidia", "xai", "ollama", "lmstudio", "custom")) {
+        // REQ-116: free-first presentation. Paid-only providers are no longer offered as presets;
+        // the GAPGS-proven free routes (NVIDIA NIM, Token Harbor :free) come first.
+        assertEquals(listOf("nvidia", "tokenharbor"), ids.subList(0, 2))
+        for (id in listOf("gemini", "openrouter", "groq", "mistral", "nvidia", "tokenharbor", "ollama", "lmstudio", "custom")) {
             assertNotNull(id, AiCore.preset(id))
+        }
+        for (paid in listOf("openai", "deepseek", "xai", "together", "fireworks")) {
+            assertNull(paid, AiCore.preset(paid))
+            assertTrue(paid, paid !in ids)
         }
         for (p in AiCore.PRESETS) {
             assertTrue(p.name.isNotEmpty())
@@ -130,8 +137,8 @@ class AiCoreTest {
             if (p.baseUrl.isNotEmpty()) assertTrue(p.name, AiCore.validBaseUrl(p.baseUrl))
             assertTrue(p.name, p.keyUrl.isEmpty() || p.keyUrl.startsWith("https://"))
         }
-        // OpenAI and Gemini get their fixed API roots; compatible services keep the given one.
-        assertEquals("https://api.openai.com/v1", AiCore.baseUrl(AiCore.preset("openai")!!.type, AiCore.preset("openai")!!.baseUrl))
+        // Gemini keeps its fixed API root; compatible services keep the given one.
+        assertEquals("https://generativelanguage.googleapis.com/v1beta/openai", AiCore.baseUrl(AiCore.preset("gemini")!!.type, AiCore.preset("gemini")!!.baseUrl))
         assertEquals("https://openrouter.ai/api/v1", AiCore.baseUrl(AiCore.preset("openrouter")!!.type, AiCore.preset("openrouter")!!.baseUrl))
         assertNull(AiCore.preset("nope"))
     }

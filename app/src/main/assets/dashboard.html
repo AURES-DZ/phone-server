@@ -5269,19 +5269,26 @@ function aiModelOptions() {
   if (text) text.placeholder = tx('ai.askPlaceholder', 'Ask anything…');
   const q = (filter?.value || '').trim().toLowerCase();
   const models = (aiState.s?.models || []).filter(m => !q || `${m.name} ${m.label}`.toLowerCase().includes(q));
+  const modelLabel = m => `${m.name}${m.free ? '' : ' · ' + tx('ai.paidTag', 'Paid')}`;
   const groups = {};
-  models.forEach(m => (groups[m.local ? tx('ai.local', 'On this phone') : m.label] ||= []).push(m));
-  const picker = Object.entries(groups).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</optgroup>`).join('')
+  models.forEach(m => {
+    const tag = m.local ? tx('ai.local', 'On this phone') : `${m.label} · ${m.free ? tx('ai.freeTag', 'Free') : tx('ai.paidTag', 'Paid')}`;
+    (groups[tag] ||= []).push(m);
+  });
+  const picker = Object.entries(groups).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}">${esc(modelLabel(m))}</option>`).join('')}</optgroup>`).join('')
     || `<option value="">${q ? tx('ai.noMatch', 'No model matches this filter') : tx('ai.noModels', 'No models yet: download one or connect a service below')}</option>`;
   const had = sel.value || aiCurrent()?.model || stored('aiModel') || '';
-  if (setHTML(sel, picker)) sel.value = models.some(m => m.id === had) ? had : models[0]?.id || '';
+  // Never silently default to a paid model when a free one is available.
+  const freeFirst = models.find(m => m.free);
+  if (setHTML(sel, picker)) sel.value = models.some(m => m.id === had) ? had : (freeFirst?.id || models[0]?.id || '');
   sel.title = sel.value || ''; // full id on hover: the closed select may ellipsize
   aiWhere();
 }
 function aiWhere() {
   const m = aiState.s?.models.find(x => x.id === $('#aiModel').value);
+  const paidNote = m && !m.free ? `<div class="hint">${tx('ai.paidOnlyHint', 'No free model is available here; this paid model is shown because you chose it.')}</div>` : '';
   $('#aiWhere').innerHTML = !m ? '' : m.local ? `${icon('check')} ${tx('ai.localHint', 'On this phone: nothing leaves it')}`
-    : `${icon('alert')} ${tx('ai.cloudHint', 'Cloud: messages go to')} ${esc(m.label)}`;
+    : `${icon('alert')} ${tx('ai.cloudHint', 'Cloud: messages go to')} ${esc(m.label)}${m.free ? '' : ' · ' + esc(tx('ai.paidTag', 'Paid'))}${paidNote}`;
 }
 $('#aiModelFilter').oninput = aiModelOptions;
 $('#aiSession').onchange = e => aiSelectSession(e.target.value);
@@ -5383,6 +5390,24 @@ function ocStateLabel(state) {
     'config-error': 'Configuration error', error: 'Error', 'not-installed': 'Not installed',
   }[state] || state || 'Error');
 }
+function ocModelIsFree(ref, catalog) {
+  const raw = String(ref || '').toLowerCase();
+  const at = raw.indexOf('/');
+  if (at <= 0) return false;
+  const prov = raw.slice(0, at), model = raw.slice(at + 1);
+  const spec = (catalog || []).find(c => String(c.id).toLowerCase() === prov);
+  const markedFree = /:free$/.test(model) || /-free(?:$|-)/.test(model) || model === 'big-pickle';
+  if (markedFree) return true;
+  if (['ollama', 'local', 'llama', 'lmstudio', 'custom', 'omniroute'].includes(prov)) return true;
+  if (spec && spec.paid) return false;
+  if (['gemini', 'groq', 'mistral'].includes(prov)) return true;
+  const clean = s => String(s).toLowerCase().replace(/:free$|:latest$/, '');
+  const full = clean(raw), only = clean(model);
+  return (ocStatus?.freeRoutes || []).some(r => {
+    const n = clean(r);
+    return n === full || n.split('/').slice(1).join('/') === full || n === only || n.split('/').slice(1).join('/') === only;
+  });
+}
 function renderOpenCode(s) {
   const box = $('#openCodeBox'); if (!box) return;
   if (!s || !s.installed) { setHTML(box, s ? `<div class="card pad"><b>OpenCode</b><div class="hint">${esc(s.message || dt('opencode.state.not-installed', 'Not installed'))}</div></div>` : ''); return; }
@@ -5396,8 +5421,13 @@ function renderOpenCode(s) {
   const configured = Array.isArray(s.configuredProviders) ? s.configuredProviders : [];
   // Per-provider truth from the running server: loaded / no models / not loaded.
   const pstates = Array.isArray(s.providerStates) ? s.providerStates : [];
-  if (!catalog.some(c => c.id === ocSelProvider) && configured.length) ocSelProvider = configured[0];
-  if (ocSelProvider === 'tokenharbor' && !catalog.some(c => c.id === 'tokenharbor') && catalog.length) ocSelProvider = catalog[0].id;
+  const freeCatalog = catalog.filter(c => !c.paid);
+  const paidCatalog = catalog.filter(c => c.paid);
+  const offeredCatalog = freeCatalog.length ? freeCatalog : catalog;
+  if (!offeredCatalog.some(c => c.id === ocSelProvider)) {
+    const savedFree = configured.find(id => offeredCatalog.some(c => c.id === id));
+    ocSelProvider = savedFree || offeredCatalog[0]?.id || configured[0] || 'tokenharbor';
+  }
   const spec = catalog.find(c => c.id === ocSelProvider) || {id: ocSelProvider, name: ocSelProvider, baseUrl: '', models: [], requiresKey: true};
   const testOk = !!(ocTest && ocTest.ok && ocTest.provider === ocSelProvider);
   const allModels = Array.from(new Set([
@@ -5410,7 +5440,8 @@ function renderOpenCode(s) {
     ...((s.availableModels || []).map(String)),
     ...(ocTest && ocTest.ok ? (ocTest.models || []).map(m => `${ocTest.provider}/${m}`) : []),
     ...Object.entries(meta).flatMap(([id, m]) => (m.lastModels || []).map(x => `${id}/${x}`)),
-  ]));
+  ])).sort((a, b) => Number(ocModelIsFree(b, catalog)) - Number(ocModelIsFree(a, catalog)) || a.localeCompare(b));
+  const modelLabel = m => `${m}${ocModelIsFree(m, catalog) ? '' : ' · ' + dt('opencode.paidTag', 'Paid')}`;
   const modelGroups = list => {
     const map = new Map();
     for (const m of list) {
@@ -5419,7 +5450,7 @@ function renderOpenCode(s) {
       if (!map.has(p)) map.set(p, []);
       map.get(p).push(id);
     }
-    return [...map].map(([p, ids]) => `<optgroup label="${esc(p)}">${ids.map(id => `<option value="${esc(p)}/${esc(id)}">${esc(id)}</option>`).join('')}</optgroup>`).join('');
+    return [...map].map(([p, ids]) => `<optgroup label="${esc(p)}">${ids.map(id => `<option value="${esc(p)}/${esc(id)}">${esc(modelLabel(p + '/' + id))}</option>`).join('')}</optgroup>`).join('');
   };
   const agentSaved = s.agents && typeof s.agents === 'object' ? s.agents : {};
   const agentNames = Array.from(new Set([...(s.agentNames || []), ...Object.keys(agentSaved)]));
@@ -5428,9 +5459,9 @@ function renderOpenCode(s) {
   const attempts = Array.isArray(s.fallbackAttempts) ? s.fallbackAttempts : [];
   const preference = s.preference || 'auto';
   const modelOpts = value => `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` +
-    liveAll.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(m)}</option>`).join('');
+    liveAll.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(modelLabel(m))}</option>`).join('');
   const curDefault = String(s.defaultModel || '').startsWith(ocSelProvider + '/') ? String(s.defaultModel).slice(ocSelProvider.length + 1) : '';
-  const sel = (id, label, value) => `<label class="field grow" style="min-width:180px"><span>${esc(label)}</span><select id="${id}" ${allModels.length ? '' : 'disabled'}>${allModels.length ? `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` + allModels.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(m)}</option>`).join('') : `<option value="">${esc(dt('opencode.testNoModels', 'No models discovered yet'))}</option>`}</select></label>`;
+  const sel = (id, label, value) => `<label class="field grow" style="min-width:180px"><span>${esc(label)}</span><select id="${id}" ${allModels.length ? '' : 'disabled'}>${allModels.length ? `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` + allModels.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(modelLabel(ocSelProvider + '/' + m))}</option>`).join('') : `<option value="">${esc(dt('opencode.testNoModels', 'No models discovered yet'))}</option>`}</select></label>`;
   const chosenDefault = testOk && ocTest.model ? ocTest.model : (curDefault || allModels[0] || '');
   const savedRows = configured.length ? `<div style="margin-top:10px"><b>${esc(dt('opencode.providersSaved', 'Saved providers'))}</b>${configured.map(id => {
     const m = meta[id] || {}; const enabled = m.enabled !== false;
@@ -5445,7 +5476,7 @@ function renderOpenCode(s) {
   const warning = s.warning ? `<div class="notice wrap" style="margin-top:8px">${icon('alert')}<span>${esc(String(s.warning))}</span></div>` : '';
   const form = catalog.length ? `<div class="oc-form" style="margin-top:10px">
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
-        <label class="field grow" style="min-width:180px"><span>${esc(dt('opencode.provider', 'Provider'))}</span><select id="ocProvider">${catalog.map(c => `<option value="${esc(c.id)}" ${c.id === ocSelProvider ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label class="field grow" style="min-width:180px"><span>${esc(dt('opencode.provider', 'Provider'))}</span><select id="ocProvider">${offeredCatalog.map(c => `<option value="${esc(c.id)}" ${c.id === ocSelProvider ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${paidCatalog.length ? `<span class="hint">${esc(dt('opencode.paidHidden', 'Paid providers are hidden from the free-first list; saved paid providers stay manageable below.'))}</span>` : ''}</label>
         <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.apiKey', 'API key'))}</span><input id="ocKey" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(spec.requiresKey ? dt('opencode.keyPlaceholder', 'Stored in the encrypted vault; never logged') : dt('opencode.keyOptional', 'Optional for local models'))}"></label>
         <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.baseUrl', 'Base URL (optional)'))}</span><input id="ocBase" type="url" autocomplete="off" spellcheck="false" placeholder="${esc(spec.baseUrl || 'https://host/v1')}"><span class="hint">${esc(dt('opencode.baseUrlHint', 'Leave blank for the provider default'))}</span></label>
       </div>
@@ -5583,7 +5614,7 @@ function drawAiChain() {
       <button class="btn ghost sm icon danger" data-act="aiChainRemove" data-i="${i}" title="${esc(tx('common.delete', 'Delete'))}" aria-label="${esc(tx('common.delete', 'Delete'))}">${icon('trash')}</button></div></div>`;
   }).join('') || `<div class="hint">${tx('ai.chain.empty', 'No models yet. The requested model is tried alone.')}</div>`);
   const taken = new Set(list);
-  setHTML($('#aiChainAdd'), s.models.filter(m => !taken.has(m.id)).map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}</option>`).join(''));
+  setHTML($('#aiChainAdd'), s.models.filter(m => !taken.has(m.id)).map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}${m.free ? '' : ' · ' + esc(tx('ai.paidTag', 'Paid'))}</option>`).join(''));
 }
 function aiChainMove(i, by) {
   const task = $('#aiChainTask').value || 'default', list = aiState.chain[task] || [];
@@ -5624,11 +5655,11 @@ function renderAiCloud(s) {
   drawAiProviders(s);
   const presetSel = $('#aiPreset');
   if (presetSel && !presetSel.options.length && (s.providerPresets || []).length) {
-    setHTML(presetSel, s.providerPresets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''));
+    setHTML(presetSel, s.providerPresets.filter(p => !p.paid).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''));
     aiPreset();
   }
   const cloud = s.models.filter(m => !m.local);
-  if (setHTML($('#aiFallback'), `<option value="">${tx('ai.noFallback', "Don't use the cloud: show an error")}</option>` + cloud.map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}</option>`).join('')) || document.activeElement !== $('#aiFallback')) $('#aiFallback').value = s.fallback;
+  if (setHTML($('#aiFallback'), `<option value="">${tx('ai.noFallback', "Don't use the cloud: show an error")}</option>` + cloud.map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}${m.free ? '' : ' · ' + esc(tx('ai.paidTag', 'Paid'))}</option>`).join('')) || document.activeElement !== $('#aiFallback')) $('#aiFallback').value = s.fallback;
   renderAiChain(s);
   const host = hostFor(), base = `http://${host.includes(':') ? `[${host}]` : host}:${s.port}/v1`;
   setHTML($('#aiConnect'), !s.enabled ? '<div class="hint">Turn on AI to open the API.</div>' : `

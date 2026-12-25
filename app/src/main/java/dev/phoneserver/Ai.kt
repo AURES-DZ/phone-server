@@ -194,9 +194,22 @@ class Ai(context: Context) {
     fun target(model: String) = AiCore.resolve(model, cfg.providers, localAlias, localUp(), hot(), cfg.fallback)
 
     /** Every model a chat can use, local first. */
-    fun models(): JSONArray = JSONArray().apply {
-        localAlias?.let { put(JSONObject().put("id", "local/$it").put("name", it).put("local", true).put("label", "On this phone")) }
-        for (p in cfg.providers) for (m in p.visibleModels) put(JSONObject().put("id", "${p.id}/$m").put("name", m).put("local", false).put("label", p.name))
+    fun models(): JSONArray {
+        class Row(val id: String, val name: String, val local: Boolean, val label: String, val free: Boolean, val rank: Int, val order: Int)
+        val rows = ArrayList<Row>()
+        var order = 0
+        localAlias?.let { rows += Row("local/$it", it, true, "On this phone", true, 1000, order++) }
+        for (p in cfg.providers) for (m in p.visibleModels) {
+            val free = AiModelsCore.isFreeModel(p.id, m, p.priceIn, p.priceOut)
+            val rank = if (free) AiModelsCore.rank(p.id, m) else 10000
+            rows += Row("${p.id}/$m", m, false, p.name, free, rank, order++)
+        }
+        // Free models first (local first, then GAPGS free-route strength), paid models last.
+        rows.sortWith(compareBy({ if (it.local) 0 else 1 }, { if (it.free) 0 else 1 }, { it.rank }, { it.order }))
+        return JSONArray().apply {
+            for (r in rows) put(JSONObject().put("id", r.id).put("name", r.name).put("local", r.local)
+                .put("label", r.label).put("free", r.free).put("paid", !r.free))
+        }
     }
 
     // --- chat -----------------------------------------------------------------------------
