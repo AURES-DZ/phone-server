@@ -1872,7 +1872,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [x] IPCam push-to-talk to the phone speaker (IPCTALK-R1, REQ-20261222-063): explicit-press
   capture only (mono 16 kHz, echo-cancelled), bounded sequenced chunks over the authenticated
   camera route, AudioTrack playback from a drop-oldest jitter buffer, everything released on
-  let-go. Two-way audio NOT VERIFIED on a real phone.
+  let-go. Two-way audio NOT VERIFIED on a real phone. **25 December 2026 regression fix:** hoisted `talkRate`/`talkBitrate` out of the `if (talkBtnEl)` block (ReferenceError on every press) and replaced the invalid `createScriptProcessor(1600)` with the power-of-two 1024-sample buffer; VM regression in `tests/ipcam-talk.test.cjs` (NOTES entry added).
 - [x] Talk audio quality and transport control (AUDIOQ-R1, REQ-20261222-064): pure
   `AudioQualityCore` (profiles, clamped custom rates/bitrate, AAC only when reported,
   guarantee always selects the reliable transport, checksum framing) plus IPCam selectors
