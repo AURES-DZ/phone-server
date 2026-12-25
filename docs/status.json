@@ -1,14 +1,14 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T16:39:36.447Z",
+  "generatedAt": "2026-12-25T16:57:17.930Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 90,
-    "roadmapPartial": 125,
+    "roadmapPartial": 126,
     "notesNeedingCheck": 173
   },
   "missions": [
@@ -1061,6 +1061,11 @@
       "section": "Interface & localisation",
       "state": "partial",
       "text": "Unified Communications section (MSC-R1, REQ-20261223-078, P0): one smart section for the"
+    },
+    {
+      "section": "Interface & localisation",
+      "state": "partial",
+      "text": "SECMON-R1 security monitoring baseline (REQ-20261223-079): reproducible baseline"
     },
     {
       "section": "Interface & localisation",
