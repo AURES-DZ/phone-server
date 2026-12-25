@@ -10,7 +10,7 @@ const {createMockServer} = require('./dashboard-mock/server.cjs');
 
 const root = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
-const routesDoc = fs.readFileSync('/root/workspace/GAPGS/docs/governance/FREE_MODEL_ROUTES.md', 'utf8');
+const routesDoc = read('docs/FREE-MODEL-ROUTES.md'); // in-repo snapshot of the adopted GAPGS route order
 const core = read('app/src/main/java/dev/phoneserver/AiModelsCore.kt');
 const aiCore = read('app/src/main/java/dev/phoneserver/AiCore.kt');
 const ai = read('app/src/main/java/dev/phoneserver/Ai.kt');
