@@ -14,7 +14,7 @@ const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
 
 test('one shell: seven regular sections in the target order plus bounded Recent', () => {
   const groups = [...nav.matchAll(/class="ng(?: solo)?" data-group="(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'devices', 'apps', 'data', 'network', 'intelligence', 'system'], 'CP-R2 exactly seven sections');
+  assert.deepEqual(groups.filter(g => g !== 'recent'), ['overview', 'apps', 'data', 'network', 'devices', 'intelligence', 'system'], 'CP-R2 exactly seven sections');
   assert.equal(groups.filter(g => g === 'recent').length, 1);
   assert.ok(!nav.includes('data-group="cluster"'), 'Cluster is merged into Devices & Cluster, never a duplicate top-level entry');
   assert.match(nav, /href="#devices"[^>]*data-tab="devices"[^>]*>[\s\S]*?nav\.liveCluster/, 'Live cluster is the Devices page');

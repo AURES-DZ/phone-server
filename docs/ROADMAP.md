@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 5, open 13
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 6, open 12
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 11, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 122 in progress, 86 open.
+**Totals:** 153 done, 123 in progress, 85 open.
 
 ### Status snapshot
 
@@ -60,7 +60,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 5 | 13 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 6 | 12 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 11 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
@@ -327,11 +327,21 @@ on the extracted shell, not back onto the monolith.
   against fake headers). Still to do: buttons/card-footers rhythm audit, forms inline-style
   count toward zero on migrated pages, dialog focus-restore audit beyond the native
   `<dialog>` behaviour, and the page-template states.
-- [ ] Navigation IA order kept, one nav model everywhere: Overview (solo, pinned) ->
+- [~] Navigation IA order kept, one nav model everywhere: Overview (solo, pinned) ->
   Apps -> Storage -> Network -> Devices -> AI & automation -> System. Recent/Pinned/
   Quick-links become first-class sections INSIDE `<nav>` sharing the accordion/keyboard
   model (today Recent sits outside it). Sidebar, rail, topbar, mobile bottom bar and the
   command palette all render from the single `navPages()` source.
+  **Progress (25 December 2026):** the static groups now follow the IA order (Overview solo,
+  Apps, Storage, Network, Devices, AI & automation, System, Recent last inside `<nav>`);
+  Quick links is a real `<button class="nav-group">` section (aria-expanded/aria-controls,
+  chevron) sharing the accordion and sidebar keyboard model instead of a plain div head
+  excluded from `navGroupHead`, and the Pinned/Quick-links heads are translated
+  (`nav.pinned`/`nav.quickLinks` in EN/AR/PT-BR). `navPages()` is the deduped single source:
+  Recent-section copies are excluded and ids deduped by first (home) occurrence; the command
+  palette filters Recent copies the same way. Guarded by `tests/navigation-ia.test.cjs`.
+  Still to do: render the sidebar itself from `navPages()` (today the markup is static and
+  `navPages()` reads it back), and the mobile bottom bar/palette fully from that source.
 - [ ] i18n & RTL completion for the shell: logical properties audit (no physical
   left/right/margin left in shell CSS — the drawer direction fix is the reference),
   pseudo-localization (long-string expansion) in the shots matrix, guide bodies in

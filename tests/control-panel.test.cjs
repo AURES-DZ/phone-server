@@ -21,7 +21,7 @@ function group(group) {
 
 test('exactly seven top-level sections in the CP-R2 IA order', () => {
   const groups = [...nav.matchAll(/class="ng(?: solo)?" data-group="(\w+)"/g)].map(m => m[1]).filter(g => g !== 'recent');
-  assert.deepEqual(groups, ['overview', 'devices', 'apps', 'data', 'network', 'intelligence', 'system']);
+  assert.deepEqual(groups, ['overview', 'apps', 'data', 'network', 'devices', 'intelligence', 'system']);
   assert.ok(!nav.includes('data-group="cluster"'), 'Cluster is merged into Devices & Cluster');
   assert.ok(!html.includes('clusterLiveBox'), 'one devices list only');
   assert.match(html, /'cluster': 'devices'/, 'legacy #cluster deep link redirects');

@@ -15,7 +15,7 @@ const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
 
 test('CP-R4 shell: exactly seven sections, one live list and bounded navigation', () => {
   const groups = [...nav.matchAll(/class="ng(?: solo)?" data-group="(\w+)"/g)].map(m => m[1]).filter(g => g !== 'recent');
-  assert.deepEqual(groups, ['overview', 'devices', 'apps', 'data', 'network', 'intelligence', 'system']);
+  assert.deepEqual(groups, ['overview', 'apps', 'data', 'network', 'devices', 'intelligence', 'system']);
   assert.ok(!nav.includes('data-group="cluster"'));
   assert.equal((html.match(/id="devicesList"/g) || []).length, 1);
   assert.match(css, /\.console-status/);

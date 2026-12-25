@@ -140,14 +140,6 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="ng solo" data-group="overview"><div class="ng-items">
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
-      <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices &amp; Cluster</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
-        <a title="Live cluster" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.liveCluster">Live cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
-        <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
-        <a title="Communications" href="#comms" data-tab="comms"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label" data-i18n="nav.comms">Communications</span></a>
-        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav data-gate="camera"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
-        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav data-gate="cameras"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
-        <a title="Desktop &amp; MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
-      </div></div>
       <div class="ng" data-group="apps"><button type="button" class="nav-group" id="ng-apps" aria-expanded="false" aria-controls="ng-items-apps"><span data-i18n="nav.group.apps">Apps &amp; Modules</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-apps" role="group" aria-labelledby="ng-apps">
         <a title="Modules" href="#modules" data-tab="modules"><svg class="i"><use href="#i-modules"/></svg><span class="nav-label" data-i18n="nav.modules">Modules</span><span class="count hidden" data-jobdot title="A job is running"></span></a>
         <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
@@ -168,6 +160,14 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a title="Wi-Fi repeater" href="#repeater" data-tab="repeater"><svg class="i"><use href="#i-wifi"/></svg><span class="nav-label" data-i18n="nav.repeater">Wi-Fi repeater</span></a>
         <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav data-gate="wol"><svg class="i"><use href="#i-power"/></svg><span class="nav-label" data-i18n="nav.wol">Wake on LAN</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
         <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label" data-i18n="nav.logs">Request logs</span></a>
+      </div></div>
+      <div class="ng" data-group="devices"><button type="button" class="nav-group" id="ng-devices" aria-expanded="false" aria-controls="ng-items-devices"><span data-i18n="nav.group.devices">Devices &amp; Cluster</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-devices" role="group" aria-labelledby="ng-devices">
+        <a title="Live cluster" href="#devices" data-tab="devices"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.liveCluster">Live cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
+        <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
+        <a title="Communications" href="#comms" data-tab="comms"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label" data-i18n="nav.comms">Communications</span></a>
+        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav data-gate="camera"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
+        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav data-gate="cameras"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span><span class="nav-gate" data-i18n="nav.enable">Enable</span></a>
+        <a title="Desktop &amp; MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
       </div></div>
       <div class="ng" data-group="intelligence"><button type="button" class="nav-group" id="ng-intelligence" aria-expanded="false" aria-controls="ng-items-intelligence"><span data-i18n="nav.group.ai">AI &amp; Automation</span><svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-intelligence" role="group" aria-labelledby="ng-intelligence">
         <a title="AI" href="#ai" data-tab="ai"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.aiPage">AI</span></a>
@@ -2186,7 +2186,7 @@ document.addEventListener('langchange', syncSidebarLabel);
 let commandItems = [], commandIndex = 0;
 function drawCommands() {
   const q = $('#commandInput').value.trim().toLowerCase();
-  const navLinks = $$('.nav a[data-tab]').filter(a => !a.classList.contains('hidden') && !a.classList.contains('pref-hidden'));
+  const navLinks = $$('.nav a[data-tab]').filter(a => !a.classList.contains('hidden') && !a.classList.contains('pref-hidden') && !a.closest?.('.ng[data-group="recent"]'));
   const pages = navLinks.map(a => ({label: a.title || a.textContent.trim(), kind: 'page', run: () => { location.hash = a.hash; }}));
   const sections = $$('.nav .ng[data-group]').filter(ng => !['recent','pinned','links'].includes(ng.dataset.group)).map(ng => {
     const first = $('a[data-tab]', ng);
@@ -2317,7 +2317,7 @@ setSidebar(false, false);
 const NAV_OPEN_KEY = 'ps.nav.open';
 let navOpenGroup = stored(NAV_OPEN_KEY) || stored('hd.nav.open') || '', navReady = false;
 function navAccordion() { return ['expanded', 'topbar'].includes(shellFlagsOf(prefs.layout).nav); }
-function navGroupHead(ng) { return ng && !ng.classList.contains('solo') && ng.dataset.group !== 'links' ? $('.nav-group', ng) : null; }
+function navGroupHead(ng) { return ng && !ng.classList.contains('solo') ? $('.nav-group', ng) : null; }
 function syncNavGroups() {
   // Heads are native <button>s: keyboard activation and focus come free, so sync
   // only aria-expanded here, and inert-out heads in layouts where they are not
@@ -7149,7 +7149,7 @@ function applyNav() {
   let pinned = $('.ng[data-group="pinned"]', nav);
   if (!pinned) {
     pinned = document.createElement('div'); pinned.className = 'ng'; pinned.dataset.group = 'pinned';
-    pinned.innerHTML = '<button type="button" class="nav-group" id="ng-pinned" aria-expanded="false" aria-controls="ng-items-pinned">Pinned<svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-pinned" role="group" aria-labelledby="ng-pinned"></div>';
+    pinned.innerHTML = '<button type="button" class="nav-group" id="ng-pinned" aria-expanded="false" aria-controls="ng-items-pinned">' + esc(tx('nav.pinned', 'Pinned')) + '<svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-pinned" role="group" aria-labelledby="ng-pinned"></div>';
     nav.children[0].after(pinned);
   }
   pinnedIds.forEach(id => $('.ng-items', pinned).append(byId(id)));
@@ -7159,13 +7159,20 @@ function applyNav() {
   });
   $$('.nav a[data-tab]').forEach(a => a.classList.toggle('pref-hidden', n.hidden.includes(a.dataset.tab)));
   let links = $('.ng[data-group="links"]', nav);
-  if (!links) { links = document.createElement('div'); links.className = 'ng'; links.dataset.group = 'links'; links.innerHTML = '<div class="nav-group" id="ng-links">Quick links</div><div class="ng-items" role="group" aria-labelledby="ng-links"></div>'; nav.append(links); }
+  if (!links) { links = document.createElement('div'); links.className = 'ng'; links.dataset.group = 'links'; links.innerHTML = '<button type="button" class="nav-group" id="ng-links" aria-expanded="true" aria-controls="ng-items-links">' + esc(tx('nav.quickLinks', 'Quick links')) + '<svg class="i chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="ng-items" id="ng-items-links" role="group" aria-labelledby="ng-links"></div>'; nav.append(links); }
   setHTML($('.ng-items', links), n.links.map(l => `<a class="nav-ext" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label)}">${icon('external')}<span class="nav-label">${esc(l.label)}</span></a>`).join(''));
   initNavGroups();
 }
 /** Every page the nav knows, with its group: the source for the Navigation tab and the command palette. */
 function navPages() {
-  return $$('.nav a[data-tab]').map(a => ({id: a.dataset.tab, label: a.title || a.textContent.trim(), group: a._home?.dataset.group || 'overview', groupLabel: $('.nav-group', a._home || document)?.textContent || 'Overview'}));
+  const out = [], seen = new Set();
+  for (const a of $$('.nav a[data-tab]')) {
+    const home = a._home || a.closest?.('.ng');
+    if (!home || home.dataset.group === 'recent' || seen.has(a.dataset.tab)) continue;
+    seen.add(a.dataset.tab);
+    out.push({id: a.dataset.tab, label: a.title || a.textContent.trim(), group: home.dataset.group || 'overview', groupLabel: $('.nav-group', home)?.textContent || 'Overview'});
+  }
+  return out;
 }
 // Dock (Kiosk) and tooltips (Rail)
 function buildDock() {
