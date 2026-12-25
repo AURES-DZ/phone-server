@@ -224,15 +224,15 @@ test('accessibility pass: focus appearance is defined in CSS for every control (
   // modality heuristics, and programmatic focus in automation often does not trigger it,
   // so a runtime probe would be flaky and could pass vacuously. The stylesheet rules below
   // are the contract every interactive element inherits.
-  assert.match(css, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px;/, 'global keyboard focus indicator');
+  assert.match(css, /:focus-visible \{ outline: 2px solid var\(--nx-accent\); outline-offset: 2px;/, 'global keyboard focus indicator');
   assert.doesNotMatch(css, /outline:\s*none\s*!important/, 'a focus outline must never be removed with !important');
   assert.doesNotMatch(css, /(?:^|\n)\s*:focus \{ outline: none; \}/, 'a bare :focus outline removal would hide focus on every control');
   const lang = css.match(/#langSelect:focus \{[^}]*\}/)[0];
   assert.match(lang, /outline: none;/);
   assert.match(lang, /box-shadow:/, 'the one :focus outline removal carries a replacement shadow');
-  const menuNone = css.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
+  const menuNone = css.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--nx-hover); outline: none; }');
   assert.ok(menuNone > 0, 'menu hover rule found');
-  const menuFocus = css.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
+  const menuFocus = css.indexOf('.menu button:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: -2px; }');
   assert.ok(menuFocus > menuNone, 'menu buttons regain a visible outline under :focus-visible after the hover removal');
 });
 
@@ -458,7 +458,7 @@ test('wave9: invalid settings pane note uses route.settings.unknownPane with nam
 });
 
 test('wave9: focus appearance is not obscured and every outline:none carries a compensation', () => {
-  assert.match(css, /:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; scroll-margin: 12px 8px;/, 'global focus ring keeps scroll-margin so sticky chrome cannot cover it');
+  assert.match(css, /:focus-visible \{ outline: 2px solid var\(--nx-accent\); outline-offset: 2px; scroll-margin: 12px 8px;/, 'global focus ring keeps scroll-margin so sticky chrome cannot cover it');
   assert.doesNotMatch(css, /outline:\s*none\s*!important/);
   const noneRules = [...css.matchAll(/\{[^}]*outline:\s*none[^}]*\}/g)].map(m => m[0]);
   assert.equal(noneRules.length, 4, `expected the four audited outline:none sites, found ${noneRules.length}: ${noneRules.join(' | ')}`);
@@ -466,10 +466,10 @@ test('wave9: focus appearance is not obscured and every outline:none carries a c
   assert.match(lang, /box-shadow:/, '#langSelect:focus compensates with a shadow ring in the same rule');
   const recorder = css.match(/\.recorder \{[^}]*\}/)[0];
   assert.match(recorder, /border: 2px dashed/, '.recorder compensates with its dashed border in the same rule');
-  assert.match(css, /\.recorder:focus-visible \{ outline: 2px solid var\(--accent\); outline-offset: 2px; \}/, '.recorder regains a focus ring under :focus-visible');
-  assert.match(css, /\.rel-node:hover \.rel-box, \.rel-node:focus-visible \.rel-box \{ stroke: var\(--accent\); stroke-width: 2; \}/, '.rel-node compensates with the .rel-box focus stroke');
-  const menuNone = css.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }');
-  const menuFocus = css.indexOf('.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }');
+  assert.match(css, /\.recorder:focus-visible \{ outline: 2px solid var\(--nx-accent\); outline-offset: 2px; \}/, '.recorder regains a focus ring under :focus-visible');
+  assert.match(css, /\.rel-node:hover \.rel-box, \.rel-node:focus-visible \.rel-box \{ stroke: var\(--nx-accent\); stroke-width: 2; \}/, '.rel-node compensates with the .rel-box focus stroke');
+  const menuNone = css.indexOf('.menu button:hover, .menu button:focus-visible { background: var(--nx-hover); outline: none; }');
+  const menuFocus = css.indexOf('.menu button:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: -2px; }');
   assert.ok(menuNone > 0 && menuFocus > menuNone, 'menu buttons compensate via background plus the later :focus-visible outline (wave 7 contract)');
 });
 
@@ -1239,7 +1239,7 @@ test('wave15: notrunnable gray is a distinct token from running/starting/stopped
   const blockedRule = css.match(/\.badge\.notrunnable \{[^}]*\}/)[0];
   assert.ok(blockedRule, 'notrunnable rule exists');
   assert.doesNotMatch(blockedRule, /--ok|--warn|--bad/, 'blocked gray never reuses running/amber/error tokens');
-  assert.match(blockedRule, /border: 1px dashed var\(--line-2\)/, 'dashed gray outline distinguishes it from the solid stopped badge');
+  assert.match(blockedRule, /border: 1px dashed var\(--nx-line-2\)/, 'dashed gray outline distinguishes it from the solid stopped badge');
   assert.notEqual(blockedRule, running); assert.notEqual(blockedRule, starting);
   assert.doesNotMatch(css.match(/\.badge\.backoff, \.badge\.failed \{[^}]*\}/)[0], /notrunnable/, 'blocked class is not folded into failed/backoff');
   assert.match(css, /\.badge\.notrunnable::before \{ background: transparent; box-shadow: inset 0 0 0 2px currentColor; \}/, 'hollow dot (stopped badge keeps the solid dot)');

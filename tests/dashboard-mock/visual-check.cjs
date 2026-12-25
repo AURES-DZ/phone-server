@@ -651,6 +651,65 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     } finally { await context.close(); }
     return {pass: issues2.length === 0, checks: checks.length, issues: issues2, screenshots: shots.length};
   }
+  // ---- REQ-136 surface screenshot matrix ------------------------------------
+  // overview / ai / printers at 360+412 x ar/en x light/dark: screenshots are CI
+  // artifacts; overflow, visible view, broken text, console/page errors and failed
+  // requests join the browser-report issues gate.
+  async function runSurfaceMatrix() {
+    const spec = {
+      screens: { overview: '#overview', ai: '#ai', printers: '#devices' },
+      widths: [360, 412],
+      langs: ['en', 'ar'],
+      themes: ['light', 'dark'],
+    };
+    const issues2 = [], checks = [], shots = [];
+    for (const lang of spec.langs) {
+      const context = await browser.newContext({viewport: {width: 360, height: 800}, colorScheme: 'dark', reducedMotion: 'reduce'});
+      try {
+        const page = await context.newPage();
+        const pageErrors = [], consoleErrors = [], failed = [];
+        page.on('pageerror', e => pageErrors.push(e.message));
+        page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+        page.on('response', r => { if (r.status() >= 400 && r.status() !== 401) failed.push(`${r.status()} ${r.url()}`); });
+        await page.addInitScript(l => { try { localStorage.setItem('ps.lang', l); } catch (e) {} }, lang);
+        await page.goto(base);
+        await page.locator('#password').fill('demo');
+        await page.locator('#loginForm button[type=submit]').click();
+        await page.locator('#ovServices .item').first().waitFor();
+        await page.evaluate(l => window.DashboardI18n && window.DashboardI18n.setLanguage(l), lang);
+        for (const w of spec.widths) {
+          await page.setViewportSize({width: w, height: w === 360 ? 800 : 892});
+          for (const theme of spec.themes) {
+            await page.evaluate(t => setThemeMode(t), theme);
+            for (const [screen, hash] of Object.entries(spec.screens)) {
+              pageErrors.length = 0; consoleErrors.length = 0; failed.length = 0;
+              await page.evaluate(h => { location.hash = h; }, hash);
+              await page.waitForTimeout(360);
+              const m = await page.evaluate(() => {
+                const html = document.documentElement;
+                const text = document.body.innerText || '';
+                return {
+                  dir: html.dir || 'ltr', overflow: html.scrollWidth > innerWidth + 1,
+                  brokenText: /\bundefined\b|\[object Object\]/.test(text),
+                  viewVisible: [...document.querySelectorAll('main section[data-view]')].some(sec => !sec.classList.contains('hidden') && sec.offsetParent !== null),
+                  skin: html.dataset.skin || '',
+                };
+              });
+              const ok = !m.overflow && m.viewVisible && !m.brokenText && !pageErrors.length && !consoleErrors.length && !failed.length
+                && m.dir === (lang === 'ar' ? 'rtl' : 'ltr') && !!m.skin;
+              const entry = {screen, width: w, lang, theme, ...m, pageErrors: [...pageErrors], consoleErrors: [...consoleErrors], failed: [...failed], pass: ok};
+              checks.push(entry);
+              if (!ok) issues2.push(entry);
+              const file = `surface-${screen}-${w}-${lang}-${theme}.png`;
+              await page.screenshot({path: path.join(output, file)});
+              shots.push(file);
+            }
+          }
+        }
+      } finally { await context.close(); }
+    }
+    return {pass: issues2.length === 0, checks: checks.length, issues: issues2, screenshots: shots.length};
+  }
   const editionSummary = r => ({edition: r.perf.edition, checks: r.measurements.length, issues: r.issues,
     clsMax: r.perf.clsMax, clsViewsMeasured: r.perf.clsViewsMeasured,
     coldClsMax: r.perf.coldCls.max, coldCls: r.perf.coldCls.views,
@@ -699,7 +758,9 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     if (!commsMatrix.pass) issues.push(JSON.stringify({commsMatrix}));
     const appearanceMatrix = await runAppearanceMatrix().catch(e => ({pass: false, error: String(e && e.message || e)}));
     if (!appearanceMatrix.pass) issues.push(JSON.stringify({appearanceMatrix}));
-    const perf = {...full.perf, editions, parity, swrWarm, commsMatrix, appearanceMatrix};
+    const surfaceMatrix = await runSurfaceMatrix().catch(e => ({pass: false, error: String(e && e.message || e)}));
+    if (!surfaceMatrix.pass) issues.push(JSON.stringify({surfaceMatrix}));
+    const perf = {...full.perf, editions, parity, swrWarm, commsMatrix, appearanceMatrix, surfaceMatrix};
     fs.writeFileSync(path.join(output, 'browser-report.json'), JSON.stringify({issues, measurements, perf}, null, 2) + '\n');
     console.log(JSON.stringify({screens: output, checks: measurements.length, issues, clsMax: perf.clsMax, inp: perf.inp, pollBudget: perf.pollBudget, editions, parity, swrWarm, commsMatrix}, null, 2));
     assert.deepEqual(issues, []);

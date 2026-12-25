@@ -9,7 +9,7 @@ the skin list and the token counts so this table cannot silently rot.
 | Surface | Tokens | Notes |
 |---|---|---|
 | `dashboard.css` `:root` | 38 vars | structural: spacing, radii, fonts, motion (`--ease`, `--duration-normal`), density |
-| `dashboard.css` (all blocks) | 165 custom properties | includes skin overrides, density/layout variants |
+| `dashboard.css` (all blocks) | 293 custom properties | includes skin overrides, density/layout variants |
 | `dashboard.html` `SKINS` | 31 entries | colour skins first (`ps-dark`, `ps-light` default identity, `oled`, `midnight`, `forest`, `ember`, `nordic`, `terminal`, `contrast-dark`, `paper`, `solar`, `lavender`, `contrast-light`), then layouts (`sidebar`, `rail`, `topbar`, `split`, `focus`, `kiosk`) and density/card styles (`cards`, `list`, `big`, `bento`, `indigo`, `blue`, `teal`, `green`, `amber`, `orange`, `rose`, `violet` accents) |
 | `shares.html` | 43 custom properties | private token set, parity-gated |
 | `direct-share.html` | 41 custom properties | private token set, parity-gated |
