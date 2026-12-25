@@ -3374,12 +3374,16 @@ async function removeMod(x) {
   run(api(`modules/${x.id}/remove`, {method: 'POST', body}), `Removing ${x.name}`);
 }
 async function clearMod(x) {
+  const openCode = x.id === 'opencode';
+  const warning = openCode ? tx('mod.clearOpenCodeWarning', 'Clearing OpenCode deletes /var/lib/opencode: its password, sessions, projects and configuration. Export or back up first if you need them.') : '';
+  const checks = [...libraryCheck(x), ...(openCode ? [{label: tx('mod.clearOpenCodeCheck', 'I understand that OpenCode password, sessions, projects and configuration will be wiped')}] : [])];
   const r = await ask({
     title: `Clear ${x.name}'s data?`, confirm: 'Clear data', danger: true,
-    text: 'Its settings, accounts and database are deleted, and it starts again like a fresh install.',
-    checks: libraryCheck(x),
+    text: openCode ? warning : 'Its settings, accounts and database are deleted, and it starts again like a fresh install.',
+    checks: checks,
   });
   if (!r) return;
+  if (openCode) { if (!r.checks.at(-1)) { toast(tx('mod.clearOpenCodeCheck', 'I understand that OpenCode password, sessions, projects and configuration will be wiped'), true); return; } }
   const body = {deleteLibrary: !!r.checks[0]};
   if (body.deleteLibrary && !(body.confirmLibrary = await confirmLibraryDelete(x, 'Clear and delete'))) return;
   run(api(`modules/${x.id}/clear`, {method: 'POST', body}), `Clearing ${x.name}'s data`);

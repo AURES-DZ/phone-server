@@ -764,4 +764,6 @@
     <string name="settings_ai_center_body">Providers, models and OpenCode are set up in the web control panel; Phone Server AI and OpenCode are separate systems</string>
     <string name="accessibility_service_label">Phone Server accessibility (optional)</string>
     <string name="accessibility_service_description">Optional, opt-in service for the adaptive-update tier. It watches window state changes only and never reads, stores or logs screen or notification content.</string>
+    <string name="apps_clear_opencode_warning">Clearing OpenCode deletes /var/lib/opencode: its password, sessions, projects and configuration. Export or back up first if you need them.</string>
+    <string name="apps_clear_opencode_check">I understand that OpenCode password, sessions, projects and configuration will be wiped</string>
 </resources>

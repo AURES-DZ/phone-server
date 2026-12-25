@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### IR-002: OpenCode clear-data wiped password/sessions/projects without a warning
+- **Report:** IR-002 from the runtime/security review: clear-data (and remove-with-data) on the OpenCode module deletes `/var/lib/opencode`, which holds the dashboard password file, sessions, projects and configuration, without warning the owner.
+- **Cause:** `clearMod` in the dashboard used generic "settings, accounts and database are deleted" copy and `AppsActivity.confirmClear` used the generic CLEAR_TEXT; neither named `/var/lib/opencode` nor required an acknowledgement for the destructive OpenCode case.
+- **Fix:** dashboard `clearMod` now shows `mod.clearOpenCodeWarning` naming `/var/lib/opencode` (password, sessions, projects, configuration) and a required acknowledgement checkbox `mod.clearOpenCodeCheck` that aborts before the API call if unchecked; Android `confirmClear` uses new localized `apps_clear_opencode_warning`/`apps_clear_opencode_check` strings (EN/AR/PT-BR) and rejects an unchecked confirmation. Guarded by `tests/opencode-clear-warning.test.cjs`.
+- **Status:** Fixed — needs device check: wording/flow on the Android phone is NOT VERIFIED in the sandbox; no behavior change for other apps.
+
+
 ### Draw over other apps and Accessibility never appeared for Phone Server
 - **Report:** the maintainer reported that draw-over-apps (SYSTEM_ALERT_WINDOW) and Accessibility never appear for Phone Server on either cluster phone.
 - **Cause:** the manifest declared neither `<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />` nor an accessibility service (`BIND_ACCESSIBILITY_SERVICE` + `android.accessibilityservice.AccessibilityService` intent filter + `accessibility_service_config.xml`), so Android never listed Phone Server in either system screen even though the Permissions Center and dashboard already had the `special:overlay`/`special:accessibility` rows and deep links.
