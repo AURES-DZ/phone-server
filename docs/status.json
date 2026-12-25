@@ -1,7 +1,7 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T20:11:19.109Z",
+  "generatedAt": "2026-12-25T20:19:40.505Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -260,7 +260,7 @@
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "partial",
-      "text": "Android Appearance Adapter over UiTokens (native follows the chosen skin): **25 December 2026 (REQ-136):** pure `AppearanceCore.resolve` maps the dashboard `ui-prefs.json` theme (mode fixed/system, 13 skins + legacy aliases) onto the native palette decision (d"
+      "text": "Android Appearance Adapter over UiTokens (native follows the chosen skin): **25 December 2026 appearance application:** `tools/design-tokens.cjs --write` now also generates `app/src/main/assets/tokens.css` (linked in dashboard.html before dashboard.css and ser"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",

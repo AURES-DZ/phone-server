@@ -18,6 +18,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const TOKENS = path.join(ROOT, 'tokens.json');
 const CSS_FILE = path.join(ROOT, 'app/src/main/assets/dashboard.css');
+const TOKENS_FILE = path.join(ROOT, 'app/src/main/assets/tokens.css');
 const START = '/* DESIGN-TOKENS:START';
 const END = '/* DESIGN-TOKENS:END */';
 
@@ -150,6 +151,21 @@ function renderTokens(tokens) {
     push(`html[data-density="${mode}"] { --pad: ${d.pad}; --gap: ${d.gap}; --row-h: ${d['row-h']}; }`);
   }
 
+  // 8. Literal tokens: every raw colour literal migrated from dashboard.css lives in
+  // tokens.json web.literals and is emitted here, so application CSS uses only --nx-*.
+  const literals = web.literals || {};
+  if (Object.keys(literals).length) {
+    push(`/* Literal colour tokens (tokens.json web.literals): application CSS uses var(--nx-literal-*). */`);
+    push(`:root { ${Object.entries(literals).map(([id, hex]) => `--nx-literal-${id}: ${hex};`).join(' ')} }`);
+  }
+  // 9. --nx-* aliases for every generated token, evaluated against the active skin and any
+  // inline override (e.g. accent/font set by the Customize panel), so application CSS can
+  // reference tokens only through the --nx- namespace.
+  const bodySoFar = out.join('\n');
+  const aliasNames = [...new Set([...bodySoFar.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)].map(m => m[1]))]
+    .filter(n => !n.startsWith('--nx-') && !n.startsWith('--exp2-'));
+  push(`/* --nx-* aliases: canonical token names above, applied by dashboard.css and components. */`);
+  push(`:root, [data-skin] { ${aliasNames.map(n => `--nx-${n.slice(2)}: var(${n});`).join(' ')} }`);
   push(`${END}`);
   return out.join('\n');
 }
@@ -169,9 +185,11 @@ function main(argv) {
   if (mode === '--print') { process.stdout.write(generated + '\n'); return 0; }
   const css = fs.readFileSync(CSS_FILE, 'utf8');
   const next = replaceRegion(css, generated);
+  const tokensCss = fs.existsSync(TOKENS_FILE) ? fs.readFileSync(TOKENS_FILE, 'utf8') : '';
   if (mode === '--write') {
     if (next !== css) fs.writeFileSync(CSS_FILE, next);
-    console.log('design-tokens: wrote dashboard.css token layer from tokens.json');
+    if (tokensCss !== generated + '\n') fs.writeFileSync(TOKENS_FILE, generated + '\n');
+    console.log('design-tokens: wrote dashboard.css token layer and tokens.css from tokens.json');
     return 0;
   }
   if (mode === '--check') {
@@ -179,13 +197,17 @@ function main(argv) {
       console.error('design-tokens: dashboard.css token layer is stale; run node tools/design-tokens.cjs --write');
       return 1;
     }
-    console.log('design-tokens: dashboard.css token layer matches tokens.json');
+    if (tokensCss !== generated + '\n') {
+      console.error('design-tokens: tokens.css is stale; run node tools/design-tokens.cjs --write');
+      return 1;
+    }
+    console.log('design-tokens: dashboard.css token layer and tokens.css match tokens.json');
     return 0;
   }
   console.error(`unknown mode: ${mode} (use --write, --check or --print)`);
   return 2;
 }
 
-module.exports = {renderTokens, replaceRegion, SKIN_ROLES, EXP2_ROLES, TYPE_ORDER, SPACE_ORDER, FONT_ORDER, DENSITY_ORDER, RADIUS_MODE_ORDER, SHADOW_MODE_ORDER};
+module.exports = {renderTokens, replaceRegion, TOKENS_FILE, SKIN_ROLES, EXP2_ROLES, TYPE_ORDER, SPACE_ORDER, FONT_ORDER, DENSITY_ORDER, RADIUS_MODE_ORDER, SHADOW_MODE_ORDER};
 
 if (require.main === module) process.exitCode = main(process.argv);
