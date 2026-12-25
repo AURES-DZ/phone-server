@@ -34,7 +34,7 @@ when they are stale.
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
-- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 2, open 3
+- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 3, open 3
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 126 in progress, 83 open.
+**Totals:** 153 done, 127 in progress, 83 open.
 
 ### Status snapshot
 
@@ -79,7 +79,7 @@ when they are stale.
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 5 | 1 | 1 |
-| MCP (AI control) & OpenCode | 8 | 2 | 3 |
+| MCP (AI control) & OpenCode | 8 | 3 | 3 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
@@ -1493,6 +1493,16 @@ itself; the feature they touch keeps its item further up this file.
   - Sequencing (research proposal, 15 December 2026): design/linkage now; execution gated on the LAN DNS item's device check and the modem's return (12.4 steps), after wave 18. No code or modem change in the recording change.
 
 ## MCP (AI control) & OpenCode
+
+- [~] ECOSYS-R1 ecosystem inventory and security gates (MCP servers, skills, LSP, plugins):
+  pure `EcosystemCore` inventory (15 curated entries across MCP/SKILL/LSP/PLUGIN with source,
+  license, secret requirement and risk), secret-free config validation (literal secrets
+  rejected; `vault:`/`{file:`/`env:` refs accepted), default-deny allow/deny with deny winning
+  and unknown ids refused, read-only `inventoryJson` (never auto-enabled). Documented in
+  `docs/ECOSYS-R1-CATALOG.md`; JVM `EcosystemCoreTest` + Node `tests/ecosys.test.cjs`.
+  Metadata only: nothing is installed, launched or claimed verified (NOT VERIFIED); no
+  install button or fake setup. Still to do: allowlist UI/API and live process supervision.
+
 - [ ] Voice AI Studio (VOICEAI, REQ-20261222-036): a fully local, privacy-first voice subsystem in Phone Server - TTS, ASR, consent-gated voice cloning/design, Audiobook Studio and video dubbing - behind an isolated gateway with a model manager, hardware detection, resource limits, MCP tools and a Studio UI. Plan: `docs/VOICE-AI-STUDIO-PLAN.md`.
   - [ ] VOICEAI-R0 Phase 0: repository/reuse audit, AGPL-3.0 licensing ADR (VoiceStudio), roadmap integration, resource plan.
   - [ ] VOICEAI-R1 Phase 1: Voice AI Gateway, persistent job queue, Model Manager, hardware detection, resource governor.

@@ -1,14 +1,14 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T17:42:00.190Z",
+  "generatedAt": "2026-12-25T17:56:26.176Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 90,
-    "roadmapPartial": 126,
+    "roadmapPartial": 127,
     "notesNeedingCheck": 173
   },
   "missions": [
@@ -791,6 +791,11 @@
       "section": "DNS & AdGuard",
       "state": "open",
       "text": "Home DNS gateway integration with the modem plan (no modem change now):"
+    },
+    {
+      "section": "MCP (AI control) & OpenCode",
+      "state": "partial",
+      "text": "ECOSYS-R1 ecosystem inventory and security gates (MCP servers, skills, LSP, plugins):"
     },
     {
       "section": "MCP (AI control) & OpenCode",
