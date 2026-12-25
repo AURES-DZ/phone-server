@@ -36,8 +36,20 @@ object AudioQualityCore {
         val reason: String,
     )
 
-    private fun clampRate(rate: Int): Int =
-        SUPPORTED_RATES.minByOrNull { kotlin.math.abs(it - rate) } ?: 16000
+    // Nearest supported rate; an exact tie (e.g. 12000 between 8000 and 16000)
+    // resolves to the higher rate rather than list order.
+    private fun clampRate(rate: Int): Int {
+        var best = SUPPORTED_RATES.first()
+        var bestDist = kotlin.math.abs(best - rate)
+        for (r in SUPPORTED_RATES) {
+            val d = kotlin.math.abs(r - rate)
+            if (d < bestDist || (d == bestDist && r > best)) {
+                best = r
+                bestDist = d
+            }
+        }
+        return best
+    }
 
     /**
      * The one decision the UI and the player share. Talk is mono by definition; AAC is

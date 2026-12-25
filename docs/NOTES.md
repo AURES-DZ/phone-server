@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### CI Build red: two JVM unit-test failures after the compile fix (REQ-20261223-114 gate)
+- **Report:** CI Build 51725955453 on remote `21563ea8` (prep + compile fix): apk job succeeded, but `checks` failed at Unit tests and lint — `AudioQualityCoreTest.customRatesClampToTheSupportedSetAndBitrateBounds` (line 20) and `TalkCoreTest.oneFrameIs100msOfMono16k` (line 53); 1454 tests, 2 failed. Tagging stayed stopped.
+- **Cause:** `clampRate(12000)` is equidistant from 8000 and 16000, and Kotlin `minByOrNull` returns the first tied element (8000) while the test expects the higher rate (16000). The Talk test computed `RATE * MAX_BUFFER_MS / 1000 * 2 / 2` = 32768 (the whole 2048 ms buffer) instead of a 100 ms frame (3200 bytes).
+- **Fix:** `clampRate` now breaks exact ties toward the higher supported rate; the Talk test asserts the 100 ms frame (3200 B) and the 65536 B buffer cap separately. Guards added in `tests/audio-quality.test.cjs` and `tests/ipcam-talk.test.cjs`. Kotlin verdict is CI's re-run.
+- **Status:** Fixed - needs CI re-check: see the re-push run for this fix.
+
 ### CI Build red: Kotlin compile errors in PRINT-R1/SMSUX-R1 code (REQ-20261223-114 gate)
 - **Report:** CI Build 51725603196 on the 1.1.0 release-prep push failed at Compile (checks + apk jobs); release tagging stopped per the plan gates.
 - **Cause:** three real compile errors never caught locally (no Android SDK in this sandbox): multiple declarators in one `val` (DashboardPrinterRoutes, PhoneTelephony x2) and `return` inside expression-body functions (Printers.probe/send).

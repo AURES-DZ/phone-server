@@ -21,6 +21,13 @@ test('the pure core owns profiles, codec choice and the transport decision', () 
   }
 });
 
+test('custom rate ties resolve to the higher supported rate (CI JVM guard)', () => {
+  // CI Build 51725955453: AudioQualityCoreTest expected clampRate(12000)=16000;
+  // minByOrNull returned the first tied element (8000). The tie must go up.
+  assert.match(core, /d == bestDist && r > best/, 'clampRate breaks exact ties toward the higher rate');
+  assert.doesNotMatch(core, /minByOrNull \{ kotlin\.math\.abs\(it - rate\) \}/, 'no first-tied-element clamp');
+});
+
 test('guaranteed means the reliable transport only', () => {
   assert.match(core, /guaranteeDelivery -> Transport\.RELIABLE/);
   assert.match(core, /!udpAvailable -> Transport\.RELIABLE/);

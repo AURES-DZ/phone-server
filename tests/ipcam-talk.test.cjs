@@ -37,6 +37,14 @@ test('the core is a bounded sequenced jitter buffer', () => {
   assert.match(player, /fun stop\(\)/, 'release stops playback');
 });
 
+test('the 100 ms frame arithmetic guards the whole-buffer value (CI JVM guard)', () => {
+  // CI Build 51725955453: TalkCoreTest multiplied MAX_BUFFER_MS (2048) by
+  // 100 ms expectations, giving 32768 != 3200. 100 ms of mono 16 kHz PCM16 is 3200 B.
+  assert.doesNotMatch(coreTest, /RATE \* TalkCore\.MAX_BUFFER_MS \/ 1000 \* 2 \/ 2/);
+  assert.match(coreTest, /assertEquals\(3200, TalkCore\.RATE \* 100 \/ 1000 \* 2\)/);
+  assert.match(coreTest, /assertEquals\(65536, TalkCore\.MAX_BUFFER_BYTES\)/);
+});
+
 test('the button only records after an explicit press', () => {
   assert.match(html, /id="talkBtn" type="button" aria-pressed="false"/);
   assert.match(html, /pointerdown.*startTalk\(\)/);

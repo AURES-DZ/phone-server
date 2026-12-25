@@ -50,7 +50,8 @@ class TalkCoreTest {
     }
 
     @Test fun oneFrameIs100msOfMono16k() {
-        assertEquals(3200, TalkCore.RATE * TalkCore.MAX_BUFFER_MS / 1000 * 2 / 2)
+        // 100 ms at 16 kHz mono PCM16 = 1600 samples x 2 bytes = 3200 bytes.
+        assertEquals(3200, TalkCore.RATE * 100 / 1000 * 2)
         assertEquals(65536, TalkCore.MAX_BUFFER_BYTES)
     }
 }
