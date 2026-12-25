@@ -1070,12 +1070,12 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="card tray hidden" id="fXfer"></div>
       <div class="card drop" id="fBox">
         <div class="crumbs" id="fCrumbs"></div>
-        <table class="ftable">
+        <div class="tablewrap"><table class="ftable">
           <thead><tr>
             <th scope="col" data-sort="name"><button type="button" class="th-sort" data-i18n="common.name">Name</button></th><th scope="col" class="c-size" data-sort="size"><button type="button" class="th-sort" data-i18n="share.step3.size">Size</button></th><th scope="col" class="c-date" data-sort="modified"><button type="button" class="th-sort" data-i18n="files.modified">Modified</button></th><th scope="col" class="c-acts"><span class="sr" data-i18n="share.step3.actions">Actions</span></th>
           </tr></thead>
           <tbody id="fRows"></tbody>
-        </table>
+        </table></div>
       </div>
       <div class="hint" style="margin-top:10px" data-i18n="files.dropHint">Drop files or folders on the list to upload them into the open folder. Folders download as zip files.</div>
     </section>

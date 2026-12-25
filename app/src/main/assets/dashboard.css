@@ -1173,6 +1173,7 @@ label.check.slim { padding: 6px 10px; white-space: nowrap; min-width: 0; overflo
 .dtable .r { text-align: end; font-variant-numeric: tabular-nums; }
 .dtable .nowrap, .nowrap { white-space: nowrap; }
 .gridwrap { overflow: auto; max-height: 70vh; border-radius: inherit; }
+.tablewrap { overflow-x: auto; max-width: 100%; }
 @media (max-width: 640px) { .dtable th { white-space: normal; } .dtable td { overflow-wrap: anywhere; } }
 /* Shares transfer table (shares.html carries the same rules standalone). */
 .transfer-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }

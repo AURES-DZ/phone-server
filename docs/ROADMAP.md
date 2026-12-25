@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 7, open 11
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 8, open 10
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 11, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 124 in progress, 84 open.
+**Totals:** 153 done, 125 in progress, 83 open.
 
 ### Status snapshot
 
@@ -60,7 +60,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 7 | 11 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 8 | 10 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 11 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
@@ -356,9 +356,20 @@ on the extracted shell, not back onto the monolith.
   key used in the dashboard exists in English (guarded by `tests/shell-rtl.test.cjs`).
   Still to do: pseudo-localization (long-string expansion) in the shots matrix and Arabic
   guide bodies via the existing guides items.
-- [ ] Responsive & touch matrix: 360/390px visual shots for every migrated page;
+- [~] Responsive & touch matrix: 360/390px visual shots for every migrated page;
   tables scroll inside their wrapper; node selector shrinks before brand; 44px targets
   and reduced-motion retained (critique P1/P2 list).
+  **Progress (25 December 2026):** the visual harness now measures a 360px viewport
+  (`mobile360`, screenshots on) alongside 390px, with overflow/CLS/target checks over every
+  page at every viewport and screenshots for the migrated set (Overview, Modules, Files,
+  Cluster, Settings, plus AI/SSH); the Files table sits in a `.tablewrap` overflow wrapper
+  like the database grid's `.gridwrap`; the node selector yields width first
+  (`max-width: min(60vw, 280px)`, `flex: 1`, `min-width: 0`, ellipsis) while the brand never
+  shrinks (`flex-shrink: 0`, only its image drops at 480px); 44px+ touch floors (nav toggle,
+  node select, density switch, 56px mobile bar, 48px file rows) and the global
+  reduced-motion rules are pinned by `tests/responsive-matrix.test.cjs`. The browser verdict
+  remains the weekly `visual.yml` run (no Chromium in the sandbox). Still to do: wider shot
+  coverage beyond the representative set and any overflow the 360px CI matrix surfaces.
 - [ ] Performance gates in CI (existing item, made measurable): first-paint and
   view-switch budgets measured by the mock shots harness, per-page lazy init verified
   (only shell+core+router+first view parse on open), virtualized long lists
