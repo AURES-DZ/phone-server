@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 4, open 14
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 5, open 13
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 11, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 121 in progress, 87 open.
+**Totals:** 153 done, 122 in progress, 86 open.
 
 ### Status snapshot
 
@@ -60,7 +60,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 4 | 14 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 5 | 13 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 11 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
@@ -305,7 +305,7 @@ on the extracted shell, not back onto the monolith.
   fold the six `html[data-layout]` CSS blocks onto the shell-mode flags and remove the
   remaining per-layout branches (inspector poll, kiosk clocks, topbar keydown) so the legacy
   values can be dropped after one release.
-- [ ] One implementation per component, used by every page:
+- [~] One implementation per component, used by every page:
   - Buttons & card footers (1.0.45 grammar extended): one primary action per page,
     secondary Update/quiet destructive; identical rhythm in lists and grids.
   - Forms: one `.field` + segment + switch + select pattern; the migrated pages carry
@@ -318,6 +318,15 @@ on the extracted shell, not back onto the monolith.
   - Page template: breadcrumbs/title/subtitle/primary action, optional summary strip
     (health), toolbar, content, and uniform loading (skeletons) / empty (CTA) / error
     (persistent banner + Retry, last-good data retained) states per critique P1.
+  **Progress (25 December 2026, tables):** the Files table now uses the database grid's
+  sortable-header pattern — a real `<button class="th-sort">` inside each
+  `<th data-sort>`, `aria-sort` on the th, the arrow drawn on the button text, and the
+  click handler scoped to `#fBox .ftable thead`; the `tabindex` on th and the global
+  Enter/Space interception for headers are gone (native button activation). Guarded by
+  `tests/dashboard-components.test.cjs` (source guards + the exact header-sync lines run
+  against fake headers). Still to do: buttons/card-footers rhythm audit, forms inline-style
+  count toward zero on migrated pages, dialog focus-restore audit beyond the native
+  `<dialog>` behaviour, and the page-template states.
 - [ ] Navigation IA order kept, one nav model everywhere: Overview (solo, pinned) ->
   Apps -> Storage -> Network -> Devices -> AI & automation -> System. Recent/Pinned/
   Quick-links become first-class sections INSIDE `<nav>` sharing the accordion/keyboard
