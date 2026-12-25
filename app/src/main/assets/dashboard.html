@@ -5361,30 +5361,33 @@ async function renderAi() {
   showAiTab(aiSubTab);
   const [s, routineData, briefs] = await Promise.all([api('ai'), api('ai/routines'), api('ai/briefs')]);
   aiState.s = s; renderRoutines(s, routineData, briefs);
-  setHTML($('#aiOff'), s.enabled ? '' : `<div class="notice info wrap" style="margin-bottom:16px">${icon('sparkle')}<span>AI is off on this phone. Turn it on to chat and to open the API for your other apps.</span><button class="btn primary sm" data-act="aiEnable">Turn on AI</button></div>`);
+  setHTML($('#aiOff'), s.enabled ? '' : `<div class="notice info wrap" style="margin-bottom:16px">${icon('sparkle')}<span>${esc(tx('ai.off', 'AI is off on this phone. Turn it on to chat and to open the API for your other apps.'))}</span><button class="btn primary sm" data-act="aiEnable">${esc(tx('ai.turnOn', 'Turn on AI'))}</button></div>`);
   api('opencode').then(renderOpenCode).catch(() => {});
   drawSessions();
   aiModelOptions();
   const sendBtn = $('#aiSend');
   if (sendBtn && !aiState.ctrl) sendBtn.textContent = tx('ai.send', 'Send');
 
-  const st = {ready: ['running', 'Ready'], loading: ['starting', 'Loading the model…'], starting: ['starting', 'Starting…'], benchmarking: ['starting', 'Benchmarking…'], sleeping: ['sleeping', tx('hibernation.sleeping', 'Sleeping')], backoff: ['backoff', 'Keeps crashing: see its logs'], stopped: ['', 'Not running'], none: ['', 'No model chosen']}[s.localState] || ['', s.localState];
+  const stMap = {ready: ['running', 'Ready'], loading: ['starting', 'Loading the model…'], starting: ['starting', 'Starting…'], benchmarking: ['starting', 'Benchmarking…'], sleeping: ['sleeping', 'Sleeping'], backoff: ['backoff', 'Keeps crashing: see its logs'], stopped: ['', 'Not running'], none: ['', 'No model chosen']};
+  const stRaw = stMap[s.localState] || ['', s.localState];
+  const st = [stRaw[0], dt('ai.status.' + s.localState, stRaw[1])];
   const hibMin = Number(s.hibernateMinutes ?? 10), sleeping = s.localSleeping === true;
   const hibSel = `<label class="hint" style="display:flex;align-items:center;gap:6px">${tx('hibernation.threshold', 'Sleep after')}
       <select id="aiHibMinutes">${[0, 5, 10, 30, 60, 180, 1440].map(v => `<option value="${v}"${v === hibMin ? ' selected' : ''}>${v ? (v < 60 ? `${v} min` : `${v / 60} h`) : tx('hibernation.never', 'Never')}</option>`).join('')}</select></label>
     <button class="btn ghost sm" data-act="aiHibSave">${tx('common.save', 'Save')}</button>`;
-  const bm = s.benchmark, speed = x => x ? `${x.tg.toFixed(1)} words/s (reads ${Math.round(x.pp)}/s)` : 'not measured';
+  const bm = s.benchmark, speed = x => x ? `${x.tg.toFixed(1)} ${tx('ai.wordsPerSecond', 'words/s')} (${tx('ai.reads', 'reads')} ${Math.round(x.pp)}/s)` : tx('ai.notMeasured', 'not measured');
   const failed = (bm?.failed || []).map(x => x.device), gpus = s.devices.filter(d => !failed.includes(d.id));
-  const where = s.device === 'cpu' ? 'CPU' : s.device === 'gpu' ? (gpus[0]?.name || 'CPU (no working GPU)') : bm ? ((bm.gpu?.tg || 0) > (bm.cpu?.tg || 0) ? bm.gpu.name : 'CPU') + ' (fastest)' : 'CPU (run the benchmark to compare)';
-  const fromFile = `<button class="btn ghost sm" data-act="aiRuntimeFile" title="For testing a build before its release">Install from a file…</button>`;
+  const cpu = tx('ai.cpu', 'CPU');
+  const where = s.device === 'cpu' ? cpu : s.device === 'gpu' ? (gpus[0]?.name || tx('ai.noWorkingGpu', 'CPU (no working GPU)')) : bm ? ((bm.gpu?.tg || 0) > (bm.cpu?.tg || 0) ? bm.gpu.name : cpu) + ' ' + tx('ai.fastest', '(fastest)') : tx('ai.cpuBenchmark', 'CPU (run the benchmark to compare)');
+  const fromFile = `<button class="btn ghost sm" data-act="aiRuntimeFile" title="${esc(tx('ai.fromFileTitle', 'For testing a build before its release'))}">${esc(tx('ai.installFromFile', 'Install from a file…'))}</button>`;
   setHTML($('#aiLocalStatus'), !s.localSupported
-    ? `<div class="notice">${icon('alert')}<span>Models can't run on this phone's CPU in this build. Connect a cloud service below; everything else works.</span></div>`
+    ? `<div class="notice">${icon('alert')}<span>${esc(tx('ai.noCpu', 'Models cannot run on this phone CPU in this build. Connect a cloud service below; everything else works.'))}</span></div>`
     : !s.runtimeInstalled
-      ? `<div class="notice info wrap">${icon('download')}<span>Install llama.cpp to run models on this phone, on its GPU where it can (a ${bytes(s.runtimeBytes)} download).</span><button class="btn primary sm" data-act="aiRuntime">Install</button>${fromFile}</div>`
-      : `${s.runtimeOutdated ? `<div class="notice info wrap" style="margin-bottom:10px">${icon('sparkle')}<span>This Phone Server version comes with a newer llama.cpp.</span><button class="btn primary sm" data-act="aiRuntime">Update</button>${fromFile}</div>` : ''}
-        <div class="row" style="flex-wrap:wrap"><span class="badge ${st[0]}">${esc(st[1])}</span><span class="hint grow">${s.localModel ? esc(s.localModel) : ''} · runs on ${esc(where)} · ${s.effectiveThreads} threads · ${Math.round(s.ramTotalMb / 1024)} GB RAM</span>
-        <button class="btn ghost sm" data-act="aiBenchmark" ${s.localModel ? '' : 'disabled'}>${icon('pulse')}Benchmark</button>
-        <button class="btn ghost sm" data-act="logs" data-svc="ai-llama" data-name="AI model">${icon('logs')}Logs</button></div>
+      ? `<div class="notice info wrap">${icon('download')}<span>${esc(tx('ai.installRuntime', 'Install llama.cpp to run models on this phone, on its GPU where it can ({size} download).').replace('{size}', bytes(s.runtimeBytes)))}</span><button class="btn primary sm" data-act="aiRuntime">${esc(tx('ai.install', 'Install'))}</button>${fromFile}</div>`
+      : `${s.runtimeOutdated ? `<div class="notice info wrap" style="margin-bottom:10px">${icon('sparkle')}<span>${esc(tx('ai.runtimeNewer', 'This Phone Server version comes with a newer llama.cpp.'))}</span><button class="btn primary sm" data-act="aiRuntime">${esc(tx('ai.update', 'Update'))}</button>${fromFile}</div>` : ''}
+        <div class="row" style="flex-wrap:wrap"><span class="badge ${st[0]}">${esc(st[1])}</span><span class="hint grow">${s.localModel ? esc(s.localModel) : ''} · ${esc(tx('ai.runsOn', 'runs on'))} ${esc(where)} · ${s.effectiveThreads} ${esc(tx('ai.threads', 'threads'))} · ${Math.round(s.ramTotalMb / 1024)} ${esc(tx('ai.ram', 'GB RAM'))}</span>
+        <button class="btn ghost sm" data-act="aiBenchmark" ${s.localModel ? '' : 'disabled'}>${icon('pulse')}${esc(tx('ai.benchmark', 'Benchmark'))}</button>
+        <button class="btn ghost sm" data-act="logs" data-svc="ai-llama" data-name="AI model">${icon('logs')}${esc(tx('ai.logs', 'Logs'))}</button></div>
         <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
           ${sleeping || s.localState === 'stopped'
             ? `<button class="btn primary sm" data-act="aiLocalStart" ${s.localModel ? '' : 'disabled'}>${icon('play')}${tx('ai.localStart', 'Start')}</button>`
@@ -5393,12 +5396,12 @@ async function renderAi() {
           ${hibSel}
         </div>
         <div class="hint">${sleeping ? esc(tx('ai.localHibernated', 'Hibernated: the model is out of memory and reloads on the next request.')) : esc(tx('ai.localIdleHint', 'The model unloads after the idle time above; the next request reloads it.'))}</div>
-        ${s.localState === 'loading' && s.localError ? `<div class="hint">Waiting for the model: ${esc(s.localError)}</div>` : ''}
-        <div class="hint">GPU: ${s.devices.length ?s.devices.map(d => esc(d.name)).join(', ') : 'none that llama.cpp can use'}${bm?.failed?.length ? ` · <span style="color:var(--bad)">${bm.failed.map(x => esc(x.name)).join(', ')} crashed llama.cpp in the benchmark, so models run on the CPU</span>` : ''}${bm ? ` · Benchmark of ${esc(bm.model)}: CPU ${speed(bm.cpu)}${bm.gpu ? `, ${esc(bm.gpu.name)} ${speed(bm.gpu)}` : ''}` : ''}</div>`);
+        ${s.localState === 'loading' && s.localError ? `<div class="hint">${esc(tx('ai.waitingModel', 'Waiting for the model'))}: ${esc(s.localError)}</div>` : ''}
+        <div class="hint">${esc(tx('ai.gpu', 'GPU'))}: ${s.devices.length ?s.devices.map(d => esc(d.name)).join(', ') : esc(tx('ai.gpuNone', 'none that llama.cpp can use'))}${bm?.failed?.length ? ` · <span style="color:var(--bad)">${bm.failed.map(x => esc(x.name)).join(', ')} ${esc(tx('ai.crashed', 'crashed llama.cpp in the benchmark, so models run on the CPU'))}</span>` : ''}${bm ? ` · ${esc(tx('ai.benchmarkOf', 'Benchmark of'))} ${esc(bm.model)}: ${cpu} ${speed(bm.cpu)}${bm.gpu ? `, ${esc(bm.gpu.name)} ${speed(bm.gpu)}` : ''}` : ''}</div>`);
   const f = $('#aiRunForm').elements;
   $('#aiRunForm').classList.toggle('hidden', !s.localSupported || !s.runtimeInstalled);
-  setHTML(f.localModel, `<option value="">None</option>` + s.files.map(x => `<option value="${esc(x.file)}">${esc(x.file)} (${bytes(x.bytes)})</option>`).join(''));
-  setHTML(f.threads, `<option value="0">Auto (${s.effectiveThreads})</option>` + Array.from({length: s.cores}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join(''));
+  setHTML(f.localModel, `<option value="">${esc(tx('ai.none', 'None'))}</option>` + s.files.map(x => `<option value="${esc(x.file)}">${esc(x.file)} (${bytes(x.bytes)})</option>`).join(''));
+  setHTML(f.threads, `<option value="0">${esc(tx('ai.autoThreads', 'Auto'))} (${s.effectiveThreads})</option>` + Array.from({length: s.cores}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join(''));
   setHTML(f.modelsDir, s.modelsDirs.map(d => `<option value="${esc(d.path || '')}">${esc(d.label)}</option>`).join(''));
   f.modelsDir.closest('label').classList.toggle('hidden', s.modelsDirs.length < 2);
   if (!$('#aiRunForm').dataset.dirty) {
@@ -5407,24 +5410,24 @@ async function renderAi() {
   }
   const d = s.download;
   setHTML($('#aiDownload'), !d ? '' : d.state === 'running' || d.state === 'checking'
-    ? `<div><div class="row hint" style="margin-bottom:6px"><span class="grow">${d.state === 'checking' ? 'Checking' : 'Downloading'} ${esc(d.name)}: ${bytes(d.done)}${d.total ? ' of ' + bytes(d.total) : ''}</span><button class="btn ghost sm" data-act="aiCancel">Cancel</button></div>
+    ? `<div><div class="row hint" style="margin-bottom:6px"><span class="grow">${esc(d.state === 'checking' ? tx('ai.checking', 'Checking') : tx('ai.downloading', 'Downloading'))} ${esc(d.name)}: ${bytes(d.done)}${d.total ? ' ' + esc(tx('ai.of', 'of')) + ' ' + bytes(d.total) : ''}</span><button class="btn ghost sm" data-act="aiCancel">${esc(tx('ai.cancel', 'Cancel'))}</button></div>
         <div class="meter"><i style="width:${d.total ? Math.max(2, 100 * d.done / d.total) : 2}%"></i></div></div>`
-    : d.state === 'failed' ? `<div class="notice">${icon('alert')}<span>Downloading ${esc(d.name)} failed: ${esc(d.error)}. Downloading it again resumes where it stopped.</span></div>` : '');
+    : d.state === 'failed' ? `<div class="notice">${icon('alert')}<span>${esc(tx('ai.downloadFailed', 'Downloading {name} failed: {error}. Downloading it again resumes where it stopped.').replace('{name}', d.name).replace('{error}', d.error || ''))}</span></div>` : '');
   if (!s.localSupported) setHTML($('#aiCatalog'), '');
   else {
     const busy = d && (d.state === 'running' || d.state === 'checking');
     const extra = s.files.filter(x => !s.catalog.some(c => c.file === x.file));
     const catalog = [...s.catalog].sort((a, b) => Number(b.recommended) - Number(a.recommended) || Number(!!a.optIn) - Number(!!b.optIn));
     setHTML($('#aiCatalog'), `<div class="card" style="box-shadow:none">${catalog.map(c => {
-      const [cls, fit] = c.recommended ? ['running', 'Recommended for this phone'] : FIT[c.fit] || fits(c.ramMb, s.ramTotalMb);
+      const [cls, fit] = c.recommended ? ['running', tx('ai.recommended', 'Recommended for this phone')] : FIT[c.fit] || fits(c.ramMb, s.ramTotalMb);
       const why = [bytes(c.bytes), c.reason || c.note].filter(Boolean).join(' · ');
       const opt = c.optIn ? `<span class="badge starting">${esc(tx('ai.optInBadge', 'Optional · uncensored'))}</span>` : '';
       return `<div class="item"${c.recommended ? ' style="background:var(--ok-soft)"' : ''}><div class="grow"><div class="name">${esc(c.name)}${c.optIn ? ` <span class="hint">${esc(tx('ai.optIn', 'Optional'))}</span>` : ''}</div><div class="hint">${esc(why)}</div></div>
-        ${opt}<span class="badge ${cls}" title="Needs about ${(c.ramMb / 1024).toFixed(1)} GB of RAM${c.wordsPerSecond ? `; about ${c.wordsPerSecond.toFixed(1)} words/s here` : ''}">${fit}</span>
-        ${c.downloaded ? `<button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(c.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button>`
-          : `<button class="btn ${c.recommended ? 'primary ' : ''}sm" data-act="aiDownload" data-id="${esc(c.id)}" ${busy || c.fit === 'no-space' ? 'disabled' : ''}>${icon('download')}Download</button>`}</div>`;
-    }).join('')}${extra.map(x => `<div class="item"><div class="grow"><div class="name">${esc(x.file)}</div><div class="hint">${bytes(x.bytes)} · added by you</div></div>
-        <button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(x.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button></div>`).join('')}</div>`);
+        ${opt}<span class="badge ${cls}" title="${esc(tx('ai.needsRam', 'Needs about {gb} GB of RAM').replace('{gb}', (c.ramMb / 1024).toFixed(1))) }${c.wordsPerSecond ? '; ' + esc(tx('ai.wordsPerSecHere', 'about {n} words/s here').replace('{n}', c.wordsPerSecond.toFixed(1))) : ''}">${fit}</span>
+        ${c.downloaded ? `<button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(c.file)}" title="${esc(tx('common.delete', 'Delete'))}" aria-label="${esc(tx('common.delete', 'Delete'))}">${icon('trash')}</button>`
+          : `<button class="btn ${c.recommended ? 'primary ' : ''}sm" data-act="aiDownload" data-id="${esc(c.id)}" ${busy || c.fit === 'no-space' ? 'disabled' : ''}>${icon('download')}${esc(tx('ai.download', 'Download'))}</button>`}</div>`;
+    }).join('')}${extra.map(x => `<div class="item"><div class="grow"><div class="name">${esc(x.file)}</div><div class="hint">${bytes(x.bytes)} · ${esc(tx('ai.addedByYou', 'added by you'))}</div></div>
+        <button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(x.file)}" title="${esc(tx('common.delete', 'Delete'))}" aria-label="${esc(tx('common.delete', 'Delete'))}">${icon('trash')}</button></div>`).join('')}</div>`);
   }
   api('ai/usage').then(renderAiUsage).catch(err => console.warn('Failed to load AI usage:', err));
   renderAiModels(s);

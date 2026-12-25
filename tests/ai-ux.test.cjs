@@ -113,3 +113,14 @@ test('the Android settings row explains where AI and OpenCode live, in every loc
   for (const dir of ['values', 'values-ar', 'values-pt-rBR'])
     assert.ok(read(`app/src/main/res/${dir}/strings.xml`).includes('name="settings_ai_center"'), dir);
 });
+
+test('AIUX-R2 remaining AI JS copy is localized through the catalogue', () => {
+  const start = html.indexOf('async function renderAi()');
+  const seg = html.slice(start, html.indexOf('function renderAiUsage', start));
+  for (const call of ["tx('ai.off'", "tx('ai.turnOn'", "dt('ai.status.'", "tx('ai.noCpu'", "tx('ai.installRuntime'", "tx('ai.runtimeNewer'", "tx('ai.installFromFile'", "tx('ai.runsOn'", "tx('ai.benchmark'", "tx('ai.logs'", "tx('ai.waitingModel'", "tx('ai.gpu'", "tx('ai.downloading'", "tx('ai.recommended'", "tx('ai.download'", "tx('ai.addedByYou'", "tx('ai.cancel'"])
+    assert.ok(seg.includes(call), `renderAi uses ${call}`);
+  assert.doesNotMatch(seg, />AI is off on this phone/, 'off notice has no hardcoded copy');
+  assert.doesNotMatch(seg, />Turn on AI</, 'turn-on button has no hardcoded copy');
+  for (const key of ['ai.off', 'ai.turnOn', 'ai.status.ready', 'ai.status.loading', 'ai.status.starting', 'ai.status.benchmarking', 'ai.status.backoff', 'ai.status.stopped', 'ai.status.none', 'ai.noCpu', 'ai.installRuntime', 'ai.runtimeNewer', 'ai.install', 'ai.update', 'ai.installFromFile', 'ai.runsOn', 'ai.threads', 'ai.benchmark', 'ai.logs', 'ai.waitingModel', 'ai.gpu', 'ai.gpuNone', 'ai.crashed', 'ai.benchmarkOf', 'ai.wordsPerSecond', 'ai.notMeasured', 'ai.none', 'ai.autoThreads', 'ai.checking', 'ai.downloading', 'ai.cancel', 'ai.downloadFailed', 'ai.recommended', 'ai.needsRam', 'ai.wordsPerSecHere', 'ai.addedByYou', 'ai.download'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt-BR`);
+});
