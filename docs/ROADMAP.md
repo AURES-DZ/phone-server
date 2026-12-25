@@ -41,7 +41,7 @@ when they are stale.
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 1, in progress 1, open 12
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 6, in progress 0, open 5
-- [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 1, open 1
+- [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 2, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 2, open 1
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 127 in progress, 83 open.
+**Totals:** 153 done, 128 in progress, 83 open.
 
 ### Status snapshot
 
@@ -86,7 +86,7 @@ when they are stale.
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 1 | 1 | 12 |
 | Runtime Guardian & Always-On Availability | 6 | 0 | 5 |
-| OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 1 | 1 |
+| OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 2 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 0 | 2 | 1 |
 | Interface & localisation | 24 | 4 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
@@ -1795,6 +1795,8 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [ ] RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons.
 
 ## OpenCode in-app chat (REQ-20261223-086 / 084)
+
+- [~] OCUI-R1 OpenCode radical re-integration (REQ-20261223-086/129): **slice 1-3 (25 December 2026):** one lifecycle contract — `OpenCodeCore.lifecycleStatus` maps wire states to `stopped/starting/running/failed` and `OpenCode.status` adds canonical `status` + `reason` on every response (raw state/fields kept for compatibility); idempotent `OpenCode.start` and new `OpenCode.stop`; dashboard `POST /api/opencode/stop` and audited `POST /api/modules/opencode/start|stop` (moduleAction emits `opencode.start`/`opencode.stop`), MCP `module_action` schema accepts start/stop; exposed-default guarantee walks `FREE_LADDER` (tokenharbor deepseek:free -> opencode deepseek-free -> lightning-free) before generic free fallback, and UI shows canonical status + Stop OpenCode action. Tests: `tests/opencode-lifecycle.test.cjs` (mock idempotent start/stop), JVM `OpenCodeCoreTest` lifecycle/free-ladder. Still to do: ChatGPT-like conversation/session UI slice and full rendered review.
 
 - [~] OCUI-0 Simplification audit (this section + `docs/OPENCODE-SIMPLIFICATION-AUDIT.md`):
   one catalog path (cache the working shape, re-probe on failure), no new chat engine.

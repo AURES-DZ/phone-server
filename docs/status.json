@@ -1,14 +1,14 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T18:22:00.429Z",
+  "generatedAt": "2026-12-25T18:56:17.146Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 90,
-    "roadmapPartial": 127,
+    "roadmapPartial": 128,
     "notesNeedingCheck": 175
   },
   "missions": [
@@ -1036,6 +1036,11 @@
       "section": "Runtime Guardian & Always-On Availability",
       "state": "open",
       "text": "RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons."
+    },
+    {
+      "section": "OpenCode in-app chat (REQ-20261223-086 / 084)",
+      "state": "partial",
+      "text": "OCUI-R1 OpenCode radical re-integration (REQ-20261223-086/129): **slice 1-3 (25 December 2026):** one lifecycle contract — `OpenCodeCore.lifecycleStatus` maps wire states to `stopped/starting/running/failed` and `OpenCode.status` adds canonical `status` + `rea"
     },
     {
       "section": "OpenCode in-app chat (REQ-20261223-086 / 084)",

@@ -1063,6 +1063,13 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'db.test', args: JSON.stringify({module: a.def.id, engine: a.def.id, kind, ok: reachable, port, detail: detailCode}), ok: reachable, ...(reachable ? {} : {error: detailCode})});
       return send(res, {ok: reachable, kind, engine: a.def.id, host, port, user, database, latencyMs, detailCode, detail}, 200, {'Cache-Control': 'no-store'});
     }
+    if (method === 'POST' && s[0] === 'modules' && s.length === 3 && s[1] === 'opencode' && ['start', 'stop'].includes(s[2])) {
+      const cur = extras.opencode || {};
+      extras.opencode = {...cur, state: s[2] === 'start' ? 'ready' : 'stopped', status: s[2] === 'start' ? 'running' : 'stopped',
+        error: null, reason: '', message: s[2] === 'start' ? `Ready: ${cur.models || 0} models.` : 'OpenCode is stopped.'};
+      extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: `opencode.${s[2]}`, args: JSON.stringify({status: extras.opencode.status}), ok: true});
+      return send(res, {...extras.opencode, ok: true});
+    }
     if (method === 'POST' && s[0] === 'modules' && s.length === 3) return send(res, moduleAction(p, s[1], s[2], b));
     if (s[0] === 'services' && s.length === 3 && s[1] === 'solver' && s[2] === 'logs' && method === 'GET') {
       return send(res, {name: 'solver', lines: p.solverEnabled ? ['04:12:01 Listening on 127.0.0.1:8191', '04:12:09 GET example.org (up to 60s)', '04:12:09   page: challenge', '04:12:13   page: clear', '04:12:13   page ready, 2 cookies (cf_clearance included)', '04:12:13 example.org: answered in 4120 ms'] : []});

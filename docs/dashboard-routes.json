@@ -603,6 +603,12 @@
     },
     {
       "method": "POST",
+      "path": "/api/opencode/stop",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
       "path": "/api/opencode/test",
       "status": "200",
       "shape": "json"

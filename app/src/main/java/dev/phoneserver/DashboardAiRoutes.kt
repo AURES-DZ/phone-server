@@ -30,6 +30,7 @@ internal fun Dashboard.dashboardAiRoutes(r: Request, seg: List<String>, peer: Pe
             Response.json(res, if (res.optBoolean("ok")) 200 else 400)
         }
         r.method == "POST" && seg == listOf("opencode", "start") -> Response.json(OpenCode.start(ctx, paths, cfg))
+        r.method == "POST" && seg == listOf("opencode", "stop") -> Response.json(OpenCode.stop(ctx, paths, cfg))
         r.method == "POST" && seg == listOf("opencode", "providers") -> {
             val b = r.json()
             val res = OpenCode.setProviderEnabled(ctx, paths, cfg, b.optString("provider"), b.optBoolean("enabled", true))
