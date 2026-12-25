@@ -601,6 +601,56 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     }
     return {pass: matrixIssues.length === 0, checks: checks.length, issues: matrixIssues, screenshots: shots.length};
   }
+  // ---- REQ-136 appearance screenshot matrix ----------------------------------
+  // Dashboard skins x densities x 360/412: the chosen skin/density must be published on
+  // <html> (data-skin/data-density), paint without overflow and produce CI artifacts.
+  async function runAppearanceMatrix() {
+    const spec = {
+      skins: ['ps-light', 'ps-dark', 'oled', 'midnight'],
+      densities: ['comfortable', 'compact'],
+      widths: [360, 412],
+    };
+    const issues2 = [], checks = [], shots = [];
+    const context = await browser.newContext({viewport: {width: 360, height: 800}, colorScheme: 'dark', reducedMotion: 'reduce'});
+    try {
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on('pageerror', e => pageErrors.push(e.message));
+      await page.goto(base);
+      await page.locator('#password').fill('demo');
+      await page.locator('#loginForm button[type=submit]').click();
+      await page.locator('#ovServices .item').first().waitFor();
+      await page.evaluate(() => { location.hash = 'settings/appearance'; });
+      await page.waitForTimeout(250);
+      for (const w of spec.widths) {
+        await page.setViewportSize({width: w, height: w === 360 ? 800 : 892});
+        for (const skin of spec.skins) {
+          for (const density of spec.densities) {
+            pageErrors.length = 0;
+            await page.evaluate(({skin, density}) => {
+              setPref('theme.mode', 'fixed');
+              setPref('theme.skin', skin);
+              setPref('theme.density', density);
+            }, {skin, density});
+            await page.waitForTimeout(160);
+            const m = await page.evaluate(() => ({
+              skin: document.documentElement.dataset.skin || '',
+              density: document.documentElement.dataset.density || '',
+              overflow: document.documentElement.scrollWidth > innerWidth + 1,
+            }));
+            const ok = m.skin === skin && m.density === density && !m.overflow && !pageErrors.length;
+            const entry = {skin, density, width: w, ...m, pageErrors: [...pageErrors], pass: ok};
+            checks.push(entry);
+            if (!ok) issues2.push(entry);
+            const file = `appearance-${skin}-${density}-${w}.png`;
+            await page.screenshot({path: path.join(output, file)});
+            shots.push(file);
+          }
+        }
+      }
+    } finally { await context.close(); }
+    return {pass: issues2.length === 0, checks: checks.length, issues: issues2, screenshots: shots.length};
+  }
   const editionSummary = r => ({edition: r.perf.edition, checks: r.measurements.length, issues: r.issues,
     clsMax: r.perf.clsMax, clsViewsMeasured: r.perf.clsViewsMeasured,
     coldClsMax: r.perf.coldCls.max, coldCls: r.perf.coldCls.views,
@@ -647,7 +697,9 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     if (!swrWarm.pass) issues.push(JSON.stringify({swrWarm}));
     const commsMatrix = await runCommsMatrix().catch(e => ({pass: false, error: String(e && e.message || e)}));
     if (!commsMatrix.pass) issues.push(JSON.stringify({commsMatrix}));
-    const perf = {...full.perf, editions, parity, swrWarm, commsMatrix};
+    const appearanceMatrix = await runAppearanceMatrix().catch(e => ({pass: false, error: String(e && e.message || e)}));
+    if (!appearanceMatrix.pass) issues.push(JSON.stringify({appearanceMatrix}));
+    const perf = {...full.perf, editions, parity, swrWarm, commsMatrix, appearanceMatrix};
     fs.writeFileSync(path.join(output, 'browser-report.json'), JSON.stringify({issues, measurements, perf}, null, 2) + '\n');
     console.log(JSON.stringify({screens: output, checks: measurements.length, issues, clsMax: perf.clsMax, inp: perf.inp, pollBudget: perf.pollBudget, editions, parity, swrWarm, commsMatrix}, null, 2));
     assert.deepEqual(issues, []);

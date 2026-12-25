@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 8, open 10
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 9, open 9
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 11, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 128 in progress, 83 open.
+**Totals:** 153 done, 129 in progress, 82 open.
 
 ### Status snapshot
 
@@ -60,7 +60,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 8 | 10 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 9 | 9 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 11 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
@@ -394,7 +394,7 @@ on the extracted shell, not back onto the monolith.
   - Record the identity decision in the token table: which palette is the default brand; dynamic color stays a per-device Android option mapped by role, never raw-hex drift; SKIN_ALIASES legacy names keep migrating instead of resetting prefs.
   - Acceptance: a new token-parity test fails on any hex drift between the five surfaces while dashboard-syntax/prefs tests stay green.
 
-- [ ] Android Appearance Adapter over UiTokens (native follows the chosen skin):
+- [~] Android Appearance Adapter over UiTokens (native follows the chosen skin): **25 December 2026 (REQ-136):** pure `AppearanceCore.resolve` maps the dashboard `ui-prefs.json` theme (mode fixed/system, 13 skins + legacy aliases) onto the native palette decision (dark/oled/dynamicAllowed, nearest light/dark for custom skins, malformed prefs fall back to Config.appearance), and `MobileUi.look/dark/palette` use it so the chosen dashboard skin reaches native screens; visual matrix now has `runAppearanceMatrix` (skins x densities x 360/412, data-skin/data-density/overflow checks + screenshots) in CI artifacts; JVM `AppearanceCoreTest` + Node `tests/appearance-application.test.cjs`. Still to do: broader skin colour fidelity in UiTokens beyond dark/light/oled, and rendered appearance matrix verdict in CI (NOT VERIFIED locally).
   - A pure Kotlin function maps the UiPrefs theme skin (ps-light/ps-dark/oled first; the other skins to the nearest light/dark palette) onto the UiTokens Palette, shown by name in Settings; window styles in styles.xml keep matching only the default palette.
   - No new fonts, assets or dependencies (packed Int values), so the lite APK size is unaffected; parity stays a CI test, not runtime generation. Changing the skin in the dashboard or in native settings converges on the same identity decided by the token parity gate above.
   - Acceptance: JVM mapping test; liteDebug builds without notable APK growth; Main/Settings shots match the dashboard identity.
