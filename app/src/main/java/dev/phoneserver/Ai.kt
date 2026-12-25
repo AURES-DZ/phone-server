@@ -445,7 +445,7 @@ class Ai(context: Context) {
                 AiCore.CATALOG.forEach { m ->
                     val a = advice.getValue(m.id)
                     put(JSONObject().put("id", m.id).put("name", m.name).put("bytes", m.bytes).put("ramMb", m.ramMb).put("note", m.note)
-                        .put("file", m.file).put("downloaded", File(modelsDir, m.file).isFile)
+                        .put("file", m.file).put("license", m.license).put("optIn", m.optIn).put("downloaded", File(modelsDir, m.file).isFile)
                         .put("fit", a.fit).put("recommended", a.recommended).put("reason", a.reason)
                         .put("wordsPerSecond", a.wordsPerSecond ?: JSONObject.NULL))
                 }
@@ -669,6 +669,7 @@ class Ai(context: Context) {
         if (!localSupported) return Response.error(409, "Models can't run on this phone's CPU; connect a cloud service instead")
         if (download?.state == "running") return Response.error(409, "Another model is downloading")
         val entry = AiCore.CATALOG.firstOrNull { it.id == body.optString("id") }
+        AiCore.downloadGate(entry, body.optBoolean("confirm", false))?.let { return Response.error(409, it) }
         val url = entry?.url ?: body.optString("url").trim()
         val name = Regex("[A-Za-z0-9._-]+\\.gguf").matchEntire(url.substringBefore('?').substringAfterLast('/'))?.value
         if (!url.startsWith("https://") || name == null) return Response.error(400, "Paste an https:// link to a .gguf file, like a Hugging Face \"resolve\" link")

@@ -93,7 +93,7 @@ class AiPreset(
  * and use memory like a model a fraction of their file size.
  */
 class LocalModel(val id: String, val name: String, val url: String, val bytes: Long, val sha256: String, val note: String,
-                 val activeBytes: Long = bytes) {
+                 val activeBytes: Long = bytes, val license: String = "", val optIn: Boolean = false) {
     val file get() = url.substringAfterLast('/')
 
     /** Rough memory needed to run it with a 4k context: weights plus cache and runtime. */
@@ -129,6 +129,11 @@ object AiCore {
             "Newest Gemma: smart for its speed, multilingual; runs like a 2B model", activeBytes = 1_450_000_000),
         LocalModel("gemma3-4b", "Gemma 3 4B", "$HF/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
             2489757856, "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863", "Best quality here; needs 8 GB of RAM"),
+        // REQ-118: optional uncensored distill; opt-in download only, never auto-recommended.
+        LocalModel("qwen35-4b-heretic", "Qwen3.5 4B Heretic (uncensored)", "$HF/mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF/resolve/main/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q4_K_M.gguf",
+            2783449152, "1f4fc7260a536f3fbbb9bf23fe85f6fe7e544b7a858bedb6fc7f7000e7622b81",
+            "Apache-2.0; uncensored Qwen3.5-4B distill (not original DeepSeek); optional download, not auto-recommended; text-only (mmproj/vision not bundled, NOT VERIFIED)",
+            license = "Apache-2.0", optIn = true),
     )
 
     /** How a catalog model suits this phone; see [advise]. */
@@ -156,13 +161,14 @@ object AiCore {
             else -> "too-big"
         }
         val usable = catalog.filter { m ->
-            fit(m) == "fits" && (speed(m)?.let { it >= USABLE_SPEED } ?: (cores >= 8 || m.activeBytes <= 1_200_000_000L))
+            !m.optIn && fit(m) == "fits" && (speed(m)?.let { it >= USABLE_SPEED } ?: (cores >= 8 || m.activeBytes <= 1_200_000_000L))
         }
         val best = usable.maxByOrNull { it.bytes }
         return catalog.associate { m ->
             val s = speed(m)
             val f = fit(m)
             m.id to Advice(f, m === best, s, when {
+                m.optIn -> "Optional model: download only if you choose; never recommended automatically"
                 m === best -> if (s != null) "The best model that answers quickly here (about %.0f words/s)".format(s)
                     else "The best model that fits this phone's memory; run the benchmark to check its speed"
                 f == "no-space" -> "Not enough free space where models are kept"
@@ -214,6 +220,13 @@ object AiCore {
     /** [models] without the names the user hid. Hidden names that no longer exist are ignored. */
     fun visibleModels(models: List<String>, hidden: Collection<String>): List<String> =
         if (hidden.isEmpty()) models else models.filterNot { it in hidden }
+
+    /**
+     * Why an optional (opt-in) catalog model cannot start downloading yet, or null when
+     * the request may proceed. Custom URLs have no catalog entry and are not gated here.
+     */
+    fun downloadGate(m: LocalModel?, confirm: Boolean): String? =
+        if (m != null && m.optIn && !confirm) "This optional uncensored model needs explicit confirmation (confirm: true)" else null
 
     /** The API root for a provider [type]; only "compatible" uses the address the user gave. */
     fun baseUrl(type: String, given: String): String = when (type) {

@@ -180,6 +180,28 @@ class AiCoreTest {
         assertNotEquals("gemma4-e2b", pick(11_500, cores = 4))
     }
 
+    @Test fun hereticModelIsOptInAndNeverAutoRecommended() {
+        val m = AiCore.CATALOG.single { it.id == "qwen35-4b-heretic" }
+        assertEquals("DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q4_K_M.gguf", m.file)
+        assertEquals(2_783_449_152L, m.bytes)
+        assertEquals("1f4fc7260a536f3fbbb9bf23fe85f6fe7e544b7a858bedb6fc7f7000e7622b81", m.sha256)
+        assertTrue(m.url.startsWith("https://huggingface.co/mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF/resolve/main/"))
+        assertTrue(m.optIn)
+        assertEquals("Apache-2.0", m.license)
+        for (phrase in listOf("uncensored", "Qwen3.5-4B", "not original DeepSeek", "mmproj"))
+            assertTrue(phrase, m.note.contains(phrase))
+        // Even on a huge, fast phone the opt-in model is never the automatic recommendation.
+        val advice = AiCore.advise(AiCore.CATALOG, 65_536, 200L shl 30, 16, 60.0, 491_400_032L)
+        assertFalse(advice.getValue("qwen35-4b-heretic").recommended)
+        assertTrue(advice.getValue("qwen35-4b-heretic").reason.contains("Optional"))
+        assertEquals("gemma4-e2b", pick(11_500))
+        // Download needs explicit confirmation for opt-in entries; normal models do not.
+        assertNotNull(AiCore.downloadGate(m, false))
+        assertNull(AiCore.downloadGate(m, true))
+        assertNull(AiCore.downloadGate(AiCore.CATALOG.first { it.id == "qwen2.5-0.5b" }, false))
+        assertNull(AiCore.downloadGate(null, false))
+    }
+
     @Test fun catalogFilesAreGgufWithPinnedHashes() {
         for (m in AiCore.CATALOG) {
             assertTrue(m.file.endsWith(".gguf"))

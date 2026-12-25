@@ -1241,7 +1241,7 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
   `chat`, `brief`, `coding`: requested model first, then the chain, then the single fallback), a usage/cost/latency view with optional
   per-provider prices in USD per million tokens (cost only appears for providers whose price the user set), and a model manager that lists
   downloads with Use and Delete. 1.0.18 also adds an MCP tool permission matrix, a tool test console that runs read-only tools, a per-client
-  request limit and copy-ready configs for five clients; project tokens still narrow a client to one project's developer tools. Still to do:
+  request limit and copy-ready configs for five clients; project tokens still narrow a client to one project's developer tools. **25 December 2026:** added the optional `qwen35-4b-heretic` Q4_K_M entry (Apache-2.0, uncensored Qwen3.5-4B distill, not original DeepSeek; 2783449152 bytes, sha256 pinned) as opt-in only — never auto-recommended (`AiCore.advise`), download requires `confirm: true` (`AiCore.downloadGate`), dashboard badge + confirm dialog in EN/AR/PT-BR, mock parity; mmproj/vision not bundled (NOT VERIFIED); tests `ai-heretic.test.cjs` + `AiCoreTest`. Still to do:
   per-token tool scopes and a destructive-action confirmation policy.
 - [~] Dock 2.0: Clock/Dashboard/Media/Photo modes, a tile library (weather, CPU/RAM/storage, updates, HA owner, cameras, now playing, quick
   actions, clock/battery/network, photo frame), 1×1/2×2/3×3 layouts with drag reorder and live preview, burn-in shift, dim schedule,
