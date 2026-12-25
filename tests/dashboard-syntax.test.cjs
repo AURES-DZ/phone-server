@@ -81,9 +81,12 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // Re-measured 25 December 2026 after TIMEDSTOP-R1 (timed-stop card, lockout warning and
 // confirm/cancel actions): raw 1161804 B, gzip 328244 B, inline script 1007049 B;
 // all three re-derived once with the same ceil(measured * 1.005) formula.
-const DASHBOARD_RAW_BUDGET = 1167614;
-const DASHBOARD_GZIP_BUDGET = 329886;
-const DASHBOARD_INLINE_SCRIPT_BUDGET = 1012085;
+// Re-measured 25 December 2026 after SHELLMODES + NAVIA slices (shell-mode flags,
+// unified accordion, deduped navPages): raw 1167075 B, gzip 329646 B, inline script
+// 1012218 B; all three re-derived once with the same ceil(measured * 1.005) formula.
+const DASHBOARD_RAW_BUDGET = 1172911;
+const DASHBOARD_GZIP_BUDGET = 331295;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 1017280;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at

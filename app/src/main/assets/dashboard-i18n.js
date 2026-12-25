@@ -459,7 +459,7 @@
       'features.title': 'All features', 'features.sub': 'Every capability in this control panel, its state and the shortest path to it. Hidden or gated features stay listed instead of disappearing.', 'features.search': 'Search features', 'features.empty': 'No feature matches that search.',
       'features.state.visible': 'Available', 'features.state.buried': 'Buried', 'features.state.gated': 'Enable to use', 'features.state.hidden': 'API only', 'features.state.integration': 'Integration', 'features.state.unavailable': 'Unavailable', 'nav.desktop': 'Desktop & MacroPads',
       'nav.aiPage': 'AI', 'nav.mcp': 'MCP', 'nav.ssh': 'Terminal & SSH', 'nav.updates': 'Updates', 'nav.settings': 'Settings', 'nav.vault': 'Vault',
-      'nav.jump': 'Jump to…', 'nav.customize': 'Customize', 'nav.logout': 'Log out', 'nav.update': 'Update available', 'nav.recent': 'Recent', 'nav.more': 'More',
+      'nav.jump': 'Jump to…', 'nav.customize': 'Customize', 'nav.logout': 'Log out', 'nav.update': 'Update available', 'nav.recent': 'Recent', 'nav.pinned': 'Pinned', 'nav.quickLinks': 'Quick links', 'nav.more': 'More',
       // AI chat sessions, model picking and provider presets
       'ai.session': 'Chat session', 'ai.newChat': 'New chat', 'ai.rename': 'Rename',
       'ai.models': 'Models', 'ai.untitled': 'New chat', 'ai.shown': 'shown',
@@ -1701,7 +1701,7 @@
       'features.title': 'كل الميزات', 'features.sub': 'كل قدرات لوحة التحكم وحالتها وأقصر طريق إليها. الميزات المخفية أو المقفلة تبقى مدرجة بدل أن تختفي.', 'features.search': 'ابحث في الميزات', 'features.empty': 'لا توجد ميزة تطابق هذا البحث.',
       'features.state.visible': 'متاحة', 'features.state.buried': 'مخبأة', 'features.state.gated': 'فعّلها للاستخدام', 'features.state.hidden': 'API فقط', 'features.state.integration': 'تكامل', 'features.state.unavailable': 'غير متاحة', 'nav.desktop': 'سطح المكتب وMacroPads',
       'nav.aiPage': 'الذكاء الاصطناعي', 'nav.mcp': 'MCP', 'nav.ssh': 'الطرفية وSSH', 'nav.updates': 'التحديثات', 'nav.settings': 'الإعدادات', 'nav.vault': 'الخزنة',
-      'nav.jump': 'انتقل إلى…', 'nav.customize': 'تخصيص', 'nav.logout': 'تسجيل خروج', 'nav.update': 'تحديث متاح', 'nav.recent': 'الأخيرة', 'nav.more': 'المزيد',
+      'nav.jump': 'انتقل إلى…', 'nav.customize': 'تخصيص', 'nav.logout': 'تسجيل خروج', 'nav.update': 'تحديث متاح', 'nav.recent': 'الأخيرة', 'nav.pinned': 'المثبّتة', 'nav.quickLinks': 'روابط سريعة', 'nav.more': 'المزيد',
       // جلسات المحادثة واختيار النماذج والخدمات
       'ai.session': 'جلسة المحادثة', 'ai.newChat': 'محادثة جديدة', 'ai.rename': 'إعادة تسمية',
       'ai.models': 'النماذج', 'ai.untitled': 'محادثة جديدة', 'ai.shown': 'معروض',
@@ -3043,7 +3043,7 @@
   'camera.delete.title': 'Excluir captura', 'camera.delete.text': 'Excluir', 'camera.delete.undo': '? Isto não pode ser desfeito.', 'camera.delete.confirm': 'Excluir', 'camera.delete.done': 'Excluído',
   'camera.empty': 'Nenhuma captura ainda.', 'camera.used': 'Usado', 'camera.free': 'Espaço livre', 'camera.select': 'Selecionar',
   'camera.selectAll': 'Selecionar tudo', 'camera.deleteSelected': 'Excluir selecionadas', 'camera.deleteMany': 'capturas? Isto não pode ser desfeito.',
-      'nav.jump': 'Ir para…', 'nav.customize': 'Personalizar', 'nav.logout': 'Sair', 'nav.liveCluster': 'Cluster ao vivo', 'nav.features': 'Todos os recursos', 'nav.enable': 'Ativar', 'features.title': 'Todos os recursos', 'features.sub': 'Todas as capacidades deste painel, seu estado e o caminho mais curto até elas. Recursos ocultos ou bloqueados continuam listados em vez de desaparecer.', 'features.search': 'Pesquisar recursos', 'features.empty': 'Nenhum recurso corresponde a essa pesquisa.', 'features.state.visible': 'Disponível', 'features.state.buried': 'Enterrado', 'features.state.gated': 'Ative para usar', 'features.state.hidden': 'Somente API', 'features.state.integration': 'Integração', 'features.state.unavailable': 'Indisponível', 'nav.update': 'Atualização disponível', 'nav.recent': 'Recentes', 'nav.more': 'Mais',
+      'nav.jump': 'Ir para…', 'nav.customize': 'Personalizar', 'nav.logout': 'Sair', 'nav.liveCluster': 'Cluster ao vivo', 'nav.features': 'Todos os recursos', 'nav.enable': 'Ativar', 'features.title': 'Todos os recursos', 'features.sub': 'Todas as capacidades deste painel, seu estado e o caminho mais curto até elas. Recursos ocultos ou bloqueados continuam listados em vez de desaparecer.', 'features.search': 'Pesquisar recursos', 'features.empty': 'Nenhum recurso corresponde a essa pesquisa.', 'features.state.visible': 'Disponível', 'features.state.buried': 'Enterrado', 'features.state.gated': 'Ative para usar', 'features.state.hidden': 'Somente API', 'features.state.integration': 'Integração', 'features.state.unavailable': 'Indisponível', 'nav.update': 'Atualização disponível', 'nav.recent': 'Recentes', 'nav.pinned': 'Fixados', 'nav.quickLinks': 'Links rápidos', 'nav.more': 'Mais',
       // Navigation group headings
       'nav.group.apps': 'Apps e módulos', 'nav.group.storage': 'Armazenamento', 'nav.group.network': 'Rede',
       'nav.group.devices': 'Dispositivos e cluster', 'nav.group.ai': 'IA e automação', 'nav.group.system': 'Sistema',
