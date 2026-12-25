@@ -551,7 +551,7 @@ really supports) so no new dead controls are built.
   ESC/POS builder) with JVM tests; `Printers` probes private /24 hosts on 9100/631/515 with short
   timeouts, lists bonded Bluetooth devices and USB devices with Android permission requests; the
   Devices page card adds/discovers/tests/prints/removes printers and prints a text file. USB
-  printing is deliberately not claimed, and real printer output stays NOT VERIFIED.
+  printing is deliberately not claimed, and real printer output stays NOT VERIFIED. **25 December 2026 picker polish:** Discover now renders real candidate cards from the existing `POST /api/printers/discover` route (kind badge, mono address:port, status, Saved/Candidate tags, Add printer action via existing add route) with loading, empty and error+retry states, EN/AR/PT-BR keys and no new endpoint; guarded by `tests/printer-picker.test.cjs`.
 
 - [x] One-time approval for calls and messages (APPROVE-R1, REQ-20261222-049): `sensitiveApproval`
   (`ask` default / `approved`) is persisted, exposed in `/api/settings` and editable in Settings →

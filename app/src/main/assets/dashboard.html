@@ -417,6 +417,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="job-head"><h2 class="grow" data-i18n="print.title">Devices &amp; printers</h2>
           <button class="btn sm" type="button" data-act="prDiscover" data-i18n="print.discover">Discover printers</button></div>
         <div class="hint" data-i18n="print.hint">Network printers on your local network, plus bonded Bluetooth and USB devices. An open port is a candidate, not a confirmed printer, and nothing prints without asking.</div>
+        <div id="prFound" class="stack" role="status" aria-live="polite"></div>
         <div class="row" style="flex-wrap:wrap;gap:8px;align-items:end">
           <label class="field grow"><span data-i18n="common.name">Name</span><input id="prName" placeholder="Front desk"></label>
           <label class="field"><span data-i18n="print.kind">Type</span><select id="prKind"><option value="network" data-i18n="print.kind.network">Network</option><option value="bluetooth" data-i18n="print.kind.bluetooth">Bluetooth</option><option value="usb" data-i18n="print.kind.usb">USB</option></select></label>
@@ -4761,6 +4762,35 @@ $('#deviceFilter')?.addEventListener('input', applyDeviceFilter);
 
 // ---- Printers and device inventory (PRINT-R1) -------------------------------------------
 let printerState = {at: 0, data: null, busy: ''};
+let printerFound = {loading: false, attempted: false, items: [], error: null, hosts: 0};
+function renderPrinterFound() {
+  const box = $('#prFound'); if (!box) return;
+  const f = printerFound;
+  if (f.loading) {
+    setHTML(box, `<div class="notice info wrap" role="status">${icon('sync')}<span>${esc(dt('print.discovering', 'Searching the local network for printers…'))}</span></div>`);
+    return;
+  }
+  if (f.error) {
+    setHTML(box, `<div class="notice wrap" role="alert">${icon('alert')}<span>${esc(dt('print.discoverFailed', 'Printer discovery failed'))}: ${esc(f.error)}</span> <button class="btn sm" type="button" data-act="prDiscover">${esc(dt('print.retry', 'Try again'))}</button></div>`);
+    return;
+  }
+  if (!f.attempted) { setHTML(box, ''); return; }
+  if (!f.items.length) {
+    setHTML(box, `<div class="hint">${esc(dt('print.discoverEmpty', 'No printers found on this network. Check the Wi-Fi and the printer power, or add the address below.'))}</div>`);
+    return;
+  }
+  const rows = f.items.map(c => {
+    const kind = c.kind || 'network', name = c.name || c.address, port = Number.isInteger(c.port) ? c.port : 9100;
+    const iconName = kind === 'network' ? 'port' : kind === 'bluetooth' ? 'speaker' : 'plug';
+    return `<div class="item" data-printer-candidate="${esc(c.id || (c.address + ':' + port))}">
+      <span class="ficon">${icon(iconName)}</span>
+      <div class="grow"><div class="name">${esc(name)} ${c.saved ? `<span class="badge ok">${esc(dt('print.saved', 'Saved'))}</span>` : `<span class="badge starting">${esc(dt('print.candidate', 'Candidate'))}</span>`}</div>
+      <div class="hint"><span class="mono" dir="ltr">${esc(c.address)}${port ? ':' + esc(String(port)) : ''}</span> · ${esc(dt('print.kind.' + kind, kind))} · ${esc(String(c.status || 'found'))}</div></div>
+      ${c.saved ? '' : `<button class="btn primary sm" type="button" data-act="prFoundAdd" data-kind="${esc(kind)}" data-address="${esc(c.address)}" data-port="${esc(String(port))}" data-name="${esc(name)}">${icon('plus')}${esc(dt('print.addDevice', 'Add printer'))}</button>`}
+    </div>`;
+  }).join('');
+  setHTML(box, `<div class="section-head" style="margin-top:10px"><b>${esc(dt('print.foundTitle', 'Found on the network'))}</b><span class="hint">${esc(String(f.hosts || 0))} ${esc(dt('print.hosts', 'hosts'))}</span></div><div class="card" style="box-shadow:none">${rows}</div>`);
+}
 /** Reads /api/printers (cached 30 s) and redraws the list; force after an action. */
 async function renderPrinters(force = false) {
   const box = $('#prList'); if (!box) return;
@@ -6517,9 +6547,33 @@ const ACT = {
   },
   async prDiscover(b) {
     b.disabled = true;
+    printerFound = {loading: true, attempted: false, items: [], error: null, hosts: 0};
+    renderPrinterFound();
     try {
       const r = await printerAction('discover');
-      if (r) toast(`${(r.found || []).length} ${dt('print.foundCount', 'candidate(s) found')} · ${r.hosts || 0} ${dt('print.hosts', 'hosts')}`);
+      if (r) {
+        printerFound = {loading: false, attempted: true, items: r.found || [], error: null, hosts: r.hosts || 0};
+        renderPrinterFound();
+        toast(`${printerFound.items.length} ${dt('print.foundCount', 'candidate(s) found')} · ${printerFound.hosts} ${dt('print.hosts', 'hosts')}`);
+      } else {
+        printerFound = {loading: false, attempted: true, items: [], error: dt('print.discoverFailed', 'Printer discovery failed'), hosts: 0};
+        renderPrinterFound();
+      }
+    } catch (e) {
+      printerFound = {loading: false, attempted: true, items: [], error: e.message, hosts: 0};
+      renderPrinterFound();
+    } finally { b.disabled = false; }
+  },
+  async prFoundAdd(b) {
+    b.disabled = true;
+    try {
+      const body = {name: b.dataset.name || b.dataset.address, kind: b.dataset.kind || 'network', address: b.dataset.address, port: Number(b.dataset.port || 9100)};
+      const r = await printerAction('add', body, dt('print.added', 'Printer added'));
+      if (r) {
+        const key = `${body.address}:${body.port}`;
+        printerFound.items = printerFound.items.map(c => (c.address + ':' + (c.port || 9100)) === key ? {...c, saved: true} : c);
+        renderPrinterFound();
+      }
     } finally { b.disabled = false; }
   },
   async prAdd() {
