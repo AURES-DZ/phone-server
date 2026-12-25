@@ -298,6 +298,10 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                 .put("counts", CommsCore.counts(merged))
                 .put("devices", devices))
         }
+        r.method == "POST" && seg == listOf("phone", "calllog", "delete") -> {
+            val b = r.json()
+            Response.json(PhoneTelephony(ctx).deleteCallLog(r.client, b.optLong("id")))
+        }
         r.method == "POST" && seg == listOf("phone", "call") -> {
             val b = r.json()
             Response.json(PhoneTelephony(ctx).requestCall(r.client, b.optString("number"), b.optBoolean("place", false)))

@@ -6112,6 +6112,14 @@ const ACT = {
     try { const r = await api('phone/telephony/permissions', {method: 'POST', body: {types: []}}); toast(r.ok ? dt('phone.permissions.requested', 'Permission dialog opened on the phone') : (r.reason || 'blocked'), !r.ok); }
     catch (e) { toast(e.message, true); }
   },
+  async callDelete(b) {
+    if (!await ask({title: dt('comms.deleteCallAsk', 'Delete this call?'), text: dt('comms.deleteCallText', 'Only the default phone app can delete system call history. If Phone Server is not it, nothing is deleted.'), confirm: dt('common.delete', 'Delete'), danger: true})) return;
+    try {
+      const r = await api('phone/calllog/delete', {method: 'POST', body: {id: Number(b.dataset.id)}});
+      toast(r.ok ? dt('comms.deleted', 'Deleted') : (r.reason === 'phone.calllog.op.notDefault' ? dt('comms.callLogNotDefault', 'Phone Server is not the default phone app, so the call stays') : (r.reason || dt('comms.opFailed', 'Could not change it'))), !r.ok);
+      renderCallLog();
+    } catch (e) { toast(e.message, true); }
+  },
   async telDial() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: false}}); toast(r.ok ? (r.approved ? dt('phone.call.done', 'Call handled without asking again') : dt('phone.call.requested', 'Confirm on the phone')) : tx(r.reason || 'phone.call.reason.shape', r.reason || 'Check the number'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telCall() { const number = $('#telCallNumber')?.value?.trim() || ''; try { const r = await api('phone/call', {method: 'POST', body: {number, place: true}}); toast(r.ok ? (r.approved ? dt('phone.call.done', 'Call handled without asking again') : dt('phone.call.requested', 'Confirm on the phone')) : tx(r.reason || 'phone.call.reason.placementOff', r.reason || 'Placement is off'), !r.ok); } catch (e) { toast(e.message, true); } },
   async telSms() { const address = $('#telSmsAddress')?.value?.trim() || ''; const body = $('#telSmsBody')?.value || ''; try { const r = await api('phone/sms', {method: 'POST', body: {address, body}}); toast(r.ok ? (r.approved ? dt('phone.sms.sent', 'Message sent') : dt('phone.sms.requested', 'Confirm the SMS on the phone')) : tx(r.reason || 'phone.sms.reason.body', r.reason || 'Check the recipient and message'), !r.ok); } catch (e) { toast(e.message, true); } },
@@ -12328,7 +12336,7 @@ function callRowsHtml(rows) {
     <span class="badge ${commsTone(x.type)}">${esc(x.type || 'other')}</span>
     <div class="grow"><div class="name">${esc(x.name || x.number || '·')}${x.masked ? ` <span class="hint">· ${esc(dt('comms.masked', 'Masked'))}</span>` : ''}</div>
       <div class="hint">${esc(x.number || '')} · ${esc(commsDur(x.durationSec))} · ${esc(commsWhen(x.time))}</div></div>
-    <div class="acts">${x.masked ? '' : `<button class="btn ghost sm icon" type="button" data-act="callBack" data-number="${esc(x.number)}" title="${esc(dt('comms.callBack', 'Call back'))}" aria-label="${esc(dt('comms.callBack', 'Call back'))}">${icon('play')}</button>`}</div>
+    <div class="acts">${x.masked ? '' : `<button class="btn ghost sm icon" type="button" data-act="callBack" data-number="${esc(x.number)}" title="${esc(dt('comms.callBack', 'Call back'))}" aria-label="${esc(dt('comms.callBack', 'Call back'))}">${icon('play')}</button>`}<button class="btn ghost sm icon danger" type="button" data-act="callDelete" data-id="${esc(x.id ?? '')}" title="${esc(dt('comms.deleteCallLog', 'Delete call'))}" aria-label="${esc(dt('comms.deleteCallLog', 'Delete call'))}">${icon('trash')}</button></div>
   </div>`).join('');
 }
 function drawCalls(d = {}) {

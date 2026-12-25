@@ -595,6 +595,32 @@ class PhoneTelephony(private val ctx: Context) {
         }
     }
 
+    fun isDefaultDialerApp(): Boolean = try {
+        ctx.getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage == ctx.packageName
+    } catch (_: Exception) { false }
+
+    /**
+     * Deletes one call-log row (MSC-R1 P3). Only the default dialer app may change the
+     * system call log; otherwise nothing is deleted and the answer says so plainly.
+     */
+    fun deleteCallLog(actor: String, id: Long): JSONObject {
+        val plan = SmsCore.opPlan(isDefaultDialerApp(), SmsCore.OpTarget.MESSAGE, id)
+        if (plan.route == SmsCore.OpRoute.REFUSED) return JSONObject().put("ok", false).put("reason", plan.reason)
+        if (plan.route != SmsCore.OpRoute.SYSTEM) {
+            return JSONObject().put("ok", false).put("route", "local").put("systemCopyStays", true)
+                .put("reason", "phone.calllog.op.notDefault")
+        }
+        val deleted = try {
+            ctx.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls._ID} = ?", arrayOf(id.toString()))
+        } catch (e: Exception) {
+            return JSONObject().put("ok", false).put("reason", "phone.calllog.op.failed")
+                .put("message", (e.message ?: "").take(200))
+        }
+        PhoneAudit.append(ctx, JSONObject().put("kind", "calllog.delete").put("actor", actor)
+            .put("audit", JSONObject().put("id", id).put("deleted", deleted)))
+        return JSONObject().put("ok", deleted > 0).put("route", "system").put("deleted", deleted).put("systemCopyStays", false)
+    }
+
     /** Opens Android's default-apps settings so the owner can make Phone Server the SMS app. */
     fun requestDefaultSmsApp(): JSONObject = try {
         ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)

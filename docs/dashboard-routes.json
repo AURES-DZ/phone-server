@@ -728,6 +728,12 @@
       "shape": "json"
     },
     {
+      "method": "POST",
+      "path": "/api/phone/calllog/delete",
+      "status": "200",
+      "shape": "json"
+    },
+    {
       "method": "GET",
       "path": "/api/phone/calllog",
       "status": "200",

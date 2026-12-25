@@ -4,6 +4,10 @@
 (function() {
   const catalogs = {
     en: {
+      'comms.deleteCallLog': 'Delete call',
+      'comms.deleteCallAsk': 'Delete this call?',
+      'comms.deleteCallText': 'Only the default phone app can delete system call history. If Phone Server is not it, nothing is deleted.',
+      'comms.callLogNotDefault': 'Phone Server is not the default phone app, so the call stays',
       'comms.inCallBanner': 'In a call on',
       'comms.ringingBanner': 'Ringing on',
       // Communications section (MSC-R1 P2c)
@@ -1230,6 +1234,10 @@
       'diag.permissions.next': 'Next: ${step}',
     },
     ar: {
+      'comms.deleteCallLog': 'حذف المكالمة',
+      'comms.deleteCallAsk': 'حذف هذه المكالمة؟',
+      'comms.deleteCallText': 'تطبيق الهاتف الافتراضي فقط يستطيع حذف سجل المكالمات في النظام. إن لم يكن Phone Server هو، لا يُحذف شيء.',
+      'comms.callLogNotDefault': 'Phone Server ليس تطبيق الهاتف الافتراضي، لذا تبقى المكالمة',
       'comms.inCallBanner': 'في مكالمة على',
       'comms.ringingBanner': 'يرن على',
       // Communications section (MSC-R1 P2c)
@@ -2453,6 +2461,10 @@
       'diag.permissions.next': 'التالي: ${step}',
     },
     'pt-BR': {
+      'comms.deleteCallLog': 'Excluir chamada',
+      'comms.deleteCallAsk': 'Excluir esta chamada?',
+      'comms.deleteCallText': 'Só o app de telefone padrão pode excluir o histórico de chamadas do sistema. Se o Phone Server não for, nada é excluído.',
+      'comms.callLogNotDefault': 'O Phone Server não é o app de telefone padrão, então a chamada fica',
       'comms.inCallBanner': 'Em chamada em',
       'comms.ringingBanner': 'Tocando em',
       // Communications section (MSC-R1 P2c)

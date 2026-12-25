@@ -52,6 +52,16 @@ test('the active-call banner is read-only and device-attributed', () => {
   assert.doesNotMatch(html.split('commsCallBanner')[1].slice(0, 900), /hangup|speaker.*button/i);
 });
 
+test('call-log deletion is honest unless Phone Server is the default dialer', async () => {
+  const telephony = fs.readFileSync('app/src/main/java/dev/phoneserver/PhoneTelephony.kt', 'utf8');
+  assert.match(telephony, /fun deleteCallLog\(actor: String, id: Long\)/);
+  assert.match(telephony, /isDefaultDialerApp/);
+  assert.match(telephony, /phone\.calllog\.op\.notDefault/);
+  assert.match(telephony, /calllog\.delete/);
+  const routes = fs.readFileSync('app/src/main/java/dev/phoneserver/DashboardCallsMessagesRoutes.kt', 'utf8');
+  assert.match(routes, /listOf\("phone", "calllog", "delete"\)/);
+});
+
 test('the mock comms read is merged, filtered and counted', async t => {
   const f = await fixture(t);
   const all = await f.request('phone/comms');

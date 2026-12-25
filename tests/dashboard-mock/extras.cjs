@@ -1542,6 +1542,10 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         counts: {total: items.length, calls: items.filter(x => x.kind === 'call').length, missed: 0, messages: items.filter(x => x.kind === 'message').length, notifications: items.filter(x => x.kind === 'notification').length, unread: items.filter(x => !x.read).length},
         deviceId: 'mock', deviceName: 'Demo Phone'});
     }
+    if (rest[0] === 'calllog' && rest[1] === 'delete' && method === 'POST') {
+      if (!Number.isInteger(b.id) || b.id <= 0) return send(res, {ok: false, reason: 'phone.sms.reason.id'}, 400);
+      return send(res, {ok: false, route: 'local', systemCopyStays: true, reason: 'phone.calllog.op.notDefault'});
+    }
     if (rest[0] === 'calllog' && method === 'GET') return send(res, {ok: true, total: 3, entries: [
       {number: '+213 555 01 02 03', name: 'Mounir', type: 'incoming', time: Date.now() - 3600_000, durationSec: 92},
       {number: '+213 555 04 05 06', name: '', type: 'outgoing', time: Date.now() - 7200_000, durationSec: 31},
