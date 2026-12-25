@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### Release workflow red: ModuleWakeGatewayTest teardown flake (REQ-20261223-114 gate)
+- **Report:** tagging stopped being sufficient evidence on 25 December 2026: CI Build 51728735474 was green on the same tree, but the v1.1.0 Release run 51729971152 failed at Build signed APKs — `ModuleWakeGatewayTest > concurrentDirectClientsShareOneWake` threw `java.util.NoSuchElementException at ModuleWakeGatewayTest.kt:116` (1454 tests, 1 failed). Desktop run 51729971114 built all binaries but its publish job failed waiting for the Release.
+- **Cause:** socket-set snapshots in cleanup race handler threads that remove sockets concurrently (weakly-consistent concurrent-set iterator): the fake module's `close()` and the gateway's `stop()` iterated `toList()` snapshots unguarded, and `@After` teardown iterated the live module list. Signing secrets were present and matched (the step reached the test task, past the keytool fingerprint check).
+- **Fix:** test-only hardening plus one defensive prod snapshot: `FakeModule.close()` and gateway `stop()` snapshot via `runCatching { ...toList() }`, teardown iterates a copy with each close guarded. Guard pinned in `tests/wake-listener.test.cjs`. No shipped-behavior change beyond the guarded snapshot in `stop()`.
+- **Status:** Fixed - needs CI re-check: Build on the fix commit, then re-dispatch Release for the existing `v1.1.0` tag (tags are never moved).
+
 ### CI Build red: two JVM unit-test failures after the compile fix (REQ-20261223-114 gate)
 - **Report:** CI Build 51725955453 on remote `21563ea8` (prep + compile fix): apk job succeeded, but `checks` failed at Unit tests and lint — `AudioQualityCoreTest.customRatesClampToTheSupportedSetAndBitrateBounds` (line 20) and `TalkCoreTest.oneFrameIs100msOfMono16k` (line 53); 1454 tests, 2 failed. Tagging stayed stopped.
 - **Cause:** `clampRate(12000)` is equidistant from 8000 and 16000, and Kotlin `minByOrNull` returns the first tied element (8000) while the test expects the higher rate (16000). The Talk test computed `RATE * MAX_BUFFER_MS / 1000 * 2 / 2` = 32768 (the whole 2048 ms buffer) instead of a 100 ms frame (3200 bytes).

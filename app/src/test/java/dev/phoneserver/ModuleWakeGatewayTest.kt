@@ -104,7 +104,11 @@ class ModuleWakeGatewayTest {
         fun close() {
             running.set(false)
             runCatching { server?.close() }
-            clients.toList().forEach { runCatching { it.close() } }
+            // Snapshot can race echo threads removing clients from the set (CI
+            // Release run 51729971152: NoSuchElementException from the weakly
+            // consistent iterator during teardown). Cleanup must never fail.
+            runCatching { clients.toList() }.getOrDefault(emptyList())
+                .forEach { runCatching { it.close() } }
         }
     }
 
@@ -113,7 +117,9 @@ class ModuleWakeGatewayTest {
     @After
     fun tearDown() {
         ModuleWakeGateway.resetForTests()
-        modules.forEach { it.close() }
+        // Snapshot + per-module guard: a cleanup throw must never fail a test
+        // that already passed (Release run 51729971152, NoSuchElementException).
+        modules.toList().forEach { runCatching { it.close() } }
         modules.clear()
     }
 

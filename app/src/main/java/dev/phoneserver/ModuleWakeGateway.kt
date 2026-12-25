@@ -214,7 +214,9 @@ class ModuleWakeGateway(
         closeListener()
         val flight = synchronized(wakeLock) { wakeFuture }
         flight?.complete(WakeResult(false, REASON_STOPPED, 0L))
-        for (socket in activeSockets.toList()) runCatching { socket.close() }
+        // Weakly-consistent set snapshot can race handler threads removing sockets.
+        val sockets = runCatching { activeSockets.toList() }.getOrDefault(emptyList())
+        for (socket in sockets) runCatching { socket.close() }
     }
 
     private fun acceptLoop(socket: ServerSocket, latch: CountDownLatch) {

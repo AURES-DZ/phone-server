@@ -133,3 +133,16 @@ test("wake listener: ServerService re-arms it on every start", () => {
   const server = read("app/src/main/java/dev/phoneserver/ServerService.kt");
   assert.match(server, /WakeListenerService\.ensure\(this\)/, "ensure called from ServerService.onCreate");
 });
+
+// Regression guard for Release run 51729971152: ModuleWakeGatewayTest failed
+// with NoSuchElementException at teardown (line 116) while the same tree
+// passed in Build 51728735474. Socket-set snapshots race handler threads
+// removing sockets; cleanup paths must snapshot defensively, never throw.
+test("module wake gateway: socket snapshots in cleanup are guarded (Release flake guard)", () => {
+  const gateway = read("app/src/main/java/dev/phoneserver/ModuleWakeGateway.kt");
+  const gatewayTest = read("app/src/test/java/dev/phoneserver/ModuleWakeGatewayTest.kt");
+  assert.match(gateway, /runCatching \{ activeSockets\.toList\(\) \}/, "stop() snapshots defensively");
+  assert.match(gatewayTest, /runCatching \{ clients\.toList\(\) \}/, "fake module close snapshots defensively");
+  assert.match(gatewayTest, /modules\.toList\(\)\.forEach \{ runCatching \{ it\.close\(\) \} \}/, "teardown closes a snapshot, guarded");
+  assert.doesNotMatch(gatewayTest, /modules\.forEach \{ it\.close\(\) \}/, "no unguarded teardown iteration");
+});
