@@ -682,7 +682,7 @@ after the 1.0.13 package change / a backup restore — silently loses them all, 
 fail mysteriously later. Add one guided tour that brings the phone to full capability in
 dependency order, maximising auto-grants through whatever privilege tier is already held.
 
-- [~] Tour engine (pure core + Android shell):
+- [~] Tour engine (pure core + Android shell): **25 December 2026 permissions declarations fix:** manifest now declares `SYSTEM_ALERT_WINDOW` and `PhoneAccessibilityService` (+ `accessibility_service_config.xml`, BIND_ACCESSIBILITY_SERVICE, localized label/description, `canRetrieveWindowContent="false"`), so Phone Server appears in Android Draw-over-other-apps and Accessibility lists; PermissionAuditCore catalog 36 entries, PermissionCenter checks/opens both screens, PermissionCore shows one overlay row; guarded by `tests/permissions-declarations.test.cjs` (on-device grants remain owner action).
   - `PermissionsTourCore`: ordered steps with detection inputs (granted / missing /
     unsupported / skipped) -> next action; JVM tests for ordering, skip rules and
     version-delta selection.

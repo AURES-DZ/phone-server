@@ -5,8 +5,8 @@ import org.junit.Test
 
 class PermissionAuditCoreTest {
 
-    @Test fun catalogHas35Entries() {
-        assertEquals(35, PermissionAuditCore.CATALOG.size)
+    @Test fun catalogHas36Entries() {
+        assertEquals(36, PermissionAuditCore.CATALOG.size)
         assertTrue(PermissionAuditCore.verifyCatalogSize())
     }
 

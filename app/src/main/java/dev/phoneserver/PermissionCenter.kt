@@ -56,6 +56,7 @@ object PermissionCenter {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         out["${P}USE_FULL_SCREEN_INTENT"] = if (Build.VERSION.SDK_INT >= 34) nm?.canUseFullScreenIntent() ?: true else true
         out["special:overlay"] = Settings.canDrawOverlays(ctx)
+        out["${P}SYSTEM_ALERT_WINDOW"] = Settings.canDrawOverlays(ctx)
         out["special:notification_listener"] = PhoneControl(ctx).hasNotificationAccess()
         out["special:accessibility"] = accessibilityEnabled(ctx)
         out["special:exact_alarm"] = PhoneControl(ctx).hasExactAlarmPermission()
@@ -112,7 +113,7 @@ object PermissionCenter {
     fun openSettings(ctx: Context, name: String): JSONObject {
         val pc = PhoneControl(ctx)
         val opened = when (name) {
-            "special:overlay" -> pc.requestOverlayPermission()
+            "special:overlay", "${P}SYSTEM_ALERT_WINDOW" -> pc.requestOverlayPermission()
             "special:notification_listener" -> pc.requestNotificationAccess()
             "special:accessibility" -> start(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             "special:exact_alarm" -> pc.requestExactAlarmPermission()

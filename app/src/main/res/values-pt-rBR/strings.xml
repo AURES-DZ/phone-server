@@ -754,4 +754,6 @@
     <string name="macropad_look_save">Salvar aparência</string>
     <string name="settings_ai_center">IA e OpenCode</string>
     <string name="settings_ai_center_body">Provedores, modelos e OpenCode são configurados no painel web; a IA do Phone Server e o OpenCode são sistemas separados</string>
+    <string name="accessibility_service_label">Acessibilidade do Phone Server (opcional)</string>
+    <string name="accessibility_service_description">Serviço opcional para o nível de atualização adaptativa. Observa apenas mudanças de estado da janela e nunca lê, armazena ou registra conteúdo da tela ou notificações.</string>
 </resources>

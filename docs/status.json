@@ -1,7 +1,7 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T18:11:39.731Z",
+  "generatedAt": "2026-12-25T18:22:00.429Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 90,
     "roadmapPartial": 127,
-    "notesNeedingCheck": 174
+    "notesNeedingCheck": 175
   },
   "missions": [
     {
@@ -405,7 +405,7 @@
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
       "state": "partial",
-      "text": "Tour engine (pure core + Android shell):"
+      "text": "Tour engine (pure core + Android shell): **25 December 2026 permissions declarations fix:** manifest now declares `SYSTEM_ALERT_WINDOW` and `PhoneAccessibilityService` (+ `accessibility_service_config.xml`, BIND_ACCESSIBILITY_SERVICE, localized label/descripti"
     },
     {
       "section": "Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough",
@@ -1234,6 +1234,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "Draw over other apps and Accessibility never appeared for Phone Server",
+      "status": "Fixed — needs device check: granting both permissions on the two cluster phones remains the owner's on-device action (NOT VERIFIED in the sandbox; no Android runtime)."
+    },
     {
       "release": "1.1.0 — 25 December 2026",
       "title": "Talk did not work (IPCTALK-R1 regression)",
