@@ -218,6 +218,39 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (ips.length > 3 || ips.some(ip => !net.isIP(ip))) fail(400, 'Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9');
       p.appsDns = ips.join(', ');
     }
+    if ('timedStop' in b) {
+      const ts = b.timedStop;
+      if (!ts || typeof ts !== 'object' || Array.isArray(ts)) fail(400, 'Invalid timed-stop settings');
+      if ('enabled' in ts && typeof ts.enabled !== 'boolean') fail(400, 'Invalid timed-stop switch');
+      const cur = p.timedStop || {enabled: false, mode: 'daily', time: '23:00', stopAt: 0, resumeMinutes: 0, lastFireAt: 0, lastAction: '', nextFireAt: 0, exactAlarmsAllowed: false};
+      if (!('enabled' in ts ? ts.enabled : cur.enabled)) {
+        p.timedStop = {...cur, enabled: false, stopAt: 0, lastAction: 'cancelled', nextFireAt: 0};
+      } else {
+        if (!b.confirm) fail(400, 'Confirm to enable timed stop');
+        const mode = ts.mode || cur.mode || 'daily';
+        if (!['once', 'daily', 'countdown'].includes(mode)) fail(400, 'Pick a stop mode: once, daily or countdown');
+        const resumeMinutes = Number.isInteger(ts.resumeMinutes) ? ts.resumeMinutes : (cur.resumeMinutes || 0);
+        if (resumeMinutes < 0 || resumeMinutes > 1440) fail(400, 'Auto-resume must be 0 to 1440 minutes');
+        let time = ts.time || cur.time || '23:00';
+        let stopAt = 0;
+        if (mode === 'once') {
+          stopAt = Number(ts.stopAt || 0);
+          if (!(stopAt > Date.now())) fail(400, 'Pick a stop time in the future');
+        } else if (mode === 'daily') {
+          const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(time).trim());
+          if (!m) fail(400, 'Enter a time like 23:00');
+          time = String(m[1]).padStart(2, '0') + ':' + m[2];
+          const d = new Date(); d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+          if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+          stopAt = d.getTime();
+        } else {
+          const mins = Number.isInteger(ts.countdownMinutes) ? ts.countdownMinutes : 0;
+          if (mins < 1 || mins > 1440) fail(400, 'Countdown must be 1 to 1440 minutes');
+          stopAt = Date.now() + mins * 60000;
+        }
+        p.timedStop = {...cur, enabled: true, mode, time, stopAt, resumeMinutes, lastAction: 'armed', nextFireAt: stopAt, lastFireAt: cur.lastFireAt || 0};
+      }
+    }
     for (const k of ['autostart', 'sshPort']) if (k in b) p[k] = b[k];
     if (b.password) {
       p.password = b.password;

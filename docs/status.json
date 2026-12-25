@@ -1,15 +1,15 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T09:05:32.630Z",
+  "generatedAt": "2026-12-25T09:57:01.332Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 95,
-    "roadmapPartial": 119,
-    "notesNeedingCheck": 171
+    "roadmapPartial": 120,
+    "notesNeedingCheck": 172
   },
   "missions": [
     {
@@ -1053,6 +1053,11 @@
       "text": "IMML-1 `immich-ml` companion entry (pinned image, oci driver) + card toggle with"
     },
     {
+      "section": "Immich ML opt-in (REQ-20261223-089)",
+      "state": "partial",
+      "text": "Timed stop of the server (REQ-20261223-120): one unified service built from the existing pieces (Routines schedule rules/missed guard, BootWatchdog/AlarmManager pattern, BootReceiver, canonical `ServerService.stop/start`, DashboardSettingsRoutes, BackupSchedul"
+    },
+    {
       "section": "Interface & localisation",
       "state": "partial",
       "text": "Unified Communications section (MSC-R1, REQ-20261223-078, P0): one smart section for the"
@@ -1219,6 +1224,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "Timed stop exists but is incomplete and does not work (REQ-20261223-120)",
+      "status": "Fixed — needs device check: a real scheduled stop firing, optional auto-resume restarting the service, and missed one-shot skipping on the OnePlus phone are NOT VERIFIED in the sandbox (no Android runtime; Doze may delay"
+    },
     {
       "release": "1.1.0 — 25 December 2026",
       "title": "Include the Qwen3.5-4B Heretic GGUF as an optional local model (REQ-20261223-118)",

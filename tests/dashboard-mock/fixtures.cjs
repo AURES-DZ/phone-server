@@ -412,7 +412,7 @@ function deployJson(p, x, withState = true) {
 }
 const deploys = p => p.deploys.map(x => deployJson(p, x));
 
-const settings = p => ({autostart: p.autostart, cameraEnabled: p.cameraEnabled, wolEnabled: p.wolEnabled, dashboardPort: 8800, sshPort: p.sshPort, appsDns: p.appsDns, sensitiveApproval: p.sensitiveApproval || 'ask', connAlertsEnabled: p.connAlertsEnabled !== false, webPort: 8080});
+const settings = p => ({autostart: p.autostart, cameraEnabled: p.cameraEnabled, wolEnabled: p.wolEnabled, dashboardPort: 8800, sshPort: p.sshPort, appsDns: p.appsDns, sensitiveApproval: p.sensitiveApproval || 'ask', connAlertsEnabled: p.connAlertsEnabled !== false, webPort: 8080, timedStop: p.timedStop || {enabled: false, mode: 'daily', time: '23:00', stopAt: 0, resumeMinutes: 0, lastFireAt: 0, lastAction: '', resumeAt: 0, nextFireAt: 0, exactAlarmsAllowed: false}});
 
 const LOG_LINES = {
   sshd: () => pick(['Accepted publickey for u0_a312 from 192.168.1.23', 'session opened', 'sftp subsystem started', 'Connection closed by 192.168.1.23']),

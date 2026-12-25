@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### Timed stop exists but is incomplete and does not work (REQ-20261223-120)
+- **Report:** «الخدمة موجودة لكن ناقصة و لا تعمل اريد تحسينها تنظيمها تطويرها.»
+- **Cause:** the existing pieces were real but never connected: Routines' clock only runs AI routines, BootWatchdog restores the service, no prefs or settings section stored a stop plan, nothing called `ServerService.stop(ctx)` on a timer, and neighbouring settings sections were no-op placeholders (`docs/TIMED-STOP-AUDIT.md` maps each piece with file:line and state).
+- **Fix:** completed as one service from those pieces with no parallel scheduler: pure `TimedStopCore` (daily/countdown/once, auto-resume, missed-fire grace, audit-before-stop) with `TimedStopCoreTest` fake-clock fire-path test; single `TimedStop` executor + non-exported `TimedStopReceiver` using AlarmManager exact-if-allowed else `setAndAllowWhileIdle`, canonical `ServerService.stop/start`, `Mcp.auditEvent`; Config prefs default OFF; real persisted `timedStop` block in `/api/settings` and `saveSection` requiring `confirm: true` to enable, validation errors as 400s, cancel disarming both alarms; re-arm in `BootReceiver` and `ServerService.onCreate`; dashboard card beside restart with lockout warning, EN/AR/PT-BR strings and mock parity; `tests/timed-stop.test.cjs` covers audit table, source wiring, confirm/validation/audit, mock round-trip and UI/i18n.
+- **Status:** Fixed — needs device check: a real scheduled stop firing, optional auto-resume restarting the service, and missed one-shot skipping on the OnePlus phone are NOT VERIFIED in the sandbox (no Android runtime; Doze may delay inexact alarms).
+
+
 ### Include the Qwen3.5-4B Heretic GGUF as an optional local model (REQ-20261223-118)
 - **Report:** «اريد تضمين هذا النموذج داخل phone server» — DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic (GGUF ~2.78GB, Hugging Face, PocketPal).
 - **Cause:** feature request; the local model catalog had six curated entries but not this optional uncensored Qwen3.5-4B distill.

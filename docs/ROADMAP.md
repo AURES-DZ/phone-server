@@ -42,7 +42,7 @@ when they are stale.
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 1, in progress 1, open 12
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 6, in progress 0, open 5
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 1, open 1
-- [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 1, open 1
+- [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 2, open 1
 - [Interface & localisation](#interface--localisation) — done 24, in progress 3, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 119 in progress, 88 open.
+**Totals:** 153 done, 120 in progress, 88 open.
 
 ### Status snapshot
 
@@ -87,7 +87,7 @@ when they are stale.
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 1 | 1 | 12 |
 | Runtime Guardian & Always-On Availability | 6 | 0 | 5 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 1 | 1 |
-| Immich ML opt-in (REQ-20261223-089) | 0 | 1 | 1 |
+| Immich ML opt-in (REQ-20261223-089) | 0 | 2 | 1 |
 | Interface & localisation | 24 | 3 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
@@ -1752,6 +1752,8 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   CPU/RAM/battery/heat warning; on = env true + ML URL + restart, off = restored default.
   Acceptance: catalog tests, mock round-trip, i18n parity; idle CPU/RAM measured on a
   device or marked NOT VERIFIED.
+
+- [~] Timed stop of the server (REQ-20261223-120): one unified service built from the existing pieces (Routines schedule rules/missed guard, BootWatchdog/AlarmManager pattern, BootReceiver, canonical `ServerService.stop/start`, DashboardSettingsRoutes, BackupScheduleCore due rule) with no parallel scheduler. **Progress (25 December 2026):** audit table `docs/TIMED-STOP-AUDIT.md`; pure `TimedStopCore` (daily/countdown/once, auto-resume 0–1440 min, 3 h missed-fire grace, audit-before-stop with fake-clock fire path) and single `TimedStop` executor + non-exported `TimedStopReceiver`; persisted Config defaults OFF, confirm-to-enable + validation + audit on `/api/settings` and `saveSection`, cancel disarms both alarms; re-arm from `BootReceiver` and `ServerService.onCreate`; exact-alarm-when-allowed else Doze-tolerant inexact fallback; dashboard card beside restart with lockout warning, EN/AR/PT-BR copy, mock parity; JVM `TimedStopCoreTest` + Node `tests/timed-stop.test.cjs`. Still to do: real-phone check that a scheduled stop fires, optional auto-resume restarts the service and a missed one-shot is skipped — timing on device is NOT VERIFIED.
 
 ## Interface & localisation
 - [x] Poll renders update in place (POLLUX-R1, REQ-20261222-045): every `Polls.register`

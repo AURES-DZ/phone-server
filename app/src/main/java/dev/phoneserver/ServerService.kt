@@ -192,6 +192,8 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         // Re-arm the permanent wake listener (no-op unless enabled and a peer is paired):
         // a paired phone can then wake this server with a signed datagram on UDP 8899.
         runCatching { WakeListenerService.ensure(this) }
+        // Re-arm the persisted timed-stop plan on every service start (REQ-20261223-120).
+        runCatching { TimedStop.rearm(this) }
         worker.execute(::launch)
         dashboard = Dashboard(this).also {
             try {
