@@ -17,7 +17,7 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.1.0 — unreleased (22 December 2026)
+## 1.1.0 — 25 December 2026
 
 ### Route-snapshot refactor briefly deleted calllog/messages routes locally (REQ-20261223-105)
 - **Report:** fault alerts during the MSC-R1 P2b refactor; inspection showed the route snapshot dropping /api/phone/calllog and /api/phone/messages.
