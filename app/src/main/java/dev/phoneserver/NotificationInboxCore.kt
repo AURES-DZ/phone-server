@@ -46,6 +46,18 @@ object NotificationInboxCore {
     /** Default configuration. */
     val DEFAULT_CONFIG = Config()
 
+    /** Validates retention fields from the dashboard, keeping [base] for absent keys. */
+    fun retentionConfig(body: JSONObject, base: Config = DEFAULT_CONFIG): Config {
+        val days = if (body.has("notificationsDays")) body.optInt("notificationsDays", -1) else base.maxAgeDays
+        val max = if (body.has("notificationsMax")) body.optInt("notificationsMax", -1) else base.maxEntries
+        val perApp = if (body.has("perAppMax")) body.optInt("perAppMax", -1) else base.maxPerPackage
+        require(days in 1..365) { "Notification retention days must be 1 to 365" }
+        require(max in 50..2000) { "Stored notifications must be 50 to 2000" }
+        require(perApp in 5..500) { "Per-app notifications must be 5 to 500" }
+        require(perApp <= max) { "Per-app limit cannot exceed the total stored limit" }
+        return base.copy(maxAgeDays = days, maxEntries = max, maxPerPackage = perApp)
+    }
+
     /**
      * Adds a notification to the inbox, enforcing bounds and per-package limits.
      * Returns the entry that was stored (with generated key).

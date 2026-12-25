@@ -1515,6 +1515,21 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       if (p.sensitiveApproval === 'approved') return send(res, {ok: true, approved: true, result: 'sent', confirm: 'not-needed'});
       return send(res, {ok: true, approved: false, result: 'pending', confirm: 'on-phone'});
     }
+    if (rest[0] === 'comms' && rest[1] === 'retention' && method === 'GET') {
+      return send(res, {ok: true, retention: p.retention || {notificationsDays: 30, notificationsMax: 500, perAppMax: 50}});
+    }
+    if (rest[0] === 'comms' && rest[1] === 'retention' && method === 'POST') {
+      const cur = p.retention || {notificationsDays: 30, notificationsMax: 500, perAppMax: 50};
+      const days = 'notificationsDays' in b ? b.notificationsDays : cur.notificationsDays;
+      const max = 'notificationsMax' in b ? b.notificationsMax : cur.notificationsMax;
+      const perApp = 'perAppMax' in b ? b.perAppMax : cur.perAppMax;
+      if (!Number.isInteger(days) || days < 1 || days > 365) fail(400, 'Notification retention days must be 1 to 365');
+      if (!Number.isInteger(max) || max < 50 || max > 2000) fail(400, 'Stored notifications must be 50 to 2000');
+      if (!Number.isInteger(perApp) || perApp < 5 || perApp > 500) fail(400, 'Per-app notifications must be 5 to 500');
+      if (perApp > max) fail(400, 'Per-app limit cannot exceed the total stored limit');
+      p.retention = {notificationsDays: days, notificationsMax: max, perAppMax: perApp};
+      return send(res, {ok: true, retention: p.retention});
+    }
     if (rest[0] === 'comms' && rest[1] === 'cluster' && method === 'GET') {
       const cKind = url.searchParams.get('kind') || '', cDir = url.searchParams.get('direction') || '';
       const cItems = [
@@ -1524,7 +1539,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       return send(res, {ok: true, total: cItems.length, hasMore: false,
         items: cItems,
         counts: {total: cItems.length, calls: cItems.filter(x => x.kind === 'call').length, missed: cItems.filter(x => x.direction === 'missed').length, messages: cItems.filter(x => x.kind === 'message').length, notifications: cItems.filter(x => x.kind === 'notification').length, unread: cItems.filter(x => !x.read).length},
-        retention: {notificationsDays: 30, notificationsMax: 500, perAppMax: 50},
+        retention: p.retention || {notificationsDays: 30, notificationsMax: 500, perAppMax: 50},
         devices: [{id: 'mock', name: 'Demo Phone', online: true, callState: 'idle'}, {id: 'peer-1', name: 'Kitchen Phone', online: true, callState: 'offhook'}, {id: 'peer-2', name: 'Old Phone', online: false, error: 'No answer', callState: 'unknown'}]});
     }
     if (rest[0] === 'guardian' && method === 'GET') return send(res, {ok: true,

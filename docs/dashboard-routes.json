@@ -759,6 +759,18 @@
     },
     {
       "method": "GET",
+      "path": "/api/phone/comms/retention",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/phone/comms/retention",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
       "path": "/api/phone/comms",
       "status": "200",
       "shape": "json"

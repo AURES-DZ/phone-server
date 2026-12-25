@@ -6,7 +6,7 @@
     en: {
       'comms.devicesOnline': 'devices online',
       'comms.missed': 'Missed calls',
-      'comms.retention': 'Notifications kept',
+      'comms.retention': 'Notifications kept', 'comms.retention.title': 'Retention & approvals', 'comms.retention.hint': 'How long this phone keeps notifications for the Communications inbox. Older entries and entries over the caps are pruned on capture.', 'comms.retention.days': 'Keep notifications (days)', 'comms.retention.max': 'Stored notifications (50–2000)', 'comms.retention.perApp': 'Per app (5–500)', 'comms.retention.save': 'Save retention', 'comms.retention.saved': 'Retention saved',
       'comms.tab.inbox': 'Inbox',
       'comms.tab.messages': 'Messages',
       'comms.tab.calls': 'Calls',
@@ -1249,7 +1249,7 @@
     ar: {
       'comms.devicesOnline': 'أجهزة متصلة',
       'comms.missed': 'مكالمات فائتة',
-      'comms.retention': 'إشعارات محفوظة',
+      'comms.retention': 'إشعارات محفوظة', 'comms.retention.title': 'الاحتفاظ والموافقات', 'comms.retention.hint': 'مدة احتفاظ هذا الهاتف بالإشعارات لقسم الاتصالات. تُحذف الإدخالات الأقدم وما يتجاوز الحدود عند الالتقاط.', 'comms.retention.days': 'الاحتفاظ بالإشعارات (أيام)', 'comms.retention.max': 'الإشعارات المحفوظة (50–2000)', 'comms.retention.perApp': 'لكل تطبيق (5–500)', 'comms.retention.save': 'حفظ الاحتفاظ', 'comms.retention.saved': 'تم حفظ سياسة الاحتفاظ',
       'comms.tab.inbox': 'البريد الوارد',
       'comms.tab.messages': 'الرسائل',
       'comms.tab.calls': 'المكالمات',
@@ -2489,7 +2489,7 @@
     'pt-BR': {
       'comms.devicesOnline': 'dispositivos online',
       'comms.missed': 'Chamadas perdidas',
-      'comms.retention': 'Notificações guardadas',
+      'comms.retention': 'Notificações guardadas', 'comms.retention.title': 'Retenção e aprovações', 'comms.retention.hint': 'Por quanto tempo este telefone guarda notificações para a caixa de Comunicações. Entradas antigas e acima dos limites são removidas na captura.', 'comms.retention.days': 'Guardar notificações (dias)', 'comms.retention.max': 'Notificações guardadas (50–2000)', 'comms.retention.perApp': 'Por app (5–500)', 'comms.retention.save': 'Salvar retenção', 'comms.retention.saved': 'Retenção salva',
       'comms.tab.inbox': 'Caixa de entrada',
       'comms.tab.messages': 'Mensagens',
       'comms.tab.calls': 'Chamadas',

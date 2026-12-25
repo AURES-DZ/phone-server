@@ -245,6 +245,17 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             val b = r.json()
             Response.json(PhoneTelephony(ctx).deleteSms(r.client, b.optLong("id"), b.optString("target"), b.optString("address")))
         }
+        r.method == "GET" && seg == listOf("phone", "comms", "retention") ->
+            Response.json(JSONObject().put("ok", true).put("retention", retentionJson(ctx)))
+        r.method == "POST" && seg == listOf("phone", "comms", "retention") -> {
+            try {
+                val saved = NotificationInbox.saveRetention(ctx, r.json())
+                mcp.auditEvent(r.client, "dashboard", "comms.retention.set", saved, null)
+                Response.json(JSONObject().put("ok", true).put("retention", saved))
+            } catch (e: IllegalArgumentException) {
+                Response.error(400, e.message ?: "Invalid retention settings")
+            }
+        }
         r.method == "POST" && seg == listOf("phone", "messages", "default-app") -> {
             val out = PhoneTelephony(ctx).requestDefaultSmsApp()
             mcp.auditEvent(r.client, "dashboard", "sms.default_app", JSONObject().put("ok", out.optBoolean("ok")))
@@ -267,7 +278,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                 .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
                 .put("counts", CommsCore.counts(merged))
                 .put("callState", CallState.current())
-                .put("retention", retentionJson())
+                .put("retention", retentionJson(ctx))
                 .put("deviceId", cluster.state.id).put("deviceName", cluster.name))
         }
         r.method == "GET" && seg == listOf("phone", "comms", "cluster") -> {
@@ -301,7 +312,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                 .put("items", CommsCore.listJson(page))
                 .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
                 .put("counts", CommsCore.counts(merged))
-                .put("retention", retentionJson())
+                .put("retention", retentionJson(ctx))
                 .put("devices", devices))
         }
         r.method == "POST" && seg == listOf("phone", "calllog", "delete") -> {
@@ -526,8 +537,8 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
     }
 }
 
-private fun retentionJson(): JSONObject {
-    val c = NotificationInboxCore.DEFAULT_CONFIG
+private fun retentionJson(ctx: android.content.Context): JSONObject {
+    val c = NotificationInbox.retention(ctx)
     return JSONObject().put("notificationsDays", c.maxAgeDays)
         .put("notificationsMax", c.maxEntries).put("perAppMax", c.maxPerPackage)
 }
