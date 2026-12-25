@@ -266,7 +266,6 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             val q = r.query["q"]?.trim()?.lowercase().orEmpty()
             val kindFilter = r.query["kind"]?.trim()?.lowercase().orEmpty()
             val dirFilter = r.query["direction"]?.trim()?.lowercase().orEmpty()
-            val dirFilter = r.query["direction"]?.trim()?.lowercase().orEmpty()
             val limit = (r.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 200)
             val offset = (r.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
             val merged = CommsCore.merge(localCommsItems(r.client, q))
@@ -286,6 +285,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             // A peer that does not answer is listed as offline with its error - never hidden.
             val q = r.query["q"]?.trim()?.lowercase().orEmpty()
             val kindFilter = r.query["kind"]?.trim()?.lowercase().orEmpty()
+            val dirFilter = r.query["direction"]?.trim()?.lowercase().orEmpty()
             val limit = (r.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 200)
             val offset = (r.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
             val items = localCommsItems(r.client, q).toMutableList()
