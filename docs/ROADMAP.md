@@ -1428,7 +1428,7 @@ itself; the feature they touch keeps its item further up this file.
   evidence, confidence, regression test and release target (`IR-001`, `IR-002` opened). Remaining: supervisor/crash-loop review, Android
   lifecycle, Alpine/proot paths, API/job/dashboard/Android/cluster workstreams, independent review.
 - [~] `MISSION-004` security hardening: threat model and audit opened; `FINDING-001` (module page cannot be opened authenticated),
-  `FINDING-002` (`/api/config` returns the SPA HTML), `FINDING-003` (module update/clear-data deletes `/var/lib/opencode`) recorded.
+  `FINDING-002` (`/api/config` returns the SPA HTML), `FINDING-003` (module update/clear-data deletes `/var/lib/opencode`) recorded. **IR-002 P0 warning (25 December 2026):** dashboard `clearMod` and Android `confirmClear` now name `/var/lib/opencode` (password, sessions, projects, configuration), are localized EN/AR/PT-BR and require an acknowledgement checkbox before the clear call; guarded by `tests/opencode-clear-warning.test.cjs` (device wording check NOT VERIFIED).
   Remaining: auth/session, MCP scope confinement, command/path safety, crypto/backup, secrets, Android surface, dashboard/web, cluster
   trust, native, dependencies/SBOM, CI, isolated tests, release gate.
 - [~] `MISSION-003` domains, HTTPS and reverse proxy: PLANNED design-only — service/protocol inventory, proxy comparison, route registry,

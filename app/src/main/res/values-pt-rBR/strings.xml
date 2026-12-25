@@ -756,4 +756,6 @@
     <string name="settings_ai_center_body">Provedores, modelos e OpenCode são configurados no painel web; a IA do Phone Server e o OpenCode são sistemas separados</string>
     <string name="accessibility_service_label">Acessibilidade do Phone Server (opcional)</string>
     <string name="accessibility_service_description">Serviço opcional para o nível de atualização adaptativa. Observa apenas mudanças de estado da janela e nunca lê, armazena ou registra conteúdo da tela ou notificações.</string>
+    <string name="apps_clear_opencode_warning">Limpar o OpenCode apaga /var/lib/opencode: senha, sessões, projetos e configuração. Exporte ou faça backup antes se precisar deles.</string>
+    <string name="apps_clear_opencode_check">Entendo que a senha, sessões, projetos e configuração do OpenCode serão apagados</string>
 </resources>
