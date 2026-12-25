@@ -711,6 +711,17 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </nav>
       <div id="commsListenerBanner"></div>
       <div id="commsAgg" class="hint" role="status"></div>
+      <div class="card pad ipcam-stack" id="commsRetentionCard">
+        <b data-i18n="comms.retention.title">Retention &amp; approvals</b>
+        <div class="hint" data-i18n="comms.retention.hint">How long this phone keeps notifications for the Communications inbox. Older entries and entries over the caps are pruned on capture.</div>
+        <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">
+          <label class="field"><span data-i18n="comms.retention.days">Keep notifications (days)</span><input id="commsRetDays" type="number" min="1" max="365" value="30"></label>
+          <label class="field"><span data-i18n="comms.retention.max">Stored notifications (50–2000)</span><input id="commsRetMax" type="number" min="50" max="2000" value="500"></label>
+          <label class="field"><span data-i18n="comms.retention.perApp">Per app (5–500)</span><input id="commsRetPerApp" type="number" min="5" max="500" value="50"></label>
+          <button class="btn primary sm" type="button" data-act="commsRetentionSave" data-i18n="comms.retention.save">Save retention</button>
+        </div>
+        <div class="hint" id="commsRetentionMsg" role="status"></div>
+      </div>
       <div id="commsCallBanner"></div>
       <div id="commsList" role="list" aria-live="polite"><div class="hint"></div></div>
     </section>
@@ -11217,6 +11228,7 @@ async function renderComms() {
   if (devSel) setHTML(devSel, `<option value="">${esc(dt('comms.allDevices', 'All devices'))}</option>` + u.devices.map(x => `<option value="${esc(x.id)}"${u.device === x.id ? ' selected' : ''}>${esc(x.name || x.id)}${x.online === false ? ' · ' + esc(dt('devices.offline', 'Offline')) : ''}</option>`).join(''));
   const busy = (u.devices || []).find(x => x.callState === 'offhook' || x.callState === 'ringing');
   setHTML($('#commsCallBanner'), busy ? `<div class="notice wrap" role="status">${icon('speaker')}<span>${esc(dt(busy.callState === 'offhook' ? 'comms.inCallBanner' : 'comms.ringingBanner', busy.callState === 'offhook' ? 'In a call on' : 'Ringing on'))} <b>${esc(busy.name || busy.id)}</b></span></div>` : '');
+  renderCommsRetention(d.retention || {});
   const agg = $('#commsAgg');
   if (agg) {
     const online = u.devices.filter(x => x.online !== false).length;
@@ -11226,7 +11238,22 @@ async function renderComms() {
   const rows = u.items.filter(m => (!u.device || m.deviceId === u.device) && (!u.unreadOnly || m.read === false));
   setHTML(box, rows.length ? rows.map(commsRowHtml).join('') : `<div class="hint">${esc(dt('comms.empty', 'Nothing here yet. Calls, messages and notifications from every phone will appear here.'))}</div>`);
 }
+function renderCommsRetention(r) {
+  const set = (id, v) => { const el = $(id); if (el && Number.isFinite(v)) el.value = String(v); };
+  set('#commsRetDays', r.notificationsDays); set('#commsRetMax', r.notificationsMax); set('#commsRetPerApp', r.perAppMax);
+}
 Object.assign(ACT, {
+  async commsRetentionSave() {
+    const msg = $('#commsRetentionMsg');
+    try {
+      const r = await api('phone/comms/retention', {method: 'POST', body: {
+        notificationsDays: Number($('#commsRetDays')?.value), notificationsMax: Number($('#commsRetMax')?.value), perAppMax: Number($('#commsRetPerApp')?.value)}});
+      renderCommsRetention(r.retention || {});
+      if (msg) msg.textContent = dt('comms.retention.saved', 'Retention saved');
+      toast(dt('comms.retention.saved', 'Retention saved'));
+      renderComms();
+    } catch (e) { if (msg) msg.textContent = e.message; toast(e.message, true); }
+  },
   commsOpen(b) {
     const kind = b.dataset.kind;
     location.hash = kind === 'call' ? '#phone/calllog' : kind === 'notification' ? '#phone/notifications' : '#phone/messages';

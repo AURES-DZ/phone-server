@@ -1,5 +1,6 @@
 package dev.phoneserver
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +37,33 @@ class NotificationInboxCoreTest {
         val policies = mapOf("com.whatsapp" to NotificationInboxCore.AppMode.MUTE)
         assertEquals(NotifyPolicyCore.Policy.NEVER, NotificationInboxCore.notifyPolicyFor(policies, "com.whatsapp"))
         assertEquals(NotifyPolicyCore.Policy.ALL, NotificationInboxCore.notifyPolicyFor(policies, "com.other.app"))
+    }
+
+    @Test fun retentionConfigValidatesBoundsAndKeepsBase() {
+        val base = NotificationInboxCore.DEFAULT_CONFIG
+        val updated = NotificationInboxCore.retentionConfig(
+            JSONObject().put("notificationsDays", 14).put("notificationsMax", 800).put("perAppMax", 60), base)
+        assertEquals(14, updated.maxAgeDays)
+        assertEquals(800, updated.maxEntries)
+        assertEquals(60, updated.maxPerPackage)
+        // Absent keys keep the existing values.
+        val kept = NotificationInboxCore.retentionConfig(JSONObject().put("notificationsDays", 7), updated)
+        assertEquals(7, kept.maxAgeDays)
+        assertEquals(800, kept.maxEntries)
+        // Out-of-range or inconsistent values are rejected loudly.
+        for (bad in listOf(
+            JSONObject().put("notificationsDays", 0),
+            JSONObject().put("notificationsDays", 366),
+            JSONObject().put("notificationsMax", 49),
+            JSONObject().put("notificationsMax", 2001),
+            JSONObject().put("perAppMax", 4),
+            JSONObject().put("perAppMax", 501),
+            JSONObject().put("notificationsMax", 100).put("perAppMax", 200),
+        )) {
+            var threw = false
+            try { NotificationInboxCore.retentionConfig(bad, base) } catch (e: IllegalArgumentException) { threw = true }
+            assertTrue(bad.toString(), threw)
+        }
     }
 
     @Test fun policiesRoundTripThroughJsonAndIgnoreGarbage() {

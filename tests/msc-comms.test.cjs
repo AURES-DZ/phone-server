@@ -135,3 +135,41 @@ test('inbox filters: direction=missed on both routes, Missed+Alerts options, deb
   const clusterMissed = await f.request('phone/comms/cluster?direction=missed');
   assert.ok(clusterMissed.data.items.every(x => x.direction === 'missed'), 'cluster direction filter');
 });
+
+test('S6 retention: validated persisted config, route and UI card', async t => {
+  const core = fs.readFileSync('app/src/main/java/dev/phoneserver/NotificationInboxCore.kt', 'utf8');
+  const inbox = fs.readFileSync('app/src/main/java/dev/phoneserver/NotificationInbox.kt', 'utf8');
+  assert.match(core, /fun retentionConfig\(/);
+  assert.match(core, /notificationsDays/);
+  assert.match(core, /1\.\.365|in 1\.\.365/);
+  assert.match(inbox, /fun retention\(context: Context\): NotificationInboxCore\.Config/);
+  assert.match(inbox, /fun saveRetention\(context: Context, body: JSONObject\)/);
+  assert.match(inbox, /NotificationInboxCore\.add\(inbox, entry, retention\(context\)\)/, 'capture uses the persisted retention');
+  assert.match(routes, /listOf\("phone", "comms", "retention"\)/);
+  assert.match(routes, /comms\.retention\.set/);
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  assert.match(html, /id="commsRetentionCard"/);
+  for (const id of ['commsRetDays', 'commsRetMax', 'commsRetPerApp'])
+    assert.ok(html.includes(`id="${id}"`), id);
+  assert.match(html, /data-act="commsRetentionSave"/);
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['comms.retention.title', 'comms.retention.hint', 'comms.retention.days', 'comms.retention.max', 'comms.retention.perApp', 'comms.retention.save', 'comms.retention.saved'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt-BR`);
+  const f = await fixture(t);
+  const g0 = await f.request('phone/comms/retention');
+  assert.equal(g0.status, 200);
+  assert.equal(g0.data.retention.notificationsDays, 30);
+  const bad = await f.request('phone/comms/retention', 'POST', {notificationsDays: 0});
+  assert.equal(bad.status, 400);
+  const bad2 = await f.request('phone/comms/retention', 'POST', {notificationsMax: 5});
+  assert.equal(bad2.status, 400);
+  const ok = await f.request('phone/comms/retention', 'POST', {notificationsDays: 14, notificationsMax: 800, perAppMax: 60});
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.retention.notificationsDays, 14);
+  assert.equal(ok.data.retention.notificationsMax, 800);
+  assert.equal(ok.data.retention.perAppMax, 60);
+  const g1 = await f.request('phone/comms/retention');
+  assert.equal(g1.data.retention.notificationsDays, 14);
+  const cluster = await f.request('phone/comms/cluster');
+  assert.equal(cluster.data.retention.notificationsDays, 14, 'comms header reads the persisted retention');
+});

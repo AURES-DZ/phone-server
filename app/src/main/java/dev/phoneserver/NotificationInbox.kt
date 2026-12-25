@@ -97,8 +97,34 @@ class NotificationInbox(private val ctx: Context) {
     companion object {
         private const val PREFS_NAME = "notification_inbox"
         private const val KEY_ENTRIES = "entries"
+        private const val KEY_RET_DAYS = "retention_days"
+        private const val KEY_RET_MAX = "retention_max"
+        private const val KEY_RET_PER_APP = "retention_per_app"
         private const val TAG = "NotificationInbox"
         private const val MAX_ENTRIES = 500
+
+        /** Persisted retention config; falls back to defaults on missing/garbage prefs. */
+        fun retention(context: Context): NotificationInboxCore.Config {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val base = NotificationInboxCore.DEFAULT_CONFIG
+            val body = JSONObject()
+                .put("notificationsDays", prefs.getInt(KEY_RET_DAYS, base.maxAgeDays))
+                .put("notificationsMax", prefs.getInt(KEY_RET_MAX, base.maxEntries))
+                .put("perAppMax", prefs.getInt(KEY_RET_PER_APP, base.maxPerPackage))
+            return runCatching { NotificationInboxCore.retentionConfig(body, base) }.getOrDefault(base)
+        }
+
+        /** Validates and persists retention; throws IllegalArgumentException on invalid input. */
+        fun saveRetention(context: Context, body: JSONObject): JSONObject {
+            val cfg = NotificationInboxCore.retentionConfig(body, retention(context))
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putInt(KEY_RET_DAYS, cfg.maxAgeDays)
+                .putInt(KEY_RET_MAX, cfg.maxEntries)
+                .putInt(KEY_RET_PER_APP, cfg.maxPerPackage)
+                .apply()
+            return JSONObject().put("notificationsDays", cfg.maxAgeDays)
+                .put("notificationsMax", cfg.maxEntries).put("perAppMax", cfg.maxPerPackage)
+        }
 
         private fun entryJson(e: NotificationInboxCore.Entry) = JSONObject()
             .put("key", e.key)
@@ -166,7 +192,7 @@ class NotificationInbox(private val ctx: Context) {
                 category = sbn.notification.category ?: "",
             )
             val inbox = load(context)
-            val added = NotificationInboxCore.add(inbox, entry)
+            val added = NotificationInboxCore.add(inbox, entry, retention(context))
             save(context, inbox)
             return added
         }
@@ -334,7 +360,7 @@ class NotificationInbox(private val ctx: Context) {
                         time = now,
                         category = "relay",
                     )
-                    NotificationInboxCore.add(inbox, entry)
+                    NotificationInboxCore.add(inbox, entry, retention(context))
                     save(context, inbox)
                 }
                 NotificationRelayCore.DEST_PUSH -> {
