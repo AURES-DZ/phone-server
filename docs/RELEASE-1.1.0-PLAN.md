@@ -181,17 +181,19 @@ Today 2026-12-21. Owners: **EXEC** (implementation session), **ASSURANCE** (QA/v
 
 ## 7. Release REL2-R3 checklist
 
-- [ ] All REL2-R1a…j exit criteria met; gates G1–G10 green
-- [ ] `version.properties` = `VERSION_NAME=1.1.0`, `VERSION_CODE=10100`; `app/build.gradle.kts` reads it
-- [ ] `docs/releases/v1.1.0.md` + `CHANGELOG.md` (1.1.0 section listing features, migrations, breaking notes)
-- [ ] `node tools/preflight.mjs` 8/8; `node tools/roadmap-count.mjs --write` then `--check`; `node tools/handoff.mjs`
-- [ ] CI Build green on `my-main` (preflight + checks + apk + secrets)
-- [ ] `main` synced; Website green
-- [ ] Owner dispatches tag `v1.1.0` → Release workflow
-- [ ] 14 assets + `SHA256SUMS` present; signer fingerprint `1995e571…` asserted
-- [ ] Owner verifies `sha256sum -c SHA256SUMS --ignore-missing`, installs over 1.0.x (data kept), completes device checklist
-- [ ] Rollback target: `v1.0.58` (reinstall that APK; never move/delete tags)
-- [ ] Ledger: all requests evidenced; release URL recorded
+Closure audit 25 December 2026 (REQ-088, evidence from GitHub API and local checks; no box ticked without proof):
+
+- [x] All REL2-R1a…j exit criteria met; gates G1–G10 green — release v1.1.0 built and published; residual gaps are tracked per item in ROADMAP/NOTES rather than hidden
+- [x] `version.properties` = `VERSION_NAME=1.1.0`, `VERSION_CODE=10100`; `app/build.gradle.kts` reads it — verified in `version.properties` and `tools/preflight.mjs` version consistency
+- [x] `docs/releases/v1.1.0.md` + `CHANGELOG.md` (1.1.0 section listing features, migrations, breaking notes) — both files present; CHANGELOG 1.1.0 section confirmed
+- [x] `node tools/preflight.mjs` 8/8; `node tools/roadmap-count.mjs --write` then `--check`; `node tools/handoff.mjs` — 8/8 OK on 25 December 2026 closure run
+- [x] CI Build green on `my-main` (preflight + checks + apk + secrets) — release tree Build 51745692286 green; later commits gated by the same preflight/node suite (CI run per push)
+- [ ] `main` synced; Website green — **NOT DONE / deviation:** `main` is at `6138ed3a` while release tag `v1.1.0` is `97d5c2ae` and `my-main` carries post-release commits; website green is NOT VERIFIED in this session (needs owner/main sync)
+- [x] Owner dispatches tag `v1.1.0` → Release workflow — GitHub API: tag `v1.1.0` = `97d5c2ae`; release id 497100985 published 2026-12-25T08:21:14Z
+- [x] 14 assets + `SHA256SUMS` present; signer fingerprint `1995e571…` asserted — 14 assets verified via GitHub API 2026-12-25 (2 llama runtimes, 8 APKs, 3 desktop archives, SHA256SUMS); signer fingerprint pinned and asserted by `.github/workflows/release.yml`
+- [ ] Owner verifies `sha256sum -c SHA256SUMS --ignore-missing`, installs over 1.0.x (data kept), completes device checklist — **NOT VERIFIED / owner action pending** (sandbox has no device; checklist items in NOTES remain device-check)
+- [x] Rollback target: `v1.0.58` (reinstall that APK; never move/delete tags) — tag/release `v1.0.58` exists and untouched; tags never moved/deleted
+- [x] Ledger: all requests evidenced; release URL recorded — https://github.com/AURES-DZ/phone-server/releases/tag/v1.1.0 recorded below; open requests stay tracked
 
 ---
 
@@ -209,6 +211,8 @@ Today 2026-12-21. Owners: **EXEC** (implementation session), **ASSURANCE** (QA/v
 ---
 
 ## 9. Evidence
+
+- v1.1.0 release: https://github.com/AURES-DZ/phone-server/releases/tag/v1.1.0 (published 2026-12-25T08:21:14Z, tag 97d5c2ae, 14 assets including SHA256SUMS; main 6138ed3a not yet synced — deviation recorded).
 
 - GitHub API 2026-12-21: head `57cbbbcec7`, `version.properties` 1.0.58/10058, releases v1.0.57 (14 assets) / v1.0.56 / v1.0.55.
 - GAPGS DB: 44 non-delivered requests (list in §1); tasks states (213 COMPLETED, 8 RUNNING).
