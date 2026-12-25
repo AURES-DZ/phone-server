@@ -238,6 +238,7 @@ object OpenCode {
     /** Current OpenCode state for the dashboard and module-open gate; never includes secrets. */
     fun status(ctx: Context, paths: Paths, cfg: Config, restartIfChanged: Boolean = true): JSONObject {
         val out = JSONObject().put("installed", installed(paths)).put("catalog", OpenCodeCore.catalogJson())
+            .put("freeRoutes", JSONArray(AiModelsCore.FREE_ROUTES))
             .put("providersMeta", providerMeta(ctx))
         if (!installed(paths)) return out.put("state", "not-installed").put("models", 0)
             .put("message", "OpenCode is not installed.").put("providers", JSONArray())

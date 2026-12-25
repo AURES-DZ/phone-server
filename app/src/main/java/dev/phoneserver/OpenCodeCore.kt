@@ -34,38 +34,40 @@ object OpenCodeCore {
         val baseUrl: String,
         val models: List<String>,
         val requiresKey: Boolean = true,
+        /** Paid/unusable for the free-first presentation; still usable only when explicitly configured. */
+        val paid: Boolean = false,
     )
 
-    /** All providers the setup form offers; base URLs are official API roots. */
+    /** All providers the setup form offers; base URLs are official API roots. Free providers first. */
     val DEFAULT_SPECS: Map<String, ProviderSpec> = linkedMapOf(
+        "nvidia" to ProviderSpec("nvidia", "NVIDIA NIM", "@ai-sdk/openai-compatible", "https://integrate.api.nvidia.com/v1",
+            listOf("nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")),
         "tokenharbor" to ProviderSpec("tokenharbor", "Token Harbor", "@ai-sdk/openai-compatible", "https://tokenharbor.ai/v1",
             listOf("deepseek-v4.1-flash:free", "mimo-v2.6-flash:free", "deepseek-v4-flash:free", "mimo-v2.5:free")),
-        "openai" to ProviderSpec("openai", "OpenAI", "@ai-sdk/openai", "https://api.openai.com/v1",
-            listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini")),
-        "anthropic" to ProviderSpec("anthropic", "Anthropic", "@ai-sdk/anthropic", "https://api.anthropic.com/v1",
-            listOf("claude-3-5-haiku-latest", "claude-3-5-sonnet-latest")),
         "gemini" to ProviderSpec("gemini", "Google Gemini", "@ai-sdk/google", "https://generativelanguage.googleapis.com/v1beta",
             listOf("gemini-2.0-flash", "gemini-1.5-flash")),
-        "openrouter" to ProviderSpec("openrouter", "OpenRouter", "@ai-sdk/openai-compatible", "https://openrouter.ai/api/v1",
-            listOf("openrouter/auto")),
         "groq" to ProviderSpec("groq", "Groq", "@ai-sdk/openai-compatible", "https://api.groq.com/openai/v1",
             listOf("llama-3.1-8b-instant", "llama-3.3-70b-versatile")),
         "mistral" to ProviderSpec("mistral", "Mistral", "@ai-sdk/openai-compatible", "https://api.mistral.ai/v1",
             listOf("mistral-small-latest", "mistral-large-latest")),
-        "xai" to ProviderSpec("xai", "xAI", "@ai-sdk/openai-compatible", "https://api.x.ai/v1",
-            listOf("grok-2-latest", "grok-beta")),
-        "deepseek" to ProviderSpec("deepseek", "DeepSeek", "@ai-sdk/openai-compatible", "https://api.deepseek.com/v1",
-            listOf("deepseek-chat", "deepseek-reasoner")),
-        "nvidia" to ProviderSpec("nvidia", "NVIDIA NIM", "@ai-sdk/openai-compatible", "https://integrate.api.nvidia.com/v1",
-            listOf("meta/llama-3.1-8b-instruct")),
-        "together" to ProviderSpec("together", "Together", "@ai-sdk/openai-compatible", "https://api.together.xyz/v1",
-            listOf("meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo")),
-        "fireworks" to ProviderSpec("fireworks", "Fireworks", "@ai-sdk/openai-compatible", "https://api.fireworks.ai/inference/v1",
-            listOf("accounts/fireworks/models/llama-v3p1-8b-instruct")),
+        "openrouter" to ProviderSpec("openrouter", "OpenRouter", "@ai-sdk/openai-compatible", "https://openrouter.ai/api/v1",
+            listOf("openrouter/auto")),
         "ollama" to ProviderSpec("ollama", "Ollama / local llama.cpp", "@ai-sdk/openai-compatible", "http://127.0.0.1:11434/v1",
             listOf("qwen2.5:0.5b", "llama3.2:1b"), requiresKey = false),
         "custom" to ProviderSpec("custom", "Custom OpenAI-compatible", "@ai-sdk/openai-compatible", "",
             listOf("default")),
+        "openai" to ProviderSpec("openai", "OpenAI", "@ai-sdk/openai", "https://api.openai.com/v1",
+            listOf("gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"), paid = true),
+        "anthropic" to ProviderSpec("anthropic", "Anthropic", "@ai-sdk/anthropic", "https://api.anthropic.com/v1",
+            listOf("claude-3-5-haiku-latest", "claude-3-5-sonnet-latest"), paid = true),
+        "deepseek" to ProviderSpec("deepseek", "DeepSeek", "@ai-sdk/openai-compatible", "https://api.deepseek.com/v1",
+            listOf("deepseek-chat", "deepseek-reasoner"), paid = true),
+        "xai" to ProviderSpec("xai", "xAI", "@ai-sdk/openai-compatible", "https://api.x.ai/v1",
+            listOf("grok-2-latest", "grok-beta"), paid = true),
+        "together" to ProviderSpec("together", "Together", "@ai-sdk/openai-compatible", "https://api.together.xyz/v1",
+            listOf("meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo"), paid = true),
+        "fireworks" to ProviderSpec("fireworks", "Fireworks", "@ai-sdk/openai-compatible", "https://api.fireworks.ai/inference/v1",
+            listOf("accounts/fireworks/models/llama-v3p1-8b-instruct"), paid = true),
     )
 
     /** A configured provider entry read from config or supplied through the vault. */
@@ -138,7 +140,7 @@ object OpenCodeCore {
     fun catalogJson(): JSONArray = JSONArray().apply {
         for (s in DEFAULT_SPECS.values) put(JSONObject()
             .put("id", s.id).put("name", s.name).put("npm", s.npm)
-            .put("baseUrl", s.baseUrl).put("models", JSONArray(s.models)).put("requiresKey", s.requiresKey))
+            .put("baseUrl", s.baseUrl).put("models", JSONArray(s.models)).put("requiresKey", s.requiresKey).put("paid", s.paid))
     }
 
     /**
@@ -196,6 +198,8 @@ object OpenCodeCore {
         matchModel(preferredDefault, pool)?.let { return it }
         matchModel(existingDefault, pool)?.let { return it }
         for (f in fallback) matchModel(f, preferred)?.let { return it }
+        // Never silently default to a paid model when a free one is live.
+        AiModelsCore.defaultRef(preferred)?.takeIf { AiModelsCore.isFreeRef(it) }?.let { return it }
         val first = configured.firstOrNull { it.id != "opencode" && it.models.isNotEmpty() }
             ?: configured.firstOrNull { it.models.isNotEmpty() }
         first?.let { c -> preferred.firstOrNull { defaultModelParts(it)?.providerId == c.id }?.let { return it } }
@@ -364,7 +368,7 @@ object OpenCodeCore {
             } + configuredIds.filter { it !in byId }.sorted().map { ProviderState(it, "not-loaded", 0, "Saved here but the running server does not list it") }
             // JSONObject keys have no stable order; sort so the catalog is deterministic.
             return LiveCatalog("legacy", connected.filter(keep), connected.filter(keep),
-                models.sortedWith(compareBy({ it.providerId }, { it.id })), states)
+                models.sortedWith(compareBy({ AiModelsCore.rank(it.providerId, it.id) }, { it.providerId }, { it.id })), states)
         }
         val allProviders = parseProviderIds(providerJson)
         val known = allProviders.toSet()
@@ -374,7 +378,8 @@ object OpenCodeCore {
             val n = models.count { it.providerId == id }
             if (n > 0) ProviderState(id, "loaded", n) else ProviderState(id, "no-models", 0, "The provider is configured but exposed no models")
         } + configuredIds.filter { it !in known }.sorted().map { ProviderState(it, "not-loaded", 0, "Saved here but the running server does not list it") }
-        return LiveCatalog("v2", providers, providers, models, states)
+        return LiveCatalog("v2", providers, providers,
+            models.sortedWith(compareBy({ AiModelsCore.rank(it.providerId, it.id) }, { it.providerId }, { it.id })), states)
     }
 
     /** Parses discovered model ids from provider /models responses (OpenAI, Anthropic, Gemini, Ollama). */
@@ -452,7 +457,7 @@ object OpenCodeCore {
     ): Status {
         val catalog = parseLiveCatalog(providerJson, modelJson, configured.map { it.id }.toSet())
         val providers = catalog.providers
-        val available = catalog.models.map { "${it.providerId}/${it.id}" }.sorted()
+        val available = AiModelsCore.sortRefs(catalog.models.map { "${it.providerId}/${it.id}" })
         val attempts = fallbackAttempts(fallback, available)
         if (configured.isEmpty()) {
             return Status("needs-provider", emptyList(), 0, null,

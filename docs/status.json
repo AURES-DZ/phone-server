@@ -1,7 +1,7 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T09:57:01.332Z",
+  "generatedAt": "2026-12-25T11:32:01.889Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 95,
     "roadmapPartial": 120,
-    "notesNeedingCheck": 172
+    "notesNeedingCheck": 173
   },
   "missions": [
     {
@@ -1224,6 +1224,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "AI model/provider lists should keep only free usable models, strength-ordered (REQ-20261223-116)",
+      "status": "Fixed — needs device check: live free-route availability and strength beyond the GAPGS live-proven list are NOT VERIFIED on the phone (no paid/private provider keys are used or claimed here); paid models already saved by"
+    },
     {
       "release": "1.1.0 — 25 December 2026",
       "title": "Timed stop exists but is incomplete and does not work (REQ-20261223-120)",

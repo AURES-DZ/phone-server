@@ -50,19 +50,32 @@ const AI_CATALOG = [
     {license: 'Apache-2.0', optIn: true}],
 ].map(([id, name, file, bytes, note, extra = {}]) => ({id, name, file, bytes, note, license: extra.license || '', optIn: !!extra.optIn, ramMb: Math.round(bytes / 1048576 * 1.25 + 300)}));
 const aiAlias = file => file.replace(/\.gguf$/, '').toLowerCase();
+const AI_FREE_ROUTES = [
+  'nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b',
+  'opencode/deepseek-v4.1-flash-free',
+  'tokenharbor/deepseek-v4.1-flash:free',
+  'opencode/muse-ember-1.1-free',
+  'opencode/nemotron-3.5-super-vl-free',
+  'nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+  'nvidia2/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+  'opencode/nemotron-3.5-lightning-free',
+  'opencode/mimo-v2.6-flash-free',
+  'opencode/flint-v1.1-free',
+  'opencode/iceman-free',
+  'opencode/hy4-flash-free',
+  'opencode/big-pickle',
+  'nvidia3/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+];
 const PROVIDER_PRESETS = [
-  {id: 'openai', name: 'OpenAI', type: 'openai', baseUrl: '', hint: 'GPT and reasoning models', keyUrl: 'https://platform.openai.com/api-keys', needsKey: true},
+  {id: 'nvidia', name: 'NVIDIA NIM', type: 'compatible', baseUrl: 'https://integrate.api.nvidia.com/v1', hint: 'Free NVIDIA-hosted open models (free API tier); e.g. nvidia/nemotron-3.5-super-vl-120b-a12b', keyUrl: 'https://build.nvidia.com/settings/api-keys', needsKey: true},
+  {id: 'tokenharbor', name: 'Token Harbor', type: 'compatible', baseUrl: 'https://tokenharbor.ai/v1', hint: 'Free-tier models marked :free (e.g. deepseek-v4.1-flash:free)', keyUrl: 'https://tokenharbor.ai', needsKey: true},
   {id: 'gemini', name: 'Google Gemini', type: 'gemini', baseUrl: '', hint: 'Gemini models; a free API key is available', keyUrl: 'https://aistudio.google.com/apikey', needsKey: true},
-  {id: 'openrouter', name: 'OpenRouter', type: 'compatible', baseUrl: 'https://openrouter.ai/api/v1', hint: 'One key for hundreds of models from many companies', keyUrl: 'https://openrouter.ai/keys', needsKey: true},
-  {id: 'groq', name: 'Groq', type: 'compatible', baseUrl: 'https://api.groq.com/openai/v1', hint: 'Very fast open models', keyUrl: 'https://console.groq.com/keys', needsKey: true},
-  {id: 'deepseek', name: 'DeepSeek', type: 'compatible', baseUrl: 'https://api.deepseek.com/v1', hint: 'Strong coding and reasoning models', keyUrl: 'https://platform.deepseek.com/api_keys', needsKey: true},
+  {id: 'groq', name: 'Groq', type: 'compatible', baseUrl: 'https://api.groq.com/openai/v1', hint: 'Free-tier open models', keyUrl: 'https://console.groq.com/keys', needsKey: true},
   {id: 'mistral', name: 'Mistral AI', type: 'compatible', baseUrl: 'https://api.mistral.ai/v1', hint: 'European models with a free tier', keyUrl: 'https://console.mistral.ai/api-keys', needsKey: true},
-  {id: 'nvidia', name: 'NVIDIA NIM', type: 'compatible', baseUrl: 'https://integrate.api.nvidia.com/v1', hint: 'NVIDIA-hosted open models (NIM) with a free API tier; e.g. mistral-large-4', keyUrl: 'https://build.nvidia.com/settings/api-keys', needsKey: true},
-  {id: 'xai', name: 'xAI Grok', type: 'compatible', baseUrl: 'https://api.x.ai/v1', hint: 'Grok models', keyUrl: 'https://console.x.ai/', needsKey: true},
-  {id: 'together', name: 'Together AI', type: 'compatible', baseUrl: 'https://api.together.xyz/v1', hint: 'Open models hosted for you', keyUrl: 'https://api.together.ai/settings/api-keys', needsKey: true},
-  {id: 'fireworks', name: 'Fireworks AI', type: 'compatible', baseUrl: 'https://api.fireworks.ai/inference/v1', hint: 'Fast open models', keyUrl: 'https://fireworks.ai/account/api-keys', needsKey: true},
+  {id: 'openrouter', name: 'OpenRouter', type: 'compatible', baseUrl: 'https://openrouter.ai/api/v1', hint: 'Free models marked :free; one key for many companies', keyUrl: 'https://openrouter.ai/keys', needsKey: true},
   {id: 'ollama', name: 'Ollama on your network', type: 'compatible', baseUrl: 'http://192.168.1.10:11434/v1', hint: 'A PC, NAS or another phone running Ollama; no key', keyUrl: '', needsKey: false},
   {id: 'lmstudio', name: 'LM Studio on your network', type: 'compatible', baseUrl: 'http://192.168.1.10:1234/v1', hint: "A computer running LM Studio's local server; no key", keyUrl: '', needsKey: false},
+  {id: 'omniroute', name: 'OmniRoute gateway', type: 'compatible', baseUrl: 'http://192.168.1.10:20128/v1', hint: 'Self-hosted router that falls back across free providers; use the key from its dashboard', keyUrl: 'https://github.com/cheaper-inference/OmniRoute', needsKey: true},
   {id: 'custom', name: 'Other OpenAI-compatible service', type: 'compatible', baseUrl: '', hint: 'vLLM, LocalAI, llama.cpp, a gateway or any other OpenAI API', keyUrl: '', needsKey: false},
 ];
 
@@ -436,17 +449,51 @@ function logs(p, name) {
   return {name, lines: l.lines};
 }
 
+const AI_PAID_PROVIDERS = new Set(['openai', 'anthropic', 'deepseek', 'xai', 'together', 'fireworks']);
+const AI_FREE_TIER_PROVIDERS = new Set(['gemini', 'groq', 'mistral']);
+const AI_LOCAL_PROVIDERS = new Set(['ollama', 'lmstudio', 'custom', 'omniroute', 'local', 'llama']);
+const aiNorm = s => String(s || '').trim().toLowerCase().replace(/:free$/, '').replace(/:latest$/, '');
+function aiKnownFree(id) {
+  const n = aiNorm(id);
+  if (!n) return false;
+  return AI_FREE_ROUTES.some(r => { const full = aiNorm(r), tail = full.split('/').slice(1).join('/'); return full === n || tail === n; });
+}
+function aiIsFreeModel(providerId, model, priceIn = 0, priceOut = 0) {
+  const prov = String(providerId || '').trim().toLowerCase(), m = String(model || '').trim().toLowerCase();
+  if (!prov || !m) return false;
+  if (AI_LOCAL_PROVIDERS.has(prov)) return true;
+  if (priceIn > 0 || priceOut > 0) return false;
+  const full = `${prov}/${m}`;
+  if (aiKnownFree(full) || aiKnownFree(m)) return true;
+  if (m.endsWith(':free') || m.includes('-free') || m === 'big-pickle') return true;
+  if (AI_PAID_PROVIDERS.has(prov)) return false;
+  if (AI_FREE_TIER_PROVIDERS.has(prov)) return true;
+  return false;
+}
+function aiModelRank(providerId, model) {
+  const prov = String(providerId || '').toLowerCase(), m = String(model || '').toLowerCase();
+  const full = aiNorm(`${prov}/${m}`), only = aiNorm(m);
+  const idx = AI_FREE_ROUTES.findIndex(r => {
+    const n = aiNorm(r), tail = n.split('/').slice(1).join('/');
+    return n === full || tail === full || n === only || tail === only;
+  });
+  if (idx >= 0) return idx;
+  return aiIsFreeModel(prov, m) ? 1000 : 10000;
+}
 function aiModels(p) {
   const out = [];
+  let order = 0;
   if (p.ai.localModel && p.ai.files.some(x => x.file === p.ai.localModel)) {
     const a = aiAlias(p.ai.localModel);
-    out.push({id: 'local/' + a, name: a, local: true, label: 'On this phone'});
+    out.push({id: 'local/' + a, name: a, local: true, label: 'On this phone', free: true, paid: false, rank: 1000, order: order++});
   }
   for (const pr of p.ai.providers) for (const m of pr.models) {
     if ((pr.hidden || []).includes(m)) continue;
-    out.push({id: `${pr.id}/${m}`, name: m, local: false, label: pr.name});
+    const free = aiIsFreeModel(pr.id, m, pr.priceIn || 0, pr.priceOut || 0);
+    out.push({id: `${pr.id}/${m}`, name: m, local: false, label: pr.name, free, paid: !free, rank: free ? aiModelRank(pr.id, m) : 10000, order: order++});
   }
-  return out;
+  out.sort((a, b) => Number(b.local) - Number(a.local) || Number(b.free) - Number(a.free) || a.rank - b.rank || a.order - b.order);
+  return out.map(({rank, order, ...m}) => m);
 }
 function aiJson(p) {
   const a = p.ai, ram = p.ramTotalMb, free = 98_311_221_248;
