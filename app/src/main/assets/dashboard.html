@@ -1889,6 +1889,25 @@ const LAYOUTS = [
   {id: 'focus', name: 'Focus', desc: 'No chrome. Jump with Ctrl+K'},
   {id: 'kiosk', name: 'Tablet / Kiosk', desc: 'Big touch tiles for a wall tablet'},
 ];
+// One shell, modes instead of six layouts (REQ-20261223-115 chain): `#sidebar` is a single
+// component; these flags derive its mode from the legacy layout values. `layout.shell` stays
+// readable for one release and migrates to the nearest mode in sanitizePrefs (never a reset).
+const SHELL_MODES = ['expanded', 'rail', 'topbar', 'split', 'focus', 'kiosk'];
+function shellFlagsOf(layout) {
+  const shell = layout && typeof layout === 'object' ? layout.shell : null;
+  const collapsed = !!layout && layout.sidebar === 'collapsed';
+  switch (shell) {
+    case 'rail': return {mode: 'rail', nav: 'rail', inspector: false, chrome: true};
+    case 'topbar': return {mode: 'topbar', nav: 'topbar', inspector: false, chrome: true};
+    case 'split': return {mode: 'split', nav: collapsed ? 'rail' : 'expanded', inspector: true, chrome: true};
+    case 'focus': return {mode: 'focus', nav: 'hidden', inspector: false, chrome: false};
+    case 'kiosk': return {mode: 'kiosk', nav: 'hidden', inspector: false, chrome: false};
+    case 'sidebar': return collapsed
+      ? {mode: 'rail', nav: 'rail', inspector: false, chrome: true}
+      : {mode: 'expanded', nav: 'expanded', inspector: false, chrome: true};
+    default: return {mode: 'expanded', nav: 'expanded', inspector: false, chrome: true};
+  }
+}
 const OV_STYLES = [
   {id: 'cards', name: 'Cards grid'}, {id: 'list', name: 'Compact list'}, {id: 'big', name: 'Big numbers'}, {id: 'bento', name: 'Bento'},
 ];
@@ -1960,7 +1979,7 @@ function defaultPrefs() {
     v: PREFS_V, updated: 0,
     theme: {mode: 'system', skin: 'ps-dark', light: 'ps-light', dark: 'ps-dark', accent: '', radius: 'rounded', density: 'comfortable', shadow: 'soft', bg: 'none'},
     font: {ui: 'system', head: 'inherit', mono: 'jetbrains', uiCustom: '', headCustom: '', monoCustom: '', scale: 100, lh: 'normal', hw: 650, tnum: true},
-    layout: {shell: 'sidebar', width: 'wide', overview: 'cards', sidebar: 'expanded'},
+    layout: {shell: 'sidebar', mode: 'expanded', width: 'wide', overview: 'cards', sidebar: 'expanded'},
     oled: {shift: false, idleMin: null, dim: false, lowLum: false, swap: false, keepOn: false},
     units: {clock: '24', temp: 'c', bytes: 'legacy'}, motion: 'system',
     nav: {hidden: [], pinned: [], order: {}, title: '', names: {}, links: []},
@@ -2017,6 +2036,8 @@ function sanitizePrefs(raw) {
   if (n.order && typeof n.order === 'object') for (const [g, list] of Object.entries(n.order).slice(0, 20)) if (Array.isArray(list)) order[slug(g, 'g')] = list.slice(0, 40).map(x => slug(x, '')).filter(Boolean);
   const names = {};
   if (n.names && typeof n.names === 'object') for (const [k, v] of Object.entries(n.names).slice(0, 20)) if (typeof v === 'string' && v.trim()) names[k.slice(0, 64)] = v.slice(0, 40);
+  const layoutShell = pickOf(l.shell, LAYOUTS.map(x => x.id), 'sidebar');
+  const layoutSidebar = pickOf(l.sidebar, ['expanded', 'collapsed'], 'expanded');
   return {
     v: PREFS_V, updated: Number.isFinite(raw.updated) ? raw.updated : 0,
     theme: {mode: pickOf(t.mode, ['system', 'fixed'], d.theme.mode), skin: pickOf(t.skin, ids, d.theme.skin), light: pickOf(t.light, lightIds, d.theme.light), dark: pickOf(t.dark, darkIds, d.theme.dark),
@@ -2025,7 +2046,7 @@ function sanitizePrefs(raw) {
     font: {ui: pickOf(f.ui, FONT_UI, 'system'), head: pickOf(f.head, FONT_HEAD, 'inherit'), mono: pickOf(f.mono, FONT_MONO, 'jetbrains'),
       uiCustom: safeFont(f.uiCustom), headCustom: safeFont(f.headCustom), monoCustom: safeFont(f.monoCustom), scale: clampInt(f.scale, 90, 125, 100),
       lh: pickOf(f.lh, ['tight', 'normal', 'relaxed'], 'normal'), hw: pickOf(Number(f.hw), [500, 600, 650, 700, 800], 650), tnum: f.tnum === undefined ? true : !!f.tnum},
-    layout: {shell: pickOf(l.shell, LAYOUTS.map(x => x.id), 'sidebar'), width: pickOf(l.width, WIDTHS, 'wide'), overview: pickOf(l.overview, OV_STYLES.map(x => x.id), 'cards'), sidebar: pickOf(l.sidebar, ['expanded', 'collapsed'], 'expanded')},
+    layout: {shell: layoutShell, mode: shellFlagsOf({shell: layoutShell, sidebar: layoutSidebar}).mode, width: pickOf(l.width, WIDTHS, 'wide'), overview: pickOf(l.overview, OV_STYLES.map(x => x.id), 'cards'), sidebar: layoutSidebar},
     oled: {shift: !!o.shift, idleMin: o.idleMin == null ? null : clampInt(o.idleMin, 0, 120, 0), dim: !!o.dim, lowLum: !!o.lowLum, swap: !!o.swap, keepOn: !!o.keepOn},
     units: {clock: pickOf(u.clock, ['24', '12'], '24'), temp: pickOf(u.temp, ['c', 'f'], 'c'), bytes: pickOf(u.bytes, ['legacy', 'si', 'iec'], 'legacy')},
     motion: pickOf(raw.motion, ['system', 'reduce'], 'system'),
@@ -2295,13 +2316,13 @@ setSidebar(false, false);
 // you are on always opens its own group so the current item stays visible.
 const NAV_OPEN_KEY = 'ps.nav.open';
 let navOpenGroup = stored(NAV_OPEN_KEY) || stored('hd.nav.open') || '', navReady = false;
-function navAccordion() { return ['sidebar', 'split'].includes(prefs.layout.shell); }
+function navAccordion() { return ['expanded', 'topbar'].includes(shellFlagsOf(prefs.layout).nav); }
 function navGroupHead(ng) { return ng && !ng.classList.contains('solo') && ng.dataset.group !== 'links' ? $('.nav-group', ng) : null; }
 function syncNavGroups() {
   // Heads are native <button>s: keyboard activation and focus come free, so sync
   // only aria-expanded here, and inert-out heads in layouts where they are not
   // controls at all (rail divider, focus/kiosk chrome-less layouts).
-  const acc = navAccordion(), topbar = prefs.layout.shell === 'topbar';
+  const flags = shellFlagsOf(prefs.layout), acc = flags.nav === 'expanded', topbar = flags.nav === 'topbar';
   $$('.nav .ng[data-group]').forEach(ng => {
     const head = navGroupHead(ng);
     if (!head) return;
@@ -2328,6 +2349,17 @@ function scrollNavTo(el) {
 }
 function openNavGroup(id, scroll) {
   if (!navAccordion()) { syncNavGroups(); return; }
+  if (shellFlagsOf(prefs.layout).nav === 'topbar') {
+    $$('.nav .ng[data-group]').forEach(ng => {
+      if (!navGroupHead(ng)) return;
+      ng.classList.toggle('open', ng.dataset.group === id);
+    });
+    navOpenGroup = id || '';
+    store(NAV_OPEN_KEY, navOpenGroup);
+    syncNavGroups();
+    if (id && scroll) scrollNavTo($(`.nav .ng[data-group="${id}"] .nav-group`));
+    return;
+  }
   $$('.nav .ng[data-group]').forEach(ng => {
     if (!navGroupHead(ng)) return;
     ng.classList.toggle('collapsed', ng.dataset.group !== id);
@@ -2339,6 +2371,10 @@ function openNavGroup(id, scroll) {
 }
 function toggleNavGroup(ng) {
   if (!navGroupHead(ng)) return;
+  if (shellFlagsOf(prefs.layout).nav === 'topbar') {
+    openNavGroup(ng.classList.contains('open') ? '' : ng.dataset.group);
+    return;
+  }
   openNavGroup(ng.classList.contains('collapsed') ? ng.dataset.group : '');
 }
 function initNavGroups() {
@@ -7067,7 +7103,7 @@ document.addEventListener('langchange', () => {
 });
 function applyAppearance() {
   const skin = skinById(resolveSkin(prefs, systemDark.matches)), d = rootEl.dataset, t = prefs.theme, f = prefs.font, st = rootEl.style;
-  Object.assign(d, {skin: skin.id, nature: skin.dark ? 'dark' : 'light', layout: prefs.layout.shell, width: prefs.layout.width, ov: prefs.layout.overview,
+  Object.assign(d, {skin: skin.id, nature: skin.dark ? 'dark' : 'light', layout: prefs.layout.shell, shellMode: shellFlagsOf(prefs.layout).mode, width: prefs.layout.width, ov: prefs.layout.overview,
     radius: t.radius, density: t.density, shadow: t.shadow, bg: t.bg, fontUi: f.ui, fontHead: f.head, fontMono: f.mono, lh: f.lh,
     tnum: f.tnum ? '1' : '0', motion: prefs.motion, lowlum: prefs.oled.lowLum ? '1' : '0'});
   st.setProperty('--fscale', f.scale / 100); st.setProperty('--hw', f.hw);

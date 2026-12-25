@@ -918,7 +918,7 @@ html[data-width="full"] main { max-width: none; }
   html[data-layout="topbar"] .ng:hover > .nav-group, html[data-layout="topbar"] .ng:focus-within > .nav-group, html[data-layout="topbar"] .ng:has(a[aria-current]) > .nav-group { background: var(--hover); color: var(--text); }
   html[data-layout="topbar"] .ng-items { display: none; position: absolute; top: calc(100% - 2px); inset-inline-start: 0; min-width: 232px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--pop); z-index: 40; }
   html[data-layout="topbar"] .nav-group .chev { display: none; }
-  html[data-layout="topbar"] .ng:hover > .ng-items, html[data-layout="topbar"] .ng:focus-within > .ng-items, html[data-layout="topbar"] .ng.open > .ng-items { display: flex; }
+  html[data-layout="topbar"] .ng:focus-within > .ng-items, html[data-layout="topbar"] .ng.open > .ng-items { display: flex; }
   html[data-layout="topbar"] .ng.solo > .ng-items { display: flex; position: static; min-width: 0; padding: 0; border: 0; box-shadow: none; background: none; }
   html[data-layout="topbar"] .side-foot { margin: 0; flex-direction: row; border: 0; padding: 0; }
   html[data-layout="topbar"] .side-foot .hint, html[data-layout="topbar"] .side-foot .update-pill { display: none; }
