@@ -8,7 +8,7 @@ import org.json.JSONObject
  * AndroidManifest.xml (29 entries), SDK applicability, and daily-notification decision.
  * No Android imports: the UI layer calls [applicable], [missing], [decide] and shows the result.
  *
- * Catalog covers every <uses-permission> in AndroidManifest.xml (35 entries total, including
+ * Catalog covers every <uses-permission> in AndroidManifest.xml (36 entries total, including
  * the USE_FULL_SCREEN_INTENT duplicate which is treated as one catalog entry with maxSdk=34+).
  * Each entry has: name, kind (RUNTIME/NORMAL/SPECIAL), core boolean, minSdk, maxSdk.
  *
@@ -40,7 +40,7 @@ object PermissionAuditCore {
         val maxSdk: Int = 10000,
     )
 
-    /** Full catalog matching AndroidManifest.xml <uses-permission> entries (35 entries incl. USE_FULL_SCREEN_INTENT dup). */
+    /** Full catalog matching AndroidManifest.xml <uses-permission> entries (36 entries incl. USE_FULL_SCREEN_INTENT dup). */
     val CATALOG: List<Entry> = listOf(
         // RUNTIME permissions
         Entry("android.permission.CAMERA", Kind.RUNTIME, true),
@@ -83,6 +83,7 @@ object PermissionAuditCore {
         Entry("android.permission.REQUEST_INSTALL_PACKAGES", Kind.SPECIAL, true),
         Entry("android.permission.MANAGE_EXTERNAL_STORAGE", Kind.SPECIAL, true, 30),
         Entry("android.permission.PACKAGE_USAGE_STATS", Kind.SPECIAL, true),
+        Entry("android.permission.SYSTEM_ALERT_WINDOW", Kind.SPECIAL, true),
     )
 
     /** Core RUNTIME permissions that require user grant (subset of CATALOG with kind=RUNTIME && core). */
@@ -197,7 +198,7 @@ object PermissionAuditCore {
     // --- Test helper ---------------------------------------------------------------
 
     /** Verifies the catalog matches the expected 35 entries. */
-    fun verifyCatalogSize(): Boolean = CATALOG.size == 35
+    fun verifyCatalogSize(): Boolean = CATALOG.size == 36
 
     /** Stable job ID for the periodic audit (used by JobScheduler). */
     const val JOB_ID = 1984

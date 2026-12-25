@@ -11,8 +11,8 @@ class PermissionCoreTest {
 
     @Test fun theMatrixCoversEveryManifestPermissionAndTheSpecialExtras() {
         val items = PermissionCore.matrix(34)
-        assertEquals(PermissionAuditCore.CATALOG.size + 4, items.size)
-        for (entry in PermissionAuditCore.CATALOG) assertTrue(entry.name, items.any { it.name == entry.name })
+        assertEquals(PermissionAuditCore.CATALOG.size + 3, items.size)
+        for (entry in PermissionAuditCore.CATALOG) if (entry.name != "${p}SYSTEM_ALERT_WINDOW") assertTrue(entry.name, items.any { it.name == entry.name })
         for (name in listOf("special:overlay", "special:notification_listener", "special:accessibility", "special:exact_alarm"))
             assertTrue(name, items.any { it.name == name })
         // Every item names a purpose in both languages and a grant path.
@@ -106,7 +106,7 @@ class PermissionCoreTest {
 
     @Test fun jsonCarriesTheItemsSummaryWizardAndOem() {
         val j = PermissionCore.toJson(PermissionCore.matrix(34), "Xiaomi")
-        assertEquals(PermissionAuditCore.CATALOG.size + 4, j.getJSONArray("items").length())
+        assertEquals(PermissionAuditCore.CATALOG.size + 3, j.getJSONArray("items").length())
         assertTrue(j.getJSONObject("summary").getInt("total") > 0)
         assertTrue(j.getJSONArray("wizard").length() > 0)
         assertTrue(j.getJSONArray("stillMissing").length() > 0)

@@ -116,6 +116,7 @@ object PermissionCore {
         "${P}CALL_PHONE" to Detail("phone", "Place a call after on-phone confirmation", "إجراء مكالمة بعد تأكيد على الهاتف"),
         "${P}READ_PHONE_STATE" to Detail("phone", "Read phone state for calls and SIM information", "قراءة حالة الهاتف والمكالمات والشريحة"),
         // Special accesses without a manifest entry
+        "${P}SYSTEM_ALERT_WINDOW" to Detail("special", "Draw over other apps (floating controls, Dock)", "الرسم فوق التطبيقات (أزرار عائمة وDock)", Grant.SETTINGS, "overlay"),
         "special:overlay" to Detail("special", "Draw over other apps (floating controls, Dock)", "الرسم فوق التطبيقات (أزرار عائمة وDock)", Grant.SETTINGS, "overlay"),
         "special:notification_listener" to Detail("special", "Read notifications for the notification inbox", "قراءة الإشعارات لصندوق الإشعارات", Grant.SETTINGS, "notificationAccess"),
         "special:accessibility" to Detail("special", "Optional accessibility service for the adaptive-update tier", "خدمة وصول اختيارية لمستوى التحديث التكيفي", Grant.SETTINGS, "accessibility"),
@@ -164,6 +165,8 @@ object PermissionCore {
         val deviceControl = "deviceControl" in features
         val out = mutableListOf<Item>()
         for (e in PermissionAuditCore.CATALOG) {
+            // The manifest SYSTEM_ALERT_WINDOW entry is shown once through special:overlay below.
+            if (e.name == "${P}SYSTEM_ALERT_WINDOW") continue
             val d = DETAILS[e.name] ?: fallback(e.name, e.kind)
             val supported = sdk in e.minSdk..e.maxSdk
             val granted: Boolean? = when (e.kind) {

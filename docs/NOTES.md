@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### Draw over other apps and Accessibility never appeared for Phone Server
+- **Report:** the maintainer reported that draw-over-apps (SYSTEM_ALERT_WINDOW) and Accessibility never appear for Phone Server on either cluster phone.
+- **Cause:** the manifest declared neither `<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />` nor an accessibility service (`BIND_ACCESSIBILITY_SERVICE` + `android.accessibilityservice.AccessibilityService` intent filter + `accessibility_service_config.xml`), so Android never listed Phone Server in either system screen even though the Permissions Center and dashboard already had the `special:overlay`/`special:accessibility` rows and deep links.
+- **Fix:** added `SYSTEM_ALERT_WINDOW` to the manifest and PermissionAuditCore catalog (36 entries), added `PhoneAccessibilityService` + `res/xml/accessibility_service_config.xml` (window-state changes only, `canRetrieveWindowContent="false"`, never reads/logs content) and localized `accessibility_service_label/description` in EN/AR/PT-BR; PermissionCenter now checks/opens both screens, PermissionCore shows one overlay row (skipping the duplicate manifest alias), and PermissionAudit includes missing overlay. Guarded by `tests/permissions-declarations.test.cjs`; counts updated in permission-audit/core tests.
+- **Status:** Fixed — needs device check: granting both permissions on the two cluster phones remains the owner's on-device action (NOT VERIFIED in the sandbox; no Android runtime).
+
+
 ### Talk did not work (IPCTALK-R1 regression)
 - **Report:** the maintainer reported that Talk does not work from the dashboard IPCam page.
 - **Cause:** two front-end defects in `dashboard.html` broke every press: `startTalk()` and the audio-processor callback referenced `talkRate`/`talkBitrate`, which were declared with `const` inside the `if (talkBtnEl)` block (block-scoped, not visible to the top-level function -> `ReferenceError` caught by startTalk's catch and immediately stopped), and `createScriptProcessor(1600, 1, 1)` used a non-power-of-two buffer size that browsers reject (`ScriptProcessor` only allows 256–16384 powers of two).

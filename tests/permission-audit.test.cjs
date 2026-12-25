@@ -20,7 +20,7 @@ test('the permission catalog matches every manifest permission', () => {
   for (const perm of ['READ_CALL_LOG', 'READ_SMS', 'RECEIVE_SMS', 'SEND_SMS', 'CALL_PHONE', 'READ_PHONE_STATE']) {
     assert.match(core, new RegExp(`Entry\\("android\\.permission\\.${perm}", Kind\\.RUNTIME, true\\)`), `${perm} is a core runtime permission`);
   }
-  assert.match(core, /CATALOG\.size == 35/);
+  assert.match(core, /CATALOG\.size == 36/);
 });
 
 test('the daily audit is one summary notification, capped once per day and scheduled 24h', () => {

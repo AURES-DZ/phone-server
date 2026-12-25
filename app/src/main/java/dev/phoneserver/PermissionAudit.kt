@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
+import android.provider.Settings
 import java.util.concurrent.TimeUnit
 
 /**
@@ -86,6 +87,10 @@ object PermissionAudit {
         }
 
         // SPECIAL permissions
+        if (!Settings.canDrawOverlays(context)) {
+            missing.add("android.permission.SYSTEM_ALERT_WINDOW")
+        }
+
         if (Build.VERSION.SDK_INT >= 34) {
             val nm = context.getSystemService(NotificationManager::class.java)
             if (nm != null && !nm.canUseFullScreenIntent()) {

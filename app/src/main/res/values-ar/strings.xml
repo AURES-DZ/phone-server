@@ -783,4 +783,6 @@
     <string name="macropad_look_save">حفظ المظهر</string>
     <string name="settings_ai_center">الذكاء الاصطناعي وOpenCode</string>
     <string name="settings_ai_center_body">المزوّدون والنماذج وOpenCode تُضبط من لوحة التحكم؛ ذكاء Phone Server وOpenCode نظامان منفصلان</string>
+    <string name="accessibility_service_label">إمكانية وصول Phone Server (اختياري)</string>
+    <string name="accessibility_service_description">خدمة اختيارية لمستوى التحديث التكيفي. تراقب تغيّر حالة النافذة فقط ولا تقرأ أو تحفظ أو تسجّل محتوى الشاشة أو الإشعارات.</string>
 </resources>
