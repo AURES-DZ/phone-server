@@ -227,7 +227,9 @@ class PhoneTelephony(private val ctx: Context) {
         }
         // SMSUX-R1: the Phone Server copy can hide a message or keep a read state when the
         // app is not the default SMS app. The system provider is never modified here.
-        val ops = smsOps(), hidden = smsHidden(ops), reads = smsReads(ops)
+        val ops = smsOps()
+        val hidden = smsHidden(ops)
+        val reads = smsReads(ops)
         val visible = messages.mapNotNull { m ->
             when {
                 m.id in hidden -> null
@@ -541,7 +543,8 @@ class PhoneTelephony(private val ctx: Context) {
                 .put("audit", JSONObject().put("id", id).put("read", read).put("route", "system").put("updated", updated)))
             JSONObject().put("ok", updated > 0).put("route", "system").put("updated", updated).put("systemCopyStays", false)
         } else {
-            val o = smsOps(), reads = smsReads(o)
+            val o = smsOps()
+            val reads = smsReads(o)
             reads.put(id.toString(), read); o.put("read", reads); saveSmsOps(o)
             PhoneAudit.append(ctx, JSONObject().put("kind", "sms.readState").put("actor", actor)
                 .put("audit", JSONObject().put("id", id).put("read", read).put("route", "local")))

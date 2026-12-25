@@ -55,7 +55,8 @@ internal fun Dashboard.dashboardPrinterRoutes(
 
         r.method == "POST" && seg == listOf("printers", "print") -> {
             val b = r.json()
-            val id = b.optString("id"), text = b.optString("text")
+            val id = b.optString("id")
+            val text = b.optString("text")
             val out = printers.printText(id, text)
             mcp.auditEvent(r.client, "dashboard", "printers.print",
                 JSONObject().put("id", id).put("bytes", out.optInt("bytes"))

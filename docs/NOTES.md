@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### CI Build red: Kotlin compile errors in PRINT-R1/SMSUX-R1 code (REQ-20261223-114 gate)
+- **Report:** CI Build 51725603196 on the 1.1.0 release-prep push failed at Compile (checks + apk jobs); release tagging stopped per the plan gates.
+- **Cause:** three real compile errors never caught locally (no Android SDK in this sandbox): multiple declarators in one `val` (DashboardPrinterRoutes, PhoneTelephony x2) and `return` inside expression-body functions (Printers.probe/send).
+- **Fix:** split the vals; probe/send are block bodies with an early USB return. `tests/printers.test.cjs` now guards both patterns. Local node suite stays green; the Kotlin compile verdict is CI's.
+- **Status:** Fixed - needs CI re-check: see the re-push run for 1.1.0 prep + fix.
+
 ### Route-snapshot refactor briefly deleted calllog/messages routes locally (REQ-20261223-105)
 - **Report:** fault alerts during the MSC-R1 P2b refactor; inspection showed the route snapshot dropping /api/phone/calllog and /api/phone/messages.
 - **Cause:** the refactor script computed slice indices, then inserted a helper function (shifting every later index), then sliced with the stale indices - deleting a span of route branches in the working tree. The route-snapshot test caught it immediately (213 -> 207 entries).
