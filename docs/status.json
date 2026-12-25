@@ -1,7 +1,7 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T19:39:00.740Z",
+  "generatedAt": "2026-12-25T19:42:53.208Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
