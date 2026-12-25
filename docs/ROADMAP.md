@@ -1849,7 +1849,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   dependencies, workflow SHA pins + gitleaks gate) and findings register
   `docs/SECMON-R1-BASELINE.md` (SEC-001..SEC-007 with severity, evidence, remediation, status;
   Arabic summary; standing rule; honest limits: no local gitleaks binary, advisory DB scan
-  NOT RUN locally). Guarded by `tests/secmon-baseline.test.cjs`. Still to do: CI advisory
+  NOT RUN locally). CI guard added: `build.yml` checks job runs `tools/secmon-baseline.mjs` and the periodic report is `docs/SECMON-R1-REPORT-20261225.md` (Arabic summary, decisions needed, honest limits). Guarded by `tests/secmon-baseline.test.cjs`. Still to do: CI advisory
   scan + Gradle verification metadata (SEC-004), cleartext-network-config review (SEC-001)
   and periodic report schedule.
 - [x] Outside-connection alerts (REQ-20261223-087, SECMON-R1 first slice): pure
