@@ -189,6 +189,7 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     const viewports = [
       {name: 'desktop', shot: 'desktop', width: 1440, height: 1000},
       {name: 'mobile', shot: 'mobile', width: 390, height: 844},
+      {name: 'mobile360', shot: 'mobile360', width: 360, height: 800},
       {name: 'mobile320', shot: null, width: 320, height: 568},
     ];
     for (const vp of viewports) {
