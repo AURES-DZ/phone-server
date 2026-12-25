@@ -693,9 +693,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div class="page-head"><div class="grow"><h1 data-i18n="comms.title">Communications</h1><div class="sub" data-i18n="comms.sub">Every call, message and notification from every phone in the cluster, in one honest timeline.</div></div></div>
       <div class="toolbar" role="search">
         <label class="field grow"><span data-i18n="comms.search">Search</span><input id="commsSearch" type="search" autocomplete="off"></label>
-        <label class="field"><span data-i18n="phone.messages.tier">Minimization</span><select id="commsKind">
-          <option value="" data-i18n="comms.kind.all">All kinds</option><option value="call" data-i18n="comms.kind.call">Calls</option>
-          <option value="message" data-i18n="comms.kind.message">Messages</option><option value="notification" data-i18n="comms.kind.notification">Notifications</option></select></label>
+        <label class="field"><span data-i18n="comms.kind">Kind</span><select id="commsKind">
+          <option value="" data-i18n="comms.kind.all">All kinds</option><option value="missed" data-i18n="comms.kind.missed">Missed calls</option>
+          <option value="message" data-i18n="comms.kind.message">Messages</option><option value="notification" data-i18n="comms.kind.notification">Notifications</option>
+          <option value="call" data-i18n="comms.kind.call">Calls</option><option value="alert" data-i18n="comms.kind.alert">Alerts</option></select></label>
         <label class="field"><span data-i18n="comms.device">Device</span><select id="commsDevice"></select></label>
         <label class="check" style="align-self:end"><input type="checkbox" id="commsUnreadOnly" style="width:auto"><span data-i18n="comms.unreadOnly">Unread only</span></label>
         <button class="btn sm" type="button" id="commsRefresh"><span data-i18n="comms.refresh">Refresh</span></button>
@@ -11200,7 +11201,8 @@ async function renderComms() {
   const box = $('#commsList'); if (!box) return;
   const u = commsBox;
   const qs = new URLSearchParams({limit: '100'});
-  if (u.kind) qs.set('kind', u.kind);
+  if (u.kind === 'missed') qs.set('direction', 'missed');
+  else if (u.kind) qs.set('kind', u.kind);
   if (u.q) qs.set('q', u.q);
   let d;
   try { d = await api('phone/comms/cluster?' + qs, {local: true}); }
@@ -11231,7 +11233,8 @@ Object.assign(ACT, {
   },
 });
 const commsQ = $('#commsSearch');
-if (commsQ) commsQ.addEventListener('change', e => { commsBox.q = e.target.value.trim(); renderComms(); });
+let commsQT = null;
+if (commsQ) commsQ.addEventListener('input', () => { clearTimeout(commsQT); commsQT = setTimeout(() => { commsBox.q = commsQ.value.trim(); renderComms(); }, 300); });
 const commsK = $('#commsKind');
 if (commsK) commsK.addEventListener('change', e => { commsBox.kind = e.target.value; renderComms(); });
 const commsD = $('#commsDevice');

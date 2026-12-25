@@ -1829,7 +1829,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   normalized item contract and the Playwright evidence plan; `tests/msc-phase0.test.cjs`
   pins the map. P1 landed: pure `CommsCore` + `CommsCoreTest`
   (normalize/merge/stale/redaction, no route reads it yet); P2a landed: `GET /api/phone/comms` normalized merge over this phone (mock + guards);
-  P2b landed: cluster merge route with stale marking and honest offline peers. P2c landed: Communications section (#comms) with the unified Inbox over the cluster route. P4 landed: sub-navigation to the real panes + listener-disabled banner.
+  P2b landed: cluster merge route with stale marking and honest offline peers. P2c landed: Communications section (#comms) with the unified Inbox over the cluster route. P4 landed: sub-navigation to the real panes + listener-disabled banner. P5 landed: aggregate + retention header. **25 December 2026 (S1):** Inbox filters completed — server-side `direction` filter on both comms routes (Missed), Missed/Alerts options in spec order, the kind filter now carries its own `comms.kind` label (was the SMS minimization key), and search is debounced on input; mock parity updated (`tests/msc-comms.test.cjs`).
 - [x] IPCam speaker and listening volume (IPCAVOL-R1, REQ-20261222-058): pure `VolumeCore`
   (named streams, 0-100), a validating volume route with readback, IPCam sliders for the phone
   speaker (with mute) and the browser's own listening gain (persisted), and an optional
