@@ -43,7 +43,7 @@ when they are stale.
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 6, in progress 0, open 5
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 1, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 2, open 1
-- [Interface & localisation](#interface--localisation) — done 24, in progress 3, open 0
+- [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 125 in progress, 83 open.
+**Totals:** 153 done, 126 in progress, 83 open.
 
 ### Status snapshot
 
@@ -88,7 +88,7 @@ when they are stale.
 | Runtime Guardian & Always-On Availability | 6 | 0 | 5 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 1 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 0 | 2 | 1 |
-| Interface & localisation | 24 | 3 | 0 |
+| Interface & localisation | 24 | 4 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
 | Update experience | 6 | 0 | 0 |
@@ -1834,6 +1834,14 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   (named streams, 0-100), a validating volume route with readback, IPCam sliders for the phone
   speaker (with mute) and the browser's own listening gain (persisted), and an optional
   per-announcement volume that restores afterwards. NOT VERIFIED on a real speaker.
+- [~] SECMON-R1 security monitoring baseline (REQ-20261223-079): reproducible baseline
+  `tools/secmon-baseline.mjs` (secret patterns, manifest exported/permission inventory, Gradle
+  dependencies, workflow SHA pins + gitleaks gate) and findings register
+  `docs/SECMON-R1-BASELINE.md` (SEC-001..SEC-007 with severity, evidence, remediation, status;
+  Arabic summary; standing rule; honest limits: no local gitleaks binary, advisory DB scan
+  NOT RUN locally). Guarded by `tests/secmon-baseline.test.cjs`. Still to do: CI advisory
+  scan + Gradle verification metadata (SEC-004), cleartext-network-config review (SEC-001)
+  and periodic report schedule.
 - [x] Outside-connection alerts (REQ-20261223-087, SECMON-R1 first slice): pure
   `ConnectionGuardCore` classifier (loopback/LAN/CGNAT allowed; public/unknown alert),
   ip|port dedupe + 1 h cooldown through the existing Alerts gate, `connAlertsEnabled`
