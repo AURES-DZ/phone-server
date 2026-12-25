@@ -229,6 +229,13 @@
         <receiver android:name=".Updater$UpdateReceiver" android:exported="false" />
         <receiver android:name=".UpdateActionReceiver" android:exported="false" />
         <receiver android:name=".ClusterReceiver" android:exported="false" />
+        <!-- Timed stop alarm receiver (REQ-20261223-120): stop + optional auto-resume. -->
+        <receiver android:name=".TimedStopReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="dev.phoneserver.TIMED_STOP" />
+                <action android:name="dev.phoneserver.TIMED_RESUME" />
+            </intent-filter>
+        </receiver>
         <!-- Dead-man rollback alarm for network-fatal Tailscale changes (IR-005). -->
         <receiver android:name=".TailscaleDeadManReceiver" android:exported="false">
             <intent-filter>

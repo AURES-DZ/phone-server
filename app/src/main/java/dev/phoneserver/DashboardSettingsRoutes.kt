@@ -26,6 +26,7 @@ internal fun Dashboard.settings() = JSONObject().put("autostart", cfg.autostart)
     .put("clusterName", cluster.name)
     .put("nodeName", cluster.name)
     .put("edition", cfg.editionMode)
+    .put("timedStop", TimedStop.status(ctx))
 
 internal fun Dashboard.saveSettings(r: Request): Response = synchronized(auth) {
     val body = r.json()
@@ -70,6 +71,11 @@ internal fun Dashboard.saveSettings(r: Request): Response = synchronized(auth) {
             cfg.sshPort = port
             if (cfg.sshEnabled) ServerService.restart(ctx)
         }
+    }
+    if (body.has("timedStop")) {
+        val ts = body.optJSONObject("timedStop") ?: return Response.error(400, "Invalid timed-stop settings")
+        val r = applyTimedStop(ts, body.optBoolean("confirm", false))
+        if (r.status != 200) return r
     }
     if (password.isNotEmpty()) {
         synchronized(auth) {
@@ -139,6 +145,7 @@ internal fun Dashboard.allSettings(): JSONObject = JSONObject()
         .put("enabled", false)
         .put("channel", "stable")
         .put("autoInstall", false))
+    .put("timedStop", TimedStop.status(ctx))
 
 internal fun Dashboard.saveSection(r: Request): Response = synchronized(auth) {
     val body = r.json()
@@ -158,6 +165,7 @@ internal fun Dashboard.saveSection(r: Request): Response = synchronized(auth) {
         "notification" -> saveNotificationSection(values)
         "omniroute" -> saveOmnirouteSection(values)
         "autoUpdate" -> saveAutoUpdateSection(values)
+        "timedStop" -> applyTimedStop(values, body.optBoolean("confirm", false))
         "custom" -> saveCustomSection(values)
         else -> Response.error(400, "Unknown section: $section")
     }
@@ -255,6 +263,51 @@ internal fun Dashboard.saveBackupSection(values: JSONObject): Response = synchro
     }
     if (values.has("peerCopy")) cfg.backupPeerCopy = values.optBoolean("peerCopy")
     Response.ok()
+}
+
+/**
+ * Real persisted timed-stop section (REQ-20261223-120), replacing the missing/placeholder
+ * wiring: validates with [TimedStopCore.build], requires explicit `confirm: true` to enable,
+ * persists Config prefs, arms/cancels the single [TimedStop] executor and audits the change.
+ */
+internal fun Dashboard.applyTimedStop(values: JSONObject, confirm: Boolean): Response {
+    if (values.has("enabled") && values.opt("enabled") !is Boolean) return Response.error(400, "Invalid timed-stop switch")
+    val enabled = values.optBoolean("enabled", cfg.timedStopEnabled)
+    if (!enabled) {
+        cfg.timedStopEnabled = false
+        cfg.timedStopAtMs = 0L
+        cfg.timedStopResumeAtMs = 0L
+        cfg.timedStopLastAction = "cancelled"
+        TimedStop.cancel(ctx)
+        runCatching { mcp.auditEvent("dashboard", "settings", "server.timed_stop.set", JSONObject().put("enabled", false)) }
+        return Response.ok()
+    }
+    if (!confirm) return Response.error(400, "Confirm to enable timed stop")
+    val mode = values.optString("mode", cfg.timedStopMode)
+    val time = values.optString("time", cfg.timedStopTime)
+    val resume = values.optInt("resumeMinutes", cfg.timedStopResumeMinutes)
+    val countdown = values.optInt("countdownMinutes", 0)
+    val stopAt = values.optLong("stopAt", 0L)
+    val plan = try {
+        TimedStopCore.build(mode, time, stopAt, countdown, resume, System.currentTimeMillis(), java.time.ZoneId.systemDefault())
+    } catch (e: IllegalArgumentException) {
+        return Response.error(400, e.message ?: "Invalid timed-stop plan")
+    }
+    cfg.timedStopMode = plan.mode
+    if (plan.time.isNotEmpty()) cfg.timedStopTime = plan.time
+    cfg.timedStopAtMs = plan.stopAtMs
+    cfg.timedStopResumeMinutes = plan.resumeMinutes
+    cfg.timedStopEnabled = true
+    cfg.timedStopResumeAtMs = 0L
+    cfg.timedStopLastAction = "armed"
+    TimedStop.cancel(ctx)
+    TimedStop.arm(ctx)
+    runCatching {
+        mcp.auditEvent("dashboard", "settings", "server.timed_stop.set",
+            JSONObject().put("enabled", true).put("mode", plan.mode)
+                .put("stopAt", plan.stopAtMs).put("resumeMinutes", plan.resumeMinutes))
+    }
+    return Response.ok()
 }
 
 internal fun Dashboard.saveSecuritySection(r: Request, values: JSONObject): Response = synchronized(auth) {

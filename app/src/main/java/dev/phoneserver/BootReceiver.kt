@@ -31,6 +31,18 @@ class BootReceiver : BroadcastReceiver() {
         }
         // Also schedule on a successful boot: the job is the safety net if Android or the OEM
         // stops the service later, and it keeps working across the next reboot.
+        if (BootCore.shouldStart(intent.action, cfg.autostart, unlocked, resume)) {
+            try {
+                ServerService.start(ctx)
+            } catch (e: Exception) {
+                Jobs.line("Autostart failed: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+        // Re-arm the persisted timed-stop plan (REQ-20261223-120): the alarm does not survive
+        // reboots. Unlocked path only: Config lives in credential-encrypted storage.
+        runCatching { TimedStop.rearm(ctx) }
+        // Also schedule on a successful boot: the job is the safety net if Android or the OEM
+        // stops the service later, and it keeps working across the next reboot.
         BootWatchdog.schedule(ctx)
     }
 }

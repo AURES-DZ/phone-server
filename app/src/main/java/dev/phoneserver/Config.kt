@@ -177,6 +177,34 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("backup_peer_copy", true)
         set(v) = prefs.edit().putBoolean("backup_peer_copy", v).apply()
 
+    /** Timed stop (TimedStopCore/TimedStop, REQ-20261223-120): default OFF until confirmed. */
+    var timedStopEnabled: Boolean
+        get() = prefs.getBoolean("timed_stop_enabled", false)
+        set(v) = prefs.edit().putBoolean("timed_stop_enabled", v).apply()
+    var timedStopMode: String
+        get() = prefs.getString("timed_stop_mode", TimedStopCore.MODE_DAILY) ?: TimedStopCore.MODE_DAILY
+        set(v) = prefs.edit().putString("timed_stop_mode", v).apply()
+    var timedStopTime: String
+        get() = prefs.getString("timed_stop_time", "23:00") ?: "23:00"
+        set(v) = prefs.edit().putString("timed_stop_time", v).apply()
+    /** Absolute next stop instant (epoch ms); rolled forward after each daily fire. */
+    var timedStopAtMs: Long
+        get() = prefs.getLong("timed_stop_at_ms", 0L)
+        set(v) = prefs.edit().putLong("timed_stop_at_ms", v).apply()
+    var timedStopResumeMinutes: Int
+        get() = prefs.getInt("timed_stop_resume_minutes", 0).coerceIn(0, TimedStopCore.MAX_RESUME_MINUTES)
+        set(v) = prefs.edit().putInt("timed_stop_resume_minutes", v.coerceIn(0, TimedStopCore.MAX_RESUME_MINUTES)).apply()
+    var timedStopLastFireAt: Long
+        get() = prefs.getLong("timed_stop_last_fire_at", 0L)
+        set(v) = prefs.edit().putLong("timed_stop_last_fire_at", v).apply()
+    var timedStopLastAction: String
+        get() = prefs.getString("timed_stop_last_action", "") ?: ""
+        set(v) = prefs.edit().putString("timed_stop_last_action", v).apply()
+    /** Pending optional auto-resume instant (epoch ms); 0 when none. Survives a one-shot stop. */
+    var timedStopResumeAtMs: Long
+        get() = prefs.getLong("timed_stop_resume_at_ms", 0L)
+        set(v) = prefs.edit().putLong("timed_stop_resume_at_ms", v).apply()
+
     /** Silent mode: background work posts no notifications or popups; results stay in the app. */
     var silentMode: Boolean
         get() = prefs.getBoolean("silent_mode", false)

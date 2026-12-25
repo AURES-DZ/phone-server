@@ -78,9 +78,12 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // Re-measured 24 December 2026 after IPCAVOL-R1 (speaker + listening volume): gzip 322608 B, inline script 992247 B; re-derived the same way.
 // Re-measured 24 December 2026 after AUDIOQ-R1 (quality/transport selectors): gzip 324234 B, inline script 996612 B; re-derived the same way.
 // Re-measured 24 December 2026 after MSC-R1 P2c (Communications section): raw 1152560 B, gzip 325924 B, inline script 1000924 B; re-derived the same way.
-const DASHBOARD_RAW_BUDGET = 1158323;
-const DASHBOARD_GZIP_BUDGET = 327554;
-const DASHBOARD_INLINE_SCRIPT_BUDGET = 1005929;
+// Re-measured 25 December 2026 after TIMEDSTOP-R1 (timed-stop card, lockout warning and
+// confirm/cancel actions): raw 1161804 B, gzip 328244 B, inline script 1007049 B;
+// all three re-derived once with the same ceil(measured * 1.005) formula.
+const DASHBOARD_RAW_BUDGET = 1167614;
+const DASHBOARD_GZIP_BUDGET = 329886;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 1012085;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at

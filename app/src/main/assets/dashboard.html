@@ -888,6 +888,28 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <div class="row ipcam-actions"><button class="btn danger sm" type="button" data-act="serverRestart"><svg class="i"><use href="#i-power"/></svg><span data-i18n="settings.restart.action">Restart server…</span></button></div>
           <div class="hint" id="serverRestartMsg" role="status"></div>
         </div>
+        <div class="card pad ipcam-stack" id="timedStopCard">
+          <b data-i18n="timedstop.title">Timed stop</b>
+          <div class="hint" data-i18n="timedstop.hint">Stops Phone Server and its services on a schedule and optionally starts it again after a delay. Confirmed and audited; Android may delay the exact minute in Doze.</div>
+          <div class="hint" data-i18n="timedstop.lockout">Warning: while stopped, the dashboard, MCP and remote access are unreachable until auto-resume runs or someone starts Phone Server on the phone.</div>
+          <div class="hint" id="timedStopStatus" role="status">No timed stop scheduled.</div>
+          <label class="field"><span data-i18n="timedstop.mode">Mode</span>
+            <select id="timedStopMode">
+              <option value="daily" data-i18n="timedstop.modeDaily">Every day at a time</option>
+              <option value="countdown" data-i18n="timedstop.modeCountdown">Countdown from now</option>
+              <option value="once" data-i18n="timedstop.modeOnce">Once at a date and time</option>
+            </select>
+          </label>
+          <label class="field" id="timedStopTimeField"><span data-i18n="timedstop.time">Stop at</span><input id="timedStopTime" type="time" value="23:00"></label>
+          <label class="field hidden" id="timedStopMinutesField"><span data-i18n="timedstop.minutes">Minutes from now (1–1440)</span><input id="timedStopMinutes" type="number" min="1" max="1440" value="30"></label>
+          <label class="field hidden" id="timedStopAtField"><span data-i18n="timedstop.at">Stop date and time</span><input id="timedStopAt" type="datetime-local"></label>
+          <label class="field"><span data-i18n="timedstop.resume">Start again after (minutes, 0 = stay stopped)</span><input id="timedStopResume" type="number" min="0" max="1440" value="0"></label>
+          <div class="row ipcam-actions">
+            <button class="btn primary sm" type="button" data-act="timedStopSave"><span data-i18n="timedstop.save">Enable timed stop</span></button>
+            <button class="btn sm" type="button" data-act="timedStopCancel" id="timedStopCancel" data-i18n="timedstop.cancel">Cancel schedule</button>
+          </div>
+          <div class="hint" id="timedStopMsg" role="status"></div>
+        </div>
         <h2 data-i18n="settings.serverTitle">This server</h2>
         <p class="hint" data-i18n="settings.serverHint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
         <div class="card pad" id="settingsConnections"><div class="hint" data-i18n="settings.loadingConnections">Loading connections…</div></div>
@@ -6228,6 +6250,29 @@ const ACT = {
     if (!await ask({title: 'Restart the server?', text: 'Phone Server and its supervised services restart. The panel reconnects automatically. The action is audited.', confirm: 'Restart server', danger: true})) return;
     try { await api('server/restart', {method: 'POST', body: {}}); const m = $('#serverRestartMsg'); if (m) m.textContent = dt('settings.restart.started', 'Restarting… the panel will reconnect.'); toast(dt('settings.restart.started', 'Restarting… the panel will reconnect.')); }
     catch (e) { toast(e.message, true); }
+  },
+  async timedStopSave() {
+    const mode = $('#timedStopMode')?.value || 'daily';
+    const time = $('#timedStopTime')?.value || '23:00';
+    const countdownMinutes = Number($('#timedStopMinutes')?.value || 0);
+    const resumeMinutes = Number($('#timedStopResume')?.value || 0);
+    const atRaw = $('#timedStopAt')?.value || '';
+    const stopAt = atRaw ? new Date(atRaw).getTime() : 0;
+    if (!await ask({title: dt('timedstop.confirmTitle', 'Enable timed stop?'), text: dt('timedstop.confirmText', 'Phone Server and its services stop at the scheduled time. You can cancel the schedule until it fires.') + ' ' + dt('timedstop.lockout', 'Warning: while stopped, the dashboard, MCP and remote access are unreachable until auto-resume runs or someone starts Phone Server on the phone.'), confirm: dt('timedstop.save', 'Enable timed stop'), danger: true})) return;
+    try {
+      await api('settings', {method: 'POST', body: {timedStop: {enabled: true, mode, time, countdownMinutes, resumeMinutes, stopAt}, confirm: true}});
+      const d = await api('settings');
+      renderTimedStop(d.timedStop || {});
+      toast(dt('timedstop.enabled', 'Timed stop scheduled'));
+    } catch (e) { const m = $('#timedStopMsg'); if (m) m.textContent = e.message; toast(e.message, true); }
+  },
+  async timedStopCancel() {
+    try {
+      await api('settings', {method: 'POST', body: {timedStop: {enabled: false}}});
+      const d = await api('settings');
+      renderTimedStop(d.timedStop || {});
+      toast(dt('timedstop.cancelled', 'Timed stop schedule cancelled'));
+    } catch (e) { toast(e.message, true); }
   },
   async notifAccess() { try { await api('notifications/open-access', {method: 'POST', body: {}}); toast(dt('phone.notifications.grant', 'Open access settings')); } catch (e) { toast(e.message, true); } },
   async notifPolicy(b) { const pkg = b.dataset.pkg, mode = b.dataset.mode; try { await api('notifications/policies', {method: 'POST', body: {package: pkg, mode}}); toast(dt('phone.notifications.policySaved', 'Notification policy saved')); renderNotifInbox(); } catch (e) { toast(e.message, true); } },
@@ -12713,6 +12758,30 @@ const _settingsSearchEl = $('#settingsSearch');
 if (_settingsSearchEl && typeof _settingsSearchEl.addEventListener === 'function') {
   _settingsSearchEl.addEventListener('input', e => filterSettings(e.target.value));
 }
+const _timedStopModeEl = $('#timedStopMode');
+if (_timedStopModeEl && typeof _timedStopModeEl.addEventListener === 'function') _timedStopModeEl.addEventListener('change', timedStopFields);
+function timedStopFields() {
+  const mode = $('#timedStopMode')?.value || 'daily';
+  $('#timedStopTimeField')?.classList.toggle('hidden', mode !== 'daily');
+  $('#timedStopMinutesField')?.classList.toggle('hidden', mode !== 'countdown');
+  $('#timedStopAtField')?.classList.toggle('hidden', mode !== 'once');
+}
+function renderTimedStop(ts) {
+  const label = typeof dt === 'function' ? dt : (k, f) => f;
+  const modeEl = $('#timedStopMode');
+  if (modeEl && ts.mode && ['once', 'daily', 'countdown'].includes(ts.mode)) modeEl.value = ts.mode;
+  const timeEl = $('#timedStopTime'); if (timeEl && ts.time) timeEl.value = ts.time;
+  const resumeEl = $('#timedStopResume'); if (resumeEl && typeof ts.resumeMinutes === 'number') resumeEl.value = String(ts.resumeMinutes);
+  timedStopFields();
+  const st = $('#timedStopStatus');
+  if (st) {
+    if (ts.enabled && ts.nextFireAt) {
+      const when = new Date(ts.nextFireAt).toLocaleString();
+      st.textContent = label('timedstop.statusOn', 'Scheduled: stops at {when}').replace('{when}', when) + (ts.lastAction ? ' · ' + ts.lastAction : '');
+    } else st.textContent = label('timedstop.statusOff', 'No timed stop scheduled.');
+  }
+  const c = $('#timedStopCancel'); if (c) c.disabled = !ts.enabled;
+}
 async function renderSettings() {
   if (settingsTab === 'recovery') { renderEmergency(); return; }
   if (settingsTab !== 'server' || settingsLoaded) return;
@@ -12725,6 +12794,7 @@ async function renderSettings() {
     if (!settingsDirty.has('settingsSshPort')) $('#settingsSshPort').value = data.sshPort || 8022;
     if (!settingsDirty.has('settingsAppsDns')) $('#settingsAppsDns').value = data.appsDns || '';
     if (!settingsDirty.has('settingsSessionHours') && data.sessionTimeoutHours) $('#settingsSessionHours').value = String(data.sessionTimeoutHours);
+    renderTimedStop(data.timedStop || {});
     settingsLoaded = true;
     renderConnections(data);
     renderSvcProtection();
