@@ -282,9 +282,10 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .dot.running { background: var(--ok); } .dot.starting { background: var(--warn); } .dot.backoff { background: var(--bad); }
 
 .switch { position: relative; width: 38px; height: 22px; border-radius: 99px; border: 0; background: var(--line-2); cursor: pointer; flex: none; transition: background .15s; padding: 0; }
-.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s var(--ease); }
+.switch::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s var(--ease); }
 .switch[aria-checked="true"] { background: var(--ok); }
 .switch[aria-checked="true"]::after { transform: translateX(16px); }
+[dir="rtl"] .switch[aria-checked="true"]::after { transform: translateX(-16px); }
 .switch:disabled { opacity: .5; cursor: default; }
 
 input, select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 7px 10px; min-height: 36px; transition: border-color .12s, box-shadow .12s; }
@@ -818,8 +819,9 @@ dialog { border-radius: var(--radius-lg); }
   .switch { width: 44px; height: 44px; background: none !important; box-shadow: none; }
   .switch::before { content: ''; position: absolute; inset: 11px 0; border-radius: 99px; background: transparent; box-shadow: inset 0 0 0 2px var(--line-2); }
   .switch[aria-checked="true"]::before { background: var(--accent); box-shadow: none; }
-  .switch::after { top: 14px; left: 4px; }
+  .switch::after { top: 14px; inset-inline-start: 4px; }
   .switch[aria-checked="true"]::after { transform: translateX(20px); }
+  [dir="rtl"] .switch[aria-checked="true"]::after { transform: translateX(-20px); }
   .guide-dots { gap: 0; }
   .guide-dots button, .guide-dots button[aria-current="step"] { width: 44px; height: 44px; border-width: 18px; }
   .guide-foot { flex-wrap: wrap; }
@@ -1413,7 +1415,6 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 [dir="rtl"] .ai-row { flex-direction: row-reverse; }
 [dir="rtl"] .ipcam-actions { flex-direction: row-reverse; }
 [dir="rtl"] .avatar { margin-inline-start: 8px; margin-inline-end: 0; }
-[dir="rtl"] .switch { transform: scaleX(-1); }
 [dir="rtl"] input[type="checkbox"], [dir="rtl"] input[type="radio"] { transform: scaleX(-1); }
 [dir="rtl"] .meter i { margin-inline-start: auto; margin-inline-end: 0; }
 [dir="rtl"] .hint { direction: rtl; }
