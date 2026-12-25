@@ -11,6 +11,7 @@ const zlib = require('node:zlib');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'app/src/main/assets/dashboard.html'), 'utf8');
+const {loadTokens} = require('./helpers/dashboard-css.cjs');
 
 function inlineScripts(source) {
   const out = [];
@@ -109,4 +110,30 @@ test('perf budget: the i18n catalogue is deferred and no external script blocks 
   const srcTags = [...html.matchAll(/<script[^>]*\bsrc=[^>]*>/gi)].map(m => m[0]);
   assert.ok(srcTags.length >= 1, 'expected at least the deferred i18n script');
   for (const tag of srcTags) assert.match(tag, /\bdefer\b|\basync\b/, `${tag} is synchronous and would block first paint`);
+});
+
+// Design token lint budgets (ROADMAP "Design tokens from one source"): raw
+// font-size and spacing literals in component rules outside token definitions.
+// Measured 25 December 2026: 28 raw font-size declarations, 513 raw spacing
+// declarations (padding/margin/gap with a raw length and no var(--token)).
+// Decreasing-only: lower these as pages migrate to tokens; raise only with a
+// measured reason recorded here, never to hide a new literal.
+const RAW_FONT_SIZE_BUDGET = 28;
+const RAW_SPACING_BUDGET = 513;
+const SPACING_PROP = /^(padding|margin|gap|row-gap|column-gap|padding-(top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end)|margin-(top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))$/;
+
+test('design token lint budget: raw font-size and spacing literals do not grow', () => {
+  const tokens = loadTokens('dashboard.html');
+  let rawFont = 0;
+  let rawSpacing = 0;
+  for (const rule of tokens.rules) {
+    const isTokenRule = rule.decls.length > 0 && rule.decls.every(d => d.name.startsWith('--') || d.name === 'color-scheme');
+    if (isTokenRule) continue;
+    for (const decl of rule.decls) {
+      if (decl.name === 'font-size' && !/var\(--/.test(decl.value)) rawFont++;
+      if (SPACING_PROP.test(decl.name) && !/var\(--/.test(decl.value) && /\d(?:\.\d+)?(?:px|rem|em)\b/.test(decl.value)) rawSpacing++;
+    }
+  }
+  assert.ok(rawFont <= RAW_FONT_SIZE_BUDGET, `dashboard CSS has ${rawFont} raw font-size literals, over the ${RAW_FONT_SIZE_BUDGET} budget`);
+  assert.ok(rawSpacing <= RAW_SPACING_BUDGET, `dashboard CSS has ${rawSpacing} raw spacing literals, over the ${RAW_SPACING_BUDGET} budget`);
 });

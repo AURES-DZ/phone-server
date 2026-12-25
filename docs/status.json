@@ -1,13 +1,13 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T07:14:02.581Z",
+  "generatedAt": "2026-12-25T08:32:01.412Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 96,
+    "roadmapOpen": 95,
     "roadmapPartial": 119,
     "notesNeedingCheck": 170
   },
@@ -211,11 +211,6 @@
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
       "state": "open",
       "text": "Foundation first — execute DASHBOARD-REBUILD phases 1-2 with zero behaviour change:"
-    },
-    {
-      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
-      "state": "open",
-      "text": "Design tokens from one source: spacing (4/8px), radii, elevations, type scale,"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",

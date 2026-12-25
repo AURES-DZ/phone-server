@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 8, in progress 3, open 16
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 3, open 15
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 11, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 152 done, 119 in progress, 89 open.
+**Totals:** 153 done, 119 in progress, 88 open.
 
 ### Status snapshot
 
@@ -60,7 +60,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 8 | 3 | 16 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 3 | 15 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 11 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
@@ -280,12 +280,12 @@ on the extracted shell, not back onto the monolith.
   (deferred classic scripts, no bundler), lazy page init on first visit, keep every
   `// ---- section` marker and add the `tests/dashboard-src.cjs` assembly helper so all
   slicing tests keep working. Shell paints before deferred scripts run (first-paint win).
-- [ ] Design tokens from one source: spacing (4/8px), radii, elevations, type scale,
+- [x] Design tokens from one source: spacing (4/8px), radii, elevations, type scale,
   motion, and semantic aliases (surface/text/border/accent/status) generated for all
   13 skins from a single token table; parity-checked against Android `UiTokens` in
   tests. Density (Comfortable/Compact) becomes token sets, not scattered media-query
   overrides. Lint budget in dashboard-syntax tests: no raw font-size/spacing literals
-  on migrated pages.
+  on migrated pages. **Landed v1.1.0:** `tokens.json` `web` section -> `tools/design-tokens.cjs --write` -> `dashboard.css` DESIGN-TOKENS region; `tests/design-tokens-source.test.cjs` gates byte-for-byte regeneration, 13 skins, density sets and Android structural/Semantics parity; `tests/dashboard-syntax.test.cjs` caps raw font-size/spacing literals at the measured 28/513 baseline (decreasing-only, zero per migrated page).
 - [ ] One shell, modes instead of six layouts: sidebar expanded / rail-collapsed /
   mobile drawer are ONE component with responsive modes (the recovered sidebar rebuild);
   topbar becomes a horizontal variant of the same nav model/accordion logic (no separate
