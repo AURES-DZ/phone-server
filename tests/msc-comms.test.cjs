@@ -173,3 +173,32 @@ test('S6 retention: validated persisted config, route and UI card', async t => {
   const cluster = await f.request('phone/comms/cluster');
   assert.equal(cluster.data.retention.notificationsDays, 14, 'comms header reads the persisted retention');
 });
+
+test('S5 Devices: per-phone cards from real cluster state and comms counts', async t => {
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  assert.match(html, /id="commsDevices"/);
+  assert.match(html, /function renderCommsDevices\(/);
+  assert.match(html, /api\('cluster', \{local: true\}/, 'device cards merge real cluster state');
+  assert.match(html, /api\('phone\/comms\/cluster\?' \+ qs, \{local: true\}\)/);
+  assert.match(html, /data-act="commsDeviceOnly"/);
+  assert.match(html, /data-act="commsDeviceOpen"/);
+  assert.match(html, /data-act="commsDeviceRefresh"/);
+  assert.match(html, /comms\.devices\.online/);
+  assert.match(html, /comms\.devices\.offline/);
+  assert.match(html, /comms\.devices\.lastSeen/);
+  assert.match(html, /comms\.devices\.unreadCount/);
+  assert.match(html, /comms\.devices\.missedCount/);
+  assert.match(html, /commsDeviceOnly\(b\)/);
+  assert.match(html, /commsDeviceOpen\(b\)/);
+  for (const key of ['comms.devices.title', 'comms.devices.online', 'comms.devices.offline', 'comms.devices.version', 'comms.devices.battery', 'comms.devices.lastSeen', 'comms.devices.unreadCount', 'comms.devices.missedCount', 'comms.devices.inboxOnly', 'comms.devices.details', 'comms.devices.refresh', 'comms.devices.noDevices', 'comms.devices.callState'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt-BR`);
+  // Real data source: the cluster payload carries status/battery and comms devices carry callState.
+  const f = await fixture(t);
+  const c = await f.request('cluster');
+  assert.equal(c.status, 200);
+  assert.ok(c.data.self && c.data.self.status && typeof c.data.self.status.battery === 'number', 'self status has battery');
+  assert.ok(Array.isArray(c.data.members) && c.data.members.length >= 2, 'members present');
+  const comms = await f.request('phone/comms/cluster');
+  assert.ok(comms.data.devices.every(x => 'online' in x && 'callState' in x), 'comms devices carry presence + call state');
+});

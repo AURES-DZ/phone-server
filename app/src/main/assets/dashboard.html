@@ -711,6 +711,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </nav>
       <div id="commsListenerBanner"></div>
       <div id="commsAgg" class="hint" role="status"></div>
+      <div id="commsDevices" class="grid" role="list" aria-label="Phones" data-i18n-aria-label="comms.devices.title"></div>
       <div class="card pad ipcam-stack" id="commsRetentionCard">
         <b data-i18n="comms.retention.title">Retention &amp; approvals</b>
         <div class="hint" data-i18n="comms.retention.hint">How long this phone keeps notifications for the Communications inbox. Older entries and entries over the caps are pruned on capture.</div>
@@ -11219,6 +11220,13 @@ async function renderComms() {
   try { d = await api('phone/comms/cluster?' + qs, {local: true}); }
   catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
   u.items = d.items || []; u.devices = d.devices || [];
+  let clusterMap = new Map();
+  try {
+    const cl = await api('cluster', {local: true});
+    if (cl && cl.self) clusterMap.set(cl.self.id, cl.self);
+    for (const m of (cl?.members || [])) clusterMap.set(m.id, m);
+  } catch (e) {}
+  renderCommsDevices(u.devices, clusterMap, u.items);
   try {
     const st = await api('phone/telephony/status', {local: true});
     const lb = $('#commsListenerBanner');
@@ -11238,11 +11246,49 @@ async function renderComms() {
   const rows = u.items.filter(m => (!u.device || m.deviceId === u.device) && (!u.unreadOnly || m.read === false));
   setHTML(box, rows.length ? rows.map(commsRowHtml).join('') : `<div class="hint">${esc(dt('comms.empty', 'Nothing here yet. Calls, messages and notifications from every phone will appear here.'))}</div>`);
 }
+function renderCommsDevices(devices, clusterMap, items) {
+  const box = $('#commsDevices'); if (!box) return;
+  const rows = (devices || []).map(dev => {
+    const c = clusterMap.get(dev.id) || {};
+    const st = c.status || {};
+    const online = dev.online !== false;
+    const mine = (items || []).filter(x => x.deviceId === dev.id);
+    const unread = mine.filter(x => x.read === false).length;
+    const missed = mine.filter(x => x.kind === 'call' && x.direction === 'missed').length;
+    const version = c.version || st.version || '';
+    const battery = typeof st.battery === 'number' ? st.battery + '%' : '';
+    const age = typeof c.lastSeenAgeMs === 'number' ? c.lastSeenAgeMs : null;
+    const seen = age == null ? '' : age < 75_000 ? dt('ha.fact.now', 'just now') : ago(Math.max(1, age / 1000));
+    const call = dev.callState && dev.callState !== 'idle' && dev.callState !== 'unknown' ? ` <span class="badge starting">${esc(dt('comms.devices.callState', 'Call state'))}: ${esc(dev.callState)}</span>` : '';
+    return `<div class="card pad" role="listitem" data-comms-device-card="${esc(dev.id)}">
+      <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center"><b class="grow">${esc(dev.name || dev.id)}</b>
+        <span class="badge ${online ? 'running' : 'backoff'}">${esc(online ? dt('comms.devices.online', 'Online') : dt('comms.devices.offline', 'Offline'))}</span>${call}</div>
+      <div class="hint mono" dir="ltr">${esc(dev.id)}</div>
+      ${dev.error && !online ? `<div class="hint">${esc(dev.error)}</div>` : ''}
+      <div class="hint">${version ? esc(dt('comms.devices.version', 'Version')) + ': ' + esc(version) + ' · ' : ''}${battery ? esc(dt('comms.devices.battery', 'Battery')) + ': ' + esc(battery) + ' · ' : ''}${seen ? esc(dt('comms.devices.lastSeen', 'Last seen')) + ': ' + esc(seen) : ''}</div>
+      <div class="hint">${esc(dt('comms.devices.unreadCount', 'Unread'))}: <b>${unread}</b> · ${esc(dt('comms.devices.missedCount', 'Missed calls'))}: <b>${missed}</b></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+        <button class="btn sm" type="button" data-act="commsDeviceOnly" data-id="${esc(dev.id)}">${esc(dt('comms.devices.inboxOnly', 'This phone only'))}</button>
+        <button class="btn ghost sm" type="button" data-act="commsDeviceOpen" data-id="${esc(dev.id)}">${esc(dt('comms.devices.details', 'Device details'))}</button>
+        <button class="btn ghost sm" type="button" data-act="commsDeviceRefresh">${esc(dt('comms.devices.refresh', 'Refresh'))}</button>
+      </div></div>`;
+  });
+  setHTML(box, rows.join('') || `<div class="hint">${esc(dt('comms.devices.noDevices', 'No phones reported yet.'))}</div>`);
+}
 function renderCommsRetention(r) {
   const set = (id, v) => { const el = $(id); if (el && Number.isFinite(v)) el.value = String(v); };
   set('#commsRetDays', r.notificationsDays); set('#commsRetMax', r.notificationsMax); set('#commsRetPerApp', r.perAppMax);
 }
 Object.assign(ACT, {
+  commsDeviceOnly(b) {
+    commsBox.device = b.dataset.id || '';
+    const sel = $('#commsDevice'); if (sel) sel.value = commsBox.device;
+    renderComms();
+  },
+  commsDeviceOpen(b) {
+    location.hash = '#devices';
+  },
+  commsDeviceRefresh() { renderComms(); },
   async commsRetentionSave() {
     const msg = $('#commsRetentionMsg');
     try {
