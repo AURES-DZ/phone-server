@@ -102,3 +102,36 @@ test('the mock comms read is merged, filtered and counted', async t => {
   assert.equal(calls.data.items.length, 1);
   assert.equal(calls.data.items[0].kind, 'call');
 });
+
+test('inbox filters: direction=missed on both routes, Missed+Alerts options, debounced search', async t => {
+  // Real routes filter by direction (missed calls) as well as kind.
+  assert.match(routes, /r\.query\["direction"\]/);
+  assert.match(routes, /\.filter \{ dirFilter\.isEmpty\(\) \|\| it\.direction == dirFilter \}/);
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  // The kind filter carries its own label (not the SMS minimization tier key).
+  const kindField = html.slice(html.indexOf('id="commsKind"') - 200, html.indexOf('id="commsKind"'));
+  assert.match(kindField, /data-i18n="comms\.kind"/);
+  assert.doesNotMatch(kindField, /phone\.messages\.tier/);
+  for (const [value, key] of [['missed', 'comms.kind.missed'], ['alert', 'comms.kind.alert'], ['message', 'comms.kind.message'], ['notification', 'comms.kind.notification'], ['call', 'comms.kind.call']])
+    assert.ok(html.includes(`value="${value}" data-i18n="${key}"`), `${value} option with ${key}`);
+  for (const key of ['comms.kind', 'comms.kind.missed', 'comms.kind.alert'])
+    assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt-BR`);
+  // Missed rides the direction parameter; other kinds ride kind.
+  assert.match(html, /u\.kind === 'missed'\) qs\.set\('direction', 'missed'\)/);
+  // Search is debounced on input, not fired on change.
+  assert.match(html, /commsQ\.addEventListener\('input'/);
+  assert.match(html, /setTimeout\(\(\) => \{ commsBox\.q = commsQ\.value\.trim\(\); renderComms\(\); \}, 300\)/);
+  assert.doesNotMatch(html, /commsQ\.addEventListener\('change'/);
+  // Mock parity: direction filter returns only the missed call; alerts filter by kind.
+  const f = await fixture(t);
+  const missed = await f.request('phone/comms?direction=missed');
+  assert.equal(missed.status, 200);
+  assert.ok(missed.data.items.length >= 1 && missed.data.items.every(x => x.direction === 'missed'), 'only missed items');
+  assert.equal(missed.data.counts.missed, missed.data.items.length);
+  const alerts = await f.request('phone/comms?kind=alert');
+  assert.equal(alerts.status, 200);
+  assert.ok(alerts.data.items.every(x => x.kind === 'alert'), 'alert kind filter');
+  const clusterMissed = await f.request('phone/comms/cluster?direction=missed');
+  assert.ok(clusterMissed.data.items.every(x => x.direction === 'missed'), 'cluster direction filter');
+});

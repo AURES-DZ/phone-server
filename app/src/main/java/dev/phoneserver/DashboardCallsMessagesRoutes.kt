@@ -254,10 +254,13 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             // MSC-R1 P2a: one normalized read over this phone's real providers.
             val q = r.query["q"]?.trim()?.lowercase().orEmpty()
             val kindFilter = r.query["kind"]?.trim()?.lowercase().orEmpty()
+            val dirFilter = r.query["direction"]?.trim()?.lowercase().orEmpty()
+            val dirFilter = r.query["direction"]?.trim()?.lowercase().orEmpty()
             val limit = (r.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 200)
             val offset = (r.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
             val merged = CommsCore.merge(localCommsItems(r.client, q))
                 .filter { kindFilter.isEmpty() || it.kind.wire == kindFilter }
+                .filter { dirFilter.isEmpty() || it.direction == dirFilter }
             val page = merged.drop(offset).take(limit)
             Response.json(JSONObject().put("ok", true)
                 .put("items", CommsCore.listJson(page))
@@ -291,6 +294,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             }
             val merged = CommsCore.merge(items)
                 .filter { kindFilter.isEmpty() || it.kind.wire == kindFilter }
+                .filter { dirFilter.isEmpty() || it.direction == dirFilter }
                 .filter { q.isEmpty() || it.title.lowercase().contains(q) || it.address.lowercase().contains(q) || it.body.lowercase().contains(q) || it.appOrContact.lowercase().contains(q) }
             val page = merged.drop(offset).take(limit)
             Response.json(JSONObject().put("ok", true)

@@ -1516,12 +1516,14 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       return send(res, {ok: true, approved: false, result: 'pending', confirm: 'on-phone'});
     }
     if (rest[0] === 'comms' && rest[1] === 'cluster' && method === 'GET') {
-      return send(res, {ok: true, total: 2, hasMore: false,
-        items: [
+      const cKind = url.searchParams.get('kind') || '', cDir = url.searchParams.get('direction') || '';
+      const cItems = [
           {id: 'message:mock:102', kind: 'message', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'BANK', address: 'BANK', title: 'BANK', body: 'A purchase.', timestamp: Date.now() - 1000, read: true, state: 'live', actions: ['open', 'reply', 'delete', 'call'], sourceRef: '102'},
           {id: 'call:peer:2', kind: 'call', deviceId: 'peer-1', deviceName: 'Kitchen Phone', direction: 'missed', appOrContact: 'Mounir', address: '+213 555 01 02 03', title: 'Mounir', body: '', timestamp: Date.now() - 200000, read: false, state: 'stale', actions: ['open', 'call'], sourceRef: '2'},
-        ],
-        counts: {total: 2, calls: 1, missed: 1, messages: 1, notifications: 0, unread: 1},
+        ].filter(x => (!cKind || x.kind === cKind) && (!cDir || x.direction === cDir));
+      return send(res, {ok: true, total: cItems.length, hasMore: false,
+        items: cItems,
+        counts: {total: cItems.length, calls: cItems.filter(x => x.kind === 'call').length, missed: cItems.filter(x => x.direction === 'missed').length, messages: cItems.filter(x => x.kind === 'message').length, notifications: cItems.filter(x => x.kind === 'notification').length, unread: cItems.filter(x => !x.read).length},
         retention: {notificationsDays: 30, notificationsMax: 500, perAppMax: 50},
         devices: [{id: 'mock', name: 'Demo Phone', online: true, callState: 'idle'}, {id: 'peer-1', name: 'Kitchen Phone', online: true, callState: 'offhook'}, {id: 'peer-2', name: 'Old Phone', online: false, error: 'No answer', callState: 'unknown'}]});
     }
@@ -1534,13 +1536,14 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     if (rest[0] === 'comms' && method === 'GET') {
       const all = [
         {id: 'message:mock:102', kind: 'message', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'BANK', address: 'BANK', title: 'BANK', body: 'A purchase of 1,200 DZD was approved.', timestamp: Date.now() - 1000, read: true, state: 'live', actions: ['open', 'reply', 'delete', 'call'], sourceRef: '102'},
-        {id: 'call:mock:2', kind: 'call', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'in', appOrContact: 'Mounir', address: '+213 555 01 02 03', title: 'Mounir', body: '', timestamp: Date.now() - 2000, read: true, state: 'live', actions: ['open', 'call'], sourceRef: '2'},
+        {id: 'call:mock:2', kind: 'call', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'missed', appOrContact: 'Mounir', address: '+213 555 01 02 03', title: 'Mounir', body: '', timestamp: Date.now() - 2000, read: true, state: 'live', actions: ['open', 'call'], sourceRef: '2'},
         {id: 'notification:mock:abc', kind: 'notification', deviceId: 'mock', deviceName: 'Demo Phone', direction: 'none', appOrContact: 'com.chat', address: 'com.chat', title: 'Hi', body: 'secret body', timestamp: Date.now() - 3000, read: false, state: 'live', actions: ['open'], sourceRef: 'com.chat|7|1'},
       ];
       const kind = url.searchParams.get('kind') || '';
-      const items = kind ? all.filter(x => x.kind === kind) : all;
+      const dir = url.searchParams.get('direction') || '';
+      const items = all.filter(x => (!kind || x.kind === kind) && (!dir || x.direction === dir));
       return send(res, {ok: true, items, total: items.length, hasMore: false,
-        counts: {total: items.length, calls: items.filter(x => x.kind === 'call').length, missed: 0, messages: items.filter(x => x.kind === 'message').length, notifications: items.filter(x => x.kind === 'notification').length, unread: items.filter(x => !x.read).length},
+        counts: {total: items.length, calls: items.filter(x => x.kind === 'call').length, missed: items.filter(x => x.direction === 'missed').length, messages: items.filter(x => x.kind === 'message').length, notifications: items.filter(x => x.kind === 'notification').length, unread: items.filter(x => !x.read).length},
         deviceId: 'mock', deviceName: 'Demo Phone'});
     }
     if (rest[0] === 'calllog' && rest[1] === 'delete' && method === 'POST') {
