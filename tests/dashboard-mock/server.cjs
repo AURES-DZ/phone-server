@@ -506,6 +506,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (action === 'download') {
       if (a.download?.state === 'running') fail(409, 'Another model is downloading');
       const entry = F.AI_CATALOG.find(x => x.id === b.id);
+      if (entry?.optIn && b.confirm !== true) fail(409, 'This optional uncensored model needs explicit confirmation (confirm: true)');
       const file = entry?.file || String(b.url || '').split('/').pop().split('?')[0];
       if (!entry && (!String(b.url).startsWith('https://') || !/^[\w.-]+\.gguf$/.test(file))) fail(400, 'Paste an https:// link to a .gguf file');
       if (a.files.some(x => x.file === file)) fail(409, 'Model already downloaded');

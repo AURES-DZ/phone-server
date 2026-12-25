@@ -45,7 +45,10 @@ const AI_CATALOG = [
   ['gemma3-1b', 'Gemma 3 1B', 'gemma-3-1b-it-Q4_K_M.gguf', 806058240, 'Small, multilingual'],
   ['gemma4-e2b', 'Gemma 4 E2B', 'gemma-4-E2B_q4_0-it.gguf', 3349516256, 'Newest Gemma: smart for its speed, multilingual; runs like a 2B model'],
   ['gemma3-4b', 'Gemma 3 4B', 'gemma-3-4b-it-Q4_K_M.gguf', 2489757856, 'Best quality here; needs 8 GB of RAM'],
-].map(([id, name, file, bytes, note]) => ({id, name, file, bytes, note, ramMb: Math.round(bytes / 1048576 * 1.25 + 300)}));
+  ['qwen35-4b-heretic', 'Qwen3.5 4B Heretic (uncensored)', 'DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q4_K_M.gguf', 2783449152,
+    'Apache-2.0; uncensored Qwen3.5-4B distill (not original DeepSeek); optional download, not auto-recommended; text-only (mmproj/vision not bundled, NOT VERIFIED)',
+    {license: 'Apache-2.0', optIn: true}],
+].map(([id, name, file, bytes, note, extra = {}]) => ({id, name, file, bytes, note, license: extra.license || '', optIn: !!extra.optIn, ramMb: Math.round(bytes / 1048576 * 1.25 + 300)}));
 const aiAlias = file => file.replace(/\.gguf$/, '').toLowerCase();
 const PROVIDER_PRESETS = [
   {id: 'openai', name: 'OpenAI', type: 'openai', baseUrl: '', hint: 'GPT and reasoning models', keyUrl: 'https://platform.openai.com/api-keys', needsKey: true},
@@ -454,11 +457,13 @@ function aiJson(p) {
   const cat = AI_CATALOG.map(m => {
     const fit = m.bytes > free ? 'no-space' : m.ramMb < ram * 0.55 ? 'fits' : m.ramMb < ram * 0.75 ? 'tight' : 'too-big';
     const wps = speed ? round1(speed * 1117320736 / m.bytes * 0.75) : null;
-    return {id: m.id, name: m.name, bytes: m.bytes, ramMb: m.ramMb, note: m.note, file: m.file, downloaded: a.files.some(x => x.file === m.file),
+    const out = {id: m.id, name: m.name, bytes: m.bytes, ramMb: m.ramMb, note: m.note, file: m.file, license: m.license || '', optIn: !!m.optIn, downloaded: a.files.some(x => x.file === m.file),
       fit, recommended: false, reason: fit === 'fits' ? (wps ? `about ${wps.toFixed(1)} words/s on this phone` : 'fits in memory') : fit === 'tight' ? 'leaves little memory for other apps' : 'needs more memory than this phone has',
       wordsPerSecond: wps};
+    if (m.optIn) out.reason = 'Optional model: download only if you choose; never recommended automatically';
+    return out;
   });
-  recommended = cat.filter(c => c.fit === 'fits' && (c.wordsPerSecond ?? 10) >= 8).sort((x, y) => y.bytes - x.bytes)[0];
+  recommended = cat.filter(c => !c.optIn && c.fit === 'fits' && (c.wordsPerSecond ?? 10) >= 8).sort((x, y) => y.bytes - x.bytes)[0];
   if (recommended) { recommended.recommended = true; recommended.reason = 'The best model this phone runs comfortably and quickly enough'; }
   return {
     enabled: a.enabled, running: a.enabled, port: 8090, key: a.key, ips: p.ips, ramTotalMb: ram, cores: p.metrics.cores,

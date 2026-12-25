@@ -1,7 +1,7 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T08:32:01.412Z",
+  "generatedAt": "2026-12-25T09:05:32.630Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 95,
     "roadmapPartial": 119,
-    "notesNeedingCheck": 170
+    "notesNeedingCheck": 171
   },
   "missions": [
     {
@@ -1219,6 +1219,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "Include the Qwen3.5-4B Heretic GGUF as an optional local model (REQ-20261223-118)",
+      "status": "Fixed — needs device check: local download/inference of this ~2.78 GB file on the OnePlus phone is NOT VERIFIED in the sandbox."
+    },
     {
       "release": "1.1.0 — 25 December 2026",
       "title": "The control panel refresh sent the view back to the top (POLLUX-R1, REQ-20261222-045)",

@@ -5336,12 +5336,13 @@ async function renderAi() {
   else {
     const busy = d && (d.state === 'running' || d.state === 'checking');
     const extra = s.files.filter(x => !s.catalog.some(c => c.file === x.file));
-    const catalog = [...s.catalog].sort((a, b) => b.recommended - a.recommended);
+    const catalog = [...s.catalog].sort((a, b) => Number(b.recommended) - Number(a.recommended) || Number(!!a.optIn) - Number(!!b.optIn));
     setHTML($('#aiCatalog'), `<div class="card" style="box-shadow:none">${catalog.map(c => {
       const [cls, fit] = c.recommended ? ['running', 'Recommended for this phone'] : FIT[c.fit] || fits(c.ramMb, s.ramTotalMb);
       const why = [bytes(c.bytes), c.reason || c.note].filter(Boolean).join(' · ');
-      return `<div class="item"${c.recommended ? ' style="background:var(--ok-soft)"' : ''}><div class="grow"><div class="name">${esc(c.name)}</div><div class="hint">${esc(why)}</div></div>
-        <span class="badge ${cls}" title="Needs about ${(c.ramMb / 1024).toFixed(1)} GB of RAM${c.wordsPerSecond ? `; about ${c.wordsPerSecond.toFixed(1)} words/s here` : ''}">${fit}</span>
+      const opt = c.optIn ? `<span class="badge starting">${esc(tx('ai.optInBadge', 'Optional · uncensored'))}</span>` : '';
+      return `<div class="item"${c.recommended ? ' style="background:var(--ok-soft)"' : ''}><div class="grow"><div class="name">${esc(c.name)}${c.optIn ? ` <span class="hint">${esc(tx('ai.optIn', 'Optional'))}</span>` : ''}</div><div class="hint">${esc(why)}</div></div>
+        ${opt}<span class="badge ${cls}" title="Needs about ${(c.ramMb / 1024).toFixed(1)} GB of RAM${c.wordsPerSecond ? `; about ${c.wordsPerSecond.toFixed(1)} words/s here` : ''}">${fit}</span>
         ${c.downloaded ? `<button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(c.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button>`
           : `<button class="btn ${c.recommended ? 'primary ' : ''}sm" data-act="aiDownload" data-id="${esc(c.id)}" ${busy || c.fit === 'no-space' ? 'disabled' : ''}>${icon('download')}Download</button>`}</div>`;
     }).join('')}${extra.map(x => `<div class="item"><div class="grow"><div class="name">${esc(x.file)}</div><div class="hint">${bytes(x.bytes)} · added by you</div></div>
@@ -6844,7 +6845,15 @@ const ACT = {
   aiLocalHibernate: () => run(api('ai/local/hibernate', {method: 'POST', body: {}}), tx('ai.localHibernated', 'Hibernated: the model is out of memory and reloads on the next request.')),
   aiLocalStop: () => run(api('ai/local/stop', {method: 'POST', body: {}}), tx('ai.localStopped', 'Local model stopped')),
   aiHibSave: b => run(api('ai/settings', {method: 'POST', body: {hibernateMinutes: +(document.querySelector('#aiHibMinutes')?.value || 0)}}), tx('ai.settingsSaved', 'Saved'), b),
-  aiDownload: b => run(api('ai/download', {method: 'POST', body: {id: b.dataset.id}}), 'Downloading'),
+  async aiDownload(b) {
+    const c = aiState.s?.catalog?.find(x => x.id === b.dataset.id);
+    if (c?.optIn) {
+      const ok = await ask({title: tx('ai.optInConfirmTitle', 'Download this optional model?'), text: tx('ai.optInConfirmText', 'It is an uncensored model that Phone Server never recommends or downloads automatically. Download it only if you choose to.'), confirm: tx('ai.optInConfirmAction', 'Download')});
+      if (!ok) return;
+      return run(api('ai/download', {method: 'POST', body: {id: c.id, confirm: true}}), 'Downloading');
+    }
+    run(api('ai/download', {method: 'POST', body: {id: b.dataset.id}}), 'Downloading');
+  },
   aiCancel: () => run(api('ai/download/cancel', {method: 'POST'})),
   async aiDelete(b) {
     if (await ask({title: `Delete ${b.dataset.file}?`, text: 'You can download it again later.', confirm: 'Delete', danger: true}))

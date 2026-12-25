@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### Include the Qwen3.5-4B Heretic GGUF as an optional local model (REQ-20261223-118)
+- **Report:** «اريد تضمين هذا النموذج داخل phone server» — DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic (GGUF ~2.78GB, Hugging Face, PocketPal).
+- **Cause:** feature request; the local model catalog had six curated entries but not this optional uncensored Qwen3.5-4B distill.
+- **Fix:** added `qwen35-4b-heretic` to `AiCore.CATALOG` (Q4_K_M, 2783449152 bytes, sha256 `1f4fc7260a536f3fbbb9bf23fe85f6fe7e544b7a858bedb6fc7f7000e7622b81`, Apache-2.0, `optIn = true`) with an honest note that it is an uncensored Qwen3.5-4B distill (not original DeepSeek) and that vision/mmproj is not bundled (NOT VERIFIED). `AiCore.advise()` never recommends an opt-in model; `AiCore.downloadGate()` + `POST /api/ai/download` require `confirm: true`; the dashboard shows an Optional badge, asks before downloading, and sorts it after recommended/standard models; i18n in EN/AR/PT-BR and mock parity updated. Guarded by `tests/ai-heretic.test.cjs` and `AiCoreTest.hereticModelIsOptInAndNeverAutoRecommended`.
+- **Status:** Fixed — needs device check: local download/inference of this ~2.78 GB file on the OnePlus phone is NOT VERIFIED in the sandbox.
+
+
 ### Release workflow red: ModuleWakeGatewayTest teardown flake (REQ-20261223-114 gate)
 - **Report:** tagging stopped being sufficient evidence on 25 December 2026: CI Build 51728735474 was green on the same tree, but the v1.1.0 Release run 51729971152 failed at Build signed APKs — `ModuleWakeGatewayTest > concurrentDirectClientsShareOneWake` threw `java.util.NoSuchElementException at ModuleWakeGatewayTest.kt:116` (1454 tests, 1 failed). Desktop run 51729971114 built all binaries but its publish job failed waiting for the Release.
 - **Cause:** socket-set snapshots in cleanup race handler threads that remove sockets concurrently (weakly-consistent concurrent-set iterator): the fake module's `close()` and the gateway's `stop()` iterated `toList()` snapshots unguarded, and `@After` teardown iterated the live module list. Signing secrets were present and matched (the step reached the test task, past the keytool fingerprint check).
