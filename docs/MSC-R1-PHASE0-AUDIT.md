@@ -108,7 +108,9 @@ P2a landed (24 December 2026): `GET /api/phone/comms` merges this phone's call l
 (full tier) and notification inbox through `CommsCore` with kind filter, search,
 pagination and counts. P2b landed: `GET /api/phone/comms/cluster` additionally fetches
 every peer's own comms over the existing mTLS peer transport, marks data stale past
-the heartbeat window, and lists offline peers with their error. Section UI (P2c) landed 24 December 2026: one Communications nav entry in the Devices group, `#comms` deep link, Inbox over `/api/phone/comms/cluster` with kind/device/search/unread filters and stale badges; Open deep-links into the existing Phone panes.
+the heartbeat window, and lists offline peers with their error. P4 landed (25 December 2026): section sub-navigation deep-links to the existing Phone panes
+(Messages/Calls/Notifications), Devices and Settings, plus a listener-disabled banner
+driven by the real telephony status. Section UI (P2c) landed 24 December 2026: one Communications nav entry in the Devices group, `#comms` deep link, Inbox over `/api/phone/comms/cluster` with kind/device/search/unread filters and stale badges; Open deep-links into the existing Phone panes.
 
 Phase 0 = this document + `tests/msc-phase0.test.cjs` (pins every file/route named
 above so the map cannot silently rot). Next slice by the owner's queue order:

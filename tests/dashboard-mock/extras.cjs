@@ -1504,7 +1504,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     }
     if (rest[0] === 'telephony' && rest[1] === 'status' && method === 'GET') return send(res, {
       ok: true, callPlacement: !!p.callPlacement, dualSim: false,
-      permissions: {call: true, sms: true, callLog: true}, sim: {state: 'ready', carrier: 'Demo Carrier'}});
+      permissions: {call: true, sms: true, callLog: true}, notificationAccess: false, sim: {state: 'ready', carrier: 'Demo Carrier'}});
     if (rest[0] === 'call' && method === 'POST') {
       // APPROVE-R1: the same route answers whether the confirmation card was needed.
       if (p.sensitiveApproval === 'approved') return send(res, {ok: true, approved: true, result: 'dialed', confirm: 'not-needed'});

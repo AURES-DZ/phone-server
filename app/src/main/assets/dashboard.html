@@ -700,6 +700,15 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <label class="check" style="align-self:end"><input type="checkbox" id="commsUnreadOnly" style="width:auto"><span data-i18n="comms.unreadOnly">Unread only</span></label>
         <button class="btn sm" type="button" id="commsRefresh"><span data-i18n="comms.refresh">Refresh</span></button>
       </div>
+      <nav class="tabs" aria-label="Communications" data-i18n-aria-label="comms.title">
+        <a class="chipbtn" href="#comms" aria-current="page" data-i18n="comms.tab.inbox">Inbox</a>
+        <a class="chipbtn" href="#phone/messages" data-i18n="comms.tab.messages">Messages</a>
+        <a class="chipbtn" href="#phone/calllog" data-i18n="comms.tab.calls">Calls</a>
+        <a class="chipbtn" href="#phone/notifications" data-i18n="comms.tab.notifications">Notifications</a>
+        <a class="chipbtn" href="#devices" data-i18n="comms.tab.devices">Devices</a>
+        <a class="chipbtn" href="#settings/server" data-i18n="comms.tab.settings">Settings &amp; approvals</a>
+      </nav>
+      <div id="commsListenerBanner"></div>
       <div id="commsCallBanner"></div>
       <div id="commsList" role="list" aria-live="polite"><div class="hint"></div></div>
     </section>
@@ -11068,6 +11077,11 @@ async function renderComms() {
   try { d = await api('phone/comms/cluster?' + qs, {local: true}); }
   catch (e) { setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`); return; }
   u.items = d.items || []; u.devices = d.devices || [];
+  try {
+    const st = await api('phone/telephony/status', {local: true});
+    const lb = $('#commsListenerBanner');
+    if (lb) setHTML(lb, st.notificationAccess ? '' : (icon('alert') + '<span>' + esc(dt('comms.listenerOff', 'Notification listener is off: notifications from this phone will not appear here.')) + '</span> <a class="btn sm" href="#phone/permissions">' + esc(dt('phone.permissions.request', 'Request permissions')) + '</a>'));
+  } catch (e) {}
   const devSel = $('#commsDevice');
   if (devSel) setHTML(devSel, `<option value="">${esc(dt('comms.allDevices', 'All devices'))}</option>` + u.devices.map(x => `<option value="${esc(x.id)}"${u.device === x.id ? ' selected' : ''}>${esc(x.name || x.id)}${x.online === false ? ' · ' + esc(dt('devices.offline', 'Offline')) : ''}</option>`).join(''));
   const busy = (u.devices || []).find(x => x.callState === 'offhook' || x.callState === 'ringing');

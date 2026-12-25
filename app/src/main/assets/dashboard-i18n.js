@@ -4,6 +4,13 @@
 (function() {
   const catalogs = {
     en: {
+      'comms.tab.inbox': 'Inbox',
+      'comms.tab.messages': 'Messages',
+      'comms.tab.calls': 'Calls',
+      'comms.tab.notifications': 'Notifications',
+      'comms.tab.devices': 'Devices',
+      'comms.tab.settings': 'Settings & approvals',
+      'comms.listenerOff': 'Notification listener is off: notifications from this phone will not appear here.',
       'comms.deleteCallLog': 'Delete call',
       'comms.deleteCallAsk': 'Delete this call?',
       'comms.deleteCallText': 'Only the default phone app can delete system call history. If Phone Server is not it, nothing is deleted.',
@@ -1234,6 +1241,13 @@
       'diag.permissions.next': 'Next: ${step}',
     },
     ar: {
+      'comms.tab.inbox': 'البريد الوارد',
+      'comms.tab.messages': 'الرسائل',
+      'comms.tab.calls': 'المكالمات',
+      'comms.tab.notifications': 'الإشعارات',
+      'comms.tab.devices': 'الأجهزة',
+      'comms.tab.settings': 'الإعدادات والموافقات',
+      'comms.listenerOff': 'مستمع الإشعارات متوقف: لن تظهر إشعارات هذا الهاتف هنا.',
       'comms.deleteCallLog': 'حذف المكالمة',
       'comms.deleteCallAsk': 'حذف هذه المكالمة؟',
       'comms.deleteCallText': 'تطبيق الهاتف الافتراضي فقط يستطيع حذف سجل المكالمات في النظام. إن لم يكن Phone Server هو، لا يُحذف شيء.',
@@ -2461,6 +2475,13 @@
       'diag.permissions.next': 'التالي: ${step}',
     },
     'pt-BR': {
+      'comms.tab.inbox': 'Caixa de entrada',
+      'comms.tab.messages': 'Mensagens',
+      'comms.tab.calls': 'Chamadas',
+      'comms.tab.notifications': 'Notificações',
+      'comms.tab.devices': 'Dispositivos',
+      'comms.tab.settings': 'Configurações e aprovações',
+      'comms.listenerOff': 'O ouvinte de notificações está desligado: as notificações deste telefone não aparecerão aqui.',
       'comms.deleteCallLog': 'Excluir chamada',
       'comms.deleteCallAsk': 'Excluir esta chamada?',
       'comms.deleteCallText': 'Só o app de telefone padrão pode excluir o histórico de chamadas do sistema. Se o Phone Server não for, nada é excluído.',

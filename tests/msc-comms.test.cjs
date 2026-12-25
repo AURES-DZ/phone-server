@@ -62,6 +62,16 @@ test('call-log deletion is honest unless Phone Server is the default dialer', as
   assert.match(routes, /listOf\("phone", "calllog", "delete"\)/);
 });
 
+test('the section sub-navigation deep-links to the real panes, no duplicates', () => {
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  for (const href of ['#phone/messages', '#phone/calllog', '#phone/notifications', '#devices', '#settings/server']) {
+    assert.ok(html.includes(`href="${href}"`), href);
+  }
+  assert.match(html, /id="commsListenerBanner"/);
+  assert.match(html, /comms\.listenerOff/);
+  assert.match(html, /st\.notificationAccess/, 'listener state comes from the real status route');
+});
+
 test('the mock comms read is merged, filtered and counted', async t => {
   const f = await fixture(t);
   const all = await f.request('phone/comms');
