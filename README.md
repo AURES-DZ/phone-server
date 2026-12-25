@@ -35,15 +35,16 @@ mock API data, not hardware benchmarks. Last updated: 22 December 2026.*
 
 ## What’s new
 
-**1.0.61** is the current release: **OpenCode now uses the providers you saved** (the legacy
-`/provider` catalog, and no unconfigured model can be picked), rebuilt **Calls, Messages and
-Notifications** surfaces, explicit **Start/Stop/Hibernate** for the on-device model with a
-configurable idle unload, a cluster that shows a phone's **live call state**, accessible **save
-feedback** everywhere, the first **Voice AI Gateway** core, and a broad **Arabic and
-accessibility sweep**. Device acceptance on real hardware is still pending.
+**1.1.0** is the current release: one **Communications** section for the whole cluster
+(calls, messages and notifications merged honestly), a **Runtime Guardian** status,
+**outside-connection alerts**, **Devices & printers** with bounded ESC/POS printing,
+**push-to-talk** and volume control on IPCam, **one-time approval** for calls and
+messages, readable **Messages** with honest deletion, **camera/microphone grants**
+from the control panel, and a **signed-ready Windows desktop** named for its publisher.
+Device acceptance on real hardware is still pending for hardware-dependent items.
 
-[1.0.61 release notes](docs/releases/v1.0.61.md) and the [changelog](CHANGELOG.md) for every
-change.
+[1.1.0 release notes](docs/releases/v1.1.0.md) and the [changelog](CHANGELOG.md) for every
+change. ([1.0.61 release notes](docs/releases/v1.0.61.md) stay as history.)
 
 **1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
 `Bind on unix socket: No such file or directory` because proot has no init to create `/run/mysqld`,
@@ -146,7 +147,7 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.61**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.1.0**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 [**Download the latest release**](https://github.com/AURES-DZ/phone-server/releases/latest) — the

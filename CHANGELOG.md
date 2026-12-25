@@ -3,6 +3,26 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.1.0
+
+- **Communications section (MSC-R1)**: one inbox for the cluster's calls, messages and
+  notifications - attributed per device, stale marked stale, honest delete/read actions.
+- **Runtime Guardian (REQ-083)**: one guardian status, watchdog armed state, rate-limited
+  signed wakes, plain force-stop copy.
+- **Outside-connection alerts (REQ-087)**: one alert per address+port per hour, verdict only.
+- **IPCam audio**: speaker + listening volume, push-to-talk to the phone speaker, quality
+  profiles and an honest reliable/low-latency transport choice.
+- **Devices & printers (PRINT-R1)**: LAN/Bluetooth/USB inventory, bounded ESC/POS printing.
+- **One-time approval (APPROVE-R1)**: calls/messages without per-action confirmation when
+  enabled; ask remains the default.
+- **Messages readable by default (SMSUX-R1)** with conversation view and honest deletion;
+  **camera/mic grants from the panel (PERMWEB-R1)**; **save confirmations (SAVEFB-R1)**;
+  **scroll-safe polls (POLLUX-R1)**; **phone-friendly tables (MOBILEUI-R2)**.
+- **Windows desktop (SIGN-R1/DESKTOP2)**: publisher metadata, secrets-only Authenticode,
+  version + manual update check.
+- **Mirror cast**: consent state machine landed; capture service pending device
+  verification - not claimed in this release.
+
 ## 1.0.61
 
 - **OpenCode uses your saved providers (OPENCODE-R4)**: the legacy `/provider` catalog is read
