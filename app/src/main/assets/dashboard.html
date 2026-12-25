@@ -709,6 +709,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <a class="chipbtn" href="#settings/server" data-i18n="comms.tab.settings">Settings &amp; approvals</a>
       </nav>
       <div id="commsListenerBanner"></div>
+      <div id="commsAgg" class="hint" role="status"></div>
       <div id="commsCallBanner"></div>
       <div id="commsList" role="list" aria-live="polite"><div class="hint"></div></div>
     </section>
@@ -11086,6 +11087,12 @@ async function renderComms() {
   if (devSel) setHTML(devSel, `<option value="">${esc(dt('comms.allDevices', 'All devices'))}</option>` + u.devices.map(x => `<option value="${esc(x.id)}"${u.device === x.id ? ' selected' : ''}>${esc(x.name || x.id)}${x.online === false ? ' · ' + esc(dt('devices.offline', 'Offline')) : ''}</option>`).join(''));
   const busy = (u.devices || []).find(x => x.callState === 'offhook' || x.callState === 'ringing');
   setHTML($('#commsCallBanner'), busy ? `<div class="notice wrap" role="status">${icon('speaker')}<span>${esc(dt(busy.callState === 'offhook' ? 'comms.inCallBanner' : 'comms.ringingBanner', busy.callState === 'offhook' ? 'In a call on' : 'Ringing on'))} <b>${esc(busy.name || busy.id)}</b></span></div>` : '');
+  const agg = $('#commsAgg');
+  if (agg) {
+    const online = u.devices.filter(x => x.online !== false).length;
+    const c = d.counts || {};
+    agg.textContent = online + '/' + u.devices.length + ' ' + dt('comms.devicesOnline', 'devices online') + ' · ' + (c.unread || 0) + ' ' + dt('comms.unread', 'Unread') + ' · ' + (c.missed || 0) + ' ' + dt('comms.missed', 'Missed calls') + (d.retention ? ' · ' + dt('comms.retention', 'Notifications kept') + ': ' + d.retention.notificationsDays + 'd / ' + d.retention.notificationsMax : '');
+  }
   const rows = u.items.filter(m => (!u.device || m.deviceId === u.device) && (!u.unreadOnly || m.read === false));
   setHTML(box, rows.length ? rows.map(commsRowHtml).join('') : `<div class="hint">${esc(dt('comms.empty', 'Nothing here yet. Calls, messages and notifications from every phone will appear here.'))}</div>`);
 }

@@ -4,6 +4,9 @@
 (function() {
   const catalogs = {
     en: {
+      'comms.devicesOnline': 'devices online',
+      'comms.missed': 'Missed calls',
+      'comms.retention': 'Notifications kept',
       'comms.tab.inbox': 'Inbox',
       'comms.tab.messages': 'Messages',
       'comms.tab.calls': 'Calls',
@@ -1241,6 +1244,9 @@
       'diag.permissions.next': 'Next: ${step}',
     },
     ar: {
+      'comms.devicesOnline': 'أجهزة متصلة',
+      'comms.missed': 'مكالمات فائتة',
+      'comms.retention': 'إشعارات محفوظة',
       'comms.tab.inbox': 'البريد الوارد',
       'comms.tab.messages': 'الرسائل',
       'comms.tab.calls': 'المكالمات',
@@ -2475,6 +2481,9 @@
       'diag.permissions.next': 'التالي: ${step}',
     },
     'pt-BR': {
+      'comms.devicesOnline': 'dispositivos online',
+      'comms.missed': 'Chamadas perdidas',
+      'comms.retention': 'Notificações guardadas',
       'comms.tab.inbox': 'Caixa de entrada',
       'comms.tab.messages': 'Mensagens',
       'comms.tab.calls': 'Chamadas',

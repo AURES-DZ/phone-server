@@ -72,6 +72,14 @@ test('the section sub-navigation deep-links to the real panes, no duplicates', (
   assert.match(html, /st\.notificationAccess/, 'listener state comes from the real status route');
 });
 
+test('the aggregate strip reads counts, devices and retention', () => {
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  assert.match(html, /id="commsAgg"/);
+  assert.match(html, /comms\.devicesOnline/);
+  assert.match(html, /comms\.retention/);
+  assert.match(html, /d\.counts/);
+});
+
 test('the mock comms read is merged, filtered and counted', async t => {
   const f = await fixture(t);
   const all = await f.request('phone/comms');
@@ -89,6 +97,7 @@ test('the mock comms read is merged, filtered and counted', async t => {
   assert.equal(cluster.data.items[1].state, 'stale', 'peer data past the window is stale');
   assert.equal(cluster.data.items[1].deviceName, 'Kitchen Phone');
   assert.equal(cluster.data.devices[1].callState, 'offhook', 'peer call state rides the devices list');
+  assert.equal(cluster.data.retention.notificationsDays, 30);
   const calls = await f.request('phone/comms?kind=call');
   assert.equal(calls.data.items.length, 1);
   assert.equal(calls.data.items[0].kind, 'call');

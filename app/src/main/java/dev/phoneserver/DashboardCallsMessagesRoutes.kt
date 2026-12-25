@@ -264,6 +264,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                 .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
                 .put("counts", CommsCore.counts(merged))
                 .put("callState", CallState.current())
+                .put("retention", retentionJson())
                 .put("deviceId", cluster.state.id).put("deviceName", cluster.name))
         }
         r.method == "GET" && seg == listOf("phone", "comms", "cluster") -> {
@@ -296,6 +297,7 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
                 .put("items", CommsCore.listJson(page))
                 .put("total", merged.size).put("hasMore", merged.size > offset + page.size)
                 .put("counts", CommsCore.counts(merged))
+                .put("retention", retentionJson())
                 .put("devices", devices))
         }
         r.method == "POST" && seg == listOf("phone", "calllog", "delete") -> {
@@ -518,6 +520,12 @@ internal fun Dashboard.dashboardCallsMessagesRoutes(r: Request, seg: List<String
             }
         else -> null
     }
+}
+
+private fun retentionJson(): JSONObject {
+    val c = NotificationInboxCore.DEFAULT_CONFIG
+    return JSONObject().put("notificationsDays", c.maxAgeDays)
+        .put("notificationsMax", c.maxEntries).put("perAppMax", c.maxPerPackage)
 }
 
 // MSC-R1: this phone's normalized items from its real providers (shared by the comms routes).
