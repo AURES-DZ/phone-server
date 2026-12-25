@@ -38,6 +38,22 @@ object OpenCodeCore {
         val paid: Boolean = false,
     )
 
+    /** Free-ladder fallback order for an exposed default when the saved default disappeared. */
+    val FREE_LADDER: List<String> = listOf(
+        "tokenharbor/deepseek-v4.1-flash:free",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/nemotron-3.5-lightning-free",
+    )
+
+    /** One lifecycle contract across dashboard route, MCP and UI: stopped/starting/running/failed. */
+    fun lifecycleStatus(state: String): String = when (state) {
+        "stopped", "needs-provider" -> "stopped"
+        "starting" -> "starting"
+        "ready" -> "running"
+        "not-installed", "error", "config-error", "backoff" -> "failed"
+        else -> "stopped"
+    }
+
     /** All providers the setup form offers; base URLs are official API roots. Free providers first. */
     val DEFAULT_SPECS: Map<String, ProviderSpec> = linkedMapOf(
         "nvidia" to ProviderSpec("nvidia", "NVIDIA NIM", "@ai-sdk/openai-compatible", "https://integrate.api.nvidia.com/v1",
@@ -198,6 +214,8 @@ object OpenCodeCore {
         matchModel(preferredDefault, pool)?.let { return it }
         matchModel(existingDefault, pool)?.let { return it }
         for (f in fallback) matchModel(f, preferred)?.let { return it }
+        // Exposed-default guarantee: walk the free ladder before any paid or unknown model.
+        for (route in FREE_LADDER) matchModel(route, preferred)?.let { return it }
         // Never silently default to a paid model when a free one is live.
         AiModelsCore.defaultRef(preferred)?.takeIf { AiModelsCore.isFreeRef(it) }?.let { return it }
         val first = configured.firstOrNull { it.id != "opencode" && it.models.isNotEmpty() }

@@ -5550,13 +5550,15 @@ function renderOpenCode(s) {
         <button class="btn sm" type="button" data-act="openCodeCheck">${icon('sync')}${esc(dt('opencode.verify', 'Verify'))}</button></div>`
     : `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn ${state === 'stopped' || state === 'config-error' || state === 'error' ? 'primary' : ''} sm" type="button" data-act="openCodeStart">${icon('play')}<span>${esc(state === 'config-error' || state === 'error' ? dt('opencode.retry', 'Retry') : dt('opencode.start', 'Start OpenCode'))}</span></button>
         <button class="btn sm" type="button" data-act="openCodeCheck">${icon('sync')}${esc(dt('opencode.verify', 'Verify'))}</button></div>`;
+  const stopBtn = ['running', 'starting'].includes(s.status || '') || state === 'ready'
+    ? `<button class="btn sm" type="button" data-act="openCodeStop">${icon('power')}${esc(dt('opencode.stop', 'Stop OpenCode'))}</button>` : '';
   const tone = state === 'ready' ? 'running' : state === 'needs-provider' || state === 'stopped' || state === 'starting' ? 'starting' : 'backoff';
-  setHTML(box, `<div class="card pad" id="openCodeCard" style="margin-bottom:16px">
+  setHTML(box, `<div class="card pad" id="openCodeCard" data-status="${esc(s.status || '')}" style="margin-bottom:16px">
     <div class="job-head"><h2 class="grow" style="margin:0">OpenCode</h2><span class="badge ${tone}">${esc(ocStateLabel(state))}</span></div>
     <div class="hint" id="ocMessage">${esc(s.message || '')}${s.error && s.error !== null ? ` · <span class="mono">${esc(String(s.error))}</span>` : ''}</div>
     <div class="hint">${esc(dt('opencode.models', 'Models exposed'))}: <b>${s.models || 0}</b> · <b>${liveAll.length}</b> ${esc(dt('opencode.modelsListed', 'models listed'))} · <span class="mono">${esc((s.providers || []).join(', ') || '—')}</span>${s.defaultModel ? ` · <span class="mono">${esc(s.defaultModel)}</span>` : ''}</div>
     ${pstates.length ? `<div class="row" role="group" style="flex-wrap:wrap;gap:6px;margin-top:6px" aria-label="${esc(dt('opencode.providersLive', 'Providers on the running server'))}">${pstates.map(p => `<span class="badge ${p.state === 'loaded' ? 'running' : p.state === 'no-models' ? 'starting' : 'backoff'}" title="${esc(p.reason || '')}">${esc(p.id)} · ${esc(dt('opencode.pstate.' + p.state, p.state))}${p.models ? ` (${p.models})` : ''}</span>`).join('')}</div>` : ''}
-    ${actions}${form}
+    <div class="row" style="flex-wrap:wrap;gap:8px">${actions}${stopBtn}</div>${form}
     ${liveAll.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px">
       <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.allModels', 'All discovered models'))}</span><input id="ocModelSearch" type="search" autocomplete="off" placeholder="${esc(dt('opencode.searchModels', 'Search models'))}"></label>
       <label class="field grow" style="min-width:220px"><span>${esc(dt('opencode.allProviders', 'Model (all providers)'))}</span><select id="ocModelPick">${modelGroups(liveAll)}</select></label>
@@ -6404,6 +6406,7 @@ const ACT = {
     try { const s = await api('opencode/start', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || ocStateLabel(s.state)); }
     catch (e) { toast(e.message, true); }
   },
+  openCodeStop: () => run(api('opencode/stop', {method: 'POST', body: {}}), dt('opencode.stopped', 'OpenCode stopped')),
   async openCodeToggle(b) {
     const provider = b.dataset.provider, enabled = b.dataset.enabled === '1';
     try { const s = await api('opencode/providers', {method: 'POST', body: {provider, enabled}}); renderOpenCode(s); toast(enabled ? dt('opencode.enabled', 'Enabled') : dt('opencode.disabled', 'Disabled')); }

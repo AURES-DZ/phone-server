@@ -800,6 +800,15 @@ internal fun Dashboard.moduleAction(id: String, action: String, r: Request): Res
         ServerService.restart(ctx)
         return Response.ok()
     }
+    if (id == "opencode" && action in setOf("start", "stop")) {
+        val out = if (action == "start") OpenCode.start(ctx, paths, cfg) else OpenCode.stop(ctx, paths, cfg)
+        val failed = out.optString("status") == "failed"
+        val event = if (action == "start") "opencode.start" else "opencode.stop"
+        mcp.auditEvent(r.client, "dashboard", event,
+            JSONObject().put("status", out.optString("status")).put("state", out.optString("state")),
+            if (failed) out.optString("reason").ifBlank { "failed" } else null)
+        return Response.json(out)
+    }
     val app = apps.catalog.firstOrNull { it.id == id } ?: return Response.error(404, "no module $id")
     if (Jobs.running && action in setOf("install", "update", "remove", "clear")) return Response.error(409, "another install is running")
     when (action) {

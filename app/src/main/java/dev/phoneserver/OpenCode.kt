@@ -220,11 +220,21 @@ object OpenCode {
         return runCatching { ServerService.restart(ctx); waitForApi(paths) }.getOrDefault(false)
     }
 
-    /** Explicit Start action for the UI (stopped/config-error -> start/restart + status). */
+    /** Explicit idempotent Start action (already running + answering -> no restart). */
     fun start(ctx: Context, paths: Paths, cfg: Config): JSONObject {
         val d = daemon()
+        if (d != null && d.state == Supervisor.State.RUNNING && waitForApi(paths, attempts = 2)) {
+            return status(ctx, paths, cfg, restartIfChanged = false)
+        }
         if (d != null) runCatching { d.restart() } else runCatching { ServerService.restart(ctx) }
         waitForApi(paths)
+        return status(ctx, paths, cfg, restartIfChanged = false)
+    }
+
+    /** Explicit idempotent Stop action; calling it on an already stopped module is a no-op. */
+    fun stop(ctx: Context, paths: Paths, cfg: Config): JSONObject {
+        val d = daemon()
+        if (d != null && d.state != Supervisor.State.STOPPED) runCatching { d.stopNow() }
         return status(ctx, paths, cfg, restartIfChanged = false)
     }
 
@@ -235,8 +245,21 @@ object OpenCode {
         return hit.orEmpty().replace(Regex("(?i)(sk-|key=|token=)[A-Za-z0-9_\\-]+"), "$1[REDACTED]").take(240)
     }
 
-    /** Current OpenCode state for the dashboard and module-open gate; never includes secrets. */
+    /** Canonical lifecycle view: stopped/starting/running/failed + reason on every response. */
     fun status(ctx: Context, paths: Paths, cfg: Config, restartIfChanged: Boolean = true): JSONObject {
+        val out = statusRaw(ctx, paths, cfg, restartIfChanged)
+        val status = OpenCodeCore.lifecycleStatus(out.optString("state"))
+        val reason = if (status == "failed" || (status == "stopped" && out.optString("state") == "needs-provider")) {
+            out.optString("error").takeIf { it.isNotBlank() && it != "null" }
+                ?: out.optString("message").takeIf { it.isNotBlank() }
+                ?: out.optString("state").takeIf { it.isNotBlank() }
+                ?: status
+        } else ""
+        return out.put("status", OpenCodeCore.lifecycleStatus(out.optString("state"))).put("reason", reason)
+    }
+
+    /** Current OpenCode state for the dashboard and module-open gate; never includes secrets. */
+    private fun statusRaw(ctx: Context, paths: Paths, cfg: Config, restartIfChanged: Boolean = true): JSONObject {
         val out = JSONObject().put("installed", installed(paths)).put("catalog", OpenCodeCore.catalogJson())
             .put("freeRoutes", JSONArray(AiModelsCore.FREE_ROUTES))
             .put("providersMeta", providerMeta(ctx))

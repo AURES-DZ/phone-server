@@ -162,6 +162,31 @@ class OpenCodeCoreTest {
         assertNull(s.warning)
     }
 
+    @Test fun lifecycleStatusContractCoversEveryWireState() {
+        assertEquals("stopped", OpenCodeCore.lifecycleStatus("stopped"))
+        assertEquals("stopped", OpenCodeCore.lifecycleStatus("needs-provider"))
+        assertEquals("starting", OpenCodeCore.lifecycleStatus("starting"))
+        assertEquals("running", OpenCodeCore.lifecycleStatus("ready"))
+        assertEquals("failed", OpenCodeCore.lifecycleStatus("config-error"))
+        assertEquals("failed", OpenCodeCore.lifecycleStatus("error"))
+        assertEquals("failed", OpenCodeCore.lifecycleStatus("not-installed"))
+        assertEquals("failed", OpenCodeCore.lifecycleStatus("backoff"))
+        assertEquals("stopped", OpenCodeCore.lifecycleStatus("unknown-wire"))
+    }
+
+    @Test fun exposedDefaultFallsThroughTheFreeLadder() {
+        val live = listOf("opencode/deepseek-v4.1-flash-free", "tokenharbor/deepseek-v4.1-flash:free", "opencode/nemotron-3.5-lightning-free")
+        // Stale saved default: walk the ladder in order (tokenharbor first when exposed).
+        assertEquals("tokenharbor/deepseek-v4.1-flash:free",
+            OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/model", null, live))
+        // Token Harbor absent -> opencode deepseek-free.
+        assertEquals("opencode/deepseek-v4.1-flash-free",
+            OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/model", null, listOf("opencode/deepseek-v4.1-flash-free", "opencode/nemotron-3.5-lightning-free")))
+        // Only lightning exposed -> lightning-free (never an error).
+        assertEquals("opencode/nemotron-3.5-lightning-free",
+            OpenCodeCore.chooseDefaultModel(listOf(vaultProvider), "gone/model", null, listOf("opencode/nemotron-3.5-lightning-free")))
+    }
+
     @Test fun keyRefsAreRelativeBasenamesNeverAbsolute() {
         assertEquals("tokenharbor.key", OpenCodeCore.keyRef("/var/lib/opencode/.config/opencode/tokenharbor.key"))
         assertEquals("tokenharbor.key", OpenCodeCore.keyRef("tokenharbor.key"))

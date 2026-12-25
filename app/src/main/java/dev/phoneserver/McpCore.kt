@@ -272,9 +272,9 @@ object McpCore {
             "version" to string("Tool version", null, 32),
             "seq" to integer("Per-tool monotonic sequence", 0, 2000000000, 0),
             required = listOf("v", "toolId", "taskType", "startedAt", "durationMs", "outcome", "seq")), write = true, group = "telemetry"),
-        Tool("module_action", "Module action", "Installs, updates or removes a catalog module. Installs and updates run as a job, one at a time.", schema(
+        Tool("module_action", "Module action", "Installs, updates or removes a catalog module, or starts/stops the OpenCode module (idempotent, audited). Installs and updates run as a job, one at a time.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
-            "action" to string("install, update or remove", "^(install|update|remove)$", 16),
+            "action" to string("install, update, remove, start or stop", "^(install|update|remove|start|stop)$", 16),
             required = listOf("id", "action")), write = true, group = "services"),
         Tool("restart_server", "Restart the server", "Restarts the daemon supervisor and every service. The dashboard and this MCP connection stay up.", schema(), write = true, group = "services"),
         Tool("encrypted_dns", "Encrypted DNS (AdGuard)", "AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using the phone's Tailscale certificate: status, enable or disable.", schema(
