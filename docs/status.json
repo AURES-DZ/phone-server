@@ -1,7 +1,7 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-25T18:04:29.960Z",
+  "generatedAt": "2026-12-25T18:11:39.731Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 90,
     "roadmapPartial": 127,
-    "notesNeedingCheck": 173
+    "notesNeedingCheck": 174
   },
   "missions": [
     {
@@ -1234,6 +1234,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "Talk did not work (IPCTALK-R1 regression)",
+      "status": "Fixed — needs device check: real browser/phone microphone-to-speaker audio is NOT VERIFIED in the sandbox; the VM regression and full node suite pass."
+    },
     {
       "release": "1.1.0 — 25 December 2026",
       "title": "AI model/provider lists should keep only free usable models, strength-ordered (REQ-20261223-116)",

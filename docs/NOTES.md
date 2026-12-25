@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### Talk did not work (IPCTALK-R1 regression)
+- **Report:** the maintainer reported that Talk does not work from the dashboard IPCam page.
+- **Cause:** two front-end defects in `dashboard.html` broke every press: `startTalk()` and the audio-processor callback referenced `talkRate`/`talkBitrate`, which were declared with `const` inside the `if (talkBtnEl)` block (block-scoped, not visible to the top-level function -> `ReferenceError` caught by startTalk's catch and immediately stopped), and `createScriptProcessor(1600, 1, 1)` used a non-power-of-two buffer size that browsers reject (`ScriptProcessor` only allows 256–16384 powers of two).
+- **Fix:** hoisted `talkRate`/`talkBitrate` to the top-level talk block beside `talkBytes`, and switched the processor to the valid power-of-two 1024-sample buffer (64 ms at 16 kHz). Guarded by `tests/ipcam-talk.test.cjs` VM regression (press -> start API, aria-pressed, valid buffer size, stop -> stop API, no error toast) plus source checks.
+- **Status:** Fixed — needs device check: real browser/phone microphone-to-speaker audio is NOT VERIFIED in the sandbox; the VM regression and full node suite pass.
+
+
 ### AI model/provider lists should keep only free usable models, strength-ordered (REQ-20261223-116)
 - **Report:** «اريد منك تحديث قائمة النماذج المتوفرة من قبل الموفرين و ترتيبهم حسب قوة كل نموذج (حتى يظهر مرتب في القأمة و حذف كل ماهو مدفوع و لا يمكن استخدامه(ابقاء المجاني فقط).»
 - **Cause:** the app-facing lists offered paid providers (OpenAI/DeepSeek/xAI/Together/Fireworks in presets and OpenCode specs) and discovery order, so a paid or unusable model could appear first or be picked as a default; the GAPGS free-route matrix (`FREE_MODEL_ROUTES.md`, live-proven 25 December 2026) was not reflected in Phone Server.

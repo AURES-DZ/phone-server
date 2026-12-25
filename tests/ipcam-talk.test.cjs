@@ -88,3 +88,54 @@ test('the mock accepts bounded sequenced chunks and refuses junk', async t => {
   const stop = await f.request('camera/talk', 'POST', {op: 'stop'});
   assert.equal(stop.status, 200);
 });
+
+test('regression: Talk press works end-to-end in a VM (scope + valid ScriptProcessor size)', async () => {
+  const start = html.indexOf('let talkStream = null');
+  const end = html.indexOf("$('#listenMic').onclick", start);
+  assert.ok(start > 0 && end > start, 'talk block found');
+  const block = html.slice(start, end);
+  // Source guards: helpers must be visible to startTalk (not block-scoped inside if (talkBtnEl)),
+  // and the ScriptProcessor buffer size must be a valid power of two.
+  assert.ok(html.indexOf('const talkRate =') < html.indexOf('const talkBtnEl'), 'talkRate is top-level');
+  assert.ok(html.indexOf('const talkBitrate =') < html.indexOf('const talkBtnEl'), 'talkBitrate is top-level');
+  assert.doesNotMatch(block, /createScriptProcessor\(1600/);
+  const apiCalls = [], toasts = [];
+  const makeEl = attrs => ({attrs: {...attrs}, text: '', children: [],
+    getAttribute(k) { return this.attrs[k] ?? null; }, setAttribute(k, v) { this.attrs[k] = String(v); },
+    querySelector() { return {replaceChildren(n) { this.text = n; }}; },
+    addEventListener(type, fn) { (this.listeners ||= {})[type] = fn; }, value: 'standard'});
+  const els = {
+    '#talkBtn': makeEl({'aria-pressed': 'false'}), '#talkQuality': makeEl({}), '#talkTransport': makeEl({}),
+    '#talkStats': makeEl({}), '#talkTransportHint': makeEl({}),
+  };
+  els['#talkQuality'].value = 'standard'; els['#talkTransport'].value = 'reliable';
+  let processorSize = null;
+  class FakeCtx {
+    constructor(opts) { this.sampleRate = opts?.sampleRate || 16000; }
+    createMediaStreamSource() { return {connect() {}}; }
+    createScriptProcessor(size) { processorSize = size; return {connect() {}, disconnect() {}, set onaudioprocess(fn) { this.fn = fn; }, get onaudioprocess() { return this.fn; }}; }
+    close() { return Promise.resolve(); }
+  }
+  const ctx = {
+    $: sel => els[sel] || null,
+    stored: () => null, store: () => {}, dt: (k, f) => f, tx: (k, f) => f,
+    toast: (m, bad) => toasts.push({m, bad}),
+    document: {createTextNode: t => t},
+    navigator: {mediaDevices: {getUserMedia: async () => ({getTracks: () => [{stop() {}}]})}},
+    window: {AudioContext: FakeCtx},
+    api: async (route, opts) => { apiCalls.push({route, body: opts?.body}); return {accepted: true, dropped: 0, running: true}; },
+  };
+  const vm = require('node:vm');
+  const c = vm.createContext(ctx);
+  vm.runInContext(block + '\nthis.__talk = {startTalk, stopTalk};', c);
+  await c.__talk.startTalk();
+  assert.equal(toasts.filter(t => t.bad).length, 0, `no error toast: ${JSON.stringify(toasts)}`);
+  assert.equal(els['#talkBtn'].getAttribute('aria-pressed'), 'true');
+  assert.equal(apiCalls[0].route, 'camera/talk');
+  assert.equal(apiCalls[0].body.op, 'start');
+  assert.equal(apiCalls[0].body.quality, 'standard');
+  assert.ok([256, 512, 1024, 2048, 4096, 8192, 16384].includes(processorSize), `ScriptProcessor buffer size is a power of two, got ${processorSize}`);
+  await c.__talk.stopTalk();
+  assert.equal(els['#talkBtn'].getAttribute('aria-pressed'), 'false');
+  assert.equal(apiCalls.at(-1).body.op, 'stop');
+});

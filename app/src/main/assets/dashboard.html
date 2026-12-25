@@ -13754,6 +13754,8 @@ if (listenVolEl) {
 }
 // IPCTALK-R1: explicit press only - getUserMedia starts on Talk, everything is released on let-go.
 let talkStream = null, talkCtx = null, talkNode = null, talkSeq = 0, talkBusy = false, talkPointerAt = 0;
+const talkRate = () => ({low: 8000, standard: 16000, high: 44100, custom: 16000}[$('#talkQuality')?.value] || 16000);
+const talkBitrate = () => ({low: 128, standard: 256, high: 512, custom: 256}[$('#talkQuality')?.value] || 256);
 const talkBytes = float => { const b = new Int16Array(float.length); for (let i = 0; i < float.length; i++) b[i] = Math.max(-32768, Math.min(32767, Math.round(float[i] * 32767))); return b; };
 const talkB64 = int16 => { const u = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength); let bin = ''; for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(bin); };
 async function startTalk() {
@@ -13766,7 +13768,8 @@ async function startTalk() {
     await api('camera/talk', {method: 'POST', body: {op: 'start', quality: $('#talkQuality')?.value || 'standard', transport: $('#talkTransport')?.value || 'reliable'}});
     talkCtx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: talkRate()});
     const source = talkCtx.createMediaStreamSource(talkStream);
-    talkNode = talkCtx.createScriptProcessor(1600, 1, 1);
+    // ScriptProcessor requires a power-of-two buffer (256..16384); 1024 at 16 kHz is 64 ms.
+    talkNode = talkCtx.createScriptProcessor(1024, 1, 1);
     talkNode.onaudioprocess = e => {
       if (talkBusy) return; // one chunk in flight; the phone drops the rest instead of queueing
       const pcm = talkB64(talkBytes(e.inputBuffer.getChannelData(0)));
@@ -13797,8 +13800,6 @@ if (talkBtnEl) {
   const tq = $('#talkQuality'), tt = $('#talkTransport');
   if (tq) tq.value = stored('ps.talkQuality') || 'standard';
   if (tt) tt.value = stored('ps.talkTransport') || 'reliable';
-  const talkRate = () => ({low: 8000, standard: 16000, high: 44100, custom: 16000}[tq?.value] || 16000);
-  const talkBitrate = () => ({low: 128, standard: 256, high: 512, custom: 256}[tq?.value] || 256);
   const talkRestart = () => {
     if (tt) { const h = $('#talkTransportHint'); if (h) h.textContent = dt(tt.value === 'reliable' ? 'audio.transport.hintReliable' : 'audio.transport.hintLow', ''); }
     if (talkBtnEl.getAttribute('aria-pressed') === 'true') { stopTalk().then(() => startTalk()); }
