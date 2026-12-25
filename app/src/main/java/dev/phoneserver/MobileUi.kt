@@ -12,6 +12,7 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import java.io.File
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -85,15 +86,19 @@ object AppLocale {
  */
 class MobileUi(val activity: Activity) {
     companion object {
-        fun dark(ctx: Context): Boolean = when (Config(ctx).appearance) {
-            "light" -> false
-            "dark", "oled" -> true
-            else -> ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        /** Dashboard appearance (ui-prefs.json) resolved for the native palette (REQ-136). */
+        fun look(ctx: Context): AppearanceCore.Look {
+            val cfg = Config(ctx)
+            val systemDark = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val raw = runCatching { File(Paths(ctx).root, "ui-prefs.json").takeIf { it.isFile }?.readText() }.getOrNull()
+            return AppearanceCore.resolve(raw, cfg.appearance, systemDark, cfg.dynamicColor)
         }
 
+        fun dark(ctx: Context): Boolean = look(ctx).dark
+
         fun palette(ctx: Context): Palette {
-            val cfg = Config(ctx)
-            return Palette.create(ctx, dark(ctx), cfg.dynamicColor, oled = cfg.appearance == "oled")
+            val l = look(ctx)
+            return Palette.create(ctx, l.dark, l.dynamicAllowed, oled = l.oled)
         }
     }
 
