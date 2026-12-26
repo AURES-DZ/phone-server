@@ -465,6 +465,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       <div id="aiOff"></div>
       <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" data-i18n-aria-label="ai.tabsLabel" style="margin-bottom:12px">
         <button type="button" role="tab" id="aiTab-chat" aria-controls="aiPane-chat" data-ai-tab="chat" aria-selected="true" tabindex="0" data-i18n="ai.tab.chat">Chat</button>
+        <button type="button" role="tab" id="aiTab-rag" aria-controls="aiPane-rag" data-ai-tab="rag" aria-selected="false" tabindex="-1" data-i18n="ai.tab.rag">Local RAG</button>
         <button type="button" role="tab" id="aiTab-models" aria-controls="aiPane-models" data-ai-tab="models" aria-selected="false" tabindex="-1" data-i18n="ai.tab.models">Models</button>
         <button type="button" role="tab" id="aiTab-providers" aria-controls="aiPane-providers" data-ai-tab="providers" aria-selected="false" tabindex="-1" data-i18n="ai.tab.providers">Providers</button>
         <button type="button" role="tab" id="aiTab-ondevice" aria-controls="aiPane-ondevice" data-ai-tab="ondevice" aria-selected="false" tabindex="-1" data-i18n="ai.tab.ondevice">On this phone</button>
@@ -494,6 +495,31 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         </form>
       </div>
 
+      </div>
+      <div data-ai-pane="rag" id="aiPane-rag" role="tabpanel" aria-labelledby="aiTab-rag" class="hidden">
+      <div class="card pad" id="ragBox">
+        <div class="row" style="flex-wrap:wrap;align-items:center"><b class="grow" data-i18n="rag.title">Local RAG index (offline)</b><span class="badge" id="ragCap"></span></div>
+        <p class="hint" data-i18n="rag.intro">Search text documents stored on this phone with local FTS5/BM25 and citations. No cloud, embeddings or LLM calls in this slice. Index only text you are allowed to store.</p>
+        <div class="hint" id="ragStatus" role="status">…</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+          <label class="field grow" style="margin:0;min-width:12rem"><span data-i18n="rag.docTitle">Document title</span><input id="ragTitle" maxlength="200" autocomplete="off"></label>
+          <label class="field grow" style="margin:0;min-width:12rem"><span data-i18n="rag.docPath">Source path label (metadata only)</span><input id="ragPath" maxlength="1024" placeholder="docs/guide.md" autocomplete="off"></label>
+        </div>
+        <label class="field"><span data-i18n="rag.docText">Document text</span><textarea id="ragText" rows="4" maxlength="2000000"></textarea></label>
+        <label class="check"><input type="checkbox" id="ragConfirm"><span data-i18n="rag.ingestConfirm">I am allowed to store this text on the phone; I understand it is redacted and chunked locally.</span></label>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap">
+          <button class="btn primary sm" type="button" id="ragIngest" data-act="ragIngest" data-i18n="rag.ingest">Index document</button>
+          <button class="btn sm" type="button" id="ragRefresh" data-act="ragRefresh" data-i18n="rag.refresh">Refresh</button>
+        </div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap;align-items:flex-end">
+          <label class="field grow" style="margin:0;min-width:12rem"><span data-i18n="rag.queryLabel">Search indexed documents</span><input id="ragQuery" maxlength="500" autocomplete="off"></label>
+          <button class="btn primary sm" type="button" id="ragAsk" data-act="ragAsk" data-i18n="rag.search">Search</button>
+        </div>
+        <div id="ragResults" aria-live="polite"></div>
+        <div class="row" style="margin-top:14px;align-items:center"><b class="grow" data-i18n="rag.sourcesTitle">Indexed documents</b>
+          <button class="btn ghost sm" type="button" id="ragClear" data-act="ragClear" data-i18n="rag.clear">Clear index</button></div>
+        <div id="ragSources"></div>
+      </div>
       </div>
       <div data-ai-pane="automation" id="aiPane-automation" role="tabpanel" aria-labelledby="aiTab-automation" class="hidden">
       <div class="row" style="margin-top:4px"><h2 class="grow" style="margin:0" data-i18n="rt.routines">Routines</h2>
@@ -4332,6 +4358,73 @@ async function photorecRun() {
   } finally { if (btn) btn.disabled = false; }
 }
 Object.assign(ACT, {photorecRun: () => photorecRun()});
+Object.assign(ACT, {
+  ragIngest: () => ragIngestRun(),
+  ragRefresh: () => ragPaint(),
+  ragAsk: () => ragQueryRun(),
+  ragClear: () => ragClearRun(),
+  ragDelete: b => ragDeleteRun(b.dataset.id || ''),
+});
+
+async function ragPaint() {
+  const st = $('#ragStatus'); if (!st) return;
+  st.textContent = dt('rag.statusLoading', 'Checking index…');
+  try {
+    const [s, src] = await Promise.all([api('rag/status'), api('rag/sources')]);
+    const badge = $('#ragCap'); if (badge) badge.textContent = String(s.fts || 'like').toUpperCase();
+    st.textContent = (s.ready ? dt('rag.statusReady', 'Index ready') : dt('rag.statusUnavailable', 'Index unavailable')) +
+      ' · ' + String(s.fts || '').toUpperCase() + ' · ' + (s.docs || 0) + ' ' + dt('rag.docs', 'docs') +
+      ' · ' + (s.chunks || 0) + ' ' + dt('rag.chunks', 'chunks') + ' · ' + dt('rag.embeddingsOff', 'embeddings unavailable');
+    const list = src.sources || [];
+    setHTML($('#ragSources'), list.length
+      ? `<div class="tablewrap"><table class="ftable"><tbody>${list.map(d => `<tr><td><b>${esc(d.title)}</b><div class="hint mono">${esc(d.path || '')}</div></td><td class="c-size">${esc(String(d.chunks || 0))}</td><td><button class="btn ghost sm danger" type="button" data-act="ragDelete" data-id="${esc(d.docId)}">${esc(dt('rag.delete', 'Delete'))}</button></td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="hint">${esc(dt('rag.emptySources', 'No documents indexed yet.'))}</div>`);
+  } catch (e) {
+    const badge = $('#ragCap'); if (badge) badge.textContent = '';
+    st.textContent = dt('rag.unavailable', 'RAG status unavailable.');
+  }
+}
+async function ragIngestRun() {
+  const btn = $('#ragIngest');
+  if (!$('#ragConfirm')?.checked) { toast(dt('rag.confirmRequired', 'Confirm that you are allowed to store this text before indexing.'), true); return; }
+  const text = val('ragText') || '';
+  if (!text.trim()) { toast(dt('rag.needText', 'Enter document text to index.'), true); return; }
+  if (btn) btn.disabled = true;
+  try {
+    await api('rag/ingest', {method: 'POST', body: {title: val('ragTitle') || 'Untitled', path: val('ragPath') || '', text, confirm: true}});
+    toast(dt('rag.indexed', 'Document indexed.'));
+    if ($('#ragText')) $('#ragText').value = '';
+    if ($('#ragConfirm')) $('#ragConfirm').checked = false;
+    ragPaint();
+  } catch (e) { toast(e.message || e, true); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function ragQueryRun() {
+  const q = val('ragQuery') || '';
+  if (!q.trim()) { toast(dt('rag.needQuery', 'Enter a search query.'), true); return; }
+  const out = $('#ragResults'), btn = $('#ragAsk'); if (btn) btn.disabled = true;
+  try {
+    const r = await api('rag/query', {method: 'POST', body: {query: q, topK: 5}});
+    const rows = r.results || [];
+    setHTML(out, r.insufficientEvidence || !rows.length
+      ? `<div class="hint">${esc(dt('rag.noEvidence', 'No local source matched; insufficient evidence.'))}</div>`
+      : `<div class="hint"><b>${esc(dt('rag.resultsTitle', 'Citations'))}</b></div>` + rows.map(x => `<div class="card pad" style="margin-top:8px"><div class="row"><b class="grow">${esc(x.title || '')}</b><span class="hint">${esc(dt('rag.score', 'score'))} ${esc(Number(x.score || 0).toFixed(2))}</span></div><div class="hint mono">${esc(x.path || '')}${x.heading ? ' · ' + esc(x.heading) : ''}</div><p class="hint" style="margin:6px 0 0">${esc(x.snippet || '')}</p></div>`).join(''));
+  } catch (e) {
+    if (out) setHTML(out, `<div class="hint">${esc(e.message || String(e))}</div>`);
+    toast(e.message || e, true);
+  } finally { if (btn) btn.disabled = false; }
+}
+async function ragDeleteRun(id) {
+  if (!id) return;
+  if (!(await ask({title: dt('rag.delete', 'Delete'), text: dt('rag.deleteAsk', 'Delete this indexed document and its chunks?'), confirm: dt('rag.delete', 'Delete'), danger: true}))) return;
+  try { await api('rag/delete', {method: 'POST', body: {docId: id, confirm: true}}); toast(dt('rag.deleted', 'Document deleted.')); ragPaint(); }
+  catch (e) { toast(e.message || e, true); }
+}
+async function ragClearRun() {
+  if (!(await ask({title: dt('rag.clear', 'Clear index'), text: dt('rag.clearAsk', 'Clear the whole local RAG index? This deletes every indexed document.'), confirm: dt('rag.clear', 'Clear index'), danger: true}))) return;
+  try { await api('rag/clear', {method: 'POST', body: {confirm: true}}); toast(dt('rag.cleared', 'Index cleared.')); setHTML($('#ragResults'), ''); ragPaint(); }
+  catch (e) { toast(e.message || e, true); }
+}
 async function renderFiles() {
   // In a cluster, every phone's locations are offered, grouped by phone.
   const others = (cluster?.members.length ? clusterPhones() : []).filter(p => p.id !== node);
@@ -5547,7 +5640,7 @@ $('#aiSession').onchange = e => aiSelectSession(e.target.value);
 const FIT = {fits: ['plain', 'Fits'], tight: ['starting', 'Tight on memory'], 'too-big': ['backoff', 'Too big for this phone'], 'no-space': ['backoff', 'Not enough space']};
 const fits = (ramMb, total) => ramMb < total * 0.55 ? ['running', 'Fits this phone'] : ramMb < total * 0.75 ? ['starting', 'Tight on memory'] : ['backoff', 'Too big for this phone'];
 let aiSubTab = stored('ps.ai.tab') || 'chat';
-const AI_TABS = ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage'];
+const AI_TABS = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'usage'];
 function showAiTab(id) {
   // No/invalid subpath keeps the remembered tab (localStorage), then falls back to first.
   aiSubTab = AI_TABS.includes(id) ? id : (AI_TABS.includes(aiSubTab) ? aiSubTab : 'chat');
@@ -5555,9 +5648,10 @@ function showAiTab(id) {
   syncTabHash('ai', aiSubTab);
   $$('#aiTabs [data-ai-tab]').forEach(b => { const on = b.dataset.aiTab === aiSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-ai-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.aiPane !== aiSubTab));
+  if (aiSubTab === 'rag' && typeof ragPaint === 'function') ragPaint();
 }
 $('#aiTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-ai-tab]'); if (b) showAiTab(b.dataset.aiTab); });
-$('#aiTabs')?.addEventListener('keydown', e => { const order = ['chat', 'models', 'providers', 'ondevice', 'automation', 'usage']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
+$('#aiTabs')?.addEventListener('keydown', e => { const order = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'usage']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
 async function renderAi() {
   aiLoad();
   showAiTab(aiSubTab);
