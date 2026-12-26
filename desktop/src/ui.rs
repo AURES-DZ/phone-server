@@ -67,7 +67,7 @@ fn handle(s: &mut TcpStream, app: &Arc<App>) -> io::Result<()> {
     if method == "GET" {
         return match path{
         "/"=>{let page=include_str!("ui.html").replace("__TOKEN__",&app.token);let nonce=&app.token;write!(s,"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'\r\n\r\n{page}",page.len())},
-        "/api/status"=>json_reply(s,200,&app.status()),"/stream"=>stream(s,app),"/favicon.ico"=>reply(s,200,"image/svg+xml",br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Phone Server">
+        "/api/status"=>json_reply(s,200,&app.status()),"/api/cluster"=>json_reply(s,200,&app.cluster()),"/stream"=>stream(s,app),"/favicon.ico"=>reply(s,200,"image/svg+xml",br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Phone Server">
   <title>Phone Server</title>
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">

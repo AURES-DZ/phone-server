@@ -253,6 +253,18 @@ impl App {
         })
     }
 
+    /// Read-only cluster list from the paired phone's /desktop/v1/cluster (never holds config across I/O).
+    pub fn cluster(&self) -> Value {
+        let c = lock(&self.config).clone();
+        if c.token.is_empty() {
+            return json!({"active": false, "self": Value::Null, "members": []});
+        }
+        match http::json(&c.address, &c.token, "GET", "/desktop/v1/cluster", None) {
+            Ok(v) => v,
+            Err(e) => json!({"active": false, "error": e.to_string(), "self": Value::Null, "members": []}),
+        }
+    }
+
     pub fn start(self: &Arc<Self>) {
         let a = self.clone();
         thread::spawn(move || a.events());
