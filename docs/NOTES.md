@@ -19,6 +19,50 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.1.0 — 25 December 2026
 
+### REQ-140-UI-01: Dashboard appearance could be shadowed by Config.appearance and was never mirrored back
+- **Report:** Phase 0 §16.5 theme precedence audit (REQ-20261223-140): the dashboard's saved look in `ui-prefs.json` could be shadowed by `Config.appearance`, native Settings did not write the canonical prefs, and the native palette could disagree with the web dashboard.
+- **Cause:** two independent appearance stores with different precedence and no normalizing resolver: `MobileUi.look` read `ui-prefs.json` first while `Config.appearance` kept arbitrary unnormalized values, and neither direction mirrored the other.
+- **Repro:** change theme in native Settings while an existing `ui-prefs.json` has another skin; restart the app — the old dashboard skin still wins. Change dashboard theme — `Config.appearance` stays stale.
+- **Fix:** `AppearanceCore` owns `normalizeConfigAppearance`, `configMirror`, `syncMirror` and `prefsFromConfig` (`ui-prefs.json` canonical, system mode preserved, OLED/legacy aliases, malformed fallback); `Config.appearance` normalizes read/write; Settings writes `ui-prefs.json` theme via `UiPrefs.syncThemeFromConfig`; Dashboard save callback mirrors into `Config`; `MobileUi.look` syncs on create/resume.
+- **Regression:** `tests/appearance-contract.test.cjs` + `AppearanceCoreTest` cases `configMirrorFollowsDashboardLook`, `nativeConfigRoundTripsIntoDashboardPrefs`, `persistenceAfterRestartIsStableAndMalformedSafe`; existing appearance-application/token parity suites stay green.
+- **CI:** commit `e503298` → remote `d931dfd999ead3b3c76f8a485dcdb0ebf8c62f7d`; Build run `51930140690` completed **success**.
+- **Device state:** Android runtime palette/recreate loop and process-kill persistence are NOT VERIFIED (no adb/device/JDK locally).
+- **Limitations:** emulator/device visual confirmation remains owed; dynamic wallpaper interaction only covered by contract tests.
+- **Status:** Fixed — needs device check: JVM/Node contracts and CI green; phone palette recreation NOT VERIFIED in sandbox.
+
+### REQ-140-UI-02: Module primary action was not contextual and read state outside the service cores
+- **Report:** REQ-140 §16.6/Phase 2: one module primary action must be contextual (install/enable/start/update/manage/remove) from `ServiceControlCore`/`ModuleReadinessCore`, never inferred from a switch or HTTP alone.
+- **Cause:** `AppsActivity` decided install/open/turn-on/update/manage visibility with ad-hoc flags and had no Start action for an installed enabled module whose daemon was stopped; state logic lived in the Activity instead of a pure core.
+- **Repro:** install a module, stop its service, observe the card offers no contextual Start; toggle a module off — Turn on is the only contextual action while stopped/running states are not ordered by a core.
+- **Fix:** added pure `ModuleActionCore.decide(Input)` using `ServiceControlCore.switchOn` + `ModuleReadinessCore.Readiness` + update/job state; `AppsActivity` computes a per-card decision, paints the contextual primary emphasis, shows Start/Turn on and routes Start/Enable through the existing `ServerService.restart` seam (no second controller).
+- **Regression:** `tests/ui-rebuild-2-phase2.test.cjs` + `ModuleActionCoreTest` four JVM cases (`installedStoppedStartsAndRunningOpens`, `blockedAndBusyStayManage`, `updateAndDisabledPrecedeRuntime`, `serviceStateNeverInferredFromSwitchAlone`).
+- **CI:** commit `9ea0310` → remote `f9d6518406eec699901d304150205261003e3e68`; Build run `51932658140` completed **success**.
+- **Device state:** tapping Start/Turn on and observing real services on the phone is NOT VERIFIED (no adb/device).
+- **Limitations:** sleeping/wake contextual action remains on the existing hibernation/wake surfaces; `AppsActivity` still carries legacy hardcoded English labels outside the migrated list.
+- **Status:** Fixed — needs device check: core tests and CI green; real device service start/stop NOT VERIFIED in sandbox.
+
+### REQ-140-UI-03: Duplicate databases view declaration and duplicate native settings entry points
+- **Report:** Phase 0 §16.4/Phase 2/Phase 3: web had a duplicate `databases` view declaration and native Settings had duplicate cluster, terminal, updates and notification entry points.
+- **Cause:** the dashboard "How to add a page" JS comment repeated a real `<section data-view="databases">` example (30 declarations for 29 unique views); `SettingsActivity` repeated cluster and terminal rows, had two update workflows and no canonical notification location while `MainActivity` also carried notification channels.
+- **Repro:** scan `dashboard.html` for `<section data-view="databases"` (matched twice); grep `SettingsActivity` for `settings_cluster`/`settings_terminal` rows and `DashboardActivity.open(this, "updates")`; open Home and Settings to find duplicate notification channel rows.
+- **Fix:** changed the comment example to `example` so views are 29 unique declarations; added `AndroidNavCore` five-destination navigation; Settings now has one cluster row opening `ClusterActivity` (Devices), one Terminal destination row, one Updates workflow group, and notification channels under Phone & permissions (Home duplicate removed); MainActivity quick-action Phones duplicate removed.
+- **Regression:** `tests/ui-rebuild-2-phase3.test.cjs` (unique view declarations, seven-section shell) + `tests/ui-rebuild-2-phase2.test.cjs` (row counts, notification editor location) + `AndroidNavCoreTest`; existing ui-shell/navigation-ia/control-panel suites green.
+- **CI:** Phase 2 remote `f9d6518406` Build `51932658140` success; Phase 3 commit `f2124b3` → remote `30da718131f0f2f9cb7b4682b19126f1e3b04f1a` Build run `51933902017` (in progress at this record; verdict reported in Phase 5 verification).
+- **Device state:** Android Settings grouping and bottom-nav rendering on device are NOT VERIFIED (no adb/emulator); rendered web DOM NOT VERIFIED locally (no Chromium).
+- **Limitations:** `#databases` hash and dashboard pages unchanged; `visual.yml` remains the rendered Chromium gate.
+- **Status:** Fixed — needs device check: Node/JVM guards and Phase 2 CI green; device/Chromium NOT VERIFIED.
+
+### REQ-140-UI-04: Polling lost query/filter/form state and did not mark stale data honestly
+- **Report:** REQ-140 §16.8: polling must preserve scroll, query/filter, focus and form state and never present stale data as fresh.
+- **Cause:** `keepScroll` restored only scroll position and focus path; input/select/checkbox values replaced by a poll render were reset, and a failed refresh only changed the status banner without marking the visible view stale.
+- **Repro:** type a search/filter value in a section whose poll re-renders, let the poll replace the node — value is lost; force an API failure during refresh — old rendered data stays visible with no stale/busy state marker.
+- **Fix:** `keepScroll` snapshots stable-keyed `input`/`textarea`/`select` values/checked state in the visible view and restores them after the render (password fields excluded); added the `NX` component registry (loading/empty/error/stale/offline/busy states, badge/table/dialog renderers, `setState`/`markFresh`/`markStale`); `refresh()` marks busy while rendering, `noteNodeError` marks stale with the error on failure and fresh on success; token-only CSS state variants.
+- **Regression:** `tests/ui-rebuild-2-phase2.test.cjs`/`tests/ui-rebuild-2-phase3.test.cjs` (VM tests for form restoration, password exclusion, NX states, stale/fresh/busy wiring) + existing `tests/poll-scroll.test.cjs`.
+- **CI:** Phase 3 commit `f2124b3` → remote `30da718131f0f2f9cb7b4682b19126f1e3b04f1a`; Build run `51933902017` (in progress at this record; verdict reported in Phase 5 verification).
+- **Device state:** real browser IME/caret and rendered visual states are NOT VERIFIED locally (no Chromium); Android runtime NOT VERIFIED (no adb).
+- **Limitations:** password fields intentionally never enter the snapshot; fields without id/data-input/name are not snapshotted; NX is the shared registry/state mechanism, existing tested renderer markup remains.
+- **Status:** Fixed — needs device check: Node VM regression green; Chromium/device rendering NOT VERIFIED in sandbox.
+
 ### IR-002: OpenCode clear-data wiped password/sessions/projects without a warning
 - **Report:** IR-002 from the runtime/security review: clear-data (and remove-with-data) on the OpenCode module deletes `/var/lib/opencode`, which holds the dashboard password file, sessions, projects and configuration, without warning the owner.
 - **Cause:** `clearMod` in the dashboard used generic "settings, accounts and database are deleted" copy and `AppsActivity.confirmClear` used the generic CLEAR_TEXT; neither named `/var/lib/opencode` nor required an acknowledgement for the destructive OpenCode case.

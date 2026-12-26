@@ -431,3 +431,31 @@ measured on 26 December 2026.
   parity, `// ----` markers, i18n catalogues and existing tests in every batch.
 - Every UI batch runs focused tests + full node suite + preflight 8/8 + CI; screenshots or
   honest NOT VERIFIED; device checks recorded separately; NOTES/ROADMAP/status updated.
+
+
+### 16.13 Phase 4/5 verification and release gates (26 December 2026)
+- **Phase 4 defect elimination:** `docs/UI-REBUILD-2-DEFECT-AUDIT.md` records the 20+ item
+  defect/verification inventory with report, cause, repro, fix, regression, CI, device state,
+  limitations and status; `docs/NOTES.md` 1.1.0 carries REQ-140-UI-01..04 with the same
+  fields. Security gates remained unchanged and no new Android dependency was added.
+- **Commits (local `my-main` → remote `my-main`, both trees verified by API):**
+  - Phase 0 `5fc80da` → remote `7a8c4aac84e767052dc802905570805dfcb54f59`, Build
+    `51929209182` **success**.
+  - Phase 1 `e503298` → remote `d931dfd999ead3b3c76f8a485dcdb0ebf8c62f7d`, Build
+    `51930140690` **success**.
+  - Phase 2 `9ea0310` → remote `f9d6518406eec699901d304150205261003e3e68`, Build
+    `51932658140` **success**.
+  - Phase 3 `f2124b3` → remote `30da718131f0f2f9cb7b4682b19126f1e3b04f1a`, Build
+    `51933902017` (verdict recorded in the Phase 4/5 follow-up report; never assumed green
+    before the API verdict).
+- **Local verification (run at each batch):** focused red→green tests;
+  `node --test tests/*.test.cjs` — Phase 1 757 tests (756 pass, 1 skipped), Phase 2 761
+  tests (760 pass, 1 skipped), Phase 3 764 tests (763 pass, 1 skipped); Phase 4 suite count
+  recorded in its report; `node tools/roadmap-count.mjs --check` and `node tools/preflight.mjs`
+  **8/8** on each batch. JVM compilation/tests run in CI only (no JDK locally).
+- **Blocked / NOT VERIFIED (exact evidence):** no Chromium/Playwright binary and adb absent (emulator unavailable; no device/JDK/Android SDK) in the sandbox
+  (`visual.yml` weekly CI is the rendered screenshot gate; no local screenshots claimed); no
+  `adb`, Android emulator, device, JDK or Android SDK in the sandbox (all Android runtime,
+  emulator matrix, permission grants, Talk audio, MCP start, printer LAN and device-only
+  scenarios are BLOCKED — NOT VERIFIED); owner `sha256sum`/install checklist and main-sync
+  remain untouched/not verified as in Phase 0.

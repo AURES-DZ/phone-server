@@ -1,7 +1,7 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T10:13:13.546Z",
+  "generatedAt": "2026-12-26T10:24:14.910Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 86,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 176
+    "notesNeedingCheck": 180
   },
   "missions": [
     {
@@ -1229,6 +1229,26 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "REQ-140-UI-01: Dashboard appearance could be shadowed by Config.appearance and was never mirrored back",
+      "status": "Fixed — needs device check: JVM/Node contracts and CI green; phone palette recreation NOT VERIFIED in sandbox."
+    },
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "REQ-140-UI-02: Module primary action was not contextual and read state outside the service cores",
+      "status": "Fixed — needs device check: core tests and CI green; real device service start/stop NOT VERIFIED in sandbox."
+    },
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "REQ-140-UI-03: Duplicate databases view declaration and duplicate native settings entry points",
+      "status": "Fixed — needs device check: Node/JVM guards and Phase 2 CI green; device/Chromium NOT VERIFIED."
+    },
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "REQ-140-UI-04: Polling lost query/filter/form state and did not mark stale data honestly",
+      "status": "Fixed — needs device check: Node VM regression green; Chromium/device rendering NOT VERIFIED in sandbox."
+    },
     {
       "release": "1.1.0 — 25 December 2026",
       "title": "IR-002: OpenCode clear-data wiped password/sessions/projects without a warning",
