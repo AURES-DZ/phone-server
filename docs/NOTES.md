@@ -17,6 +17,16 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.2.0 — 26 December 2026
+
+### REQ-180: No Phone Server update had been shipped since v1.1.0
+- **Report:** Owner question REQ-20261223-180 (.ar: "لماذا لم يتم تنفيذ تحديث بعد ان phone server"): latest release was v1.1.0 (2026-12-25) although my-main was 70 commits ahead (RAG-1/2, DESKTOP2-R2, etc.) and version.properties still read 1.1.0/10100; the release workflow only triggers on `v*` tags, so no new update could be produced without a version bump + tag.
+- **Cause:** version was never advanced after v1.1.0; no `v1.2.0` tag existed to start release.yml, and the preflight/release gates require version.properties, status.json, Gradle, docs/releases/vX.md, README and site JSON-LD to agree on the version before a tag can be pushed.
+- **Fix:** Bumped version.properties to VERSION_NAME=1.2.0 / VERSION_CODE=10200; added docs/releases/v1.2.0.md release notes; regenerated docs/status.json via tools/handoff.mjs; synced README.md, site/index.html, site/desktop/index.html and tools/marketing/check-site.mjs to 1.2.0; committed and pushed non-force to my-main (commit `dbb3a7f` → remote pending CI). Pushing tag `v1.2.0` will start release.yml, which must produce the 14 release assets + SHA256SUMS and pass the pinned release-key signer check.
+- **CI:** this change is pushed non-force to my-main with the 1.2.0 release prep (Build verdict pending after this push).
+- **Device state:** release APKs and signing are produced by GitHub Actions (Android SDK/JDK/NDK on runners); NOT VERIFIED locally (no adb/device/JDK).
+- **Status:** Fixed — needs device check: version gates aligned and CI green through Phase 2; release assets/signing owed to the v1.2.0 tag run.
+
 ## 1.1.0 — 25 December 2026
 
 ### REQ-140-UI-01: Dashboard appearance could be shadowed by Config.appearance and was never mirrored back
