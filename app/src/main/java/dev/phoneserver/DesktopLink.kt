@@ -102,7 +102,8 @@ class DesktopLink private constructor(private val ctx: Context) {
         val id = authenticate(r) ?: return Response.error(401, "Pair again")
         return when (r.method to r.path) {
             "GET" to "/desktop/v1/hello" -> Response.json(JSONObject().put("phone", Build.MODEL).put("computerId", id)
-                .put("cameras", DesktopWebcamService.cameras(ctx)).put("features", JSONArray(listOf("webcam", "macros"))))
+                .put("cameras", DesktopWebcamService.cameras(ctx)).put("features", JSONArray(listOf("webcam", "macros", "cluster"))))
+            "GET" to "/desktop/v1/cluster" -> clusterSummary()
             "GET" to "/desktop/v1/events" -> events(id)
             "POST" to "/desktop/v1/ack" -> {
                 val a = r.json(); val ok = a.get("ok"); require(ok is Boolean)
@@ -115,6 +116,23 @@ class DesktopLink private constructor(private val ctx: Context) {
                 ?: Response.error(409, "No webcam stream is running")
             else -> Response.error(404, "No such desktop endpoint")
         }
+    }
+    /** Read-only cluster summary for a paired desktop (self + paired members; no secrets). */
+    private fun clusterSummary(): Response {
+        val c = Cluster.instance ?: return Response.json(JSONObject().put("active", false)
+            .put("self", JSONObject.NULL).put("members", JSONArray()))
+        val members = JSONArray()
+        runCatching { c.membersJson() }.getOrDefault(JSONArray()).let { arr ->
+            for (i in 0 until arr.length()) {
+                val m = arr.optJSONObject(i) ?: continue
+                members.put(JSONObject().put("id", m.optString("id")).put("name", m.optString("name"))
+                    .put("model", m.optString("model")).put("online", m.optBoolean("online"))
+                    .put("address", m.optString("address")).put("port", m.optInt("port")))
+            }
+        }
+        return Response.json(JSONObject().put("active", true)
+            .put("self", JSONObject().put("id", c.state.id).put("name", c.name).put("model", Build.MODEL))
+            .put("members", members))
     }
     @Synchronized private fun events(id: String): Response {
         if (streams.containsKey(id)) return Response.error(409, "This computer already has an events stream")

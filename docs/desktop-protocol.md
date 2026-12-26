@@ -180,3 +180,7 @@ Dashboard API (session-authenticated, like the rest of `/api`):
 - `POST /api/macropads/press {"profile","page","button"}` → `{"ok": true}` or error (test a button from the dashboard)
 - `POST /api/desktop/pair` → `{"code": "123456", "expires": <ms>}`;
   `GET /api/desktop/computers`; `DELETE /api/desktop/computers/<id>`
+
+## `GET /desktop/v1/cluster`
+
+Read-only cluster summary for a paired desktop: `{"active": true, "self": {"id","name","model"}, "members": [{"id","name","model","online","address","port"}]}`. Requires the desktop pairing bearer token; no secrets, no remote control; `active=false` when the phone cluster is not running. Added 26 December 2026 for DESKTOP2-R2.

@@ -83,6 +83,9 @@ class H(BaseHTTPRequestHandler):
         p = self.path.split("?")[0]
         if not self.authed():
             return
+        if p == "/desktop/v1/cluster":
+            return self.send_json(200, {"active": True, "self": {"id": "p-self", "name": "Mock Phone", "model": "Mock"},
+                "members": [{"id": "p-peer", "name": "Peer Phone", "model": "Mock 2", "online": True, "address": "127.0.0.1", "port": 8800}]})
         if p == "/desktop/v1/hello":
             return self.send_json(200, {"phone": "Mock Phone", "computerId": "c-test01", "features": ["webcam", "macros"],
                                         "cameras": [{"id": "0", "facing": "back", "sizes": [[1280, 720]], "fps": [15, 30]}]})
