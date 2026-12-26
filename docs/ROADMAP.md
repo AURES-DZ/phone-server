@@ -1857,7 +1857,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [x] Outside-connection alerts (REQ-20261223-087, SECMON-R1 first slice): pure
   `ConnectionGuardCore` classifier (loopback/LAN/CGNAT allowed; public/unknown alert),
   ip|port dedupe + 1 h cooldown through the existing Alerts gate, `connAlertsEnabled`
-  toggle in Settings. External-attempt device test NOT VERIFIED.
+  toggle in Settings. External-attempt device test NOT VERIFIED. Verification closure evidence recorded in `docs/ALERTS-VERIFICATION.md` (classifier/route/UI checks, 11/11 tests).
 - [~] View-only mirror cast (REQ-20261223-076): history re-verified 24 December 2026 -
   `MediaProjection` exists only in docs across all commits, never in code, so this is a
   new 1.1.0 feature, not a re-merge. Landed: pure `MirrorCastCore` consent state machine
