@@ -3376,7 +3376,7 @@ function drawModuleList() {
 }
 /** REQ-20261223-089: Immich ML opt-in toggle state from the real backend guard. */
 async function paintImmichMl() {
-  const box = $('#immichMlBox'); if (!box) return;
+  const box = $('#immichMlBox'); if (!box || typeof box.querySelector !== 'function') return;
   const sw = box.querySelector('[data-act="immichMl"]'), st = box.querySelector('[data-immich-ml-state]');
   try {
     const m = await api('modules/immich/ml');
