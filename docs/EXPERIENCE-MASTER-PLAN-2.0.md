@@ -446,14 +446,18 @@ measured on 26 December 2026.
   - Phase 2 `9ea0310` → remote `f9d6518406eec699901d304150205261003e3e68`, Build
     `51932658140` **success**.
   - Phase 3 `f2124b3` → remote `30da718131f0f2f9cb7b4682b19126f1e3b04f1a`, Build
-    `51933902017` (verdict recorded in the Phase 4/5 follow-up report; never assumed green
-    before the API verdict).
+    `51933902017` **success**. Phase 4 `1db2aa3` → remote
+    `f5d09ec11b482ef6885e80b7e96055f1cbe1d29e`, Build `51934361731` **success** (checks,
+    apk, secrets).
 - **Local verification (run at each batch):** focused red→green tests;
   `node --test tests/*.test.cjs` — Phase 1 757 tests (756 pass, 1 skipped), Phase 2 761
   tests (760 pass, 1 skipped), Phase 3 764 tests (763 pass, 1 skipped); Phase 4 suite count
   recorded in its report; `node tools/roadmap-count.mjs --check` and `node tools/preflight.mjs`
   **8/8** on each batch. JVM compilation/tests run in CI only (no JDK locally).
-- **Blocked / NOT VERIFIED (exact evidence):** no Chromium/Playwright binary and adb absent (emulator unavailable; no device/JDK/Android SDK) in the sandbox
+- **Blocked / NOT VERIFIED (exact evidence):** no Chromium browser binary (`chromium`,
+  `chromium-browser` and `google-chrome` are not found; `playwright` CLI exists at
+  `/usr/local/lib/nodejs/current/bin/playwright` but `require('playwright')` is absent); adb absent;
+  `emulator` and `java` not found; no device/JDK/Android SDK in the sandbox
   (`visual.yml` weekly CI is the rendered screenshot gate; no local screenshots claimed); no
   `adb`, Android emulator, device, JDK or Android SDK in the sandbox (all Android runtime,
   emulator matrix, permission grants, Talk audio, MCP start, printer LAN and device-only
