@@ -1,13 +1,13 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T13:39:25.624Z",
+  "generatedAt": "2026-12-26T13:52:48.749Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 82,
+    "roadmapOpen": 85,
     "roadmapPartial": 129,
     "notesNeedingCheck": 180
   },
@@ -996,6 +996,21 @@
       "section": "PhotoRec recovery integration (REQ-20261223-160)",
       "state": "open",
       "text": "PHOTOREC-3 TestDisk partition repair companion — deferred separate dangerous item."
+    },
+    {
+      "section": "SMOOTH × Phone Server (REQ-20261223-163)",
+      "state": "open",
+      "text": "SMOOTH-1 `phoneserver-smooth/v1` QR pairing ticket + paired-desktop registry/scoped"
+    },
+    {
+      "section": "SMOOTH × Phone Server (REQ-20261223-163)",
+      "state": "open",
+      "text": "SMOOTH-2 Desktop event/notification stream with privacy-core redaction, receiver-off"
+    },
+    {
+      "section": "SMOOTH × Phone Server (REQ-20261223-163)",
+      "state": "open",
+      "text": "SMOOTH-3 Smooth-repo integration (separate repository; not changed here in Phase 0)."
     },
     {
       "section": "Runtime Guardian & Always-On Availability",
