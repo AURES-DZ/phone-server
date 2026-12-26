@@ -102,7 +102,7 @@ available in the sandbox.
 - **Repro:** Before Phase 3: regex <section data-view="databases"> matched two locations (markup and JS comment); view declaration list had 30 entries for 29 unique ids.
 - **Fix:** Changed the instruction comment example to example/renderExample so the real databases view is declared once; kept seven-section shell and one nav entry per page.
 - **Regression:** tests/ui-rebuild-2-phase3.test.cjs asserts view declarations unique and databases count 1; existing ui-shell/navigation-ia/control-panel tests remain green.
-- **CI:** Phase 3 remote 30da718131 Build run 51933902017 (in progress at audit write; see Phase 5 record for verdict).
+- **CI:** Phase 3 remote 30da718131 Build run 51933902017 completed success.
 - **Device state:** No runtime device/browser check needed for declaration scan; rendered DOM still NOT VERIFIED locally (Chromium absent).
 - **Limitations:** No route/API removed; hash #databases unchanged.
 - **Status:** Fixed — needs device check
@@ -113,7 +113,7 @@ available in the sandbox.
 - **Repro:** Force a poll failure on a visible page: old content remained with no data-state stale marker; no shared NX registry existed.
 - **Fix:** Added NX registry (loading/empty/error/stale/offline/busy states, badge/table/dialog renderers, DOM setState/markFresh/markStale) in a new end-of-script section; noteNodeError marks stale/fresh; refresh marks busy while rendering; token-only CSS variants.
 - **Regression:** tests/ui-rebuild-2-phase3.test.cjs exercises NX via node:vm and asserts stale/fresh/busy wiring; existing dashboard-syntax/shell tests remain green.
-- **CI:** Phase 3 remote 30da718131 Build run 51933902017 (in progress at audit write; see Phase 5 record).
+- **CI:** Phase 3 remote 30da718131 Build run 51933902017 completed success.
 - **Device state:** Rendered visual state appearance is NOT VERIFIED locally (no Chromium); VM/DOM contract tests pass.
 - **Limitations:** Existing renderers still use their established helper markup where tested; NX is the registry and state mechanism, not a wholesale replacement of tested HTML.
 - **Status:** Fixed — needs device check
@@ -124,7 +124,7 @@ available in the sandbox.
 - **Repro:** Type a filter/search value, let a poll re-render replace its node, observe value reset; poll-scroll vm test only covered scroll/focus before Phase 3.
 - **Fix:** keepScroll now snapshots stable-keyed inputs/textareas/selects in the visible view before a poll render and restores values/checked state afterward, skipping password fields; scroll/focus restoration remains.
 - **Regression:** tests/ui-rebuild-2-phase3.test.cjs and existing tests/poll-scroll.test.cjs both pass; password exclusion asserted.
-- **CI:** Phase 3 remote 30da718131 Build run 51933902017 (in progress at audit write; see Phase 5 record).
+- **CI:** Phase 3 remote 30da718131 Build run 51933902017 completed success.
 - **Device state:** Real browser IME/caret behaviour on mobile is NOT VERIFIED locally (no Chromium); VM contract covers values and checked state.
 - **Limitations:** Password fields intentionally never enter the snapshot; non-stable-keyed fields (no id/data-input/name) are not snapshotted.
 - **Status:** Fixed — needs device check
@@ -179,7 +179,7 @@ available in the sandbox.
 - **Repro:** Run tests/ui-rebuild-2-phase3.test.cjs + ui-shell/navigation-ia/control-panel tests after editing dashboard.html.
 - **Fix:** Kept all existing // ---- markers unchanged, added NX in a new end-of-script section after tested slices, preserved seven nav groups and one nav entry per page, and removed only the duplicate comment declaration.
 - **Regression:** tests/ui-rebuild-2-phase3.test.cjs, tests/ui-shell.test.cjs, tests/navigation-ia.test.cjs, tests/control-panel.test.cjs, tests/dashboard-syntax.test.cjs.
-- **CI:** Phase 3 remote 30da718131 Build run 51933902017 (in progress at audit write; see Phase 5 record).
+- **CI:** Phase 3 remote 30da718131 Build run 51933902017 completed success.
 - **Device state:** Rendered 320/360/390/412/768/1024/1280 viewports not re-screenshotted locally (no Chromium).
 - **Limitations:** Rendered responsive matrix remains weekly visual.yml acceptance gate.
 - **Status:** Fixed — needs device check
@@ -190,7 +190,7 @@ available in the sandbox.
 - **Repro:** Run node tools/dashboard-routes.mjs --check; run node --test tests/dashboard-route-snapshot.test.cjs tests/dashboard-routes.test.cjs tests/dashboard-mock.test.cjs.
 - **Fix:** No route declarations added/removed; all route snapshot (218 entries, 0 duplicates) and mock suites stayed green across Phases 1-3.
 - **Regression:** tests/dashboard-route-snapshot.test.cjs, tests/dashboard-routes.test.cjs, tests/dashboard-mock.test.cjs; full node suite green.
-- **CI:** Phase 1-3 CI runs 51930140690 and 51932658140 success; Phase 3 51933902017 pending at audit write.
+- **CI:** Phase 1-4 CI runs 51930140690, 51932658140, 51933902017 and 51934361731 all success.
 - **Device state:** No device check applicable; contracts are compile/Node-tested.
 - **Limitations:** Mock fixtures updated only where earlier phases required (none in Phase 3).
 - **Status:** Fixed — needs device check
@@ -201,7 +201,7 @@ available in the sandbox.
 - **Repro:** Inspect build.gradle dependencies and grep new core imports; run tests/apps-update/core JVM suites in CI.
 - **Fix:** All new logic lives in Android-free AndroidNavCore/ModuleActionCore using existing cores; no build.gradle dependency added; existing core tests untouched except new AppearanceCoreTest cases.
 - **Regression:** tests/ci-portability.test.cjs, existing core JVM tests via CI, and new AndroidNavCoreTest/ModuleActionCoreTest/AppearanceCoreTest; preflight 8/8.
-- **CI:** Phase 1-3 CI successful for e503298/d931dfd and 9ea0310/f9d6518406; Phase 3 pending.
+- **CI:** Phase 1-3 CI successful: 51930140690, 51932658140, 51933902017; Phase 4 51934361731 success.
 - **Device state:** JVM compile/tests are CI-only (no JDK locally), not locally verified.
 - **Limitations:** No new third-party Kotlin libraries; framework views only.
 - **Status:** Fixed — needs device check
@@ -212,7 +212,7 @@ available in the sandbox.
 - **Repro:** Review diff: no permission catalog weakened; ServiceControlCore still decides service actions; route snapshot unchanged; preflight 8/8.
 - **Fix:** Kept all security and route tests intact; ModuleActionCore delegates runtime decisions to ServiceControlCore.switchOn; no new network/external dependency; no secret exposed.
 - **Regression:** tests/permission-center/permissions-declarations/route-snapshot/mock/service-control tests pass; preflight 8/8.
-- **CI:** CI runs on Phases 1-2 success; Phase 3 pending at audit write.
+- **CI:** CI runs on Phases 1-3 success; Phase 4 51934361731 success.
 - **Device state:** Device permission grant flows remain NOT VERIFIED (no adb).
 - **Limitations:** Security gates unchanged; no suppression added to tests.
 - **Status:** Fixed — needs device check
@@ -234,7 +234,7 @@ available in the sandbox.
 - **Repro:** which adb returns nothing; no emulator/devices attached; Gradle instrumentation tasks unavailable locally.
 - **Fix:** No fake device results produced; all device checks labeled BLOCKED/NOT VERIFIED and JVM compilation/tests delegated to CI.
 - **Regression:** CI JVM/JUnit runs cover pure cores; device scenarios not run locally.
-- **CI:** CI Build runs on Phases 1-2 success; Phase 3 pending; instrumentation/device checks NOT RUN.
+- **CI:** CI Build runs on Phases 1-4 success; instrumentation/device checks NOT RUN.
 - **Device state:** All Android runtime/device checks: BLOCKED — NOT VERIFIED (no adb/emulator/device/JDK/Android SDK in sandbox).
 - **Limitations:** Owner/device verification still owed: RG-P6/P7/P8, permission grants, Talk audio, MCP start, printer LAN, Android UI navigation/visuals.
 - **Status:** BLOCKED — NOT VERIFIED
