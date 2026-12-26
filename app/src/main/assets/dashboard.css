@@ -1624,3 +1624,15 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .aurora-net .net-list li { font-size: var(--nx-text-xs); color: var(--nx-text-2); border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); padding: var(--nx-space-1) var(--nx-space-2); }
 @keyframes netFlow { to { stroke-dashoffset: -28; } }
 @media (prefers-reduced-motion: reduce) { .aurora-net .net-link.live { animation: none; } }
+
+/* AURORA-06 living service cards: avatar state ring from real daemon state (DEVICEUI pattern). */
+.card.mod .module-avatar { box-shadow: 0 0 0 3px var(--nx-line); }
+.card.mod[data-state="running"] .module-avatar { box-shadow: 0 0 0 3px var(--nx-ok); animation: svcBreath var(--nx-duration-normal) ease-in-out infinite alternate; }
+.card.mod[data-state="starting"] .module-avatar { box-shadow: 0 0 0 3px var(--nx-warn); }
+.card.mod[data-state="error"] .module-avatar { box-shadow: 0 0 0 3px var(--nx-bad); }
+.card.mod[data-state="sleeping"] .module-avatar { box-shadow: 0 0 0 3px var(--nx-accent); }
+.card.mod[data-state="stopped"] .module-avatar, .card.mod[data-state="off"] .module-avatar { box-shadow: 0 0 0 3px var(--nx-line); }
+.card.mod[data-state="blocked"] .module-avatar { box-shadow: 0 0 0 3px var(--nx-muted); }
+.card.mod[data-state="absent"] .module-avatar, .card.mod[data-state="unknown"] .module-avatar { box-shadow: none; border: 1px dashed var(--nx-line-2); }
+@keyframes svcBreath { from { box-shadow: 0 0 0 3px var(--nx-ok); } to { box-shadow: 0 0 0 5px var(--nx-ok-soft); } }
+@media (prefers-reduced-motion: reduce) { .card.mod .module-avatar { animation: none !important; } }
