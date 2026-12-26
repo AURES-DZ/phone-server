@@ -26,7 +26,7 @@ test('desktop proxy reads /api/files and streams /api/file without exposing the 
   assert.match(app, /pub fn files\(&self, root: Option<&str>, path: Option<&str>\) -> Value/);
   assert.match(app, /pub fn file_download\(&self, root: &str, path: &str\) -> io::Result<http::Response>/);
   assert.match(app, /"\/desktop\/v1\/files"/);
-  assert.match(app, /"\/desktop\/v1\/files\/download\?root=\{\}&path=\{\}"/);
+  assert.match(app, /"\/desktop\/v1\/files\/download\?root=\{root\}&path=\{path\}"/);
   assert.match(app, /pub fn percent_encode\(/);
   assert.match(app, /pub fn percent_decode\(/);
   assert.match(app, /pub fn query_param\(/);
