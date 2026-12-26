@@ -267,6 +267,48 @@ impl App {
         }
     }
 
+    /// Read-only file browser roots/listing from the paired phone's /desktop/v1/files.
+    pub fn files(&self, root: Option<&str>, path: Option<&str>) -> Value {
+        let c = lock(&self.config).clone();
+        if c.token.is_empty() {
+            return json!({"error": "Pair first"});
+        }
+        let mut target = String::from("/desktop/v1/files");
+        let mut sep = '?';
+        if let Some(root) = root.filter(|s| !s.is_empty()) {
+            target.push(sep);
+            target.push_str("root=");
+            target.push_str(&percent_encode(root));
+            sep = '&';
+        }
+        if let Some(path) = path.filter(|s| !s.is_empty()) {
+            target.push(sep);
+            target.push_str("path=");
+            target.push_str(&percent_encode(path));
+        }
+        match http::json(&c.address, &c.token, "GET", &target, None) {
+            Ok(v) => v,
+            Err(e) => json!({"error": e.to_string()}),
+        }
+    }
+
+    /// Opens the paired phone's read-only file/folder download for local streaming.
+    pub fn file_download(&self, root: &str, path: &str) -> io::Result<http::Response> {
+        let c = lock(&self.config).clone();
+        if c.token.is_empty() {
+            return Err(invalid("Pair first"));
+        }
+        let root = percent_encode(root);
+        let path = percent_encode(path);
+        let target = format!("/desktop/v1/files/download?root={root}&path={path}");
+        let r = http::request(&c.address, &c.token, "GET", &target, None)?;
+        if r.status == 200 {
+            Ok(r)
+        } else {
+            Err(http::failure_of(r))
+        }
+    }
+
     pub fn start(self: &Arc<Self>) {
         let a = self.clone();
         thread::spawn(move || a.events());
@@ -619,6 +661,59 @@ pub fn pair(address: &str, code: &str) -> io::Result<Config> {
     Ok(c)
 }
 
+fn hex_value(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+pub fn percent_encode(s: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut out = String::with_capacity(s.len());
+    for &b in s.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(char::from(b));
+        } else {
+            out.push('%');
+            out.push(char::from(HEX[(b >> 4) as usize]));
+            out.push(char::from(HEX[(b & 15) as usize]));
+        }
+    }
+    out
+}
+
+pub fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let (Some(hi), Some(lo)) = (hex_value(bytes[i + 1]), hex_value(bytes[i + 2])) {
+                out.push((hi << 4) | lo);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+pub fn query_param(query: &str, name: &str) -> Option<String> {
+    query.split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        if key == name {
+            Some(percent_decode(value))
+        } else {
+            None
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -631,6 +726,23 @@ mod tests {
         });
         rx.recv_timeout(Duration::from_secs(2))
             .expect("deadlocked: did not return within two seconds")
+    }
+
+    #[test]
+    fn query_helpers_round_trip() {
+        assert_eq!(
+            percent_encode("docs/a b&c+d.txt"),
+            "docs%2Fa%20b%26c%2Bd.txt"
+        );
+        assert_eq!(
+            percent_decode("docs%2Fa%20b%26c%2Bd.txt"),
+            "docs/a b&c+d.txt"
+        );
+        assert_eq!(
+            query_param("root=home&path=docs%2Fguide.md", "path").as_deref(),
+            Some("docs/guide.md")
+        );
+        assert_eq!(query_param("root=home", "path"), None);
     }
 
     #[test]

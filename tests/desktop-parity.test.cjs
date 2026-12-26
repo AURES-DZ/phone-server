@@ -20,7 +20,8 @@ test('the audit describes the real desktop UI, not an imagined one', () => {
   assert.match(ui, /<h2>Camera<\/h2>/);
   assert.match(ui, /<h2>MacroPads<\/h2>/);
   assert.match(main, /phone-server-desktop pair/);
-  assert.doesNotMatch(ui, /printers|Notifications|Files/, 'no such cards exist yet (audit is honest)');
+  assert.match(ui, /id="filesCard"/, 'R2: read-only Files card exists');
+  assert.doesNotMatch(ui, /printers|Notifications/, 'no printers/notifications cards yet (audit is honest)');
   assert.match(ui, /id="appVersion"/, 'R1: the running version is shown');
   assert.match(ui, /Check for updates/, 'R1: a manual update check link');
   assert.match(ui, /state\.version/, 'filled from /api/status version, not hardcoded');

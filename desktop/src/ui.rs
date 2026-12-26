@@ -65,6 +65,16 @@ fn handle(s: &mut TcpStream, app: &Arc<App>) -> io::Result<()> {
         return reply(s, 403, "text/plain", b"Local origin only");
     }
     if method == "GET" {
+        if let Some((route, query)) = path.split_once('?') {
+            if route == "/api/files" {
+                let root = app::query_param(query, "root");
+                let file_path = app::query_param(query, "path");
+                return json_reply(s, 200, &app.files(root.as_deref(), file_path.as_deref()));
+            }
+            if route == "/api/file" {
+                return file_reply(s, app, query);
+            }
+        }
         return match path{
         "/"=>{let page=include_str!("ui.html").replace("__TOKEN__",&app.token);let nonce=&app.token;write!(s,"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'\r\n\r\n{page}",page.len())},
         "/api/status"=>json_reply(s,200,&app.status()),"/api/cluster"=>json_reply(s,200,&app.cluster()),"/stream"=>stream(s,app),"/favicon.ico"=>reply(s,200,"image/svg+xml",br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Phone Server">
@@ -178,6 +188,33 @@ fn handle(s: &mut TcpStream, app: &Arc<App>) -> io::Result<()> {
         Ok(()) => json_reply(s, 200, &json!({"ok":true})),
         Err(e) => json_reply(s, 400, &json!({"error":e.to_string()})),
     }
+}
+fn file_reply(s: &mut TcpStream, app: &Arc<App>, query: &str) -> io::Result<()> {
+    let root = app::query_param(query, "root").unwrap_or_default();
+    let path = app::query_param(query, "path").unwrap_or_default();
+    if root.is_empty() || path.is_empty() {
+        return json_reply(s, 400, &json!({"error": "root and path required"}));
+    }
+    let mut r = match app.file_download(&root, &path) {
+        Ok(r) => r,
+        Err(e) => return json_reply(s, 404, &json!({"error": e.to_string()})),
+    };
+    let kind = r
+        .headers
+        .get("content-type")
+        .cloned()
+        .unwrap_or_else(|| "application/octet-stream".into());
+    let disposition = r
+        .headers
+        .get("content-disposition")
+        .cloned()
+        .unwrap_or_else(|| "attachment".into());
+    write!(
+        s,
+        "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Disposition: {disposition}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n"
+    )?;
+    std::io::copy(&mut r.body, s)?;
+    s.flush()
 }
 fn stream(s: &mut TcpStream, app: &App) -> io::Result<()> {
     if !app.camera_on.load(Ordering::SeqCst) {

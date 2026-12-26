@@ -612,10 +612,10 @@ input[type=range]::-moz-range-thumb:hover { transform: scale(1.2); }
 .facts dt { color: var(--color-on-surface-variant); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .mono { font-family: var(--font-family-mono); }
-</style></head><body><main><header><h1>Phone Server <span class="muted">DESKTOP</span></h1><span id="connection" class="muted" role="status">Connecting…</span></header><div class="layout"><section class="card"><div class="row"><h2>Camera</h2><button id="toggle" class="primary">Start webcam</button></div><div class="preview"><p id="placeholder">Pair your phone and start the webcam.</p><img id="preview" alt="Live camera. Click a point to focus when supported." hidden></div><div class="stats" id="stats">Camera off</div><p id="error" role="alert"></p><div class="groups" id="groups"></div><div class="presets"><input id="presetName" placeholder="Preset name · Desk, Low light" maxlength="80" aria-label="Preset name"><button id="savePreset">Save</button><button id="reset" class="outlined">Reset</button><select id="presets" aria-label="Saved presets"></select><button id="loadPreset" class="tonal">Load</button><button id="deletePreset" class="danger">Delete</button></div><p>Tap the preview to focus. Controls depend on the selected camera. Source changes briefly pause frames; the stream stays connected.</p><p>OBS MJPEG: <code>http://127.0.0.1:8891/stream</code><br>Latency assumes synchronized phone and computer clocks.</p></section><aside><section class="card" id="clusterCard"><h2>Phone cluster</h2><p class="muted">Read-only cluster list from the paired phone's /api/cluster. Changing the webcam source stays on the phone for now.</p><label>Cluster phone<select id="clusterPick" aria-label="Cluster phone"></select></label><div class="hint" id="clusterStatus" role="status">…</div></section><section class="card" id="connectionCard"><h2>Connection details</h2><p><span id="connState">…</span></p><dl class="facts"><div><dt>Phone</dt><dd id="connPhone">—</dd></div><div><dt>Address</dt><dd id="connAddress">—</dd></div><div><dt>Computer ID</dt><dd id="connComputer" class="mono">—</dd></div><div><dt>Remote commands</dt><dd id="connCommands">—</dd></div></dl><p class="muted">Read-only view from the local /api/status. Multi-phone switching and Talk controls follow in later R2 slices.</p></section><section class="card"><h2 id="phone">Connect your phone</h2><form id="pair"><p>In Phone Server, open MacroPads → Computers → Pair a computer.</p><label>Phone address<input id="address" required placeholder="192.168.1.20:8800" maxlength="255"></label><label>Pairing code<input id="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric"></label><button class="primary">Pair computer</button></form><div id="paired" hidden><p id="phoneAddress"></p><button id="unpair" class="danger">Unpair</button></div></section><section class="card"><h2>MacroPads</h2><p>Keep this companion running to receive your phone's shortcuts.</p><label><input id="allow" type="checkbox">Allow commands</label><p>Enables shell commands from your paired phone.</p><ul id="log"></ul></section><section class="card" id="about"><h2>About &amp; updates</h2><p>Phone Server Desktop <span id="aboutVersion">…</span><br>Published by <b>Mecheri Abdellatif</b>.</p><p class="muted">Update checks are manual only: this desktop app never auto-downloads or installs updates. Open the releases page to compare versions, and verify the published checksums before replacing the app.</p><p><a href="https://github.com/AURES-DZ/phone-server/releases" target="_blank" rel="noopener">Check for updates on GitHub</a></p></section></aside></div></main><div id="notice" role="status" hidden></div><script nonce="__TOKEN__">
+</style></head><body><main><header><h1>Phone Server <span class="muted">DESKTOP</span></h1><span id="connection" class="muted" role="status">Connecting…</span></header><div class="layout"><section class="card"><div class="row"><h2>Camera</h2><button id="toggle" class="primary">Start webcam</button></div><div class="preview"><p id="placeholder">Pair your phone and start the webcam.</p><img id="preview" alt="Live camera. Click a point to focus when supported." hidden></div><div class="stats" id="stats">Camera off</div><p id="error" role="alert"></p><div class="groups" id="groups"></div><div class="presets"><input id="presetName" placeholder="Preset name · Desk, Low light" maxlength="80" aria-label="Preset name"><button id="savePreset">Save</button><button id="reset" class="outlined">Reset</button><select id="presets" aria-label="Saved presets"></select><button id="loadPreset" class="tonal">Load</button><button id="deletePreset" class="danger">Delete</button></div><p>Tap the preview to focus. Controls depend on the selected camera. Source changes briefly pause frames; the stream stays connected.</p><p>OBS MJPEG: <code>http://127.0.0.1:8891/stream</code><br>Latency assumes synchronized phone and computer clocks.</p></section><aside><section class="card" id="clusterCard"><h2>Phone cluster</h2><p class="muted">Read-only cluster list from the paired phone's /api/cluster. Changing the webcam source stays on the phone for now.</p><label>Cluster phone<select id="clusterPick" aria-label="Cluster phone"></select></label><div class="hint" id="clusterStatus" role="status">…</div></section><section class="card" id="filesCard"><h2>Files</h2><p class="muted">Read-only browser for the paired phone's allowed file locations. Downloads are proxied by this desktop app; the pairing token stays on this computer.</p><label>Location<select id="filesRoot" aria-label="File location"></select></label><div class="hint" id="filesStatus" role="status">…</div><div id="filesList"></div></section><section class="card" id="connectionCard"><h2>Connection details</h2><p><span id="connState">…</span></p><dl class="facts"><div><dt>Phone</dt><dd id="connPhone">—</dd></div><div><dt>Address</dt><dd id="connAddress">—</dd></div><div><dt>Computer ID</dt><dd id="connComputer" class="mono">—</dd></div><div><dt>Remote commands</dt><dd id="connCommands">—</dd></div></dl><p class="muted">Read-only view from the local /api/status. Read-only Files is available above; Talk controls follow in a later R2 slice.</p></section><section class="card"><h2 id="phone">Connect your phone</h2><form id="pair"><p>In Phone Server, open MacroPads → Computers → Pair a computer.</p><label>Phone address<input id="address" required placeholder="192.168.1.20:8800" maxlength="255"></label><label>Pairing code<input id="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric"></label><button class="primary">Pair computer</button></form><div id="paired" hidden><p id="phoneAddress"></p><button id="unpair" class="danger">Unpair</button></div></section><section class="card"><h2>MacroPads</h2><p>Keep this companion running to receive your phone's shortcuts.</p><label><input id="allow" type="checkbox">Allow commands</label><p>Enables shell commands from your paired phone.</p><ul id="log"></ul></section><section class="card" id="about"><h2>About &amp; updates</h2><p>Phone Server Desktop <span id="aboutVersion">…</span><br>Published by <b>Mecheri Abdellatif</b>.</p><p class="muted">Update checks are manual only: this desktop app never auto-downloads or installs updates. Open the releases page to compare versions, and verify the published checksums before replacing the app.</p><p><a href="https://github.com/AURES-DZ/phone-server/releases" target="_blank" rel="noopener">Check for updates on GitHub</a></p></section></aside></div></main><div id="notice" role="status" hidden></div><script nonce="__TOKEN__">
 'use strict';
 const $ = id => document.getElementById(id), token = '__TOKEN__';
-let state = {}, settings = {}, signature = '', previewOn = false, busy = false, timer;
+let state = {}, settings = {}, signature = '', previewOn = false, busy = false, timer, filesRoot = '', filesPath = '', filesSig = '';
 function notice(s) { $('notice').textContent = s; $('notice').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('notice').hidden = true, 6500); }
 async function post(path, v) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PhoneServer-Token': token }, body: JSON.stringify(v) });
@@ -683,12 +683,49 @@ $('toggle').onclick = action(() => post('/api/webcam', { enabled: !state.webcam,
 $('pair').onsubmit = action(async () => { await post('/api/pair', { address: $('address').value.trim(), code: $('code').value }); $('code').value = ''; });
 $('unpair').onclick = action(() => post('/api/unpair', {}));
 $('allow').onchange = action(() => post('/api/settings', { allowCommands: $('allow').checked }));
+$('filesRoot').onchange = () => { filesRoot = $('filesRoot').value; filesPath = ''; loadFiles(); };
 $('reset').onclick = action(() => post('/api/control', { reset: true }));
 $('savePreset').onclick = action(() => { const copy = { ...settings }; delete copy.size; return post('/api/preset', { name: $('presetName').value.trim(), settings: copy }); });
 $('loadPreset').onclick = action(() => post('/api/control', { reset: true, ...state.cameraPresets[$('presets').value] }));
 $('deletePreset').onclick = action(() => post('/api/preset', { name: $('presets').value, delete: true }));
 $('preview').onclick = async e => { if (busy || !selected()?.capabilities?.tapFocus) return; const img = e.currentTarget, r = img.getBoundingClientRect(), scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; const x = (e.clientX - r.left - (r.width - w) / 2) / w, y = (e.clientY - r.top - (r.height - h) / 2) / h; if (x < 0 || x > 1 || y < 0 || y > 1) return; await action(() => post('/api/control', { focus: 'auto', x, y }))(); };
 $('preview').onerror = () => { previewOn = false; $('preview').hidden = true; };
+async function loadFiles() {
+  const rootSel = $('filesRoot'), status = $('filesStatus'), list = $('filesList');
+  if (!state.paired) { status.textContent = 'Pair your phone first.'; rootSel.replaceChildren(); list.replaceChildren(); return; }
+  try {
+    const url = '/api/files' + (filesRoot ? ('?root=' + encodeURIComponent(filesRoot) + '&path=' + encodeURIComponent(filesPath)) : '');
+    const r = await fetch(url), j = await r.json();
+    if (!r.ok || j.error) { status.textContent = j.error || 'Files unavailable.'; list.replaceChildren(); return; }
+    if (!filesRoot) {
+      const roots = Array.isArray(j) ? j : [], keep = rootSel.value || filesRoot;
+      rootSel.replaceChildren(...roots.map(x => new Option(x.label, x.id)));
+      status.textContent = roots.length ? roots.length + ' location(s) available (read-only).' : 'No file locations available.';
+      list.replaceChildren();
+      if (roots.some(x => x.id === keep)) { filesRoot = keep; rootSel.value = keep; }
+      else if (roots[0]) { filesRoot = roots[0].id; rootSel.value = filesRoot; }
+      if (filesRoot) await loadFiles();
+      return;
+    }
+    const entries = j.entries || [], frag = document.createDocumentFragment(), nav = document.createElement('div');
+    nav.className = 'row'; nav.style.marginTop = '8px';
+    if (filesPath) { const up = document.createElement('button'); up.type = 'button'; up.textContent = 'Up'; up.onclick = () => { filesPath = filesPath.split('/').slice(0, -1).join('/'); loadFiles(); }; nav.append(up); }
+    const where = document.createElement('span'); where.className = 'muted'; where.textContent = (j.label || filesRoot) + ' / ' + (filesPath || ''); nav.append(where); frag.append(nav);
+    for (const e of entries) {
+      const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '4px';
+      if (e.dir) { const b = document.createElement('button'); b.type = 'button'; b.className = 'outlined'; b.textContent = e.name + '/'; b.onclick = () => { filesPath = filesPath ? filesPath + '/' + e.name : e.name; loadFiles(); }; row.append(b); }
+      else {
+        const span = document.createElement('span'); span.textContent = e.name;
+        const a = document.createElement('a'); a.textContent = 'Download'; a.href = '/api/file?root=' + encodeURIComponent(filesRoot) + '&path=' + encodeURIComponent(filesPath ? filesPath + '/' + e.name : e.name); a.setAttribute('download', e.name);
+        row.append(span, a);
+      }
+      const meta = document.createElement('span'); meta.className = 'muted'; meta.textContent = e.dir ? 'folder' : (e.size + ' B'); row.append(meta); frag.append(row);
+    }
+    if (!entries.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Empty folder.'; frag.append(p); }
+    list.replaceChildren(frag);
+    status.textContent = entries.length + ' entries (read-only).';
+  } catch (e) { $('filesStatus').textContent = 'Files unavailable.'; }
+}
 async function refresh() {
   const r = await fetch('/api/status'); if (!r.ok) throw Error('Desktop unavailable'); state = await r.json();
   settings = { ...state.options, ...state.options.controls }; delete settings.controls; delete settings.device;
@@ -709,6 +746,8 @@ async function refresh() {
     if (rows.some(r => r[0] === keep)) sel.value = keep;
     cs.textContent = cj.active === false ? 'Cluster list unavailable.' : `${rows.length} phone${rows.length === 1 ? '' : 's'} in the cluster (read-only).`;
   } catch (e) { $('clusterStatus').textContent = 'Cluster list unavailable.'; }
+  const fileSig = state.paired ? state.address : '';
+  if (fileSig !== filesSig) { filesSig = fileSig; filesRoot = ''; filesPath = ''; loadFiles(); }
   $('phone').textContent = state.paired ? state.phone : 'Connect your phone';
   $('phoneAddress').textContent = state.address;
   $('pair').hidden = state.paired; $('paired').hidden = !state.paired;

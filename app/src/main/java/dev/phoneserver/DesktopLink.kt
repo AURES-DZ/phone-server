@@ -31,6 +31,7 @@ class DesktopLink private constructor(private val ctx: Context) {
     private val streams = HashMap<String, Stream>()
     private val pairing = DesktopCore.Pairing()
     private val acknowledgements = DesktopCore.Acknowledgements()
+    private val files by lazy { FileBrowser(ctx, Paths(ctx)) }
     private val timer = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "desktop-acks").apply { isDaemon = true } }
     private val phoneId = ctx.getSharedPreferences("desktop", Context.MODE_PRIVATE).let { prefs ->
         prefs.getString("phoneId", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("phoneId", it).apply() }
@@ -102,8 +103,10 @@ class DesktopLink private constructor(private val ctx: Context) {
         val id = authenticate(r) ?: return Response.error(401, "Pair again")
         return when (r.method to r.path) {
             "GET" to "/desktop/v1/hello" -> Response.json(JSONObject().put("phone", Build.MODEL).put("computerId", id)
-                .put("cameras", DesktopWebcamService.cameras(ctx)).put("features", JSONArray(listOf("webcam", "macros", "cluster"))))
+                .put("cameras", DesktopWebcamService.cameras(ctx)).put("features", JSONArray(listOf("webcam", "macros", "cluster", "files"))))
             "GET" to "/desktop/v1/cluster" -> clusterSummary()
+            "GET" to "/desktop/v1/files" -> desktopFiles(r)
+            "GET" to "/desktop/v1/files/download" -> desktopFileDownload(r)
             "GET" to "/desktop/v1/events" -> events(id)
             "POST" to "/desktop/v1/ack" -> {
                 val a = r.json(); val ok = a.get("ok"); require(ok is Boolean)
@@ -117,6 +120,22 @@ class DesktopLink private constructor(private val ctx: Context) {
             else -> Response.error(404, "No such desktop endpoint")
         }
     }
+    /** Read-only file browser roots/listing from the same allowlisted roots as the dashboard. */
+    private fun desktopFiles(r: Request): Response {
+        val root = r.query["root"].orEmpty()
+        if (root.isBlank()) return files.handle(r, emptyList())
+        if (!Regex("[A-Za-z0-9_-]{1,64}").matches(root)) return Response.error(400, "invalid root")
+        return files.handle(r, listOf(root))
+    }
+
+    /** Read-only file/folder download through FileBrowser's root/path safety checks. */
+    private fun desktopFileDownload(r: Request): Response {
+        val root = r.query["root"].orEmpty()
+        if (!Regex("[A-Za-z0-9_-]{1,64}").matches(root)) return Response.error(400, "invalid root")
+        if (r.query["path"].isNullOrBlank()) return Response.error(400, "path required")
+        return files.handle(r, listOf(root, "download"))
+    }
+
     /** Read-only cluster summary for a paired desktop (self + paired members; no secrets). */
     private fun clusterSummary(): Response {
         val c = Cluster.instance ?: return Response.json(JSONObject().put("active", false)

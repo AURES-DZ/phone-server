@@ -1963,6 +1963,12 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   maps the desktop build (webcam, MacroPads, pairing) against every phone/dashboard
   capability with gaps, priorities and the DESKTOP2-R1..R4 plan. Read-only; no app code
   changed. `tests/desktop-parity.test.cjs` pins it.
+  **R2 progress (26 December 2026):** connection details card, multi-phone cluster picker and
+  read-only desktop Files card/API (`/desktop/v1/files`, `/desktop/v1/files/download`, local
+  `/api/files` + `/api/file`) landed with `tests/desktop-cluster.test.cjs`,
+  `tests/desktop-connection.test.cjs` and `tests/desktop-files.test.cjs`. Talk controls, phone
+  settings read-only view and AUDIOQ display remain; desktop Rust is verified only by CI
+  (Linux/Windows checks), rendered UI NOT VERIFIED on this host.
 - [x] Phone-friendly tables (MOBILEUI-R2, REQ-20261222-059): at ≤640px one scroller with a sticky
   first column, a scroll fade affordance, wrapped text, end-aligned numbers and 44px targets;
   semantic tables kept, desktop layout unchanged. Rendered widths NOT VERIFIED (no browser run).
