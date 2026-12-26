@@ -761,6 +761,11 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <th scope="col" data-i18n="network.scanDevices">Devices</th>
         </tr></thead><tbody id="netDevSummary" aria-live="polite"></tbody></table></div>
       </div>
+      <div class="card pad" id="auroraNetCard" style="margin-top:16px">
+        <h2 data-i18n="network.vizTitle">Network map</h2>
+        <p class="hint" data-i18n="network.vizHint">Drawn only from the last discovery scan on this phone; silent devices are not invented.</p>
+        <div id="auroraNetViz" class="aurora-net" aria-live="polite"></div>
+      </div>
       <h2 data-i18n="network.tools">Tools</h2><div class="grid" id="netTools"></div>
       <div class="card pad" style="margin-top:16px"><div class="job-head"><h3 class="grow" data-i18n="network.iperfTitle">iperf3 server :5201</h3><button class="switch" role="switch" aria-checked="false" aria-label="Run iperf3 server" data-i18n-aria-label="network.iperfRun" data-act="netServer" id="netServer"></button></div><p class="hint" data-i18n="network.iperfHint">Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.</p><pre class="mono" id="netServerOutput" style="max-height:160px;overflow:auto;white-space:pre-wrap"></pre></div>
     </section>
@@ -8004,6 +8009,53 @@ $('#netTools').innerHTML = networkTools.map(([kind, title, ...fields]) => `<div 
   <div class="notice hidden" data-network-fallback>This phone doesn't allow ping from apps; use the TCP check instead. <button class="btn sm" data-act="netTcpOffer" data-kind="${kind}">Use TCP check</button></div>
   <pre class="mono" data-network-output style="background:var(--bg);padding:12px;max-height:260px;overflow:auto;white-space:pre-wrap" aria-live="polite"></pre><div class="hint" data-network-status></div></div>`).join('');
 let networkServer = false, networkNode = null;
+/** AURORA-05: network map drawn only from real discovery devices/interfaces (never invented). */
+function paintAuroraNetViz(d) {
+  const box = $('#auroraNetViz'); if (!box) return;
+  const disc = (d && d.discovery) || {};
+  const devs = Array.isArray((d && d.discovery && d.discovery.devices)) ? d.discovery.devices : [];
+  const ifaces = Array.isArray((d && d.interfaces)) ? d.interfaces : [];
+  const gw = (d && Array.isArray(d.gateway) && d.gateway[0]) || '';
+  if (!devs.length) {
+    const scanning = !!disc.running;
+    const msg = scanning ? dt('network.vizScanning', 'Scanning the local network…')
+      : dt('network.vizEmpty', 'No devices discovered yet. Use Discover to scan the local network.');
+    setHTML(box, `<div class="nx-state" data-state="${scanning ? 'busy' : 'empty'}" role="status"><span class="badge ${scanning ? 'starting' : ''}">${esc(msg)}</span></div>`);
+    return;
+  }
+  const sorted = devs.slice().sort((a, b) => (Number(!!b.found) - Number(!!a.found))
+    || ((Number(b.lastSeen) || 0) - (Number(a.lastSeen) || 0))
+    || String(a.ip || '').localeCompare(String(b.ip || '')));
+  const shown = sorted.slice(0, 12), extra = sorted.length - shown.length;
+  const W = 640, H = 300, cx = W / 2, cy = H / 2, rx = 220, ry = 96;
+  const phoneLabel = (d && d.ssid) || dt('network.vizThisPhone', 'This phone');
+  const nodes = shown.map((x, i) => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI / shown.length);
+    const x0 = Math.round(cx + Math.cos(ang) * rx), y0 = Math.round(cy + Math.sin(ang) * ry);
+    const stale = x.found === false;
+    const isGw = !!gw && x.ip === gw;
+    const name = x.name || x.ip || '';
+    const sources = Array.isArray(x.sources) ? x.sources.join('/') : '';
+    const ports = Array.isArray(x.ports) ? x.ports.join(',') : '';
+    const tip = [x.ip, name, sources, ports ? ':' + ports : ''].filter(Boolean).join(' · ');
+    return {x, x0, y0, stale, isGw, tip, name};
+  });
+  const links = nodes.map(n => `<path class="net-link ${n.stale ? 'stale' : 'live'}" d="M ${cx} ${cy} L ${n.x0} ${n.y0}"/>`).join('');
+  const staleText = esc(dt('network.vizStale', 'Not found in the latest scan'));
+  const marks = nodes.map(n => `<g class="net-node ${n.stale ? 'stale' : 'live'}${n.isGw ? ' gateway' : ''}" data-ip="${esc(n.x.ip || '')}" data-found="${n.stale ? '0' : '1'}" data-stale="${n.stale ? '1' : '0'}"${n.isGw ? ' data-gateway="1"' : ''}><title>${esc(n.tip)}${n.stale ? ' · ' + staleText : ''}</title><circle cx="${n.x0}" cy="${n.y0}" r="7"/><text x="${n.x0}" y="${n.y0 - 12}">${esc(n.name)}</text></g>`).join('');
+  const list = nodes.map(n => `<li data-ip="${esc(n.x.ip || '')}">${esc(n.name)} <span class="hint">${esc(n.x.ip || '')}${n.isGw ? ' · ' + esc(gw) : ''}${n.stale ? ' · ' + staleText : ''}</span></li>`).join('');
+  const extraText = extra > 0 ? `<p class="hint">${extra} ${esc(dt('network.vizMore', 'more discovered'))}</p>` : '';
+  setHTML(box, `<div class="aurora-net" data-total="${sorted.length}">
+    <svg class="net-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(dt('network.vizTitle', 'Network map'))}">
+      <circle class="net-ring" cx="${cx}" cy="${cy}" r="64"/>
+      ${links}
+      <g class="net-node this"><circle cx="${cx}" cy="${cy}" r="12"/><text x="${cx}" y="${cy + 26}">${esc(phoneLabel)}</text></g>
+      ${marks}
+    </svg>
+    <ul class="net-list" aria-label="${esc(dt('network.vizTitle', 'Network map'))}">${list}</ul>
+    ${extraText}
+  </div>`);
+}
 async function renderNetwork() {
   const target = node, d = await api('network');
   if (target !== node || tab !== 'network') return;
@@ -8027,6 +8079,7 @@ async function renderNetwork() {
     <p>Default gateway: ${esc(d.gateway.join(', ') || 'Unavailable')}${d.discovery.gateway?.name ? ` (${esc(d.discovery.gateway.name)})` : ''}</p><p>DNS: ${esc(d.dns.join(', ') || 'Unavailable')}</p>`);
   push('rx', d.metrics.rxBps); push('tx', d.metrics.txBps);
   setHTML($('#netTraffic'), `<p>Whole phone: ↓ ${rate(d.metrics.rxBps)} · ↑ ${rate(d.metrics.txBps)}</p>${spark([hist.rx, hist.tx], 10240, ['', 'b'])}`);
+  paintAuroraNetViz(d);
   $('#netDiscover').disabled = d.discovery.running; $('#netDiscoveryCancel').disabled = !d.discovery.running;
   const found = (d.discovery.devices || []).length;
   const started = d.discovery.started ? new Date(d.discovery.started).toLocaleString() : '—';

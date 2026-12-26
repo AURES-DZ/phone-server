@@ -273,7 +273,7 @@
       'network.tools': 'Tools',
       'network.iperfTitle': 'iperf3 server :5201',
       'network.iperfRun': 'Run iperf3 server',
-      'network.iperfHint': 'Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.',
+      'network.vizTitle': 'Network map', 'network.vizHint': 'Drawn only from the last discovery scan on this phone; silent devices are not invented.', 'network.vizEmpty': 'No devices discovered yet. Use Discover to scan the local network.', 'network.vizScanning': 'Scanning the local network…', 'network.vizThisPhone': 'This phone', 'network.vizStale': 'Not found in the latest scan', 'network.vizMore': 'more discovered', 'network.iperfHint': 'Runs while this page is open and asks for it. Other devices can connect to this phone on port 5201.',
       'updates.forceHint': '<b>Not updating from the card above?</b> Force a fresh download of the latest release.',
       'updates.installedHint': 'Every installed module is listed above with its own version and Update button. You can also see install, data and logs from <a href="#modules">Modules</a>.',
       // AI run/models/usage, cameras and module filters (Arabic sweep)
@@ -1519,7 +1519,7 @@
       'network.tools': 'الأدوات',
       'network.iperfTitle': 'خادم iperf3 :5201',
       'network.iperfRun': 'تشغيل خادم iperf3',
-      'network.iperfHint': 'يعمل ما دامت هذه الصفحة مفتوحة وتطلبه. يمكن للأجهزة الأخرى الاتصال بهذا الهاتف على المنفذ 5201.',
+      'network.vizTitle': 'خريطة الشبكة', 'network.vizHint': 'تُرسم فقط من آخر فحص اكتشاف على هذا الهاتف؛ الأجهزة الصامتة لا تُختلق.', 'network.vizEmpty': 'لم تُكتشف أجهزة بعد. استخدم اكتشاف لفحص الشبكة المحلية.', 'network.vizScanning': 'جارٍ فحص الشبكة المحلية…', 'network.vizThisPhone': 'هذا الهاتف', 'network.vizStale': 'لم يوجد في آخر فحص', 'network.vizMore': 'أخرى مكتشفة', 'network.iperfHint': 'يعمل ما دامت هذه الصفحة مفتوحة وتطلبه. يمكن للأجهزة الأخرى الاتصال بهذا الهاتف على المنفذ 5201.',
       'updates.forceHint': '<b>لا يتحدث من البطاقة أعلاه؟</b> افرض تنزيلًا جديدًا لأحدث إصدار.',
       'updates.installedHint': 'كل وحدة مثبتة مدرجة أعلاه بإصدارها وزر التحديث الخاص بها. يمكنك أيضًا رؤية التثبيت والبيانات والسجلات من <a href="#modules">الوحدات</a>.',
       // AI run/models/usage, cameras and module filters (Arabic sweep)
@@ -2762,7 +2762,7 @@
       'network.tools': 'Ferramentas',
       'network.iperfTitle': 'Servidor iperf3 :5201',
       'network.iperfRun': 'Rodar servidor iperf3',
-      'network.iperfHint': 'Roda enquanto esta página estiver aberta e pedir. Outros dispositivos podem conectar a este telefone na porta 5201.',
+      'network.vizTitle': 'Mapa da rede', 'network.vizHint': 'Desenhado apenas da última verificação de descoberta neste telefone; aparelhos silenciosos não são inventados.', 'network.vizEmpty': 'Nenhum dispositivo descoberto ainda. Use Descobrir para verificar a rede local.', 'network.vizScanning': 'Verificando a rede local…', 'network.vizThisPhone': 'Este telefone', 'network.vizStale': 'Não encontrado na última verificação', 'network.vizMore': 'mais descobertos', 'network.iperfHint': 'Roda enquanto esta página estiver aberta e pedir. Outros dispositivos podem conectar a este telefone na porta 5201.',
       'updates.forceHint': '<b>Não está atualizando pelo cartão acima?</b> Force um novo download do release mais recente.',
       'updates.installedHint': 'Cada módulo instalado aparece acima com sua versão e botão Atualizar. Você também vê instalação, dados e logs em <a href="#modules">Módulos</a>.',
       // AI run/models/usage, cameras and module filters (Arabic sweep)
