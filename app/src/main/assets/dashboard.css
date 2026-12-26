@@ -1586,3 +1586,20 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
   .fname a { white-space: normal; overflow-wrap: anywhere; }
   .dtable td, .ftable td { overflow-wrap: anywhere; }
 }
+
+/* Component primitives (REQ-140 Phase 1): layout stacks/rows, chips and state badges built only from --nx-* tokens. */
+.nx-stack { display: flex; flex-direction: column; gap: var(--nx-space-3); min-width: 0; }
+.nx-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--nx-space-2); min-width: 0; }
+.nx-chip { display: inline-flex; align-items: center; gap: var(--nx-space-1); padding: var(--nx-space-1) var(--nx-space-2); border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); background: var(--nx-surface-2); color: var(--nx-text-2); font-size: var(--nx-text-xs); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.nx-chip[data-tone="accent"] { border-color: var(--nx-accent); color: var(--nx-accent); background: var(--nx-accent-soft); }
+.nx-chip[data-tone="ok"] { color: var(--nx-ok); background: var(--nx-ok-soft); }
+.nx-chip[data-tone="warn"] { color: var(--nx-warn); background: var(--nx-warn-soft); }
+.nx-chip[data-tone="bad"] { color: var(--nx-bad); background: var(--nx-bad-soft); }
+.nx-state { display: inline-flex; align-items: center; gap: var(--nx-space-1); padding: var(--nx-space-1) var(--nx-space-2); border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); background: var(--nx-surface); color: var(--nx-text-2); font-size: var(--nx-text-xs); font-weight: 600; line-height: 1.2; }
+.nx-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.nx-state[data-state="ok"] { color: var(--nx-ok); border-color: var(--nx-ok); }
+.nx-state[data-state="warn"] { color: var(--nx-warn); border-color: var(--nx-warn); }
+.nx-state[data-state="error"] { color: var(--nx-bad); border-color: var(--nx-bad); }
+.nx-state[data-state="stale"] { color: var(--nx-muted); border-style: dashed; }
+.nx-state[data-state="info"] { color: var(--nx-accent); border-color: var(--nx-accent); }
+@media (prefers-reduced-motion: reduce) { .nx-stack, .nx-row, .nx-chip, .nx-state { transition: none; animation: none; } }

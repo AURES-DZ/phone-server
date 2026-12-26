@@ -18,10 +18,13 @@ class Config(ctx: Context) {
         get() = LocaleCore.normalize(prefs.getString("language", LocaleCore.DEFAULT))
         set(v) = prefs.edit().putString("language", LocaleCore.normalize(v)).apply()
 
-    /** Native phone interface only: system, light, dark or oled (true black for OLED screens). */
+    /**
+     * Native appearance mirror: system, light, dark or oled (true black for OLED screens).
+     * Normalized through AppearanceCore; ui-prefs.json stays canonical (REQ-140 Phase 1).
+     */
     var appearance: String
-        get() = prefs.getString("appearance", "system")!!
-        set(v) = prefs.edit().putString("appearance", v).apply()
+        get() = AppearanceCore.normalizeConfigAppearance(prefs.getString("appearance", "system"))
+        set(v) = prefs.edit().putString("appearance", AppearanceCore.normalizeConfigAppearance(v)).apply()
 
     /**
      * Runtime edition: "full" or "lite" (see [EditionCore]). Lite hides the heavy catalog

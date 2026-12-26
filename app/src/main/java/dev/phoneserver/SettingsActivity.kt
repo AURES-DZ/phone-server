@@ -101,7 +101,9 @@ class SettingsActivity : MobileActivity() {
             val values = listOf("system", "light", "dark", "oled")
             addView(design.segmented(listOf(getString(R.string.settings_theme_auto), getString(R.string.settings_theme_light),
                 getString(R.string.settings_theme_dark), getString(R.string.settings_theme_oled)), values.indexOf(cfg.appearance).coerceAtLeast(0)) { i ->
-                cfg.appearance = values[i]; ui.postDelayed({ recreate() }, 180)
+                cfg.appearance = values[i]
+                runCatching { UiPrefs(File(Paths(this@SettingsActivity).root, "ui-prefs.json")).syncThemeFromConfig(values[i]) }
+                ui.postDelayed({ recreate() }, 180)
             }.view, design.lp(top = Space.SM))
         })
         if (Palette.dynamicAvailable()) look.item(design.switchRow(Icon.Swatch, getString(R.string.settings_wallpaper), getString(R.string.settings_wallpaper_body), cfg.dynamicColor) {
