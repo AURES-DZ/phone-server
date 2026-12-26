@@ -21,13 +21,13 @@ object Services {
     /** One process of a multi-service app, in its image's rootfs or in Alpine. */
     private fun serviceSpec(
         app: AppDef, svc: ServiceDef, apps: Apps, alpine: Alpine, p: Paths, storageDir: String?,
-        procEnv: Map<String, String>,
+        procEnv: Map<String, String>, extraEnv: Map<String, String> = emptyMap(),
     ): Spec {
         val rootfs = svc.image?.let { apps.imageDir(app, it) } ?: alpine.root
         val image = svc.image?.let { ImageConfig.read(rootfs) }
         val argv = (svc.run ?: image?.let { it.entrypoint + it.cmd }.orEmpty()) + svc.args
         val secret = if (svc.env.values.any { "{{secret}}" in it }) apps.secret(app) else ""
-        val env = svc.env.mapValues { it.value.replace("{{secret}}", secret) }
+        val env = svc.env.mapValues { it.value.replace("{{secret}}", secret) } + extraEnv
         val binds = svc.binds.map { (host, guest) ->
             val path = when {
                 host == "@storage" -> storageDir ?: File(apps.dataDir(app), "storage").path
@@ -89,13 +89,18 @@ object Services {
             for (d in deploys.all()) deploys.spec(d, alpine)?.let(::add)
             val procEnv = alpine.processEnv()
             val apps = Apps(ctx, p)
+            val mlInstalled = apps.catalog.firstOrNull { it.id == ImmichMlCore.ML_APP_ID }
+                ?.let { apps.isInstalled(it) } == true
             for (app in apps.installed().filterNot { c.isDisabled(it.id) }) {
                 val dir = app.storagePath?.let { c.storageDir(app) }
+                val extraEnv = if (app.id == ImmichMlCore.APP_ID) {
+                    ImmichMlCore.envOverride(ImmichMlCore.effectiveEnabled(c.immichMlEnabled, mlInstalled))
+                } else emptyMap()
                 if (app.services.isEmpty()) {
                     val binds = if (dir != null) listOf(dir to app.storagePath!!) else emptyList()
-                    add(Spec(app.id, waitFor(dir, alpine.command(app.run, app.env, binds)), procEnv))
+                    add(Spec(app.id, waitFor(dir, alpine.command(app.run, app.env + extraEnv, binds)), procEnv))
                 } else {
-                    for (svc in app.services) add(serviceSpec(app, svc, apps, alpine, p, dir, procEnv))
+                    for (svc in app.services) add(serviceSpec(app, svc, apps, alpine, p, dir, procEnv, extraEnv))
                 }
             }
         }

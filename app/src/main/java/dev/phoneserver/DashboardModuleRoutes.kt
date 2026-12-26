@@ -744,6 +744,39 @@ internal fun Dashboard.requestHost(r: Request): String {
         ?: raw.substringBefore(':').trim('[', ']').ifEmpty { "127.0.0.1" }
 }
 
+/** REQ-20261223-089: Immich ML opt-in status from real installed apps + persisted switch. */
+internal fun Dashboard.immichMlJson(): JSONObject {
+    val mlDef = apps.catalog.firstOrNull { it.id == ImmichMlCore.ML_APP_ID }
+    val mlInstalled = mlDef != null && apps.isInstalled(mlDef)
+    val immichDef = apps.catalog.firstOrNull { it.id == ImmichMlCore.APP_ID }
+    val immichInstalled = immichDef != null && apps.isInstalled(immichDef)
+    val enabled = cfg.immichMlEnabled
+    val d = ImmichMlCore.decide(enabled, mlInstalled, immichInstalled)
+    val env = JSONObject()
+    d.env.forEach { (k, v) -> env.put(k, v) }
+    return JSONObject().put("enabled", enabled).put("effective", d.effective)
+        .put("mlInstalled", mlInstalled).put("immichInstalled", immichInstalled)
+        .put("blocked", d.blocked).put("reason", d.reason).put("port", ImmichMlCore.ML_PORT)
+        .put("env", env)
+}
+
+/** Toggle Immich ML (default OFF): refuses without the immich-ml companion, audits and restarts Immich. */
+internal fun Dashboard.immichMlSet(r: Request): Response {
+    val body = runCatching { r.json() }.getOrNull() ?: return Response.error(400, "Expected a JSON object")
+    val on = body.optBoolean("enabled", false)
+    if (on) {
+        val mlDef = apps.catalog.firstOrNull { it.id == ImmichMlCore.ML_APP_ID }
+        if (mlDef == null || !apps.isInstalled(mlDef)) {
+            return Response.error(409, "Install the Immich ML companion first (immich-ml)")
+        }
+    }
+    cfg.immichMlEnabled = on
+    mcp.auditEvent(r.client, "dashboard", "immich.ml.set", JSONObject().put("enabled", on))
+    val immichDef = apps.catalog.firstOrNull { it.id == ImmichMlCore.APP_ID }
+    if (ServerService.running && immichDef != null && apps.isInstalled(immichDef)) ServerService.restart(ctx)
+    return Response.json(immichMlJson())
+}
+
 internal fun Dashboard.moduleAction(id: String, action: String, r: Request): Response {
     if (id == "network") {
         if (action !in setOf("enable", "disable")) return Response.error(400, "Network tools can only be turned on or off")
@@ -1048,6 +1081,8 @@ internal fun Dashboard.dashboardModulesRoutes(r: Request, seg: List<String>, pee
         r.method == "POST" && seg == listOf("backup", "save") -> backupSave()
         r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
         r.method == "POST" && seg == listOf("backup", "sql-import") -> importSqlDumps()
+        r.method == "GET" && seg == listOf("modules", "immich", "ml") -> Response.json(immichMlJson())
+        r.method == "POST" && seg == listOf("modules", "immich", "ml") -> immichMlSet(r)
         r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
         r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "db-test" -> dbTest(seg[1], r)
         // A top-level link: 302 to the module's real URL, with Basic credentials in the URL when

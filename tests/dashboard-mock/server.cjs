@@ -1031,6 +1031,22 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       const linked = reg.records.filter(r => r.kind === 'linked').map(r => recordJson(r, '', ''));
       return send(res, {presets, linked, skipped: reg.skipped}, 200, {'Cache-Control': 'no-store'});
     }
+    if (s[0] === 'modules' && s.length === 3 && s[1] === 'immich' && s[2] === 'ml') {
+      if (method !== 'GET' && method !== 'POST') return false;
+      const ml = p.apps.find(a => a.def.id === 'immich-ml'), im = p.apps.find(a => a.def.id === 'immich');
+      const mlInstalled = !!(ml && ml.installed), immichInstalled = !!(im && im.installed);
+      if (method === 'POST') {
+        const on = !!(b && b.enabled === true);
+        if (on && !mlInstalled) fail(409, 'Install the Immich ML companion first (immich-ml)');
+        p.immichMl = on;
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'immich.ml.set', args: JSON.stringify({enabled: on}), ok: true});
+      }
+      const on = p.immichMl === true;
+      const effective = on && mlInstalled && immichInstalled;
+      const reason = !on ? '' : !immichInstalled ? 'immich-missing' : !mlInstalled ? 'ml-missing' : '';
+      const env = effective ? {'IMMICH_MACHINE_LEARNING_ENABLED': 'true', 'IMMICH_MACHINE_LEARNING_URL': 'http://127.0.0.1:3003'} : {'IMMICH_MACHINE_LEARNING_ENABLED': 'false'};
+      return send(res, {enabled: on, effective, mlInstalled, immichInstalled, blocked: on && !effective, reason, port: 3003, env});
+    }
     if (method === 'GET' && s[0] === 'modules' && s.length === 3 && s[2] === 'connection') {
       const a = need(p.apps.find(a => a.def.id === s[1] && a.installed && a.def.connection), 'No module connection details');
       return send(res, {port: a.def.port, username: a.def.connection.username || '', password: 'mock-default-password',
