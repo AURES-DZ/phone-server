@@ -1,13 +1,13 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T08:02:43.256Z",
+  "generatedAt": "2026-12-26T09:11:49.352Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 89,
+    "roadmapOpen": 86,
     "roadmapPartial": 129,
     "notesNeedingCheck": 176
   },
@@ -951,21 +951,6 @@
       "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
       "state": "partial",
       "text": "AURORA-00 Phase 0 baseline: inventory (28 web views, 9 Android activities,"
-    },
-    {
-      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
-      "state": "open",
-      "text": "AURORA-02 Motion tokens + reduced-motion: durations/easings as tokens,"
-    },
-    {
-      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
-      "state": "open",
-      "text": "AURORA-03 Heartbeat: a living pulse driven only by real poll state; stopped"
-    },
-    {
-      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
-      "state": "open",
-      "text": "AURORA-04 Server Core visual: one status surface from /api/overview only."
     },
     {
       "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",

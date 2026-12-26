@@ -739,6 +739,11 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
     <section data-view="overview">
       <div class="page-head"><div><h1 data-i18n="nav.overview">Overview</h1><div class="sub" id="ovSub">&nbsp;</div></div><div class="ov-tools" id="ovTools"></div></div>
       <div class="dash-tabs" id="dashTabs" role="tablist" aria-label="Dashboards" hidden></div>
+      <div class="card pad aurora-core" id="auroraCore" role="status" aria-live="polite">
+        <div class="row"><b class="grow" data-i18n="aurora.core.title">Server core</b><span class="hint" id="auroraCoreState"></span></div>
+        <svg class="beat" viewBox="0 0 120 24" aria-hidden="true"><polyline points="0,12 18,12 24,4 30,20 36,12 120,12"/></svg>
+        <div id="auroraCoreBody" class="row" style="flex-wrap:wrap;gap:8px"></div>
+      </div>
       <!-- Widgets are drawn here from the saved dashboard (see Widgets). The four built-in widgets keep their ids. -->
       <div class="wgrid" id="ovGrid"></div>
     </section>
@@ -7779,8 +7784,30 @@ async function paintWidgets() {
     try { await p.paint(el, w); } catch (e) { setHTML(el, `<div class="hint" style="color:var(--bad)">${esc(e.message)}</div>`); }
   }));
 }
+function paintAuroraCore(d) {
+  const box = $('#auroraCore'), body = $('#auroraCoreBody'); if (!box || !body) return;
+  const s = (d && d.status) || {}, services = (d && d.services) || [];
+  const running = s.running !== false;
+  box.classList.toggle('flat', !running);
+  const active = services.filter(x => x.state === 'running').length;
+  const mt = s.metrics || {};
+  const ramUsed = s.ramTotalMb ? Math.round(100 * (1 - s.ramFreeMb / s.ramTotalMb)) : null;
+  const diskUsed = s.storageTotalMb ? Math.round(100 * (1 - s.storageFreeMb / s.storageTotalMb)) : null;
+  const chip = (label, val) => val == null ? '' : `<span class="chip">${esc(label)}: <b>${esc(String(val))}</b></span>`;
+  const state = tx(running ? 'aurora.core.running' : 'aurora.core.stopped', running ? 'Running' : 'Stopped');
+  const st = $('#auroraCoreState'); if (st) st.textContent = state;
+  setHTML(body, [
+    `<span class="badge ${running ? 'running' : 'backoff'}">${esc(state)}</span>`,
+    chip(tx('aurora.core.services', 'Services'), `${active} / ${services.length}`),
+    chip(tx('aurora.core.cpu', 'CPU'), typeof mt.cpu === 'number' ? mt.cpu.toFixed(1) + '%' : null),
+    chip(tx('aurora.core.memory', 'Memory'), ramUsed == null ? null : ramUsed + '%'),
+    chip(tx('aurora.core.storage', 'Storage'), diskUsed == null ? null : diskUsed + '%'),
+    chip(tx('aurora.core.battery', 'Battery'), typeof s.battery === 'number' ? s.battery + '%' : null),
+    chip(tx('aurora.core.uptime', 'Uptime'), s.uptime ? ago(s.uptime) : null),
+  ].filter(Boolean).join(''));
+}
 function paintOverview(d) {
-  ovData = d; noteJob(d.modules.job);
+  ovData = d; noteJob(d.modules.job); if (typeof paintAuroraCore === 'function') paintAuroraCore(d);
   const s = d.status, mt = s.metrics;
   $('#sideDevice').textContent = `${s.model} · Android ${s.android}`;
   setHTML($('#ovSub'), `${esc(s.model)} · Android ${esc(s.android)} · up ${ago(s.uptime)}`);
