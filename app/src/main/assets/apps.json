@@ -437,6 +437,45 @@
     }
   },
   {
+    "id": "immich-ml",
+    "category": "media",
+    "edition": "full",
+    "name": "Immich ML",
+    "description": "Optional face and object recognition companion for Immich. Heavy on phone CPU, RAM, battery and heat; install it only when you enable recognition from the Immich card. Off by default.",
+    "i18n": {
+      "ar": {
+        "description": "رفيق اختياري للتعرّف على الوجوه والأجسام لـImmich. ثقيل على معالج الهاتف وذاكرته وبطاريته وحرارته؛ ثبّته فقط عند تفعيل التعرّف من بطاقة Immich. متوقف افتراضيًا."
+      }
+    },
+    "port": 3003,
+    "openable": false,
+    "size": "≈ 1.2 GB",
+    "arches": ["arm64", "amd64"],
+    "images": {
+      "server": "ghcr.io/immich-app/immich-machine-learning:v3.2.4"
+    },
+    "install": "true",
+    "uninstall": "true",
+    "data": [],
+    "run": [],
+    "services": [
+      {
+        "name": "server",
+        "image": "server",
+        "env": {
+          "MACHINE_LEARNING_CACHE_FOLDER": "/cache",
+          "MACHINE_LEARNING_PORT": "3003"
+        },
+        "binds": [
+          ["@data/cache", "/cache"]
+        ]
+      }
+    ],
+    "update": {
+      "kind": "oci"
+    }
+  },
+  {
     "id": "adguard",
     "category": "security",
     "edition": "full",

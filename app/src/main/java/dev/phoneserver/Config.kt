@@ -208,6 +208,11 @@ class Config(ctx: Context) {
         get() = prefs.getLong("timed_stop_resume_at_ms", 0L)
         set(v) = prefs.edit().putLong("timed_stop_resume_at_ms", v).apply()
 
+    /** Immich face/object recognition opt-in (REQ-20261223-089): default OFF; requires immich-ml. */
+    var immichMlEnabled: Boolean
+        get() = prefs.getBoolean("immich_ml_enabled", false)
+        set(v) = prefs.edit().putBoolean("immich_ml_enabled", v).apply()
+
     /** Silent mode: background work posts no notifications or popups; results stay in the app. */
     var silentMode: Boolean
         get() = prefs.getBoolean("silent_mode", false)

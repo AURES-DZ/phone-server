@@ -42,7 +42,7 @@ when they are stale.
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 8, in progress 1, open 5
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 2, open 1
-- [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 2, open 1
+- [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 162 done, 130 in progress, 73 open.
+**Totals:** 164 done, 129 in progress, 72 open.
 
 ### Status snapshot
 
@@ -87,7 +87,7 @@ when they are stale.
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 8 | 1 | 5 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 2 | 1 |
-| Immich ML opt-in (REQ-20261223-089) | 0 | 2 | 1 |
+| Immich ML opt-in (REQ-20261223-089) | 2 | 1 | 0 |
 | Interface & localisation | 24 | 4 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
@@ -1812,14 +1812,22 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 
 ## Immich ML opt-in (REQ-20261223-089)
 
-- [~] IMML-0 Feasibility audit: `docs/IMMICH-ML-AUDIT.md` - ML is a separate service
+- [x] IMML-0 Feasibility audit: `docs/IMMICH-ML-AUDIT.md` - ML is a separate service
   (server env already `IMMICH_MACHINE_LEARNING_ENABLED=false`), heavy on phone CPU;
   catalog services are unconditional, so the honest slice is a separate `immich-ml`
-  entry + toggle. Default stays OFF.
-- [ ] IMML-1 `immich-ml` companion entry (pinned image, oci driver) + card toggle with
+  entry + toggle. Default stays OFF. **26 December 2026:** implementation landed in IMML-1.
+- [x] IMML-1 `immich-ml` companion entry (pinned image, oci driver) + card toggle with
   CPU/RAM/battery/heat warning; on = env true + ML URL + restart, off = restored default.
   Acceptance: catalog tests, mock round-trip, i18n parity; idle CPU/RAM measured on a
-  device or marked NOT VERIFIED.
+  device or marked NOT VERIFIED. **26 December 2026:** `immich-ml` catalog entry
+  (`ghcr.io/immich-app/immich-machine-learning:v3.2.4`, oci, port 3003, openable false),
+  resources/README/site entry; pure `ImmichMlCore` (default OFF, companion guard, env
+  override true + `http://127.0.0.1:3003`, warning keys) + `ImmichMlCoreTest`; Config
+  `immichMlEnabled` default false; Services applies env override only when companion +
+  Immich are installed; `GET/POST /api/modules/immich/ml` with 409 guard, audit and
+  Immich restart; Immich card toggle with heavy-resource warning; mock route + guards
+  `tests/immich-ml.test.cjs`; EN/AR/PT-BR copy. Device idle CPU/RAM/battery/heat
+  measurement remains NOT VERIFIED (no device/JDK; CI-only RULE-031).
 
 - [~] Timed stop of the server (REQ-20261223-120): one unified service built from the existing pieces (Routines schedule rules/missed guard, BootWatchdog/AlarmManager pattern, BootReceiver, canonical `ServerService.stop/start`, DashboardSettingsRoutes, BackupScheduleCore due rule) with no parallel scheduler. **Progress (25 December 2026):** audit table `docs/TIMED-STOP-AUDIT.md`; pure `TimedStopCore` (daily/countdown/once, auto-resume 0–1440 min, 3 h missed-fire grace, audit-before-stop with fake-clock fire path) and single `TimedStop` executor + non-exported `TimedStopReceiver`; persisted Config defaults OFF, confirm-to-enable + validation + audit on `/api/settings` and `saveSection`, cancel disarms both alarms; re-arm from `BootReceiver` and `ServerService.onCreate`; exact-alarm-when-allowed else Doze-tolerant inexact fallback; dashboard card beside restart with lockout warning, EN/AR/PT-BR copy, mock parity; JVM `TimedStopCoreTest` + Node `tests/timed-stop.test.cjs`. Still to do: real-phone check that a scheduled stop fires, optional auto-resume restarts the service and a missed one-shot is skipped — timing on device is NOT VERIFIED.
 

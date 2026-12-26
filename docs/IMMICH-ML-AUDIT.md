@@ -51,3 +51,20 @@ in proot), and the server restarted with ML enabled + its URL configured.
    device measurement (idle CPU/RAM of the ml service) recorded or NOT VERIFIED.
 
 Until that slice lands, recognition stays off and the description keeps saying so.
+
+## Implementation (26 December 2026, REQ-20261223-089 / IMML-1)
+
+- Catalog companion `immich-ml` added in `app/src/main/assets/apps.json`: pinned
+  `ghcr.io/immich-app/immich-machine-learning:v3.2.4`, `update.kind=oci`, port 3003,
+  `openable=false`, resources/README/site figures updated.
+- `ImmichMlCore` (pure, JVM-tested): default OFF; enabling requires both `immich` and
+  `immich-ml` installed; effective env sets `IMMICH_MACHINE_LEARNING_ENABLED=true` and
+  `IMMICH_MACHINE_LEARNING_URL=http://127.0.0.1:3003`; OFF restores `false`; warning keys
+  reflect charging state.
+- `Config.immichMlEnabled` defaults false; `Services` applies the env override only when
+  effective; `GET/POST /api/modules/immich/ml` exposes status, refuses enable with 409
+  when the companion is missing, audits `immich.ml.set`, and restarts Immich when installed.
+- Dashboard Immich card shows the toggle and the CPU/RAM/battery/heat warning; mock parity
+  and `tests/immich-ml.test.cjs` guard the round-trip and catalog rules.
+- NOT VERIFIED: idle CPU/RAM/battery/heat measurement on a real phone (no device/JDK;
+  RULE-031 CI-only). Default remains OFF.

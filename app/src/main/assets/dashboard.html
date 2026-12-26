@@ -3245,6 +3245,7 @@ function modCard(x) {
     ${x.notice ? `<div class="notice">${icon('alert')}<span>${esc(x.notice)}</span></div>` : ''}
     ${x.kind === 'app' && x.installed && x.update?.status === 'error' ? `<div class="notice">${icon('alert')}<span>Couldn't check for updates: ${esc(x.update.error || 'check failed')}</span></div>` : ''}
     ${x.id === 'tailscale' && x.enabled ? tailscaleInfo(x.tailscale) : ''}
+    ${x.id === 'immich' && x.installed ? `<div class="notice wrap immich-ml" id="immichMlBox"><div class="grow"><b>${esc(tx('immich.ml.title', 'Face & object recognition (opt-in)'))}</b><div class="hint">${esc(tx('immich.ml.warning', 'Heavy on CPU, RAM, battery and heat; slow on a phone. Keep it charging and idle. Requires the Immich ML companion (immich-ml); off by default.'))}</div><div class="hint" data-immich-ml-state>${esc(tx('immich.ml.loading', 'Checking recognition status…'))}</div></div><button class="switch" role="switch" aria-checked="false" aria-label="${esc(tx('immich.ml.title', 'Face & object recognition'))}" data-act="immichMl" data-id="immich" disabled></button></div>` : ''}
     <div class="mod-foot">
       ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy || blockedR ? 'disabled' : ''}${blockedR ? ` title="${esc(blockedTitle)}"` : ''}>${icon('download')}${esc(tx('mod.install', 'Install'))}</button>` : ''}
       ${x.id === 'camera' && x.enabled ? (blockedR ? `<button class="btn ghost sm" disabled title="${esc(blockedTitle)}">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</button>` : `<a class="btn ghost sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>`) : ''}
@@ -3371,6 +3372,24 @@ function drawModuleList() {
     again?.focus({preventScroll: true});
   }
   if (window.scrollY !== keepY) window.scrollTo(0, keepY);
+  if (typeof paintImmichMl === 'function') paintImmichMl();
+}
+/** REQ-20261223-089: Immich ML opt-in toggle state from the real backend guard. */
+async function paintImmichMl() {
+  const box = $('#immichMlBox'); if (!box) return;
+  const sw = box.querySelector('[data-act="immichMl"]'), st = box.querySelector('[data-immich-ml-state]');
+  try {
+    const m = await api('modules/immich/ml');
+    const on = !!m.effective;
+    if (sw) { setSwitch(sw, on); sw.disabled = !m.immichInstalled || (!m.mlInstalled && !on); }
+    if (st) st.textContent = !m.immichInstalled ? dt('immich.ml.notInstalled', 'Install Immich first.')
+      : m.blocked ? dt(m.reason === 'ml-missing' ? 'immich.ml.needCompanion' : 'immich.ml.unavailable', 'Install the Immich ML companion (immich-ml) to enable recognition.')
+      : on ? dt('immich.ml.on', 'On — server env enabled and restarted')
+      : dt('immich.ml.off', 'Off (default). Recognition stays disabled.');
+  } catch (e) {
+    if (st) st.textContent = dt('immich.ml.unavailable', 'Recognition settings unavailable.');
+    if (sw) sw.disabled = true;
+  }
 }
 async function renderModules() {
   const targetNode = node, check = modCheckedNode !== targetNode;
@@ -6845,6 +6864,15 @@ const ACT = {
   toggleJob(b) { const el = b.closest('#jobBox, #depJob'); el._open = !el.querySelector('pre'); el._html = null; refresh(); },
   install(b) { const x = findMod(b.dataset.id); run(api(`modules/${x.id}/install`, {method: 'POST'}), `Installing ${x.name}`); },
   modConnection: b => showModuleConnection(b.dataset.id),
+  async immichMl(b) {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    setSwitch(b, on); b.disabled = true;
+    try {
+      await api('modules/immich/ml', {method: 'POST', body: {enabled: on}});
+      toast(dt(on ? 'immich.ml.savedOn' : 'immich.ml.savedOff', on ? 'Recognition enabled; Immich restarted.' : 'Recognition disabled; default restored.'));
+    } catch (e) { setSwitch(b, !on); toast(e.message || e, true); }
+    finally { b.disabled = false; paintImmichMl(); }
+  },
   async updateMod(b) {
     const x = findMod(b.dataset.id); b.disabled = true;
     try { await run(api(`modules/${x.id}/update`, {method: 'POST'}), `Updating ${x.name}`); }
