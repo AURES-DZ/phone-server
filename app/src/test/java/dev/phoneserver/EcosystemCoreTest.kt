@@ -26,9 +26,9 @@ class EcosystemCoreTest {
         val denied = setOf("mcp-git")
         assertFalse(EcosystemCore.allows("mcp-filesystem", emptySet(), emptySet()))
         assertTrue(EcosystemCore.allows("mcp-filesystem", allowed, denied))
-        assertFalse(EcosystemCore.allows("mcp-git", allowed, denied), "explicit deny wins")
-        assertFalse(EcosystemCore.allows("mcp-playwright", allowed, denied), "unlisted is denied")
-        assertFalse(EcosystemCore.allows("unknown-id", setOf("unknown-id"), emptySet()), "unknown component refused")
+        assertFalse("explicit deny wins", EcosystemCore.allows("mcp-git", allowed, denied))
+        assertFalse("unlisted is denied", EcosystemCore.allows("mcp-playwright", allowed, denied))
+        assertFalse("unknown component refused", EcosystemCore.allows("unknown-id", setOf("unknown-id"), emptySet()))
         assertEquals(listOf("mcp-filesystem", "lsp-kotlin"), EcosystemCore.enabledIds(allowed, denied))
     }
 
