@@ -1,14 +1,14 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T15:03:24.227Z",
+  "generatedAt": "2026-12-26T15:12:50.265Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 85,
-    "roadmapPartial": 131,
+    "roadmapPartial": 130,
     "notesNeedingCheck": 180
   },
   "missions": [
@@ -1006,11 +1006,6 @@
       "section": "SMOOTH × Phone Server (REQ-20261223-163)",
       "state": "open",
       "text": "SMOOTH-3 Smooth-repo integration (separate repository; not changed here in Phase 0)."
-    },
-    {
-      "section": "RAG (REQ-20261223-170)",
-      "state": "partial",
-      "text": "RAG-1 Pure `RagCore` chunking/query/citation + app-private SQLite FTS5 (FTS4/LIKE fallback)"
     },
     {
       "section": "RAG (REQ-20261223-170)",

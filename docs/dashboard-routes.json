@@ -1070,6 +1070,42 @@
       "shape": "json"
     },
     {
+      "method": "POST",
+      "path": "/api/rag/clear",
+      "status": "200/400/503",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/rag/delete",
+      "status": "200/400/404",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/rag/ingest",
+      "status": "200/400/413/503",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/rag/query",
+      "status": "200/400",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/rag/sources",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/rag/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
       "method": "ANY",
       "path": "/api/repeater/**",
       "status": "delegated",

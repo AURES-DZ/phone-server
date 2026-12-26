@@ -135,11 +135,37 @@ function dnsForwardStatus(st) {
     queries: st.queries, forwarded: st.forwarded, droppedRate: st.droppedRate, droppedBad: st.droppedBad,
     lastError: st.lastError};
 }
+const ragRedact = s => String(s || '')
+  .replace(/bearer\s+[A-Za-z0-9._~+\/-]+=*/gi, 'Bearer [redacted]')
+  .replace(/\b(password|passwd|secret|token|api[_-]?key|authorization)\b\s*[=:]\s*\S+/gi, (_, k) => k + '=[redacted]')
+  .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]');
+const ragNormalize = raw => ragRedact(raw).replace(/\s+/g, ' ').trim().slice(0, 500);
+const ragTerms = raw => [...new Set((ragNormalize(raw).match(/[A-Za-z0-9_-]+/g) || []).map(t => t.toLowerCase()).filter(t => t.length >= 2))].slice(0, 12);
+function ragChunk(title, text) {
+  const clean = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  if (!clean.trim()) return [];
+  const id = crypto.createHash('sha256').update(title.trim() + '\n' + clean).digest('hex').slice(0, 24);
+  const step = 1000, ov = 150, out = [];
+  let start = 0, ordinal = 0;
+  while (start < clean.length) {
+    let end = Math.min(start + step, clean.length);
+    if (end < clean.length) { const cut = clean.lastIndexOf('\n', end - 1); if (cut > start + step / 2) end = cut + 1; }
+    const piece = clean.slice(start, end).trim();
+    if (piece) {
+      out.push({id: `${id}-${ordinal}`, docId: id, ordinal, title, heading: (piece.split('\n')[0] || '').trim().slice(0, 80), text: piece, start, end});
+      ordinal++;
+    }
+    if (end >= clean.length) break;
+    start = Math.max(end - ov, start + 1);
+  }
+  return out;
+}
 function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, shizuku, dbRegistryOptions} = {}) {
   const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
   const wakeListener = {state: 'alive', port: 8899, enabled: true, hasPeers: true, batteryExempt: true, lastWakeAt: 0, lastReject: '', lastError: '', lastPath: '', updatedAt: Date.now()};
   // Per-phone wake settings (REQ-20261222-003) the mock keeps in memory, keyed by peer id.
   const wakeTargets = {};
+  const rag = {docs: [], chunks: []};
   const normWakeMac = v => { const hex = String(v || '').trim().toLowerCase().replace(/[:\-.\s]/g, ''); return /^[0-9a-f]{12}$/.test(hex) && hex !== '000000000000' && hex !== 'ffffffffffff' ? hex.match(/../g).join(':') : null; };
   const normWakePhone = v => { const s = String(v || '').trim(); const d = s.replace(/\D/g, ''); return d.length >= 7 && d.length <= 15 && !d.startsWith('1900') && !d.startsWith('1976') ? (s.startsWith('+') ? '+' : '') + d : null; };
   const wakeForceStop = 'If that phone was force-stopped, Android blocks every wake path until Phone Server is opened on it once.';
@@ -1069,6 +1095,71 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         const fam = (Array.isArray(b.fileFamilies) ? b.fileFamilies : allowed).map(x => String(x).toLowerCase());
         if (!fam.length || fam.some(x => !allowed.includes(x))) fail(400, 'invalid-families');
         return send(res, {ok: true, dryRun: true, readOnly: true, requiredFreeBytes: need, command: ['/d', out, '/cmd', src, 'fileopt,' + fam.join(',')]});
+      }
+      return false;
+    }
+    if (s[0] === 'rag') {
+      const audit = (tool, args) => extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool, args: JSON.stringify(args), ok: true});
+      if (method === 'GET' && s.length === 2 && s[1] === 'status') {
+        return send(res, {ready: true, fts: 'fts5', docs: rag.docs.length, chunks: rag.chunks.length, embedding: {configured: false, available: false}});
+      }
+      if (method === 'GET' && s.length === 2 && s[1] === 'sources') {
+        return send(res, {sources: rag.docs.map(d => ({docId: d.docId, title: d.title, path: d.path, indexedAt: d.indexedAt, chunks: rag.chunks.filter(c => c.docId === d.docId).length}))});
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'ingest') {
+        if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Expected a JSON object');
+        if (b.confirm !== true) fail(400, 'confirm-required');
+        const text = typeof b.text === 'string' ? b.text : '';
+        if (!text.trim()) fail(400, 'empty-document');
+        if (text.length > 2000000) fail(413, 'Document is too large (2 MB cap)');
+        const title = String(b.title || 'Untitled').trim().slice(0, 200) || 'Untitled';
+        const safeText = ragRedact(text.replace(/\r\n/g, '\n').replace(/\r/g, '\n'));
+        const chunks = ragChunk(title, safeText);
+        if (!chunks.length) fail(400, 'empty-document');
+        const docId = chunks[0].docId;
+        rag.docs = rag.docs.filter(d => d.docId !== docId);
+        rag.chunks = rag.chunks.filter(c => c.docId !== docId);
+        rag.docs.push({docId, title, path: String(b.path || '').trim().slice(0, 1024), indexedAt: Date.now()});
+        rag.chunks.push(...chunks);
+        audit('rag.ingest', {docId, chunks: chunks.length});
+        return send(res, {ok: true, docId, title, chunks: chunks.length});
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'query') {
+        if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Expected a JSON object');
+        const q = ragNormalize(b.query);
+        if (!q) fail(400, 'query-required');
+        const k = Math.min(20, Math.max(1, Number.isInteger(b.topK) ? b.topK : 5));
+        const terms = ragTerms(q);
+        const hits = [];
+        for (const c of rag.chunks) {
+          const hay = (c.title + ' ' + c.heading + ' ' + c.text).toLowerCase();
+          const matched = terms.filter(t => hay.includes(t));
+          if (!matched.length) continue;
+          const doc = rag.docs.find(d => d.docId === c.docId) || {title: c.title, path: ''};
+          hits.push({chunkId: c.id, docId: c.docId, title: doc.title, path: doc.path, heading: c.heading, snippet: c.text.slice(0, 280), score: Number((matched.length / terms.length).toFixed(4))});
+        }
+        hits.sort((x, y) => y.score - x.score || x.chunkId.localeCompare(y.chunkId));
+        const results = hits.slice(0, k);
+        audit('rag.query', {topK: k, hits: results.length});
+        return send(res, {query: q, answerMode: 'extractive', insufficientEvidence: results.length === 0, results});
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'delete') {
+        if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Expected a JSON object');
+        if (b.confirm !== true) fail(400, 'confirm-required');
+        const id = String(b.docId || '');
+        if (!rag.docs.some(d => d.docId === id)) fail(404, 'No such document');
+        rag.docs = rag.docs.filter(d => d.docId !== id);
+        rag.chunks = rag.chunks.filter(c => c.docId !== id);
+        audit('rag.delete', {docId: id});
+        return send(res, {ok: true, docId: id});
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'clear') {
+        if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Expected a JSON object');
+        if (b.confirm !== true) fail(400, 'confirm-required');
+        const cleared = rag.docs.length;
+        rag.docs = []; rag.chunks = [];
+        audit('rag.clear', {clearedDocs: cleared});
+        return send(res, {ok: true, clearedDocs: cleared});
       }
       return false;
     }

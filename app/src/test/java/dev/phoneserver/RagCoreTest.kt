@@ -20,13 +20,20 @@ class RagCoreTest {
     @Test fun queryNormalizationRedactsSecretsAndBuildsSafeFts() {
         val q = RagCore.normalizeQuery("  How   to rotate password=supersecret Bearer abc.def token:xyz  ")
         assertFalse(q.contains("supersecret")); assertFalse(q.contains("abc.def")); assertFalse(q.contains("xyz"))
-        assertTrue(q.contains("[redacted]"))
-        assertEquals("how OR to OR rotate OR password OR redacted".let { "how OR to OR rotate OR password=[redacted]" }, RagCore.ftsQuery("how to rotate password=supersecret"))
+        assertTrue(q.contains("password=[redacted]"))
+        assertTrue(q.contains("token=[redacted]"))
+        assertFalse(q.contains("\$1"))
+        assertEquals("\"how\" OR \"to\" OR \"rotate\" OR \"password\" OR \"redacted\"",
+            RagCore.ftsQuery("how to rotate password=supersecret"))
         assertNull(RagCore.ftsQuery("   "))
         assertNull(RagCore.ftsQuery("a"))
-        assertEquals("\"quote\"\"term\"", RagCore.ftsQuery("quote\"term"))
-        assertEquals("%a\\%b%", RagCore.likePattern("a%b"))
-        assertTrue(RagCore.terms("the and a of").isEmpty())
+        assertEquals("\"quote\" OR \"term\"", RagCore.ftsQuery("quote\"term"))
+        assertEquals("\"well-known\"", RagCore.ftsQuery("well-known"))
+        assertEquals("%alpha%", RagCore.likePattern("alpha"))
+        assertNull(RagCore.likePattern("a%b"))
+        assertEquals("a\\%b\\_c\\\\d", RagCore.escapeLike("a%b_c\\d"))
+        assertTrue(RagCore.terms("a b c d").isEmpty())
+        assertEquals(listOf("alpha", "beta"), RagCore.terms("Alpha beta ALPHA"))
     }
 
     @Test fun citationsAndTopKAreBoundedStable() {
