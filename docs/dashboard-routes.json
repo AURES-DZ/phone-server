@@ -518,6 +518,18 @@
       "shape": "call:checkModuleUpdates"
     },
     {
+      "method": "GET",
+      "path": "/api/modules/immich/ml",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/modules/immich/ml",
+      "status": "handler",
+      "shape": "call:immichMlSet"
+    },
+    {
       "method": "POST",
       "path": "/api/modules/update-all",
       "status": "handler",
