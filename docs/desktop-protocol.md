@@ -184,3 +184,13 @@ Dashboard API (session-authenticated, like the rest of `/api`):
 ## `GET /desktop/v1/cluster`
 
 Read-only cluster summary for a paired desktop: `{"active": true, "self": {"id","name","model"}, "members": [{"id","name","model","online","address","port"}]}`. Requires the desktop pairing bearer token; no secrets, no remote control; `active=false` when the phone cluster is not running. Added 26 December 2026 for DESKTOP2-R2.
+
+## `GET /desktop/v1/files` and `GET /desktop/v1/files/download`
+
+Read-only file browser for a paired desktop, reusing `FileBrowser`'s allowlisted roots and path/symlink checks. There are no write, upload, rename or delete endpoints; requires the pairing bearer token.
+
+- `GET /desktop/v1/files` → array of roots `[{id, label, free, total}]` (same shape as dashboard `/api/files`).
+- `GET /desktop/v1/files?root=<id>&path=<relative>` → `{root, label, free, entries: [{name, dir, size, modified}]}`.
+- `GET /desktop/v1/files/download?root=<id>&path=<relative>` → file bytes (or a folder zip) with `FileBrowser`'s content disposition and sandbox headers.
+
+Desktop local proxy: `GET /api/files?root=&path=` (lists roots or a folder) and `GET /api/file?root=&path=` (streams a download), both using the existing local-origin and control-token rules. Added 26 December 2026 for DESKTOP2-R2.
