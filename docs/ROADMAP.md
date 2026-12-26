@@ -39,7 +39,7 @@ when they are stale.
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
-- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 1, in progress 1, open 12
+- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 4, in progress 1, open 9
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 6, in progress 0, open 5
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 2, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 2, open 1
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 153 done, 129 in progress, 82 open.
+**Totals:** 156 done, 129 in progress, 79 open.
 
 ### Status snapshot
 
@@ -84,7 +84,7 @@ when they are stale.
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
-| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 1 | 1 | 12 |
+| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 4 | 1 | 9 |
 | Runtime Guardian & Always-On Availability | 6 | 0 | 5 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 2 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 0 | 2 | 1 |
@@ -1751,11 +1751,11 @@ and living-state layers on top of the same shell, nav model and parity gates.
   duplication and risks recorded. Screenshots NOT VERIFIED (no browser run here).
 - [x] AURORA-01 Token audit + parity extension: every skin token in one table,
   token-parity gate extended; acceptance: gate green, no new raw hex outside tokens.
-- [ ] AURORA-02 Motion tokens + reduced-motion: durations/easings as tokens,
-  prefers-reduced-motion disables non-essential animation; acceptance: a11y test.
-- [ ] AURORA-03 Heartbeat: a living pulse driven only by real poll state; stopped
-  services render flat. Acceptance: vm test proves no fake telemetry.
-- [ ] AURORA-04 Server Core visual: one status surface from /api/overview only.
+- [x] AURORA-02 Motion tokens + reduced-motion: durations/easings as tokens,
+  prefers-reduced-motion disables non-essential animation; acceptance: a11y test. **25 December 2026:** heartbeat animation uses `var(--nx-duration-normal)` and is disabled by `@media (prefers-reduced-motion: reduce)`; guarded by `tests/aurora-living.test.cjs`.
+- [x] AURORA-03 Heartbeat: a living pulse driven only by real poll state; stopped
+  services render flat. Acceptance: vm test proves no fake telemetry. **25 December 2026:** `paintAuroraCore` toggles `.flat` when `status.running === false` and uses only `d.status`/`d.services`; VM test proves flat stopped state and real metrics, no fake telemetry; rendered browser check NOT VERIFIED locally.
+- [x] AURORA-04 Server Core visual: one status surface from /api/overview only. **25 December 2026:** Overview `#auroraCore` card renders status, services active/total, CPU, memory, storage, battery and uptime from `/api/overview` only (paintOverview -> paintAuroraCore); guarded by `tests/aurora-living.test.cjs`.
 - [ ] AURORA-05 Network viz from real discovery data (never invented nodes).
 - [ ] AURORA-06 Living service cards: state ring from real daemon state (DEVICEUI pattern).
 - [ ] AURORA-07 Telemetry strip: RED metrics already exposed, rendered honestly.
