@@ -1668,3 +1668,11 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .aurora-guardian .guardian-facts div { min-width: 0; }
 .aurora-guardian .guardian-facts dt { font-size: var(--nx-text-xs); color: var(--nx-muted); }
 .aurora-guardian .guardian-facts dd { margin: 0; font-size: var(--nx-text-xs); color: var(--nx-text-2); overflow-wrap: anywhere; }
+
+/* AURORA-09 dashboard shell polish within existing budgets (tokens only, reduced-motion safe). */
+.side .nav { scrollbar-width: thin; scrollbar-color: var(--nx-line-2) transparent; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.side .nav a[data-tab] { scroll-margin-block: 48px; }
+.top .btn:focus-visible, .side .nav a:focus-visible, .side .nav .nav-group:focus-visible, .side-foot .btn:focus-visible, .side-foot a:focus-visible, .mobile-bar a:focus-visible, .mobile-bar button:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+.page-head h1 { text-wrap: balance; }
+.side .nav a[data-tab], .side .nav .nav-group { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .mobile-bar a, .mobile-bar button { transition: none; } }
