@@ -1,14 +1,14 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T13:52:48.749Z",
+  "generatedAt": "2026-12-26T13:54:17.134Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 85,
-    "roadmapPartial": 129,
+    "roadmapOpen": 84,
+    "roadmapPartial": 130,
     "notesNeedingCheck": 180
   },
   "missions": [
@@ -984,7 +984,7 @@
     },
     {
       "section": "PhotoRec recovery integration (REQ-20261223-160)",
-      "state": "open",
+      "state": "partial",
       "text": "PHOTOREC-1 Install-on-demand `photorec` module + no-root image-file scan flow"
     },
     {
