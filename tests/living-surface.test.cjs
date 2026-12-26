@@ -16,3 +16,25 @@ test('Phase 1 audit is committed with measured inventory, real sources and hones
   assert.match(doc, /never `main`/);
   assert.match(read('docs/ROADMAP.md'), /LIVING-1/);
 });
+
+test('Phase 2 token foundation exposes state, motion, elevation, type and spacing aliases from tokens.json', () => {
+  const tokens = JSON.parse(read('tokens.json'));
+  const css = read('app/src/main/assets/dashboard.css');
+  const guide = read('docs/LIVING-CONTROL-SURFACE.md');
+  for (const state of ['idle', 'loading', 'active', 'inactive', 'stopped', 'starting', 'stopping',
+    'degraded', 'failed', 'unavailable', 'disconnected'])
+    assert.ok(tokens.web.aliases.skin[`--state-${state}`], `tokens.json has --state-${state}`);
+  assert.ok(tokens.web.aliases.skin['--focus-ring'], 'tokens.json skin aliases carry --focus-ring');
+  for (const token of ['--motion-fast', '--motion-standard', '--motion-emphasized',
+    '--easing-standard', '--easing-enter', '--easing-exit', '--type-display', '--type-headline',
+    '--type-title', '--type-body', '--type-label', '--type-caption', '--type-mono', '--type-numeric',
+    '--content-padding', '--section-gap', '--component-gap', '--elevation-0', '--elevation-5'])
+    assert.ok(tokens.web.aliases.root[token], `tokens.json has ${token}`);
+  for (let i = 1; i <= 12; i++) assert.ok(tokens.web.aliases.root[`--spacing-${i}`], `spacing-${i}`);
+  for (const v of ['--state-active', '--state-failed', '--focus-ring', '--motion-fast', '--elevation-0',
+    '--type-numeric', '--spacing-7', '--spacing-12', '--content-padding'])
+    assert.ok(css.includes(`${v}:`), `generated CSS has ${v}`);
+  for (const token of ['AURORA / OBSIDIAN OPERATIONS', '--state-', 'Reduced motion', 'RTL', 'WCAG'])
+    assert.ok(guide.includes(token), token);
+  assert.match(read('docs/ROADMAP.md'), /LIVING-2/);
+});

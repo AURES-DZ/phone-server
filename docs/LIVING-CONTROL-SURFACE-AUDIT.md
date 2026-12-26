@@ -61,13 +61,13 @@ Prior audits reused: `docs/AURORA-BASELINE.md`, `docs/AURORA-TOKENS.md`,
 
 | Phase | Scope | Gate |
 |---|---|---|
-| 1 Audit | this document + inventory/duplication/gap evidence | `tests/living-surface.test.cjs` audit guard |
-| 2 Design Foundation | state/motion/elevation/focus tokens in `tokens.json`, regenerate CSS, style guide `docs/LIVING-CONTROL-SURFACE.md`, drift test | `design-tokens-source`, `aurora-tokens`, `living-surface` |
-| 3 Core Shell | canonical nav/keyboard/focus/motion audit + token-only shell polish if a real gap is found | existing shell/nav/i18n/syntax tests |
-| 4 Overview | living topology + live activity + quick operations from real overview/cluster/desktop data, honest empty/offline states | `living-surface` VM/render guards, budgets |
-| 5 Feature Screens | AURORA-10..13 token-only polish slices with before/after selectors and guards | module/files/devices/settings tests + perf budgets |
-| 6 Motion & Feedback | pending/service transitions, reduced-motion and notification/feedback consistency | motion/a11y VM guards |
-| 7 QA & Refinement | full CI green runs, defect fixes, honest visual-QA limitation record | Build + Desktop + docs/roadmap/handoff |
+| Phase 1 Audit | this document + inventory/duplication/gap evidence | `tests/living-surface.test.cjs` audit guard |
+| Phase 2 Design Foundation | state/motion/elevation/focus tokens in `tokens.json`, regenerate CSS, style guide `docs/LIVING-CONTROL-SURFACE.md`, drift test | `design-tokens-source`, `aurora-tokens`, `living-surface` |
+| Phase 3 Core Shell | canonical nav/keyboard/focus/motion audit + token-only shell polish if a real gap is found | existing shell/nav/i18n/syntax tests |
+| Phase 4 Overview | living topology + live activity + quick operations from real overview/cluster/desktop data, honest empty/offline states | `living-surface` VM/render guards, budgets |
+| Phase 5 Feature Screens | AURORA-10..13 token-only polish slices with before/after selectors and guards | module/files/devices/settings tests + perf budgets |
+| Phase 6 Motion & Feedback | pending/service transitions, reduced-motion and notification/feedback consistency | motion/a11y VM guards |
+| Phase 7 QA & Refinement | full CI green runs, defect fixes, honest visual-QA limitation record | Build + Desktop + docs/roadmap/handoff |
 
 No phase is declared complete without its commit, non-force push to `my-main`, and CI verdict checked via
 GitHub API in-context. Device/Chromium checks stay **BLOCKED / NOT VERIFIED** until a real run exists.
