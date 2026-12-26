@@ -87,6 +87,12 @@
             android:label="@string/label_apps"
             android:parentActivityName=".MainActivity" />
 
+        <activity
+            android:name=".ActivityActivity"
+            android:exported="false"
+            android:label="@string/nav_activity"
+            android:parentActivityName=".MainActivity" />
+
         <activity android:name=".MacroPadActivity" android:exported="false"
             android:label="MacroPads" android:windowSoftInputMode="adjustResize" />
         <service android:name=".DesktopWebcamService" android:exported="false"

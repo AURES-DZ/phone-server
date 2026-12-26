@@ -4,3 +4,4 @@ app/src/main/java/dev/phoneserver/MainActivity.kt
 app/src/main/java/dev/phoneserver/SettingsActivity.kt
 app/src/main/java/dev/phoneserver/MobileUi.kt
 app/src/main/java/dev/phoneserver/LockActivity.kt
+app/src/main/java/dev/phoneserver/ActivityActivity.kt

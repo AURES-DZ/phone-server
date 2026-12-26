@@ -787,4 +787,16 @@
     <string name="accessibility_service_description">خدمة اختيارية لمستوى التحديث التكيفي. تراقب تغيّر حالة النافذة فقط ولا تقرأ أو تحفظ أو تسجّل محتوى الشاشة أو الإشعارات.</string>
     <string name="apps_clear_opencode_warning">مسح بيانات OpenCode يحذف /var/lib/opencode: كلمة المرور والجلسات والمشاريع والإعدادات. صدّر أو انسخ احتياطيًا أولًا إذا احتجتها.</string>
     <string name="apps_clear_opencode_check">أفهم أن كلمة مرور OpenCode والجلسات والمشاريع والإعدادات ستُمسح</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_devices">الأجهزة</string>
+    <string name="nav_activity">النشاط</string>
+    <string name="activity_subtitle">المهام الأخيرة ومخرجات الخدمات</string>
+    <string name="activity_now">المهمة الحالية</string>
+    <string name="activity_idle">لا توجد مهمة قيد التشغيل</string>
+    <string name="activity_recent">أحدث المخرجات</string>
+    <string name="activity_recent_body">أحدث الأسطر من كل خدمة</string>
+    <string name="activity_empty">لا يوجد نشاط بعد. ابدأ الخادم لرؤية المخرجات.</string>
+    <string name="apps_turn_on">تشغيل</string>
+    <string name="apps_start">بدء</string>
+    <string name="apps_starting">جارٍ بدء %1$s…</string>
 </resources>

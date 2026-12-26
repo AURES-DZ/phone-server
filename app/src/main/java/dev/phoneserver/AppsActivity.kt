@@ -105,6 +105,7 @@ class AppsActivity : MobileActivity() {
         var readinessReason: String = "",
         var installed: Boolean = false,
         var updateVisualKey: String = "",
+        var primaryKey: String = "",
         var rank: Int = StateOrderCore.NOT_INSTALLED,
     )
 
@@ -381,7 +382,7 @@ class AppsActivity : MobileActivity() {
                     .onFailure { design.snackbar("Install a browser to open ${app.name}") }
             }
         }
-        val turnOn = design.button("Turn on", ButtonKind.Filled, compact = true) { setDisabled(app, false) }
+        val turnOn = design.button(getString(R.string.apps_turn_on), ButtonKind.Filled, compact = true) { startOrEnable(app) }
         val update = design.button("Update", ButtonKind.Tonal, compact = true) { confirmUpdate(app) }
         val manage = design.button("Manage", ButtonKind.Outlined, compact = true) { manageSheet(app) }
         for (b in listOf(install, open, turnOn, update, manage)) {
@@ -484,9 +485,20 @@ class AppsActivity : MobileActivity() {
             c.storageRow?.setVisibleIfChanged(installed)
             c.storage?.setTextIfChanged("${app.storageLabel}: " + (cfg.storageDir(app) ?: "inside the app"))
 
+            val decision = ModuleActionCore.decide(ModuleActionCore.Input(
+                installed = installed,
+                enabled = !off,
+                serviceState = ServiceControlCore.parseState(d?.state?.name),
+                openable = app.openable,
+                updateOutdated = upd?.status == AppUpdatesCore.STATUS_OUTDATED,
+                jobBusy = busy,
+                readiness = if (blocked) ModuleReadinessCore.Readiness(true, blockedWire ?: "") else ModuleReadinessCore.READY,
+                stoppedByUser = app.serviceNames.any { it in cfg.servicesStopped },
+            ))
+            applyPrimaryAction(c, decision)
             c.install.setVisibleIfChanged(!installed)
-            c.open.setVisibleIfChanged(installed && !off && d?.state == Supervisor.State.RUNNING && app.openable)
-            c.turnOn.setVisibleIfChanged(installed && off)
+            c.open.setVisibleIfChanged(installed && !off && decision.primary == ModuleActionCore.Action.OPEN)
+            c.turnOn.setVisibleIfChanged(installed && (off || decision.primary == ModuleActionCore.Action.START || decision.primary == ModuleActionCore.Action.TURN_ON))
             c.update.setVisibleIfChanged(installed)
             c.manage.setVisibleIfChanged(installed)
             if (installed) applyUpdateButton(c, app, upd, busy)
@@ -550,6 +562,47 @@ class AppsActivity : MobileActivity() {
         if (ServerService.running) ServerService.restart(this)
         design.snackbar(if (off) "${app.name} is off. It stays installed." else "Turning ${app.name} on…")
         refresh()
+    }
+
+    /**
+     * Contextual primary action for an installed module: enable a disabled module, or clear
+     * user-stops and restart the server so its stopped services start. The choice comes from
+     * ModuleActionCore; execution stays on the existing ServerService seam.
+     */
+    private fun startOrEnable(app: AppDef) {
+        if (cfg.isDisabled(app.id)) {
+            setDisabled(app, false)
+            return
+        }
+        val names = app.serviceNames.toSet()
+        if (names.any { it in cfg.servicesStopped }) cfg.servicesStopped = cfg.servicesStopped - names
+        if (ServerService.running) ServerService.restart(this)
+        design.snackbar(getString(R.string.apps_starting, app.name))
+        refresh()
+    }
+
+    /** One primary action per card, painted from ModuleActionCore's decision (no second controller). */
+    private fun applyPrimaryAction(c: Card, decision: ModuleActionCore.Decision) {
+        val key = "${decision.primary.wireName}|${decision.switchOn}|${decision.blocked}|${decision.readiness.reason}"
+        if (c.primaryKey == key) return
+        c.primaryKey = key
+        val primary = decision.primary
+        c.install.paint(if (primary == ModuleActionCore.Action.INSTALL) ButtonKind.Filled else ButtonKind.Tonal)
+        c.open.paint(if (primary == ModuleActionCore.Action.OPEN) ButtonKind.Filled else ButtonKind.Tonal)
+        when (primary) {
+            ModuleActionCore.Action.START -> {
+                c.turnOn.text = getString(R.string.apps_start)
+                c.turnOn.icon = Icon.Play
+                c.turnOn.paint(ButtonKind.Filled)
+            }
+            ModuleActionCore.Action.TURN_ON -> {
+                c.turnOn.text = getString(R.string.apps_turn_on)
+                c.turnOn.icon = Icon.Power
+                c.turnOn.paint(ButtonKind.Filled)
+            }
+            else -> c.turnOn.paint(ButtonKind.Tonal)
+        }
+        c.manage.paint(if (primary == ModuleActionCore.Action.MANAGE) ButtonKind.Filled else ButtonKind.Outlined)
     }
 
     /** The row title for one of [app]'s processes: its service name, or the app for a single process. */

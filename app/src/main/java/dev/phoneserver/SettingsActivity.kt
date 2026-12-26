@@ -151,13 +151,6 @@ class SettingsActivity : MobileActivity() {
             cfg.silentMode = it
         }
         server.item(silent.view)
-        server.item(design.listRow(Icon.Download, getString(R.string.settings_update), getString(R.string.settings_update_body)) {
-            design.snackbar(getString(R.string.settings_update_checking))
-            Thread {
-                val err = Updater.installLatest(this)
-                runOnUiThread { design.snackbar(err ?: getString(R.string.settings_update_started)) }
-            }.apply { isDaemon = true }.start()
-        }.view)
 
         // App updates: epoch-aware state + primary action, mirroring the dashboard panel.
         val updates = design.group(page, getString(R.string.settings_updates), getString(R.string.settings_updates_body))
@@ -171,8 +164,8 @@ class SettingsActivity : MobileActivity() {
         control.item(design.listRow(Icon.Battery, getString(R.string.settings_phone_control), getString(R.string.settings_phone_control_body), Trailing.External) {
             DashboardActivity.open(this, "phone")
         }.view)
-        control.item(design.listRow(Icon.Nodes, getString(R.string.settings_cluster), getString(R.string.settings_cluster_body), Trailing.External) {
-            DashboardActivity.open(this, "cluster")
+        control.item(design.listRow(Icon.Nodes, getString(R.string.settings_cluster), getString(R.string.settings_cluster_body), Trailing.Chevron) {
+            ClusterActivity.open(this)
         }.view)
         control.item(design.column().apply {
             setPadding(design.dp(Space.MD), design.dp(Space.SM), design.dp(Space.MD), design.dp(Space.SM))
@@ -222,9 +215,6 @@ class SettingsActivity : MobileActivity() {
         services.item(tunnel.view)
         dns = design.listRow(Icon.Server, getString(R.string.settings_dns), getString(R.string.settings_dns_body)) { editDns() }
         services.item(dns.view)
-        services.item(design.listRow(Icon.Nodes, getString(R.string.settings_cluster), getString(R.string.settings_cluster_body), Trailing.External) {
-            DashboardActivity.open(this, "cluster")
-        }.view)
         services.item(design.listRow(Icon.Tune, getString(R.string.settings_all_modules), getString(R.string.settings_all_modules_body), Trailing.External) {
             DashboardActivity.open(this, "modules")
         }.view)
@@ -286,9 +276,6 @@ class SettingsActivity : MobileActivity() {
         val access = design.group(page, getString(R.string.settings_access))
         access.item(design.listRow(Icon.Key, getString(R.string.settings_dashboard_password), getString(R.string.settings_dashboard_password_body)) { editPassword() }.view)
         access.item(design.listRow(Icon.Shield, getString(R.string.settings_ssh_keys), getString(R.string.settings_ssh_keys_body)) { editKeys() }.view)
-        access.item(design.listRow(Icon.Terminal, getString(R.string.settings_terminal), getString(R.string.settings_terminal_body), Trailing.External) {
-            DashboardActivity.open(this, "ssh")
-        }.view)
 
         // Phone & permissions
         val phone = design.group(page, getString(R.string.settings_phone))
@@ -303,6 +290,10 @@ class SettingsActivity : MobileActivity() {
         phone.item(background.view)
         phone.item(design.listRow(Icon.Bell, getString(R.string.settings_permissions), getString(R.string.settings_permissions_body), Trailing.External) {
             permissionsSheet()
+        }.view)
+        phone.item(design.listRow(Icon.Bell, getString(R.string.settings_notif_channel),
+            getString(R.string.settings_notif_channel_body), Trailing.External) {
+            UpdateNotifications.openChannelSettings(this)
         }.view)
         phone.item(design.listRow(Icon.Lock, getString(R.string.settings_admin),
             getString(if (PhoneAdmin.owner(this)) R.string.settings_admin_owner
@@ -326,7 +317,6 @@ class SettingsActivity : MobileActivity() {
 
         // About
         val about = design.group(page, getString(R.string.settings_about))
-        about.item(design.listRow(Icon.Download, getString(R.string.settings_updates), getString(R.string.settings_updates_body), Trailing.External) { DashboardActivity.open(this, "updates") }.view)
         // The maintainer's credit: the app has no signed-in user, so say plainly whose work this is.
         about.item(design.listRow(Icon.Star, getString(R.string.settings_maintainer), getString(R.string.settings_maintained_by), Trailing.None).view)
         about.item(design.listRow(Icon.Cloud, getString(R.string.settings_maintainer), getString(R.string.settings_published_by), Trailing.None).view)
