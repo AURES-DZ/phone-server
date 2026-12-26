@@ -93,9 +93,12 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // Re-measured 26 December 2026 after AURORA-05 (network map from real discovery data,
 // token CSS + reduced-motion + EN/AR/PT copy): raw 1189337 B, gzip 335775 B, inline
 // 1032055 B; re-derived once with the same ceil(measured * 1.005) formula.
-const DASHBOARD_RAW_BUDGET = 1195284;
-const DASHBOARD_GZIP_BUDGET = 337454;
-const DASHBOARD_INLINE_SCRIPT_BUDGET = 1037216;
+// Re-measured 26 December 2026 after AURORA-06/07 (service state ring + HTTP RED
+// telemetry strip parser/renderer + EN/AR/PT copy): raw 1195782 B, gzip 337882 B,
+// inline 1037950 B; re-derived once with the same ceil(measured * 1.005) formula.
+const DASHBOARD_RAW_BUDGET = 1201761;
+const DASHBOARD_GZIP_BUDGET = 339572;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 1043140;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at
