@@ -1107,6 +1107,22 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
           <tbody id="fRows"></tbody>
         </table></div>
       </div>
+      <div class="card pad" id="photorecBox" style="margin-top:16px">
+        <div class="row" style="flex-wrap:wrap;align-items:center"><b class="grow" data-i18n="photorec.title">PhotoRec recovery (opt-in)</b></div>
+        <p class="hint" data-i18n="photorec.intro">Read-only recovery planner for disk and USB image files. Install PhotoRec from Modules first; this slice validates a dry-run plan only and executes no recovery. Only scan media you own.</p>
+        <div class="hint" id="photorecStatus" role="status">…</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+          <label class="field"><span data-i18n="photorec.mode">Mode</span><select id="photorecMode"><option value="image" data-i18n="photorec.modeImage">Image file (no root)</option><option value="block" disabled data-i18n="photorec.modeBlock">Raw block (needs privileged access)</option></select></label>
+          <label class="field"><span data-i18n="photorec.source">Source image path</span><input id="photorecSource" placeholder="/path/disk.img" autocomplete="off"></label>
+          <label class="field"><span data-i18n="photorec.output">Output folder</span><input id="photorecOutput" placeholder="/path/recovered" autocomplete="off"></label>
+          <label class="field"><span data-i18n="photorec.size">Source size (bytes)</span><input id="photorecSize" type="number" min="0" value="0"></label>
+          <label class="field"><span data-i18n="photorec.free">Free space (bytes)</span><input id="photorecFree" type="number" min="0" value="0"></label>
+        </div>
+        <fieldset id="photorecFamilies" style="border:0;padding:0;margin:8px 0 0"><legend class="hint" data-i18n="photorec.families">File families</legend><label class="check"><input type="checkbox" value="jpg" checked>jpg</label> <label class="check"><input type="checkbox" value="png" checked>png</label> <label class="check"><input type="checkbox" value="mp4" checked>mp4</label> <label class="check"><input type="checkbox" value="pdf" checked>pdf</label> <label class="check"><input type="checkbox" value="zip" checked>zip</label> <label class="check"><input type="checkbox" value="doc" checked>doc</label> <label class="check"><input type="checkbox" value="audio" checked>audio</label> <label class="check"><input type="checkbox" value="other" checked>other</label></fieldset>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="photorecConfirm"><span data-i18n="photorec.confirm">I own this image; I understand this is a read-only dry-run plan and no recovery is executed.</span></label>
+        <div class="row" style="margin-top:8px"><button class="btn primary sm" type="button" id="photorecRun" data-act="photorecRun" data-i18n="photorec.plan">Validate plan</button></div>
+        <pre class="mono" id="photorecLog" style="max-height:140px;overflow:auto;white-space:pre-wrap" aria-live="polite"></pre>
+      </div>
       <div class="hint" style="margin-top:10px" data-i18n="files.dropHint">Drop files or folders on the list to upload them into the open folder. Folders download as zip files.</div>
     </section>
 
@@ -2733,7 +2749,7 @@ async function refresh() {
       else if (tab === 'overview') await renderOverview(settingsP);
       else if (tab === 'modules') { await renderModules(); telemetryPaint(); }
       else if (tab === 'deploys') await renderDeploys();
-      else if (tab === 'files') await renderFiles();
+      else if (tab === 'files') { await renderFiles(); if (typeof photorecPaint === 'function') photorecPaint(); }
       else await renderSsh();
       const settings = await settingsP;
       if (my !== seq || !authed) return;
@@ -4282,6 +4298,40 @@ function goFiles(root, path) { location.hash = ['files', root, ...(path ? path.s
 
 /** Online phones other than this one's view: this phone first. */
 const clusterPhones = (c = cluster) => clusterDeviceList(c).filter(d => d.self || d.online !== false).map(d => ({id: d.nodeId == null ? null : d.nodeId, name: d.name, online: d.self || d.online !== false}));
+/** PHOTOREC-1: install-on-demand status + read-only dry-run plan UI (real backend state). */
+async function photorecPaint() {
+  const box = $('#photorecBox'); if (!box) return;
+  const st = $('#photorecStatus'), btn = $('#photorecRun'); if (!st) return;
+  try {
+    const s = await api('photorec');
+    st.textContent = s.installed ? dt('photorec.ready', 'PhotoRec is installed. Image-file mode only; this slice validates a read-only dry-run plan.')
+      : dt('photorec.notInstalled', 'Install PhotoRec from Modules first (Modules -> PhotoRec).');
+    if (btn) btn.disabled = !s.installed;
+  } catch (e) {
+    st.textContent = dt('photorec.unavailable', 'PhotoRec status unavailable.');
+    if (btn) btn.disabled = true;
+  }
+}
+async function photorecRun() {
+  const val = id => $('#' + id)?.value || '';
+  const out = $('#photorecLog'), btn = $('#photorecRun');
+  if (!$('#photorecConfirm')?.checked) { toast(dt('photorec.confirmRequired', 'Confirm that you own the image and understand this is a read-only dry-run plan.'), true); return; }
+  if (val('photorecMode') === 'block') { toast(dt('photorec.blockDeferred', 'Raw block mode needs privileged access and is not enabled in this slice.'), true); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api('photorec/scan', {method: 'POST', body: {
+      mode: val('photorecMode') || 'image', source: val('photorecSource'), outputDir: val('photorecOutput'),
+      fileFamilies: $$('#photorecFamilies input:checked').map(x => x.value), confirmed: true,
+      sourceBytes: Number(val('photorecSize')) || 0, freeBytes: Number(val('photorecFree')) || 0,
+    }});
+    if (out) out.textContent = dt('photorec.dryRun', 'Dry-run plan only; no recovery executed.') + '\n' + (r.command || []).join(' ');
+    toast(dt('photorec.planned', 'Read-only plan validated (dry-run).'));
+  } catch (e) {
+    if (out) out.textContent = e.message || String(e);
+    toast(e.message || e, true);
+  } finally { if (btn) btn.disabled = false; }
+}
+Object.assign(ACT, {photorecRun: () => photorecRun()});
 async function renderFiles() {
   // In a cluster, every phone's locations are offered, grouped by phone.
   const others = (cluster?.members.length ? clusterPhones() : []).filter(p => p.id !== node);

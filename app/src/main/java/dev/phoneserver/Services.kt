@@ -91,7 +91,7 @@ object Services {
             val apps = Apps(ctx, p)
             val mlInstalled = apps.catalog.firstOrNull { it.id == ImmichMlCore.ML_APP_ID }
                 ?.let { apps.isInstalled(it) } == true
-            for (app in apps.installed().filterNot { c.isDisabled(it.id) }) {
+            for (app in apps.installed().filterNot { c.isDisabled(it.id) || it.toolOnly }) {
                 val dir = app.storagePath?.let { c.storageDir(app) }
                 val extraEnv = if (app.id == ImmichMlCore.APP_ID) {
                     ImmichMlCore.envOverride(ImmichMlCore.effectiveEnabled(c.immichMlEnabled, mlInstalled))

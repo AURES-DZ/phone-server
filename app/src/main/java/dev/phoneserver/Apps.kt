@@ -66,6 +66,8 @@ class AppDef(
     val update: UpdateSpec = UpdateSpec(if (images.isNotEmpty()) "oci" else "manual"),
     /** Whether the app can be opened directly via http://<host>:<port>. */
     val openable: Boolean = true,
+    /** Tool-only modules (e.g. PhotoRec) install files into Alpine but never run a daemon. */
+    val toolOnly: Boolean = false,
     /** How its web UI is reached when plain http/<port> is wrong (AdGuard's HTTPS 8443). */
     val open: ModuleOpenCore.Open? = null,
     /** Connection credentials for services without their own web UI. */
@@ -196,6 +198,7 @@ class Apps(ctx: Context, private val paths: Paths) {
                     arches = o.optJSONArray("arches")?.strings().orEmpty(),
                     update = updateSpec(o.optJSONObject("update"), images),
                     openable = o.optBoolean("openable", true),
+                    toolOnly = o.optBoolean("toolOnly", false),
                     open = o.optJSONObject("open")?.let { spec ->
                         ModuleOpenCore.Open(
                             scheme = spec.optString("scheme", "http"),

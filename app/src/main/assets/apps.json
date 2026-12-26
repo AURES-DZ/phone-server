@@ -476,6 +476,31 @@
     }
   },
   {
+    "id": "photorec",
+    "category": "files",
+    "edition": "full",
+    "name": "PhotoRec",
+    "description": "Read-only file recovery planner for disk and USB image files (install-on-demand; dry-run plan only in this slice, no recovery execution yet). Only scan media you own.",
+    "i18n": {
+      "ar": {
+        "description": "مخطّط استعادة ملفات للقراءة فقط لصور الأقراص/USB (تثبيت عند الطلب؛ خطة تجريبية فقط في هذه الدفعة دون تنفيذ استعادة). افحص فقط الوسائط التي تملكها."
+      }
+    },
+    "port": 0,
+    "openable": false,
+    "toolOnly": true,
+    "size": "≈ 15 MB",
+    "arches": ["arm64"],
+    "install": "apk add --no-cache testdisk",
+    "uninstall": "apk del testdisk",
+    "data": [],
+    "run": [],
+    "update": {
+      "kind": "apk",
+      "packages": ["testdisk"]
+    }
+  },
+  {
     "id": "adguard",
     "category": "security",
     "edition": "full",

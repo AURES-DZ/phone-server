@@ -349,6 +349,7 @@ class Dashboard(internal val ctx: Context) {
         dashboardAiRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardDelegateRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardNotifyRoutes(r, seg, peer, phoneControl)?.let { return it }
+        dashboardPhotoRecRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardClusterRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardNetworkRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardOverviewRoutes(r, seg, peer, phoneControl)?.let { return it }

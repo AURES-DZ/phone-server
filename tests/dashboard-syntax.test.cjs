@@ -101,9 +101,11 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // caught the 1.005 margin too tight for GitHub's Node zlib output (Python measured
 // 338970 B). Headroom set to ceil(measured * 1.02) for all three so small zlib
 // version differences do not flip the gate; route snapshot updated for immich/ml.
-const DASHBOARD_RAW_BUDGET = 1227565;
-const DASHBOARD_GZIP_BUDGET = 345750;
-const DASHBOARD_INLINE_SCRIPT_BUDGET = 1066077;
+// Re-measured 26 December 2026 after PHOTOREC-1 Files dry-run plan card: raw 1208592 B,
+// gzip 340268 B, inline 1047325 B; same ceil(measured * 1.02) headroom.
+const DASHBOARD_RAW_BUDGET = 1232764;
+const DASHBOARD_GZIP_BUDGET = 347074;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 1068272;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at
