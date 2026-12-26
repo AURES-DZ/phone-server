@@ -1792,9 +1792,15 @@ and living-state layers on top of the same shell, nav model and parity gates.
   cancel -> results gallery open/share), synthetic image test + mock parity.
   **26 December 2026 skeleton slice:** pure `PhotoRecCore` (default image-file mode, block mode
   requires explicit privilege + confirmation, 1.2x free-space guard, same-path/family guards,
-  read-only argv planner with no process execution) + `PhotoRecCoreTest` + Node guard; module
-  catalog install and dashboard job UI still pending (install-on-demand testdisk package evidence
-  already cited in PHOTOREC-0). No recovery executed on real devices.
+  read-only argv planner with no process execution) + `PhotoRecCoreTest` + Node guard.
+  **26 December 2026 implementation slice:** catalog `photorec` entry (`toolOnly`, pinned apk
+  `testdisk`, install/uninstall on demand; Services skips daemons for toolOnly), resources/
+  README/site entry; `GET /api/photorec` + `POST /api/photorec/scan` dry-run read-only plan with
+  real installed check, confirmation/free-space/family guards, raw-block 403 deferral, audit
+  `photorec.plan` and Jobs log; Files page `#photorecBox` form with mode/source/output/size/free
+  space/families/confirmation and status/log; mock parity + tests. Actual recovery execution and
+  results gallery of recovered files remain pending (dry-run only; no recovery on real devices;
+  device check NOT VERIFIED).
 - [ ] PHOTOREC-2 Privileged raw block-device mode (real root/privileged probe; fail closed;
   explicit double confirmation; never default-scan internal system partitions), device test
   separately labelled NOT VERIFIED until real evidence.

@@ -324,6 +324,7 @@ each module card, and the phone app on each app.
 | Home Assistant | 300–500 MB | medium | Depends on your integrations; low for most homes. |
 | Immich | 0.8–1.5 GB | high | Thumbnails and video conversion after uploads use every core, then it settles. Face and object recognition stay off. |
 | Immich ML (opt-in) | 0.4–0.9 GB | high | Optional companion for face and object recognition; heavy on CPU/RAM, battery and heat, slow on a phone. Off by default. |
+| PhotoRec (opt-in) | under 10 MB | low | Install-on-demand read-only recovery planner for image files; dry-run planning only in this slice. |
 | AdGuard Home | 40–100 MB | low | Bigger blocklists use more memory. |
 | Eclipse Mosquitto | 5–15 MB (estimate) | low | Depends on connected devices and queued messages. |
 | Gitea | 60-150 MB | low | Grows with repositories, issues and web traffic; indexing a large repository is briefly busier. |

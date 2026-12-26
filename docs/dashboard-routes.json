@@ -987,6 +987,12 @@
     },
     {
       "method": "POST",
+      "path": "/api/photorec/scan",
+      "status": "200/400/403/409",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
       "path": "/api/power/apply",
       "status": "200",
       "shape": "json"

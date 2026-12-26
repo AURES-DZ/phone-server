@@ -1047,6 +1047,31 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       const env = effective ? {'IMMICH_MACHINE_LEARNING_ENABLED': 'true', 'IMMICH_MACHINE_LEARNING_URL': 'http://127.0.0.1:3003'} : {'IMMICH_MACHINE_LEARNING_ENABLED': 'false'};
       return send(res, {enabled: on, effective, mlInstalled, immichInstalled, blocked: on && !effective, reason, port: 3003, env});
     }
+    if (s[0] === 'photorec') {
+      if (method === 'GET' && s.length === 1) {
+        const app = p.apps.find(a => a.def.id === 'photorec');
+        return send(res, {installed: !!(app && app.installed), package: 'testdisk', families: ['jpg','png','mp4','pdf','zip','doc','audio','other'], defaultMode: 'image', privileged: false, blockSupported: false, execution: 'dry-run', running: false});
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'scan') {
+        const app = p.apps.find(a => a.def.id === 'photorec');
+        if (!(app && app.installed)) fail(409, 'Install PhotoRec first (Modules -> PhotoRec)');
+        if (p.job && p.job.running) fail(409, 'Wait for the current job to finish');
+        if (!b || typeof b !== 'object') fail(400, 'Expected a JSON object');
+        if (b.mode === 'block') fail(403, 'Raw block mode needs privileged access and is not enabled in this slice; use an image file');
+        if (!b.confirmed) fail(400, 'confirmation-required');
+        const src = String(b.source || '').trim(), out = String(b.outputDir || '').trim();
+        if (!src) fail(400, 'missing-source');
+        if (!out) fail(400, 'missing-output');
+        if (src.replace(/\/+$/, '') === out.replace(/\/+$/, '')) fail(400, 'same-path');
+        const need = Math.ceil((Number(b.sourceBytes) || 0) * 1.2);
+        if ((Number(b.freeBytes) || 0) < need) fail(400, 'insufficient-space');
+        const allowed = ['jpg','png','mp4','pdf','zip','doc','audio','other'];
+        const fam = (Array.isArray(b.fileFamilies) ? b.fileFamilies : allowed).map(x => String(x).toLowerCase());
+        if (!fam.length || fam.some(x => !allowed.includes(x))) fail(400, 'invalid-families');
+        return send(res, {ok: true, dryRun: true, readOnly: true, requiredFreeBytes: need, command: ['/d', out, '/cmd', src, 'fileopt,' + fam.join(',')]});
+      }
+      return false;
+    }
     if (method === 'GET' && s[0] === 'modules' && s.length === 3 && s[2] === 'connection') {
       const a = need(p.apps.find(a => a.def.id === s[1] && a.installed && a.def.connection), 'No module connection details');
       return send(res, {port: a.def.port, username: a.def.connection.username || '', password: 'mock-default-password',
