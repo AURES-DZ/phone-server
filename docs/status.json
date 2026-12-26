@@ -1,13 +1,13 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T11:09:20.629Z",
+  "generatedAt": "2026-12-26T11:24:51.408Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 84,
+    "roadmapOpen": 83,
     "roadmapPartial": 130,
     "notesNeedingCheck": 180
   },
@@ -956,11 +956,6 @@
       "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
       "state": "partial",
       "text": "AURORA-00 Phase 0 baseline: inventory (28 web views, 9 Android activities,"
-    },
-    {
-      "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
-      "state": "open",
-      "text": "AURORA-07 Telemetry strip: RED metrics already exposed, rendered honestly."
     },
     {
       "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",

@@ -1432,6 +1432,11 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
       </div>
       <div id="diagSummary"><div class="card pad"><div class="skeleton" style="height:24px;width:45%"></div></div></div>
       <div class="grid" id="diagCards"><div class="card pad"><div class="skeleton" style="height:48px"></div></div></div>
+      <div class="card pad" id="auroraRedCard" style="margin-top:14px">
+        <div class="row" style="flex-wrap:wrap;align-items:center"><b class="grow" data-i18n="red.title">HTTP telemetry (RED)</b></div>
+        <p class="hint" data-i18n="red.hint">Counters and histogram buckets from /api/metrics since this phone started. Percentiles are bucket upper bounds, never estimated exact values.</p>
+        <div id="auroraRedStrip" class="red-strip" aria-live="polite"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+      </div>
       <div class="card pad" id="telemetryBox" style="margin-top:14px">
         <div class="row" style="flex-wrap:wrap;align-items:flex-end">
           <b data-i18n="telemetry.title">Bottleneck telemetry</b><div class="grow"></div>
@@ -10595,6 +10600,95 @@ function paintDiagnostics(d) {
   }).join('');
   setHTML($('#diagCards'), cards || `<div class="card pad">${esc(tx('diag.unavailable', 'Unavailable'))}</div>`);
 }
+/** AURORA-07: parse Prometheus RED families (requests_total + duration histogram) honestly. */
+function parseRedMetrics(text) {
+  const routes = new Map();
+  const entry = r => {
+    let e = routes.get(r);
+    if (!e) { e = {route: r, counts: {}, buckets: [], count: 0, sum: null, inf: 0}; routes.set(r, e); }
+    return e;
+  };
+  const labels = s => {
+    const out = {};
+    for (const m of String(s || '').matchAll(/([a-zA-Z_][a-zA-Z0-9_]*)="((?:\\.|[^"])*)"/g))
+      out[m[1]] = m[2].replace(/\\(["\\])/g, '$1');
+    return out;
+  };
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = /^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{([^}]*)\})?\s+([^\s]+)(?:\s+\S+)?$/.exec(line);
+    if (!m) continue;
+    const name = m[1], l = labels(m[2]), val = Number(m[3]);
+    if (!Number.isFinite(val) || !l.route) continue;
+    if (name === 'phoneserver_http_requests_total') {
+      const e = entry(l.route); e.counts[l.code || 'other'] = (e.counts[l.code || 'other'] || 0) + val;
+    } else if (name === 'phoneserver_http_request_duration_seconds_bucket') {
+      const e = entry(l.route);
+      if (l.le === '+Inf') e.inf = val;
+      else { const le = Number(l.le); if (Number.isFinite(le)) e.buckets.push({le, cum: val}); }
+    } else if (name === 'phoneserver_http_request_duration_seconds_count') {
+      entry(l.route).count = val;
+    } else if (name === 'phoneserver_http_request_duration_seconds_sum') {
+      entry(l.route).sum = val;
+    }
+  }
+  const list = [...routes.values()].map(e => {
+    const counted = Object.values(e.counts).reduce((a, b) => a + b, 0);
+    const count = e.count > 0 ? e.count : (counted || e.inf || 0);
+    const errors = e.counts['5xx'] || 0;
+    const clientErrors = e.counts['4xx'] || 0;
+    const finite = e.buckets.slice().sort((a, b) => a.le - b.le);
+    let p95 = null;
+    if (count > 0) {
+      const target = count * 0.95;
+      const hit = finite.find(b => b.cum >= target);
+      p95 = hit ? {le: hit.le, capped: false} : {le: null, capped: true};
+    }
+    const sum = Number.isFinite(e.sum) ? e.sum : null;
+    const avg = count > 0 && sum != null ? +(sum / count).toFixed(4) : null;
+    return {route: e.route, count, errors, clientErrors, sum, avg, p95, counts: e.counts};
+  }).filter(r => r.count > 0).sort((a, b) => (b.count - a.count) || a.route.localeCompare(b.route));
+  let p95 = null;
+  for (const r of list) {
+    if (!r.p95) continue;
+    if (!p95 || r.p95.capped || (!p95.capped && r.p95.le > p95.le)) p95 = r.p95;
+  }
+  return {
+    total: list.reduce((a, r) => a + r.count, 0),
+    errors: list.reduce((a, r) => a + r.errors, 0),
+    clientErrors: list.reduce((a, r) => a + r.clientErrors, 0),
+    p95,
+    routes: list,
+  };
+}
+function redStripHtml(m, error) {
+  if (error) return `<div class="nx-state" data-state="error" role="alert"><span class="badge failed">${esc(dt('red.unavailable', 'HTTP metrics unavailable'))}</span> <span class="hint">${esc(String(error))}</span></div>`;
+  if (!m || !m.total) return `<div class="nx-state" data-state="empty" role="status"><span class="badge">${esc(dt('red.empty', 'No HTTP request metrics reported yet.'))}</span></div>`;
+  const fmt = p => !p ? '—' : p.capped ? dt('red.over', 'over 10 s') : '≤ ' + (p.le >= 1 ? p.le + ' s' : (p.le * 1000) + ' ms');
+  const tiles = [
+    [dt('red.total', 'Requests'), String(m.total)],
+    [dt('red.errors', 'Server errors (5xx)'), String(m.errors)],
+    [dt('red.rate', 'Error ratio'), ((m.errors / m.total) * 100).toFixed(1) + '%'],
+    [dt('red.p95', 'p95 bound'), fmt(m.p95)],
+  ].map(([k, v]) => `<div class="red-tile"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  const rows = (m.routes || []).map(r => `<li data-route="${esc(r.route)}"><b class="mono">${esc(r.route)}</b><span>${esc(dt('red.total', 'Requests'))}: ${r.count}</span><span>${esc(dt('red.errors', 'Server errors (5xx)'))}: ${r.errors}</span><span>${esc(dt('red.p95', 'p95 bound'))}: ${esc(fmt(r.p95))}</span></li>`).join('');
+  return `${tiles}<ul class="red-routes">${rows}</ul><p class="hint">${esc(dt('red.sinceStart', 'since start'))}</p>`;
+}
+async function paintAuroraRed(token = diagSeq) {
+  const box = $('#auroraRedStrip'); if (!box) return;
+  setHTML(box, `<div class="hint">${esc(tx('common.loading', 'Loading…'))}</div>`);
+  try {
+    const res = await fetch(apiBase() + 'metrics', {headers: {'X-PhoneServer-Request': '1'}});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    if (token !== diagSeq || tab !== 'diagnostics') return;
+    setHTML(box, redStripHtml(parseRedMetrics(text)));
+  } catch (e) {
+    if (token !== diagSeq || tab !== 'diagnostics') return;
+    setHTML(box, redStripHtml(null, e.message || String(e)));
+  }
+}
 async function renderDiagnostics() {
   const my = ++diagSeq;
   try {
@@ -10602,6 +10696,7 @@ async function renderDiagnostics() {
     if (my !== diagSeq || tab !== 'diagnostics') return;
     paintDiagnostics(d);
     if (typeof telemetryPaint === 'function') telemetryPaint();
+    paintAuroraRed(my);
   } catch (e) {
     if (my !== diagSeq || tab !== 'diagnostics') return;
     setHTML($('#diagSummary'), `<div class="card pad">${notice('bad', esc(tx('diag.loadFailed', 'Diagnostics could not be loaded') + ': ' + (e.message || e)))}</div>`);

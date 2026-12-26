@@ -1636,3 +1636,12 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .card.mod[data-state="absent"] .module-avatar, .card.mod[data-state="unknown"] .module-avatar { box-shadow: none; border: 1px dashed var(--nx-line-2); }
 @keyframes svcBreath { from { box-shadow: 0 0 0 3px var(--nx-ok); } to { box-shadow: 0 0 0 5px var(--nx-ok-soft); } }
 @media (prefers-reduced-motion: reduce) { .card.mod .module-avatar { animation: none !important; } }
+
+/* AURORA-07 HTTP RED telemetry strip: counters and bucket bounds only, tokens only. */
+.red-strip { display: flex; flex-wrap: wrap; gap: var(--nx-space-2); min-width: 0; }
+.red-strip .red-tile { border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); background: var(--nx-surface-2); padding: var(--nx-space-2) var(--nx-space-3); min-width: 0; }
+.red-strip .red-tile b { display: block; font-size: var(--nx-text-lg); color: var(--nx-text); }
+.red-strip .red-tile span { font-size: var(--nx-text-xs); color: var(--nx-muted); }
+.red-strip .red-routes { list-style: none; margin: var(--nx-space-2) 0 0; padding: 0; width: 100%; display: grid; gap: var(--nx-space-1); }
+.red-strip .red-routes li { display: flex; flex-wrap: wrap; gap: var(--nx-space-2); font-size: var(--nx-text-xs); color: var(--nx-text-2); }
+.red-strip .red-routes b { color: var(--nx-text); }
