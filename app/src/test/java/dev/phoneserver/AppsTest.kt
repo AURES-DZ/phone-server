@@ -52,7 +52,7 @@ class AppsTest {
         assertEquals(listOf("testdisk"), photorec.update.packages)
         assertTrue(photorec.toolOnly)
         assertFalse(photorec.openable)
-        assertEquals(0, photorec.port)
+        assertEquals(3004, photorec.port)
 
         for (id in listOf("gitea", "forgejo", "navidrome", "minio")) {
             assertEquals("apk", byId.getValue(id).update.kind)
