@@ -66,8 +66,6 @@ class AppDef(
     val update: UpdateSpec = UpdateSpec(if (images.isNotEmpty()) "oci" else "manual"),
     /** Whether the app can be opened directly via http://<host>:<port>. */
     val openable: Boolean = true,
-    /** Tool-only modules (e.g. PhotoRec) install files into Alpine but never run a daemon. */
-    val toolOnly: Boolean = false,
     /** How its web UI is reached when plain http/<port> is wrong (AdGuard's HTTPS 8443). */
     val open: ModuleOpenCore.Open? = null,
     /** Connection credentials for services without their own web UI. */
@@ -96,6 +94,8 @@ class AppDef(
     val needsPhoneStorage: String? = null,
     /** Declared database descriptor (DbRegistryCore): engine `connection` fields or a linked `database` block; null when the app is no database candidate. */
     val database: DbRegistryCore.Descriptor? = null,
+    /** Tool-only modules (e.g. PhotoRec) install files into Alpine but never run a daemon. */
+    val toolOnly: Boolean = false,
 ) {
     /** Supervisor names of this app's processes. */
     val serviceNames get() = if (services.isEmpty()) listOf(id) else services.map { "$id-${it.name}" }
