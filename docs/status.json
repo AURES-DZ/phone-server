@@ -1,13 +1,13 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T16:07:46.426Z",
+  "generatedAt": "2026-12-26T16:53:04.919Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 84,
+    "roadmapOpen": 90,
     "roadmapPartial": 130,
     "notesNeedingCheck": 180
   },
@@ -976,6 +976,36 @@
       "section": "Requested 23 December 2026 — Aurora visual identity and next-generation interface",
       "state": "open",
       "text": "AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets"
+    },
+    {
+      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
+      "state": "open",
+      "text": "LIVING-2 Phase 2 Design Foundation: semantic state/motion/elevation/focus tokens in"
+    },
+    {
+      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
+      "state": "open",
+      "text": "LIVING-3 Phase 3 Core Shell: canonical navigation/toolbar/dialog/motion audit and polish."
+    },
+    {
+      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
+      "state": "open",
+      "text": "LIVING-4 Phase 4 Overview: living topology, live activity timeline and quick operations from"
+    },
+    {
+      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
+      "state": "open",
+      "text": "LIVING-5 Phase 5 Feature Screens: AURORA-10..13 Modules/Files/Devices/Settings polish."
+    },
+    {
+      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
+      "state": "open",
+      "text": "LIVING-6 Phase 6 Motion & Feedback: state transitions, reduced motion and notification"
+    },
+    {
+      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
+      "state": "open",
+      "text": "LIVING-7 Phase 7 QA & Refinement: green Build/Desktop CI, defect fixes and honest visual-QA"
     },
     {
       "section": "PhotoRec recovery integration (REQ-20261223-160)",
