@@ -91,7 +91,9 @@ class MobileUi(val activity: Activity) {
             val cfg = Config(ctx)
             val systemDark = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             val raw = runCatching { File(Paths(ctx).root, "ui-prefs.json").takeIf { it.isFile }?.readText() }.getOrNull()
-            return AppearanceCore.resolve(raw, cfg.appearance, systemDark, cfg.dynamicColor)
+            val sync = AppearanceCore.syncMirror(raw, cfg.appearance, systemDark, cfg.dynamicColor)
+            if (sync.mirrorChanged) cfg.appearance = sync.configAppearance
+            return sync.look
         }
 
         fun dark(ctx: Context): Boolean = look(ctx).dark
@@ -1285,6 +1287,7 @@ open class MobileActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val cfg = Config(this)
+        MobileUi.look(this) // mirror dashboard ui-prefs.json into Config.appearance before snapshotting
         appearance = cfg.appearance
         dynamic = cfg.dynamicColor
         language = cfg.language
@@ -1298,6 +1301,7 @@ open class MobileActivity : Activity() {
         super.onResume()
         if (!AppLock.requireUnlock(this)) return
         val cfg = Config(this)
+        MobileUi.look(this)
         if (appearance != cfg.appearance || dynamic != cfg.dynamicColor || language != cfg.language) { recreate(); return }
         onResumeUnlocked()
     }

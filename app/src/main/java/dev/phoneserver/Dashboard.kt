@@ -100,7 +100,16 @@ class Dashboard(internal val ctx: Context) {
     // that creates the file, so the timer starts with the first entry either way.
     internal val ddnsLazy = lazy { Ddns(ctx).also { it.start() } }
     internal val ddns by ddnsLazy
-    internal val uiPrefs by lazy { UiPrefs(java.io.File(paths.root, "ui-prefs.json")) }
+    internal val uiPrefs by lazy {
+        UiPrefs(java.io.File(paths.root, "ui-prefs.json")) { text ->
+            // Dashboard prefs are canonical: mirror the resolved look into Config.appearance
+            // so the native side follows without waiting for the next MobileUi.look().
+            runCatching {
+                val mirror = AppearanceCore.syncMirror(text, cfg.appearance, false, cfg.dynamicColor)
+                if (mirror.mirrorChanged && mirror.look.source == "dashboard") cfg.appearance = mirror.configAppearance
+            }
+        }
+    }
     internal val directShare = DirectShare(lanNetworks = ::shareNetworks)
     internal val vault by lazy { CredentialVault(ctx) }
     internal val sharesApi by lazy { SharesApi(ctx, cluster, { r -> apiBase(r) }, { r -> authorized(r) }) }

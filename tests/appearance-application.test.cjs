@@ -17,7 +17,7 @@ test('AppearanceCore maps dashboard skins to the native palette and MobileUi use
   for (const fn of ['skinsFollowDashboardPrefs', 'systemModeUsesLightDarkPairAndAliases', 'invalidOrMissingPrefsFallBackToConfig', 'customSkinsMapToNearestPalette'])
     assert.ok(read('app/src/test/java/dev/phoneserver/AppearanceCoreTest.kt').includes(fn), fn);
   const ui = read('app/src/main/java/dev/phoneserver/MobileUi.kt');
-  assert.match(ui, /AppearanceCore\.resolve\(/);
+  assert.match(ui, /AppearanceCore\.(resolve|syncMirror)\(/);
   assert.match(ui, /ui-prefs\.json/);
   assert.match(ui, /look\.oled|l\.oled/);
 });
