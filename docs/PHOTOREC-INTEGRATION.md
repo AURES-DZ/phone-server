@@ -120,3 +120,13 @@ devices in this phase).
 - Go/no-go: GO image-file mode + module, raw block deferred, TestDisk repair deferred.
 - No recovery execution on real devices; CLI/module/device checks marked NOT VERIFIED with
   exact sandbox evidence.
+
+## 7. Phase B skeleton slice (26 December 2026)
+
+- `PhotoRecCore` (pure, Android-free) implements the safety guard skeleton: default
+  `image-file` mode, `block` mode requires explicit privilege + confirmation, 1.2x free-space
+  guard, same source/output refusal, file-family allowlist, and a read-only PhotoRec argv
+  planner (`command()` only plans; no process execution in the core). `PhotoRecCoreTest`
+  covers allowed/blocked paths; `tests/photorec-skeleton.test.cjs` guards the contract.
+- Module catalog install-on-demand, dashboard job UI/progress/cancel/results gallery remain
+  PHOTOREC-1 pending work; NOT VERIFIED on device; no recovery executed.
