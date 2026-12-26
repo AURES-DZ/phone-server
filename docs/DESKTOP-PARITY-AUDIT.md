@@ -34,7 +34,7 @@ SIGN-R1. It connects **to the phone** over plain HTTP (dashboard port).
 
 ## Phased plan (no rebuild in this task)
 
-- **DESKTOP2-R1 — freshness (partial, 24 December 2026):** the desktop UI now shows its running version (from /api/status) and a manual "Check for updates" link to the releases page; no auto-update exists (the desktop has no TLS stack to check releases itself - stated honestly). AUDIOQ profile display remains. Cargo cannot run in this sandbox (qroot crash), so the change is NOT VERIFIED locally; it is HTML-only and the Windows CI build is the verifier.
+- **DESKTOP2-R1 — freshness (partial, 24 December 2026; about polish 26 December 2026):** the desktop UI shows its running version (from /api/status), a manual "Check for updates" link to the releases page, and an About & updates card naming the publisher and explicitly stating that update checks are manual only with no auto-download/install (the desktop has no TLS stack to check releases itself - stated honestly). Guarded by `tests/desktop-parity.test.cjs` + `tests/desktop-about.test.cjs`. AUDIOQ profile display and certificate checks remain. Cargo cannot run in this sandbox (qroot crash), so the change is NOT VERIFIED locally; it is HTML-only and the Windows CI build is the verifier.
 - **DESKTOP2-R1 — freshness:** self-update check against the release assets,
   publisher/about surface polish, AUDIOQ profile display. Gate: node guards +
   Windows CI build inspected (resource/signature).
