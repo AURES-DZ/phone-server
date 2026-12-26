@@ -28,3 +28,16 @@ test('comms route declares dirFilter once per route (no duplicate val)', () => {
   assert.equal((src.match(/val dirFilter = r\.query\["direction"\]/g) || []).length, 2, 'one dirFilter in each comms read');
   assert.doesNotMatch(src, /val dirFilter = [^\n]+\n\s*val dirFilter =/, 'no stacked duplicate declaration');
 });
+
+test('Kotlin JUnit assertions use message-first order (CI Build 51843512673 guard)', () => {
+  const dir = path.join(root, 'app/src/test/java/dev/phoneserver');
+  const offenders = [];
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.kt')) continue;
+    const src = fs.readFileSync(path.join(dir, name), 'utf8');
+    for (const line of src.split('\n')) {
+      if (/\bassert(?:True|False)\([^;\n]*\),\s*"[^"]*"\)\s*$/.test(line)) offenders.push(`${name}: ${line.trim().slice(0, 80)}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `message-second JUnit assert found:\n${offenders.join('\n')}`);
+});

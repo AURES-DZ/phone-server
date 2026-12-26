@@ -61,7 +61,7 @@ class TimedStopCoreTest {
         val exact = TimedStopCore.decide(once, stop, utc)
         assertTrue(exact.fire); assertFalse(exact.missed); assertNull(exact.nextAtMs)
         val late = TimedStopCore.decide(once, stop + TimedStopCore.MISSED_GRACE_MS, utc)
-        assertTrue(late.fire, "exactly at the grace boundary still fires")
+        assertTrue("exactly at the grace boundary still fires", late.fire)
         val missed = TimedStopCore.decide(once, stop + TimedStopCore.MISSED_GRACE_MS + 1, utc)
         assertFalse(missed.fire); assertTrue(missed.missed); assertNull(missed.nextAtMs)
         // A daily plan missed by hours rolls to the next local day instead of firing late.
