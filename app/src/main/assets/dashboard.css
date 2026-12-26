@@ -1661,3 +1661,10 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .aurora-wake .wake-facts dd { margin: 0; font-size: var(--nx-text-xs); color: var(--nx-text-2); overflow-wrap: anywhere; }
 @keyframes wakeRing { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .aurora-wake .wake-ring { animation: none; } }
+
+/* RG-P9 calm Runtime Guardian status card (real local projection, tokens only). */
+.aurora-guardian { margin-bottom: var(--nx-space-3); }
+.aurora-guardian .guardian-facts { margin: var(--nx-space-2) 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--nx-space-1) var(--nx-space-3); }
+.aurora-guardian .guardian-facts div { min-width: 0; }
+.aurora-guardian .guardian-facts dt { font-size: var(--nx-text-xs); color: var(--nx-muted); }
+.aurora-guardian .guardian-facts dd { margin: 0; font-size: var(--nx-text-xs); color: var(--nx-text-2); overflow-wrap: anywhere; }

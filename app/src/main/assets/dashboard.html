@@ -745,6 +745,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <svg class="beat" viewBox="0 0 120 24" aria-hidden="true"><polyline points="0,12 18,12 24,4 30,20 36,12 120,12"/></svg>
         <div id="auroraCoreBody" class="row" style="flex-wrap:wrap;gap:8px"></div>
       </div>
+      <div class="card pad aurora-guardian" id="auroraGuardianCard" role="status" aria-live="polite">
+        <div class="row"><b class="grow" data-i18n="guardian.cardTitle">Runtime Guardian</b><a class="btn ghost sm" href="#devices" data-i18n="guardian.cardOpen">Wake &amp; recovery</a></div>
+        <div id="auroraGuardianBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+      </div>
       <!-- Widgets are drawn here from the saved dashboard (see Widgets). The four built-in widgets keep their ids. -->
       <div class="wgrid" id="ovGrid"></div>
     </section>
@@ -7873,6 +7877,24 @@ async function paintWidgets() {
     try { await p.paint(el, w); } catch (e) { setHTML(el, `<div class="hint" style="color:var(--bad)">${esc(e.message)}</div>`); }
   }));
 }
+/** RG-P9: calm Runtime Guardian status card from the real local phone/guardian projection. */
+function guardianCardHtml(g) {
+  if (!g || !g.ok) return `<div class="nx-state" data-state="stale" role="status"><span class="badge">${esc(dt('guardian.unavailable', 'Guardian status unavailable'))}</span></div>`;
+  const srv = g.server || {}, wd = g.bootWatchdog || {}, wake = g.wakeListener || {};
+  const running = srv.running === true, armed = wd.jobArmed === true;
+  const tone = running && armed ? 'running' : running ? 'starting' : 'backoff';
+  const facts = [
+    [dt('guardian.autostart', 'Start on boot'), srv.autostart ? dt('common.on', 'On') : dt('common.off', 'Off')],
+    [dt('guardian.watchdog', 'Watchdog'), armed ? dt('guardian.watchdogArmed', 'Watchdog armed') : dt('guardian.watchdogOff', 'Watchdog not armed')],
+    [dt('cluster.wake.title', 'Wake listener'), wake.state ? String(wake.state) : dt('wake.viz.none', 'None yet')],
+  ];
+  return `<div class="aurora-guardian-body" data-state="${running ? (armed ? 'ok' : 'warn') : 'bad'}"><span class="badge ${tone}">${esc(running ? (armed ? dt('guardian.armedBadge', 'Protected') : dt('guardian.partialBadge', 'Watchdog off')) : dt('guardian.downBadge', 'Server down'))}</span><dl class="guardian-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><p class="hint">${esc(dt('guardian.forceStop', 'If this app is force-stopped, nothing can wake this phone until it is opened again.'))}</p></div>`;
+}
+async function paintGuardianCard() {
+  const box = $('#auroraGuardianBody'); if (!box) return;
+  try { setHTML(box, guardianCardHtml(await api('phone/guardian', {local: true}))); }
+  catch (e) { setHTML(box, guardianCardHtml(null)); }
+}
 function paintAuroraCore(d) {
   const box = $('#auroraCore'), body = $('#auroraCoreBody'); if (!box || !body) return;
   const s = (d && d.status) || {}, services = (d && d.services) || [];
@@ -7897,6 +7919,7 @@ function paintAuroraCore(d) {
 }
 function paintOverview(d) {
   ovData = d; noteJob(d.modules.job); if (typeof paintAuroraCore === 'function') paintAuroraCore(d);
+  if (typeof paintGuardianCard === 'function') paintGuardianCard();
   const s = d.status, mt = s.metrics;
   $('#sideDevice').textContent = `${s.model} · Android ${s.android}`;
   setHTML($('#ovSub'), `${esc(s.model)} · Android ${esc(s.android)} · up ${ago(s.uptime)}`);
