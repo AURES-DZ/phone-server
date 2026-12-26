@@ -1606,3 +1606,21 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .nx-state[data-state="busy"], .nx-state[data-state="loading"] { color: var(--nx-accent); border-color: var(--nx-accent); }
 .nx-state[data-state="empty"] { color: var(--nx-muted); }
 .nx-state[data-state="offline"] { color: var(--nx-warn); border-color: var(--nx-warn); }
+
+/* AURORA-05 network map: real discovery nodes only, token colours, reduced-motion safe. */
+.aurora-net { min-width: 0; }
+.aurora-net .net-map { width: 100%; height: auto; max-height: 320px; display: block; }
+.aurora-net .net-ring { fill: none; stroke: var(--nx-line); stroke-dasharray: 4 6; }
+.aurora-net .net-link { fill: none; stroke: var(--nx-line-2); stroke-width: 1.5; }
+.aurora-net .net-link.live { stroke: var(--nx-ok); stroke-dasharray: 6 8; animation: netFlow var(--nx-duration-normal) linear infinite; }
+.aurora-net .net-link.stale { stroke: var(--nx-muted); stroke-dasharray: 2 6; }
+.aurora-net .net-node circle { fill: var(--nx-surface-2); stroke: var(--nx-line-2); stroke-width: 1.5; }
+.aurora-net .net-node.this circle { fill: var(--nx-accent); stroke: var(--nx-accent); }
+.aurora-net .net-node.live circle { stroke: var(--nx-ok); }
+.aurora-net .net-node.stale circle { stroke: var(--nx-muted); stroke-dasharray: 3 3; }
+.aurora-net .net-node.gateway circle { stroke: var(--nx-accent-2); stroke-width: 2.5; }
+.aurora-net .net-node text { fill: var(--nx-text); font-size: var(--nx-text-xs); text-anchor: middle; }
+.aurora-net .net-list { list-style: none; padding: 0; margin: var(--nx-space-2) 0 0; display: flex; flex-wrap: wrap; gap: var(--nx-space-2); }
+.aurora-net .net-list li { font-size: var(--nx-text-xs); color: var(--nx-text-2); border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); padding: var(--nx-space-1) var(--nx-space-2); }
+@keyframes netFlow { to { stroke-dashoffset: -28; } }
+@media (prefers-reduced-motion: reduce) { .aurora-net .net-link.live { animation: none; } }
