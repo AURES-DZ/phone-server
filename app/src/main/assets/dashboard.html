@@ -1501,10 +1501,10 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
 <script>
  'use strict';
 /* How to add a page:
- * 1. Add <section data-view="databases" class="hidden"> with .page-head and shared
+ * 1. Add <section data-view="example" class="hidden"> with .page-head and shared
  *    .card/.pad/.grid/.field/.btn/.empty components inside main.
- * 2. Add one <a href="#databases" data-tab="databases"> in its sidebar group.
- * 3. Define async function renderDatabases() and registerPage('databases', renderDatabases, 0).
+ * 2. Add one <a href="#example" data-tab="example"> in its sidebar group.
+ * 3. Define async function renderExample() and registerPage('example', renderExample, 0).
  *    Register before the initial api('status') call. Poll milliseconds: 0 for on-demand.
  * Use api() for selected-phone requests, esc() for data, setHTML() to avoid redraws.
  * The router and command palette discover registered pages automatically. Use data-act
@@ -1661,10 +1661,33 @@ function keepScroll(fn) {
     const x = Number(win.scrollX) || 0, y = Number(win.scrollY) || 0;
     const focused = document.activeElement;
     const path = focusPath(focused);
+    // Query/filter/form state: snapshot stable-keyed fields of the visible view before a
+    // poll render and put them back afterwards. Password fields never enter memory here.
+    const fields = [];
+    if (typeof document.querySelector === 'function' && typeof document.querySelectorAll === 'function') {
+      try {
+        const view = document.querySelector('[data-view]:not(.hidden)');
+        if (view && typeof view.querySelectorAll === 'function') {
+          for (const el of view.querySelectorAll('input, textarea, select')) {
+            if (!el || el.type === 'password' || !(el.id || el.dataset?.input || el.name)) continue;
+            const key = el.id ? '#' + el.id : el.dataset?.input ? `[data-input="${el.dataset.input}"]` : `[name="${el.name}"]`;
+            fields.push({key, value: el.value, checked: !!el.checked});
+          }
+        }
+      } catch (e) {}
+    }
     const put = () => { if (typeof win.scrollTo === 'function') win.scrollTo(x, y); };
     try {
       return await fn(...args);
     } finally {
+      for (const f of fields) {
+        try {
+          const el = document.querySelector(f.key);
+          if (!el || el.type === 'password') continue;
+          if (el.type === 'checkbox' || el.type === 'radio') el.checked = f.checked;
+          else if (el.value !== f.value) el.value = f.value;
+        } catch (e) {}
+      }
       if (Math.abs((Number(win.scrollY) || 0) - y) > 2 || Math.abs((Number(win.scrollX) || 0) - x) > 2) {
         put();
         if (typeof requestAnimationFrame === 'function') {
@@ -2675,6 +2698,8 @@ async function refresh() {
   const ae = document.activeElement;
   const editing = !!ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || '') && !!ae.closest?.('[data-view]');
   const keepY = window.scrollY;
+  const viewEl = typeof NX !== 'undefined' ? NX.view() : null;
+  if (viewEl && !editing) NX.setState(viewEl, 'busy');
   try {
     if (editing) { /* skip this cycle; the poll timer below still re-arms */ }
     else if (tab === 'devices') await renderCluster();
@@ -4578,6 +4603,8 @@ function consensusPanel(c, s) {
 /** The banner over every page while another phone is managed, with why it isn't answering. */
 function noteNodeError(e) {
   nodeError = e;
+  const v = typeof NX !== 'undefined' ? NX.view() : null;
+  if (v) { if (e) NX.markStale(v, e.message); else NX.markFresh(v); }
   setHTML($('#loadStatus'), e ? `<div class="notice wrap">${icon('alert')}<span>Could not refresh this page. ${esc(e.message)}</span><button class="btn sm" data-act="retry">Retry</button></div>` : '');
   $('#refreshState').textContent = e ? 'Connection interrupted' : 'Connected';
   const m = node && cluster?.members.find(x => x.id === node), box = $('#nodeBanner');
@@ -13934,6 +13961,41 @@ $('#announceForm').onsubmit = async e => {
 };
 
 
+// ---- Web component primitives (REQ-140 Phase 3) -----------------------------------------
+// One component model inside the single-file shell: state registry (loading/empty/error/
+// stale/offline/busy), badge/table/dialog renderers and DOM state marking. Polls and
+// section renderers reuse these instead of growing new one-off variants.
+const NX = (() => {
+  const STATES = ['loading', 'empty', 'error', 'stale', 'offline', 'busy'];
+  const STATE_TONE = {loading: 'starting', empty: '', error: 'failed', stale: 'backoff', offline: '', busy: 'starting'};
+  const LABEL_FALLBACK = {loading: 'Loading…', empty: 'Nothing here yet', error: 'Could not load', stale: 'Showing last known data', offline: 'Offline', busy: 'Working…'};
+  const stateHtml = (state, message = '') => {
+    const s = STATES.includes(state) ? state : 'loading';
+    const label = typeof tx === 'function' ? tx('state.' + s, LABEL_FALLBACK[s]) : LABEL_FALLBACK[s];
+    return `<div class="nx-state" data-state="${s}" role="${s === 'error' ? 'alert' : 'status'}"><span class="badge ${STATE_TONE[s]}">${esc(label)}</span>${message ? ` <span class="hint">${esc(message)}</span>` : ''}</div>`;
+  };
+  const badge = (label, tone = '') => `<span class="badge ${esc(tone)}">${esc(label)}</span>`;
+  const table = (cols, rows, o = {}) => {
+    const head = (cols || []).map(c => `<th scope="col">${esc(typeof c === 'string' ? c : c.label)}</th>`).join('');
+    const colsLen = (cols || []).length;
+    const body = (rows || []).map(r => `<tr>${r.map((cell, i) => `<td>${o.html?.[i] ? cell : esc(cell)}</td>`).join('')}</tr>`).join('');
+    const caption = o.caption ? `<caption>${esc(o.caption)}</caption>` : '';
+    const empty = body || `<tr><td colspan="${colsLen}">${esc(o.empty || '')}</td></tr>`;
+    return `<div class="gridwrap"><table class="dtable">${caption}<thead><tr>${head}</tr></thead><tbody>${empty}</tbody></table></div>`;
+  };
+  const dialog = ({title = '', body = '', actions = ''}) =>
+    `<div class="dlg-head"><h3>${esc(title)}</h3></div><div class="dlg-body">${body}</div>${actions ? `<div class="dlg-foot">${actions}</div>` : ''}`;
+  const view = () => { try { return document.querySelector('[data-view]:not(.hidden)'); } catch (_) { return null; } };
+  const setState = (el, state, message) => {
+    if (!el || !el.dataset) return;
+    el.dataset.state = state;
+    el.dataset.stateMessage = message == null ? '' : String(message);
+    if (typeof el.setAttribute === 'function') el.setAttribute('aria-busy', String(state === 'loading' || state === 'busy'));
+  };
+  const markFresh = el => setState(el, 'ready', '');
+  const markStale = (el, message = '') => setState(el, 'stale', message);
+  return {STATES, STATE_TONE, stateHtml, badge, table, dialog, view, setState, markFresh, markStale};
+})();
 (typeof window !== 'undefined' && window.__bootStatus || api('status', {local: true})).then(showApp).catch(showLogin);
 </script>
 </body>

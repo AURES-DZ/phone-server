@@ -1603,3 +1603,6 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .nx-state[data-state="stale"] { color: var(--nx-muted); border-style: dashed; }
 .nx-state[data-state="info"] { color: var(--nx-accent); border-color: var(--nx-accent); }
 @media (prefers-reduced-motion: reduce) { .nx-stack, .nx-row, .nx-chip, .nx-state { transition: none; animation: none; } }
+.nx-state[data-state="busy"], .nx-state[data-state="loading"] { color: var(--nx-accent); border-color: var(--nx-accent); }
+.nx-state[data-state="empty"] { color: var(--nx-muted); }
+.nx-state[data-state="offline"] { color: var(--nx-warn); border-color: var(--nx-warn); }
