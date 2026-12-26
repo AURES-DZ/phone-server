@@ -26,9 +26,19 @@ fn main() {
     std::fs::write(&rc, rc_text).expect("write version.rc");
     let res = out.join("version.res");
     // The MSVC resource compiler is on PATH on a Windows developer/CI shell.
-    match Command::new("rc").arg("/nologo").arg("/fo").arg(&res).arg(&rc).status() {
+    match Command::new("rc")
+        .arg("/nologo")
+        .arg("/fo")
+        .arg(&res)
+        .arg(&rc)
+        .status()
+    {
         Ok(status) if status.success() => println!("cargo:rustc-link-arg-bins={}", res.display()),
-        Ok(status) => println!("cargo:warning=rc.exe failed ({status}); the exe keeps no version resource"),
-        Err(e) => println!("cargo:warning=could not run rc.exe ({e}); the exe keeps no version resource"),
+        Ok(status) => {
+            println!("cargo:warning=rc.exe failed ({status}); the exe keeps no version resource")
+        }
+        Err(e) => {
+            println!("cargo:warning=could not run rc.exe ({e}); the exe keeps no version resource")
+        }
     }
 }
