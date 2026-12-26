@@ -46,6 +46,7 @@ class PermissionAuditCoreTest {
             "android.permission.REQUEST_INSTALL_PACKAGES",
             "android.permission.MANAGE_EXTERNAL_STORAGE",
             "android.permission.PACKAGE_USAGE_STATS",
+            "android.permission.SYSTEM_ALERT_WINDOW",
         )
         assertEquals(expected, names)
     }
@@ -210,7 +211,7 @@ class PermissionAuditCoreTest {
         val json = PermissionAuditCore.toJson()
         assertTrue(json.contains("catalog"))
         assertTrue(json.contains("count"))
-        assertTrue(json.contains("35"))
+        assertTrue(json.contains("36"))
     }
 
     @Test fun corePermissionsIdentifiedCorrectly() {

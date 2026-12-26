@@ -61,7 +61,7 @@ class AiModelsCoreTest {
     @Test fun modelRankingIsStableAndProviderAware() {
         assertEquals(0, AiModelsCore.rank("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b"))
         assertEquals(2, AiModelsCore.rank("tokenharbor", "deepseek-v4.1-flash:free"))
-        assertEquals(2, AiModelsCore.rank("tokenharbor", "deepseek-v4.1-flash"))
+        assertEquals(10000, AiModelsCore.rank("tokenharbor", "deepseek-v4.1-flash"))
         assertEquals(1000, AiModelsCore.rank("ollama", "qwen2.5:0.5b"))
         assertEquals(10000, AiModelsCore.rank("openai", "gpt-4o-mini"))
     }
