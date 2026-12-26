@@ -1,7 +1,7 @@
 {
   "version": "1.2.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T18:46:43.353Z",
+  "generatedAt": "2026-12-26T19:59:20.952Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 89,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 181
+    "notesNeedingCheck": 182
   },
   "missions": [
     {
@@ -1245,9 +1245,14 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.1.0 — 25 December 2026",
+      "release": "1.2.0 — 26 December 2026",
       "title": "REQ-180: No Phone Server update had been shipped since v1.1.0",
       "status": "Fixed — needs device check: version gates aligned and CI green through Phase 2; release assets/signing owed to the v1.2.0 tag run."
+    },
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "CI-20261226: Build red on the 1.2.0 version bump — CHANGELOG.md had no 1.2.0 section",
+      "status": "Fixed — needs device check: docs-only fix, no device behaviour changed; CI Build green is the acceptance gate before tag v1.2.0."
     },
     {
       "release": "1.1.0 — 25 December 2026",

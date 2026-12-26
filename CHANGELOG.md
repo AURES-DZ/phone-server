@@ -3,6 +3,26 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.2.0
+
+- **Living Control Surface phases 1-2 (REQ-20261223-179)**: phase 1 measured audit
+  (`docs/LIVING-CONTROL-SURFACE-AUDIT.md`) and phase 2 design foundation - semantic
+  `--state-*` aliases, `--focus-ring`, motion/easing aliases, elevation 0-5, typography
+  aliases and the complete spacing scale in `tokens.json`, regenerated `dashboard.css` /
+  `tokens.css`, style guide guarded by `tests/living-surface.test.cjs`. No second UI stack,
+  no fake data; rendered Chromium/Android visual QA remains NOT VERIFIED on this host.
+- **Local RAG (RAG-1/RAG-2)**: on-device document store (SQLite FTS5 with BM25 to FTS4 to
+  LIKE fallback), six `/api/rag/*` endpoints, five MCP rag tools and a dashboard Local RAG
+  card with extractive citations and confirmations.
+- **Windows desktop Files (DESKTOP2-R2)**: read-only Files over the paired phone API
+  (`/desktop/v1/files`, `/desktop/v1/files/download`); the pairing token never leaves the
+  desktop process.
+- **Fixes**: inline-format desktop download path guard, rag-core comment guard, RAG sources
+  horizontal scroller, desktop rustfmt/build fixes.
+
+Device-only behaviour in this release is labelled NOT VERIFIED where no phone or Chromium
+evidence exists.
+
 ## 1.1.0
 
 - **Communications section (MSC-R1)**: one inbox for the cluster's calls, messages and

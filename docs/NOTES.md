@@ -27,6 +27,12 @@ the reports behind them and for anything that is not a feature.
 - **Device state:** release APKs and signing are produced by GitHub Actions (Android SDK/JDK/NDK on runners); NOT VERIFIED locally (no adb/device/JDK).
 - **Status:** Fixed — needs device check: version gates aligned and CI green through Phase 2; release assets/signing owed to the v1.2.0 tag run.
 
+### CI-20261226: Build red on the 1.2.0 version bump — CHANGELOG.md had no 1.2.0 section
+- **Report:** GitHub Actions Build runs 51994457318 (19:06Z) and 51995218698 (19:12Z) both failed on my-main after the 1.2.0 bump; an earlier note assumed a transient issue without API evidence.
+- **Cause:** Real code defect, not transient: the `checks` job (step 6, Dashboard and helper tests) failed 1 of 810 Node tests (`apk` and `secrets` jobs succeeded) — `tests/control-panel-quality.test.cjs:49` CP-R4 asserts `CHANGELOG.md has no "## 1.2.0" section`. The bump updated version.properties, docs/releases/v1.2.0.md, docs/NOTES.md and docs/status.json but omitted the CHANGELOG.md section.
+- **Fix:** Added the `## 1.2.0` section to CHANGELOG.md from docs/releases/v1.2.0.md (Living phases 1-2, RAG-1/2, DESKTOP2-R2, fixes; device/Chromium items honestly NOT VERIFIED), regenerated docs/status.json via `node tools/handoff.mjs`, committed and pushed non-force via the API helper to my-main only; verdict is the CI Build run on that commit.
+- **Status:** Fixed — needs device check: docs-only fix, no device behaviour changed; CI Build green is the acceptance gate before tag v1.2.0.
+
 ## 1.1.0 — 25 December 2026
 
 ### REQ-140-UI-01: Dashboard appearance could be shadowed by Config.appearance and was never mirrored back
