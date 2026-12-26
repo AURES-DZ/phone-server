@@ -261,7 +261,9 @@ impl App {
         }
         match http::json(&c.address, &c.token, "GET", "/desktop/v1/cluster", None) {
             Ok(v) => v,
-            Err(e) => json!({"active": false, "error": e.to_string(), "self": Value::Null, "members": []}),
+            Err(e) => {
+                json!({"active": false, "error": e.to_string(), "self": Value::Null, "members": []})
+            }
         }
     }
 
