@@ -29,7 +29,7 @@ const EXP2_ROLES = ['text', 'secondary', 'surface0', 'surface1', 'surface2', 'su
   'on-accent', 'accent-container', 'on-accent-container', 'success', 'warning', 'danger', 'info',
   'stale', 'border', 'border-strong'];
 const TYPE_ORDER = ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl'];
-const SPACE_ORDER = ['1', '2', '3', '4', '5', '6', '8', '10', '12'];
+const SPACE_ORDER = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const FONT_ORDER = ['system', 'humanist', 'geometric', 'rounded', 'serif', 'mono'];
 const DENSITY_ORDER = ['comfortable', 'compact', 'spacious'];
 const RADIUS_MODE_ORDER = ['sharp', 'pill'];
