@@ -3182,6 +3182,20 @@ function modGuideBtn(x) {
   if (GUIDES[id]) return `<button class="btn ghost sm" data-act="guide" data-id="${esc(id)}">${icon('book')}${esc(tx('mod.guide', 'Guide'))}</button>`;
   return VIDEO_GUIDES[x.id] ? `<a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/${VIDEO_GUIDES[x.id]}/" target="_blank" rel="noopener">${icon('book')}${esc(tx('mod.guide', 'Guide'))}</a>` : '';
 }
+/** AURORA-06: avatar ring state from real module fields only (installed/enabled/readiness/state). */
+function moduleRingState(x) {
+  if (!x || x.installed !== true) return 'absent';
+  if (x.enabled === false) return 'off';
+  if (x.readiness && x.readiness.blocked) return 'blocked';
+  switch (x.state) {
+    case 'running': return 'running';
+    case 'starting': return 'starting';
+    case 'sleeping': return 'sleeping';
+    case 'backoff': case 'error': case 'failed': case 'restarting': return 'error';
+    case 'stopped': return 'stopped';
+    default: return 'unknown';
+  }
+}
 function modCard(x) {
 
   const busy = modules.job.running;
@@ -3203,7 +3217,11 @@ function modCard(x) {
   if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || tx('mod.insideApp', 'Inside the app'))}">${icon('disk')}<span class="ellipsis">${esc(storageLabelText(x))}: ${esc(x.storageDir || tx('mod.insideApp', 'inside the app'))}</span></span>`);
   const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !blockedR;
   const blockedOpen = blockedR && x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false;
-  return `<div class="card mod" id="mod-${esc(x.id)}">
+  const ringState = typeof moduleRingState === 'function' ? moduleRingState(x)
+    : (!x || x.installed !== true ? 'absent' : x.enabled === false ? 'off' : x.readiness && x.readiness.blocked ? 'blocked'
+      : x.state === 'running' ? 'running' : x.state === 'starting' ? 'starting' : x.state === 'sleeping' ? 'sleeping'
+      : ['backoff', 'error', 'failed', 'restarting'].includes(x.state) ? 'error' : x.state === 'stopped' ? 'stopped' : 'unknown');
+  return `<div class="card mod" id="mod-${esc(x.id)}" data-state="${esc(ringState)}">
     <div class="mod-head">
       ${moduleAvatar(x.id)}
       <div class="grow"><div class="title ellipsis">${esc(modText(x, 'name'))}</div>${state}</div>
