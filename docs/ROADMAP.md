@@ -42,7 +42,7 @@ when they are stale.
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 9, in progress 1, open 4
 - [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 1, in progress 1, open 2
 - [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
-- [RAG (REQ-20261223-170)](#rag-req-20261223-170) — done 2, in progress 0, open 2
+- [RAG (REQ-20261223-170)](#rag-req-20261223-170) — done 3, in progress 0, open 1
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 2, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 2, in progress 1, open 0
@@ -55,7 +55,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 169 done, 130 in progress, 78 open.
+**Totals:** 170 done, 130 in progress, 77 open.
 
 ### Status snapshot
 
@@ -90,7 +90,7 @@ when they are stale.
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 9 | 1 | 4 |
 | PhotoRec recovery integration (REQ-20261223-160) | 1 | 1 | 2 |
 | SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
-| RAG (REQ-20261223-170) | 2 | 0 | 2 |
+| RAG (REQ-20261223-170) | 3 | 0 | 1 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 2 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 2 | 1 | 0 |
@@ -1846,7 +1846,12 @@ and living-state layers on top of the same shell, nav model and parity gates.
   `tests/dashboard-mock` and `tests/rag-routes.test.cjs`. Explicit text ingest only in this slice
   (`path` is a metadata label; no filesystem crawl or root allowlist yet), extractive snippets
   only (no LLM/answer generation), embeddings reported unavailable; device/Chromium NOT VERIFIED.
-- [ ] RAG-2 Dashboard AI/RAG card (index status, confirmations, query with citations, delete/clear).
+- [x] RAG-2 Dashboard AI/RAG card (index status, confirmations, query with citations, delete/clear).
+  **26 December 2026 (1.1.0):** AI → Local RAG tab (`#ragBox`) with capability status badge
+  (`FTS5/FTS4/LIKE`, docs/chunks, embeddings unavailable), confirmed text ingest (`rag/ingest`),
+  query with escaped citation cards and explicit `insufficientEvidence`, indexed sources with
+  confirmed per-doc delete and confirmed clear-all; EN/AR/PT-BR catalogue keys; `tests/rag-ui.test.cjs`
+  source/vm guards. No LLM/cloud calls; device/Chromium rendering NOT VERIFIED.
 - [ ] RAG-3 Optional opt-in local/embedding path with real capability probe and device measurements
   (NOT VERIFIED until device evidence).
 

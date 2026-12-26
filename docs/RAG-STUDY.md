@@ -134,3 +134,9 @@ answer generation), and `embedding` reports `configured:false, available:false`.
 later slices: RAG-2 dashboard AI/RAG card, RAG-3 opt-in embeddings with capability probe and
 device measurements, filesystem ingestion with allowlisted roots. Device and Chromium checks
 remain NOT VERIFIED; the core/store/routes make no cloud or network calls.
+
+RAG-2 dashboard card (26 December 2026): AI → Local RAG tab with index status/capability,
+confirmed text ingest, extractive query with escaped citations and honest insufficient-evidence
+state, indexed-source list and confirmed delete/clear actions, localized in EN/AR/PT-BR and
+guarded by `tests/rag-ui.test.cjs`. RAG-3 embeddings remain open and device/Chromium visual
+checks remain NOT VERIFIED.
