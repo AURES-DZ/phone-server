@@ -15,7 +15,7 @@ when they are stale.
 
 - [Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas](#review-14-december-2026--roadmap-content-revision-consolidation-priorities-missing-ideas) — done 5, in progress 5, open 4
 - [Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard](#review-15-december-2026--release--ci-integrity-dependency-hygiene-resume-guard) — done 6, in progress 0, open 2
-- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 9, open 9
+- [Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)](#requested-14-december-2026--ui-unification-one-design-system-ordered-shell-component-consolidation-comprehensive-review) — done 9, in progress 10, open 9
 - [Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode](#requested-14-december-2026--app-phonesservices-interface-in-app-working-controls-card-rebuild-app-lock-per-service-alerts-silent-mode) — done 11, in progress 12, open 5
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 156 done, 129 in progress, 79 open.
+**Totals:** 156 done, 130 in progress, 79 open.
 
 ### Status snapshot
 
@@ -60,7 +60,7 @@ when they are stale.
 | --- | ---: | ---: | ---: |
 | Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas | 5 | 5 | 4 |
 | Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard | 6 | 0 | 2 |
-| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 9 | 9 |
+| Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review) | 9 | 10 | 9 |
 | Requested 14 December 2026 — App phones/services interface: in-app working controls, card rebuild, app lock, per-service alerts, silent mode | 11 | 12 | 5 |
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
@@ -261,6 +261,7 @@ values, dialog accessible names + focus restore, blank/loading/error states, and
 per-page pattern drift. The recovered sidebar rebuild (stranded local commit) lands
 on the extracted shell, not back onto the monolith.
 
+- [~] Radical UI Rebuild 2.0 (REQ-20261223-140): **Phase 0 baseline (26 December 2026)** recorded in `docs/EXPERIENCE-MASTER-PLAN-2.0.md` §16 with all 12 required items (literal branch/CI facts, 4 JVM-failure verdicts, 9 Android activities, 30 web views/401 actions/218 routes, duplicate surface matrix, theme precedence defect, module/service matrix, Android 5 destinations, Web 7-section architecture, 52 Open + 124 device-check NOTES, test/screenshot baseline, dependency plan, rollback strategy); guarded by `tests/ui-rebuild-2-phase0.test.cjs`. No UI code before this landed. Phases 1-5 follow in order.
 - [ ] Master page pattern (one template for every page — the anti-scatter rule):
   - One PageMaster with fixed regions every page fills instead of inventing layout:
     breadcrumb/title/subtitle + primary & overflow actions (header), optional summary
