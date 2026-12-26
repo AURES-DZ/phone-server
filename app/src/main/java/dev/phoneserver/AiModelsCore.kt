@@ -34,12 +34,16 @@ object AiModelsCore {
 
     private fun norm(s: String) = s.trim().lowercase().removeSuffix(":free").removeSuffix(":latest")
 
-    /** True when [id] (full provider/model or model-only) is one of the adopted free routes. */
+    /**
+     * True when [id] (full provider/model or model-only) is one of the adopted free routes.
+     * Matching is exact: a paid Token Harbor variant without the :free suffix must NOT match
+     * the free route (REQ-116 paid pruning).
+     */
     fun isKnownFree(id: String): Boolean {
-        val n = norm(id)
+        val n = id.trim().lowercase()
         if (n.isEmpty()) return false
         return FREE_ROUTES.any { route ->
-            val full = norm(route)
+            val full = route.trim().lowercase()
             full == n || full.substringAfter('/') == n
         }
     }
@@ -65,11 +69,9 @@ object AiModelsCore {
         val prov = providerId.trim().lowercase()
         val m = model.trim().lowercase()
         val full = "$prov/$m"
-        val fullNorm = norm(full)
-        val modelNorm = norm(m)
         val idx = FREE_ROUTES.indexOfFirst { route ->
-            val r = norm(route)
-            r == fullNorm || r.substringAfter('/') == fullNorm || r == modelNorm || r.substringAfter('/') == modelNorm
+            val r = route.trim().lowercase()
+            r == full || r.substringAfter('/') == full || r == m || r.substringAfter('/') == m
         }
         if (idx >= 0) return idx
         return if (isFreeModel(prov, m)) 1000 else 10000

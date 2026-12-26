@@ -13,7 +13,7 @@ class TimedStopCoreTest {
 
     @Test fun parseAndFormatTime() {
         assertEquals(23, TimedStopCore.parseTime("23:00")!!.hour)
-        assertEquals(5, TimedStopCore.parseTime("05:07")!!.minute)
+        assertEquals(7, TimedStopCore.parseTime("05:07")!!.minute)
         assertEquals(0, TimedStopCore.parseTime("0:00")!!.hour)
         assertNull(TimedStopCore.parseTime("24:00"))
         assertNull(TimedStopCore.parseTime("23:60"))

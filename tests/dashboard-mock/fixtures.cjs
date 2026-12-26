@@ -454,9 +454,9 @@ const AI_FREE_TIER_PROVIDERS = new Set(['gemini', 'groq', 'mistral']);
 const AI_LOCAL_PROVIDERS = new Set(['ollama', 'lmstudio', 'custom', 'omniroute', 'local', 'llama']);
 const aiNorm = s => String(s || '').trim().toLowerCase().replace(/:free$/, '').replace(/:latest$/, '');
 function aiKnownFree(id) {
-  const n = aiNorm(id);
+  const n = String(id || '').trim().toLowerCase();
   if (!n) return false;
-  return AI_FREE_ROUTES.some(r => { const full = aiNorm(r), tail = full.split('/').slice(1).join('/'); return full === n || tail === n; });
+  return AI_FREE_ROUTES.some(r => { const full = String(r).trim().toLowerCase(), tail = full.split('/').slice(1).join('/'); return full === n || tail === n; });
 }
 function aiIsFreeModel(providerId, model, priceIn = 0, priceOut = 0) {
   const prov = String(providerId || '').trim().toLowerCase(), m = String(model || '').trim().toLowerCase();
