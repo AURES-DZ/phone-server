@@ -40,6 +40,7 @@ when they are stale.
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 8, in progress 1, open 5
+- [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 1, in progress 0, open 3
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 2, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 2, in progress 1, open 0
@@ -52,7 +53,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 164 done, 129 in progress, 72 open.
+**Totals:** 165 done, 129 in progress, 75 open.
 
 ### Status snapshot
 
@@ -85,6 +86,7 @@ when they are stale.
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 8 | 1 | 5 |
+| PhotoRec recovery integration (REQ-20261223-160) | 1 | 0 | 3 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 2 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 2 | 1 | 0 |
@@ -1771,6 +1773,25 @@ and living-state layers on top of the same shell, nav model and parity gates.
 - [ ] AURORA-15 Desktop surface polish (DESKTOP2 link).
 - [ ] AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets
   stay green; evidence committed, never claimed without a run.
+
+## PhotoRec recovery integration (REQ-20261223-160)
+
+- [x] PHOTOREC-0 Phase A feasibility + design (26 December 2026): `docs/PHOTOREC-INTEGRATION.md`
+  cites official Alpine aarch64 `testdisk` package evidence (v3.20/v3.22 `7.2-r1` main
+  aarch64, edge `7.2-r4` main aarch64, GPL-2.0-or-later, source URLs), records CLI execution
+  and `/dev/block` enumeration as NOT VERIFIED in the sandbox (no proot/Alpine/device; host
+  `/dev/block` Permission denied; host lacks photorec/testdisk), and recommends GO with
+  image-file mode first (no root) + install-on-demand module, raw block mode as a later
+  privileged opt-in, TestDisk repair deferred as a separate dangerous companion; safety
+  rules read-only/explicit confirmation/no default internal partition scans/own-data-only
+  disclaimer. Guarded by `tests/photorec-design.test.cjs`. No recovery executed on real devices.
+- [ ] PHOTOREC-1 Install-on-demand `photorec` module + no-root image-file scan flow
+  (device picker -> scan options -> output dir + free-space guard -> job with progress/log +
+  cancel -> results gallery open/share), synthetic image test + mock parity.
+- [ ] PHOTOREC-2 Privileged raw block-device mode (real root/privileged probe; fail closed;
+  explicit double confirmation; never default-scan internal system partitions), device test
+  separately labelled NOT VERIFIED until real evidence.
+- [ ] PHOTOREC-3 TestDisk partition repair companion — deferred separate dangerous item.
 
 ## Runtime Guardian & Always-On Availability
 
