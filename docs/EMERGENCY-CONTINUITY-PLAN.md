@@ -41,3 +41,48 @@ NEXUS POS has its own separate plan and is never mixed in here.
 - Never modify `main`; releases only from a fully green Build with 14 assets + `SHA256SUMS`.
 - Record every real failure in `docs/NOTES.md` and, if it classed with an earlier one, in
   `SOL-###` with a permanent guard.
+
+## 5. Resume sources — reconciled 26 December 2026 (REQ-20261223-155)
+
+Resume from disk alone; no chat memory, no local builds/tests (RULE-031 CI-only):
+
+- **git**: `git -C phone-work status --short` (must be clean), `git log --oneline -8`,
+  `git rev-parse HEAD^{tree}`; branch is `my-main` only (never `main`, never force-push).
+- **Remote proof**: GitHub API `GET /repos/AURES-DZ/phone-server/git/ref/heads/my-main`,
+  then the commit/tree and `actions/workflows/build.yml/runs?branch=my-main` for the CI
+  verdict (token only from `~/.gapgs/vault/github_token`, never echoed).
+- **docs/HANDOFF.md**: narrative handoff, last updated 14 December 2026; treat it as
+  historical context. The generated `docs/status.json` (run `node tools/handoff.mjs` only
+  when regenerating docs; CI is the test verdict) is the current machine index.
+- **docs/ROADMAP.md + docs/status.json**: roadmap counts, done/partial/open items and
+  release/version state (`roadmap-count --check` is enforced by CI/preflight).
+- **docs/NOTES.md**: fault ledger and device-check queue; open entries stay visible until
+  fixed and device-verified.
+- **docs/MISSIONS.md + docs/EXECUTION-MASTER-LEDGER.md**: mission charters and current
+  checkpoint; `docs/AGENT-PROMPT.md` holds permissions/repo map.
+- **GAPGS `docs/governance/ROADMAP_REBUILD.md`**: rebuild execution order (P0/P1/P2),
+  current track/queue and acceptance gates.
+
+## 6. Resume drill — 26 December 2026 (disk-only evidence)
+
+- **Method**: fresh shell/agent resumed with no prior session memory; read repository files
+  and GitHub API only; no local build/test/compile was executed (RULE-031).
+- **Local state**: `git status --short` clean; HEAD `f67f208d4d643f6906332bc97ab44877840693a1`
+  (RG-P9 guardian card), tree `b8080d20b0f1214799ab1227f11222645c04040a`.
+- **Remote tip**: `my-main` = `8fdfa74bd098b50a5c3e5b559503c856eef5c563`, remote tree
+  `b8080d20b0f1214799ab1227f11222645c04040a` — tree-equivalent to local HEAD (helper push
+  squash hashes differ, trees match).
+- **CI verdicts re-verified via API**: RG-P9 run `51944356777` **success**; AURORA-08
+  `51942336062` **success**; AURORA-07 `51941995957` **success**; AURORA-06 `51939310005`
+  **success**; AURORA-05 `51938862785` **success**; Phase 5 docs `51935793078` **success**;
+  Phase 4/5 `51934361731` **success**; Phase 3 `51933902017` **success**; Phase 2
+  `51932658140` **success**; Phase 1 `51930140690` **success**.
+- **State derived from disk**: `docs/status.json` version `1.1.0`; roadmap 161 done /
+  130 in progress / 74 open; release v1.1.0 published; `main` remains unsynced (recorded
+  deviation, never modified here).
+- **Blocked / NOT VERIFIED**: device-only and Chromium/Playwright acceptance — no Chromium
+  browser binary, `require('playwright')` absent, adb absent, emulator/java not found, no
+  device/JDK/Android SDK in the sandbox.
+- **Limitations**: `docs/HANDOFF.md` content predates the 1.1.0 release and remains
+  historical; status/roadmap/NOTES + git log + GitHub API are authoritative. Device-only
+  checks stay BLOCKED until an owner device window exists.
