@@ -5,7 +5,7 @@ import java.security.MessageDigest
 /**
  * REQ-20261223-170 RAG-1 pure core: deterministic chunking, secret-redacting query
  * normalization, safe FTS/LIKE query builders and citation labels. No Android imports, no
- * network/cloud, no embedding calls; the SQLite store and routes live outside this core.
+ * network/cloud, no vector or model calls; the SQLite store and routes live outside this core.
  */
 object RagCore {
     const val DEFAULT_MAX_CHARS = 1000

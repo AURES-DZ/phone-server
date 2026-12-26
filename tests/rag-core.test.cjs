@@ -10,7 +10,8 @@ test('RagCore provides deterministic chunking, redacting query builders and cita
   const core = read('app/src/main/java/dev/phoneserver/RagCore.kt');
   for (const token of ['fun chunk(', 'fun normalizeQuery(', 'fun redactSecrets(', 'fun ftsQuery(', 'fun likePattern(', 'fun citation(', 'fun topK(', 'MAX_QUERY_CHARS', 'MAX_TERMS'])
     assert.ok(core.includes(token), token);
-  assert.doesNotMatch(core, /ProcessBuilder|java\.net|HttpURLConnection|embedding/i, 'pure core: no network/cloud/embeddings');
+  const code = core.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(code, /ProcessBuilder|java\.net|HttpURLConnection|embedding/i, 'pure core: no network/cloud/embeddings');
   const testKt = read('app/src/test/java/dev/phoneserver/RagCoreTest.kt');
   for (const fn of ['chunksAreDeterministicOrderedAndBounded', 'queryNormalizationRedactsSecretsAndBuildsSafeFts', 'citationsAndTopKAreBoundedStable'])
     assert.ok(testKt.includes(fn), fn);
