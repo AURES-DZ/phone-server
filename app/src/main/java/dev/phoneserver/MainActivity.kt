@@ -89,7 +89,7 @@ class MainActivity : MobileActivity() {
         if (cfg.autostart) BootWatchdog.schedule(this) else BootWatchdog.cancel(this)
         PermissionAudit.runAudit(this)
         Paths(this).ensure()
-        val page = design.page(MainActivity::class.java, getString(R.string.nav_overview), maxWidth = 1040)
+        val page = design.page(MainActivity::class.java, getString(R.string.nav_home), maxWidth = 1040)
         page.addView(buildHero())
 
         heat = design.banner(Tone.Warning, Icon.Thermometer, getString(R.string.home_warm_title),
@@ -121,7 +121,6 @@ class MainActivity : MobileActivity() {
             design.actionTile(Icon.Folder, getString(R.string.home_files), getString(R.string.home_files_body), tone = Tone.Primary) { DashboardActivity.open(this, "files") },
             design.actionTile(Icon.Sparkle, getString(R.string.home_ai), getString(R.string.home_ai_body)) { DashboardActivity.open(this, "ai") },
             design.actionTile(Icon.Layers, getString(R.string.home_deploys), getString(R.string.home_deploys_body)) { DashboardActivity.open(this, "deploys") },
-            design.actionTile(Icon.Nodes, getString(R.string.home_phones), getString(R.string.home_phones_body)) { ClusterActivity.open(this) },
             design.actionTile(Icon.Camera, getString(R.string.home_camera), getString(R.string.home_camera_body)) { DashboardActivity.open(this, "camera") },
         ))
         val cameraGroup = design.group(page)
@@ -134,13 +133,6 @@ class MainActivity : MobileActivity() {
             design.actionTile(Icon.Dock, getString(R.string.home_dock), getString(R.string.home_dock_body), tone = Tone.Primary, action = { DockActivity.open(this) }),
             design.actionTile(Icon.Keypad, getString(R.string.home_macropads), getString(R.string.home_macropads_body), tone = Tone.Primary, action = { MacroPadActivity.open(this) }),
         ))
-        val notifChannel = design.group(page)
-        notifChannel.item(design.listRow(Icon.Bell, getString(R.string.settings_notif_channel),
-            getString(R.string.settings_notif_channel_body), Trailing.External) {
-            UpdateNotifications.openChannelSettings(this)
-        }.view)
-        (notifChannel.layoutParams as LinearLayout.LayoutParams).topMargin = design.dp(Space.SM)
-
         // The maintainer's credit, visible without opening About: an unsigned app has no profile otherwise.
         page.addView(design.text(getString(R.string.home_credit, getString(R.string.settings_maintainer)),
             TypeStyle.BodySmall, p.onSurfaceVariant).apply {

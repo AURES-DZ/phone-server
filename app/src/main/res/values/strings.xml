@@ -766,4 +766,16 @@
     <string name="accessibility_service_description">Optional, opt-in service for the adaptive-update tier. It watches window state changes only and never reads, stores or logs screen or notification content.</string>
     <string name="apps_clear_opencode_warning">Clearing OpenCode deletes /var/lib/opencode: its password, sessions, projects and configuration. Export or back up first if you need them.</string>
     <string name="apps_clear_opencode_check">I understand that OpenCode password, sessions, projects and configuration will be wiped</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_activity">Activity</string>
+    <string name="activity_subtitle">Recent jobs and service output</string>
+    <string name="activity_now">Current job</string>
+    <string name="activity_idle">No job running</string>
+    <string name="activity_recent">Recent output</string>
+    <string name="activity_recent_body">Latest lines from every service</string>
+    <string name="activity_empty">No activity yet. Start the server to see output.</string>
+    <string name="apps_turn_on">Turn on</string>
+    <string name="apps_start">Start</string>
+    <string name="apps_starting">Starting %1$s…</string>
 </resources>

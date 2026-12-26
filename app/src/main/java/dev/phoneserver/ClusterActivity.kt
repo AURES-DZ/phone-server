@@ -62,7 +62,7 @@ class ClusterActivity : MobileActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val page = design.page(ClusterActivity::class.java, getString(R.string.cluster_title), getString(R.string.cluster_subtitle), back = true)
+        val page = design.page(ClusterActivity::class.java, getString(R.string.nav_devices), getString(R.string.cluster_subtitle))
         status = design.text(getString(R.string.cluster_loading), TypeStyle.BodyMedium, design.p.onSurfaceVariant)
         page.addView(status, design.lp(bottom = Space.SM))
 

@@ -321,8 +321,31 @@ class MobileUi(val activity: Activity) {
         }
 
         if (selected != null) {
-            val tabs = listOf(Triple(activity.getString(R.string.nav_overview), Icon.Home, MainActivity::class.java), Triple(activity.getString(R.string.nav_apps), Icon.Apps, AppsActivity::class.java),
-                Triple(activity.getString(R.string.nav_settings), Icon.Settings, SettingsActivity::class.java))
+            val tabTargets = mapOf(
+                "home" to MainActivity::class.java,
+                "devices" to ClusterActivity::class.java,
+                "apps" to AppsActivity::class.java,
+                "activity" to ActivityActivity::class.java,
+                "settings" to SettingsActivity::class.java,
+            )
+            val tabs = AndroidNavCore.DESTINATIONS.mapNotNull { d ->
+                val target = tabTargets[d.id] ?: return@mapNotNull null
+                val icon = when (d.icon) {
+                    "Home" -> Icon.Home
+                    "Nodes" -> Icon.Nodes
+                    "Apps" -> Icon.Apps
+                    "Logs" -> Icon.Logs
+                    else -> Icon.Settings
+                }
+                val label = when (d.titleKey) {
+                    "nav_home" -> R.string.nav_home
+                    "nav_devices" -> R.string.nav_devices
+                    "nav_apps" -> R.string.nav_apps
+                    "nav_activity" -> R.string.nav_activity
+                    else -> R.string.nav_settings
+                }
+                Triple(activity.getString(label), icon, target)
+            }
             val bar = row().apply { setBackgroundColor(p.surfaceContainer); setPadding(dp(8), dp(4), dp(8), dp(4)) }
             // Spring indicator: a rounded pill that moves between tabs
             val indicator = View(activity).apply {
