@@ -1,13 +1,13 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T11:56:47.690Z",
+  "generatedAt": "2026-12-26T12:08:45.009Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 81,
+    "roadmapOpen": 80,
     "roadmapPartial": 130,
     "notesNeedingCheck": 180
   },
@@ -996,11 +996,6 @@
       "section": "Runtime Guardian & Always-On Availability",
       "state": "open",
       "text": "RG-P8 Device scenario: force-stop -> stays down until opened (honest)."
-    },
-    {
-      "section": "Runtime Guardian & Always-On Availability",
-      "state": "open",
-      "text": "RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons."
     },
     {
       "section": "OpenCode in-app chat (REQ-20261223-086 / 084)",
