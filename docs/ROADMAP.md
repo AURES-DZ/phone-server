@@ -40,7 +40,7 @@ when they are stale.
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 8, in progress 1, open 5
-- [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 7, in progress 0, open 4
+- [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 2, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 0, in progress 2, open 1
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
@@ -52,7 +52,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 161 done, 130 in progress, 74 open.
+**Totals:** 162 done, 130 in progress, 73 open.
 
 ### Status snapshot
 
@@ -85,7 +85,7 @@ when they are stale.
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 8 | 1 | 5 |
-| Runtime Guardian & Always-On Availability | 7 | 0 | 4 |
+| Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 2 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 0 | 2 | 1 |
 | Interface & localisation | 24 | 4 | 0 |
@@ -1796,7 +1796,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [ ] RG-P7 Device scenario: app kill (not force-stop) -> watchdog/wake recovery.
 - [ ] RG-P8 Device scenario: force-stop -> stays down until opened (honest).
 - [x] RG-P9 Dashboard guardian surface (Living UI link): one calm status card. **26 December 2026:** Overview card `#auroraGuardianCard`/`#auroraGuardianBody` rendered by pure `guardianCardHtml(g)` from the real local `/api/phone/guardian` projection (`api('phone/guardian', {local: true})`): Protected / Watchdog off / Server down badge, start-on-boot, watchdog armed/off, wakeListener state and the honest force-stop sentence; unavailable state honest; token-only CSS; EN/AR/PT-BR copy; guarded by `tests/guardian-card.test.cjs` + existing guardian suite. Rendered Chromium check NOT VERIFIED locally.
-- [ ] RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons.
+- [x] RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons. **26 December 2026:** `docs/RG-P10-RELEASE-GATE.md` records RG-P6..P8 device scenarios as NOT VERIFIED with exact missing evidence (no device/adb/emulator), RG-P9 code CI-green (`f67f208` -> remote `8fdfa74bd098`, Build `51944356777` success; Chromium check NOT VERIFIED), and the honest gate closure; guarded by `tests/rg-p10-gate.test.cjs`.
 
 ## OpenCode in-app chat (REQ-20261223-086 / 084)
 
