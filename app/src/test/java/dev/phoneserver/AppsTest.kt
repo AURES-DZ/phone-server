@@ -8,7 +8,7 @@ class AppsTest {
     @Test fun parsesRealCatalogWithValidUpdateSpecs() {
         val file = listOf(File("src/main/assets/apps.json"), File("app/src/main/assets/apps.json")).first(File::isFile)
         val catalog = Apps.parse(file.readText())
-        assertEquals(29, catalog.size)
+        assertEquals(30, catalog.size)
 
         val byId = catalog.associateBy { it.id }
         assertEquals("apk", byId.getValue("jellyfin").update.kind)
@@ -44,6 +44,9 @@ class AppsTest {
 
         assertEquals("oci", byId.getValue("seerr").update.kind)
         assertEquals("oci", byId.getValue("immich").update.kind)
+        assertEquals("oci", byId.getValue("immich-ml").update.kind)
+        assertEquals("ghcr.io/immich-app/immich-machine-learning:v3.2.4", byId.getValue("immich-ml").images["server"])
+        assertFalse(byId.getValue("immich-ml").openable)
 
         for (id in listOf("gitea", "forgejo", "navidrome", "minio")) {
             assertEquals("apk", byId.getValue(id).update.kind)
