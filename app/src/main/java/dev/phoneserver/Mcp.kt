@@ -949,6 +949,11 @@ class Mcp(
             else "/api/emergency/$action"
             call(if (action == "status") "GET" else "POST", path)
         }
+        "rag_status" -> call("GET", "/api/rag/status")
+        "rag_sources" -> call("GET", "/api/rag/sources")
+        "rag_query" -> call("POST", "/api/rag/query", body = a)
+        "rag_ingest" -> call("POST", "/api/rag/ingest", body = a)
+        "rag_delete" -> call("POST", "/api/rag/delete", body = a)
         "list_projects" -> projects.list().toString()
         "list_project_files" -> projects.listDir(a.getString("project"), a.optString("path")).toString()
         "read_project_file" -> projects.read(

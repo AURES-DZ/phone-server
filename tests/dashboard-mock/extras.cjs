@@ -456,7 +456,8 @@ const need = (v, m = 'Not found') => v || fail(404, m);
 
 // ---- MCP -------------------------------------------------------------------------------------
 const MCP_TOOLS = [['get_status', 'Phone status', 0], ['list_services', 'List services', 0], ['get_service_logs', 'Service logs', 0], ['restart_service', 'Restart service', 1], ['list_modules', 'List modules', 0],
-  ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0], ['verify_audit_log', 'Verify audit log', 0]];
+  ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0], ['verify_audit_log', 'Verify audit log', 0],
+  ['rag_status', 'RAG index status', 0], ['rag_sources', 'RAG sources', 0], ['rag_query', 'Query local RAG index', 0], ['rag_ingest', 'Index local text', 1], ['rag_delete', 'Delete RAG document', 1]];
 /** Mirrors McpCore.SCOPES. */
 const MCP_SCOPES = ['read', 'write', 'files', 'shell', 'git', 'services', 'network', 'device', 'cluster'];
 /** Mirrors McpCore.normalizeScopes: unknown scopes dropped, "read" always required. */

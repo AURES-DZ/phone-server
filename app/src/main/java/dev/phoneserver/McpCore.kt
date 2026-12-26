@@ -284,6 +284,21 @@ object McpCore {
             "autostart" to bool("Start the server when the phone boots", false),
             "sshPort" to integer("SSH port (1024-65535)", 1024, 65535, 8022),
             "appsDns" to string("Comma-separated DNS servers for app installs, or empty for automatic", maxLength = 128)), write = true, group = "services"),
+        Tool("rag_status", "RAG index status", "Local RAG index capability (FTS5/FTS4/LIKE), document/chunk counts and embedding availability (no cloud).", schema()),
+        Tool("rag_sources", "RAG sources", "Indexed local RAG documents with id, title, path, chunks and status.", schema()),
+        Tool("rag_query", "Query local RAG index", "Searches the on-phone RAG index and returns citations/snippets; says insufficientEvidence when no local source matches. No cloud or LLM calls.", schema(
+            "query" to string("Question or search terms", maxLength = 500),
+            "topK" to integer("Maximum citations", 1, 20, 5), required = listOf("query"))),
+        Tool("rag_ingest", "Index local text", "Adds or replaces one explicitly confirmed local text document in the on-phone RAG index (redacted, chunked). No files are read from disk and no cloud is called.", schema(
+            "title" to string("Document title", maxLength = 200),
+            "path" to string("Source path label (metadata only)", maxLength = 1024),
+            "text" to string("Document text to index", maxLength = 2000000),
+            "confirm" to JSONObject().put("type", "boolean").put("description", "Must be true to index"),
+            required = listOf("title", "path", "text", "confirm")), write = true, group = "files"),
+        Tool("rag_delete", "Delete RAG document", "Deletes one indexed RAG document and its chunks after explicit confirmation.", schema(
+            "docId" to string("Document id from rag_sources", maxLength = 64),
+            "confirm" to JSONObject().put("type", "boolean").put("description", "Must be true to delete"),
+            required = listOf("docId", "confirm")), write = true, group = "files"),
         Tool("ha_status", "High availability", "Which cluster node currently runs each highly-available app, and who is the leader.", schema()),
         Tool("cluster_status", "Cluster status", "Every cluster member probed live like the dashboard cluster page: online state, candidate addresses, last-seen age and last connection error per member.", schema()),
         Tool("set_ha", "Set high availability", "Marks an app highly-available (run on one cluster node, fail over to the next) or not.", schema(

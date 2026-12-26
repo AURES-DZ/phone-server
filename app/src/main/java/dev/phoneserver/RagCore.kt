@@ -41,7 +41,9 @@ object RagCore {
     /** Masks token/password/key shapes before a query is logged, stored, or sent to a model. */
     fun redactSecrets(raw: String): String = raw
         .replace(Regex("(?i)bearer\\s+[A-Za-z0-9._~+/-]+=*"), "Bearer [redacted]")
-        .replace(Regex("(?i)\\b(password|passwd|secret|token|api[_-]?key|authorization)\\b\\s*[=:]\\s*\\S+"), "$1=[redacted]")
+        .replace(Regex("(?i)\\b(password|passwd|secret|token|api[_-]?key|authorization)\\b\\s*[=:]\\s*\\S+")) { m ->
+            (m.groupValues.getOrNull(1) ?: "") + "=[redacted]"
+        }
         .replace(Regex("\\b[A-Za-z0-9_-]{32,}\\b"), "[redacted]")
 
     fun normalizeQuery(raw: String?): String = redactSecrets(raw.orEmpty())

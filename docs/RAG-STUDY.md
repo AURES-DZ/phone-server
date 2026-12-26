@@ -117,3 +117,20 @@ index store (FTS5 with FTS4/LIKE fallback) app-private; `GET/POST /api/rag/*` ro
 `DashboardRagRoutes.kt`; MCP tools registered in `McpCore`/`Mcp`; mock parity and Node guards;
 no cloud calls and no embeddings in RAG-1. Device/Chromium checks remain NOT VERIFIED until
 a real device run; Phase 1 itself changed no product code.
+
+## 8. RAG-1 implementation status (26 December 2026)
+
+Landed in 1.1.0: `RagCore.kt` (deterministic chunking/ids, secret-redacting query normalization,
+safe FTS5/LIKE builders, citations and bounded top-K) with JVM tests; `RagStore.kt` app-private
+SQLite index (`rag_docs`/`rag_chunks`, FTS5 BM25 with FTS4 and LIKE fallbacks, explicit text-only
+ingest redacted before storage, per-document delete and confirmed clear, honest capability
+status); `DashboardRagRoutes.kt` (`/api/rag/status|sources|ingest|query|delete|clear`, confirm
+gates, audit events without chunk text); MCP tools `rag_status`, `rag_sources`, `rag_query`,
+`rag_ingest`, `rag_delete`; mock parity and `tests/rag-routes.test.cjs` source/mock guards.
+
+Deliberate RAG-1 scope: explicit text-document ingest only (`path` is a metadata label; no
+filesystem crawl, root picker or background re-index yet), extractive snippets only (no LLM or
+answer generation), and `embedding` reports `configured:false, available:false`. Deferred to
+later slices: RAG-2 dashboard AI/RAG card, RAG-3 opt-in embeddings with capability probe and
+device measurements, filesystem ingestion with allowlisted roots. Device and Chromium checks
+remain NOT VERIFIED; the core/store/routes make no cloud or network calls.
