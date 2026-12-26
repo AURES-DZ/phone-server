@@ -41,6 +41,7 @@ when they are stale.
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 8, in progress 1, open 5
 - [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 1, in progress 0, open 3
+- [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
 - [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 0, in progress 2, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 2, in progress 1, open 0
@@ -53,7 +54,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 165 done, 129 in progress, 75 open.
+**Totals:** 166 done, 129 in progress, 78 open.
 
 ### Status snapshot
 
@@ -87,6 +88,7 @@ when they are stale.
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 8 | 1 | 5 |
 | PhotoRec recovery integration (REQ-20261223-160) | 1 | 0 | 3 |
+| SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
 | OpenCode in-app chat (REQ-20261223-086 / 084) | 0 | 2 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 2 | 1 | 0 |
@@ -1792,6 +1794,24 @@ and living-state layers on top of the same shell, nav model and parity gates.
   explicit double confirmation; never default-scan internal system partitions), device test
   separately labelled NOT VERIFIED until real evidence.
 - [ ] PHOTOREC-3 TestDisk partition repair companion — deferred separate dangerous item.
+
+## SMOOTH × Phone Server (REQ-20261223-163)
+
+- [x] SMOOTH-P0 Phone-side Phase 0 audit (26 December 2026): `docs/SMOOTH-PHASE0-AUDIT.md`
+  pins current baseline (local `62de641` / remote `12c0432`, tree `b940c192…`, CI Build
+  `51955873804` success; spec baseline `1d3d934` superseded), verifies the spec files
+  (Mcp/McpCore, NotificationInbox/NotificationRelayCore, Notify/NotifyCore,
+  DashboardNotifyRoutes, Cluster, Http, guides/mcp+notifications, governance docs), records
+  actual HTTP routes/auth model, MCP transport/tools/scopes, notification privacy core, and
+  missing `phoneserver-smooth/v1` capabilities (QR pairing bootstrap, paired-desktop registry,
+  versioned contract/capabilities, desktop live event stream, scoped taskbar actions, UI/i18n,
+  Smooth-side integration). Audit only: no product code changes; device/Windows/QR checks
+  NOT VERIFIED. Guarded by `tests/smooth-phase0-audit.test.cjs`.
+- [ ] SMOOTH-1 `phoneserver-smooth/v1` QR pairing ticket + paired-desktop registry/scoped
+  credential (reuse dashboard session + explicit confirmation + revocable scopes).
+- [ ] SMOOTH-2 Desktop event/notification stream with privacy-core redaction, receiver-off
+  default, replay/ack; mock parity + contract tests.
+- [ ] SMOOTH-3 Smooth-repo integration (separate repository; not changed here in Phase 0).
 
 ## Runtime Guardian & Always-On Availability
 
