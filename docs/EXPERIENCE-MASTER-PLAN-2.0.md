@@ -298,3 +298,136 @@ Widths **360 / 390 / 412 / 1024 / 1280 / desktop-large**; directions **LTR/RTL**
 - In-flight: tasks `tsk_a9048b9b` (WAKE-OFFLINE, RUNNING), `tsk_63315348` (PERM-R1, QUEUED), `tsk_26445d3d` (BURNIN-R1, QUEUED), `tsk_eabc6039` (OPENCODE-R1, RUNNING); requests REQ-20261222-001/002/003/004.
 
 **Status:** Phase 0 EXPERIENCE MASTER PLAN complete — 13 sections, measured tokens, coverage matrix, consolidated specs, P0/P1/P2 and Phases 0–5. No UI code changed; no device claims. `main` untouched.
+---
+
+## 16. Radical UI Rebuild 2.0 — Phase 0 baseline (26 December 2026, REQ-20261223-140)
+
+This section is the updated Phase 0 reconciliation required before any UI code change. It
+extends this existing plan; no competing master spec is created. Literal tree facts were
+measured on 26 December 2026.
+
+### 16.1 Actual baseline (branch lock, CI, JVM failures)
+- Branch lock: local `my-main` HEAD `5953f44b199063063d75db1640a111aa482c7ca8` (clean tree);
+  remote `my-main` = `be20e7339458798356c88a17d0e838fa91b7a309`; remote `main` =
+  `6138ed3a52f72b15f9a411493c9f4b472da1a44a`; GitHub compare `main...my-main` = **diverged,
+  186 ahead / 7 behind** (the dispatch audit's 183/7 was stale and is not trusted).
+- `1d3d934d8be6e5342a9b8d098c412bcb8abdc01b` is **not present** in the local object store
+  (`git merge-base --is-ancestor` → fatal not a valid commit name); true relationship is
+  recorded as "remote-only squash/merge commit, not an ancestor of local HEAD".
+- CI Build: run `51919226909` on `a60f5c2b` = **success**; run `51918844433` on `24158a416c` = **success**; run `51926543298` on `be20e733` was **in_progress** at baseline capture.
+  Prior failure `51913112580` on `1d3d934d` is the source of the four JVM failures below.
+- Four JVM failures diagnosed per-failure (no test edited merely to pass):
+  1. `AiModelsCoreTest.freeClassificationKeepsPaidAndUnusableOut` — **production
+     classification bug**: `isKnownFree`/`rank` normalized away `:free`, so the paid
+     `tokenharbor/deepseek-v4.1-flash` matched the free `tokenharbor/deepseek-v4.1-flash:free`
+     route. Fixed at source in `c3ba76a` (exact matching; paid variant rank `10000`); JVM and
+     mock parity guards added.
+  2. `PermissionAuditCoreTest.toJsonProducesValidJson` — **stale assertion** after the manifest
+     permission declaration (`SYSTEM_ALERT_WINDOW` made the catalog 36 entries); updated to 36
+     in `c3ba76a`.
+  3. `PermissionAuditCoreTest.specialCoreHasCorrectPermissions` — **stale assertion** (special
+     core set did not include `SYSTEM_ALERT_WINDOW`); updated in `c3ba76a` with the manifest
+     declaration test (`tests/permissions-declarations.test.cjs`).
+  4. `TimedStopCoreTest.parseAndFormatTime` — **wrong fixture expectation** (`"05:07"` minute
+     asserted as 5; actual minute is 7); corrected in `c3ba76a`.
+  All four are verified fixed by the green CI runs on `24158a416c` and `a60f5c2b`; no JDK
+  exists on this host, so CI logs are the JVM evidence.
+
+### 16.2 Android screen inventory
+- 9 activities in `app/src/main/java/dev/phoneserver`: `MainActivity`, `AppsActivity`,
+  `ClusterActivity`, `SettingsActivity`, `DashboardActivity`, `DockActivity`, `LockActivity`,
+  `MacroPadActivity`, `SaveFileActivity`.
+- Design system: `MobileUi` + `UiTokens` + `AppearanceCore` (dashboard `ui-prefs.json` skin →
+  native palette decision), framework views only; **no new Android dependencies** (no
+  Compose/Material); `UiTokens` curated teal vs web indigo identity drift remains for the
+  unified appearance contract.
+
+### 16.3 Web page and action inventory
+- 30 `<section data-view>` declarations in `dashboard.html` (one duplicate `databases` view
+  entry is a real duplication to remove in Phase 3), **401 unique `data-act` actions**, 218
+  committed routes in `docs/dashboard-routes.json`, 18 paths with more than one method
+  (intentional GET/POST pairs).
+- 120 Node test files (`tests/*.test.cjs`), 163 JVM test classes
+  (`app/src/test/java/dev/phoneserver/*Test.kt`), 43 screenshot artifacts currently under
+  `docs/design/screens/`.
+
+### 16.4 Duplicate route/surface matrix
+- The `databases` view appears twice in `dashboard.html` markup (duplicate surface id/route
+  anchor); Web navigation also has duplicate entry points for cluster/Devices, SSH/Terminal,
+  updates, appearance and notifications settings.
+- Route snapshot pins 218 unique `method + path` entries with zero duplicates; any cleanup
+  must keep `tests/dashboard-route-snapshot.test.cjs` and mock parity green.
+
+### 16.5 Theme precedence defect
+- Current resolution: `MobileUi.look` reads `ui-prefs.json` (`theme.mode/skin/light/dark`)
+  first via `AppearanceCore.resolve`, falls back to `Config.appearance`/system mode;
+  `UiTokens.Palette.create` still derives dynamic/OLED/curated colours from that decision.
+  The dashboard also writes `--nx-*` tokens from `tokens.json` (indigo default identity),
+  while native `UiTokens` curated palette is teal — so web and Android can disagree on the
+  default identity and `Config.appearance` is not synced back from `ui-prefs.json`.
+- Target: one preference contract (`ui-prefs.json` canonical, `Config.appearance` mirror/
+  fallback, `AppearanceCore` the single resolver) with tests for both sync directions,
+  system mode, OLED true-black, legacy skin aliases, malformed fallback, skin behavior and
+  persistence across restart.
+
+### 16.6 Module/service presentation matrix
+- Preserve business cores: `ServiceControlCore`, `ModuleReadinessCore`, `AppUpdatesCore`,
+  `StateOrderCore`, `AppearanceCore`, `ModuleOpenCore`, `Jobs`, domain routes,
+  permissions/backup/cluster/HA. Service state dimensions stay separate: installed,
+  enabled, runtime, health, readiness, update, job. One module primary action must be
+  contextual (start/stop/enable/disable/sleep/wake/install/update/remove) from those cores —
+  no second service controller and no state inferred from switch or HTTP alone.
+
+### 16.7 Android target navigation
+- Five destinations: **Home, Devices, Apps, Activity, Settings** (bottom navigation).
+- Canonical consolidation: cluster → Devices; SSH/Terminal one destination; updates one
+  workflow; appearance one contract; notifications one editor; Settings canonical groups.
+- Existing activities/routes preserved where possible; deep links and business cores stay.
+
+### 16.8 Web component architecture
+- Stay inside the existing single-file `dashboard.html` (no build step, no new dependencies):
+  one AppShell, registries, renderers, badges, tables, dialogs and loading/empty/error/stale/
+  offline states; preserve all `// ---- section ----` markers and test boundaries unless the
+  migration ships in the same verified batch; polling must preserve scroll, query/filter,
+  focus and form state and never present stale data as fresh; validate 320/360/390/412/768/
+  1024/1280, RTL+LTR, no page overflow, 44px touch targets.
+
+### 16.9 Relevant open NOTES items
+- `docs/NOTES.md` currently has **52 Open** entries and **124 Fixed — needs device check**
+  entries. Relevant open themes: alerts/notification service on the phone, central report
+  aggregator/emergency agent, signing/secret migration follow-ups, and remaining device-check
+  items from Talk/permissions/OpenCode/printer/visual work. Every defect fixed in this
+  programme gets a NOTES entry with report/cause/repro/fix/regression/status; device-only
+  items stay labelled `needs device check` / NOT VERIFIED.
+
+### 16.10 Test and screenshot baseline
+- Node suite: **753 tests (752 pass, 1 skipped)** at HEAD `5953f44`; preflight **8/8**.
+- JVM: 163 test classes; CI is the only compiler/runner (no JDK locally). Last green runs:
+  `24158a416c` (51918844433) and `a60f5c2b` (51919226909).
+- Screenshots: 43 existing artifacts in `docs/design/screens/`; Playwright mock matrices now
+  include comms (360/412 × ar/en × light/dark), appearance skins/densities and surface
+  overview/ai/printers (`runCommsMatrix`, `runAppearanceMatrix`, `runSurfaceMatrix`).
+- Chromium/Playwright is **not available** in this sandbox, so rendered screenshot acceptance
+  is NOT VERIFIED locally; `visual.yml` CI run is the gate.
+
+### 16.11 Dependency-aware execution plan
+- Phase 0 (this section): reconciliation, inventories, JVM-failure verdicts, plan — no UI code.
+- Phase 1: component + appearance foundation (unified preference contract, token parity,
+  OLED/legacy/malformed tests, component primitives) — depends on Phase 0 only.
+- Phase 2: Android 5-tab structural rebuild reusing ServiceControlCore/ModuleReadinessCore,
+  contextual module actions, canonical Settings — depends on Phase 1 contract.
+- Phase 3: Web 7-section reconstruction preserving section markers and polling context,
+  deduplicating surfaces/entry points — depends on Phase 1 components.
+- Phase 4: defect elimination with per-defect records (20-item audit list from the owner
+  directive) — depends on Phases 2–3 surfaces.
+- Phase 5: verification/release — Playwright mock screenshots (desktop/mobile, RTL/LTR,
+  dark/light, states) + Android emulator matrix (360/412/600/800dp portrait/landscape,
+  font-scale, dark/light/OLED, RTL/LTR); device-only checks labelled separately.
+
+### 16.12 Rollback and regression strategy
+- `my-main` only; never force-push, never touch `main`, never merge divergent branches.
+- One batch per commit; a regressing batch is reverted whole (not patched) and re-verified.
+- Preserve API routes/payloads/contracts, route-snapshot (`docs/dashboard-routes.json`), mock
+  parity, `// ----` markers, i18n catalogues and existing tests in every batch.
+- Every UI batch runs focused tests + full node suite + preflight 8/8 + CI; screenshots or
+  honest NOT VERIFIED; device checks recorded separately; NOTES/ROADMAP/status updated.

@@ -1,14 +1,14 @@
 {
   "version": "1.1.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T09:11:49.352Z",
+  "generatedAt": "2026-12-26T09:23:51.039Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 86,
-    "roadmapPartial": 129,
+    "roadmapPartial": 130,
     "notesNeedingCheck": 176
   },
   "missions": [
@@ -201,6 +201,11 @@
       "section": "Review 15 December 2026 — release & CI integrity, dependency hygiene, resume guard",
       "state": "open",
       "text": "Release artifact attestations (SLSA provenance) beyond the signer pin:"
+    },
+    {
+      "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
+      "state": "partial",
+      "text": "Radical UI Rebuild 2.0 (REQ-20261223-140): **Phase 0 baseline (26 December 2026)** recorded in `docs/EXPERIENCE-MASTER-PLAN-2.0.md` §16 with all 12 required items (literal branch/CI facts, 4 JVM-failure verdicts, 9 Android activities, 30 web views/401 actions/"
     },
     {
       "section": "Requested 14 December 2026 — UI unification: one design system, ordered shell, component consolidation (comprehensive review)",
