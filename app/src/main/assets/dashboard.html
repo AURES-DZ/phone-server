@@ -4377,7 +4377,7 @@ async function ragPaint() {
       ' · ' + (s.chunks || 0) + ' ' + dt('rag.chunks', 'chunks') + ' · ' + dt('rag.embeddingsOff', 'embeddings unavailable');
     const list = src.sources || [];
     setHTML($('#ragSources'), list.length
-      ? `<div class="tablewrap"><table class="ftable"><tbody>${list.map(d => `<tr><td><b>${esc(d.title)}</b><div class="hint mono">${esc(d.path || '')}</div></td><td class="c-size">${esc(String(d.chunks || 0))}</td><td><button class="btn ghost sm danger" type="button" data-act="ragDelete" data-id="${esc(d.docId)}">${esc(dt('rag.delete', 'Delete'))}</button></td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="tablewrap" style="overflow-x:auto"><table class="ftable"><tbody>${list.map(d => `<tr><td><b>${esc(d.title)}</b><div class="hint mono">${esc(d.path || '')}</div></td><td class="c-size">${esc(String(d.chunks || 0))}</td><td><button class="btn ghost sm danger" type="button" data-act="ragDelete" data-id="${esc(d.docId)}">${esc(dt('rag.delete', 'Delete'))}</button></td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hint">${esc(dt('rag.emptySources', 'No documents indexed yet.'))}</div>`);
   } catch (e) {
     const badge = $('#ragCap'); if (badge) badge.textContent = '';

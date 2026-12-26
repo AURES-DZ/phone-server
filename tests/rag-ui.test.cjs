@@ -23,6 +23,7 @@ test('dashboard Local RAG tab and card expose status, ingest, query, sources and
   assert.match(html, /const AI_TABS = \['chat', 'rag',/);
   assert.match(html, /if \(aiSubTab === 'rag' && typeof ragPaint === 'function'\) ragPaint\(\);/);
   assert.match(html, /ragDelete: b => ragDeleteRun\(b\.dataset\.id \|\| ''\)/);
+  assert.match(html, /class="tablewrap" style="overflow-x:auto"><table class="ftable"/, 'sources table stays in a horizontal scroller');
   assert.match(html, /ask\(\{title: dt\('rag\.delete'/);
   assert.match(html, /ask\(\{title: dt\('rag\.clear'/);
   const i18n = read('app/src/main/assets/dashboard-i18n.js');
