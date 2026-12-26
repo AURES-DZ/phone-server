@@ -14,7 +14,7 @@ test('photorec catalog entry is install-on-demand toolOnly and documented', () =
   const app = catalog.find(a => a.id === 'photorec');
   assert.ok(app, 'photorec entry exists');
   assert.equal(app.toolOnly, true);
-  assert.equal(app.port, 0);
+  assert.equal(app.port, 3004);
   assert.equal(app.openable, false);
   assert.equal(app.update.kind, 'apk');
   assert.deepEqual(app.update.packages, ['testdisk']);
