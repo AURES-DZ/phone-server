@@ -1645,3 +1645,19 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .red-strip .red-routes { list-style: none; margin: var(--nx-space-2) 0 0; padding: 0; width: 100%; display: grid; gap: var(--nx-space-1); }
 .red-strip .red-routes li { display: flex; flex-wrap: wrap; gap: var(--nx-space-2); font-size: var(--nx-text-xs); color: var(--nx-text-2); }
 .red-strip .red-routes b { color: var(--nx-text); }
+
+/* AURORA-08 wake-listener + Runtime Guardian visualization from real endpoints. */
+.aurora-wake { display: flex; gap: var(--nx-space-3); align-items: flex-start; margin: var(--nx-space-3) 0; min-width: 0; }
+.aurora-wake .wake-tower { position: relative; width: 52px; height: 52px; flex: none; display: grid; place-items: center; }
+.aurora-wake .wake-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--nx-line-2); opacity: .7; }
+.aurora-wake[data-state="alive"] .wake-ring { border-color: var(--nx-ok); animation: wakeRing var(--nx-duration-normal) ease-out infinite; }
+.aurora-wake[data-state="needs-permission"] .wake-ring { border-color: var(--nx-warn); }
+.aurora-wake[data-state="bind-failed"] .wake-ring, .aurora-wake[data-state="error"] .wake-ring { border-color: var(--nx-bad); }
+.aurora-wake .wake-core { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--nx-surface-2); border: 1px solid var(--nx-line); color: var(--nx-text-2); font-size: var(--nx-text-xs); font-weight: 600; }
+.aurora-wake .wake-body { min-width: 0; flex: 1; }
+.aurora-wake .wake-facts { margin: var(--nx-space-2) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--nx-space-1) var(--nx-space-3); }
+.aurora-wake .wake-facts div { min-width: 0; }
+.aurora-wake .wake-facts dt { font-size: var(--nx-text-xs); color: var(--nx-muted); }
+.aurora-wake .wake-facts dd { margin: 0; font-size: var(--nx-text-xs); color: var(--nx-text-2); overflow-wrap: anywhere; }
+@keyframes wakeRing { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .aurora-wake .wake-ring { animation: none; } }

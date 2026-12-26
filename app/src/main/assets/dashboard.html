@@ -371,6 +371,7 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <b data-i18n="cluster.wake.title">Wake listener</b>
         <div class="hint" id="wbState" style="margin-top:6px">…</div>
         <div class="hint" id="guardianState" role="status"></div>
+        <div id="auroraWakeViz" class="aurora-wake" aria-live="polite"></div>
         <div class="hint" data-i18n="cluster.wake.hint">A paired phone can wake this server with a signed request on UDP 8899, then Wake on LAN (magic packet), a signed SMS, or local ADB if saved or connected. If this phone is force-stopped, nothing can wake it until you open the app again.</div>
         <div class="hint" data-i18n="cluster.wake.settingsHint">Tap the gear on a phone card to save its Wi-Fi MAC (Wake-on-LAN) or number (signed SMS). Both are optional; without them Wake tries signed UDP and local ADB only.</div>
         <div class="row"><span class="grow" data-i18n="cluster.wake.enabled">Wake listener on</span><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Wake listener on" data-act="wakeSet" id="wbOn"></button></div>
@@ -4987,17 +4988,50 @@ async function renderCluster() {
   await renderHa(ha);
 }
 
+/** AURORA-08: wake-listener + Runtime Guardian visualization from real endpoint data only. */
+function wakeVizHtml(w, g) {
+  if (!w) return `<div class="nx-state" data-state="error" role="alert"><span class="badge failed">${esc(dt('wake.viz.unavailable', 'Wake listener status unavailable'))}</span></div>`;
+  const state = String(w.state || 'stopped');
+  const ok = state === 'alive';
+  const warn = state === 'needs-permission';
+  const bad = state === 'bind-failed' || state === 'error' || state === 'failed';
+  const tone = ok ? 'running' : bad ? 'backoff' : warn ? 'starting' : '';
+  const stateLabel = ok ? dt('cluster.wake.alive', 'Alive — listening for signed wakes')
+    : warn ? dt('cluster.wake.needs', 'Needs permission — exempt this app from battery optimization so the listener stays alive')
+    : dt('cluster.wake.stopped', 'Stopped');
+  const port = Number.isFinite(Number(w.port)) && Number(w.port) > 0 ? Number(w.port) : null;
+  const peers = w.hasPeers === true ? dt('common.yes', 'Yes') : dt('common.no', 'No');
+  const battery = w.batteryExempt === true ? dt('wake.viz.batteryExempt', 'Exempt') : dt('wake.viz.batteryNotExempt', 'Not exempt');
+  const lastWake = w.lastWakeAt ? new Date(w.lastWakeAt).toLocaleString() : dt('wake.viz.none', 'None yet');
+  const srv = g && g.ok ? (g.server || {}) : null;
+  const wd = g && g.ok ? (g.bootWatchdog || {}) : null;
+  const guardian = !g || !g.ok ? dt('wake.viz.none', 'None yet')
+    : [srv.running ? dt('guardian.running', 'Running') : dt('guardian.stopped', 'Stopped'),
+       wd.jobArmed ? dt('guardian.watchdogArmed', 'Watchdog armed') : dt('guardian.watchdogOff', 'Watchdog off')].join(' · ');
+  const gWake = g && g.ok && g.wakeListener && g.wakeListener.state ? String(g.wakeListener.state) : null;
+  const rows = [
+    [dt('wake.viz.port', 'UDP port'), port ? String(port) : '—', port ? `data-port="${port}"` : ''],
+    [dt('wake.viz.batteryExempt', 'Battery exemption'), battery, `data-battery="${w.batteryExempt === true ? '1' : '0'}"`],
+    [dt('wake.viz.peers', 'Paired peers'), peers, ''],
+    [dt('wake.viz.lastWake', 'Last wake'), lastWake + (w.lastPath ? ' · ' + dt('cluster.wake.lastPath', 'Last path') + ': ' + w.lastPath : '') + (w.lastReject ? ' · ' + dt('cluster.wake.lastReject', 'Last refusal') + ': ' + w.lastReject : ''), ''],
+    [dt('wake.viz.guardian', 'Runtime Guardian'), guardian + (gWake ? ' · ' + dt('cluster.wake.title', 'Wake listener') + ': ' + gWake : ''), ''],
+  ];
+  return `<div class="aurora-wake" data-state="${esc(state)}"><div class="wake-tower" aria-hidden="true"><span class="wake-ring"></span><span class="wake-core">${port ? esc(port) : '—'}</span></div><div class="wake-body"><div class="row"><span class="badge ${tone}">${esc(stateLabel)}</span></div><dl class="wake-facts">${rows.map(([k, v, attr]) => `<div ${attr}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></div>`;
+}
 async function wakePaint(){const box=$('#wbState');if(!box)return;let w=null;try{w=await api('wake-listener',{local:true})}catch(e){}
-if(!w){box.textContent=dt('cluster.wake.unavailable','Wake listener status unavailable.');return}
+if(!w){box.textContent=dt('cluster.wake.unavailable','Wake listener status unavailable.');const viz=$('#auroraWakeViz');if(viz)setHTML(viz,wakeVizHtml(null,null));return}
 const W={alive:['cluster.wake.alive','Alive — listening for signed wakes'],'needs-permission':['cluster.wake.needs','Needs permission — exempt this app from battery optimization so the listener stays alive']};
 let t=W[w.state]?dt(W[w.state][0],W[w.state][1]):dt('cluster.wake.stopped','Stopped');
 if(w.lastWakeAt)t+=' · '+dt('cluster.wake.last','Last wake')+' '+new Date(w.lastWakeAt).toLocaleString();
 if(w.lastPath)t+=' · '+dt('cluster.wake.lastPath','Last path')+': '+w.lastPath;
 if(w.lastReject)t+=' · '+dt('cluster.wake.lastReject','Last refusal')+': '+w.lastReject;
 box.textContent=t;const sw=$('#wbOn');if(sw)setSwitch(sw,!!w.enabled);
+ let guardianData=null;
  try{const g=await api('phone/guardian',{local:true});const gs=$('#guardianState');
+ guardianData=g;
  if(gs&&g&&g.ok){const sup=g.supervisor||{},srv=g.server||{};
   gs.textContent=(srv.running?dt('guardian.running','Running'):dt('guardian.stopped','Stopped'))+' · '+dt('guardian.autostart','Start on boot')+': '+(srv.autostart?dt('common.on','On'):dt('common.off','Off'))+' · '+(sup.running||0)+' '+(sup.daemons?.length||0)+' '+dt('ov.servicesRunning','services running')+' · '+dt(g.bootWatchdog?.jobArmed?'guardian.watchdogArmed':'guardian.watchdogOff','Watchdog armed')+' · '+dt('guardian.forceStop','If this app is force-stopped, nothing can wake this phone until it is opened again.');}}catch(e){}}
+const wakeViz=$('#auroraWakeViz');if(wakeViz)setHTML(wakeViz,wakeVizHtml(w, guardianData));
 const wakePathLabel = p => dt('cluster.wake.path.' + p, String(p || '').toUpperCase());
 /** Honest per-path result of a wake attempt: verified, sent-only, or refused with the next step. */
 function wakeReportHtml(r) {
