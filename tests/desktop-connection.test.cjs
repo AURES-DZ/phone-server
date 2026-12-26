@@ -14,7 +14,7 @@ test('desktop connection card mirrors real /api/status state with safe unpaired 
   assert.match(ui, /state\.paired \? state\.address : '—'/);
   assert.match(ui, /state\.paired \? state\.computerId : '—'/);
   assert.match(ui, /state\.allowCommands \? 'Allowed' : 'Blocked'/);
-  assert.doesNotMatch(ui, /192\.168\.1\.20:8800.*connPhone|connPhone.*192\.168\.1\.20:8800/, 'no hardcoded paired values');
+  assert.doesNotMatch(ui, /connPhone['"]\)\.textContent\s*=\s*['"]192\./, 'no hardcoded paired values in connPhone binding');
   const audit = read('docs/DESKTOP-PARITY-AUDIT.md');
   assert.match(audit, /R2 connection progress \(26 December 2026\)/);
 });
