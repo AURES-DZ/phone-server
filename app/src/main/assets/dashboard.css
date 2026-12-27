@@ -1710,6 +1710,19 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 @media (max-width: 480px) { .toolbar { row-gap: var(--nx-space-2); } .toolbar .btn { flex: 1 1 auto; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { #settingsTabs [role="tab"] { transition: none; } }
 
+/* AURORA-10..13 Feature surfaces polish (REQ-20261222-066): per-surface gaps the
+   LIVING-5 sweep left — module cards wrap/shrink safely, file/device/comms/settings
+   actions meet the 44px touch target with a token focus ring; token-only, logical
+   properties, no DOM or action changes, no new motion. */
+.card.mod { min-width: 0; }
+.card.mod .mod-head { flex-wrap: wrap; }
+.card.mod .btn:focus-visible, .settings-pane .btn:focus-visible,
+#commsList .btn:focus-visible, #commsList a:focus-visible, #commsDevices .btn:focus-visible {
+  outline: 2px solid var(--nx-focus-ring); outline-offset: 2px; }
+.file-list .btn, .devices-list .btn, #commsList .btn, #commsDevices .btn, .settings-pane .btn { min-height: 44px; }
+#commsList, #commsDevices, .settings-pane { min-width: 0; }
+#commsList .dev-name, #commsDevices .dev-name { overflow-wrap: anywhere; }
+
 /* LIVING-6 Phase 6 Motion & Feedback (REQ-20261223-179): token-driven transitions,
    consistent state feedback and reduced-motion guards; no DOM/action changes. */
 .badge, .notice, .toast, .btn {

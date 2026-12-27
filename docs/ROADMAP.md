@@ -39,7 +39,7 @@ when they are stale.
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
-- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 9, in progress 1, open 4
+- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 13, in progress 1, open 3
 - [Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)](#requested-26-december-2026--living-control-surface-req-20261223-179) — done 7, in progress 0, open 0
 - [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 1, in progress 1, open 2
 - [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 179 done, 129 in progress, 76 open.
+**Totals:** 183 done, 129 in progress, 75 open.
 
 ### Status snapshot
 
@@ -88,7 +88,7 @@ when they are stale.
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
-| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 9 | 1 | 4 |
+| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 13 | 1 | 3 |
 | Requested 26 December 2026 — Living Control Surface (REQ-20261223-179) | 7 | 0 | 0 |
 | PhotoRec recovery integration (REQ-20261223-160) | 1 | 1 | 2 |
 | SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
@@ -1773,8 +1773,17 @@ and living-state layers on top of the same shell, nav model and parity gates.
 - [x] AURORA-07 Telemetry strip: RED metrics already exposed, rendered honestly. **26 December 2026:** Diagnostics card `#auroraRedCard`/`#auroraRedStrip` fetches `/api/metrics` (`apiBase() + metrics`) and parses the existing `phoneserver_http_requests_total` + `phoneserver_http_request_duration_seconds` histogram families via pure `parseRedMetrics(text)` and `redStripHtml(m, error)`: total requests, 5xx server errors + ratio, per-route rows, p95 shown as bucket upper bound (`≤` ms/s or honest `over 10 s` when +Inf, never interpolated), avg from sum/count; empty and unavailable states honest; token-only CSS; EN/AR/PT-BR copy; guarded by `tests/aurora-red-telemetry.test.cjs` (VM parser/renderer + wiring tests). Perf budgets re-measured. Rendered Chromium check NOT VERIFIED locally.
 - [x] AURORA-08 Wake-Up Listener viz linked to Runtime Guardian (REQ-083). **26 December 2026:** wake card gains `#auroraWakeViz` rendered by pure `wakeVizHtml(w, g)` from the existing real endpoints `/api/wake-listener` and `/api/phone/guardian` (same wakePaint): listener state (alive/needs-permission/stopped/bind-failed), real UDP port (never invented when absent), battery-exemption flag, paired peers, last wake/path/refusal, Runtime Guardian server + watchdog state and guardian wakeListener state; unavailable state honest; token-only CSS ring with reduced-motion guard; EN/AR/PT-BR copy; guards `tests/aurora-wake-viz.test.cjs` + existing guardian/wake suites. Rendered Chromium check NOT VERIFIED locally.
 - [x] AURORA-09 Dashboard shell polish within existing budgets. **26 December 2026:** token-only polish for the seven-section shell: thin/stable sidebar nav scrolling with overscroll containment and scroll-margin on anchors, consistent var(--nx-accent) focus-visible rings on top/sidebar/mobile-bar controls, 44px minimum nav touch targets, balanced page-head wrapping, reduced-motion transition off; no HTML/JS churn or budget growth (CSS-only). Guarded by `tests/aurora-shell-polish.test.cjs`. Rendered Chromium screenshot matrix for shell states remains NOT VERIFIED / BLOCKED locally (no Chromium/Playwright browser binary; visual.yml weekly gate).
-- [ ] AURORA-10 Modules surface polish. AURORA-11 Files surface. AURORA-12 Devices &
-  Communications surface (with MSC-R1). AURORA-13 Settings surface.
+- [x] AURORA-10 Modules surface polish. **27 December 2026:** per-surface gaps on top of LIVING-5 —
+  `.card.mod` shrink-safe (`min-width: 0`), `.mod-head` wraps, module buttons get the token
+  focus ring; guarded by `tests/aurora-surfaces.test.cjs`. Rendered QA NOT VERIFIED (no browser here).
+- [x] AURORA-11 Files surface. **27 December 2026:** `.file-list .btn` joins the 44px touch-target
+  rule; guarded by `tests/aurora-surfaces.test.cjs`. Rendered QA NOT VERIFIED.
+- [x] AURORA-12 Devices & Communications surface (with MSC-R1). **27 December 2026:** `#commsList` /
+  `#commsDevices` shrink-safe with wrapped names, 44px actions and token focus rings (links
+  included); guarded by `tests/aurora-surfaces.test.cjs`. Rendered QA NOT VERIFIED.
+- [x] AURORA-13 Settings surface. **27 December 2026:** `.settings-pane` shrink-safe with 44px
+  actions and token focus ring, completing the LIVING-5 settings sweep; guarded by
+  `tests/aurora-surfaces.test.cjs`. Rendered QA NOT VERIFIED.
 - [ ] AURORA-14 Android token parity (UiTokens follows the web identity).
 - [ ] AURORA-15 Desktop surface polish (DESKTOP2 link).
 - [ ] AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets
