@@ -246,6 +246,16 @@ h2 { font-size: calc(12px * var(--nx-fs)); font-weight: 650; color: var(--nx-mut
 .aurora-core.flat .beat polyline { animation: none; stroke-dasharray: none; }
 @keyframes auroraBeat { from { stroke-dashoffset: 140; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .aurora-core .beat polyline { animation: none; } }
+/* Living Surface (REQ-20261223-179 Phase 3): read-only live status cards, token-only values,
+   logical properties only so RTL mirrors correctly, one column at phone widths. */
+.living-surface { margin-bottom: var(--nx-space-3); }
+.living-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--nx-gap); margin-block-start: var(--nx-space-2); }
+.living-grid .lcard { border: 1px solid var(--nx-line); border-radius: var(--nx-r); background: var(--nx-surface-2); padding: var(--nx-space-2); min-width: 0; }
+.living-grid .lhead { display: flex; align-items: center; gap: var(--nx-space-2); font-weight: 650; margin-bottom: var(--nx-space-2); }
+.living-grid .lhead .chip { margin-inline-start: auto; }
+.living-grid .lbody { display: flex; flex-direction: column; gap: var(--nx-space-1); min-width: 0; }
+.living-grid .sig-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nx-ok); flex: none; }
+@media (max-width: 480px) { .living-grid { grid-template-columns: minmax(0, 1fr); } }
 /* Building blocks */
 .card { background: var(--nx-surface); border: 1px solid var(--nx-line); border-radius: var(--nx-r); box-shadow: var(--nx-shadow); min-width: 0; }
 .pad { padding: 16px; }

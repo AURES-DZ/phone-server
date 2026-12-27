@@ -33,6 +33,12 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** Added the `## 1.2.0` section to CHANGELOG.md from docs/releases/v1.2.0.md (Living phases 1-2, RAG-1/2, DESKTOP2-R2, fixes; device/Chromium items honestly NOT VERIFIED), regenerated docs/status.json via `node tools/handoff.mjs`, committed and pushed non-force via the API helper to my-main only; verdict is the CI Build run on that commit.
 - **Status:** Fixed — needs device check: docs-only fix, no device behaviour changed; CI Build green is the acceptance gate before tag v1.2.0.
 
+### LIVING-3 REQ-179 Phase 3 Core Shell: Living Surface added to Overview (for v1.3.0)
+- **Report:** Manager direction for REQ-20261223-179: v1.2.0 (tag on c419c25, Build 52000783789 green) carries Phases 1-2 only; Phases 3-7 must land next on my-main for v1.3.0, starting with the Core Shell — main window, bottom/section navigation, state management, and the Living Control Surface linked to the paired phone API read-only (Gate 3.1 navigation without crash, 3.2 dark/light + RTL/LTR, 3.3 my-main only, `feat(ui):` commits).
+- **Cause:** LIVING-3 was still `[ ]`: the REQ-140 seven-section shell, NX component states, shell modes and RTL logical properties were complete, but Overview showed only Server core, Runtime Guardian and widgets — no at-a-glance live status for connected devices, pending notifications, AI model or pending jobs.
+- **Fix:** Added `#livingSurface` to the Overview section of the single-file dashboard: four read-only cards (devices from the existing 30s cluster poll via `loadCluster()`, unread `alerts/inbox`, AI state from `ai`, current job from the overview payload itself), each painting an honest NX `stale`/`empty` state on failure — never invented values, no new endpoints, no second fetch loop for devices; token-only CSS (one column at 360px, `margin-inline-start` chip, skin tokens for light/dark); `living.*` strings in EN/AR/PT-BR; drift guard extended in `tests/living-surface.test.cjs`; ROADMAP LIVING-3 ticked for v1.3.0.
+- **Status:** Fixed — needs device check: Node guards run in CI only (RULE-031); rendered Chromium navigation and Android rendering are NOT VERIFIED on this host (no Chromium/adb), so Gate 3.1's visual half stays blocked evidence, while the static/dark-light/RTL halves are token- and test-guarded.
+
 ## 1.1.0 — 25 December 2026
 
 ### REQ-140-UI-01: Dashboard appearance could be shadowed by Config.appearance and was never mirrored back

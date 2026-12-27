@@ -775,6 +775,28 @@ window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '
         <div class="row"><b class="grow" data-i18n="guardian.cardTitle">Runtime Guardian</b><a class="btn ghost sm" href="#devices" data-i18n="guardian.cardOpen">Wake &amp; recovery</a></div>
         <div id="auroraGuardianBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
       </div>
+      <!-- Living Surface: live status from the paired phone API (read-only, REQ-20261223-179 Phase 3) -->
+      <div class="card pad living-surface" id="livingSurface" role="region" aria-label="Living surface" aria-live="polite">
+        <div class="row"><b class="grow" data-i18n="living.title">Living surface</b><span class="hint" id="livingSub">&nbsp;</span></div>
+        <div class="living-grid" id="livingGrid">
+          <div class="lcard" id="livingDevices" role="status" aria-live="polite">
+            <div class="lhead"><span data-i18n="living.devices">Connected devices</span><span class="chip" id="livingDevicesChip">-</span></div>
+            <div class="lbody" id="livingDevicesBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          </div>
+          <div class="lcard" id="livingNotifications" role="status" aria-live="polite">
+            <div class="lhead"><span data-i18n="living.notifications">Pending notifications</span><span class="chip" id="livingNotificationsChip">-</span></div>
+            <div class="lbody" id="livingNotificationsBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          </div>
+          <div class="lcard" id="livingAI" role="status" aria-live="polite">
+            <div class="lhead"><span data-i18n="living.ai">AI model</span><span class="chip" id="livingAIChip">-</span></div>
+            <div class="lbody" id="livingAIBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          </div>
+          <div class="lcard" id="livingJobs" role="status" aria-live="polite">
+            <div class="lhead"><span data-i18n="living.jobs">Pending jobs</span><span class="chip" id="livingJobsChip">-</span></div>
+            <div class="lbody" id="livingJobsBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          </div>
+        </div>
+      </div>
       <!-- Widgets are drawn here from the saved dashboard (see Widgets). The four built-in widgets keep their ids. -->
       <div class="wgrid" id="ovGrid"></div>
     </section>
@@ -8089,9 +8111,55 @@ function paintAuroraCore(d) {
     chip(tx('aurora.core.uptime', 'Uptime'), s.uptime ? ago(s.uptime) : null),
   ].filter(Boolean).join(''));
 }
+function livingStateHtml(state, message) {
+  try { if (typeof NX !== 'undefined' && NX && NX.stateHtml) return NX.stateHtml(state, message || ''); } catch (e) {}
+  return `<div class="hint">${esc(message || '')}</div>`;
+}
+function livingChip(id, val) { const el = $(id); if (el) el.textContent = val == null ? '-' : String(val); }
+// Living Surface (REQ-20261223-179 Phase 3): live, read-only status near the top of Overview.
+// Jobs come from the overview payload itself; devices reuse the 30s cluster poll; alerts and
+// the AI state are read-only GETs on the paired phone API. Any failure paints an honest stale
+// state — values are never invented to fill a card.
+async function paintLivingSurface(d) {
+  const root = $('#livingSurface'); if (!root) return;
+  const sub = $('#livingSub'); if (sub) sub.textContent = (d && d.status && d.status.model) || '';
+  const job = d && d.modules ? d.modules.job : null;
+  const jobsBody = $('#livingJobsBody');
+  if (jobsBody) {
+    livingChip('#livingJobsChip', job && job.running ? 1 : 0);
+    setHTML(jobsBody, job && job.title
+      ? `<div class="row"><span class="badge ${job.running ? 'starting' : (job.error ? 'backoff' : 'running')}">${esc(job.running ? tx('living.jobRunning', 'Running') : job.error ? tx('living.jobFailed', 'Failed') : tx('living.jobDone', 'Done'))}</span><span class="hint grow">${esc(job.title)}</span></div>`
+      : livingStateHtml('empty', tx('living.jobsEmpty', 'No jobs running.')));
+  }
+  const paintDevices = () => {
+    const body = $('#livingDevicesBody'); if (!body) return;
+    const self = cluster && cluster.self, ms = (cluster && cluster.members) || [];
+    if (!self && !ms.length) { setHTML(body, livingStateHtml('loading', tx('common.loading', 'Loading…'))); return; }
+    const online = ms.filter(m => m.online).length + 1;
+    livingChip('#livingDevicesChip', `${online}/${ms.length + 1}`);
+    const rows = [self, ...ms].filter(Boolean).slice(0, 4).map(m => `<div class="row"><span class="sig-dot"></span><span class="grow">${esc(m.name || m.id || '?')}${m === self ? ` <span class="hint">(${esc(tx('living.thisPhone', 'this phone'))})</span>` : ''}</span><span class="badge ${m.online === false ? 'backoff' : 'running'}">${esc(m.online === false ? tx('living.offline', 'Offline') : tx('living.online', 'Online'))}</span></div>`).join('');
+    setHTML(body, rows || livingStateHtml('empty', tx('living.devicesEmpty', 'No devices yet.')));
+  };
+  if (cluster) paintDevices(); else loadCluster().then(paintDevices).catch(() => paintDevices());
+  const nBody = $('#livingNotificationsBody');
+  if (nBody) api('alerts/inbox').then(r => {
+    const items = (r && r.alerts) || [], unread = items.filter(a => !a.read);
+    livingChip('#livingNotificationsChip', unread.length);
+    setHTML(nBody, unread.length
+      ? unread.slice(0, 3).map(a => `<div class="row"><span class="grow">${esc(a.title || a.source || '')}</span><span class="hint">${esc(a.severity || '')}</span></div>`).join('')
+      : livingStateHtml('empty', tx('living.notifEmpty', 'No unread notifications.')));
+  }).catch(() => { livingChip('#livingNotificationsChip', null); setHTML(nBody, livingStateHtml('stale', tx('living.notifStale', 'Notifications unavailable right now.'))); });
+  const aBody = $('#livingAIBody');
+  if (aBody) api('ai').then(s => {
+    const on = !!(s && s.enabled), ready = !!s && s.localState === 'ready';
+    livingChip('#livingAIChip', on ? (ready ? tx('living.aiReady', 'Ready') : tx('living.aiOn', 'On')) : tx('living.aiOff', 'Off'));
+    setHTML(aBody, `<div class="row"><span class="badge ${ready ? 'running' : on ? 'starting' : 'backoff'}">${esc(on ? (s.localState || '-') : tx('living.aiOff', 'Off'))}</span><span class="hint grow">${esc((s && s.localModel) || tx('living.aiNoModel', 'No model chosen'))}</span></div>`);
+  }).catch(() => { livingChip('#livingAIChip', null); setHTML(aBody, livingStateHtml('stale', tx('living.aiStale', 'AI status unavailable right now.'))); });
+}
 function paintOverview(d) {
   ovData = d; noteJob(d.modules.job); if (typeof paintAuroraCore === 'function') paintAuroraCore(d);
   if (typeof paintGuardianCard === 'function') paintGuardianCard();
+  if (typeof paintLivingSurface === 'function') paintLivingSurface(d);
   const s = d.status, mt = s.metrics;
   $('#sideDevice').textContent = `${s.model} · Android ${s.android}`;
   setHTML($('#ovSub'), `${esc(s.model)} · Android ${esc(s.android)} · up ${ago(s.uptime)}`);

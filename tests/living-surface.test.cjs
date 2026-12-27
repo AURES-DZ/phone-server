@@ -38,3 +38,29 @@ test('Phase 2 token foundation exposes state, motion, elevation, type and spacin
     assert.ok(guide.includes(token), token);
   assert.match(read('docs/ROADMAP.md'), /LIVING-2/);
 });
+
+test('Phase 3 Core Shell: living surface paints real paired-phone state with honest stale, token CSS and en/ar/pt parity', () => {
+  const html = read('app/src/main/assets/dashboard.html');
+  const css = read('app/src/main/assets/dashboard.css');
+  const i18n = read('app/src/main/assets/dashboard-i18n.js');
+  for (const id of ['livingSurface', 'livingDevicesBody', 'livingNotificationsBody', 'livingAIBody', 'livingJobsBody'])
+    assert.ok(html.includes(`id="${id}"`), `overview shell carries #${id}`);
+  assert.match(html, /function paintLivingSurface\(d\)/, 'living surface painter exists');
+  assert.match(html, /paintLivingSurface\(d\)/, 'paintOverview drives the living surface on every poll');
+  assert.match(html, /api\('alerts\/inbox'\)/, 'notifications card reads the real alerts inbox (read-only)');
+  assert.match(html, /api\('ai'\)/, 'AI card reads the real AI state (read-only)');
+  assert.match(html, /loadCluster\(\)\.then\(paintDevices\)/, 'devices card reuses the cluster poll instead of a second fetch loop');
+  assert.match(html, /livingStateHtml\('stale'/, 'a failed read paints honest stale, never invented values');
+  assert.match(html, /d\.modules\.job/, 'jobs card reads the job already inside the overview payload');
+  const block = css.slice(css.indexOf('Living Surface (REQ-20261223-179 Phase 3)'), css.indexOf('/* Building blocks */'));
+  assert.ok(block.length > 200, 'living-surface CSS block exists');
+  assert.match(block, /\.living-grid \{[^}]*minmax\(min\(100%, 220px\), 1fr\)/, 'cards collapse to one column without horizontal scroll');
+  assert.match(block, /margin-inline-start: auto/, 'chip alignment is logical (RTL-safe)');
+  assert.doesNotMatch(block, /\b(margin|padding|border)-(left|right)\s*:|text-align:\s*(left|right)/, 'no physical inline properties in the living cards');
+  assert.match(block, /var\(--nx-surface-2\)/, 'cards follow the active skin token (light/dark)');
+  for (const key of ['living.title', 'living.devices', 'living.notifications', 'living.ai', 'living.jobs', 'living.thisPhone',
+    'living.online', 'living.offline', 'living.devicesEmpty', 'living.notifEmpty', 'living.notifStale', 'living.aiStale',
+    'living.aiReady', 'living.aiOn', 'living.aiOff', 'living.aiNoModel', 'living.jobsEmpty', 'living.jobRunning', 'living.jobFailed', 'living.jobDone'])
+    assert.equal(i18n.split(`'${key}':`).length - 1, 3, `${key} exists in en/ar/pt-BR`);
+  assert.match(read('docs/ROADMAP.md'), /\[x\] LIVING-3/, 'roadmap marks the Phase 3 shell shipped');
+});

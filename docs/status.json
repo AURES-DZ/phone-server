@@ -1,15 +1,15 @@
 {
   "version": "1.2.0",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T19:59:20.952Z",
+  "generatedAt": "2026-12-26T21:03:29.974Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 89,
+    "roadmapOpen": 88,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 182
+    "notesNeedingCheck": 183
   },
   "missions": [
     {
@@ -980,11 +980,6 @@
     {
       "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
       "state": "open",
-      "text": "LIVING-3 Phase 3 Core Shell: canonical navigation/toolbar/dialog/motion audit and polish."
-    },
-    {
-      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
-      "state": "open",
       "text": "LIVING-4 Phase 4 Overview: living topology, live activity timeline and quick operations from"
     },
     {
@@ -1250,9 +1245,14 @@
       "status": "Fixed — needs device check: version gates aligned and CI green through Phase 2; release assets/signing owed to the v1.2.0 tag run."
     },
     {
-      "release": "1.1.0 — 25 December 2026",
+      "release": "1.2.0 — 26 December 2026",
       "title": "CI-20261226: Build red on the 1.2.0 version bump — CHANGELOG.md had no 1.2.0 section",
       "status": "Fixed — needs device check: docs-only fix, no device behaviour changed; CI Build green is the acceptance gate before tag v1.2.0."
+    },
+    {
+      "release": "1.1.0 — 25 December 2026",
+      "title": "LIVING-3 REQ-179 Phase 3 Core Shell: Living Surface added to Overview (for v1.3.0)",
+      "status": "Fixed — needs device check: Node guards run in CI only (RULE-031); rendered Chromium navigation and Android rendering are NOT VERIFIED on this host (no Chromium/adb), so Gate 3.1's visual half stays blocked evidence, whi"
     },
     {
       "release": "1.1.0 — 25 December 2026",
