@@ -1686,3 +1686,17 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 .page-head h1 { text-wrap: balance; }
 .side .nav a[data-tab], .side .nav .nav-group { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .mobile-bar a, .mobile-bar button { transition: none; } }
+
+/* LIVING-5 Phase 5 Feature Screens polish (REQ-20261223-179): token-only, logical
+   properties for RTL, readable overflow and truthful focus/touch; no DOM or action changes. */
+.settings-pane .row, .file-list, .devices-list, #jobBox { min-width: 0; }
+.toolbar, .filter-row, #settingsTabs { flex-wrap: wrap; }
+.toolbar select, #modSearch, #modCategory, #deviceFilter { min-width: 0; max-width: 100%; }
+#settingsTabs [role="tab"]:focus-visible, .toolbar .btn:focus-visible, .file-list .btn:focus-visible,
+#devicesList .btn:focus-visible, #devicesList a:focus-visible, .toolbar select:focus-visible {
+  outline: 2px solid var(--nx-focus-ring); outline-offset: 2px; }
+#settingsTabs [role="tab"], .toolbar .btn, .card.mod .btn { min-height: 44px; }
+.file-list .name, .devices-list .dev-name, .card.mod h3, .devices-list .dev-meta { overflow-wrap: anywhere; }
+#settingsTabs [role="tab"] { transition: color var(--nx-duration-fast) var(--nx-ease), border-bottom-color var(--nx-duration-fast) var(--nx-ease); }
+@media (max-width: 480px) { .toolbar { row-gap: var(--nx-space-2); } .toolbar .btn { flex: 1 1 auto; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { #settingsTabs [role="tab"] { transition: none; } }

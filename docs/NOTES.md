@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.1 — 27 December 2026
 
+### LIVING-5 REQ-179 Phase 5 Feature Screens: token-only polish slice (for v1.3.0)
+- **Report:** REQ-20261223-179 Phase 5 requires Feature Screens polish (Devices/Cluster, Apps/Modules, Storage/Files, Network, AI/Automation, System/Settings).
+- **Cause:** The feature screens lacked a consistent token-only focus/touch/overflow pass for narrow widths and RTL.
+- **Fix:** Added a token-only CSS slice for Modules/Files/Devices/Settings (focus-visible rings using `--nx-focus-ring`, 44px touch targets on tabs/toolbar buttons, token spacing, logical properties, overflow wrapping for long names, reduced-motion transition off). No DOM or action changes. Guard: `tests/living-phase5-polish.test.cjs`. Full AURORA-10..13 screen-by-screen redesign and rendered visual QA stay open/BLOCKED until a browser/device run exists.
+- **Status:** Fixed — needs device check: static/CI-guarded only; rendered Chromium/Android visual QA remains BLOCKED / NOT VERIFIED on this host (no browser/device).
+
 ### LIVING-4 REQ-179 Phase 4 Overview: live activity + quick operations (for v1.3.0)
 - **Report:** REQ-20261223-179 Phase 4 requires a living topology, live activity timeline and quick operations on Overview, from real endpoints only.
 - **Cause:** After LIVING-3 the Overview had live device/notification/AI/job cards but no activity timeline and no quick-operations strip.
