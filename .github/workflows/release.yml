@@ -129,6 +129,8 @@ jobs:
           test -f "dist/phone-server-$version-arm64-v8a.apk" || { echo "missing the Full arm64-v8a APK" >&2; exit 1; }
           ls dist/phone-server-$version-lite-*.apk > /dev/null 2>&1 || { echo "missing the Lite APKs" >&2; exit 1; }
           cp native/out/llama-runtime-*.tar.gz dist/
+          # The Desktop workflow regenerates this file once its archives land last (desktop.yml);
+          # until then it covers only the APKs and llama runtime archives collected here.
           (cd dist && sha256sum *.apk *.tar.gz > SHA256SUMS)
           ls -l dist
 

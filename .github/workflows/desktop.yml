@@ -221,6 +221,25 @@ jobs:
           fi
           echo "release $TAG contains all three desktop archives"
 
+      # SHA256SUMS is written by the Release workflow before these archives exist, so it
+      # covers only the APKs and llama runtimes. The desktop archives land last: regenerate
+      # SHA256SUMS over every asset on the release (except SHA256SUMS itself), replace the
+      # file, then prove the published copy verifies with sha256sum -c.
+      - name: Regenerate SHA256SUMS over every release asset
+        run: |
+          tmp=$(mktemp -d)
+          names=$(gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxv 'SHA256SUMS' | sort) || { echo "cannot list assets of release $TAG" >&2; exit 1; }
+          test -n "$names" || { echo "release $TAG has no assets to checksum" >&2; exit 1; }
+          for name in $names; do
+            gh release download "$TAG" --pattern "$name" --dir "$tmp" >/dev/null || { echo "download of $name failed" >&2; exit 1; }
+          done
+          (cd "$tmp" && printf '%s\n' "$names" | xargs sha256sum > SHA256SUMS)
+          gh release upload "$TAG" "$tmp/SHA256SUMS" --clobber
+          verify=$(mktemp -d)
+          gh release download "$TAG" --pattern 'SHA256SUMS' --dir "$verify" >/dev/null
+          (cd "$tmp" && sha256sum -c "$verify/SHA256SUMS")
+          echo "SHA256SUMS regenerated over $(printf '%s\n' "$names" | wc -l) assets and verified against the published release $TAG"
+
       # The site and the README move to a release only once all its files exist, and the Release
       # workflow may have finished before this upload. Whichever workflow finishes last starts
       # these; a run that finds files missing does nothing. (The upload itself triggers nothing.)
