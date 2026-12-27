@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.1 — 27 December 2026
 
+### LIVING-4 REQ-179 Phase 4 Overview: live activity + quick operations (for v1.3.0)
+- **Report:** REQ-20261223-179 Phase 4 requires a living topology, live activity timeline and quick operations on Overview, from real endpoints only.
+- **Cause:** After LIVING-3 the Overview had live device/notification/AI/job cards but no activity timeline and no quick-operations strip.
+- **Fix:** Extended `#livingSurface` with a read-only Live activity card (derived only from the overview payload: current job state + non-running services; honest calm/empty state when nothing is happening) and a Quick operations card (Modules/Devices/Updates/Settings) that reuses existing `data-act="go"` navigation. No new endpoints, no invented events, token-only/RTL-safe existing surface. EN/AR/PT-BR keys added; `tests/living-surface.test.cjs` extended.
+- **Status:** Fixed — needs device check: static/CI-guarded only; rendered Chromium/Android visual QA remains BLOCKED / NOT VERIFIED on this Linux host (no browser/device).
+
+
 ### REQ-20261226-014: Blank control panel — only "Skip to content" rendered
 - **Report:** Owner urgent: "اريد تدخل عاجل جدا phone server control panel لا يعمل لا يظهر اي شيء دخاله" (2026-12-26 22:03 UTC); opening the dashboard showed only the skip link and no login or standby UI.
 - **Cause:** Two top-level runtime errors in `app/src/main/assets/dashboard.html`: (1) the PhotoRec and RAG `Object.assign(ACT, …)` blocks were inserted above `const ACT = {…}` (TDZ `ReferenceError: Cannot access 'ACT' before initialization`, followed by the `prefs` TDZ error in `dashboard-i18n.js`); (2) the AURORA-08 line `const wakeViz=… wakeVizHtml(w, guardianData)` landed at top level after `wakePaint()` closed, throwing `ReferenceError: w is not defined`. The syntax test only compiled scripts, so both runtime faults shipped; the early `/api/status` boot probe also logged an unhandled `Error: boot` on 401.

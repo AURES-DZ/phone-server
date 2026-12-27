@@ -40,7 +40,7 @@ when they are stale.
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 9, in progress 1, open 4
-- [Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)](#requested-26-december-2026--living-control-surface-req-20261223-179) — done 3, in progress 0, open 4
+- [Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)](#requested-26-december-2026--living-control-surface-req-20261223-179) — done 4, in progress 0, open 3
 - [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 1, in progress 1, open 2
 - [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
 - [RAG (REQ-20261223-170)](#rag-req-20261223-170) — done 3, in progress 0, open 1
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 173 done, 130 in progress, 81 open.
+**Totals:** 174 done, 130 in progress, 80 open.
 
 ### Status snapshot
 
@@ -89,7 +89,7 @@ when they are stale.
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 9 | 1 | 4 |
-| Requested 26 December 2026 — Living Control Surface (REQ-20261223-179) | 3 | 0 | 4 |
+| Requested 26 December 2026 — Living Control Surface (REQ-20261223-179) | 4 | 0 | 3 |
 | PhotoRec recovery integration (REQ-20261223-160) | 1 | 1 | 2 |
 | SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
 | RAG (REQ-20261223-170) | 3 | 0 | 1 |
@@ -1804,8 +1804,11 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   state on failure and never invented values; token-only CSS (`--nx-*`, one column at 360px,
   RTL-safe); EN/AR/PT-BR `living.*` keys guarded by `tests/living-surface.test.cjs`. Rendered
   Chromium navigation screenshots remain BLOCKED / NOT VERIFIED on this host.
-- [ ] LIVING-4 Phase 4 Overview: living topology, live activity timeline and quick operations from
-  real endpoints only.
+- [x] LIVING-4 Phase 4 Overview (27 December 2026, for v1.3.0): Living Surface extended with a
+  live activity card (derived only from real overview services/job state — no invented events, honest
+  calm/empty state) and quick-operations navigation (Modules/Devices/Updates/Settings) using existing
+  dashboard actions; no new endpoints, token-only CSS, EN/AR/PT-BR keys. Visual/Chromium screenshots
+  remain BLOCKED / NOT VERIFIED on this host.
 - [ ] LIVING-5 Phase 5 Feature Screens: AURORA-10..13 Modules/Files/Devices/Settings polish.
 - [ ] LIVING-6 Phase 6 Motion & Feedback: state transitions, reduced motion and notification
   feedback consistency.

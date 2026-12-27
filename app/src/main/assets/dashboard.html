@@ -797,6 +797,21 @@ window.__bootStatus.catch(() => {});
             <div class="lhead"><span data-i18n="living.jobs">Pending jobs</span><span class="chip" id="livingJobsChip">-</span></div>
             <div class="lbody" id="livingJobsBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
           </div>
+          <div class="lcard" id="livingActivity" role="status" aria-live="polite">
+            <div class="lhead"><span data-i18n="living.activity">Live activity</span><span class="chip" id="livingActivityChip">-</span></div>
+            <div class="lbody" id="livingActivityBody"><div class="hint" data-i18n="common.loading">Loading…</div></div>
+          </div>
+          <div class="lcard" id="livingOps" role="region" aria-label="Quick operations">
+            <div class="lhead"><span data-i18n="living.ops">Quick operations</span></div>
+            <div class="lbody" id="livingOpsBody">
+              <div class="row" style="flex-wrap:wrap;gap:8px">
+                <button class="btn ghost sm" type="button" data-act="go" data-tab="modules" data-i18n="living.opModules">Modules</button>
+                <button class="btn ghost sm" type="button" data-act="go" data-tab="devices" data-i18n="living.opDevices">Devices</button>
+                <button class="btn ghost sm" type="button" data-act="go" data-tab="updates" data-i18n="living.opUpdates">Updates</button>
+                <button class="btn ghost sm" type="button" data-act="go" data-tab="settings" data-i18n="living.opSettings">Settings</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <!-- Widgets are drawn here from the saved dashboard (see Widgets). The four built-in widgets keep their ids. -->
@@ -8157,6 +8172,21 @@ async function paintLivingSurface(d) {
     livingChip('#livingAIChip', on ? (ready ? tx('living.aiReady', 'Ready') : tx('living.aiOn', 'On')) : tx('living.aiOff', 'Off'));
     setHTML(aBody, `<div class="row"><span class="badge ${ready ? 'running' : on ? 'starting' : 'backoff'}">${esc(on ? (s.localState || '-') : tx('living.aiOff', 'Off'))}</span><span class="hint grow">${esc((s && s.localModel) || tx('living.aiNoModel', 'No model chosen'))}</span></div>`);
   }).catch(() => { livingChip('#livingAIChip', null); setHTML(aBody, livingStateHtml('stale', tx('living.aiStale', 'AI status unavailable right now.'))); });
+  const actBody = $('#livingActivityBody');
+  if (actBody) {
+    const svcs = (d && d.services) || [];
+    const bad = svcs.filter(x => x && x.state && x.state !== 'running');
+    const items = [];
+    if (job && job.title) items.push({tone: job.error ? 'bad' : (job.running ? 'warn' : 'ok'), text: (job.running ? tx('living.jobRunning', 'Running') : job.error ? tx('living.jobFailed', 'Failed') : tx('living.jobDone', 'Done')) + ': ' + job.title});
+    bad.slice(0, 2).forEach(x => items.push({tone: 'bad', text: (x.name || x.id || '?') + ' · ' + (x.state || '-')}));
+    livingChip('#livingActivityChip', items.length || 0);
+    if (items.length) {
+      setHTML(actBody, items.slice(0, 4).map(it => `<div class="row"><span class="badge ${it.tone === 'ok' ? 'running' : it.tone === 'warn' ? 'starting' : 'backoff'}">${esc(it.tone === 'ok' ? 'ok' : it.tone === 'warn' ? '…' : '!')}</span><span class="hint grow">${esc(it.text)}</span></div>`).join(''));
+    } else {
+      const uptime = d && d.status && d.status.uptime;
+      setHTML(actBody, livingStateHtml('empty', uptime ? tx('living.activityCalm', 'All services steady. Uptime {v}.', {v: ago(uptime)}) : tx('living.activityEmpty', 'No recent activity.')));
+    }
+  }
 }
 function paintOverview(d) {
   ovData = d; noteJob(d.modules.job); if (typeof paintAuroraCore === 'function') paintAuroraCore(d);

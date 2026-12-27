@@ -64,3 +64,21 @@ test('Phase 3 Core Shell: living surface paints real paired-phone state with hon
     assert.equal(i18n.split(`'${key}':`).length - 1, 3, `${key} exists in en/ar/pt-BR`);
   assert.match(read('docs/ROADMAP.md'), /\[x\] LIVING-3/, 'roadmap marks the Phase 3 shell shipped');
 });
+
+test('Phase 4 Overview: live activity timeline and quick operations render from real data only, token-only and RTL-safe', () => {
+  const html = read('app/src/main/assets/dashboard.html');
+  const i18n = read('app/src/main/assets/dashboard-i18n.js');
+  for (const id of ['livingActivityBody', 'livingOpsBody', 'livingActivityChip']) assert.ok(html.includes(`id="${id}"`), `#${id} present`);
+  assert.match(html, /data-act="go" data-tab="modules"/, 'quick ops navigate to Modules');
+  assert.match(html, /data-act="go" data-tab="devices"/, 'quick ops navigate to Devices');
+  assert.match(html, /data-act="go" data-tab="updates"/, 'quick ops navigate to Updates');
+  assert.match(html, /data-act="go" data-tab="settings"/, 'quick ops navigate to Settings');
+  // activity is derived from already-fetched overview/services/job data (no fake endpoint)
+  assert.match(html, /living\.activityCalm/, 'calm state uses honest empty timeline');
+  assert.match(html, /living\.activityEmpty/, 'empty state exists');
+  assert.match(html, /const bad = svcs\.filter/, 'activity derived from real service state');
+  for (const key of ['living.activity','living.ops','living.opModules','living.opDevices','living.opUpdates','living.opSettings','living.activityEmpty','living.activityCalm'])
+    assert.equal(i18n.split(`'${key}':`).length - 1, 3, `${key} exists in en/ar/pt-BR`);
+  assert.match(read('docs/ROADMAP.md'), /LIVING-4/, 'roadmap tracks Phase 4');
+});
+

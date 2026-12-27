@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-27T07:56:42.383Z",
+  "generatedAt": "2026-12-27T08:29:38.147Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 88,
+    "roadmapOpen": 87,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 185
+    "notesNeedingCheck": 186
   },
   "missions": [
     {
@@ -980,11 +980,6 @@
     {
       "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
       "state": "open",
-      "text": "LIVING-4 Phase 4 Overview: living topology, live activity timeline and quick operations from"
-    },
-    {
-      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
-      "state": "open",
       "text": "LIVING-5 Phase 5 Feature Screens: AURORA-10..13 Modules/Files/Devices/Settings polish."
     },
     {
@@ -1239,6 +1234,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "LIVING-4 REQ-179 Phase 4 Overview: live activity + quick operations (for v1.3.0)",
+      "status": "Fixed — needs device check: static/CI-guarded only; rendered Chromium/Android visual QA remains BLOCKED / NOT VERIFIED on this Linux host (no browser/device)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "REQ-20261226-014: Blank control panel — only \"Skip to content\" rendered",
