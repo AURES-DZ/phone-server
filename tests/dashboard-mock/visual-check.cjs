@@ -159,7 +159,11 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     // Every routable view in the page, in markup order — a new section joins the matrix for free.
     // Routable = has a hash route: a POLL key, a registerPage() call, or a POLL.<id> assignment
     // (route() falls back to overview for anything else, e.g. the unregistered vault section).
-    const dashHtml = fs.readFileSync(path.resolve(__dirname, '../../app/src/main/assets/dashboard.html'), 'utf8');
+    // Strip JS block comments and HTML comments before parsing: the "How to add a
+    // page" guide comment quotes <section data-view="..."> / registerPage('...')
+    // examples, which must not be mistaken for real views or routes.
+    const dashHtml = fs.readFileSync(path.resolve(__dirname, '../../app/src/main/assets/dashboard.html'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
     const routable = new Set([
       ...dashHtml.match(/const POLL = \{([^}]*)\}/)[1].matchAll(/([A-Za-z][\w-]*)\s*:/g),
       ...dashHtml.matchAll(/registerPage\('([^']+)'/g),
