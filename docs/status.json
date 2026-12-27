@@ -1,14 +1,14 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-27T19:16:55.437Z",
+  "generatedAt": "2026-12-27T21:50:13.963Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 81,
-    "roadmapPartial": 128,
+    "roadmapPartial": 127,
     "notesNeedingCheck": 192
   },
   "missions": [
@@ -1011,11 +1011,6 @@
       "section": "Runtime Guardian & Always-On Availability",
       "state": "open",
       "text": "RG-P8 Device scenario: force-stop -> stays down until opened (honest)."
-    },
-    {
-      "section": "OpenCode in-app chat (REQ-20261223-086 / 084)",
-      "state": "partial",
-      "text": "OCUI-R1 OpenCode radical re-integration (REQ-20261223-086/129): **slice 1-3 (25 December 2026):** one lifecycle contract — `OpenCodeCore.lifecycleStatus` maps wire states to `stopped/starting/running/failed` and `OpenCode.status` adds canonical `status` + `rea"
     },
     {
       "section": "Immich ML opt-in (REQ-20261223-089)",
