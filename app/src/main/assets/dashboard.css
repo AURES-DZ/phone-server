@@ -641,8 +641,12 @@ dialog[open] { animation: pop .14s var(--nx-ease); }
 #aiModel { min-width: 8rem; text-overflow: ellipsis; }
 #aiModel option { direction: ltr; }
 /* OCUI-1 OpenCode chat: wraps at 360px, logical RTL-safe, never forces horizontal overflow. */
-.oc-chat { min-width: 0; }
-.oc-chat-log { min-height: 140px; }
+.oc-chat { min-width: 0; margin-top: 12px; }
+.oc-chat-log { min-height: 140px; margin-top: 8px; }
+.oc-chat-note { margin-top: 8px; }
+.oc-chat-bar, .oc-chat-input { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.oc-chat-bar .field { flex: 1 1 160px; }
+.oc-chat-input .field { flex: 1 1 200px; }
 .oc-chat-bar > *, .oc-chat-input > * { min-width: 0; }
 .oc-chat-input textarea { flex: 1 1 200px; min-width: 0; }
 .oc-chat select { max-width: 100%; }

@@ -375,6 +375,7 @@ object OpenCode {
         out.put("state", state).put("providers", JSONArray(st.providers)).put("models", st.models)
             .put("defaultModel", st.defaultModel ?: JSONObject.NULL)
             .put("availableModels", JSONArray(st.available))
+            .put("chatModels", JSONArray(OpenCodeCore.chatModels(configured, st.available)))
             .put("message", st.message).put("error", st.error ?: JSONObject.NULL)
             .put("warning", st.warning ?: JSONObject.NULL)
             .put("catalogSource", st.catalogSource)

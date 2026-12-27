@@ -549,7 +549,7 @@ object OpenCodeCore {
             is Long -> props.put(k, v)
             is Double -> props.put(k, v)
             is Boolean -> props.put(k, v)
-            else -> props.put(k, String(v))
+            else -> props.put(k, v)
         }
         o.put("properties", props)
         return "id: $id\ndata: ${o.toString()}\n\n"

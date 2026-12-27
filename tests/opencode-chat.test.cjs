@@ -41,7 +41,7 @@ test('OCUI-1: pure chat helpers are configured-only, free-only and strength-sort
 });
 
 test('OCUI-1: session routes, dashboard surface and styles exist without breaking guards', () => {
-  for (const s of ['listOf("opencode", "chat-models")', 'listOf("opencode", "sessions")', '"messages"', '"stream"', '"abort"',
+  for (const s of ['listOf\\("opencode", "chat-models"\\)', 'listOf\\("opencode", "sessions"\\)', '"messages"', '"stream"', '"abort"',
     'OpenCode\.listSessions', 'OpenCode\.createSession', 'OpenCode\.sendChatMessage', 'OpenCode\.abortSession', 'OpenCode\.chatModelsInfo'])
     assert.match(aiRoutes, new RegExp(s), `route surface has ${s}`);
   assert.match(aiRoutes, /text\/event-stream/, 'the stream route answers SSE');
@@ -73,6 +73,7 @@ test('mock chat flow: status 200 + default model, free-only picker, stream, abor
   assert.equal(st.state, 'ready');
   assert.equal(st.status, 'running');
   assert.equal(st.defaultModel, 'tokenharbor/deepseek-v4.1-flash:free');
+  assert.deepEqual(st.chatModels, ['tokenharbor/deepseek-v4.1-flash:free', 'tokenharbor/mimo-v2.6-flash:free']);
 
   // Picker: only the saved provider's free models, strongest first; unconfigured openai excluded.
   const cm = await (await fetch(base + '/opencode/chat-models', {headers: h})).json();

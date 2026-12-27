@@ -1,7 +1,7 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-27T13:27:49.310Z",
+  "generatedAt": "2026-12-27T14:15:00.912Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 83,
     "roadmapPartial": 129,
-    "notesNeedingCheck": 191
+    "notesNeedingCheck": 192
   },
   "missions": [
     {
@@ -1209,6 +1209,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "CI fix for OCUI-0/OCUI-1 (Build 52115614783): dashboard perf budgets, OCUI-1 guard, sseFrame compile",
+      "status": "Fixed — needs device check: CI re-run is the gate for the budgets/guard/compile; rendered Chromium/Android visual QA and a real on-phone OpenCode answer remain NOT VERIFIED on this host (no device/browser)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "P0-2 OCUI-0/OCUI-1: cached catalog probe and dashboard OpenCode chat surface (REQ-20261223-086)",

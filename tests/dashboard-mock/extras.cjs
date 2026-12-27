@@ -1608,7 +1608,16 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         : (oo.state === 'stopped' || oo.state === 'needs-provider') ? 'stopped' : 'failed';
       return {...oo, status, reason: oo.reason || (status === 'failed' ? (oo.error || oo.message || oo.state || 'failed') : '')};
     };
-    if (method === 'GET' && (rest.length === 0 || rest[0] === 'status')) return send(res, ocLifecycle(x.opencode));
+    const ocChatModels = () => {
+      const free = m => {
+        const at = m.indexOf('/'); if (at <= 0) return false;
+        const prov = m.slice(0, at), model = m.slice(at + 1);
+        if (['openai', 'anthropic', 'deepseek', 'xai', 'together', 'fireworks'].includes(prov)) return false;
+        return (x.opencode.freeRoutes || []).includes(m) || /:free$|-free/.test(model) || ['gemini', 'groq', 'mistral', 'ollama'].includes(prov);
+      };
+      return (x.opencode.availableModels || []).filter(m => (x.opencode.configuredProviders || []).includes(m.split('/')[0]) && free(m));
+    };
+    if (method === 'GET' && (rest.length === 0 || rest[0] === 'status')) return send(res, {...ocLifecycle(x.opencode), chatModels: ocChatModels()});
     if (method === 'POST' && rest[0] === 'stop') {
       x.opencode = {...x.opencode, state: 'stopped', status: 'stopped', error: null, message: 'OpenCode is stopped.'};
       return send(res, ocLifecycle(x.opencode));
@@ -1676,15 +1685,6 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     }
     if (method === 'POST' && rest[0] === 'start') { x.opencode = {...x.opencode, state: 'ready', status: 'running', error: null, message: 'Ready: ' + (x.opencode.models || 0) + ' models.'}; return send(res, ocLifecycle(x.opencode)); }
     // OCUI-1 chat: sessions/messages/abort/streaming, free-only + configured-only picker.
-    const ocChatModels = () => {
-      const free = m => {
-        const at = m.indexOf('/'); if (at <= 0) return false;
-        const prov = m.slice(0, at), model = m.slice(at + 1);
-        if (['openai', 'anthropic', 'deepseek', 'xai', 'together', 'fireworks'].includes(prov)) return false;
-        return (x.opencode.freeRoutes || []).includes(m) || /:free$|-free/.test(model) || ['gemini', 'groq', 'mistral', 'ollama'].includes(prov);
-      };
-      return (x.opencode.availableModels || []).filter(m => (x.opencode.configuredProviders || []).includes(m.split('/')[0]) && free(m));
-    };
     const ocSessions = () => (x.opencode.chatSessions ||= []);
     const ocNeedReady = () => { if (ocLifecycle(x.opencode).status !== 'running') fail(409, 'OpenCode is not ready.'); };
     const ocFindSession = id => need(ocSessions().find(x2 => x2.id === id), 'No such session');

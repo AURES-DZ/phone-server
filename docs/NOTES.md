@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.1 — 27 December 2026
 
+### CI fix for OCUI-0/OCUI-1 (Build 52115614783): dashboard perf budgets, OCUI-1 guard, sseFrame compile
+- **Report:** GitHub Actions Build `52115614783` on `04ee0d0` failed: `checks` job red on the two dashboard perf-budget tests and the OCUI-1 surface guard; `apk` job red on Kotlin compile at `OpenCodeCore.kt:552` (`String(v)` on `Any?`).
+- **Cause:** The new chat block pushed `dashboard.html` over the raw/gzip/inline budgets; the OCUI-1 guard built regexes from unescaped `listOf(...)` literals so its own patterns never matched the route source; `sseFrame`'s fallback branch called `String(v)` where `v` is `Any?`.
+- **Fix:** Compressed the chat block inside `dashboard.html` (styles moved to `dashboard.css`, picker now reads the server-computed `chatModels` exposed on the status payload by `OpenCode.kt` and mirrored by the mock) to fit all three budgets without raising them; escaped the guard's parentheses; `sseFrame` fallback now passes the value through (`props.put(k, v)`).
+- **Status:** Fixed — needs device check: CI re-run is the gate for the budgets/guard/compile; rendered Chromium/Android visual QA and a real on-phone OpenCode answer remain NOT VERIFIED on this host (no device/browser).
+
 ### P0-2 OCUI-0/OCUI-1: cached catalog probe and dashboard OpenCode chat surface (REQ-20261223-086)
 - **Report:** Owner mission P0-2 (OCUI-R1): simplify OpenCode re-integration — one cached catalog path, then a ChatGPT-like in-dashboard chat (conversation list, new chat, streaming replies, stop, configured-provider free model picker, markdown/code with copy, Arabic RTL, 360px) with no second chat engine and no key ever displayed or logged.
 - **Cause:** Every catalog refresh probed both `/provider` and `/api/provider`; the dashboard had provider/model management but no session chat surface, and the mock had no session/message/streaming routes to prove the flow.
