@@ -122,9 +122,12 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // version differences do not flip the gate; route snapshot updated for immich/ml.
 // Re-measured 26 December 2026 after PHOTOREC-1 Files dry-run plan card: raw 1208592 B,
 // gzip 340268 B, inline 1047325 B; same ceil(measured * 1.02) headroom.
-const DASHBOARD_RAW_BUDGET = 1232764;
-const DASHBOARD_GZIP_BUDGET = 347074;
-const DASHBOARD_INLINE_SCRIPT_BUDGET = 1068272;
+// Re-measured 27 December 2026 after OCUI-1 OpenCode chat surface (session list,
+// streaming send/stop, model picker, mock parity): raw 1232635 B, gzip 347290 B,
+// inline 1065368 B; same ceil(measured * 1.02) headroom.
+const DASHBOARD_RAW_BUDGET = 1257288;
+const DASHBOARD_GZIP_BUDGET = 354236;
+const DASHBOARD_INLINE_SCRIPT_BUDGET = 1086676;
 
 test('perf budget: the single-file dashboard stays under 1,150,000 bytes', () => {
   // Budget: the whole dashboard parses before first paint, so its raw size is capped at
