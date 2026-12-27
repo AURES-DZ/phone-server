@@ -37,3 +37,17 @@ copy, dark/light, Arabic RTL, mobile. No second chat engine.
 - Arabic RTL + 360px: no horizontal overflow (mobileui-tables guard pattern).
 - Key security re-verified: probes in tests assert no key in logs/responses.
 - Node + JVM tests green; real OpenCode answer NOT VERIFIED until device check.
+
+## Implementation status (27 December 2026)
+
+- **OCUI-0 done:** `OpenCode.cachedFetchProviders` + pure `OpenCodeCore.detectCatalogShape`
+  cache the working catalog path per answering shape and re-probe only on failure; the
+  original `fetchProviders` line and the status read-before-write ordering are preserved.
+- **OCUI-1 code-complete:** session proxy in `OpenCode.kt` behind `DashboardAiRoutes`
+  (`chat-models`, `sessions`, `messages`, `messages/stream` SSE, `abort`), pure
+  `OpenCodeCore.chatModels` (configured + free-only + strength-sorted via `AiModelsCore`),
+  dashboard chat card in `#openCodeBox` reusing `md`/`esc`/`copyBtn`, EN/AR/PT-BR keys,
+  360px/RTL CSS, mock parity in `tests/dashboard-mock/extras.cjs`.
+- Guards: `tests/opencode-chat.test.cjs` (mock flow, exclusion proof, no-key probe) and JVM
+  `OpenCodeCoreTest` chat-helper tests. Real OpenCode answer and rendered visual QA remain
+  NOT VERIFIED until a device/browser run.

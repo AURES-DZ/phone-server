@@ -1675,6 +1675,81 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       return send(res, x.opencode);
     }
     if (method === 'POST' && rest[0] === 'start') { x.opencode = {...x.opencode, state: 'ready', status: 'running', error: null, message: 'Ready: ' + (x.opencode.models || 0) + ' models.'}; return send(res, ocLifecycle(x.opencode)); }
+    // OCUI-1 chat: sessions/messages/abort/streaming, free-only + configured-only picker.
+    const ocChatModels = () => {
+      const free = m => {
+        const at = m.indexOf('/'); if (at <= 0) return false;
+        const prov = m.slice(0, at), model = m.slice(at + 1);
+        if (['openai', 'anthropic', 'deepseek', 'xai', 'together', 'fireworks'].includes(prov)) return false;
+        return (x.opencode.freeRoutes || []).includes(m) || /:free$|-free/.test(model) || ['gemini', 'groq', 'mistral', 'ollama'].includes(prov);
+      };
+      return (x.opencode.availableModels || []).filter(m => (x.opencode.configuredProviders || []).includes(m.split('/')[0]) && free(m));
+    };
+    const ocSessions = () => (x.opencode.chatSessions ||= []);
+    const ocNeedReady = () => { if (ocLifecycle(x.opencode).status !== 'running') fail(409, 'OpenCode is not ready.'); };
+    const ocFindSession = id => need(ocSessions().find(x2 => x2.id === id), 'No such session');
+    const ocReply = (text, model) => `This is a simulated OpenCode reply (${model}). You asked: ${text}`;
+    if (method === 'GET' && rest[0] === 'chat-models') {
+      const models = ocChatModels();
+      return send(res, {ok: ocLifecycle(x.opencode).status === 'running', state: x.opencode.state, status: ocLifecycle(x.opencode).status,
+        models, defaultModel: models.includes(x.opencode.defaultModel) ? x.opencode.defaultModel : (models[0] || null),
+        configuredProviders: x.opencode.configuredProviders || [], catalogSource: x.opencode.catalogSource || 'legacy'});
+    }
+    if (method === 'GET' && rest[0] === 'sessions' && rest.length === 1) {
+      ocNeedReady();
+      return send(res, {ok: true, state: 'ready', status: 'running', sessions: ocSessions().map(x2 => ({id: x2.id, title: x2.title, updated: x2.updated}))});
+    }
+    if (method === 'POST' && rest[0] === 'sessions' && rest.length === 1) {
+      ocNeedReady();
+      const session = {id: 'oc-' + hex(8), title: String(b.title || '').trim().slice(0, 200) || 'New chat', messages: [], updated: Date.now()};
+      ocSessions().unshift(session);
+      return send(res, {ok: true, sessionId: session.id, session: {id: session.id, title: session.title}});
+    }
+    if (rest[0] === 'sessions' && rest.length === 3 && rest[2] === 'messages' && method === 'GET') {
+      ocNeedReady();
+      const session = ocFindSession(decodeURIComponent(rest[1]));
+      return send(res, {ok: true, state: 'ready', status: 'running', sessionId: session.id, messages: session.messages});
+    }
+    if (rest[0] === 'sessions' && rest.length === 3 && rest[2] === 'messages' && method === 'POST') {
+      ocNeedReady();
+      const session = ocFindSession(decodeURIComponent(rest[1]));
+      const text = String(b.text || '').trim();
+      if (!text || text.length > 8000) fail(400, 'Write a message first (up to 8000 characters).');
+      const models = ocChatModels();
+      const model = models.includes(b.model) ? b.model : (b.model ? null : (models.includes(x.opencode.defaultModel) ? x.opencode.defaultModel : models[0]));
+      if (!model) fail(400, 'Pick a free model from a saved provider');
+      session.messages.push({role: 'user', content: text});
+      const content = ocReply(text, model);
+      session.messages.push({role: 'assistant', content});
+      session.updated = Date.now();
+      if (session.title === 'New chat') session.title = text.slice(0, 60);
+      return send(res, {ok: true, sessionId: session.id, model, message: {role: 'assistant', content}, messages: session.messages});
+    }
+    if (rest[0] === 'sessions' && rest.length === 4 && rest[2] === 'messages' && rest[3] === 'stream' && method === 'POST') {
+      ocNeedReady();
+      const session = ocFindSession(decodeURIComponent(rest[1]));
+      const text = String(b.text || '').trim();
+      if (!text || text.length > 8000) fail(400, 'Write a message first (up to 8000 characters).');
+      const models = ocChatModels();
+      const model = models.includes(b.model) ? b.model : (b.model ? null : (models.includes(x.opencode.defaultModel) ? x.opencode.defaultModel : models[0]));
+      if (!model) fail(400, 'Pick a free model from a saved provider');
+      session.messages.push({role: 'user', content: text});
+      const content = ocReply(text, model);
+      session.messages.push({role: 'assistant', content});
+      session.updated = Date.now();
+      if (session.title === 'New chat') session.title = text.slice(0, 60);
+      res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
+      for (const word of content.split(/(?<=\s)/).filter(Boolean)) {
+        res.write(`id: ${session.id}\ndata: ${JSON.stringify({id: session.id, type: 'message.delta', properties: {text: word}})}\n\n`);
+      }
+      res.write(`id: ${session.id}\ndata: ${JSON.stringify({id: session.id, type: 'message.done', properties: {content, model}})}\n\n`);
+      return res.end();
+    }
+    if (rest[0] === 'sessions' && rest.length === 3 && rest[2] === 'abort' && method === 'POST') {
+      ocNeedReady();
+      const session = ocFindSession(decodeURIComponent(rest[1]));
+      return send(res, {ok: true, sessionId: session.id, aborted: true});
+    }
     if (method === 'POST' && rest[0] === 'providers') {
       const provider = String(b.provider || '').trim().toLowerCase();
       const enabled = b.enabled === true;

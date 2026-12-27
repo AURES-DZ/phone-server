@@ -506,4 +506,52 @@ object OpenCodeCore {
             "Ready: ${available.size} models from ${providers.joinToString(", ")}; default $matched.",
             available = available, attempts = attempts, providerStates = catalog.states, catalogSource = catalog.source)
     }
+
+    /** Session id shape: non-empty, alphanumeric/dash/underscore, bounded length. */
+    private val REGEX_SESSION = Regex("^[A-Za-z0-9_-]{1,128}$")
+
+    /** Validate a session id; returns null when it cannot be used. */
+    fun validateSessionId(raw: String?): String? {
+        val id = raw?.trim().orEmpty()
+        return id.takeIf { REGEX_SESSION.matches(id) }
+    }
+
+    /** Validate a model id (provider/model); returns null when it is malformed. */
+    fun validateModelId(raw: String?): String? {
+        val m = raw?.trim().orEmpty()
+        val at = m.indexOf('/')
+        return m.takeIf { at > 0 && at < m.length - 1 }
+    }
+
+    /** Detect which OpenCode catalog shape answered: "legacy" (/provider with all+connected) or "v2" (/api/provider+/api/model). */
+    fun detectCatalogShape(providerJson: JSONObject?): String {
+        if (providerJson == null) return "unknown"
+        return if (providerJson.has("all")) "legacy" else if (providerJson.has("data")) "v2" else "unknown"
+    }
+
+    /**
+     * Chat model picker: only saved/configured providers, free-only, strength-sorted, deduplicated.
+     * Never offers models from unconfigured providers (OPENCODE-R4 configured-only).
+     */
+    fun chatModels(configured: List<Configured>, live: List<String>): List<String> {
+        val configuredIds = configured.map { it.id }.toSet()
+        val pool = live.filter { m -> defaultModelParts(m)?.providerId in configuredIds }
+        return AiModelsCore.sortRefs(pool).filter { AiModelsCore.isFreeRef(it) }
+    }
+
+    /** One OpenCode SSE event frame: id/type/properties, terminated by a blank line. */
+    fun sseFrame(id: String, type: String, properties: Map<String, Any?>): String {
+        val o = JSONObject().put("id", id).put("type", type)
+        val props = JSONObject()
+        for ((k, v) in properties) when (v) {
+            is String -> props.put(k, v)
+            is Int -> props.put(k, v)
+            is Long -> props.put(k, v)
+            is Double -> props.put(k, v)
+            is Boolean -> props.put(k, v)
+            else -> props.put(k, String(v))
+        }
+        o.put("properties", props)
+        return "id: $id\ndata: ${o.toString()}\n\n"
+    }
 }

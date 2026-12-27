@@ -268,6 +268,47 @@ class OpenCodeCoreTest {
         assertTrue(s.message.contains("tokenharbor"))
     }
 
+    @Test fun chatModelsAreConfiguredFreeOnlyAndStrengthSorted() {
+        val live = listOf(
+            "openai/gpt-4o-mini",
+            "tokenharbor/mimo-v2.6-flash:free",
+            "opencode/deepseek-v4.1-flash-free",
+            "tokenharbor/deepseek-v4-flash",
+            "tokenharbor/deepseek-v4.1-flash:free",
+        )
+        // Saved provider only (opencode/* is unconfigured here), free routes only
+        // (openai is paid, the unmarked tokenharbor variant is not a free route),
+        // strongest first (the adopted free-route order wins over mere :free markers).
+        assertEquals(
+            listOf("tokenharbor/deepseek-v4.1-flash:free", "tokenharbor/mimo-v2.6-flash:free"),
+            OpenCodeCore.chatModels(listOf(vaultProvider), live),
+        )
+        assertEquals(emptyList<String>(), OpenCodeCore.chatModels(emptyList(), live))
+    }
+
+    @Test fun chatValidationAndCatalogShapeAreBounded() {
+        assertEquals("oc-abc_12", OpenCodeCore.validateSessionId(" oc-abc_12 "))
+        assertNull(OpenCodeCore.validateSessionId(""))
+        assertNull(OpenCodeCore.validateSessionId("../etc/passwd"))
+        assertNull(OpenCodeCore.validateSessionId("a".repeat(129)))
+        assertEquals("tokenharbor/deepseek-v4.1-flash:free", OpenCodeCore.validateModelId("tokenharbor/deepseek-v4.1-flash:free"))
+        assertNull(OpenCodeCore.validateModelId("gpt-4o"))
+        assertNull(OpenCodeCore.validateModelId("/model"))
+        assertNull(OpenCodeCore.validateModelId("provider/"))
+        assertEquals("legacy", OpenCodeCore.detectCatalogShape(JSONObject("""{"all":[],"connected":[]}""")))
+        assertEquals("v2", OpenCodeCore.detectCatalogShape(JSONObject("""{"data":[]}""")))
+        assertEquals("unknown", OpenCodeCore.detectCatalogShape(null))
+        assertEquals("unknown", OpenCodeCore.detectCatalogShape(JSONObject("""{"other":1}""")))
+    }
+
+    @Test fun sseFramesCarryIdTypeAndProperties() {
+        val frame = OpenCodeCore.sseFrame("oc-1", "message.delta", mapOf("text" to "hello"))
+        assertTrue(frame.startsWith("id: oc-1\n"))
+        assertTrue(frame.contains("\"type\":\"message.delta\""))
+        assertTrue(frame.contains("\"text\":\"hello\""))
+        assertTrue(frame.endsWith("\n\n"))
+    }
+
     @Test fun parseModelIdsHandlesProviderShapes() {
         assertEquals(listOf("gpt-4o-mini", "gpt-4o"), OpenCodeCore.parseModelIds(
             JSONObject("""{"data":[{"id":"gpt-4o-mini"},{"id":"gpt-4o"}]}""")))

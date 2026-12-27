@@ -45,6 +45,46 @@ internal fun Dashboard.dashboardAiRoutes(r: Request, seg: List<String>, peer: Pe
             val res = OpenCode.updateModels(ctx, paths, cfg, r.json())
             Response.json(res, if (res.optBoolean("ok")) 200 else 400)
         }
+        // OCUI-1: ChatGPT-like OpenCode chat surface over the running module server.
+        r.method == "GET" && seg == listOf("opencode", "chat-models") -> Response.json(OpenCode.chatModelsInfo(ctx, paths, cfg))
+        r.method == "GET" && seg == listOf("opencode", "sessions") -> {
+            val res = OpenCode.listSessions(ctx, paths, cfg)
+            Response.json(res, if (res.optBoolean("ok")) 200 else 409)
+        }
+        r.method == "POST" && seg == listOf("opencode", "sessions") -> {
+            val res = OpenCode.createSession(ctx, paths, cfg, r.json().optString("title"))
+            Response.json(res, if (res.optBoolean("ok")) 200 else if (res.optString("error") == "opencode-not-ready") 409 else 400)
+        }
+        r.method == "GET" && seg.size == 4 && seg[0] == "opencode" && seg[1] == "sessions" && seg[3] == "messages" -> {
+            val res = OpenCode.sessionMessages(ctx, paths, cfg, seg[2])
+            Response.json(res, if (res.optBoolean("ok")) 200 else if (res.optString("error") == "opencode-not-ready") 409 else 400)
+        }
+        r.method == "POST" && seg.size == 4 && seg[0] == "opencode" && seg[1] == "sessions" && seg[3] == "messages" -> {
+            val b = r.json()
+            val res = OpenCode.sendChatMessage(ctx, paths, cfg, seg[2], b.optString("model"), b.optString("text"))
+            Response.json(res, if (res.optBoolean("ok")) 200 else if (res.optString("error") == "opencode-not-ready") 409 else 400)
+        }
+        r.method == "POST" && seg.size == 5 && seg[0] == "opencode" && seg[1] == "sessions" && seg[3] == "messages" && seg[4] == "stream" -> {
+            val b = r.json()
+            val res = OpenCode.sendChatMessage(ctx, paths, cfg, seg[2], b.optString("model"), b.optString("text"))
+            if (!res.optBoolean("ok")) {
+                Response.json(res, if (res.optString("error") == "opencode-not-ready") 409 else 400)
+            } else {
+                val content = res.optJSONObject("message")?.optString("content").orEmpty()
+                Response(200, ByteArray(0), contentType = "text/event-stream",
+                    headers = mapOf("Cache-Control" to "no-cache"), chunked = true, stream = { out ->
+                        content.split(Regex("(?<=\\s)")).filter { it.isNotEmpty() }.forEach { word ->
+                            out.write(OpenCodeCore.sseFrame(seg[2], "message.delta", mapOf("text" to word)).toByteArray(Charsets.UTF_8)); out.flush()
+                        }
+                        out.write(OpenCodeCore.sseFrame(seg[2], "message.done",
+                            mapOf("content" to content, "model" to res.optString("model"))).toByteArray(Charsets.UTF_8)); out.flush()
+                    })
+            }
+        }
+        r.method == "POST" && seg.size == 4 && seg[0] == "opencode" && seg[1] == "sessions" && seg[3] == "abort" -> {
+            val res = OpenCode.abortSession(ctx, paths, cfg, seg[2])
+            Response.json(res, if (res.optBoolean("ok")) 200 else if (res.optString("error") == "opencode-not-ready") 409 else 400)
+        }
         else -> null
     }
 }

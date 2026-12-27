@@ -190,3 +190,15 @@ Status is available at `GET /api/opencode` (`state`: `ready`, `needs-provider`, 
 `error`, `not-installed`); `POST /api/opencode/provider` saves and verifies a key; `POST
 /api/opencode/check` re-verifies. `opencode login` device-code is not exposed from the headless
 server; the vault path is the guarded setup path on the phone.
+
+## Chat in the dashboard (OCUI-1)
+
+The OpenCode card (**AI → OpenCode**) also hosts a ChatGPT-like chat: conversation list, **New
+chat**, streaming replies, **Stop reply**, and a model picker limited to free models from saved
+providers only, strongest first. Replies render as markdown/code with a copy button, in Arabic
+RTL and at 360px without horizontal overflow. The dashboard talks only to Phone Server
+(`GET/POST /api/opencode/sessions`, `.../messages`, `.../messages/stream`, `.../abort`); Phone
+Server proxies the running module server with the password file and never returns or logs a
+key. The catalog probe caches the answering shape (`GET /provider` on 1.19, else
+`GET /api/provider` + `GET /api/model`) and re-probes only on failure. A real on-phone answer
+still needs a device check.

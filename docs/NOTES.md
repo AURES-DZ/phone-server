@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.1 — 27 December 2026
 
+### P0-2 OCUI-0/OCUI-1: cached catalog probe and dashboard OpenCode chat surface (REQ-20261223-086)
+- **Report:** Owner mission P0-2 (OCUI-R1): simplify OpenCode re-integration — one cached catalog path, then a ChatGPT-like in-dashboard chat (conversation list, new chat, streaming replies, stop, configured-provider free model picker, markdown/code with copy, Arabic RTL, 360px) with no second chat engine and no key ever displayed or logged.
+- **Cause:** Every catalog refresh probed both `/provider` and `/api/provider`; the dashboard had provider/model management but no session chat surface, and the mock had no session/message/streaming routes to prove the flow.
+- **Fix:** `OpenCode.cachedFetchProviders` caches the answering path/shape and re-probes only on failure (status read-before-write ordering and the exact `fetchProviders` line preserved); pure `OpenCodeCore` chat helpers (`chatModels`, `validateSessionId`, `validateModelId`, `sseFrame`, `detectCatalogShape`); session proxy + routes (`chat-models`, `sessions`, `messages`, `messages/stream`, `abort`) guarded to ready OpenCode with the model pinned to configured+free strength order; dashboard chat card reusing `md`/`esc`/`copyBtn` with EN/AR/PT-BR keys and 360px/RTL CSS; mock parity and guards in `tests/opencode-chat.test.cjs` plus JVM helper tests.
+- **Status:** Fixed — needs device check: source, mock and CI guards are complete; a real OpenCode answer on the phone and rendered Chromium/Android visual QA remain NOT VERIFIED on this host (no device/browser).
+
 ### REQ-20261227-007: Talk refused the microphone in the Control panel (Android WebView)
 - **Report:** Owner bug (P0), 27 December 2026, device CPH2585: "Talk does not work. Owner screenshot from Control panel (device CPH2585): Microphone section shows 'Microphone stopped'; tapping 'Talk' produces two red toasts 'Microphone permission was refused in this browser'."
 - **Cause:** `DashboardActivity`'s `WebChromeClient` never overrode `onPermissionRequest` (WebView denies `getUserMedia` by default) and never requested the Android runtime `RECORD_AUDIO` permission; the dashboard mapped every `getUserMedia` failure — including the plain-HTTP LAN insecure context where `navigator.mediaDevices` is unavailable — to the refusal toast, allowed duplicate pointerdown/click starts to toast twice, could keep a stream after release while the permission prompt was pending, and did not resume a suspended `AudioContext`.

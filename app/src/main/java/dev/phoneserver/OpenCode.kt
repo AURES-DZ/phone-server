@@ -196,7 +196,7 @@ object OpenCode {
         val pass = password(paths) ?: return false
         repeat(attempts) {
             // Legacy /provider is what OpenCode 1.19 answers; /api/provider covers newer builds.
-            if (localGet("/provider", pass) != null || localGet("/api/provider", pass) != null) return true
+            if (cachedFetchProviders(pass) != null) return true
             Thread.sleep(400)
         }
         return false
@@ -204,6 +204,29 @@ object OpenCode {
 
     /** The running server's provider catalog: legacy /provider first, then the v2 /api/provider. */
     private fun fetchProviders(pass: String): JSONObject? = localGet("/provider", pass) ?: localGet("/api/provider", pass)
+
+    /** OCUI-0: the catalog path/shape that last answered, remembered until it fails. */
+    @Volatile private var cachedCatalogPath: String? = null
+
+    /**
+     * Cached catalog fetch: tries only the last working path first and re-probes both
+     * endpoints only when that path stops answering (a server upgrade may move shapes).
+     */
+    private fun cachedFetchProviders(pass: String): JSONObject? {
+        val path = cachedCatalogPath
+        if (path != null) {
+            val hit = localGet(path, pass)
+            if (hit != null) return hit
+            cachedCatalogPath = null // stale shape: fall through to a full probe below
+        }
+        val probed = fetchProviders(pass) ?: return null
+        cachedCatalogPath = when (OpenCodeCore.detectCatalogShape(probed)) {
+            "legacy" -> "/provider"
+            "v2" -> "/api/provider"
+            else -> null
+        }
+        return probed
+    }
 
     /** /api/model only exists in the v2 shape; the legacy /provider carries its models itself. */
     private fun fetchModels(pass: String, providers: JSONObject?): JSONObject? =
@@ -609,6 +632,174 @@ object OpenCode {
         saveMeta(ctx, root)
         runCatching { writeJson(configFile(paths), OpenCodeCore.buildConfig(existing, configured, picked, picked, picked)) }
         return status(ctx, paths, cfg, restartIfChanged = false).put("ok", true).put("defaultModel", picked)
+    }
+
+
+    // ---- OCUI-1 chat proxy: sessions, messages, abort over the running OpenCode server ----
+
+    private fun ocHeaders(pass: String): Map<String, String> = mapOf(
+        "Authorization" to "Basic " + Base64.getEncoder().encodeToString("opencode:$pass".toByteArray()),
+        "Content-Type" to "application/json",
+        "Accept" to "application/json")
+
+    /** Honest not-ready answer shared by every chat route; no password or key ever leaves here. */
+    private fun chatNotReady(st: JSONObject): JSONObject = JSONObject()
+        .put("ok", false).put("state", st.optString("state")).put("status", st.optString("status"))
+        .put("error", "opencode-not-ready")
+        .put("message", st.optString("message").ifBlank { "OpenCode is not ready." })
+        .put("sessions", JSONArray()).put("messages", JSONArray()).put("models", JSONArray())
+
+    private fun chatPass(paths: Paths, st: JSONObject): Pair<String?, JSONObject?> {
+        if (st.optString("state") != "ready") return null to chatNotReady(st)
+        val pass = password(paths)
+            ?: return null to JSONObject().put("ok", false).put("state", "config-error")
+                .put("error", "no-password").put("message", "OpenCode has no sign-in password file yet.")
+        return pass to null
+    }
+
+    private fun localArray(path: String, pass: String): JSONArray? = runCatching {
+        val c = URL("http://127.0.0.1:$PORT$path").openConnection() as HttpURLConnection
+        c.connectTimeout = 1200; c.readTimeout = 5000
+        c.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString("opencode:$pass".toByteArray()))
+        try {
+            if (c.responseCode !in 200..299) null else {
+                val text = c.inputStream.readBytes().toString(Charsets.UTF_8)
+                runCatching { JSONArray(text) }.getOrNull() ?: JSONObject(text).optJSONArray("data")
+            }
+        } finally { c.disconnect() }
+    }.getOrNull()
+
+    /** Free-only, configured-provider chat models (strength-sorted) plus the lifecycle state. */
+    fun chatModelsInfo(ctx: Context, paths: Paths, cfg: Config): JSONObject {
+        val st = status(ctx, paths, cfg, restartIfChanged = false)
+        val live = st.optJSONArray("availableModels")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+        val configuredIds = st.optJSONArray("configuredProviders")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+        val configured = configuredIds.map { OpenCodeCore.Configured(it, "", "", emptyList(), "") }
+        val models = OpenCodeCore.chatModels(configured, live)
+        val wanted = st.optString("defaultModel").takeIf { it.isNotBlank() }
+        val picked = OpenCodeCore.matchModel(wanted, models) ?: models.firstOrNull()
+        return JSONObject().put("ok", st.optString("state") == "ready")
+            .put("state", st.optString("state")).put("status", st.optString("status"))
+            .put("models", JSONArray(models)).put("defaultModel", picked ?: JSONObject.NULL)
+            .put("configuredProviders", JSONArray(configuredIds))
+            .put("catalogSource", st.optString("catalogSource"))
+            .put("message", st.optString("message"))
+    }
+
+    /** Conversation list from the running OpenCode server (legacy /session, then /api/session). */
+    fun listSessions(ctx: Context, paths: Paths, cfg: Config): JSONObject {
+        val st = status(ctx, paths, cfg, restartIfChanged = false)
+        val (pass, err) = chatPass(paths, st); if (err != null) return err
+        val arr = localArray("/session", pass!!) ?: localArray("/api/session", pass)
+            ?: return JSONObject().put("ok", false).put("error", "api-unreachable")
+                .put("message", "OpenCode did not answer its sessions API.").put("sessions", JSONArray())
+        val sessions = JSONArray()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val id = OpenCodeCore.validateSessionId(o.optString("id")) ?: continue
+            sessions.put(JSONObject().put("id", id)
+                .put("title", o.optString("title").ifBlank { o.optString("name").ifBlank { id } })
+                .put("updated", o.opt("updated")?.toString() ?: o.opt("timeUpdated")?.toString() ?: ""))
+        }
+        return JSONObject().put("ok", true).put("state", "ready").put("status", "running").put("sessions", sessions)
+    }
+
+    /** New OpenCode conversation; returns its id. */
+    fun createSession(ctx: Context, paths: Paths, cfg: Config, title: String): JSONObject {
+        val st = status(ctx, paths, cfg, restartIfChanged = false)
+        val (pass, err) = chatPass(paths, st); if (err != null) return err
+        val body = JSONObject()
+        title.trim().takeIf { it.isNotEmpty() }?.let { body.put("title", it.take(200)) }
+        val (code, json) = http("http://127.0.0.1:$PORT/session", "POST", ocHeaders(pass!!), body)
+        if (code !in 200..299 || json == null) {
+            val (code2, json2) = http("http://127.0.0.1:$PORT/api/session", "POST", ocHeaders(pass), body)
+            val id2 = json2?.optString("id")?.let { OpenCodeCore.validateSessionId(it) }
+            if (code2 in 200..299 && id2 != null) return JSONObject().put("ok", true).put("sessionId", id2)
+                .put("session", JSONObject().put("id", id2).put("title", json2.optString("title")))
+            return JSONObject().put("ok", false).put("error", "session-create-failed")
+                .put("message", errorText(json2 ?: json, "OpenCode rejected the new session (HTTP $code2)."))
+        }
+        val id = OpenCodeCore.validateSessionId(json.optString("id"))
+            ?: return JSONObject().put("ok", false).put("error", "session-create-failed")
+                .put("message", "OpenCode answered without a session id.")
+        return JSONObject().put("ok", true).put("sessionId", id)
+            .put("session", JSONObject().put("id", id).put("title", json.optString("title").ifBlank { id }))
+    }
+
+    private fun partsText(parts: JSONArray?): String {
+        if (parts == null) return ""
+        val out = StringBuilder()
+        for (i in 0 until parts.length()) {
+            val part = parts.optJSONObject(i) ?: continue
+            if (part.optString("type") == "text") out.append(part.optString("text"))
+        }
+        return out.toString()
+    }
+
+    /** One session's messages as plain role/content pairs (provider reasoning/tool parts dropped). */
+    fun sessionMessages(ctx: Context, paths: Paths, cfg: Config, rawId: String): JSONObject {
+        val id = OpenCodeCore.validateSessionId(rawId)
+            ?: return JSONObject().put("ok", false).put("error", "bad-session-id").put("message", "No such session.")
+        val st = status(ctx, paths, cfg, restartIfChanged = false)
+        val (pass, err) = chatPass(paths, st); if (err != null) return err
+        val arr = localArray("/session/$id/message", pass!!) ?: localArray("/api/session/$id/message", pass)
+            ?: return JSONObject().put("ok", false).put("error", "api-unreachable")
+                .put("message", "OpenCode did not answer its messages API.").put("messages", JSONArray())
+        val messages = JSONArray()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val info = item.optJSONObject("info")
+            val role = info?.optString("role")?.ifBlank { null } ?: item.optString("role").ifBlank { continue }
+            val content = partsText(item.optJSONArray("parts"))
+            if (content.isBlank()) continue
+            messages.put(JSONObject().put("role", role).put("content", content))
+        }
+        return JSONObject().put("ok", true).put("state", "ready").put("status", "running")
+            .put("sessionId", id).put("messages", messages)
+    }
+
+    /**
+     * Sends one chat message through OpenCode and returns the assistant text. The model must
+     * come from [OpenCodeCore.chatModels] (saved provider + free route), never from a bare id.
+     */
+    fun sendChatMessage(ctx: Context, paths: Paths, cfg: Config, rawId: String, rawModel: String, rawText: String): JSONObject {
+        val id = OpenCodeCore.validateSessionId(rawId)
+            ?: return JSONObject().put("ok", false).put("error", "bad-session-id").put("message", "No such session.")
+        val text = rawText.trim()
+        if (text.isEmpty() || text.length > 8000) return JSONObject().put("ok", false)
+            .put("error", "bad-message").put("message", "Write a message first (up to 8000 characters).")
+        val st = status(ctx, paths, cfg, restartIfChanged = false)
+        val (pass, err) = chatPass(paths, st); if (err != null) return err
+        val info = chatModelsInfo(ctx, paths, cfg)
+        val models = info.optJSONArray("models")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+        val picked = OpenCodeCore.matchModel(rawModel.trim().ifEmpty { info.optString("defaultModel") }, models)
+            ?: return JSONObject().put("ok", false).put("error", "model-not-available")
+                .put("message", "Pick a free model from a saved provider.").put("models", JSONArray(models))
+        val ref = OpenCodeCore.defaultModelParts(picked)
+            ?: return JSONObject().put("ok", false).put("error", "model-not-available")
+        val body = JSONObject()
+            .put("parts", JSONArray().put(JSONObject().put("type", "text").put("text", text)))
+            .put("model", JSONObject().put("providerID", ref.providerId).put("modelID", ref.id))
+        val (code, json) = http("http://127.0.0.1:$PORT/session/$id/message", "POST", ocHeaders(pass!!), body, timeoutMs = 120_000)
+        if (code !in 200..299 || json == null) return JSONObject().put("ok", false)
+            .put("error", "message-failed").put("message", errorText(json, "OpenCode did not answer (HTTP $code)."))
+        val content = partsText(json.optJSONArray("parts")).ifBlank { partsText(json.optJSONObject("info")?.optJSONArray("parts")) }
+        if (content.isBlank()) return JSONObject().put("ok", false).put("error", "empty-reply")
+            .put("message", "OpenCode answered without text.")
+        return JSONObject().put("ok", true).put("sessionId", id).put("model", picked)
+            .put("message", JSONObject().put("role", "assistant").put("content", content))
+    }
+
+    /** Stops the in-flight reply of one session (OpenCode abort); idempotent on idle sessions. */
+    fun abortSession(ctx: Context, paths: Paths, cfg: Config, rawId: String): JSONObject {
+        val id = OpenCodeCore.validateSessionId(rawId)
+            ?: return JSONObject().put("ok", false).put("error", "bad-session-id").put("message", "No such session.")
+        val st = status(ctx, paths, cfg, restartIfChanged = false)
+        val (pass, err) = chatPass(paths, st); if (err != null) return err
+        val (code, json) = http("http://127.0.0.1:$PORT/session/$id/abort", "POST", ocHeaders(pass!!), JSONObject())
+        if (code in 200..299) return JSONObject().put("ok", true).put("sessionId", id).put("aborted", true)
+        return JSONObject().put("ok", false).put("sessionId", id).put("error", "abort-failed")
+            .put("message", errorText(json, "OpenCode could not stop the reply (HTTP $code)."))
     }
 
     /** HTML page shown instead of the OpenCode UI when no working provider/model is available. */
