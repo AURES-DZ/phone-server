@@ -93,8 +93,12 @@ The one documented default identity for every web surface is the dashboard's ind
 `ps-dark` as its dark counterpart (accent `#a6a2ff`, background `#101114`, text `#f0f1f5`).
 `tests/token-parity.test.cjs` enforces identical default accent/background/text (and the other core
 roles) across `dashboard.html`, `shares.html` and `direct-share.html`, and fails on hex drift.
-The Android native `UiTokens` curated teal palette is a separate surface until the roadmap's Android
-Appearance Adapter maps skins onto it by role; dynamic colour likewise stays a per-device option.
+The Android native `UiTokens` curated palette converges on this identity by role (AURORA-14,
+27 December 2026): `SkinPaletteCore` maps the resolved skin (ps-light/ps-dark/oled first, the other
+skins to the nearest light/dark palette) onto the identity background/accent/text roles, applied in
+`Palette.create` before the optional dynamic mapping; dynamic colour likewise stays a per-device
+option and wins over the identity roles when enabled. Android screens keep their curated
+surfaces/containers around those identity roles; rendered QA remains NOT VERIFIED until a device run.
 
 
 ## Radical sweep inventory (15 December 2026)

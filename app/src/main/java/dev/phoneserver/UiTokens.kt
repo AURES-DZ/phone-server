@@ -67,11 +67,24 @@ data class Palette(
 
         fun dynamicAvailable() = Build.VERSION.SDK_INT >= 31
 
-        fun create(ctx: Context, dark: Boolean, dynamic: Boolean, oled: Boolean = false): Palette {
+        fun create(ctx: Context, dark: Boolean, dynamic: Boolean, oled: Boolean = false, skin: String? = null): Palette {
             val base = if (dark || oled) curatedDark() else curatedLight()
-            val p = if (dynamic && dynamicAvailable()) system(ctx, dark || oled, base) else base
+            val themed = if (skin != null) withSkinRoles(base, SkinPaletteCore.rolesFor(skin, dark)) else base
+            val p = if (dynamic && dynamicAvailable()) system(ctx, dark || oled, themed) else themed
             return if (oled) oledBlack(p) else p
         }
+
+        /**
+         * AURORA-14: converge the curated palette's identity roles (background, accent,
+         * text) on the web identity for [roles]. Applied to the curated base before the
+         * optional dynamic-colour mapping, so a per-device dynamic palette still wins;
+         * surfaces/containers keep their curated tones around the identity background.
+         */
+        fun withSkinRoles(p: Palette, roles: SkinPaletteCore.SkinRoles): Palette = p.copy(
+            background = roles.background,
+            primary = roles.accent,
+            onSurface = roles.text,
+        )
 
         /**
          * OLED black: a true black background, surfaces only a little above it and containers

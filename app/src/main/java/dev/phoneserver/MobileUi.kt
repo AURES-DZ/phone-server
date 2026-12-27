@@ -100,7 +100,7 @@ class MobileUi(val activity: Activity) {
 
         fun palette(ctx: Context): Palette {
             val l = look(ctx)
-            return Palette.create(ctx, l.dark, l.dynamicAllowed, oled = l.oled)
+            return Palette.create(ctx, l.dark, l.dynamicAllowed, oled = l.oled, skin = l.skin)
         }
     }
 
