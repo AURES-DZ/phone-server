@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.1 — 27 December 2026
 
+### LIVING-6 REQ-179 Phase 6 Motion & Feedback: token transitions + reduced-motion guards (for v1.3.0)
+- **Report:** REQ-20261223-179 Phase 6 requires meaningful transitions, state feedback and consistent loading/empty/offline/failure states with reduced-motion respect.
+- **Cause:** Badges/notices/toasts/buttons had no common transition tokens and the starting/building pulse and toast pop were not explicitly disabled under reduced motion.
+- **Fix:** Added a token-only CSS slice: transitions on background/color/border/box-shadow via `--nx-motion-fast` + `--nx-easing-standard`, button active feedback, and `prefers-reduced-motion: reduce` guards turning transitions/animations off (including starting/building pulse and toast pop). Guard: `tests/living-phase6-motion.test.cjs`. No DOM or action changes.
+- **Status:** Fixed — needs device check: static/CI-guarded only; rendered motion QA remains BLOCKED / NOT VERIFIED on this host (no browser/device).
+
 ### LIVING-5 REQ-179 Phase 5 Feature Screens: token-only polish slice (for v1.3.0)
 - **Report:** REQ-20261223-179 Phase 5 requires Feature Screens polish (Devices/Cluster, Apps/Modules, Storage/Files, Network, AI/Automation, System/Settings).
 - **Cause:** The feature screens lacked a consistent token-only focus/touch/overflow pass for narrow widths and RTL.

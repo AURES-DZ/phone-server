@@ -1700,3 +1700,18 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 #settingsTabs [role="tab"] { transition: color var(--nx-duration-fast) var(--nx-ease), border-bottom-color var(--nx-duration-fast) var(--nx-ease); }
 @media (max-width: 480px) { .toolbar { row-gap: var(--nx-space-2); } .toolbar .btn { flex: 1 1 auto; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { #settingsTabs [role="tab"] { transition: none; } }
+
+/* LIVING-6 Phase 6 Motion & Feedback (REQ-20261223-179): token-driven transitions,
+   consistent state feedback and reduced-motion guards; no DOM/action changes. */
+.badge, .notice, .toast, .btn {
+  transition: background-color var(--nx-motion-fast) var(--nx-easing-standard),
+              color var(--nx-motion-fast) var(--nx-easing-standard),
+              border-color var(--nx-motion-fast) var(--nx-easing-standard),
+              box-shadow var(--nx-motion-fast) var(--nx-easing-standard);
+}
+.btn:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .badge, .notice, .toast, .btn { transition: none; }
+  .btn:active { transform: none; }
+  .badge.starting::before, .badge.building::before, .toast { animation: none; }
+}

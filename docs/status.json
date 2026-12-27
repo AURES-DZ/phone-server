@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-27T08:35:34.524Z",
+  "generatedAt": "2026-12-27T08:47:40.378Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 86,
+    "roadmapOpen": 85,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 187
+    "notesNeedingCheck": 188
   },
   "missions": [
     {
@@ -980,11 +980,6 @@
     {
       "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
       "state": "open",
-      "text": "LIVING-6 Phase 6 Motion & Feedback: state transitions, reduced motion and notification"
-    },
-    {
-      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
-      "state": "open",
       "text": "LIVING-7 Phase 7 QA & Refinement: green Build/Desktop CI, defect fixes and honest visual-QA"
     },
     {
@@ -1229,6 +1224,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "LIVING-6 REQ-179 Phase 6 Motion & Feedback: token transitions + reduced-motion guards (for v1.3.0)",
+      "status": "Fixed — needs device check: static/CI-guarded only; rendered motion QA remains BLOCKED / NOT VERIFIED on this host (no browser/device)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "LIVING-5 REQ-179 Phase 5 Feature Screens: token-only polish slice (for v1.3.0)",
