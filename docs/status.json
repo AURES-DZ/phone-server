@@ -1,7 +1,7 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-27T09:08:50.561Z",
+  "generatedAt": "2026-12-27T09:46:49.666Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 84,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 189
+    "notesNeedingCheck": 190
   },
   "missions": [
     {
@@ -1219,6 +1219,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261227-007: Talk refused the microphone in the Control panel (Android WebView)",
+      "status": "Fixed — needs device check: source and CI guards are complete; Android WebView permission prompt and real Talk capture on CPH2585 remain NOT VERIFIED on this host (no device)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "LIVING-7 REQ-179 Phase 7 QA & Refinement: QA guard + honest visual-QA limitation (for v1.3.0)",

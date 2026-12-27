@@ -14365,19 +14365,44 @@ if (listenVolEl) {
 }
 // IPCTALK-R1: explicit press only - getUserMedia starts on Talk, everything is released on let-go.
 let talkStream = null, talkCtx = null, talkNode = null, talkSeq = 0, talkBusy = false, talkPointerAt = 0;
+let talkActive = false, talkStarting = false, talkGeneration = 0, talkWasActive = false;
 const talkRate = () => ({low: 8000, standard: 16000, high: 44100, custom: 16000}[$('#talkQuality')?.value] || 16000);
 const talkBitrate = () => ({low: 128, standard: 256, high: 512, custom: 256}[$('#talkQuality')?.value] || 256);
 const talkBytes = float => { const b = new Int16Array(float.length); for (let i = 0; i < float.length; i++) b[i] = Math.max(-32768, Math.min(32767, Math.round(float[i] * 32767))); return b; };
 const talkB64 = int16 => { const u = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength); let bin = ''; for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(bin); };
+// getUserMedia is only available in a secure context (HTTPS, localhost/127.0.0.1 or the
+// in-app WebView). On plain HTTP LAN addresses explain that instead of blaming permission.
+const talkSecure = () => { const md = navigator.mediaDevices; return window.isSecureContext !== false && !!md && typeof md.getUserMedia === 'function'; };
+const talkErrorText = e => {
+  if (!talkSecure()) return dt('camera.talkInsecure', 'Talk needs a secure connection. Open the Control panel app or an HTTPS address instead of plain HTTP on the LAN.');
+  const name = e?.name || '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') return dt('camera.talkDenied', 'Microphone permission was refused. Allow microphone access for this app or browser and try again.');
+  if (name === 'NotFoundError') return dt('camera.talkNoMic', 'No microphone was found on this device');
+  if (name === 'NotReadableError' || name === 'AbortError') return dt('camera.talkBusy', 'The microphone is busy in another app');
+  return dt('camera.talkFailed', 'Could not start Talk') + (e?.message ? ': ' + e.message : '');
+};
 async function startTalk() {
   const btn = $('#talkBtn');
-  if (!btn || btn.getAttribute('aria-pressed') === 'true') return;
+  if (!btn || talkActive || talkStarting) return;
+  if (!talkSecure()) { toast(talkErrorText(), true); return; }
+  const gen = ++talkGeneration;
+  talkStarting = true;
+  let stream;
   try {
-    talkStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, channelCount: 1}});
-  } catch (e) { toast(dt('camera.talkDenied', 'Microphone permission was refused in this browser'), true); return; }
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, channelCount: 1}});
+  } catch (e) {
+    if (gen === talkGeneration) { talkStarting = false; toast(talkErrorText(e), true); }
+    return;
+  }
+  if (gen !== talkGeneration) { stream.getTracks().forEach(t => t.stop()); return; }
+  talkStarting = false;
+  talkStream = stream;
   try {
     await api('camera/talk', {method: 'POST', body: {op: 'start', quality: $('#talkQuality')?.value || 'standard', transport: $('#talkTransport')?.value || 'reliable'}});
+    if (gen !== talkGeneration) { stopTalk(); return; }
     talkCtx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: talkRate()});
+    if (talkCtx.state === 'suspended' && talkCtx.resume) await talkCtx.resume();
+    if (gen !== talkGeneration) { stopTalk(); return; }
     const source = talkCtx.createMediaStreamSource(talkStream);
     // ScriptProcessor requires a power-of-two buffer (256..16384); 1024 at 16 kHz is 64 ms.
     talkNode = talkCtx.createScriptProcessor(1024, 1, 1);
@@ -14391,23 +14416,36 @@ async function startTalk() {
       }).catch(() => {}).finally(() => { talkBusy = false; });
     };
     source.connect(talkNode); talkNode.connect(talkCtx.destination);
+    talkActive = true;
     btn.setAttribute('aria-pressed', 'true');
     btn.querySelector('span')?.replaceChildren(document.createTextNode(dt('camera.talking', 'Talking — release to stop')));
-  } catch (e) { stopTalk(); toast(e.message, true); }
+  } catch (e) { if (gen === talkGeneration) { stopTalk(); toast(e.message || dt('camera.talkFailed', 'Could not start Talk'), true); } }
 }
 async function stopTalk() {
+  talkGeneration++;
+  talkStarting = false;
+  const wasActive = talkActive || !!talkStream || !!talkNode || !!talkCtx;
+  talkActive = false;
   const btn = $('#talkBtn');
   if (talkNode) { talkNode.onaudioprocess = null; talkNode.disconnect(); talkNode = null; }
   if (talkStream) { talkStream.getTracks().forEach(t => t.stop()); talkStream = null; }
   if (talkCtx) { talkCtx.close().catch(() => {}); talkCtx = null; }
   if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.querySelector('span')?.replaceChildren(document.createTextNode(dt('camera.talk', 'Talk'))); }
-  try { await api('camera/talk', {method: 'POST', body: {op: 'stop'}}); } catch (e) {}
+  if (wasActive) try { await api('camera/talk', {method: 'POST', body: {op: 'stop'}}); } catch (e) {}
 }
 const talkBtnEl = $('#talkBtn');
 if (talkBtnEl) {
-  talkBtnEl.addEventListener('pointerdown', e => { if (e.button === 0) { talkPointerAt = Date.now(); startTalk(); } });
-  talkBtnEl.addEventListener('pointerup', () => { if (Date.now() - talkPointerAt > 50) stopTalk(); });
-  talkBtnEl.addEventListener('pointerleave', () => { if (talkBtnEl.getAttribute('aria-pressed') === 'true') stopTalk(); });
+  talkBtnEl.addEventListener('pointerdown', e => { if (e.button !== 0) return; talkPointerAt = Date.now(); talkWasActive = talkActive || talkStarting; startTalk(); });
+  talkBtnEl.addEventListener('pointerup', () => {
+    if (!talkPointerAt) return;
+    // A long hold releases to stop; a short tap toggles on (so the permission prompt can be
+    // answered) and a second tap stops. Keyboard activation uses the click handler below.
+    const held = Date.now() - talkPointerAt;
+    talkPointerAt = 0;
+    if (held > 300 || talkWasActive) stopTalk();
+  });
+  talkBtnEl.addEventListener('pointercancel', () => { talkPointerAt = 0; if (talkActive || talkStarting) stopTalk(); });
+  talkBtnEl.addEventListener('pointerleave', () => { if (talkPointerAt && (talkActive || talkStarting)) { talkPointerAt = 0; stopTalk(); } });
   const tq = $('#talkQuality'), tt = $('#talkTransport');
   if (tq) tq.value = stored('ps.talkQuality') || 'standard';
   if (tt) tt.value = stored('ps.talkTransport') || 'reliable';
@@ -14417,9 +14455,9 @@ if (talkBtnEl) {
   };
   tq?.addEventListener('change', e => { store('ps.talkQuality', e.target.value); talkRestart(); });
   tt?.addEventListener('change', e => { store('ps.talkTransport', e.target.value); talkRestart(); });
-  talkBtnEl.addEventListener('click', () => {
-    if (Date.now() - talkPointerAt < 600) return; // the pointer press already handled this one
-    if (talkBtnEl.getAttribute('aria-pressed') === 'true') stopTalk(); else startTalk();
+  talkBtnEl.addEventListener('click', e => {
+    if (e?.detail) return; // pointer presses are handled above; detail 0 is keyboard activation
+    if (talkActive || talkStarting) stopTalk(); else startTalk();
   });
 }
 $('#listenMic').onclick = async () => {

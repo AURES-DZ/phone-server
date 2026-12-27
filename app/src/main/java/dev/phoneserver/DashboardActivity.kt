@@ -1,8 +1,10 @@
 ﻿package dev.phoneserver
 
 import android.app.Activity
+import android.Manifest
 import android.app.DownloadManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -18,6 +20,7 @@ import java.util.concurrent.Executors
 /** Uses the existing local dashboard and its expiring HttpOnly session, without a JS bridge. */
 class DashboardActivity : MobileActivity() {
     companion object {
+        private const val MIC_REQUEST = 11
         private val pages = setOf("overview", "modules", "files", "ai", "deploys", "cluster", "camera", "phone", "ssh", "settings", "updates")
         fun open(activity: Activity, page: String) {
             activity.startActivity(Intent(activity, DashboardActivity::class.java).putExtra("page", page))
@@ -31,6 +34,7 @@ class DashboardActivity : MobileActivity() {
     private lateinit var web: WebView
     private val worker = Executors.newSingleThreadExecutor()
     private var upload: ValueCallback<Array<Uri>>? = null
+    private var micRequest: PermissionRequest? = null
     private var starting = false
     private lateinit var message: android.widget.TextView
     private lateinit var retry: android.widget.Button
@@ -138,6 +142,27 @@ class DashboardActivity : MobileActivity() {
                     resultMsg.sendToTarget()
                     return true
                 }
+                // Talk captures the browser microphone through getUserMedia. WebView denies
+                // media capture unless the host handles the request; grant audio only to the
+                // local panel origin and only after RECORD_AUDIO is granted at runtime.
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    val audioGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    when (DashboardWebPermissionCore.decide(request.origin?.toString(), port, request.resources.toSet(), audioGranted)) {
+                        DashboardWebPermissionCore.Action.GRANT ->
+                            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                        DashboardWebPermissionCore.Action.REQUEST -> {
+                            micRequest?.deny()
+                            micRequest = request
+                            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC_REQUEST)
+                        }
+                        DashboardWebPermissionCore.Action.DENY -> request.deny()
+                    }
+                }
+
+                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                    if (micRequest === request) micRequest = null
+                }
+
                 override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                     upload?.onReceiveValue(null); upload = callback
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -261,6 +286,15 @@ class DashboardActivity : MobileActivity() {
         retry.text = if (ServerService.active) "Retry connection" else "Start server & connect"
         retry.visibility = View.VISIBLE; web.visibility = View.GONE
     }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != MIC_REQUEST) return
+        val pending = micRequest ?: return
+        micRequest = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            pending.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+        else pending.deny()
+    }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 10) {
@@ -284,6 +318,7 @@ class DashboardActivity : MobileActivity() {
     override fun onPause() { web.onPause(); super.onPause() }
     override fun onResumeUnlocked() { if (::web.isInitialized) web.onResume() }
     override fun onDestroy() {
+        micRequest?.deny(); micRequest = null
         upload?.onReceiveValue(null); upload = null; worker.shutdownNow()
         web.stopLoading(); web.destroy(); super.onDestroy()
     }

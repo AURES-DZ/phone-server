@@ -21,6 +21,21 @@ test('desktop publish regenerates SHA256SUMS over every asset after uploading la
   assert.match(step, /xargs sha256sum > SHA256SUMS/, 'sums are computed from the downloaded published assets');
   assert.match(step, /gh release upload "\$TAG" "\$tmp\/SHA256SUMS" --clobber/, 'the regenerated sums replace the published file');
   assert.match(step, /sha256sum -c "\$verify\/SHA256SUMS"/, 'the published sums are verified by download + sha256sum -c');
+  // REQ-20261227-007 follow-up: the regenerated file must cover every release asset
+  // except SHA256SUMS itself, and the downloaded copy must be asserted to match that list.
+  assert.match(step, /expected=\$\(printf '%s\\n' "\$names" \| wc -l\)/, 'expected asset count is computed');
+  assert.match(step, /entries=\$\(wc -l < "\$tmp\/SHA256SUMS"\)/, 'generated entry count is computed');
+  assert.match(step, /comm -23 <\(printf '%s\\n' "\$names"\) <\(awk '\{print \$2\}' "\$tmp\/SHA256SUMS" \| sort\)/,
+    'generated sums are diffed against every release asset name');
+  assert.match(step, /SHA256SUMS covers \$entries of \$expected release assets/, 'incomplete generated sums fail the step');
+  assert.match(step, /published=\$\(awk '\{print \$2\}' "\$verify\/SHA256SUMS" \| sort\)/,
+    'the downloaded published copy is parsed for every covered name');
+  assert.match(step, /test "\$published" = "\$names" \|\| \{ echo "published SHA256SUMS does not cover every release asset except SHA256SUMS"/,
+    'published sums must cover every asset except SHA256SUMS itself');
+  assert.ok(step.indexOf('SHA256SUMS covers') < step.indexOf('gh release upload'),
+    'coverage is asserted before uploading the regenerated sums');
+  assert.ok(step.indexOf('published SHA256SUMS does not cover') < step.indexOf('SHA256SUMS regenerated over'),
+    'published coverage is asserted before the step reports success');
   assert.match(read('.github/workflows/release.yml'), /Desktop workflow regenerates this file/,
     'release.yml documents that its initial sums are superseded once desktop archives land');
 });

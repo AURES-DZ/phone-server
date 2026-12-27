@@ -234,10 +234,19 @@ jobs:
             gh release download "$TAG" --pattern "$name" --dir "$tmp" >/dev/null || { echo "download of $name failed" >&2; exit 1; }
           done
           (cd "$tmp" && printf '%s\n' "$names" | xargs sha256sum > SHA256SUMS)
+          expected=$(printf '%s\n' "$names" | wc -l)
+          entries=$(wc -l < "$tmp/SHA256SUMS")
+          missing=$(comm -23 <(printf '%s\n' "$names") <(awk '{print $2}' "$tmp/SHA256SUMS" | sort))
+          if [ "$entries" -ne "$expected" ] || [ -n "$missing" ]; then
+            echo "SHA256SUMS covers $entries of $expected release assets; missing: $missing" >&2
+            exit 1
+          fi
           gh release upload "$TAG" "$tmp/SHA256SUMS" --clobber
           verify=$(mktemp -d)
           gh release download "$TAG" --pattern 'SHA256SUMS' --dir "$verify" >/dev/null
           (cd "$tmp" && sha256sum -c "$verify/SHA256SUMS")
+          published=$(awk '{print $2}' "$verify/SHA256SUMS" | sort)
+          test "$published" = "$names" || { echo "published SHA256SUMS does not cover every release asset except SHA256SUMS" >&2; exit 1; }
           echo "SHA256SUMS regenerated over $(printf '%s\n' "$names" | wc -l) assets and verified against the published release $TAG"
 
       # The site and the README move to a release only once all its files exist, and the Release

@@ -66,7 +66,7 @@ test('the talk labels exist exactly once in each catalogue', () => {
     'pt-BR': i18n.slice(i18n.indexOf("'pt-BR': {"), i18n.lastIndexOf('}')),
   };
   for (const [lang, src] of Object.entries(sections)) {
-    for (const key of ['camera.talk', 'camera.talking', 'camera.talkHint', 'camera.talkDenied']) {
+    for (const key of ['camera.talk', 'camera.talking', 'camera.talkHint', 'camera.talkDenied', 'camera.talkInsecure', 'camera.talkNoMic', 'camera.talkBusy', 'camera.talkFailed']) {
       assert.equal(src.split(`'${key}':`).length - 1, 1, `${lang} has exactly one ${key}`);
     }
   }
@@ -138,4 +138,124 @@ test('regression: Talk press works end-to-end in a VM (scope + valid ScriptProce
   await c.__talk.stopTalk();
   assert.equal(els['#talkBtn'].getAttribute('aria-pressed'), 'false');
   assert.equal(apiCalls.at(-1).body.op, 'stop');
+});
+
+
+// --- REQ-20261227-007: Talk permission refusals (WebView, secure context, duplicate toasts) ---
+
+function talkVm(opts = {}) {
+  const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
+  const start = html.indexOf('let talkStream = null');
+  const end = html.indexOf("$('#listenMic').onclick", start);
+  assert.ok(start > 0 && end > start, 'talk block found');
+  const toasts = [], apiCalls = [], stopped = [];
+  const makeEl = attrs => ({attrs: {...attrs}, text: '', children: [],
+    getAttribute(k) { return this.attrs[k] ?? null; }, setAttribute(k, v) { this.attrs[k] = String(v); },
+    querySelector() { return {replaceChildren(n) { this.text = n; }}; },
+    addEventListener(type, fn) { (this.listeners ||= {})[type] = fn; }, value: 'standard'});
+  const els = {
+    '#talkBtn': makeEl({'aria-pressed': 'false'}), '#talkQuality': makeEl({}), '#talkTransport': makeEl({}),
+    '#talkStats': makeEl({}), '#talkTransportHint': makeEl({}),
+  };
+  els['#talkQuality'].value = 'standard'; els['#talkTransport'].value = 'reliable';
+  let gumCalls = 0;
+  const defaultGum = async () => ({getTracks: () => [{stop() { stopped.push(true); }}]});
+  class FakeCtx {
+    constructor(opts) { this.sampleRate = opts?.sampleRate || 16000; }
+    createMediaStreamSource() { return {connect() {}}; }
+    createScriptProcessor() { return {connect() {}, disconnect() {}, set onaudioprocess(fn) { this.fn = fn; }, get onaudioprocess() { return this.fn; }}; }
+    close() { return Promise.resolve(); }
+  }
+  const ctx = {
+    $: sel => els[sel] || null,
+    stored: () => null, store: () => {}, dt: (k, f) => f, tx: (k, f) => f,
+    toast: (m, bad) => toasts.push({m, bad}),
+    document: {createTextNode: t => t},
+    navigator: opts.navigator !== undefined ? opts.navigator : {mediaDevices: {getUserMedia: (...a) => { gumCalls++; return (opts.gum || defaultGum)(...a); }}},
+    window: {AudioContext: function (props) { return Object.assign(new FakeCtx(props), opts.audioState || {}); }, ...(opts.window || {})},
+    api: async (route, o) => { apiCalls.push({route, body: o?.body}); return {accepted: true, dropped: 0, running: true}; },
+  };
+  if (opts.isSecureContext !== undefined) ctx.window.isSecureContext = opts.isSecureContext;
+  const vm = require('node:vm');
+  const c = vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + '\nthis.__talk = {startTalk, stopTalk};', c);
+  return {c, els, toasts, apiCalls, stopped, gumCalls: () => gumCalls};
+}
+
+test('REQ-20261227-007: plain HTTP LAN explains the secure-context requirement instead of blaming permission', async () => {
+  const vm = talkVm({navigator: {}, isSecureContext: false});
+  await vm.c.startTalk();
+  assert.equal(vm.toasts.length, 1);
+  assert.equal(vm.toasts[0].bad, true);
+  assert.match(vm.toasts[0].m, /secure connection/);
+  assert.equal(vm.apiCalls.length, 0);
+  assert.equal(vm.els['#talkBtn'].getAttribute('aria-pressed'), 'false');
+  assert.match(html, /talkInsecure/, 'dashboard uses a dedicated insecure-context message');
+});
+
+test('REQ-20261227-007: getUserMedia errors map to honest messages and a single toast', async () => {
+  const denied = talkVm({gum: async () => { const e = new Error('denied'); e.name = 'NotAllowedError'; throw e; }});
+  await Promise.all([denied.c.startTalk(), denied.c.startTalk()]);
+  assert.equal(denied.toasts.length, 1, 'duplicate starts while pending show one toast');
+  assert.match(denied.toasts[0].m, /permission was refused/i);
+  assert.equal(denied.apiCalls.length, 0);
+
+  const missing = talkVm({gum: async () => { const e = new Error('none'); e.name = 'NotFoundError'; throw e; }});
+  await missing.c.startTalk();
+  assert.match(missing.toasts[0].m, /No microphone/i);
+
+  const busy = talkVm({gum: async () => { const e = new Error('busy'); e.name = 'NotReadableError'; throw e; }});
+  await busy.c.startTalk();
+  assert.match(busy.toasts[0].m, /busy in another app/i);
+});
+
+test('REQ-20261227-007: releasing while the permission prompt is open cancels the stream', async () => {
+  let resolveGum;
+  const vm = talkVm({gum: () => new Promise(r => { resolveGum = r; })});
+  const pending = vm.c.startTalk();
+  await vm.c.stopTalk();
+  resolveGum({getTracks: () => [{stop() { vm.stopped.push(true); }}]});
+  await pending;
+  assert.equal(vm.stopped.length, 1, 'late stream is stopped');
+  assert.equal(vm.apiCalls.filter(x => x.body?.op === 'start').length, 0, 'never starts a talk session after release');
+  assert.equal(vm.els['#talkBtn'].getAttribute('aria-pressed'), 'false');
+});
+
+test('REQ-20261227-007: suspended AudioContext is resumed and the button ignores non-keyboard clicks', async () => {
+  let resumed = false;
+  const vm = talkVm({audioState: {state: 'suspended', resume: () => { resumed = true; return Promise.resolve(); }}});
+  await vm.c.startTalk();
+  assert.equal(resumed, true, 'AudioContext resumes so chunks flow');
+  assert.equal(vm.els['#talkBtn'].getAttribute('aria-pressed'), 'true');
+  // Pointer-generated click (detail 1) must not toggle a second start/stop.
+  const listeners = vm.els['#talkBtn'].listeners;
+  assert.ok(listeners.pointerdown && listeners.pointerup && listeners.pointercancel && listeners.pointerleave && listeners.click);
+  const before = vm.apiCalls.filter(x => x.body?.op === 'start').length;
+  listeners.click({detail: 1});
+  assert.equal(vm.apiCalls.filter(x => x.body?.op === 'start').length, before);
+  listeners.click({detail: 0}); // keyboard activation stops an active talk
+  await new Promise(r => setImmediate(r));
+  assert.equal(vm.els['#talkBtn'].getAttribute('aria-pressed'), 'false');
+});
+
+test('REQ-20261227-007: Android WebView grants audio capture only to the panel origin after RECORD_AUDIO', () => {
+  const activity = fs.readFileSync('app/src/main/java/dev/phoneserver/DashboardActivity.kt', 'utf8');
+  const core = fs.readFileSync('app/src/main/java/dev/phoneserver/DashboardWebPermissionCore.kt', 'utf8');
+  const coreTest = fs.readFileSync('app/src/test/java/dev/phoneserver/DashboardWebPermissionCoreTest.kt', 'utf8');
+  const manifest = fs.readFileSync('app/src/main/AndroidManifest.xml', 'utf8');
+  assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
+  assert.doesNotMatch(core, /import android\./, 'permission decision is pure and JVM-tested');
+  for (const part of ['object DashboardWebPermissionCore', 'AUDIO_CAPTURE', 'enum class Action { GRANT, REQUEST, DENY }',
+    'PhoneSettings.isPanelUrl(origin, panelPort)', 'resources != setOf(AUDIO_CAPTURE)']) assert.ok(core.includes(part), part);
+  for (const c of ['grantsAudioOnlyForPanelOriginWhenRuntimePermissionIsHeld',
+    'asksForRuntimePermissionBeforeGrantingAudio', 'deniesForeignOriginsAndUserinfoTricks',
+    'deniesVideoMixedOrEmptyRequests']) assert.ok(coreTest.includes(c), c);
+  assert.match(activity, /override fun onPermissionRequest\(request: PermissionRequest\)/, 'WebView requests handled instead of default deny');
+  assert.match(activity, /DashboardWebPermissionCore\.decide\(request\.origin\?\.toString\(\), port, request\.resources\.toSet\(\), audioGranted\)/);
+  assert.match(activity, /request\.grant\(arrayOf\(PermissionRequest\.RESOURCE_AUDIO_CAPTURE\)\)/);
+  assert.doesNotMatch(activity, /RESOURCE_VIDEO_CAPTURE/, 'never grants camera capture through Talk');
+  assert.match(activity, /requestPermissions\(arrayOf\(Manifest\.permission\.RECORD_AUDIO\), MIC_REQUEST\)/, 'asks the Android runtime permission');
+  assert.match(activity, /override fun onRequestPermissionsResult\(requestCode: Int/, 'result grants or denies the pending WebView request');
+  assert.match(activity, /pending\.grant\(arrayOf\(PermissionRequest\.RESOURCE_AUDIO_CAPTURE\)\)/);
+  assert.match(activity, /micRequest\?\.deny\(\); micRequest = null/, 'pending request denied on destroy');
 });
