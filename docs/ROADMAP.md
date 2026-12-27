@@ -41,7 +41,7 @@ when they are stale.
 - [High availability](#high-availability) — done 2, in progress 3, open 1
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 14, in progress 1, open 2
 - [Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)](#requested-26-december-2026--living-control-surface-req-20261223-179) — done 7, in progress 0, open 0
-- [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 1, in progress 1, open 2
+- [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 2, in progress 0, open 2
 - [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
 - [RAG (REQ-20261223-170)](#rag-req-20261223-170) — done 3, in progress 0, open 1
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 184 done, 129 in progress, 74 open.
+**Totals:** 185 done, 128 in progress, 74 open.
 
 ### Status snapshot
 
@@ -90,7 +90,7 @@ when they are stale.
 | High availability | 2 | 3 | 1 |
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 14 | 1 | 2 |
 | Requested 26 December 2026 — Living Control Surface (REQ-20261223-179) | 7 | 0 | 0 |
-| PhotoRec recovery integration (REQ-20261223-160) | 1 | 1 | 2 |
+| PhotoRec recovery integration (REQ-20261223-160) | 2 | 0 | 2 |
 | SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
 | RAG (REQ-20261223-170) | 3 | 0 | 1 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
@@ -1853,7 +1853,7 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   privileged opt-in, TestDisk repair deferred as a separate dangerous companion; safety
   rules read-only/explicit confirmation/no default internal partition scans/own-data-only
   disclaimer. Guarded by `tests/photorec-design.test.cjs`. No recovery executed on real devices.
-- [~] PHOTOREC-1 Install-on-demand `photorec` module + no-root image-file scan flow
+- [x] PHOTOREC-1 Install-on-demand `photorec` module + no-root image-file scan flow. **27 December 2026:** complete — pure `PhotoRecCore` planner (image-file default; block mode requires explicit privilege+confirmation; 1.2x free-space guard; same-path/family guards; read-only argv planner, no process execution) + `PhotoRecCoreTest`; catalog `photorec` entry (toolOnly, pinned apk `testdisk`, install/uninstall on demand); `DashboardPhotoRecRoutes.kt` (`GET /api/photorec` real installed check, `POST /api/photorec/scan` dry-run read-only plan with confirmation/free-space/family guards, raw-block 403 deferral, `photorec.plan` audit + Jobs log); Files page `#photorecBox` form (mode/source/output/size/free space/families/confirmation/status/log); mock parity + tests 5/5 (`photorec-design`, `photorec-skeleton`, `photorec-ui`). Actual recovery execution and results gallery remain pending (dry-run only; no recovery on real devices; device check NOT VERIFIED).
   (device picker -> scan options -> output dir + free-space guard -> job with progress/log +
   cancel -> results gallery open/share), synthetic image test + mock parity.
   **26 December 2026 skeleton slice:** pure `PhotoRecCore` (default image-file mode, block mode
