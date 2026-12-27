@@ -31,7 +31,7 @@ Mecheri Abdellatif.
 <img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 22 December 2026.*
+mock API data, not hardware benchmarks. Last updated: 27 December 2026.*
 
 ## What’s new
 
@@ -147,7 +147,7 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.2.0**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.2.1**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 [**Download the latest release**](https://github.com/AURES-DZ/phone-server/releases/latest) — the

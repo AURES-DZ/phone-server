@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-26T21:03:29.974Z",
+  "generatedAt": "2026-12-27T07:49:44.650Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 88,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 183
+    "notesNeedingCheck": 184
   },
   "missions": [
     {
@@ -1241,6 +1241,11 @@
   "notesNeedingCheck": [
     {
       "release": "1.2.0 — 26 December 2026",
+      "title": "REQ-20261226-014: Blank control panel — only \"Skip to content\" rendered",
+      "status": "Fixed — needs device check: source fix pushed to my-main; the installed Android app keeps serving its bundled old dashboard asset until the new v1.2.1 APK is installed or updated."
+    },
+    {
+      "release": "1.2.0 — 26 December 2026",
       "title": "REQ-180: No Phone Server update had been shipped since v1.1.0",
       "status": "Fixed — needs device check: version gates aligned and CI green through Phase 2; release assets/signing owed to the v1.2.0 tag run."
     },
@@ -2155,5 +2160,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.2.0.md"
+  "latestRelease": "v1.2.1.md"
 }

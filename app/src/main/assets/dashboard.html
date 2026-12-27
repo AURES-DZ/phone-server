@@ -34,6 +34,8 @@ try {
    this file, instead of issuing it after ~9k lines execute. Consumed at the end. */
 window.__bootStatus = fetch('/api/status', {headers: {'X-PhoneServer-Request': '1'}})
   .then(r => { if (!r.ok) throw new Error('boot'); return r.json(); });
+// Mark the early probe rejection as handled without changing the promise consumed at the end.
+window.__bootStatus.catch(() => {});
 </script>
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/dashboard.css">
@@ -4379,15 +4381,6 @@ async function photorecRun() {
     toast(e.message || e, true);
   } finally { if (btn) btn.disabled = false; }
 }
-Object.assign(ACT, {photorecRun: () => photorecRun()});
-Object.assign(ACT, {
-  ragIngest: () => ragIngestRun(),
-  ragRefresh: () => ragPaint(),
-  ragAsk: () => ragQueryRun(),
-  ragClear: () => ragClearRun(),
-  ragDelete: b => ragDeleteRun(b.dataset.id || ''),
-});
-
 async function ragPaint() {
   const st = $('#ragStatus'); if (!st) return;
   st.textContent = dt('rag.statusLoading', 'Checking index…');
@@ -5218,8 +5211,9 @@ box.textContent=t;const sw=$('#wbOn');if(sw)setSwitch(sw,!!w.enabled);
  try{const g=await api('phone/guardian',{local:true});const gs=$('#guardianState');
  guardianData=g;
  if(gs&&g&&g.ok){const sup=g.supervisor||{},srv=g.server||{};
-  gs.textContent=(srv.running?dt('guardian.running','Running'):dt('guardian.stopped','Stopped'))+' · '+dt('guardian.autostart','Start on boot')+': '+(srv.autostart?dt('common.on','On'):dt('common.off','Off'))+' · '+(sup.running||0)+' '+(sup.daemons?.length||0)+' '+dt('ov.servicesRunning','services running')+' · '+dt(g.bootWatchdog?.jobArmed?'guardian.watchdogArmed':'guardian.watchdogOff','Watchdog armed')+' · '+dt('guardian.forceStop','If this app is force-stopped, nothing can wake this phone until it is opened again.');}}catch(e){}}
-const wakeViz=$('#auroraWakeViz');if(wakeViz)setHTML(wakeViz,wakeVizHtml(w, guardianData));
+  gs.textContent=(srv.running?dt('guardian.running','Running'):dt('guardian.stopped','Stopped'))+' · '+dt('guardian.autostart','Start on boot')+': '+(srv.autostart?dt('common.on','On'):dt('common.off','Off'))+' · '+(sup.running||0)+' '+(sup.daemons?.length||0)+' '+dt('ov.servicesRunning','services running')+' · '+dt(g.bootWatchdog?.jobArmed?'guardian.watchdogArmed':'guardian.watchdogOff','Watchdog armed')+' · '+dt('guardian.forceStop','If this app is force-stopped, nothing can wake this phone until it is opened again.');}}catch(e){}
+ const wakeViz=$('#auroraWakeViz');if(wakeViz)setHTML(wakeViz,wakeVizHtml(w, guardianData));
+}
 const wakePathLabel = p => dt('cluster.wake.path.' + p, String(p || '').toUpperCase());
 /** Honest per-path result of a wake attempt: verified, sent-only, or refused with the next step. */
 function wakeReportHtml(r) {
@@ -7392,6 +7386,14 @@ const ACT = {
   async clearSessions() { if (await ask({title: 'Clear the session log?', confirm: 'Clear', danger: true})) run(api('ssh/sessions', {method: 'DELETE'}), 'Cleared'); },
   async clearHistory() { if (await ask({title: 'Clear the command history?', text: 'Of both the phone shell and Alpine.', confirm: 'Clear', danger: true})) run(api('ssh/history', {method: 'DELETE'}), 'Cleared'); },
 };
+Object.assign(ACT, {photorecRun: () => photorecRun()});
+Object.assign(ACT, {
+  ragIngest: () => ragIngestRun(),
+  ragRefresh: () => ragPaint(),
+  ragAsk: () => ragQueryRun(),
+  ragClear: () => ragClearRun(),
+  ragDelete: b => ragDeleteRun(b.dataset.id || ''),
+});
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
   if (!t || t.disabled) return;

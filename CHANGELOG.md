@@ -3,6 +3,18 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.2.1
+
+- **Urgent dashboard boot hotfix (REQ-20261226-014)**: moved the PhotoRec/RAG
+  `Object.assign(ACT, …)` helpers after `const ACT` and moved the AURORA-08 wake
+  visualization call inside `wakePaint()`, restoring the login screen and Overview
+  (previously the page stopped at "Skip to content"); marked the early `/api/status`
+  probe rejection handled; added declaration-order and wakePaint-scope guards in
+  `tests/dashboard-syntax.test.cjs`.
+- **Phase 3 Core Shell (LIVING-3, carried on my-main for v1.3.0)**: read-only Living
+  Surface cards in Overview for devices, notifications, AI model and jobs with honest
+  stale/empty states, token-only CSS and EN/AR/PT-BR strings.
+
 ## 1.2.0
 
 - **Living Control Surface phases 1-2 (REQ-20261223-179)**: phase 1 measured audit

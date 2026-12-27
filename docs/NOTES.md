@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.2.1 — 27 December 2026
+
+### REQ-20261226-014: Blank control panel — only "Skip to content" rendered
+- **Report:** Owner urgent: "اريد تدخل عاجل جدا phone server control panel لا يعمل لا يظهر اي شيء دخاله" (2026-12-26 22:03 UTC); opening the dashboard showed only the skip link and no login or standby UI.
+- **Cause:** Two top-level runtime errors in `app/src/main/assets/dashboard.html`: (1) the PhotoRec and RAG `Object.assign(ACT, …)` blocks were inserted above `const ACT = {…}` (TDZ `ReferenceError: Cannot access 'ACT' before initialization`, followed by the `prefs` TDZ error in `dashboard-i18n.js`); (2) the AURORA-08 line `const wakeViz=… wakeVizHtml(w, guardianData)` landed at top level after `wakePaint()` closed, throwing `ReferenceError: w is not defined`. The syntax test only compiled scripts, so both runtime faults shipped; the early `/api/status` boot probe also logged an unhandled `Error: boot` on 401.
+- **Fix:** Moved both `Object.assign(ACT, …)` blocks after the `const ACT` object literal; moved the wake visualization call inside `wakePaint` before its closing brace; marked the early boot probe rejection handled with a no-op catch without changing the consumed promise. Added regression tests in `tests/dashboard-syntax.test.cjs` for ACT declaration order and wakePaint scope. Verified locally with the mock dashboard in Chromium/Playwright: login renders, login opens Overview (296 interactive controls) with zero page errors; full Node suite and roadmap check green.
+- **Status:** Fixed — needs device check: source fix pushed to my-main; the installed Android app keeps serving its bundled old dashboard asset until the new v1.2.1 APK is installed or updated.
+
 ## 1.2.0 — 26 December 2026
 
 ### REQ-180: No Phone Server update had been shipped since v1.1.0

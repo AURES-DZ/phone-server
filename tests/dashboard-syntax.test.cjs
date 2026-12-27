@@ -35,6 +35,25 @@ test('dashboard inline scripts compile', () => {
   });
 });
 
+test('dashboard main script does not access ACT before its declaration', () => {
+  const main = inlineScripts(html).sort((a, b) => b.code.length - a.code.length)[0].code;
+  const declaration = main.indexOf('const ACT = {');
+  assert.ok(declaration >= 0, 'const ACT declaration is missing');
+  const uses = [...main.matchAll(/Object\.assign\(ACT\b/g)];
+  assert.ok(uses.length > 0, 'expected ACT helper assignments');
+  uses.forEach(m => assert.ok(m.index > declaration,
+    'Object.assign(ACT, …) runs before const ACT and aborts the whole dashboard script (TDZ)'));
+});
+
+test('wake listener visualization stays inside wakePaint', () => {
+  const main = inlineScripts(html).sort((a, b) => b.code.length - a.code.length)[0].code;
+  const start = main.indexOf('async function wakePaint');
+  const end = main.indexOf('function wakeReportHtml');
+  assert.ok(start >= 0 && end > start, 'wakePaint/wakeReportHtml boundary not found');
+  assert.match(main.slice(start, end), /wakeVizHtml\(w, guardianData\)/,
+    'wakeVizHtml(w, guardianData) must run inside wakePaint where w/guardianData exist');
+});
+
 test('dashboard asset scripts compile', () => {
   for (const name of ['dashboard-i18n.js', 'direct-share.js', 'shares.js', 'main.js']) {
     const file = path.join(root, 'app/src/main/assets', name);
