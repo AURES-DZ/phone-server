@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-27T08:47:40.378Z",
+  "generatedAt": "2026-12-27T09:08:50.561Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 85,
+    "roadmapOpen": 84,
     "roadmapPartial": 130,
-    "notesNeedingCheck": 188
+    "notesNeedingCheck": 189
   },
   "missions": [
     {
@@ -978,11 +978,6 @@
       "text": "AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets"
     },
     {
-      "section": "Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)",
-      "state": "open",
-      "text": "LIVING-7 Phase 7 QA & Refinement: green Build/Desktop CI, defect fixes and honest visual-QA"
-    },
-    {
       "section": "PhotoRec recovery integration (REQ-20261223-160)",
       "state": "partial",
       "text": "PHOTOREC-1 Install-on-demand `photorec` module + no-root image-file scan flow"
@@ -1224,6 +1219,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "LIVING-7 REQ-179 Phase 7 QA & Refinement: QA guard + honest visual-QA limitation (for v1.3.0)",
+      "status": "Fixed — needs device check: static/CI-guarded only; rendered Chromium/Android visual-QA remains BLOCKED / NOT VERIFIED on this host (no browser/device)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "LIVING-6 REQ-179 Phase 6 Motion & Feedback: token transitions + reduced-motion guards (for v1.3.0)",

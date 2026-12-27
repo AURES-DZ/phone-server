@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.1 — 27 December 2026
 
+### LIVING-7 REQ-179 Phase 7 QA & Refinement: QA guard + honest visual-QA limitation (for v1.3.0)
+- **Report:** REQ-20261223-179 Phase 7 requires QA/refinement, green CI, defect fixes, honest visual-QA limitation record.
+- **Cause:** LIVING-1..6 implemented and CI-guarded; no overarching QA guard tied the programme together, and visual-QA evidence cannot be captured on this host.
+- **Fix:** Added `tests/living-phase7-qa.test.cjs` asserting roadmap/notes parity, phase guard presence, token-only/no-raw-hex, RTL logical properties, reduced-motion guards, and a11y focus-ring tokens. Build CI green (52084258212 / b9c27eb), Desktop CI green (52078084621 / 6369dad). No local cargo/build/test runs per RULE-031.
+- **Status:** Fixed — needs device check: static/CI-guarded only; rendered Chromium/Android visual-QA remains BLOCKED / NOT VERIFIED on this host (no browser/device).
+
 ### LIVING-6 REQ-179 Phase 6 Motion & Feedback: token transitions + reduced-motion guards (for v1.3.0)
 - **Report:** REQ-20261223-179 Phase 6 requires meaningful transitions, state feedback and consistent loading/empty/offline/failure states with reduced-motion respect.
 - **Cause:** Badges/notices/toasts/buttons had no common transition tokens and the starting/building pulse and toast pop were not explicitly disabled under reduced motion.
