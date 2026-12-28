@@ -573,6 +573,54 @@
     },
     {
       "method": "GET",
+      "path": "/api/opencode/catalog",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/check",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/provider/remove",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/provider",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/start",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opencode/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/stop",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opencode",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
       "path": "/api/overview",
       "status": "200",
       "shape": "bytes+etag"

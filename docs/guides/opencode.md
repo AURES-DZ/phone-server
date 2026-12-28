@@ -1,0 +1,58 @@
+# OpenCode agent module (Phase 2 re-integration)
+
+REQ-20261228-006 removed the previous agent-module integration completely, then re-introduced a
+minimal contract from first principles. Phase 2 Slice 1 ships the server-side contract only; the
+ChatGPT-like dashboard chat surface and MCP wiring follow in later slices.
+
+## One contract
+
+`OpenCodeCore` (pure Kotlin, JVM-tested) defines one lifecycle across API, dashboard and MCP:
+
+| Wire state | Meaning |
+| --- | --- |
+| `stopped` | Installed but off, or no provider configured. |
+| `starting` | Module install/start in progress. |
+| `running` | Health probe answered on port 4096. |
+| `failed` | Reason given in `reason` (`not-installed`, `no-provider`, `not-running`). |
+
+`OpenCode.status` always returns `status`, `reason`, `defaultModel`, `providers`, `port`,
+`installed`, `busy`, `hasPassword` and `message`. Failure reasons are canonical strings, never
+daemon log dumps or key material.
+
+## Server-side endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/opencode`, `/api/opencode/status` | Cached lifecycle + configured provider ids. |
+| GET | `/api/opencode/catalog` | Status plus official provider specs and which ones are configured. |
+| POST | `/api/opencode/check` | Force a single health probe (re-probe on failure). |
+| POST | `/api/opencode/start` | Audited explicit start; idempotent when already healthy. |
+| POST | `/api/opencode/stop` | Audited explicit stop; idempotent when already stopped. |
+| POST | `/api/opencode/provider` | Store a provider key in the encrypted vault; returns status only. |
+| POST | `/api/opencode/provider/remove` | Delete the vault entry and disable the provider. |
+
+## Keys and catalog
+
+- Keys are stored only in `CredentialVault` (encrypted under the device Keystore key) and
+  materialised into `0600` `{provider}.key` files; `opencode.json` references `{file:<id>.key}`
+  relative to the config directory. No key value is ever returned by an API, logged, or embedded
+  in config.
+- The model catalog is **configured providers only** — no built-in paid default list. The default
+  model is chosen with `AiModelsCore` free-first strength ordering among configured models.
+- The health probe uses one endpoint (`/global/health`) and is cached per configuration
+  fingerprint: ordinary status reads never probe; a failed probe, a provider change, or an
+  explicit `check` re-probes.
+
+## Install and update
+
+`apps.json` installs the pinned npm platform package (`opencode-linux-arm64-musl` or
+`opencode-linux-x64-musl`) with SHA-512 integrity verification against the registry, writes
+`/opt/opencode/version` only after the atomic swap, and uses the standard `npm` update driver.
+The web UI listens on port 4096 with a generated password stored outside the module data folder.
+
+## Verification status
+
+Pure-core JVM tests (`OpenCodeCoreTest`) cover lifecycle, probe caching, fingerprinting, key
+validation, configured-only catalog and default-model selection. CI Build/Visual gate every push.
+On-phone install, provider connection, start/stop and web UI remain **NOT VERIFIED** on this host
+(no device/browser); no screenshot or device result is claimed.

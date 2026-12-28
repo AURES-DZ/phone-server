@@ -45,7 +45,7 @@ when they are stale.
 - [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
 - [RAG (REQ-20261223-170)](#rag-req-20261223-170) — done 3, in progress 0, open 1
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
-- [Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)](#agent-chat--removal--re-integration-req-20261228-006--086--084) — done 4, in progress 0, open 1
+- [Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)](#agent-chat--removal--re-integration-req-20261228-006--086--084) — done 4, in progress 1, open 0
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 189 done, 126 in progress, 74 open.
+**Totals:** 189 done, 127 in progress, 73 open.
 
 ### Status snapshot
 
@@ -94,7 +94,7 @@ when they are stale.
 | SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
 | RAG (REQ-20261223-170) | 3 | 0 | 1 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
-| Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084) | 4 | 0 | 1 |
+| Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084) | 4 | 1 | 0 |
 | Immich ML opt-in (REQ-20261223-089) | 2 | 1 | 0 |
 | Interface & localisation | 24 | 4 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
@@ -1954,7 +1954,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 ## Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)
 
 - [x] Phase 1 radical removal (REQ-20261228-006, 28 December 2026): the previous agent-module integration (module catalog and resource entries, provider/lifecycle/chat routes and module-open/start-stop special cases, dashboard provider card and chat, MCP client snippet, dedicated guide and mocks) is deleted from the build/test tree; the items below are superseded history of that removed integration.
-- [ ] Phase 2 smart re-integration (REQ-20261228-006): one server-side contract (install/start/stop/status/health, default model, configured-provider-only catalog, keys only in the encrypted vault and never logged or displayed), a ChatGPT-like dashboard chat reusing the existing AI renderer (conversation list, new chat, streaming replies, stop, model picker limited to configured/free providers, markdown/code with copy, dark/light, Arabic RTL, 360px mobile-safe), one lifecycle contract across dashboard/MCP/API (`stopped/starting/running/failed` + reason) with audited start/stop actions and failure-only re-probe, a rewritten guide, and Node mock + JVM pure-core tests; device/browser verification stays NOT VERIFIED until a device run exists.
+- [~] Phase 2 smart re-integration (REQ-20261228-006): one server-side contract (install/start/stop/status/health, default model, configured-provider-only catalog, keys only in the encrypted vault and never logged or displayed), a ChatGPT-like dashboard chat reusing the existing AI renderer (conversation list, new chat, streaming replies, stop, model picker limited to configured/free providers, markdown/code with copy, dark/light, Arabic RTL, 360px mobile-safe), one lifecycle contract across dashboard/MCP/API (`stopped/starting/running/failed` + reason) with audited start/stop actions and failure-only re-probe, a rewritten guide, and Node mock + JVM pure-core tests; device/browser verification stays NOT VERIFIED until a device run exists. **28 December 2026, Slice 1:** pure `OpenCodeCore` (one lifecycle, cached failure-only probe, configured-provider-only catalog, vault-key validation and free-first default) + minimal `OpenCode` runtime, `/api/opencode*` status/start/stop/provider routes, catalog/resource/README/site entries and JVM `OpenCodeCoreTest` landed; dashboard chat surface, MCP wiring and Node mocks follow in the next slices.
 
 - [x] OCUI-R1 OpenCode radical re-integration (REQ-20261223-086/129): **complete (27 December 2026):** one lifecycle contract — `OpenCodeCore.lifecycleStatus` maps wire states to `stopped/starting/running/failed`; `OpenCode.status` emits canonical `status` + `reason` + `defaultModel` on every response; idempotent `OpenCode.start`/`OpenCode.stop`; `POST /api/opencode/stop` and audited `POST /api/modules/opencode/start|stop` (moduleAction emits `opencode.start`/`opencode.stop`); MCP `module_action` accepts start/stop; exposed-default guarantee walks `FREE_LADDER`; session proxy (`listSessions`/`createSession`/`sessionMessages`/`sendChatMessage`/`abortSession`) behind `DashboardAiRoutes` chat/session/SSE routes. Tests: `tests/opencode-lifecycle.test.cjs` + `tests/opencode-chat.test.cjs` (8/8). Rendered/device QA remains NOT VERIFIED (no browser/device on this host). — `OpenCodeCore.lifecycleStatus` maps wire states to `stopped/starting/running/failed` and `OpenCode.status` adds canonical `status` + `reason` on every response (raw state/fields kept for compatibility); idempotent `OpenCode.start` and new `OpenCode.stop`; dashboard `POST /api/opencode/stop` and audited `POST /api/modules/opencode/start|stop` (moduleAction emits `opencode.start`/`opencode.stop`), MCP `module_action` schema accepts start/stop; exposed-default guarantee walks `FREE_LADDER` (tokenharbor deepseek:free -> opencode deepseek-free -> lightning-free) before generic free fallback, and UI shows canonical status + Stop OpenCode action. Tests: `tests/opencode-lifecycle.test.cjs` (mock idempotent start/stop), JVM `OpenCodeCoreTest` lifecycle/free-ladder. ChatGPT-like conversation/session UI slice landed 27 December 2026 (OCUI-1 below); full rendered/device review still open.
 

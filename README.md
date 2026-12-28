@@ -308,6 +308,7 @@ each module card, and the phone app on each app.
 | Tailscale | 40–80 MB | medium | Encrypts traffic in software, so large transfers keep a core busy. |
 | IPCam | 50–120 MB | medium | Only while streaming or recording. Uses more battery and warms the phone. |
 | Local AI (llama.cpp) | model size + 0.3–1 GB | high | Every core while it answers, nothing in between. A 1.5B model needs about 1.5 GB in all, a 3B model about 2.5 GB. |
+| OpenCode | 120–260 MB | medium | The agent server idles low; reading a large project and running a build raises it while a task is active. |
 | Wake on LAN | under 1 MB | low | Runs only while sending a wake-up packet. |
 | Wi-Fi repeater | 10–30 MB | medium | Grows with the traffic of the devices on its network. |
 | Network tools | about 5 MB | low | Scans and speed tests run only when you start them. |

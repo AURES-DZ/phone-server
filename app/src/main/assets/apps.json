@@ -948,5 +948,37 @@
         "postgresql16"
       ]
     }
+  },
+  {
+    "id": "opencode",
+    "category": "ai",
+    "edition": "full",
+    "name": "OpenCode",
+    "description": "An AI coding agent with a web UI. It runs on your phone and can work on projects in your workspace. Configure a provider key, start it, then open the web UI on port 4096.",
+    "i18n": {
+      "ar": {
+        "description": "وكيل برمجة بالذكاء الاصطناعي بواجهة ويب. يعمل على هاتفك ويمكنه العمل على المشاريع في مساحة عملك. اضبط مفتاح مزوّد، شغّله، ثم افتح الواجهة على المنفذ 4096."
+      },
+      "pt-BR": {
+        "description": "Um agente de programação com IA com interface web. Roda no seu telefone e pode trabalhar em projetos no seu workspace. Configure uma chave de provedor, inicie e abra a interface web na porta 4096."
+      }
+    },
+    "port": 4096,
+    "size": "≈ 230 MB",
+    "arches": [
+      "arm64",
+      "amd64"
+    ],
+    "install": "apk add --no-cache bash git curl jq openssl ripgrep libstdc++\n# Version stamp: /opt/opencode/version (written before the atomic swap).\ncase \"$(uname -m)\" in\n  aarch64|arm64) pkg=opencode-linux-arm64-musl ;;\n  x86_64|amd64) pkg=opencode-linux-x64-musl ;;\n  *) echo \"OpenCode has no build for $(uname -m)\"; exit 1 ;;\nesac\nmeta=$(curl -fsSL \"https://registry.npmjs.org/opencode-ai/latest\") || { echo 'Could not reach the npm registry'; exit 1; }\nver=$(printf '%s' \"$meta\" | jq -r '.version // empty')\n[ -n \"$ver\" ] || { echo 'The npm registry returned no OpenCode version'; exit 1; }\nmeta=$(curl -fsSL \"https://registry.npmjs.org/$pkg/$ver\") || { echo 'Could not read the OpenCode package metadata'; exit 1; }\ntarball=$(printf '%s' \"$meta\" | jq -r '.dist.tarball // empty')\nintegrity=$(printf '%s' \"$meta\" | jq -r '.dist.integrity // empty' | tr ' ' '\\n' | grep '^sha512-' | head -n 1 || true)\n[ -n \"$tarball\" ] && [ -n \"$integrity\" ] || { echo 'The npm registry response is incomplete'; exit 1; }\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncurl -fsSL -o \"$tmp/opencode.tgz\" \"$tarball\"\nactual=\"sha512-$(openssl dgst -sha512 -binary \"$tmp/opencode.tgz\" | openssl base64 -A)\"\n[ \"$actual\" = \"$integrity\" ] || { echo 'OpenCode checksum mismatch'; exit 1; }\nmkdir -p \"$tmp/root\" /opt\ntar -xzf \"$tmp/opencode.tgz\" -C \"$tmp/root\"\n[ -x \"$tmp/root/package/bin/opencode\" ] || { echo 'The OpenCode archive has no binary'; exit 1; }\nprintf '%s\\n' \"$ver\" > \"$tmp/root/package/version\"\nrm -rf /opt/opencode\nmv \"$tmp/root/package\" /opt/opencode\numask 077\nmkdir -p /var/lib/opencode /var/lib/opencode-credentials\nif [ ! -s /var/lib/opencode-credentials/password ] && [ -s /var/lib/opencode/password ]; then cp /var/lib/opencode/password /var/lib/opencode-credentials/password; fi\nif [ ! -s /var/lib/opencode-credentials/password ]; then od -An -N16 -tx1 /dev/urandom | tr -d ' \\n' > /var/lib/opencode-credentials/password.tmp; mv -f /var/lib/opencode-credentials/password.tmp /var/lib/opencode-credentials/password; fi\nchmod 700 /var/lib/opencode-credentials\nchmod 600 /var/lib/opencode-credentials/password\nchown -R \"$(id -u):$(id -g)\" /var/lib/opencode /var/lib/opencode-credentials",
+    "run": [
+      "/bin/sh",
+      "-lc",
+      "P=/var/lib/opencode-credentials/password; if [ ! -s \"$P\" ]; then umask 077; mkdir -p /var/lib/opencode-credentials; if [ -s /var/lib/opencode/password ]; then cp /var/lib/opencode/password \"$P\"; else od -An -N16 -tx1 /dev/urandom | tr -d ' \\n' > \"$P\"; fi; fi; mkdir -p /mnt/phoneserver/projects 2>/dev/null || true; ln -sfn /mnt/phoneserver/projects /var/lib/opencode/projects 2>/dev/null || true; cd /mnt/phoneserver/projects 2>/dev/null || cd /var/lib/opencode/projects 2>/dev/null || cd /var/lib/opencode; HOME=/var/lib/opencode XDG_DATA_HOME=/var/lib/opencode/.local/share XDG_CONFIG_HOME=/var/lib/opencode/.config XDG_CACHE_HOME=/var/lib/opencode/.cache OPENCODE_SERVER_PASSWORD=$(cat \"$P\") exec /opt/opencode/bin/opencode serve --hostname 0.0.0.0 --port 4096"
+    ],
+    "update": {
+      "kind": "npm",
+      "package": "opencode-ai",
+      "file": "/opt/opencode/version"
+    }
   }
 ]

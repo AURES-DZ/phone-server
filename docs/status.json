@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-28T16:59:03.046Z",
+  "generatedAt": "2026-12-28T18:36:08.129Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 81,
-    "roadmapPartial": 126,
-    "notesNeedingCheck": 193
+    "roadmapOpen": 80,
+    "roadmapPartial": 127,
+    "notesNeedingCheck": 194
   },
   "missions": [
     {
@@ -1004,7 +1004,7 @@
     },
     {
       "section": "Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)",
-      "state": "open",
+      "state": "partial",
       "text": "Phase 2 smart re-integration (REQ-20261228-006): one server-side contract (install/start/stop/status/health, default model, configured-provider-only catalog, keys only in the encrypted vault and never logged or displayed), a ChatGPT-like dashboard chat reusing"
     },
     {
@@ -1184,6 +1184,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261228-006 Phase 2 Slice 1: minimal server-side OpenCode contract",
+      "status": "Fixed — needs device check: CI-gated source/mocks/docs only; the dashboard chat surface, MCP wiring and real on-phone install/start/provider answer remain NOT VERIFIED on this host (no device/browser)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "REQ-20261228-006 Phase 1: radical removal of the previous agent-module integration (clean slate)",
