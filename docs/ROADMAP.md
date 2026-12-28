@@ -1795,6 +1795,12 @@ and living-state layers on top of the same shell, nav model and parity gates.
 - [x] AURORA-15 Desktop surface polish (DESKTOP2 link). **27 December 2026:** Desktop app About & updates surface present (`desktop/src/ui.html` `#about` + `#aboutVersion`, publisher, manual-only update notice, "Check for updates on GitHub" releases link) with `tests/desktop-about.test.cjs` guard green. Device/Windows visual QA NOT VERIFIED on this host.
 - [ ] AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets
   stay green; evidence committed, never claimed without a run.
+  **27 December 2026 (CI gate):** Visual workflow green on my-main HEAD `557439c`
+  (Build `52287555302` success, Visual `52287647825` success) after AURORA-16
+  touch-target fixes (`4153572`, `557439c`). This confirms the automated visual
+  gate/budgets pass in CI for that commit; screenshot artifacts are uploaded by
+  the workflow run, but human screenshot-matrix review (360/412, EN/AR, light/dark)
+  and device/Chromium visual QA remain NOT VERIFIED / BLOCKED on this host.
 
 ## Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)
 
