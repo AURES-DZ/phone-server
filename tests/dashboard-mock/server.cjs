@@ -677,6 +677,69 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (s[0] === 'nodes') { p = phoneById(s[1]); if (!p.online) fail(502, `${p.name} is offline or unreachable`); s = s.slice(2); }
     const action = s.join('/');
     if (method === 'POST' && action === 'logout') { cluster.self.sessions.delete(session(req)); return send(res, ok, 200, {'Set-Cookie': cookie('')}); }
+    if (s[0] === 'opencode') {
+      // Phase 2 Slice 1 (REQ-20261228-006): mirrors OpenCode.kt/OpenCodeCore.kt — one lifecycle
+      // (stopped/starting/running/failed + reason), configured-provider-only catalog, vault keys
+      // never returned. State lives on the phone fixture like servicesProtection.
+      const oc = p.opencodeState ||= {configured: {}, running: false, installed: true};
+      const OC_SPECS = [
+        {id: 'nvidia', name: 'NVIDIA NIM', baseUrl: 'https://integrate.api.nvidia.com/v1', requiresKey: true, models: ['nvidia/nemotron-3-super-120b-a12b', 'nvidia/nemotron-3-nano-30b-a3b']},
+        {id: 'tokenharbor', name: 'Token Harbor', baseUrl: 'https://tokenharbor.com/api/v1', requiresKey: true, models: ['deepseek-v4-flash:free', 'deepseek-v3.2:free']},
+        {id: 'groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', requiresKey: true, models: ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile']},
+        {id: 'mistral', name: 'Mistral', baseUrl: 'https://api.mistral.ai/v1', requiresKey: true, models: ['mistral-small-latest']},
+        {id: 'gemini', name: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', requiresKey: true, models: ['gemini-2.0-flash']},
+        {id: 'ollama', name: 'Ollama / local', baseUrl: 'http://127.0.0.1:11434/v1', requiresKey: false, models: ['qwen2.5:0.5b']},
+        {id: 'custom', name: 'Custom OpenAI-compatible', baseUrl: '', requiresKey: true, models: ['default']},
+      ];
+      const ocAudit = (tool, args) => extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool, args: JSON.stringify(args), ok: true});
+      const ocStatus = () => {
+        const providers = Object.keys(oc.configured).sort();
+        const freeRef = providers.filter(id => (OC_SPECS.find(x => x.id === id)?.models || []).some(m => m.endsWith(':free')))
+          .map(id => id + '/' + OC_SPECS.find(x => x.id === id).models.find(m => m.endsWith(':free')))[0];
+        const firstRef = providers.length ? providers[0] + '/' + (OC_SPECS.find(x => x.id === providers[0])?.models[0] || 'default') : null;
+        const status = oc.running ? 'running' : 'stopped';
+        const reason = oc.running ? '' : (providers.length ? 'not-running' : 'no-provider');
+        return {ok: true, installed: oc.installed, busy: false, status, reason, port: 4096,
+          defaultModel: freeRef || firstRef, providers, catalogSource: oc.running ? 'health' : '',
+          message: oc.running ? 'Running' : (providers.length ? 'Stopped' : 'Configure a provider key first.'),
+          hasPassword: true};
+      };
+      if (method === 'GET' && (s.length === 1 || action === 'opencode/status')) return send(res, ocStatus());
+      if (method === 'GET' && action === 'opencode/catalog') return send(res, {...ocStatus(), specs: OC_SPECS.map(x => ({...x, configured: !!oc.configured[x.id]}))});
+      if (method === 'POST' && action === 'opencode/check') return send(res, ocStatus());
+      if (method === 'POST' && action === 'opencode/start') {
+        if (!Object.keys(oc.configured).length) return send(res, {ok: false, error: 'no-provider', message: 'Configure a provider key first.'}, 400);
+        oc.running = true; ocAudit('opencode.start', {});
+        return send(res, {...ocStatus(), ok: true, audited: 'start'});
+      }
+      if (method === 'POST' && action === 'opencode/stop') {
+        oc.running = false; ocAudit('opencode.stop', {});
+        return send(res, {...ocStatus(), ok: true, audited: 'stop'});
+      }
+      if (method === 'POST' && action === 'opencode/provider') {
+        const id = String(b.provider || '').trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) return send(res, {ok: false, error: 'bad-provider'}, 400);
+        const spec = OC_SPECS.find(x => x.id === id);
+        if (!spec) return send(res, {ok: false, error: 'unknown-provider'}, 400);
+        const key = String(b.apiKey || '').trim();
+        if (spec.requiresKey) {
+          if (!key) return send(res, {ok: false, error: 'bad-key', message: 'Enter an API key.'}, 400);
+          if (key.length < 10) return send(res, {ok: false, error: 'bad-key', message: 'The API key is too short.'}, 400);
+          if (/\s/.test(key)) return send(res, {ok: false, error: 'bad-key', message: 'The API key must not contain spaces.'}, 400);
+        }
+        oc.configured[id] = {baseUrl: String(b.baseUrl || spec.baseUrl || '')}; // key itself is never stored in the fixture nor returned
+        ocAudit('opencode.provider_set', {provider: id});
+        return send(res, {...ocStatus(), ok: true, saved: id});
+      }
+      if (method === 'POST' && action === 'opencode/provider/remove') {
+        const id = String(b.provider || '').trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) return send(res, {ok: false, error: 'bad-provider'}, 400);
+        delete oc.configured[id];
+        ocAudit('opencode.provider_remove', {provider: id});
+        return send(res, {...ocStatus(), ok: true, removed: id});
+      }
+      return unknown(req, res);
+    }
     if (action === 'ui/prefs') {
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');
