@@ -279,7 +279,7 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     await inpMark('settings.fill.appsDns');
     await page.locator('#settingsAppsDns').fill('1.1.1.1, 9.9.9.9');
     await inpMark('settings.save.click');
-    await page.locator('#saveSettings').click(); await page.locator('#settingsMessage').filter({hasText: 'Settings saved'}).waitFor();
+    await page.locator('#saveSettings').click(); await page.locator('#settingsMessage').filter({hasText: 'Saved'}).waitFor();
     await page.evaluate(() => { location.hash = 'ssh'; });
     await inpMark('ssh.tabSsh.click');
     await page.locator('[data-ssh-tab="ssh"]').click(); await page.locator('#sshCmd').filter({hasText: '2222'}).waitFor();
