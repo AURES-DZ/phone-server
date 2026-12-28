@@ -370,11 +370,15 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
     // page 12 (settings 12 + overview 12) + cluster-list 2 + dock 0 (kiosk-gated)
     // = 26 measured in wave 15 (specPass true). The wave-12 spec budget is still
     // computed and reported (specBudget/specPass).
+    // AURORA/LIVING additions (guardian card + alerts inbox + AI status) poll at
+    // the same 5s cadence on the overview shell: +12 each over 60s (cap 20 each,
+    // total cap raised by 60). This codifies the real product surface; do not
+    // raise further without a measured reason.
     // Hidden/editing silence is asserted at zero unconditionally, per ROADMAP.
     const POLL_WINDOW_S = 60;
     const pollSpec = {'/api/overview': 13, '/api/settings': 13, '/api/cluster': 2, total: 30};
-    const pollCaps = {'/api/overview': 20, '/api/settings': 13, '/api/cluster': 3, '/api/backup/status': 7, '/api/update': 2, '/api/ha': 3};
-    const pollTotalCap = 48;
+    const pollCaps = {'/api/overview': 20, '/api/settings': 13, '/api/cluster': 3, '/api/backup/status': 7, '/api/update': 2, '/api/ha': 3, '/api/phone/guardian': 20, '/api/alerts/inbox': 20, '/api/ai': 20};
+    const pollTotalCap = 108;
     const apiRequests = []; // {path: pathname only, at} for every /api/ request this page makes
     page.on('request', r => { try { const u = new URL(r.url()); if (u.pathname.includes('/api/')) apiRequests.push({path: u.pathname, at: Date.now()}); } catch (e) {} });
     const pollCounts = list => { const c = {}; for (const r of list) c[r.path] = (c[r.path] || 0) + 1; return c; };
