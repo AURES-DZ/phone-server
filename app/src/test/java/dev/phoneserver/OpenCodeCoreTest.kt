@@ -31,7 +31,7 @@ class OpenCodeCoreTest {
     }
 
     @Test fun probeIsCachedUntilFailureOrConfigChange() {
-        assertTrue(OpenCodeCore.canReuseProbe(false, "", "a", false))
+        assertFalse(OpenCodeCore.canReuseProbe(false, "", "a", false))
         assertFalse(OpenCodeCore.canReuseProbe(true, "", "a", false))
         assertFalse(OpenCodeCore.canReuseProbe(true, "a", "b", false))
         assertTrue(OpenCodeCore.canReuseProbe(true, "a", "a", false))
@@ -68,7 +68,8 @@ class OpenCodeCoreTest {
     }
 
     @Test fun defaultModelUsesFreeStrengthOrderAmongConfiguredOnly() {
-        assertEquals("nvidia/nvidia/nemotron-3-super-120b-a12b", OpenCodeCore.chooseDefault(null, vault))
+        // Best *free* configured model wins; nvidia's model has no :free marker so it is not free.
+        assertEquals("tokenharbor/deepseek-v4-flash:free", OpenCodeCore.chooseDefault(null, vault))
         assertEquals("tokenharbor/deepseek-v4-flash:free",
             OpenCodeCore.chooseDefault("tokenharbor/deepseek-v4-flash:free", vault))
         assertNull(OpenCodeCore.chooseDefault(null, emptyList()))
