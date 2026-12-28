@@ -77,9 +77,6 @@ class FileBrowser(private val ctx: Context, private val paths: Paths) {
                 }
             }
         }
-        if (apps.installed().any { it.id == "opencode" }) {
-            add(FileRoot("opencode-projects", "OpenCode projects", File(paths.home, "projects").apply { mkdirs() }))
-        }
         // Upload a .gguf model from the computer here, then pick it in AI.
         if (AiConfig(ctx).enabled) add(FileRoot("aimodels", "AI models", Ai.dir(ctx).apply { mkdirs() }))
         if (Storage.hasAccess(ctx)) {

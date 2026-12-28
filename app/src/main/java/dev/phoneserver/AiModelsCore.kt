@@ -4,25 +4,16 @@ package dev.phoneserver
  * App-facing AI model/provider ordering (REQ-20261223-116): prune paid/unusable choices and
  * sort free-first by strength, following the adopted GAPGS FREE_MODEL_ROUTES.md order
  * (updated 25 December 2026). Pure Kotlin so JVM tests pin the exact order and the
- * free/paid classification; Ai and OpenCode use the same rules, and no caller silently
+ * free/paid classification; Ai uses the same rules, and no caller silently
  * defaults to a paid model when a free one is available.
  */
 object AiModelsCore {
     /** Adopted free routes in strength order (live-proven first, then size); never paid. */
     val FREE_ROUTES: List<String> = listOf(
         "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
-        "opencode/deepseek-v4.1-flash-free",
         "tokenharbor/deepseek-v4.1-flash:free",
-        "opencode/muse-ember-1.1-free",
-        "opencode/nemotron-3.5-super-vl-free",
         "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "nvidia2/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-        "opencode/nemotron-3.5-lightning-free",
-        "opencode/mimo-v2.6-flash-free",
-        "opencode/flint-v1.1-free",
-        "opencode/iceman-free",
-        "opencode/hy4-flash-free",
-        "opencode/big-pickle",
         "nvidia3/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     )
 
@@ -58,7 +49,7 @@ object AiModelsCore {
         if (priceIn > 0.0 || priceOut > 0.0) return false
         val full = "$prov/$m"
         if (isKnownFree(full) || isKnownFree(m)) return true
-        if (m.endsWith(":free") || m.contains("-free") || m == "big-pickle") return true
+        if (m.endsWith(":free") || m.contains("-free")) return true
         if (prov in PAID_PROVIDERS) return false
         if (prov in FREE_TIER_PROVIDERS) return true
         return false

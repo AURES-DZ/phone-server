@@ -92,7 +92,7 @@ object Storage {
     /**
      * Creates the folder the agent sees as `phone/` and returns it. When the user has not chosen one,
      * the visible `<primary>/Projects` folder is created and saved, so the setting is never empty and
-     * OpenCode always opens on a real folder on the phone.
+     * the agent always opens on a real folder on the phone.
      */
     fun ensureAgentFolder(ctx: Context, cfg: Config): File? {
         if (!hasAccess(ctx)) return null

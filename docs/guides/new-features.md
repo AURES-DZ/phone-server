@@ -237,7 +237,7 @@ apps: choose a storage location during install, and updates keep their data.
 **What it does:** AI assistants connected over MCP can read the power profile, list app use, request
 Shizuku actions and start a backup, in addition to the existing server, module and file tools.
 
-**When to use it:** you are automating the phone from OpenCode or another MCP client.
+**When to use it:** you are automating the phone from an MCP client.
 
 **What it needs:** MCP enabled, a bearer token, and for shell-level actions the same Shizuku grant as
 the control panel. Write tools are disabled unless **Allow MCP writes** is on.
@@ -304,7 +304,7 @@ Without the administrator everything else keeps working. The dangerous parts are
 `PhoneAdminCore` and unit-tested, but the activation and the three actions need a phone to
 verify.
 
-## Project tokens and the opencode card (1.0.14)
+## Project tokens (1.0.14)
 
 The MCP page can now issue **project tokens** beside the master token. A project token is bound to
 one project, only exposes the developer tools (`list_project_files`, `read_project_file`,
@@ -312,9 +312,7 @@ one project, only exposes the developer tools (`list_project_files`, `read_proje
 services, settings or other projects. Tokens are stored as SHA-256 hashes, shown once when
 created, and can be revoked individually.
 
-The client tabs also include **opencode**, with the exact `opencode.json` snippet and a connection
-line read from the audit log (`Connected. Last call from opencode: …`). See
-[`docs/guides/opencode.md`](opencode.md) and [`docs/guides/mcp.md`](mcp.md).
+See [`docs/guides/mcp.md`](mcp.md).
 
 **How to check it:**
 

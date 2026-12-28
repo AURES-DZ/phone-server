@@ -20,13 +20,13 @@ class PhoneSettingsTest {
         val basic = setOf(4096)
         assertTrue(PhoneSettings.isInternalModuleUrl("http://127.0.0.1:8800/#modules", 8800, basic))
         assertTrue(PhoneSettings.isInternalModuleUrl("http://127.0.0.1:4096/", 8800, basic))
-        assertTrue(PhoneSettings.isInternalModuleUrl("http://opencode:s3cret@127.0.0.1:4096/", 8800, basic))
+        assertTrue(PhoneSettings.isInternalModuleUrl("http://moduser:s3cret@127.0.0.1:4096/", 8800, basic))
         assertTrue(PhoneSettings.isInternalModuleUrl("http://localhost:4096/session", 8800, basic))
         listOf("http://127.0.0.1:4096@evil.test/", "http://evil.test:4096/", "http://127.0.0.1:9999/",
             "https://127.0.0.1:4096/", "http://user:pw@127.0.0.1:8800/", "file:///etc/passwd").forEach {
             assertFalse(it, PhoneSettings.isInternalModuleUrl(it, 8800, basic))
         }
-        assertEquals(4096, PhoneSettings.urlPort("http://opencode:s3cret@127.0.0.1:4096/api"))
+        assertEquals(4096, PhoneSettings.urlPort("http://moduser:s3cret@127.0.0.1:4096/api"))
         assertNull(PhoneSettings.urlPort("http://127.0.0.1/api"))
         assertNull(PhoneSettings.urlPort("not a URL"))
         assertTrue(PhoneSettings.isLoopbackHost("127.0.0.1"))

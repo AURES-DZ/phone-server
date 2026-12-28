@@ -1,7 +1,7 @@
 package dev.phoneserver
 
 /**
- * Where the agent (OpenCode) sees the phone's own files.
+ * Where the agent sees the phone's own files.
  *
  * The chosen folder is bound into the agent's workspace as `phone/` on every start, so it survives
  * a reinstall; the whole phone storage is also reachable at its real path. Android-free so the rules

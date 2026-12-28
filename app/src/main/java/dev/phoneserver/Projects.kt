@@ -11,7 +11,7 @@ import java.io.IOException
  *
  * Projects live under the app's SSH home (`files/home/projects`), which Alpine already binds at
  * `/mnt/phoneserver`, so a toolchain installed in Alpine can build them. A second, optional shared
- * folder (for example `/sdcard/Projects`) can be set in Settings so OpenCode and other apps on the
+ * folder (for example `/sdcard/Projects`) can be set in Settings so the agent and other apps on the
  * phone can see the same files; the managed folder stays the safe default.
  *
  * Every path is resolved through [ProjectsCore.safeRelative]: nothing can escape its project.

@@ -1,7 +1,6 @@
 'use strict';
-// AIUX-R1 (REQ-20261222-012): the AI section must be simple and honest - Phone Server AI and
-// OpenCode are separate systems, advanced routing is behind a disclosure, and passing a model
-// to OpenCode is a real route call that reports the server's answer (never a fake "saved").
+// AIUX-R1 (REQ-20261222-012): the AI section must be simple and honest - Phone Server AI,
+// advanced routing is behind a disclosure.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,18 +12,13 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const html = read('app/src/main/assets/dashboard.html');
 const i18n = read('app/src/main/assets/dashboard-i18n.js');
 
-test('the AI page separates Phone Server AI from OpenCode and links both cards', () => {
+test('the AI page shows the Phone Server AI card and no separate agent-module card', () => {
   assert.match(html, /class="grid ai-systems"/);
   assert.match(html, /data-i18n="ai\.sys\.psText"/);
-  assert.match(html, /data-i18n="ai\.sys\.ocText"/);
   assert.match(html, /data-act="aiGoProviders"/);
-  assert.match(html, /data-act="aiGoOpenCode"/);
-  assert.match(html, /aiGoProviders: \(\) => \{ location\.hash = '#ai\/providers'; \}/);
-  assert.match(html, /aiGoOpenCode: \(\) => \{ \$\('#openCodeBox'\)\?\.scrollIntoView/);
-  // The OpenCode card links back to the Phone Server AI card.
-  const oc = html.slice(html.indexOf('function renderOpenCode(s)'), html.indexOf('function renderAiUsage'));
-  assert.match(oc, /data-act="aiGoProviders"/);
-  assert.match(oc, /ai\.sys\.separate/);
+  assert.doesNotMatch(html, /aiGo[o]penCode/);
+  assert.doesNotMatch(html, /render[o]penCode/);
+  assert.doesNotMatch(html, /id="[o]penCodeBox"/);
 });
 
 test('the AI page chrome and tab strip are in the catalogue, not English literals', () => {
@@ -40,43 +34,11 @@ test('advanced AI settings are behind disclosures while every control stays in t
   assert.match(html, /id="aiChainTask"/, 'the routing chain is still present');
   assert.match(html, /id="aiChainAdd"/);
   assert.match(html, /id="aiChainList"/);
-  assert.match(html, /opencode\.advanced/);
-  assert.match(html, /id="ocModelSearch"/, 'the advanced OpenCode picker is still present');
-  assert.match(html, /data-act="openCodeSession"/);
-  assert.match(html, /data-act="openCodePreference"/);
-});
-
-test('passing the selected AI model to OpenCode calls the real route and reports refusal', async () => {
-  const start = html.indexOf('  async aiModelToOpenCode() {');
-  assert.ok(start > 0, 'the action exists');
-  const fn = html.slice(start, html.indexOf('\n  },', start) + 4);
-  const run = async apiImpl => {
-    const calls = [], toasts = [];
-    const ctx = vm.createContext({
-      $: () => ({value: 'openai/gpt-4o-mini'}),
-      api: async (route, options) => { calls.push({route, options}); return apiImpl(route, options); },
-      renderOpenCode: () => {},
-      toast: (message, bad) => toasts.push({message, bad}),
-      tx: (k, fallback) => fallback,
-    });
-    vm.runInContext(`const ACT = {${fn}};`, ctx);
-    await vm.runInContext('ACT.aiModelToOpenCode()', ctx);
-    return {calls, toasts};
-  };
-  const ok = await run(async () => ({defaultModel: 'openai/gpt-4o-mini'}));
-  assert.equal(ok.calls[0].route, 'opencode/default');
-  assert.deepEqual(JSON.parse(JSON.stringify(ok.calls[0].options.body)), {model: 'openai/gpt-4o-mini'});
-  assert.equal(ok.toasts[0].bad, undefined);
-  const refused = await run(async () => { throw new Error("That model's provider is not saved"); });
-  assert.match(refused.toasts[0].message, /OpenCode did not accept it/);
-  assert.match(refused.toasts[0].message, /provider is not saved/);
-  assert.equal(refused.toasts[0].bad, true);
+  assert.doesNotMatch(html, /render[o]penCode/);
 });
 
 test('the new AI labels exist in EN, AR and PT-BR', () => {
-  for (const key of ['ai.sys.ps', 'ai.sys.psText', 'ai.sys.psLink', 'ai.sys.oc', 'ai.sys.ocText', 'ai.sys.ocLink',
-    'ai.sys.separate', 'ai.advanced', 'ai.useInOpenCode', 'ai.chooseModelFirst', 'ai.sentToOpenCode',
-    'ai.openCodeRefused', 'opencode.advanced'])
+  for (const key of ['ai.sys.ps', 'ai.sys.psText', 'ai.sys.psLink', 'ai.advanced', 'ai.apiKey', 'ai.provider'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt-BR`);
 });
 
@@ -106,7 +68,7 @@ test('Arabic RTL: chat controls are translated and a primary button never wraps 
   assert.match(css, /\[dir="rtl"\] \.ai-chat \.job-head \{ flex-wrap: wrap; \}/);
 });
 
-test('the Android settings row explains where AI and OpenCode live, in every locale', () => {
+test('the Android settings row explains where AI lives, in every locale', () => {
   const settings = read('app/src/main/java/dev/phoneserver/SettingsActivity.kt');
   assert.match(settings, /settings_ai_center/);
   assert.match(settings, /DashboardActivity\.open\(this, "ai"\)/);

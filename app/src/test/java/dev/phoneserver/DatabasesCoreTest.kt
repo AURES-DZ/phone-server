@@ -474,7 +474,7 @@ class DatabasesCoreTest {
 
         assertNull(DbRegistryCore.descriptorFor(JSONObject("""{"id":"jellyfin","port":8096}""")))
         assertNull(DbRegistryCore.descriptorFor(JSONObject(
-            """{"id":"opencode","port":4096,"connection":{"username":"opencode","passwordFile":"/var/lib/opencode/password"}}""")))
+            """{"id":"unknownmod","port":9999,"connection":{"username":"moduser","passwordFile":"/var/lib/unknownmod/password"}}""")))
     }
 }
 

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Vectors pinned by the Python prototype (`/tmp/opencode/dnsforward_proto.py`, wave 15):
+ * Vectors pinned by the Python prototype (`/tmp/dnsforward_proto.py`, wave 15):
  * every hex packet, decision row, bucket step and bind-plan row below was produced and
  * checked there first, then mirrored here byte-for-byte. 2-arg assertEquals only.
  */

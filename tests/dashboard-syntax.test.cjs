@@ -88,8 +88,8 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // (b4aa3f3) without re-deriving this budget, leaving my-main red; re-derived with the
 // same formula. CP-R2 control-panel shell (7-section nav, palette index, feature index)
 // added measured inline code: 901,486 B; re-derived once at ceil(measured * 1.005) so the
-// new shell fits; CP-R3 exposure controls measured 907,532 B; OPENCODE-R1 provider form measured 915,451 B, re-derived once at ceil(measured * 1.005);
-// AI health status measured 921,455 B, re-derived the same way; OpenCode model/agent routing measured 931,522 B, re-derived the same way; permissions center measured 937,820 B, re-derived the same way; burn-in protection measured 942,726 B, re-derived the same way; Calls/Messages/Notifications UX (CALLSUX-R1) measured 956,866 B, re-derived the same way; Arabic RTL AI polish (AIUX-R2) measured 961,999 B, re-derived the same way.
+// new shell fits; CP-R3 exposure controls measured 907,532 B; provider form measured 915,451 B, re-derived once at ceil(measured * 1.005);
+// AI health status measured 921,455 B, re-derived the same way; model/agent routing measured 931,522 B, re-derived the same way; permissions center measured 937,820 B, re-derived the same way; burn-in protection measured 942,726 B, re-derived the same way; Calls/Messages/Notifications UX (CALLSUX-R1) measured 956,866 B, re-derived the same way; Arabic RTL AI polish (AIUX-R2) measured 961,999 B, re-derived the same way.
 // Re-measured 23 December 2026: gzip 314,220 B after the Arabic localization sweep, SAVEFB-R1 save feedback and CLUSTERCALL-R1 call badges; re-derived once with the same ceil(measured * 1.005) formula.
 // Re-measured again 23 December 2026: gzip 316,941 B and inline script 972,791 B after DEVICEUI-R1 (device avatar, appearance editor, grouped actions); both re-derived the same way.
 // Re-measured 23 December 2026 after PERMWEB-R1 and PRINT-R1 (permission box, printer card/actions): gzip 319966 B, inline script 982883 B; both re-derived with the same formula.
@@ -122,7 +122,7 @@ test('every element id referenced by $() exists in the dashboard markup', () => 
 // version differences do not flip the gate; route snapshot updated for immich/ml.
 // Re-measured 26 December 2026 after PHOTOREC-1 Files dry-run plan card: raw 1208592 B,
 // gzip 340268 B, inline 1047325 B; same ceil(measured * 1.02) headroom.
-// Re-measured 27 December 2026 after OCUI-1 OpenCode chat surface (session list,
+// Re-measured 27 December 2026 after OCUI-1 chat surface (session list,
 // streaming send/stop, model picker, mock parity): raw 1232635 B, gzip 347290 B,
 // inline 1065368 B; same ceil(measured * 1.02) headroom.
 const DASHBOARD_RAW_BUDGET = 1257288;

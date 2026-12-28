@@ -19,7 +19,7 @@ test('EcosystemCore defines the curated inventory, config gate and allow/deny po
   assert.match(core, /file:/);
   assert.match(core, /default-deny|default deny|allowed/);
   // Known real ecosystem entries (metadata only).
-  for (const id of ['mcp-filesystem', 'mcp-git', 'mcp-fetch', 'mcp-playwright', 'skill-security-hardening', 'lsp-kotlin', 'plugin-opencode-template'])
+  for (const id of ['mcp-filesystem', 'mcp-git', 'mcp-fetch', 'mcp-playwright', 'skill-security-hardening', 'lsp-kotlin'])
     assert.ok(core.includes(id), id);
   const jvm = read('app/src/test/java/dev/phoneserver/EcosystemCoreTest.kt');
   assert.match(jvm, /validateConfigRejectsPlaintextSecretsAndAcceptsRefs/);
@@ -35,7 +35,6 @@ test('ECOSYS-R1 catalog documents security policy and honest limits', () => {
   assert.match(doc, /NOT VERIFIED|not installed|metadata only/i);
   assert.match(doc, /mcp-filesystem/);
   assert.match(doc, /lsp-kotlin/);
-  assert.match(doc, /plugin-opencode-template/);
   // No secrets and no executable install commands in the catalog.
   assert.doesNotMatch(doc, /sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}/);
   assert.doesNotMatch(doc, /\b(?:curl|wget|npm install|pip install)\b/);

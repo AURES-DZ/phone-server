@@ -15,7 +15,7 @@ object PhoneSettings {
 
     /**
      * URLs the in-app WebView may load itself: the panel origin (no userinfo tricks) and
-     * loopback ports of catalog modules that use HTTP Basic auth (OpenCode), where userinfo
+     * loopback ports of catalog modules that use HTTP Basic auth, where userinfo
      * is the sanctioned credential channel. Anything else is diverted to the system browser
      * so the WebView never wanders off (IR-001 follow-up).
      */

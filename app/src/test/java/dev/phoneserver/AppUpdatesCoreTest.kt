@@ -211,7 +211,7 @@ class AppUpdatesCoreTest {
     }
 
     @Test fun npmChecksLatestVersionAndReadsItsStamp() {
-        val json = """{"name":"opencode-ai","version":"1.19.6","dist":{"tarball":"https://registry.npmjs.org/opencode-ai/-/opencode-ai-1.19.6.tgz"}}"""
+        val json = """{"name":"example-tool","version":"1.19.6","dist":{"tarball":"https://registry.npmjs.org/example-tool/-/example-tool-1.19.6.tgz"}}"""
         assertEquals("1.19.6", AppUpdatesCore.latestNpmVersion(json))
         assertNull(AppUpdatesCore.latestNpmVersion("not json"))
         assertNull(AppUpdatesCore.latestNpmVersion("""{"version":""}"""))
@@ -234,17 +234,17 @@ class AppUpdatesCoreTest {
         assertEquals(AppUpdatesCore.STATUS_UNKNOWN, brokenRegistry.status)
         assertEquals("1.19.6", brokenRegistry.installedVersion)
 
-        assertEquals("opencode-ai", AppUpdatesCore.npmRegistryPath("opencode-ai"))
+        assertEquals("example-tool", AppUpdatesCore.npmRegistryPath("example-tool"))
         assertEquals("@scope%2Fname", AppUpdatesCore.npmRegistryPath("@scope/name"))
 
         val alpine = tmp.newFolder("npm-alpine")
-        assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/opencode/version"))
+        assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/example/version"))
         assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/../etc/passwd"))
-        File(alpine, "opt/opencode").mkdirs()
-        File(alpine, "opt/opencode/version").writeText("1.19.6\n")
-        assertEquals("1.19.6", AppUpdatesCore.readNpmInstalled(alpine, "/opt/opencode/version"))
-        File(alpine, "opt/opencode/version").writeText("\n")
-        assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/opencode/version"))
+        File(alpine, "opt/example").mkdirs()
+        File(alpine, "opt/example/version").writeText("1.19.6\n")
+        assertEquals("1.19.6", AppUpdatesCore.readNpmInstalled(alpine, "/opt/example/version"))
+        File(alpine, "opt/example/version").writeText("\n")
+        assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/example/version"))
     }
 }
 

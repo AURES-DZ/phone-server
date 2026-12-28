@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-28T12:10:53.526Z",
+  "generatedAt": "2026-12-28T16:59:03.046Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 80,
-    "roadmapPartial": 127,
-    "notesNeedingCheck": 192
+    "roadmapOpen": 81,
+    "roadmapPartial": 126,
+    "notesNeedingCheck": 193
   },
   "missions": [
     {
@@ -488,22 +488,22 @@
       "text": "Constraint-aware update/download scheduling (WorkManager model, no new dependency):"
     },
     {
-      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "section": "Requested 14 December 2026 — Module storage access: developer projects folder & copyable database folders",
       "state": "partial",
-      "text": "Expose module data folders in the dashboard file browser: **Progress (1.0.49):** per-module data roots (`mod-<id>-<n>`) in FileBrowser with writes/raw-pack refused while the module runs (409 naming the dump alternative), plus an \"OpenCode projects\" shortcut ro"
+      "text": "Expose module data folders in the dashboard file browser: **Progress (1.0.49):** per-module data roots (`mod-<id>-<n>`) in FileBrowser with writes/raw-pack refused while the module runs (409 naming the dump alternative); Files UI copy/export affordances remain"
     },
     {
-      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "section": "Requested 14 December 2026 — Module storage access: developer projects folder & copyable database folders",
       "state": "partial",
       "text": "Per-module storage grants (least privilege instead of binds-for-all): **Progress (1.0.49):** `StorageCore.Grant` model + catalog `storageGrant` parsing (default PHONE_RW preserves today's binds) + grant-filtered bind generation with tests; per-daemon Alpine en"
     },
     {
-      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "section": "Requested 14 December 2026 — Module storage access: developer projects folder & copyable database folders",
       "state": "partial",
       "text": "Database folders first-class (with the scheduled-backup engine above):"
     },
     {
-      "section": "Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders",
+      "section": "Requested 14 December 2026 — Module storage access: developer projects folder & copyable database folders",
       "state": "partial",
       "text": "Tests: bind generation per grant (pure StorageCore logic), Files roots include"
     },
@@ -798,67 +798,62 @@
       "text": "Home DNS gateway integration with the modem plan (no modem change now):"
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "partial",
       "text": "ECOSYS-R1 ecosystem inventory and security gates (MCP servers, skills, LSP, plugins):"
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "Voice AI Studio (VOICEAI, REQ-20261222-036): a fully local, privacy-first voice subsystem in Phone Server - TTS, ASR, consent-gated voice cloning/design, Audiobook Studio and video dubbing - behind an isolated gateway with a model manager, hardware detection, "
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "VOICEAI-R0 Phase 0: repository/reuse audit, AGPL-3.0 licensing ADR (VoiceStudio), roadmap integration, resource plan."
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "VOICEAI-R1 Phase 1: Voice AI Gateway, persistent job queue, Model Manager, hardware detection, resource governor."
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "VOICEAI-R2 Phase 2: verified lightweight local TTS + ASR (Android/ARM64), model install/remove."
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "VOICEAI-R3 Phase 3: consent-gated voice cloning/design and Audiobook Studio."
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "VOICEAI-R4 Phase 4: video dubbing pipeline."
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "VOICEAI-R5 Phase 5: MCP/API/automation and the premium Studio UI."
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "VOICEAI-R6 Phase 6: security, Android compatibility, Playwright evidence, documentation and release."
     },
     {
-      "section": "MCP (AI control) & OpenCode",
-      "state": "partial",
-      "text": "OpenCode live-driven model selection (OPENCODE-R3): selection reads the cached live catalog before writing config, so a healed live default can never be rewritten as a stale saved id. **Progress (1.0.60):** `lastLiveModels` cached after every successful `/api/"
-    },
-    {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "partial",
       "text": "AI section simplification (AIUX-R1, REQ-20261222-012): one clear hierarchy for Phone Server AI vs OpenCode, advanced routing behind a disclosure, and a real model hand-off between them. **Progress (1.0.60):** explainer cards with cross-links, advanced disclosu"
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "Local smart assistant via ai module (provider-matrix, role-separated):"
     },
     {
-      "section": "MCP (AI control) & OpenCode",
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "Best small/fast web model integration: routed provider chain with local emergency fallback: **Progress (1.0.49):** routing head shipped — `AiRouting.defaultChain()` (NVIDIA DeepSeek V4.1 Flash for default/coding/chat/brief, prior openai wildcard retained), `lo"
     },
@@ -885,7 +880,7 @@
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
-      "text": "Give **OpenCode access to the phone's local files** (requested 11 December 2026). `Alpine` binds each storage volume at its Android"
+      "text": "Give **the agent access to the phone's local files** (requested 11 December 2026). `Alpine` binds each storage volume at its Android"
     },
     {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
@@ -1006,6 +1001,11 @@
       "section": "Runtime Guardian & Always-On Availability",
       "state": "open",
       "text": "RG-P8 Device scenario: force-stop -> stays down until opened (honest)."
+    },
+    {
+      "section": "Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)",
+      "state": "open",
+      "text": "Phase 2 smart re-integration (REQ-20261228-006): one server-side contract (install/start/stop/status/health, default model, configured-provider-only catalog, keys only in the encrypted vault and never logged or displayed), a ChatGPT-like dashboard chat reusing"
     },
     {
       "section": "Immich ML opt-in (REQ-20261223-089)",
@@ -1184,6 +1184,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261228-006 Phase 1: radical removal of the previous agent-module integration (clean slate)",
+      "status": "Fixed — needs device check: the removal is CI-gated (Build + Visual via the GitHub Actions API on the pushed commit); on-phone behaviour of the generic workspace paths and rendered visual QA remain NOT VERIFIED on this h"
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "CI fix for OCUI-0/OCUI-1 (Build 52115614783): dashboard perf budgets, OCUI-1 guard, sseFrame compile",

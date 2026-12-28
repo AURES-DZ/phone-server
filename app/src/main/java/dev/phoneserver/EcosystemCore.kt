@@ -66,9 +66,6 @@ object EcosystemCore {
         EcosystemComponent("lsp-yaml", "YAML Language Server", "LSP",
             "redhat-developer/yaml-language-server", "MIT", secretRequired = false, risk = "low",
             "YAML schema validation; index stays on this device."),
-        EcosystemComponent("plugin-opencode-template", "OpenCode plugin template", "PLUGIN",
-            "opencode.ai/docs/plugins", "see source", secretRequired = false, risk = "high",
-            "Plugins run code inside the OpenCode runtime: review source and allowlist explicitly; never enabled by default."),
     )
 
     private val SAFE_KEY = Regex("^[A-Za-z0-9_.-]{1,64}$")

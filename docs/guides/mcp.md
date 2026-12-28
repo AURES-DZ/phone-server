@@ -15,7 +15,7 @@ It is off by default.
 ## Before you start
 
 - Have access to the Phone Server control panel so you can turn on MCP and copy the token.
-- Have a client ready, such as Claude, Cursor, VS Code or OpenCode.
+- Have a client ready, such as Claude, Cursor or VS Code.
 - For access from outside your home network, make the phone reachable with Tailscale Serve or a
   Cloudflare Tunnel hostname that points at port 8800.
 
@@ -105,28 +105,6 @@ Add Phone Server to `.vscode/mcp.json`:
   }
 }
 ```
-
-### OpenCode
-
-Add this to `opencode.json` (or `opencode.jsonc`) in your project or home folder, then restart
-OpenCode:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "phoneserver": {
-      "type": "remote",
-      "url": "http://192.168.1.20:8800/mcp",
-      "enabled": true,
-      "headers": { "Authorization": "Bearer ps_…" }
-    }
-  }
-}
-```
-
-The MCP card shows this snippet with your address filled in. Its **opencode** tab reports the
-last call from an OpenCode client, so you can see whether the config took effect.
 
 ### Older clients (HTTP + SSE)
 

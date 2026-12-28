@@ -103,9 +103,9 @@ class ModuleOpenCoreTest {
     @Test
     fun aBasicModuleGetsItsAccountInTheUrl() {
         assertEquals(
-            "http://opencode:1e3411027d973907fb7a9656ed4e394a@100.109.146.1:4096",
+            "http://moduser:1e3411027d973907fb7a9656ed4e394a@100.109.146.1:4096",
             ModuleOpenCore.withCredentials(
-                "http://100.109.146.1:4096", "opencode", "1e3411027d973907fb7a9656ed4e394a",
+                "http://100.109.146.1:4096", "moduser", "1e3411027d973907fb7a9656ed4e394a",
             ),
         )
     }

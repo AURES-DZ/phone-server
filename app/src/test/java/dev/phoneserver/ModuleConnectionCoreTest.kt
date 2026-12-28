@@ -40,14 +40,14 @@ class ModuleConnectionCoreTest {
 
     @Test fun legacyPasswordFileIsTheFallbackWhenPrimaryIsMissing() {
         val root = tmp.newFolder("alpine")
-        val legacyDir = root.resolve("var/lib/opencode").apply { mkdirs() }
+        val legacyDir = root.resolve("var/lib/examplemod").apply { mkdirs() }
         val legacy = legacyDir.resolve("password").apply { writeText("legacy-secret\n") }
-        val connection = ModuleConnection("opencode", "/var/lib/opencode-credentials/password",
-            "Default password", null, "/var/lib/opencode/password")
+        val connection = ModuleConnection("examplemod", "/var/lib/examplemod-credentials/password",
+            "Default password", null, "/var/lib/examplemod/password")
         // Upgrade window: new location not written yet, old one still answers.
         assertEquals("legacy-secret", connection.password(root))
         // Once the new file exists it wins, and an invalid new file still falls back.
-        val currentDir = root.resolve("var/lib/opencode-credentials").apply { mkdirs() }
+        val currentDir = root.resolve("var/lib/examplemod-credentials").apply { mkdirs() }
         val current = currentDir.resolve("password").apply { writeText("current-secret\n") }
         assertEquals("current-secret", connection.password(root))
         current.writeText("bad\nlines\n")

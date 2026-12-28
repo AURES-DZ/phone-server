@@ -1,7 +1,7 @@
 ﻿package dev.phoneserver
 
 /**
- * Path rules for the developer workspace that MCP clients (OpenCode and friends) use. Pure and
+ * Path rules for the developer workspace that MCP clients use. Pure and
  * Android-free so the traversal guards are unit-tested.
  */
 object ProjectsCore {

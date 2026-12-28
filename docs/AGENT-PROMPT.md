@@ -50,7 +50,7 @@ Companion files: [`HANDOFF.md`](HANDOFF.md) (state + features/faults narrative),
 | Phone | OnePlus `CPH2585` (12R), Android 14, arm64; app **1.0.29** installed |
 | Phone privileges | **`root=false`** (no working `su`), Shizuku installed but **stopped**, **all-files access granted**, app is a **device administrator** and release-signed |
 | Verified on the phone | MariaDB *installs*, Shadowsocks *installs and runs*, one `ai-llama` daemon, AdGuard client names registered by hand, all-files access granted |
-| Not yet verified on the phone | MariaDB *start* (1.0.32), ntfy install (1.0.31), PostgreSQL retry, the OpenCode phone folder, the 1.0.30 AI page + Settings rows |
+| Not yet verified on the phone | MariaDB *start* (1.0.32), ntfy install (1.0.31), PostgreSQL retry, the agent phone folder, the 1.0.30 AI page + Settings rows |
 
 ---
 
@@ -115,7 +115,7 @@ done because a file exists.
    ai-llama, and the remaining services) and record healthy/degraded per
    service with named reasons. Restart only in dependency order with the
    owner station's tools if needed — and never stop/restart/disable
-   OpenCode first (hard rule, AGENTS.md).
+   a running module first (hard rule, AGENTS.md).
 4. **CI truth:** verify only the literal remote-head run to completion and
    keep the one batched push; no speculative partial pushes to "see CI".
 5. **Secrets by reference only:** reports and logs name secret/env
@@ -198,8 +198,7 @@ it there.
 `NOTES.md`, `RELEASES.md` (batch-release policy and how to publish without Actions), `i18n.md`
 (strategy, keys, plurals, fallback, acceptance criteria), `BATTERY.md` (power/wake-lock contract),
 `DASHBOARD-REBUILD.md`, `CLUSTER-REBUILD.md`, `HA-TESTING.md`, `MODULES-INVENTORY.md`,
-`PLAN-1.1.md`, `SECURITY-REVIEW-*.md`, `guides/*.md` (per-feature guides incl. `mcp.md`,
-`opencode.md`), `design/*`.
+`PLAN-1.1.md`, `SECURITY-REVIEW-*.md`, `guides/*.md` (per-feature guides incl. `mcp.md`), `design/*`.
 
 ---
 
@@ -327,7 +326,7 @@ approves write tools.
   ask for a short summary, not a transcript.
 
 ### 7c. Skills worth loading
-`opencode` (questions about the harness itself), `security-auditor` / `penetration-tester` (auth,
+`security-auditor` / `penetration-tester` (auth,
 device-owner, cluster trust), `accessibility-tester` and `anti-ui-slop-reviewer` (dashboard/UI
 changes), `documentation-engineer` / `readme-generator` (docs that must match reality),
 `test-automator` (new suites), `android`-adjacent work leans on the repo's own rules above.
@@ -338,7 +337,7 @@ advice.
 
 ## 8. Where the last session stopped
 
-**Shipped and verified earlier:** 1.0.22 → 1.0.29 (AdGuard/OpenCode/root, phone control centre,
+**Shipped and verified earlier:** 1.0.22 → 1.0.29 (AdGuard/root, phone control centre,
 high availability, `PS-` keys, MariaDB/PostgreSQL/Shadowsocks modules, the agent workspace, shaped
 backups with SQL dumps, DB presets, `ps.*` prefs, one `ai-llama` daemon, plain phone-control
 fallbacks, root mode + Shell runner, calmer navigation).
@@ -356,7 +355,7 @@ fallbacks, root mode + Shell runner, calmer navigation).
 
 **Open, prioritised:**
 1. Verify 1.0.32 on the phone (MariaDB start, ntfy install, PostgreSQL retry, `ai-llama` count, AI
-   page, Settings rows, `phone/` visible in OpenCode).
+   page, Settings rows, `phone/` visible in the agent workspace).
 2. SQL **import** on restore (`DatabaseDump.after` after the restore restart).
 3. One-click **DB preset** fill inside Gitea/Grafana/Immich/Memos config pages.
 4. **Dashboard modular rebuild** for first-paint speed (`docs/DASHBOARD-REBUILD.md`): Phase 1 moves

@@ -68,7 +68,7 @@ object ModuleOpenCore {
 
     /**
      * [url] with [username] and [password] as URL userinfo, so the first request already carries
-     * HTTP Basic and the module does not answer 401. OpenCode (IR-001) accepts no query token or
+     * HTTP Basic and the module does not answer 401. These modules (IR-001) accept no query token or
      * Bearer credential, only Basic, so this is the one-tap link the dashboard and the app open.
      *
      * Only the unreserved URL characters stay literal; `:`, `@` and `%` in a credential are

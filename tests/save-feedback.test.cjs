@@ -20,7 +20,6 @@ const SAVES = [
   ['async fwSave(b)', /savedFeedback\(b,/],
   ['async mcpRateSave(b)', /savedFeedback\(b,/],
   ['async mpSave(b)', /savedFeedback\(b,/],
-  ['async openCodeSave(b)', /savedFeedback\(b, done\)/],
   ['async burnInSave(b)', /savedFeedback\(b,/],
   ['async hibSave(b)', /savedFeedback\(b,/],
   ['async aiChainSave(b)', /savedFeedback\(b,/],

@@ -5,19 +5,18 @@ import org.junit.Test
 
 class AiModelsCoreTest {
     @Test fun freeRoutesFollowTheGapgsOrderExactly() {
-        assertEquals(14, AiModelsCore.FREE_ROUTES.size)
+        assertEquals(5, AiModelsCore.FREE_ROUTES.size)
         assertEquals("nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", AiModelsCore.FREE_ROUTES[0])
-        assertEquals("opencode/deepseek-v4.1-flash-free", AiModelsCore.FREE_ROUTES[1])
-        assertEquals("tokenharbor/deepseek-v4.1-flash:free", AiModelsCore.FREE_ROUTES[2])
-        assertEquals("opencode/big-pickle", AiModelsCore.FREE_ROUTES[12])
-        assertEquals("nvidia3/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", AiModelsCore.FREE_ROUTES[13])
+        assertEquals("tokenharbor/deepseek-v4.1-flash:free", AiModelsCore.FREE_ROUTES[1])
+        assertEquals("nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", AiModelsCore.FREE_ROUTES[2])
+        assertEquals("nvidia2/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", AiModelsCore.FREE_ROUTES[3])
+        assertEquals("nvidia3/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", AiModelsCore.FREE_ROUTES[4])
     }
 
     @Test fun freeClassificationKeepsPaidAndUnusableOut() {
         assertTrue(AiModelsCore.isFreeModel("tokenharbor", "deepseek-v4.1-flash:free"))
         assertTrue(AiModelsCore.isFreeModel("tokenharbor", "DeepSeek-V4.1-Flash:FREE"))
         assertTrue(AiModelsCore.isFreeModel("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b"))
-        assertTrue(AiModelsCore.isFreeModel("opencode", "big-pickle"))
         assertTrue(AiModelsCore.isFreeModel("ollama", "llama3.1:8b"))
         assertTrue(AiModelsCore.isFreeModel("gemini", "gemini-2.0-flash", 0.0, 0.0))
         // Paid variants, unproven/unusable NVIDIA models and priced models are not free.

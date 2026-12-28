@@ -97,7 +97,7 @@ class DashboardActivity : MobileActivity() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val url = request.url.toString()
                     if (PhoneSettings.isPanelUrl(url, port)) return false
-                    // Basic-auth module pages (OpenCode on loopback) load HERE: diverting them
+                    // Basic-auth module pages (on loopback) load HERE: diverting them
                     // to the system browser made onReceivedHttpAuthRequest unreachable and the
                     // login depended on intent-userinfo surviving, which looped the prompt.
                     if (PhoneSettings.isInternalModuleUrl(url, port, basicModulePorts())) return false
@@ -109,7 +109,7 @@ class DashboardActivity : MobileActivity() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) showError("The control panel is unavailable. Start the server or retry the connection.")
                 }
-                // A Basic-auth module page in this WebView (OpenCode) is answered with the
+                // A Basic-auth module page in this WebView is answered with the
                 // catalog account of the module whose effective port matches the loading
                 // page — loopback only, never guessed by id (IR-001 follow-up).
                 override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {

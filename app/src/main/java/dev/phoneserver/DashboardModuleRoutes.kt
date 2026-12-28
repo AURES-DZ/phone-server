@@ -710,15 +710,6 @@ internal fun Dashboard.moduleOpen(id: String, r: Request): Response {
         }
     }
     recordHibActivityForApp(app)
-    // OpenCode: never open the third-party UI silently when no working provider/model is
-    // verified (it would show New session and no output). Surface the exact state here.
-    if (id == "opencode") {
-        val oc = OpenCode.status(ctx, paths, cfg)
-        if (oc.optString("state") != "ready") {
-            return Response(503, OpenCode.blockedPage(oc).toByteArray(), "text/html; charset=utf-8",
-                headers = mapOf("Cache-Control" to "no-store"))
-        }
-    }
     val spec = openSpec(app)
     val host = requestHost(r)
     val tailnet = if (spec?.host.equals("tailnet", ignoreCase = true))
@@ -832,15 +823,6 @@ internal fun Dashboard.moduleAction(id: String, action: String, r: Request): Res
         }
         ServerService.restart(ctx)
         return Response.ok()
-    }
-    if (id == "opencode" && action in setOf("start", "stop")) {
-        val out = if (action == "start") OpenCode.start(ctx, paths, cfg) else OpenCode.stop(ctx, paths, cfg)
-        val failed = out.optString("status") == "failed"
-        val event = if (action == "start") "opencode.start" else "opencode.stop"
-        mcp.auditEvent(r.client, "dashboard", event,
-            JSONObject().put("status", out.optString("status")).put("state", out.optString("state")),
-            if (failed) out.optString("reason").ifBlank { "failed" } else null)
-        return Response.json(out)
     }
     val app = apps.catalog.firstOrNull { it.id == id } ?: return Response.error(404, "no module $id")
     if (Jobs.running && action in setOf("install", "update", "remove", "clear")) return Response.error(409, "another install is running")
@@ -1086,7 +1068,7 @@ internal fun Dashboard.dashboardModulesRoutes(r: Request, seg: List<String>, pee
         r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
         r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "db-test" -> dbTest(seg[1], r)
         // A top-level link: 302 to the module's real URL, with Basic credentials in the URL when
-        // the catalog declares them (OpenCode; IR-001). A plain <a> works in every browser.
+        // the catalog declares them (IR-001). A plain <a> works in every browser.
         r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "open" -> moduleOpen(seg[1], r)
         r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
         seg[0] == "deploys" && seg.size >= 3 && seg[2] in DeployApi.ACTIONS -> deployApi.handle(r, seg[1], seg[2], seg.drop(3), peer)

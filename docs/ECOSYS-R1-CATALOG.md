@@ -1,6 +1,6 @@
 # ECOSYS-R1 — Ecosystem inventory and security gates (MCP servers, skills, LSP, plugins)
 
-Goal: curate the ecosystem components Phone Server/OpenCode can adopt, with **secret-free
+Goal: curate the ecosystem components Phone Server can adopt, with **secret-free
 config**, **default-deny allow/deny**, a read-only inventory and honest limits. Pure
 `EcosystemCore.kt` + `EcosystemCoreTest.kt`; guarded by `tests/ecosys.test.cjs`.
 
@@ -35,7 +35,6 @@ config**, **default-deny allow/deny**, a read-only inventory and honest limits. 
 | `lsp-pyright` | LSP | basedpyright · MIT | low | Python diagnostics/type check; index stays on device |
 | `lsp-rust` | LSP | rust-lang/rust-analyzer · MIT OR Apache-2.0 | low | Rust diagnostics; index stays on device |
 | `lsp-yaml` | LSP | redhat-developer/yaml-language-server · MIT | low | YAML schema validation; index stays on device |
-| `plugin-opencode-template` | PLUGIN | opencode.ai/docs/plugins · see source | high | Plugins execute code inside OpenCode; review source and allowlist explicitly |
 
 ## Honest limits
 

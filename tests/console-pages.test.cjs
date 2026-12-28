@@ -55,7 +55,6 @@ test('mcp snippets and agent history', () => {
   const s = H.mcpSnippets('http://h:8800/mcp', 'ps_x');
   assert.match(s.claude, /claude mcp add --transport http phone-server http:\/\/h:8800\/mcp/); assert.match(s.claude, /Bearer ps_x/);
   assert.equal(JSON.parse(s.cursor).mcpServers['phone-server'].headers.Authorization, 'Bearer ps_x'); assert.equal(JSON.parse(s.vscode).servers['phone-server'].type, 'http'); assert.ok(JSON.parse(s.desktop).mcpServers['phone-server'].args.includes('--allow-http'));
-  const oc = JSON.parse(s.opencode); assert.equal(oc.mcp.phoneserver.type, 'remote'); assert.equal(oc.mcp.phoneserver.headers.Authorization, 'Bearer ps_x'); assert.equal(oc.mcp.phoneserver.url, 'http://h:8800/mcp');
   assert.match(H.mcpSnippets('u').claude, /ps_…/);
   assert.deepEqual(JSON.parse(JSON.stringify(H.agentHistory([{role: 'user', content: 'a'}, {role: 'assistant', error: 'x'}, {role: 'assistant', content: 'b', toolCalls: []}]))), [{role: 'user', content: 'a'}, {role: 'assistant', content: 'b'}]);
 });

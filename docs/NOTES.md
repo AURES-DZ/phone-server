@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.1 — 27 December 2026
 
+### REQ-20261228-006 Phase 1: radical removal of the previous agent-module integration (clean slate)
+- **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
+- **Cause:** The previous integration had grown into a second full provider/lifecycle/chat surface (module catalog entry, `/api/opencode*` routes, dashboard provider card and chat, MCP client snippet, dedicated guide and mocks) with probe-on-refresh behaviour and a lifecycle separate from the module contract; the owner ordered a clean slate before a minimal first-principles re-integration.
+- **Fix:** Phase 1 removal on `my-main`: deleted the module wrapper/core, its routes and module-open/start-stop special cases, the dashboard card/chat/guide/i18n/Android strings, the MCP snippet, the catalog/resource entries, mocks and dedicated tests; removed the `opencode/*` free routes from `AiModelsCore` (proven non-agent routes kept) and the dedicated ecosystem template entry; generic developer-workspace/agent-folder code kept without the removed module. Phase 2 smart re-integration is tracked as open in `docs/ROADMAP.md`, and the route snapshot plus roadmap/status indexes are regenerated in the same change.
+- **Status:** Fixed — needs device check: the removal is CI-gated (Build + Visual via the GitHub Actions API on the pushed commit); on-phone behaviour of the generic workspace paths and rendered visual QA remain NOT VERIFIED on this host (no device/browser).
+
 ### CI fix for OCUI-0/OCUI-1 (Build 52115614783): dashboard perf budgets, OCUI-1 guard, sseFrame compile
 - **Report:** GitHub Actions Build `52115614783` on `04ee0d0` failed: `checks` job red on the two dashboard perf-budget tests and the OCUI-1 surface guard; `apk` job red on Kotlin compile at `OpenCodeCore.kt:552` (`String(v)` on `Any?`). Follow-up Build `52121225704` on `a345d34` turned `apk` green but `checks` stayed red in preflight: dashboard gzip budget and the token-lint budget still tripped on the changed-files quick subset.
 - **Cause:** The new chat block pushed `dashboard.html` over the raw/gzip/inline budgets; the OCUI-1 guard built regexes from unescaped `listOf(...)` literals so its own patterns never matched the route source; `sseFrame`'s fallback branch called `String(v)` where `v` is `Any?`. The first shrink pass removed inline styles but left gzip 200+ bytes over the decreasing budget.

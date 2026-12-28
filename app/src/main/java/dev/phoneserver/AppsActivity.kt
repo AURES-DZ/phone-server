@@ -1458,15 +1458,10 @@ class AppsActivity : MobileActivity() {
 
     /** Resets an app to a fresh install, like Android's "Clear storage". */
     private fun confirmClear(app: AppDef) {
-        val openCode = app.id == "opencode"
-        val text = if (openCode) getString(R.string.apps_clear_opencode_warning) else CLEAR_TEXT
-        val checks = listOfNotNull(libraryOption(app)) + if (openCode) listOf(getString(R.string.apps_clear_opencode_check)) else emptyList()
+        val text = CLEAR_TEXT
+        val checks = listOfNotNull(libraryOption(app))
         design.confirm("Clear ${app.name}'s data?", text, "Clear data", destructive = true,
             checks = checks) { checked ->
-            if (openCode && checked.lastOrNull() != true) {
-                design.snackbar(getString(R.string.apps_clear_opencode_check), long = true)
-                return@confirm
-            }
             val library = checked.getOrElse(0) { false }
             val go = {
                 ServerService.clearData(this, app, library)

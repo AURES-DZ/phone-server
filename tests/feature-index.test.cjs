@@ -28,7 +28,7 @@ test('every hidden/buried census item is represented with an honest state', () =
     'server-restart': 'visible', 'cluster-rollout': 'visible', 'ha-analyze': 'visible',
     telephony: 'visible', 'shizuku-install': 'visible', 'settings-section': 'unavailable',
     pipelines: 'buried', telemetry: 'visible', backup: 'buried', emergency: 'buried',
-    opencode: 'buried', 'notify-policies': 'buried',
+    'notify-policies': 'buried',
     cameras: 'gated', network: 'gated', wol: 'gated',
     prometheus: 'integration', sso: 'unavailable',
   };

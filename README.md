@@ -48,7 +48,7 @@ change. ([1.0.61 release notes](docs/releases/v1.0.61.md) stay as history.)
 
 **1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
 `Bind on unix socket: No such file or directory` because proot has no init to create `/run/mysqld`,
-so the install and every start now create it. It also gives **OpenCode a real folder on the phone**:
+so the install and every start now create it. It also gives **the agent a real folder on the phone**:
 `/storage/emulated/0/Projects` is created and saved at every server start and appears inside the
 agent's workspace as `phone/` (the rest of the storage stays reachable at `/storage/emulated/0`), and
 the MCP page shows the resolved folder with a **Create the folder** button and a live status.
@@ -92,7 +92,7 @@ author credit and the website were aligned with the current app.
 **1.0.14** adds the pieces that were left open. An optional **device administrator** can lock the
 phone, erase it or reset its lock-screen password from **Phone control** or MCP, with a typed
 `ERASE` confirmation. **MCP project tokens** open the developer tools for one project only, and
-the MCP card now has an **opencode** tab with the exact config. Device discovery includes the
+the MCP card shows the exact client config. Device discovery includes the
 router, keeps the names you give devices and publishes them as `<name>.home.arpa` in AdGuard Home.
 **Only one active copy** is an opt-in HA mode that stops the followers' copies and starts them
 again on promotion. Forgejo joins the catalog as an optional module beside Gitea.
@@ -171,7 +171,7 @@ keeps your data:
 | Core catalog apps (Syncthing, MinIO, Memos, Radicale) | ✅ | ✅ |
 | Media stack (Jellyfin, Immich, the *arr apps) | — | ✅ |
 | On-device llama.cpp runtime and local models | — | ✅ |
-| Other optional modules (Home Assistant, Vaultwarden, Gitea, OpenCode and more) | — | ✅ |
+| Other optional modules (Home Assistant, Vaultwarden, Gitea and more) | — | ✅ |
 
 **Full** is the default download above. **Lite** files are named
 `phone-server-<version>-lite-<abi>.apk` on the releases page: pick it for a minimal files-and-AI
@@ -270,7 +270,6 @@ use a trusted network or an encrypted tunnel.
 | Home Assistant | Network and cloud integrations | 8123 |
 | IPCam | Live camera, photos, motion clips, microphone and spoken announcements | 8800 |
 | Local AI | llama.cpp, chat, routines, OpenAI-compatible API at `/v1` | 8090 |
-| OpenCode | AI coding agent with a browser UI, working on the developer workspace | 4096 |
 | AdGuard Home | DNS filtering, blocklists and query logs | UI 3000, DNS 1053 |
 | Eclipse Mosquitto | Password-protected MQTT broker for Home Assistant and other smart home devices | 18830 |
 | Network tools | Discovery, ping, traceroute, DNS, nmap, HTTP checks, whois, speed tests | 8800 |
@@ -309,7 +308,6 @@ each module card, and the phone app on each app.
 | Tailscale | 40–80 MB | medium | Encrypts traffic in software, so large transfers keep a core busy. |
 | IPCam | 50–120 MB | medium | Only while streaming or recording. Uses more battery and warms the phone. |
 | Local AI (llama.cpp) | model size + 0.3–1 GB | high | Every core while it answers, nothing in between. A 1.5B model needs about 1.5 GB in all, a 3B model about 2.5 GB. |
-| OpenCode | 120–260 MB | medium | The agent server idles low; reading a large project and running a build raises it while a task is active. |
 | Wake on LAN | under 1 MB | low | Runs only while sending a wake-up packet. |
 | Wi-Fi repeater | 10–30 MB | medium | Grows with the traffic of the devices on its network. |
 | Network tools | about 5 MB | low | Scans and speed tests run only when you start them. |

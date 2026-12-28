@@ -38,7 +38,7 @@ class ParserCorpusTest {
     }
 
     @Test fun credentialsEncodingNeutralizesAuthorityBreakers() {
-        val url = ModuleOpenCore.withCredentials("http://127.0.0.1:4096", "opencode", "p@ss:word%\nnext")
+        val url = ModuleOpenCore.withCredentials("http://127.0.0.1:4096", "moduser", "p@ss:word%\nnext")
         assertEquals("exactly one authority separator survives: $url", 1, url.count { it == '@' })
         assertFalse(url.contains("\n"))
         assertTrue(url.contains("%40"))

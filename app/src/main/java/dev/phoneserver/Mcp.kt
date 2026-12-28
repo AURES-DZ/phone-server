@@ -462,7 +462,7 @@ class Mcp(
         return out
     }
 
-    // --- MCP resources and prompts (read-only context for agents such as OpenCode) ------------
+    // --- MCP resources and prompts (read-only context for agents) ------------
 
     private fun mcpResources(): JSONArray {
         val out = JSONArray()

@@ -20,7 +20,7 @@ when they are stale.
 - [Requested 14 December 2026 — Silent install & silent update as first-class transports](#requested-14-december-2026--silent-install--silent-update-as-first-class-transports) — done 0, in progress 4, open 1
 - [Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough](#requested-14-december-2026--permissions-tour-guided-first-run--post-update-privilege-walkthrough) — done 0, in progress 8, open 0
 - [Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins](#requested-14-december-2026--adaptive-self-update-highest-privilege-transport-wins) — done 0, in progress 7, open 1
-- [Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-opencode-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
+- [Requested 14 December 2026 — Module storage access: developer projects folder & copyable database folders](#requested-14-december-2026--module-storage-access-developer-projects-folder--copyable-database-folders) — done 0, in progress 4, open 0
 - [Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups](#requested-14-december-2026--automatic-service-failover-stable-service-address-per-service-data-policies-scheduled-backups) — done 0, in progress 7, open 1
 - [Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint](#requested-14-december-2026--unified-ingress-caddy-first-nginx-optional-and-cluster-keep-alive-to-the-fastest-live-endpoint) — done 0, in progress 2, open 1
 - [Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB](#requested-14-december-2026--mcp-rework-per-account-permissions-live-audit-firewall-presets-built-in-local-adb) — done 1, in progress 7, open 2
@@ -34,7 +34,7 @@ when they are stale.
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
-- [MCP (AI control) & OpenCode](#mcp-ai-control--opencode) — done 8, in progress 3, open 3
+- [MCP (AI control)](#mcp-ai-control) — done 9, in progress 2, open 3
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
@@ -45,7 +45,7 @@ when they are stale.
 - [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
 - [RAG (REQ-20261223-170)](#rag-req-20261223-170) — done 3, in progress 0, open 1
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
-- [OpenCode in-app chat (REQ-20261223-086 / 084)](#opencode-in-app-chat-req-20261223-086--084) — done 3, in progress 0, open 0
+- [Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)](#agent-chat--removal--re-integration-req-20261228-006--086--084) — done 4, in progress 0, open 1
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
 - [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 187 done, 127 in progress, 73 open.
+**Totals:** 189 done, 126 in progress, 74 open.
 
 ### Status snapshot
 
@@ -69,7 +69,7 @@ when they are stale.
 | Requested 14 December 2026 — Silent install & silent update as first-class transports | 0 | 4 | 1 |
 | Requested 14 December 2026 — Permissions tour: guided first-run & post-update privilege walkthrough | 0 | 8 | 0 |
 | Requested 14 December 2026 — Adaptive self-update: highest-privilege transport wins | 0 | 7 | 1 |
-| Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders | 0 | 4 | 0 |
+| Requested 14 December 2026 — Module storage access: developer projects folder & copyable database folders | 0 | 4 | 0 |
 | Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups | 0 | 7 | 1 |
 | Requested 14 December 2026 — Unified ingress (Caddy first, nginx optional) and cluster keep-alive to the fastest live endpoint | 0 | 2 | 1 |
 | Requested 14 December 2026 — MCP rework: per-account permissions, live audit, firewall presets, built-in local ADB | 1 | 7 | 2 |
@@ -83,7 +83,7 @@ when they are stale.
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 5 | 1 | 1 |
-| MCP (AI control) & OpenCode | 8 | 3 | 3 |
+| MCP (AI control) | 9 | 2 | 3 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
@@ -94,7 +94,7 @@ when they are stale.
 | SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
 | RAG (REQ-20261223-170) | 3 | 0 | 1 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
-| OpenCode in-app chat (REQ-20261223-086 / 084) | 3 | 0 | 0 |
+| Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084) | 4 | 0 | 1 |
 | Immich ML opt-in (REQ-20261223-089) | 2 | 1 | 0 |
 | Interface & localisation | 24 | 4 | 0 |
 | Repository & public identity | 1 | 1 | 0 |
@@ -115,7 +115,7 @@ when they are stale.
 | 1.1 — Platform | MCP rework, Unified ingress + keep-alive, 1.1 → 1.2, Mission programme |
 | 1.2 — HA & scale | Automatic service failover, High availability, Rebuilds, Modules: databases |
 | Decision owed | First priority — rename `homedroid` (see its section) |
-| Ongoing | Identity & releases, Data & recovery, DNS & AdGuard, MCP & OpenCode, Phone control & security, Modules & monitoring, Interface & localisation, Repository & public identity, Guides & explanation, Update experience, Hard Android limits |
+| Ongoing | Identity & releases, Data & recovery, DNS & AdGuard, MCP, Phone control & security, Modules & monitoring, Interface & localisation, Repository & public identity, Guides & explanation, Update experience, Hard Android limits |
 
 ## Review 14 December 2026 — Roadmap content revision: consolidation, priorities, missing ideas
 
@@ -799,15 +799,15 @@ detected at check time, with the stock prompt only as the last fallback:
   - Keep the decision in a pure core module (same model as WorkManager `Constraints`) so it is unit-tested without adding the AndroidX WorkManager dependency.
   - Source: Android Developers — WorkManager work constraints: unmetered network, battery and charging (https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work).
 
-## Requested 14 December 2026 — Module storage access: OpenCode projects folder & copyable database folders
+## Requested 14 December 2026 — Module storage access: developer projects folder & copyable database folders
 
 Today every module already gets direct read/write binds to the phone's storage volumes
 (`StorageCore.moduleBinds` -> Alpine `-b` pairs; primary volume always at PHONE_MOUNT), and
-the OpenCode workspace is the home `projects/` folder bound at `/mnt/phoneserver/projects`
+the developer workspace is the home `projects/` folder bound at `/mnt/phoneserver/projects`
 (legacy `/mnt/homedroid/projects` kept for one release), visible in the dashboard file
 browser under Home. What is missing is exposure and least privilege:
 
-- [~] Expose module data folders in the dashboard file browser: **Progress (1.0.49):** per-module data roots (`mod-<id>-<n>`) in FileBrowser with writes/raw-pack refused while the module runs (409 naming the dump alternative), plus an "OpenCode projects" shortcut root; Files UI copy/export affordances remain.
+- [~] Expose module data folders in the dashboard file browser: **Progress (1.0.49):** per-module data roots (`mod-<id>-<n>`) in FileBrowser with writes/raw-pack refused while the module runs (409 naming the dump alternative); Files UI copy/export affordances remain.
   - Each installed module lists its data folder(s) (e.g. `/var/lib/mariadb`,
     `/var/lib/postgresql/data` after the phoneserver rename migration) with
     Copy/Export (archive download) and Import/restore actions.
@@ -815,9 +815,9 @@ browser under Home. What is missing is exposure and least privilege:
     while running, export goes through the module's own consistent dump (mysqldump /
     pg_dump / sqlite `.backup`) — a raw copy of live database files can corrupt them, and
     the UI must say so instead of offering a footgun.
-  - OpenCode projects get a named Files shortcut ("OpenCode projects" -> home/projects)
-    so folders created by the agent can be browsed, renamed/moved and linked elsewhere
-    from the panel without SSH.
+  - Developer projects (home/projects) are browsable under Home in Files, so folders
+    created by the agent can be browsed, renamed/moved and linked elsewhere from the
+    panel without SSH.
 - [~] Per-module storage grants (least privilege instead of binds-for-all): **Progress (1.0.49):** `StorageCore.Grant` model + catalog `storageGrant` parsing (default PHONE_RW preserves today's binds) + grant-filtered bind generation with tests; per-daemon Alpine enforcement and card display remain.
   - Module specs declare storage needs: `none` / `own-data` / `projects` / `phone-ro` /
     `phone-rw` (with explicit subpaths), shown on the module card.
@@ -832,7 +832,7 @@ browser under Home. What is missing is exposure and least privilege:
   Export/Copy/Restore actions remain.
 - [~] Tests: bind generation per grant (pure StorageCore logic), Files roots include
   exported module data, copy-while-running refused with a dump offered instead;
-  device checks: OpenCode creates a folder in projects -> visible in Files -> move it ->
+  device checks: the agent creates a folder in projects -> visible in Files -> move it ->
   relink as projects root; MariaDB export dump restored onto a spare profile.
 
 ## Requested 14 December 2026 — Automatic service failover: stable service address, per-service data policies, scheduled backups
@@ -1141,21 +1141,21 @@ Incident (vivo V2109, cluster member): the native Settings auth-key field was sa
 `homedroid` is still a real folder in three places, not only a label: the Alpine bind mount
 `/mnt/homedroid` (the whole developer workspace lives at `/mnt/homedroid/projects`), the media-stack
 tools at `/usr/local/lib/homedroid`, and the module data folders `/var/lib/homedroid-*`. Because
-OpenCode sessions, shell profiles, Caddy snippets, aliases and installed module data already point at
+Agent sessions, shell profiles, Caddy snippets, aliases and installed module data already point at
 the old paths, this is a migration with a one-release compatibility shim, not a search-and-replace.
 
 - [ ] Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at
   `/mnt/phoneserver` and the linked folder at `/mnt/phoneserver/projects/${AgentFolderCore.GUEST_NAME}` in `Alpine.kt`, and also bind the
   same host folder once at the legacy `/mnt/homedroid` (or create `/mnt/homedroid -> /mnt/phoneserver` in the rootfs) so sessions, aliases
   and scripts that hard-code the old path keep running; update the `Projects.kt` workdir to `/mnt/phoneserver/projects/$id`,
-  `DatabaseDump.kt` to `/mnt/phoneserver/dbdump`, and the OpenCode module `run` script to `cd /mnt/phoneserver/projects`. Move
+  `DatabaseDump.kt` to `/mnt/phoneserver/dbdump`, and any agent module `run` script to `cd /mnt/phoneserver/projects`. Move
   `/usr/local/lib/homedroid` (the ffmpeg shim and `media-stack`) to `/usr/local/lib/phoneserver` with a `mv` + symlink on upgrade and update
   `Alpine.kt` `FFMPEG_SHIM`/`MEDIA_STACK`, `apps.json`, `assets/media-stack.sh`, `tools/bench.py` and `tests/media-stack.test.cjs`. Migrate
   `/var/lib/homedroid-*` (gitea, forgejo, mosquitto, minio, navidrome, grafana, prometheus, ntfy, memos, radicale, gonic) to
   `/var/lib/phoneserver-*` with a one-time `mv` + symlink in each install script and a read-fallback in `apps.json`. Update the user-visible
-  copy: the OpenCode guide in `dashboard.html`/`dashboard-i18n.js` (EN/AR/PT-BR) and the `Homedroid Gitea`/`Homedroid Forgejo` `APP_NAME`
+  copy: any agent guide in `dashboard.html`/`dashboard-i18n.js` (EN/AR/PT-BR) and the `Homedroid Gitea`/`Homedroid Forgejo` `APP_NAME`
   and the `homedroid` Mosquitto/MinIO users, which become `phoneserver`. Drop the legacy binds/symlinks the following release. Accept when a
-  fresh install shows no `homedroid` inside Alpine, an upgraded install keeps its OpenCode workspace, module data and media stack, `grep -rI
+  fresh install shows no `homedroid` inside Alpine, an upgraded install keeps its agent workspace, module data and media stack, `grep -rI
   homedroid` (excluding the documented fallback) returns nothing user-visible, and `node --test tests/*.test.cjs` plus
   `AppsTest`/`media-stack.test.cjs` pass. (Canonical homedroid-removal checklist — deferred to 1.2
   per the Review 14 decision; the protected-identifier inventory is `docs/BRANDING.md`.)
@@ -1433,7 +1433,7 @@ itself; the feature they touch keeps its item further up this file.
 - [x] Stable ID scheme and task contract (`MISSION-00x`, `REQ-0xx`, `TASK-00x-yy`, `IR-0xx`, `FINDING-0xx`, `TEST-0xx`, `SKILL-0xx`,
   `TOOL-00x`) with the 11-stage pipeline discover → skill → tool → assign → plan → implement → verify → review → regression → accept →
   checkpoint (`MISSION-002`).
-- [x] Protection rules that outrank every task: never stop/restart/disable/reinstall a running service (OpenCode first), never fault-inject
+- [x] Protection rules that outrank every task: never stop/restart/disable/reinstall a running service (any running module first), never fault-inject
   or fuzz the live phone or cluster, GET-only auditing, never destroy uncommitted work, never claim what was not verified (14 December
   2026).
 - [~] `MISSION-001` runtime integrity: service/process inventory done; every reported fault needs an incident record with root cause,
@@ -1504,7 +1504,7 @@ itself; the feature they touch keeps its item further up this file.
   - Acceptance: the two-device modem-DHCP check itself (second LAN client via 192.168.1.5 gets filtered answers, chain-down stale/SERVFAIL behavior per the acceptance doc, recovery without restart) recorded as device evidence; rollback rehearsed in mock (hand DHCP DNS back to the fallback slot, listener off, clients resolve via secondary); gateway enable/disable and outage degradation audit-logged with honest listen/upstream/last-error status. Modem-side steps are executed by their owner session only; research never claims remote modem changes.
   - Sequencing (research proposal, 15 December 2026): design/linkage now; execution gated on the LAN DNS item's device check and the modem's return (12.4 steps), after wave 18. No code or modem change in the recording change.
 
-## MCP (AI control) & OpenCode
+## MCP (AI control)
 
 - [~] ECOSYS-R1 ecosystem inventory and security gates (MCP servers, skills, LSP, plugins):
   pure `EcosystemCore` inventory (15 curated entries across MCP/SKILL/LSP/PLUGIN with source,
@@ -1523,13 +1523,13 @@ itself; the feature they touch keeps its item further up this file.
   - [ ] VOICEAI-R4 Phase 4: video dubbing pipeline.
   - [ ] VOICEAI-R5 Phase 5: MCP/API/automation and the premium Studio UI.
   - [ ] VOICEAI-R6 Phase 6: security, Android compatibility, Playwright evidence, documentation and release.
-- [~] OpenCode live-driven model selection (OPENCODE-R3): selection reads the cached live catalog before writing config, so a healed live default can never be rewritten as a stale saved id. **Progress (1.0.60):** `lastLiveModels` cached after every successful `/api/model` read, passed into selection by default, live read reused after the config write, title/small matched live, pure-core tests for stale/live/empty inputs; a real-phone check remains.
-- [~] AI section simplification (AIUX-R1, REQ-20261222-012): one clear hierarchy for Phone Server AI vs OpenCode, advanced routing behind a disclosure, and a real model hand-off between them. **Progress (1.0.60):** explainer cards with cross-links, advanced disclosures, **Use in OpenCode** through the real default route with honest refusal, Android "AI & OpenCode" settings row, EN/AR/PT-BR strings and tests; real-phone verification of the hand-off remains.
+- [x] Agent-module live-driven model selection (OPENCODE-R3): selection reads the cached live catalog before writing config, so a healed live default can never be rewritten as a stale saved id. **Progress (1.0.60):** `lastLiveModels` cached after every successful `/api/model` read, passed into selection by default, live read reused after the config write, title/small matched live, pure-core tests for stale/live/empty inputs; a real-phone check remains. **Removed in Phase 1 (REQ-20261228-006, 28 December 2026)** — clean slate; smart re-integration is tracked in the agent-chat section below.
+- [~] AI section simplification (AIUX-R1, REQ-20261222-012): one clear hierarchy for Phone Server AI vs OpenCode, advanced routing behind a disclosure, and a real model hand-off between them. **Progress (1.0.60):** explainer cards with cross-links, advanced disclosures, **Use in OpenCode** through the real default route with honest refusal, Android "AI & OpenCode" settings row, EN/AR/PT-BR strings and tests; real-phone verification of the hand-off remains. **Phase 1 update (28 December 2026):** the separate agent-module card and model hand-off are removed (REQ-20261228-006); the single-system AI page and its advanced disclosures remain, and real-phone verification is still open.
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
 - [x] OpenCode module (1.0.18): npm `opencode-ai` installed from the musl platform package with SHA-512 verification, a generated password,
   a browser UI on port 4096, and the developer workspace mounted at `/mnt/homedroid/projects`; the reusable `npm` update driver reads
   `/opt/opencode/version` and checks `registry.npmjs.org`, with JVM and schema tests. On-phone install and a real model/tool call still need
-  a check.
+  a check. **Removed in Phase 1 (REQ-20261228-006, 28 December 2026).**
 - [x] Developer workspace: list/read/write/patch/search, `run_command` in Alpine, `git`; optional shared projects folder.
 - [x] MCP card shows the real Tailscale `.ts.net` address (direct HTTP port when Serve is off) instead of a `<your-tailnet>` placeholder;
   `run_command` defaults to `scratch` and accepts `timeout` (1.0.11).
@@ -1538,7 +1538,7 @@ itself; the feature they touch keeps its item further up this file.
 - [x] Separate developer token scope / per-project tokens: a token is bound to one project and only exposes the developer tools
   (`list_files`, `read_text_file`, `write_text_file`, `search_files`, `run_command`, `git`), stored as a SHA-256 hash, creatable and
   revocable from the dashboard or MCP (1.0.14).
-- [x] `opencode` shown in the MCP card with a copy-paste `opencode.json` config and a connection status read from the audit log (1.0.14).
+- [x] `opencode` shown in the MCP card with a copy-paste `opencode.json` config and a connection status read from the audit log (1.0.14). **Removed in Phase 1 (REQ-20261228-006).**
 
 - [ ] Local smart assistant via ai module (provider-matrix, role-separated):
   - Assistant surface over the existing on-device ai-llama module consuming the adopted provider matrix (exec-station v3 plan) without redefining it: answers about family/device state (why is this blocked, schedule conflicts, policy drafts per proposal section 10) are composed from role-scoped MCP data only, cite their sources (device state / policy refs), and prepare actions as drafts with diffs for human approval — never silent policy application. Default inference is on-device; external providers from the matrix are used only when the caller's role consents per provider, payloads are minimized and secret/PII-redacted, and the answer is labeled with provider and data class sent.
@@ -1569,7 +1569,7 @@ itself; the feature they touch keeps its item further up this file.
   by hand. Presets are read from what is installed, never guessed, and a module without a database keeps working on its bundled SQLite. **Progress (1.0.49):** presets surface in the dashboard (Databases page copy-connection-string and
   deployment env-form fill); per-module external config pages keep their own forms. Wave 9: test-connection shipped — `POST /api/modules/<id>/db-test` (MariaDB/PostgreSQL client ping via the module's own credentials, TCP-only honest fallback, passwords never accepted) with a Test button on dashboard preset rows; one-click fill in external pages remains.
 - [x] Every module with a login page offers **Connection details**: generated credentials where the install creates them (AdGuard Home,
-  OpenCode, MinIO), and a plain note where it does not (Memos, Immich and Home Assistant create their first account in the web UI; Gonic
+  MinIO), and a plain note where it does not (Memos, Immich and Home Assistant create their first account in the web UI; Gonic
   starts as `admin`/`admin`, change it in the UI) (1.0.23).
 - [x] Full localization of the module install UI: the memory/CPU notes in `assets/resources.json` carry `i18n` (EN/AR/PT-BR) rendered on the
   card, every card button and the storage labels come from the catalogue, and the Mosquitto one-off is gone (1.0.23).
@@ -1583,9 +1583,9 @@ itself; the feature they touch keeps its item further up this file.
   1.0.26 ships a **Shadowsocks-rust** module: `apk add shadowsocks-rust`, a generated password, `ssserver` on `0.0.0.0:8388` (AEAD
   `aes-256-gcm`), an `apk` update driver and **Connection details**. Still to do: a client step in the guide through it on the phone, and
   stating plainly that a tun-based VPN needs root.
-- [~] Give **OpenCode access to the phone's local files** (requested 11 December 2026). `Alpine` binds each storage volume at its Android
+- [~] Give **the agent access to the phone's local files** (requested 11 December 2026). `Alpine` binds each storage volume at its Android
   path when all-files access is granted, and 1.0.26 binds the **linked folder** (`Config.sharedProjectsDir`, or the phone's primary storage
-  when none is set) at `phone/` inside the OpenCode workspace on every start, so the link survives an OpenCode reinstall. **1.0.32 fixes the
+  when none is set) at `phone/` inside the agent workspace on every start, so the link survives a reinstall. **1.0.32 fixes the
   part that was never created**: `/mnt/homedroid/projects` is created even before file access is granted, the default
   `/storage/emulated/0/Projects` is **created and saved at every server start** (`Storage.ensureAgentFolder`), `GET /api/developer/folder`
   reports the resolved folder, whether it exists and the `phone/` guest name, `POST` creates the folder (blank = default) or refuses with a
@@ -1951,7 +1951,10 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [x] RG-P9 Dashboard guardian surface (Living UI link): one calm status card. **26 December 2026:** Overview card `#auroraGuardianCard`/`#auroraGuardianBody` rendered by pure `guardianCardHtml(g)` from the real local `/api/phone/guardian` projection (`api('phone/guardian', {local: true})`): Protected / Watchdog off / Server down badge, start-on-boot, watchdog armed/off, wakeListener state and the honest force-stop sentence; unavailable state honest; token-only CSS; EN/AR/PT-BR copy; guarded by `tests/guardian-card.test.cjs` + existing guardian suite. Rendered Chromium check NOT VERIFIED locally.
 - [x] RG-P10 Release gate: all scenarios evidenced or NOT VERIFIED with reasons. **26 December 2026:** `docs/RG-P10-RELEASE-GATE.md` records RG-P6..P8 device scenarios as NOT VERIFIED with exact missing evidence (no device/adb/emulator), RG-P9 code CI-green (`f67f208` -> remote `8fdfa74bd098`, Build `51944356777` success; Chromium check NOT VERIFIED), and the honest gate closure; guarded by `tests/rg-p10-gate.test.cjs`.
 
-## OpenCode in-app chat (REQ-20261223-086 / 084)
+## Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)
+
+- [x] Phase 1 radical removal (REQ-20261228-006, 28 December 2026): the previous agent-module integration (module catalog and resource entries, provider/lifecycle/chat routes and module-open/start-stop special cases, dashboard provider card and chat, MCP client snippet, dedicated guide and mocks) is deleted from the build/test tree; the items below are superseded history of that removed integration.
+- [ ] Phase 2 smart re-integration (REQ-20261228-006): one server-side contract (install/start/stop/status/health, default model, configured-provider-only catalog, keys only in the encrypted vault and never logged or displayed), a ChatGPT-like dashboard chat reusing the existing AI renderer (conversation list, new chat, streaming replies, stop, model picker limited to configured/free providers, markdown/code with copy, dark/light, Arabic RTL, 360px mobile-safe), one lifecycle contract across dashboard/MCP/API (`stopped/starting/running/failed` + reason) with audited start/stop actions and failure-only re-probe, a rewritten guide, and Node mock + JVM pure-core tests; device/browser verification stays NOT VERIFIED until a device run exists.
 
 - [x] OCUI-R1 OpenCode radical re-integration (REQ-20261223-086/129): **complete (27 December 2026):** one lifecycle contract — `OpenCodeCore.lifecycleStatus` maps wire states to `stopped/starting/running/failed`; `OpenCode.status` emits canonical `status` + `reason` + `defaultModel` on every response; idempotent `OpenCode.start`/`OpenCode.stop`; `POST /api/opencode/stop` and audited `POST /api/modules/opencode/start|stop` (moduleAction emits `opencode.start`/`opencode.stop`); MCP `module_action` accepts start/stop; exposed-default guarantee walks `FREE_LADDER`; session proxy (`listSessions`/`createSession`/`sessionMessages`/`sendChatMessage`/`abortSession`) behind `DashboardAiRoutes` chat/session/SSE routes. Tests: `tests/opencode-lifecycle.test.cjs` + `tests/opencode-chat.test.cjs` (8/8). Rendered/device QA remains NOT VERIFIED (no browser/device on this host). — `OpenCodeCore.lifecycleStatus` maps wire states to `stopped/starting/running/failed` and `OpenCode.status` adds canonical `status` + `reason` on every response (raw state/fields kept for compatibility); idempotent `OpenCode.start` and new `OpenCode.stop`; dashboard `POST /api/opencode/stop` and audited `POST /api/modules/opencode/start|stop` (moduleAction emits `opencode.start`/`opencode.stop`), MCP `module_action` schema accepts start/stop; exposed-default guarantee walks `FREE_LADDER` (tokenharbor deepseek:free -> opencode deepseek-free -> lightning-free) before generic free fallback, and UI shows canonical status + Stop OpenCode action. Tests: `tests/opencode-lifecycle.test.cjs` (mock idempotent start/stop), JVM `OpenCodeCoreTest` lifecycle/free-ladder. ChatGPT-like conversation/session UI slice landed 27 December 2026 (OCUI-1 below); full rendered/device review still open.
 

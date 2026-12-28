@@ -460,9 +460,6 @@ window.__bootStatus.catch(() => {});
         <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.ps">Phone Server AI</b><span class="badge running">AI</span></div>
           <div class="hint" data-i18n="ai.sys.psText">Chats and routines: a model on this phone or a cloud service you connect below.</div>
           <button class="btn ghost sm" type="button" data-act="aiGoProviders" data-i18n="ai.sys.psLink">Cloud services</button></div>
-        <div class="card pad"><div class="job-head"><b class="grow" data-i18n="ai.sys.oc">OpenCode</b><span class="badge" data-i18n="ai.separate">separate</span></div>
-          <div class="hint" data-i18n="ai.sys.ocText">The coding agent has its own providers and models; it does not use the AI models above.</div>
-          <button class="btn ghost sm" type="button" data-act="aiGoOpenCode" data-i18n="ai.sys.ocLink">OpenCode card</button></div>
       </div>
       <div id="aiOff"></div>
       <div class="fchips" id="aiTabs" role="tablist" aria-label="AI sections" data-i18n-aria-label="ai.tabsLabel" style="margin-bottom:12px">
@@ -488,7 +485,6 @@ window.__bootStatus.catch(() => {});
           <select id="aiModel" aria-label="Model" data-i18n-aria-label="ai.modelLabel" dir="ltr" style="width:auto;max-width:100%;flex:1 1 14rem"></select>
           <span class="hint grow" id="aiWhere"></span>
           <button class="btn ghost sm" data-act="aiManageModels" data-i18n="ai.models">Models</button>
-          <button class="btn ghost sm" data-act="aiModelToOpenCode" data-i18n="ai.useInOpenCode">Use in OpenCode</button>
         </div>
         <div class="ai-log" id="aiLog" aria-live="polite"></div>
         <form class="ai-input" id="aiForm">
@@ -637,7 +633,7 @@ window.__bootStatus.catch(() => {});
             <label class="field" data-compat><span data-i18n="common.name">Name</span><input name="name" placeholder="My PC" autocomplete="off"></label>
             <label class="field" data-compat><span data-i18n="ai.apiAddress">API address</span><input name="baseUrl" placeholder="http://192.168.1.10:11434/v1" spellcheck="false" autocomplete="off"></label>
             <label class="field" data-compat><span data-i18n="ai.modelLabel">Model</span><input name="model" placeholder="e.g. llama3.1:8b or gpt-4o-mini" spellcheck="false" autocomplete="off"></label>
-            <label class="field" data-key><span data-i18n="opencode.apiKey">API key</span><input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
+            <label class="field" data-key><span data-i18n="ai.apiKey">API key</span><input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
           </div>
           <div class="hint" id="aiPresetHint"></div>
           <div class="row"><button class="btn primary" type="submit" data-i18n="ai.connect">Connect</button><span class="hint" id="aiAddMsg"></span>
@@ -690,7 +686,7 @@ window.__bootStatus.catch(() => {});
         <table class="ftable" id="aiUsageTable">
           <thead>
             <tr>
-              <th scope="col" data-i18n="opencode.provider">Provider</th>
+              <th scope="col" data-i18n="ai.provider">Provider</th>
               <th scope="col" data-i18n="ai.modelLabel">Model</th>
               <th scope="col" data-i18n="ai.requests">Requests</th>
               <th scope="col" data-i18n="ai.tokensInOut">Tokens (in/out)</th>
@@ -709,7 +705,6 @@ window.__bootStatus.catch(() => {});
       <h2 data-i18n="ai.useFromApps">Use from other apps</h2>
       <div class="card pad ipcam-stack" id="aiConnect"></div>
       </div>
-      <div id="openCodeBox"></div>
     </section>
 
     <section data-view="cameras" class="hidden">
@@ -1464,7 +1459,7 @@ window.__bootStatus.catch(() => {});
       </div>
       <h2 style="margin-top:28px" data-i18n="dev.folder.title">Phone folder for the agent</h2>
       <div class="card pad ipcam-stack">
-        <div class="hint" data-i18n="dev.folder.hint">OpenCode and the developer tools see this folder as "phone/" inside their workspace, even after OpenCode is reinstalled. Set it to a folder on this phone, like /storage/emulated/0/Projects. The rest of the phone is still reachable at its real path (/storage/emulated/0).</div>
+        <div class="hint" data-i18n="dev.folder.hint">Developer tools see this folder as "phone/" inside their workspace. Set it to a folder on this phone, like /storage/emulated/0/Projects. The rest of the phone is still reachable at its real path (/storage/emulated/0).</div>
         <label class="field"><span data-i18n="dev.folder.path">Folder on the phone</span><input id="devFolder" placeholder="/storage/emulated/0/Projects" autocomplete="off" spellcheck="false"></label>
         <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderPrepare" data-i18n="dev.folder.create">Create the folder</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
         <div class="hint" id="devFolderStatus"></div>
@@ -2648,7 +2643,6 @@ const FEATURES = [
   {id:'request-logs', title:'Request logs', section:'Network', state:'visible', hash:'#request-logs'},
   {id:'ai', title:'AI providers, models & routines', section:'AI & Automation', state:'visible', hash:'#ai'},
   {id:'mcp', title:'MCP endpoint & tokens', section:'AI & Automation', state:'visible', hash:'#mcp'},
-  {id:'opencode', title:'OpenCode', section:'AI & Automation', state:'buried', hash:'#ai', note:'Open the OpenCode card at the top of AI; connect a provider before starting a session.'},
   {id:'settings', title:'Settings', section:'System', state:'visible', hash:'#settings'},
   {id:'settings-section', title:'Settings section API', section:'System', state:'unavailable', hash:'#settings', note:'Retired legacy API; the settings UI saves through /api/settings.'},
   {id:'backup', title:'Backup & restore', section:'System', state:'buried', hash:'#settings/backup'},
@@ -2743,8 +2737,7 @@ function route() {
   // Permissions tour (inside Phone > Permissions): #phone/permissions/tour[/<STEP>].
   // An absent tour segment keeps the in-memory tour state; a bogus one falls back inside showTourHash.
   if (tab === 'phone' && typeof showTourHash === 'function') showTourHash(rest[1], rest[2]);
-  if (tab === 'ai' && rest[0] === 'opencode') { showAiTab('chat'); setTimeout(() => $('#openCodeBox')?.scrollIntoView({block: 'start'}), 250); }
-  else if (tab === 'ai' && typeof showAiTab === 'function') showAiTab(rest[0]);
+  if (tab === 'ai' && typeof showAiTab === 'function') showAiTab(rest[0]);
   if (tab === 'features') featureFocus = rest[0] || '';
   if (tab === 'mcp' && typeof showMcpTab === 'function') showMcpTab(rest[0]);
   if (tab === 'ssh' && ['terminal', 'ssh'].includes(rest[0]) && typeof ACT !== 'undefined') {
@@ -2929,7 +2922,7 @@ function spark(series, max, cls = ['']) {
 }
 const rate = b => b < 1024 ? b + ' B/s' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB/s' : (b / 1048576).toFixed(1) + ' MB/s';
 // ---- Modules ---------------------------------------------------------------------------
-// A module that signs in with HTTP Basic (OpenCode) is opened through the dashboard's redirect,
+// A module that signs in with HTTP Basic is opened through the dashboard's redirect,
 // which adds the connection account to the URL. The browser's first request is already signed in,
 // so no 401 dialog and no reload loop. Other modules keep their plain URL.
 const modOpenUrl = x => x.open?.auth === 'basic' && x.hasConnection
@@ -2939,8 +2932,7 @@ const MODULE_LOGOS = new Set([
   'radarr', 'seerr', 'sonarr', 'stalwart', 'syncthing', 'tailscale', 'vaultwarden',
 ]);
 const MODULE_GLYPHS = new Map([
-  ['ai', 'sparkle'], ['aria2', 'download'], ['camera', 'camera'], ['network', 'net'], ['opencode', 'terminal'],
-  ['repeater', 'wifi'], ['solver', 'shield'], ['ssh', 'terminal'], ['tunnel', 'cloud'],
+  ['ai', 'sparkle'], ['aria2', 'download'], ['camera', 'camera'], ['network', 'net'],   ['repeater', 'wifi'], ['solver', 'shield'], ['ssh', 'terminal'], ['tunnel', 'cloud'],
   ['web', 'globe'], ['wol', 'power'],
 ]);
 /** Modules are grouped by what the user wants to do, not by install order. */
@@ -3539,16 +3531,13 @@ async function removeMod(x) {
   run(api(`modules/${x.id}/remove`, {method: 'POST', body}), `Removing ${x.name}`);
 }
 async function clearMod(x) {
-  const openCode = x.id === 'opencode';
-  const warning = openCode ? tx('mod.clearOpenCodeWarning', 'Clearing OpenCode deletes /var/lib/opencode: its password, sessions, projects and configuration. Export or back up first if you need them.') : '';
-  const checks = [...libraryCheck(x), ...(openCode ? [{label: tx('mod.clearOpenCodeCheck', 'I understand that OpenCode password, sessions, projects and configuration will be wiped')}] : [])];
+  const checks = [...libraryCheck(x)];
   const r = await ask({
     title: `Clear ${x.name}'s data?`, confirm: 'Clear data', danger: true,
-    text: openCode ? warning : 'Its settings, accounts and database are deleted, and it starts again like a fresh install.',
+    text: 'Its settings, accounts and database are deleted, and it starts again like a fresh install.',
     checks: checks,
   });
   if (!r) return;
-  if (openCode) { if (!r.checks.at(-1)) { toast(tx('mod.clearOpenCodeCheck', 'I understand that OpenCode password, sessions, projects and configuration will be wiped'), true); return; } }
   const body = {deleteLibrary: !!r.checks[0]};
   if (body.deleteLibrary && !(body.confirmLibrary = await confirmLibraryDelete(x, 'Clear and delete'))) return;
   run(api(`modules/${x.id}/clear`, {method: 'POST', body}), `Clearing ${x.name}'s data`);
@@ -3780,19 +3769,6 @@ const GUIDES = {
     {get title() { return typeof tx === 'function' ? tx('guide.notify.step5.title', 'Check and troubleshoot') : 'Check and troubleshoot'; }, html: () => `
       <p>${tx('guide.notify.step5.text', 'Send test writes one entry per channel in the history. HTTP 403 on ntfy usually means the topic is reserved or the token is missing; chat not found on Telegram means you have not messaged the bot first.')}</p>`},
   ]},
-  opencode: {get title() { return typeof tx === 'function' ? tx('guide.opencode.title', 'Run OpenCode on your phone') : 'Run OpenCode on your phone'; }, steps: [
-    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step1.title', 'Install the module') : 'Install the module'; }, html: () => `
-      <p>${tx('guide.opencode.step1.text', 'Open Modules → AI → OpenCode and press Install. It needs a 64-bit phone (arm64) or the x86_64 build; the download is about 230 MB and is verified against the npm registry before it is unpacked.')}</p>`},
-    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step2.title', 'Open the web UI') : 'Open the web UI'; }, html: () => `
-      <p>${tx('guide.opencode.step2.text', 'Press Open on the OpenCode card — that link signs you in automatically. Browsing straight to port 4096 only reaches a login prompt. If you ever need the credentials by hand, Connection details on the card shows them (username opencode).')}</p>
-      <p class="hint">${tx('guide.opencode.step2.hint', 'Treat this password like an SSH key: anyone with it can edit your projects and run commands on the phone.')}</p>`},
-    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step3.title', 'Pick a project') : 'Pick a project'; }, html: () => `
-      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/phoneserver/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
-    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step4.title', 'Connect a model') : 'Connect a model'; }, html: () => `
-      <p>${tx('guide.opencode.step4.text', 'Open AI → OpenCode in the control panel, press Connect a provider and paste a provider key (for example Token Harbor). It is stored in the encrypted vault and never logged; Phone Server verifies /api/provider and /api/model and pins the default model. Without a working provider the Open button and New session stay blocked with the exact missing reason. Pick a model that supports tool calls, or the agent cannot edit files or run commands.')}</p>`},
-    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step5.title', 'Keep it private and updated') : 'Keep it private and updated'; }, html: () => `
-      <p>${tx('guide.opencode.step5.text', 'Reach the UI over the LAN or Tailscale; do not publish port 4096 on the internet. The Modules card shows when a newer npm release exists and Update installs it without touching /var/lib/opencode. Uninstalling keeps your projects.')}</p>`},
-  ]},
   mcp: {title: 'Connect an AI assistant over MCP', steps: [
     {title: 'What MCP gives you', html: () => `
       <p>The Model Context Protocol lets an AI assistant read the phone and, only if you allow it, make changes: modules, files, backups, power profiles, app use and Shizuku.</p>
@@ -3802,7 +3778,7 @@ const GUIDES = {
       <li>Create a token and copy it once. Treat it like a password.</li>
       <li>Leave <b>Allow changes</b> off for a read-only assistant; turn it on only when you want writes.</li></ol>`},
     {title: 'Connect a client', html: () => `
-      <p>In OpenCode, Claude Desktop, Cursor or another MCP client, add a remote HTTP server with the URL above and the header <span class="mono">Authorization: Bearer &lt;token&gt;</span>.</p>
+      <p>In Claude Desktop, Cursor or another MCP client, add a remote HTTP server with the URL above and the header <span class="mono">Authorization: Bearer &lt;token&gt;</span>.</p>
       <p>The MCP page shows copy-ready client snippets and the exact URL for this phone.</p>`},
     {title: 'Tools for the new features', html: () => `
       <p>Beyond the server and module tools, the assistant can read the power profile and app use, ask Shizuku for permission, start a backup and check its progress. Write tools appear only when <b>Allow changes</b> is on, and every call is written to the audit log.</p>`},
@@ -5689,7 +5665,6 @@ async function renderAi() {
   const [s, routineData, briefs] = await Promise.all([api('ai'), api('ai/routines'), api('ai/briefs')]);
   aiState.s = s; renderRoutines(s, routineData, briefs);
   setHTML($('#aiOff'), s.enabled ? '' : `<div class="notice info wrap" style="margin-bottom:16px">${icon('sparkle')}<span>${esc(tx('ai.off', 'AI is off on this phone. Turn it on to chat and to open the API for your other apps.'))}</span><button class="btn primary sm" data-act="aiEnable">${esc(tx('ai.turnOn', 'Turn on AI'))}</button></div>`);
-  api('opencode').then(renderOpenCode).catch(() => {});
   drawSessions();
   aiModelOptions();
   const sendBtn = $('#aiSend');
@@ -5759,207 +5734,6 @@ async function renderAi() {
   api('ai/usage').then(renderAiUsage).catch(err => console.warn('Failed to load AI usage:', err));
   renderAiModels(s);
   renderAiCloud(s);
-}
-/** OpenCode provider setup/lifecycle card (REQ-20261221-018): catalog, real Test
- * connection before save, model discovery/default selection, explicit lifecycle states. */
-let ocStatus = null, ocSelProvider = 'tokenharbor', ocTest = null;
-function ocStateLabel(state) {
-  return dt('opencode.state.' + state, {
-    ready: 'Ready', 'needs-provider': 'Needs a provider', stopped: 'Stopped', starting: 'Starting',
-    'config-error': 'Configuration error', error: 'Error', 'not-installed': 'Not installed',
-  }[state] || state || 'Error');
-}
-function ocModelIsFree(ref, catalog) {
-  const raw = String(ref || '').toLowerCase();
-  const at = raw.indexOf('/');
-  if (at <= 0) return false;
-  const prov = raw.slice(0, at), model = raw.slice(at + 1);
-  const spec = (catalog || []).find(c => String(c.id).toLowerCase() === prov);
-  const markedFree = /:free$/.test(model) || /-free(?:$|-)/.test(model) || model === 'big-pickle';
-  if (markedFree) return true;
-  if (['ollama', 'local', 'llama', 'lmstudio', 'custom', 'omniroute'].includes(prov)) return true;
-  if (spec && spec.paid) return false;
-  if (['gemini', 'groq', 'mistral'].includes(prov)) return true;
-  const clean = s => String(s).toLowerCase().replace(/:free$|:latest$/, '');
-  const full = clean(raw), only = clean(model);
-  return (ocStatus?.freeRoutes || []).some(r => {
-    const n = clean(r);
-    return n === full || n.split('/').slice(1).join('/') === full || n === only || n.split('/').slice(1).join('/') === only;
-  });
-}
-const ocChat = {id: '', m: [], b: false, c: null};
-function ocFreeChatModels(s) { return s.chatModels || []; }
-function ocChatMsgHtml(m) { const a = m.role === 'assistant'; return `<div class="ai-msg ${esc(m.role)}">${a ? md(m.content || '') : esc(m.content || '')}${a && m.content ? copyBtn(m.content, dt('opencode.chatCopied', 'Copied')) : ''}</div>`; }
-function ocChatDraw() { const log = $('#ocChatLog'); if (!log) return; setHTML(log, ocChat.m.map(ocChatMsgHtml).join('') || `<div class="hint">${esc(dt('opencode.chatEmpty', 'No messages yet. Start a new chat and ask something.'))}</div>`); log.scrollTop = log.scrollHeight; }
-async function ocChatLoadMessages() { try { const r = await api(`opencode/sessions/${encodeURIComponent(ocChat.id)}/messages`); ocChat.m = r.messages || []; ocChatDraw(); } catch (e) {} }
-async function ocChatLoadSessions() {
-  const sel = $('#ocChatSessions'); if (!sel) return;
-  try {
-    const r = await api('opencode/sessions'), list = r.sessions || [];
-    setHTML(sel, list.map(x => `<option value="${esc(x.id)}" ${x.id === ocChat.id ? 'selected' : ''}>${esc(x.title || x.id)}</option>`).join('') || `<option value="">${esc(dt('opencode.chatNoSessions', 'No conversations yet'))}</option>`);
-    if (!ocChat.id && list.length) { ocChat.id = list[0].id; await ocChatLoadMessages(); }
-  } catch (e) {}
-}
-async function ocChatNew() { const r = await api('opencode/sessions', {method: 'POST', body: {}}); ocChat.id = r.sessionId || r.session?.id || ''; ocChat.m = []; ocChatDraw(); await ocChatLoadSessions(); return ocChat.id; }
-function renderOpenCode(s) {
-  const box = $('#openCodeBox'); if (!box) return;
-  if (!s || !s.installed) { setHTML(box, s ? `<div class="card pad"><b>OpenCode</b><div class="hint">${esc(s.message || dt('opencode.state.not-installed', 'Not installed'))}</div></div>` : ''); return; }
-  ocStatus = s;
-  // Never clobber a field the user is typing in during the 4 s AI poll.
-  const ae = document.activeElement;
-  if (box.contains(ae) && ae && ae.matches?.('input,textarea')) return;
-  const state = s.state || 'error';
-  const catalog = Array.isArray(s.catalog) ? s.catalog : [];
-  const meta = s.providersMeta || {};
-  const configured = Array.isArray(s.configuredProviders) ? s.configuredProviders : [];
-  // Per-provider truth from the running server: loaded / no models / not loaded.
-  const pstates = Array.isArray(s.providerStates) ? s.providerStates : [];
-  const freeCatalog = catalog.filter(c => !c.paid);
-  const paidCatalog = catalog.filter(c => c.paid);
-  const offeredCatalog = freeCatalog.length ? freeCatalog : catalog;
-  if (!offeredCatalog.some(c => c.id === ocSelProvider)) {
-    const savedFree = configured.find(id => offeredCatalog.some(c => c.id === id));
-    ocSelProvider = savedFree || offeredCatalog[0]?.id || configured[0] || 'tokenharbor';
-  }
-  const spec = catalog.find(c => c.id === ocSelProvider) || {id: ocSelProvider, name: ocSelProvider, baseUrl: '', models: [], requiresKey: true};
-  const testOk = !!(ocTest && ocTest.ok && ocTest.provider === ocSelProvider);
-  const allModels = Array.from(new Set([
-    ...(ocTest && ocTest.provider === ocSelProvider ? (ocTest.models || []) : []),
-    ...((s.availableModels || []).filter(m => String(m).startsWith(ocSelProvider + '/')).map(m => String(m).slice(ocSelProvider.length + 1))),
-    ...((meta[ocSelProvider]?.lastModels) || []),
-  ]));
-  // Every model the running server exposes, across all providers: the picker is never a fixed list.
-  const liveAll = Array.from(new Set([
-    ...((s.availableModels || []).map(String)),
-    ...(ocTest && ocTest.ok ? (ocTest.models || []).map(m => `${ocTest.provider}/${m}`) : []),
-    ...Object.entries(meta).flatMap(([id, m]) => (m.lastModels || []).map(x => `${id}/${x}`)),
-  ])).sort((a, b) => Number(ocModelIsFree(b, catalog)) - Number(ocModelIsFree(a, catalog)) || a.localeCompare(b));
-  const modelLabel = m => `${m}${ocModelIsFree(m, catalog) ? '' : ' · ' + dt('opencode.paidTag', 'Paid')}`;
-  const modelGroups = list => {
-    const map = new Map();
-    for (const m of list) {
-      const at = m.indexOf('/'); if (at <= 0) continue;
-      const p = m.slice(0, at), id = m.slice(at + 1);
-      if (!map.has(p)) map.set(p, []);
-      map.get(p).push(id);
-    }
-    return [...map].map(([p, ids]) => `<optgroup label="${esc(p)}">${ids.map(id => `<option value="${esc(p)}/${esc(id)}">${esc(modelLabel(p + '/' + id))}</option>`).join('')}</optgroup>`).join('');
-  };
-  const agentSaved = s.agents && typeof s.agents === 'object' ? s.agents : {};
-  const agentNames = Array.from(new Set([...(s.agentNames || []), ...Object.keys(agentSaved)]));
-  const sessions = s.sessions && typeof s.sessions === 'object' ? s.sessions : {};
-  const fallback = Array.isArray(s.fallbackChain) ? s.fallbackChain : [];
-  const attempts = Array.isArray(s.fallbackAttempts) ? s.fallbackAttempts : [];
-  const preference = s.preference || 'auto';
-  const modelOpts = value => `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` +
-    liveAll.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(modelLabel(m))}</option>`).join('');
-  const curDefault = String(s.defaultModel || '').startsWith(ocSelProvider + '/') ? String(s.defaultModel).slice(ocSelProvider.length + 1) : '';
-  const sel = (id, label, value) => `<label class="field grow" style="min-width:180px"><span>${esc(label)}</span><select id="${id}" ${allModels.length ? '' : 'disabled'}>${allModels.length ? `<option value="">${esc(dt('opencode.chooseModel', 'Choose a model'))}</option>` + allModels.map(m => `<option value="${esc(m)}" ${m === value ? 'selected' : ''}>${esc(modelLabel(ocSelProvider + '/' + m))}</option>`).join('') : `<option value="">${esc(dt('opencode.testNoModels', 'No models discovered yet'))}</option>`}</select></label>`;
-  const chosenDefault = testOk && ocTest.model ? ocTest.model : (curDefault || allModels[0] || '');
-  const savedRows = configured.length ? `<div style="margin-top:10px"><b>${esc(dt('opencode.providersSaved', 'Saved providers'))}</b>${configured.map(id => {
-    const m = meta[id] || {}; const enabled = m.enabled !== false;
-    const tested = m.lastTestedAt ? `${new Date(m.lastTestedAt).toLocaleString()} · ${m.lastTestOk ? dt('opencode.testOk', 'Connection verified') : dt('opencode.testFailed', 'Connection failed')}` : dt('opencode.lastTested', 'Not tested yet');
-    return `<div class="item"><span class="grow"><b>${esc(id)}</b><div class="hint">${esc(tested)}${m.lastTestError ? ' · ' + esc(m.lastTestError) : ''}</div></span><span class="badge ${enabled ? 'running' : 'stopped'}">${esc(enabled ? dt('opencode.enabled', 'Enabled') : dt('opencode.disabled', 'Disabled'))}</span><button class="btn sm" type="button" data-act="openCodeToggle" data-provider="${esc(id)}" data-enabled="${enabled ? '0' : '1'}">${esc(enabled ? dt('opencode.disable', 'Disable') : dt('opencode.enable', 'Enable'))}</button></div>`;
-  }).join('')}</div>` : '';
-  const testLine = ocTest && ocTest.provider === ocSelProvider
-    ? (ocTest.ok
-      ? `<div class="notice info wrap" style="margin-top:8px">${icon('check')}<span><b>${esc(dt('opencode.testOk', 'Connection verified'))}</b> · ${esc(String(ocTest.modelCount || 0))} ${esc(dt('opencode.models', 'Models exposed'))} · ${esc(String(ocTest.latencyMs || 0))} ms · <span class="mono">${esc(ocTest.model || '')}</span></span></div>`
-      : `<div class="notice wrap" style="margin-top:8px">${icon('alert')}<span><b>${esc(dt('opencode.testFailed', 'Connection failed'))}:</b> ${esc(ocTest.error || '')}</span></div>`)
-    : '';
-  const chatReady = state === 'ready';
-  const chatModels = ocFreeChatModels(s);
-  const chatSection = `<div class="oc-chat"><b>${esc(dt('opencode.chatTitle', 'Chat with OpenCode'))}</b>${chatReady ? chatModels.length ? `<div class="row oc-chat-bar"><label class="field grow"><span>${esc(dt('opencode.chatSessions', 'Conversations'))}</span><select id="ocChatSessions"></select></label><button class="btn sm" type="button" data-act="openCodeChatOpen">${esc(dt('opencode.chatOpen', 'Open'))}</button><button class="btn sm" type="button" data-act="openCodeChatNew">${esc(dt('opencode.chatNew', 'New chat'))}</button><label class="field grow"><span>${esc(dt('opencode.chatModel', 'Chat model'))}</span><select id="ocChatModel">${chatModels.map(m => `<option value="${esc(m)}" ${m === s.defaultModel ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label></div><div class="ai-log oc-chat-log" id="ocChatLog" aria-live="polite"></div><div class="row oc-chat-input"><label class="field grow"><span>${esc(dt('opencode.chatPrompt', 'Message'))}</span><textarea id="ocChatInput" rows="2" placeholder="${esc(dt('opencode.chatPlaceholder', 'Ask OpenCode anything'))}"></textarea></label><button class="btn primary sm" type="button" data-act="openCodeChatSend">${esc(dt('opencode.chatSend', 'Send'))}</button><button class="btn sm" type="button" data-act="openCodeChatStop">${esc(dt('opencode.chatStop', 'Stop reply'))}</button></div>` : `<div class="hint oc-chat-note">${esc(dt('opencode.chatNoModels', 'No free model from a saved provider is available yet.'))}</div>` : `<div class="hint oc-chat-note">${esc(dt('opencode.chatNeedsReady','Start OpenCode and connect a provider to chat here.'))}</div>`}</div>`;
-  const warning = s.warning ? `<div class="notice wrap" style="margin-top:8px">${icon('alert')}<span>${esc(String(s.warning))}</span></div>` : '';
-  const form = catalog.length ? `<div class="oc-form" style="margin-top:10px">
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
-        <label class="field grow" style="min-width:180px"><span>${esc(dt('opencode.provider', 'Provider'))}</span><select id="ocProvider">${offeredCatalog.map(c => `<option value="${esc(c.id)}" ${c.id === ocSelProvider ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${paidCatalog.length ? `<span class="hint">${esc(dt('opencode.paidHidden', 'Paid providers are hidden from the free-first list; saved paid providers stay manageable below.'))}</span>` : ''}</label>
-        <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.apiKey', 'API key'))}</span><input id="ocKey" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(spec.requiresKey ? dt('opencode.keyPlaceholder', 'Stored in the encrypted vault; never logged') : dt('opencode.keyOptional', 'Optional for local models'))}"></label>
-        <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.baseUrl', 'Base URL (optional)'))}</span><input id="ocBase" type="url" autocomplete="off" spellcheck="false" placeholder="${esc(spec.baseUrl || 'https://host/v1')}"><span class="hint">${esc(dt('opencode.baseUrlHint', 'Leave blank for the provider default'))}</span></label>
-      </div>
-      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
-        <button class="btn sm" type="button" data-act="openCodeTest">${icon('sync')}<span>${esc(dt('opencode.test', 'Test connection'))}</span></button>
-        <button class="btn primary sm" type="button" data-act="openCodeSave" ${testOk ? '' : 'disabled title="' + esc(dt('opencode.saveBlocked', 'Run Test connection first')) + '"'}>${icon('key')}<span>${esc(dt('opencode.save', 'Save and verify'))}</span></button>
-        <span class="hint">${esc(dt('opencode.testHint', 'Save stays locked until a real models + completion check succeeds.'))}</span>
-      </div>
-      ${testLine}
-      ${allModels.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
-        ${sel('ocModel', dt('opencode.modelDefault', 'Default model'), chosenDefault)}
-        ${sel('ocTitle', dt('opencode.modelTitle', 'Title model'), chosenDefault)}
-        ${sel('ocSmall', dt('opencode.modelSmall', 'Small model'), chosenDefault)}
-      </div>` : ''}
-      ${savedRows}
-    </div>` : '';
-  const actions = state === 'ready'
-    ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><a class="btn primary sm" href="/api/modules/opencode/open" target="_blank" rel="noopener">${icon('external')}${esc(dt('opencode.open', 'Open OpenCode'))}</a>
-        <button class="btn sm" type="button" data-act="openCodeCheck">${icon('sync')}${esc(dt('opencode.verify', 'Verify'))}</button></div>`
-    : `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn ${state === 'stopped' || state === 'config-error' || state === 'error' ? 'primary' : ''} sm" type="button" data-act="openCodeStart">${icon('play')}<span>${esc(state === 'config-error' || state === 'error' ? dt('opencode.retry', 'Retry') : dt('opencode.start', 'Start OpenCode'))}</span></button>
-        <button class="btn sm" type="button" data-act="openCodeCheck">${icon('sync')}${esc(dt('opencode.verify', 'Verify'))}</button></div>`;
-  const stopBtn = ['running', 'starting'].includes(s.status || '') || state === 'ready'
-    ? `<button class="btn sm" type="button" data-act="openCodeStop">${icon('power')}${esc(dt('opencode.stop', 'Stop OpenCode'))}</button>` : '';
-  const tone = state === 'ready' ? 'running' : state === 'needs-provider' || state === 'stopped' || state === 'starting' ? 'starting' : 'backoff';
-  setHTML(box, `<div class="card pad" id="openCodeCard" data-status="${esc(s.status || '')}" style="margin-bottom:16px">
-    <div class="job-head"><h2 class="grow" style="margin:0">OpenCode</h2><span class="badge ${tone}">${esc(ocStateLabel(state))}</span></div>
-    <div class="hint" id="ocMessage">${esc(s.message || '')}${s.error && s.error !== null ? ` · <span class="mono">${esc(String(s.error))}</span>` : ''}</div>
-    <div class="hint">${esc(dt('opencode.models', 'Models exposed'))}: <b>${s.models || 0}</b> · <b>${liveAll.length}</b> ${esc(dt('opencode.modelsListed', 'models listed'))} · <span class="mono">${esc((s.providers || []).join(', ') || '—')}</span>${s.defaultModel ? ` · <span class="mono">${esc(s.defaultModel)}</span>` : ''}</div>
-    ${pstates.length ? `<div class="row" role="group" style="flex-wrap:wrap;gap:6px;margin-top:6px" aria-label="${esc(dt('opencode.providersLive', 'Providers on the running server'))}">${pstates.map(p => `<span class="badge ${p.state === 'loaded' ? 'running' : p.state === 'no-models' ? 'starting' : 'backoff'}" title="${esc(p.reason || '')}">${esc(p.id)} · ${esc(dt('opencode.pstate.' + p.state, p.state))}${p.models ? ` (${p.models})` : ''}</span>`).join('')}</div>` : ''}
-    <div class="row" style="flex-wrap:wrap;gap:8px">${actions}${stopBtn}</div>${form}
-    ${liveAll.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px">
-      <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.allModels', 'All discovered models'))}</span><input id="ocModelSearch" type="search" autocomplete="off" placeholder="${esc(dt('opencode.searchModels', 'Search models'))}"></label>
-      <label class="field grow" style="min-width:220px"><span>${esc(dt('opencode.allProviders', 'Model (all providers)'))}</span><select id="ocModelPick">${modelGroups(liveAll)}</select></label>
-      <button class="btn sm" type="button" data-act="openCodeRepair">${icon('sync')}${esc(state === 'config-error' ? dt('opencode.repair', 'Repair') : dt('opencode.useDefault', 'Use as default'))}</button>
-    </div>` : ''}
-    <details style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px">
-      <summary style="cursor:pointer;font-weight:600">${esc(dt('opencode.advanced', 'Advanced: agents, sessions, fallback'))}</summary>
-      <b>${esc(dt('opencode.agents', 'Agents'))}</b>
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
-        ${agentNames.map(n => `<label class="field grow" style="min-width:160px"><span>${esc(n)}</span><select class="oc-agent" data-agent="${esc(n)}">${modelOpts(agentSaved[n] || '')}</select></label>`).join('')}
-        <label class="field grow" style="min-width:140px"><span>${esc(dt('opencode.agentName', 'New agent'))}</span><input id="ocAgentName" autocomplete="off" placeholder="reviewer"></label>
-        <label class="field grow" style="min-width:170px"><span>${esc(dt('opencode.agentModel', 'Agent model'))}</span><select id="ocAgentModel">${modelOpts('')}</select></label>
-        <button class="btn sm" type="button" data-act="openCodeAgents">${icon('key')}${esc(dt('opencode.saveAgents', 'Save agents'))}</button>
-      </div>
-      <b style="display:block;margin-top:10px">${esc(dt('opencode.session', 'Session'))}</b>
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
-        <label class="field grow" style="min-width:140px"><span>${esc(dt('opencode.sessionId', 'Session id'))}</span><input id="ocSessionId" autocomplete="off" placeholder="default"></label>
-        <label class="field grow" style="min-width:180px"><span>${esc(dt('opencode.sessionModel', 'Session model'))}</span><select id="ocSessionModel">${modelOpts('')}</select></label>
-        <button class="btn sm" type="button" data-act="openCodeSession">${icon('sync')}${esc(dt('opencode.switchModel', 'Switch'))}</button>
-      </div>
-      ${Object.keys(sessions).length ? Object.entries(sessions).map(([sid, m]) => `<div class="item"><span class="grow"><b>${esc(sid)}</b><div class="hint mono">${esc(m)}</div></span><button class="btn sm" type="button" data-act="openCodeSessionClear" data-session="${esc(sid)}">${esc(dt('common.delete', 'Delete'))}</button></div>`).join('') : ''}
-      <b style="display:block;margin-top:10px">${esc(dt('opencode.fallback', 'Fallback chain'))}</b>
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
-        <label class="field grow" style="min-width:200px"><span>${esc(dt('opencode.fallbackPick', 'Add to the chain'))}</span><select id="ocFallbackPick">${modelOpts('')}</select></label>
-        <button class="btn sm" type="button" data-act="openCodeFallbackAdd">${icon('plus')}${esc(dt('common.add', 'Add'))}</button>
-      </div>
-      ${fallback.length ? fallback.map((m, i) => {
-        const a = attempts[i];
-        const badge = a ? (a.live ? `<span class="badge ok">${esc(dt('opencode.live', 'live'))}</span>` : `<span class="badge bad">${esc(dt('opencode.offline', 'offline'))}</span>`) : `<span class="badge">${esc(dt('opencode.unknown', 'unknown'))}</span>`;
-        return `<div class="item"><span class="grow mono">${i + 1}. ${esc(m)}</span>${badge}
-          <button class="btn ghost sm icon" type="button" data-act="openCodeFallbackMove" data-i="${i}" data-by="-1" ${i === 0 ? 'disabled' : ''} aria-label="${esc(dt('opencode.up', 'Move up'))}">↑</button>
-          <button class="btn ghost sm icon" type="button" data-act="openCodeFallbackMove" data-i="${i}" data-by="1" ${i === fallback.length - 1 ? 'disabled' : ''} aria-label="${esc(dt('opencode.down', 'Move down'))}">↓</button>
-          <button class="btn ghost sm icon danger" type="button" data-act="openCodeFallbackRemove" data-i="${i}" aria-label="${esc(dt('common.delete', 'Delete'))}">${icon('trash')}</button></div>`;
-      }).join('') : `<div class="hint">${esc(dt('opencode.fallbackEmpty', 'No fallback models: the first live model is used when the default is gone.'))}</div>`}
-      <b style="display:block;margin-top:10px">${esc(dt('opencode.preference', 'Local or cloud'))}</b>
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
-        <label class="field grow" style="min-width:160px"><span>${esc(dt('opencode.preference', 'Local or cloud'))}</span><select id="ocPreference">
-          <option value="auto" ${preference === 'auto' ? 'selected' : ''}>${esc(dt('opencode.pref.auto', 'Automatic'))}</option>
-          <option value="local" ${preference === 'local' ? 'selected' : ''}>${esc(dt('opencode.pref.local', 'Prefer this phone'))}</option>
-          <option value="cloud" ${preference === 'cloud' ? 'selected' : ''}>${esc(dt('opencode.pref.cloud', 'Prefer the cloud'))}</option></select></label>
-        <button class="btn sm" type="button" data-act="openCodePreference">${icon('key')}${esc(dt('opencode.savePref', 'Save preference'))}</button>
-        <span class="hint">${esc(dt('opencode.defaultKind', 'Default runs'))}: <b>${esc(s.defaultLocal ? dt('opencode.local', 'on this phone') : dt('opencode.cloud', 'in the cloud'))}</b> · ${s.localModels || 0} ${esc(dt('opencode.localCount', 'local'))} / ${s.cloudModels || 0} ${esc(dt('opencode.cloudCount', 'cloud'))}</span>
-      </div>
-    </details>
-    ${warning}${chatSection}
-    <div class="hint" style="margin-top:8px">${esc(dt('opencode.hint', 'Only enabled providers with a saved key reach opencode.json; keys are stored in the encrypted vault and the model/title/small defaults come from discovered models.'))}</div>
-    <div class="hint"><button class="btn ghost sm" type="button" data-act="aiGoProviders">${esc(dt('ai.sys.psLink', 'Cloud services'))}</button> ${esc(dt('ai.sys.separate', 'Phone Server AI and OpenCode are separate systems with separate keys and models.'))}</div></div>`);
-  ocChatDraw();
-  if (chatReady) ocChatLoadSessions();
-  const ps = $('#ocProvider');
-  if (ps) ps.onchange = () => { ocSelProvider = ps.value; ocTest = null; renderOpenCode(s); };
-  const ms = $('#ocModelSearch');
-  if (ms) ms.oninput = () => {
-    const q = ms.value.trim().toLowerCase();
-    const pick = $('#ocModelPick');
-    if (pick) setHTML(pick, modelGroups(liveAll.filter(m => m.toLowerCase().includes(q))));
-  };
 }
 function renderAiUsage(usage) {
   const num = x => Number(x || 0).toLocaleString();
@@ -6389,10 +6163,6 @@ function editRoutine(r) {
 }
 
 // ---- Actions: one delegated listener for every button ------------------------------------
-async function ocSettings(body, msg) {
-  try { const s = await api('opencode/settings', {method: 'POST', body}); renderOpenCode(s); toast(msg); }
-  catch (e) { toast(e.message, true); }
-}
 const ACT = {
   theme() { cycleMode(); },
   async logout() { await api('logout', {method: 'POST'}).catch(() => {}); showLogin(); },
@@ -6707,121 +6477,7 @@ const ACT = {
   },
   async notifAccess() { try { await api('notifications/open-access', {method: 'POST', body: {}}); toast(dt('phone.notifications.grant', 'Open access settings')); } catch (e) { toast(e.message, true); } },
   async notifPolicy(b) { const pkg = b.dataset.pkg, mode = b.dataset.mode; try { await api('notifications/policies', {method: 'POST', body: {package: pkg, mode}}); toast(dt('phone.notifications.policySaved', 'Notification policy saved')); renderNotifInbox(); } catch (e) { toast(e.message, true); } },
-  async openCodeTest(b) {
-    const card = b.closest('#openCodeCard');
-    const provider = card?.querySelector('#ocProvider')?.value || 'tokenharbor';
-    const key = card?.querySelector('#ocKey')?.value?.trim() || '';
-    const baseUrl = card?.querySelector('#ocBase')?.value?.trim() || '';
-    b.disabled = true;
-    const old = b.innerHTML;
-    b.innerHTML = `<span class="spinner"></span><span>${esc(dt('opencode.testing', 'Testing…'))}</span>`;
-    try {
-      const r = await api('opencode/test', {method: 'POST', body: {provider, apiKey: key, baseUrl}});
-      ocSelProvider = provider; ocTest = r;
-      renderOpenCode(ocStatus || {});
-      toast(r.ok ? `${dt('opencode.testOk', 'Connection verified')}: ${r.modelCount} models · ${r.latencyMs} ms` : `${dt('opencode.testFailed', 'Connection failed')}: ${r.error || ''}`, !r.ok);
-    } catch (e) {
-      ocTest = {ok: false, provider, error: e.message}; renderOpenCode(ocStatus || {});
-      toast(e.message, true);
-    } finally { b.disabled = false; b.innerHTML = old; }
-  },
-  async openCodeSave(b) {
-    const card = b.closest('#openCodeCard');
-    const provider = card?.querySelector('#ocProvider')?.value || ocSelProvider;
-    if (!ocTest || !ocTest.ok || ocTest.provider !== provider) {
-      return toast(dt('opencode.saveBlocked', 'Run Test connection first'), true);
-    }
-    const key = card?.querySelector('#ocKey')?.value?.trim() || '';
-    const baseUrl = card?.querySelector('#ocBase')?.value?.trim() || '';
-    const defaultModel = card?.querySelector('#ocModel')?.value || '';
-    const titleModel = card?.querySelector('#ocTitle')?.value || defaultModel;
-    const smallModel = card?.querySelector('#ocSmall')?.value || defaultModel;
-    b.disabled = true;
-    let done = '';
-    try {
-      const r = await api('opencode/provider', {method: 'POST', body: {provider, apiKey: key, baseUrl, defaultModel, titleModel, smallModel, verified: true}});
-      ocTest = null;
-      renderOpenCode(r); done = dt('opencode.saved', 'Provider saved and verified');
-    } catch (e) {
-      toast(e.message, true);
-      const msg = $('#ocMessage'); if (msg) msg.textContent = e.message;
-    } finally { b.disabled = false; }
-    if (done) savedFeedback(b, done);
-  },
-  async openCodeStart() {
-    try { const s = await api('opencode/start', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || ocStateLabel(s.state)); }
-    catch (e) { toast(e.message, true); }
-  },
-  openCodeStop: () => run(api('opencode/stop', {method: 'POST', body: {}}), dt('opencode.stopped', 'OpenCode stopped')),
-  async openCodeChatNew() { try { await ocChatNew(); } catch (e) { toast(e.message, true); } },
-  async openCodeChatOpen() { const sel = $('#ocChatSessions'); if (sel && sel.value) { ocChat.id = sel.value; ocChat.m = []; await ocChatLoadMessages(); } },
-  async openCodeChatSend() {
-    const input = $('#ocChatInput'), text = input ? input.value.trim() : ''; if (!text || ocChat.b) return;
-    try { if (!ocChat.id && !await ocChatNew()) return; } catch (e) { return toast(e.message, true); }
-    const model = $('#ocChatModel')?.value || ''; ocChat.m.push({role: 'user', content: text}); const asst = {role: 'assistant', content: ''}; ocChat.m.push(asst); if (input) input.value = ''; ocChatDraw(); ocChat.b = true; ocChat.c = new AbortController();
-    try {
-      const res = await fetch(apiBase() + `opencode/sessions/${encodeURIComponent(ocChat.id)}/messages/stream`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text, model}), signal: ocChat.c.signal});
-      if (!res.ok || !res.body) { let d = ''; try { d = (await res.json())?.message || ''; } catch (e) {} throw new Error(d || dt('opencode.chatNeedsReady','Start OpenCode and connect a provider to chat here.')); }
-      const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
-      for (;;) { const {done, value} = await reader.read(); if (done) break; buf += dec.decode(value, {stream: true}); let at; while ((at = buf.indexOf('\n\n')) >= 0) { const frame = buf.slice(0, at), line = frame.split('\n').find(l => l.startsWith('data:')); buf = buf.slice(at + 2); if (!line) continue; let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; } if (ev.type === 'message.delta') asst.content += ev.properties?.text || ''; else if (ev.type === 'message.done') asst.content = ev.properties?.content || asst.content; ocChatDraw(); } }
-    } catch (e) { if (e.name !== 'AbortError' && !asst.content) asst.content = e.message; } finally { ocChat.b = false; ocChat.c = null; ocChatDraw(); ocChatLoadSessions(); }
-  },
-  async openCodeChatStop() { try { ocChat.c?.abort(); } catch (e) {} if (ocChat.id) { try { await api(`opencode/sessions/${encodeURIComponent(ocChat.id)}/abort`, {method: 'POST', body: {}}); } catch (e) {} } },
-  async openCodeToggle(b) {
-    const provider = b.dataset.provider, enabled = b.dataset.enabled === '1';
-    try { const s = await api('opencode/providers', {method: 'POST', body: {provider, enabled}}); renderOpenCode(s); toast(enabled ? dt('opencode.enabled', 'Enabled') : dt('opencode.disabled', 'Disabled')); }
-    catch (e) { toast(e.message, true); }
-  },
-  async openCodeCheck() {
-    try { const s = await api('opencode/check', {method: 'POST', body: {}}); renderOpenCode(s); toast(s.message || dt('opencode.verify', 'Verify')); }
-    catch (e) { toast(e.message, true); }
-  },
   aiGoProviders: () => { location.hash = '#ai/providers'; },
-  aiGoOpenCode: () => { $('#openCodeBox')?.scrollIntoView({block: 'start'}); },
-  async aiModelToOpenCode() {
-    const model = $('#aiModel')?.value || '';
-    if (!model) return toast(tx('ai.chooseModelFirst', 'Choose a model first'), true);
-    try {
-      const s = await api('opencode/default', {method: 'POST', body: {model}});
-      renderOpenCode(s);
-      toast(s.warning || tx('ai.sentToOpenCode', 'OpenCode default updated'));
-    } catch (e) { toast(`${tx('ai.openCodeRefused', 'OpenCode did not accept it')}: ${e.message}`, true); }
-  },
-  async openCodeRepair() {
-    const model = $('#ocModelPick')?.value || '';
-    if (!model) return toast(dt('opencode.chooseModel', 'Choose a model'), true);
-    try {
-      const s = await api('opencode/default', {method: 'POST', body: {model}});
-      renderOpenCode(s);
-      toast(s.warning || s.message || dt('opencode.repaired', 'Default model updated'));
-    } catch (e) { toast(e.message, true); }
-  },
-  async openCodeAgents() {
-    const agents = {};
-    $$('.oc-agent').forEach(sel => { agents[sel.dataset.agent] = sel.value; });
-    const name = $('#ocAgentName')?.value?.trim(), m = $('#ocAgentModel')?.value;
-    if (name && m) agents[name] = m;
-    await ocSettings({agents}, dt('opencode.agentsSaved', 'Agent models saved'));
-  },
-  async openCodeSession() {
-    await ocSettings({session: $('#ocSessionId')?.value?.trim() || 'default', model: $('#ocSessionModel')?.value || ''},
-      dt('opencode.sessionSaved', 'Session model set'));
-  },
-  openCodeSessionClear: b => ocSettings({session: b.dataset.session, model: ''}, dt('opencode.sessionCleared', 'Session model cleared')),
-  async openCodeFallbackAdd() {
-    const pick = $('#ocFallbackPick')?.value;
-    if (!pick) return toast(dt('opencode.chooseModel', 'Choose a model'), true);
-    await ocSettings({fallback: [...(ocStatus?.fallbackChain || []), pick]}, dt('opencode.fallbackSaved', 'Fallback chain saved'));
-  },
-  openCodeFallbackMove(b) {
-    const list = [...(ocStatus?.fallbackChain || [])], i = +b.dataset.i, j = i + +b.dataset.by;
-    if (j < 0 || j >= list.length) return;
-    [list[i], list[j]] = [list[j], list[i]];
-    ocSettings({fallback: list}, dt('opencode.fallbackSaved', 'Fallback chain saved'));
-  },
-  openCodeFallbackRemove: b => ocSettings({fallback: (ocStatus?.fallbackChain || []).filter((_, i) => i !== +b.dataset.i)},
-    dt('opencode.fallbackSaved', 'Fallback chain saved')),
-  openCodePreference: () => ocSettings({preference: $('#ocPreference')?.value || 'auto'}, dt('opencode.prefSaved', 'Preference saved')),
   async burnInSave(b) {
     const body = {};
     const on = $('#burnInEnabled'), mode = $('#burnInMode'), int = $('#burnInInterval'), amt = $('#burnInIntensity'), after = $('#burnInStandby');
@@ -8704,7 +8360,6 @@ function mcpSnippets(url, token) {
     desktop: JSON.stringify({mcpServers: { 'phone-server': {command: 'npx', args: ['-y', 'mcp-remote', url, '--allow-http', '--header', 'Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}'], env: {PHONE_SERVER_MCP_TOKEN: t}}}}, null, 2),
     cursor: JSON.stringify({mcpServers: { 'phone-server': {url, headers: {Authorization: 'Bearer ' + t}}}}, null, 2),
     vscode: JSON.stringify({inputs: [{type: 'promptString', id: 'phone-server-token', description: 'Phone Server MCP token', password: true}], servers: { 'phone-server': {type: 'http', url, headers: {Authorization: 'Bearer ${input:phone-server-token}'}}}}, null, 2),
-    opencode: JSON.stringify({$schema: 'https://opencode.ai/config.json', mcp: {phoneserver: {type: 'remote', url, enabled: true, headers: {Authorization: `Bearer ${t}`}}}}, null, 2),
   };
 }
 /** The last turns of a chat as the agent wants them: plain user and assistant text only. */
@@ -9863,17 +9518,14 @@ function drawMcpEndpoints() {
       <button class="btn ghost sm" data-act="mcpCopyToken">${icon('copy')}Copy</button></div>
     <div class="row"><button class="btn danger sm" data-act="mcpRegen">${icon('restart')}Regenerate…</button><span class="hint">Old token stops working.</span></div></div>`);
 }
-const MCP_CLIENTS = [['claude', 'Claude Code'], ['desktop', 'Claude Desktop'], ['cursor', 'Cursor'], ['vscode', 'VS Code'], ['opencode', 'opencode']];
+const MCP_CLIENTS = [['claude', 'Claude Code'], ['desktop', 'Claude Desktop'], ['cursor', 'Cursor'], ['vscode', 'VS Code']];
 const MCP_WHERE = {claude: 'In a terminal:', desktop: 'In claude_desktop_config.json (Node.js bridge):',
-  cursor: 'As ~/.cursor/mcp.json:', vscode: 'As .vscode/mcp.json:',
-  opencode: 'In opencode.json, then restart opencode:'};
+  cursor: 'As ~/.cursor/mcp.json:', vscode: 'As .vscode/mcp.json:'};
 function drawMcpClients() {
   const urls = mcpUrls(), snip = mcpSnippets(mcpx.url, mcpx.tokenShown ? mcpx.token : '');
-  const oc = mcpx.audit.filter(a => /opencode/i.test(a.client || ''));
-  const status = mcpx.client === 'opencode' ? `<div class="hint" style="margin-top:8px">${oc.length ? `${esc(dt('mcp.opencode.connected', 'Connected (opencode):'))} ${esc(clock(oc[0].time))}` : esc(dt('mcp.opencode.waiting', 'No opencode call yet.'))}</div>` : '';
   setHTML($('#mcpClients'), `<div class="card pad ipcam-stack">${tabsHtml('mcpClient', MCP_CLIENTS, mcpx.client, 'Client')}
     ${urls.length > 1 ? `<label class="field" style="max-width:520px">Address<select data-change="mcpUrl">${urls.map(u => `<option ${u === mcpx.url ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>` : ''}
-    <div class="hint">${mcpx.client === 'opencode' ? esc(dt('mcp.opencode.where', MCP_WHERE.opencode)) : MCP_WHERE[mcpx.client]}</div>${codeBlock(snip[mcpx.client], 'Copied')}${status}
+    <div class="hint">${MCP_WHERE[mcpx.client]}</div>${codeBlock(snip[mcpx.client], 'Copied')}
     <div class="hint">${mcpx.tokenShown ? 'Your token is above.' : 'Token masked as <span class="mono">ps_…</span>; reveal it above.'} See <span class="mono">docs/guides/mcp.md</span>.</div></div>`);
 }
 function drawMcpProjectTokens() {
@@ -10372,7 +10024,7 @@ Object.assign(ACT, {
     try {
       const r = await api('developer/folder', {method: 'POST', body: {path}});
       if ($('#devFolder')) $('#devFolder').value = r.path || '';
-      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.created', 'Created. Restart the server or OpenCode to mount it.');
+      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.created', 'Created. Restart the server to mount it.');
       loadDevFolder();
     } catch (e) { toast(e.message, true); }
   },

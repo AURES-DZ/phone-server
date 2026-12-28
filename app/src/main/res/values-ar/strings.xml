@@ -781,12 +781,10 @@
     <string name="macropad_look_title">مظهر اللوحة</string>
     <string name="macropad_look_subtitle">التغييرات تُعاين مباشرة خلف هذه النافذة</string>
     <string name="macropad_look_save">حفظ المظهر</string>
-    <string name="settings_ai_center">الذكاء الاصطناعي وOpenCode</string>
-    <string name="settings_ai_center_body">المزوّدون والنماذج وOpenCode تُضبط من لوحة التحكم؛ ذكاء Phone Server وOpenCode نظامان منفصلان</string>
+    <string name="settings_ai_center">الذكاء الاصطناعي</string>
+    <string name="settings_ai_center_body">تُضبط المزوّدات والنماذج من لوحة التحكم</string>
     <string name="accessibility_service_label">إمكانية وصول Phone Server (اختياري)</string>
     <string name="accessibility_service_description">خدمة اختيارية لمستوى التحديث التكيفي. تراقب تغيّر حالة النافذة فقط ولا تقرأ أو تحفظ أو تسجّل محتوى الشاشة أو الإشعارات.</string>
-    <string name="apps_clear_opencode_warning">مسح بيانات OpenCode يحذف /var/lib/opencode: كلمة المرور والجلسات والمشاريع والإعدادات. صدّر أو انسخ احتياطيًا أولًا إذا احتجتها.</string>
-    <string name="apps_clear_opencode_check">أفهم أن كلمة مرور OpenCode والجلسات والمشاريع والإعدادات ستُمسح</string>
     <string name="nav_home">الرئيسية</string>
     <string name="nav_devices">الأجهزة</string>
     <string name="nav_activity">النشاط</string>

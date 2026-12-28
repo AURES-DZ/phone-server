@@ -94,7 +94,7 @@ test('the sidebar language picker and signature are initialized after login', ()
   assert.match(i18n, /'about\.signature'/);
   for (const key of ['repeater.joinCamera', 'repeater.qrHint', 'repeater.qrOn', 'repeater.qrOff', 'repeater.showText', 'repeater.copyPass',
     'admin.title', 'admin.lock', 'admin.erase', 'admin.wipeAsk', 'admin.activate',
-    'mcp.projects.title', 'mcp.projects.body', 'mcp.projects.revoke', 'mcp.opencode.where', 'mcp.opencode.waiting',
+    'mcp.projects.title', 'mcp.projects.body', 'mcp.projects.revoke',
     'ha.single.title', 'ha.single.on', 'ha.single.off', 'ha.single.askConfirm', 'network.discoveryHint'])
     assert.ok(i18n.split(`'${key}'`).length - 1 >= 3, `${key} is translated in every catalogue`);
   assert.match(html, /function dt\(key, fallback\)/);
@@ -586,15 +586,15 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   vm.runInContext(modSlice + '\nthis.exports = {modCard, setModules: m => { modules = m; }};', modCtx);
   const vwApp = {id: 'vaultwarden', name: 'Vaultwarden', description: 'desc', port: 8000, openable: false, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
   const jfApp = {id: 'jellyfin', name: 'Jellyfin', description: 'desc', port: 8096, openable: true, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
-  const ocApp = {id: 'opencode', name: 'OpenCode', description: 'desc', port: 4096, openable: true, hasConnection: true, open: {scheme: 'http', auth: 'basic'}, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
-  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp, ocApp]});
+  const basicApp = {id: 'basicauthmod', name: 'Basic Mod', description: 'desc', port: 4096, openable: true, hasConnection: true, open: {scheme: 'http', auth: 'basic'}, kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'}};
+  modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp, basicApp]});
   const card = modCtx.exports.modCard(vwApp);
   assert.match(card, /data-act="guide" data-id="vaultwarden"/);
   assert.match(card, />Guide</);
   assert.doesNotMatch(card, />.*Open</);
   assert.match(modCtx.exports.modCard(jfApp), />.*Open</);
   // Basic-auth modules open through the redirect that adds the account (IR-001); others stay direct.
-  assert.match(modCtx.exports.modCard(ocApp), /href="\/api\/modules\/opencode\/open"/);
+  assert.match(modCtx.exports.modCard(basicApp), /href="\/api\/modules\/basicauthmod\/open"/);
   assert.match(modCtx.exports.modCard(jfApp), /href="http:\/\/host:8096"/);
 });
 

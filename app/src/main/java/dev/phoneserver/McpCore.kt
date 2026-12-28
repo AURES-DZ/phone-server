@@ -272,7 +272,7 @@ object McpCore {
             "version" to string("Tool version", null, 32),
             "seq" to integer("Per-tool monotonic sequence", 0, 2000000000, 0),
             required = listOf("v", "toolId", "taskType", "startedAt", "durationMs", "outcome", "seq")), write = true, group = "telemetry"),
-        Tool("module_action", "Module action", "Installs, updates or removes a catalog module, or starts/stops the OpenCode module (idempotent, audited). Installs and updates run as a job, one at a time.", schema(
+        Tool("module_action", "Module action", "Installs, updates or removes a catalog module, or starts/stops a module (idempotent, audited). Installs and updates run as a job, one at a time.", schema(
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "action" to string("install, update, remove, start or stop", "^(install|update|remove|start|stop)$", 16),
             required = listOf("id", "action")), write = true, group = "services"),
@@ -361,7 +361,7 @@ object McpCore {
             "focus" to string("Focus area: placement, failover, witness, replication, or all", "^(placement|failover|witness|replication|all)$", 16),
             required = listOf("focus")), write = false),
 
-        // --- developer workspace: OpenCode and other MCP clients build projects here -------------
+        // --- developer workspace: MCP clients build projects here -------------
         Tool("list_projects", "List projects", "Folders in the developer workspace (the managed folder, plus the shared folder if set in Settings).", schema()),
         Tool("list_project_files", "List project files", "Lists a folder inside one project.", schema(
             "project" to string("Project name, from list_projects", "^[A-Za-z0-9._-]{1,64}$", 64),

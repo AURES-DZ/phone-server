@@ -52,18 +52,9 @@ const AI_CATALOG = [
 const aiAlias = file => file.replace(/\.gguf$/, '').toLowerCase();
 const AI_FREE_ROUTES = [
   'nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b',
-  'opencode/deepseek-v4.1-flash-free',
   'tokenharbor/deepseek-v4.1-flash:free',
-  'opencode/muse-ember-1.1-free',
-  'opencode/nemotron-3.5-super-vl-free',
   'nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
   'nvidia2/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
-  'opencode/nemotron-3.5-lightning-free',
-  'opencode/mimo-v2.6-flash-free',
-  'opencode/flint-v1.1-free',
-  'opencode/iceman-free',
-  'opencode/hy4-flash-free',
-  'opencode/big-pickle',
   'nvidia3/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
 ];
 const PROVIDER_PRESETS = [

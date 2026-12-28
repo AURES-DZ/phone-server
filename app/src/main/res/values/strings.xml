@@ -760,12 +760,10 @@
     <string name="macropad_look_title">Deck appearance</string>
     <string name="macropad_look_subtitle">Changes preview live behind this sheet</string>
     <string name="macropad_look_save">Save look</string>
-    <string name="settings_ai_center">AI &amp; OpenCode</string>
-    <string name="settings_ai_center_body">Providers, models and OpenCode are set up in the web control panel; Phone Server AI and OpenCode are separate systems</string>
+    <string name="settings_ai_center">AI</string>
+    <string name="settings_ai_center_body">Providers and models are set up in the web control panel</string>
     <string name="accessibility_service_label">Phone Server accessibility (optional)</string>
     <string name="accessibility_service_description">Optional, opt-in service for the adaptive-update tier. It watches window state changes only and never reads, stores or logs screen or notification content.</string>
-    <string name="apps_clear_opencode_warning">Clearing OpenCode deletes /var/lib/opencode: its password, sessions, projects and configuration. Export or back up first if you need them.</string>
-    <string name="apps_clear_opencode_check">I understand that OpenCode password, sessions, projects and configuration will be wiped</string>
     <string name="nav_home">Home</string>
     <string name="nav_devices">Devices</string>
     <string name="nav_activity">Activity</string>

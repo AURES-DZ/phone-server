@@ -14,7 +14,6 @@ const routesDoc = read('docs/FREE-MODEL-ROUTES.md'); // in-repo snapshot of the 
 const core = read('app/src/main/java/dev/phoneserver/AiModelsCore.kt');
 const aiCore = read('app/src/main/java/dev/phoneserver/AiCore.kt');
 const ai = read('app/src/main/java/dev/phoneserver/Ai.kt');
-const openCore = read('app/src/main/java/dev/phoneserver/OpenCodeCore.kt');
 const html = read('app/src/main/assets/dashboard.html');
 const i18n = read('app/src/main/assets/dashboard-i18n.js');
 const fixtures = read('tests/dashboard-mock/fixtures.cjs');
@@ -22,18 +21,9 @@ const extras = read('tests/dashboard-mock/extras.cjs');
 
 const FREE_ROUTES = [
   'nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b',
-  'opencode/deepseek-v4.1-flash-free',
   'tokenharbor/deepseek-v4.1-flash:free',
-  'opencode/muse-ember-1.1-free',
-  'opencode/nemotron-3.5-super-vl-free',
   'nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
   'nvidia2/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
-  'opencode/nemotron-3.5-lightning-free',
-  'opencode/mimo-v2.6-flash-free',
-  'opencode/flint-v1.1-free',
-  'opencode/iceman-free',
-  'opencode/hy4-flash-free',
-  'opencode/big-pickle',
   'nvidia3/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
 ];
 
@@ -85,29 +75,6 @@ test('AI models JSON is free-first by strength, carries free/paid flags and neve
   assert.match(ai, /\.put\("providerPresets", JSONArray\(\)\.apply \{ AiCore\.PRESETS\.forEach \{ put\(it\.json\(\)\) \} \}\)/);
 });
 
-test('OpenCode catalog marks paid providers, orders free first, and prefers a free default', () => {
-  assert.match(openCore, /AiModelsCore/);
-  const spec = openCore.slice(openCore.indexOf('data class ProviderSpec'), openCore.indexOf('val DEFAULT_SPECS'));
-  assert.match(spec, /val paid: Boolean = false/);
-  const block = openCore.slice(openCore.indexOf('val DEFAULT_SPECS'), openCore.indexOf('/** A configured provider entry'));
-  const ids = [...block.matchAll(/"([a-z]+)" to ProviderSpec\("/g)].map(m => m[1]);
-  assert.equal(ids.length, 14);
-  // Free providers come before paid ones; the paid group is at the end.
-  const paidIds = ['openai', 'anthropic', 'deepseek', 'xai', 'together', 'fireworks'];
-  const freeIds = ids.filter(id => !paidIds.includes(id));
-  assert.deepEqual(ids.slice(0, freeIds.length), freeIds, 'all free providers precede paid ones');
-  assert.deepEqual(ids.slice(freeIds.length).sort(), [...paidIds].sort());
-  for (const id of paidIds)
-    assert.match(block, new RegExp(`"${id}" to ProviderSpec\\([\\s\\S]*?paid = true`), `${id} is marked paid`);
-  assert.match(openCore, /\.put\("paid", s\.paid\)/);
-  assert.match(openCore, /catalog\.models\.map \{ "\$\{it\.providerId\}\/\$\{it\.id\}" \}/);
-  // verify() uses free-first sorting and chooseDefaultModel prefers free models.
-  assert.match(openCore, /AiModelsCore\.sortRefs/);
-  const choose = openCore.slice(openCore.indexOf('fun chooseDefaultModel'), openCore.indexOf('private val LOCAL_PROVIDERS'));
-  assert.match(choose, /AiModelsCore\.defaultRef|AiModelsCore\.sortRefs/);
-  assert.match(choose, /isFreeModel|isFreeRef|free/i);
-});
-
 test('dashboard labels and sorts free/paid models and hides paid providers from the default list', () => {
   const picker = html.slice(html.indexOf('function aiModelOptions()'), html.indexOf('function aiWhere()'));
   assert.match(picker, /m\.free/);
@@ -123,12 +90,7 @@ test('dashboard labels and sorts free/paid models and hides paid providers from 
   assert.match(chain, /ai\.paidTag|ai\.freeTag/);
   // Provider presets come sorted from the server; paid is labelled if ever present.
   assert.match(cloud, /providerPresets/);
-  // OpenCode setup: paid providers are separated/hidden, paid models labelled.
-  const oc = html.slice(html.indexOf('function renderOpenCode(s)'), html.indexOf('function renderAiUsage('));
-  assert.match(oc, /c\.paid/);
-  assert.match(oc, /ocPaidGroup|paidCatalog|freeCatalog/);
-  assert.match(oc, /opencode\.paidTag|opencode\.paidHidden/);
-  for (const key of ['ai.freeTag', 'ai.paidTag', 'ai.paidOnlyHint', 'opencode.paidTag', 'opencode.paidHidden'])
+  for (const key of ['ai.freeTag', 'ai.paidTag', 'ai.paidOnlyHint'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt-BR`);
 });
 
@@ -143,7 +105,6 @@ test('mock parity mirrors free presets and free-first model sorting', async t =>
   assert.match(fn, /free/);
   assert.match(fn, /paid/);
   assert.match(fn, /sort/);
-  assert.match(extras, /paid:\s*true/);
   const server = createMockServer({log: () => {}});
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
@@ -158,10 +119,4 @@ test('mock parity mirrors free presets and free-first model sorting', async t =>
   const lastFree = aiData.models.map(m => m.free).lastIndexOf(true);
   assert.ok(firstPaid === -1 || firstPaid > lastFree, 'free models precede paid models');
   if (aiData.models.some(m => m.free)) assert.equal(aiData.models[0].free, true, 'first model is free');
-  const oc = await (await fetch(base + '/opencode', {headers: h})).json();
-  assert.ok(oc.catalog.some(c => c.paid === true), 'OpenCode catalog marks paid providers');
-  const firstOcPaid = oc.catalog.findIndex(c => c.paid);
-  const lastOcFree = oc.catalog.map(c => !c.paid).lastIndexOf(true);
-  assert.ok(firstOcPaid > lastOcFree, 'free providers precede paid providers');
-  assert.ok(oc.availableModels.every((m, i, a) => i === 0 || a[i - 1] !== m));
 });
