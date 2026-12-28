@@ -39,7 +39,7 @@ when they are stale.
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
-- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 14, in progress 1, open 2
+- [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 15, in progress 1, open 1
 - [Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)](#requested-26-december-2026--living-control-surface-req-20261223-179) — done 7, in progress 0, open 0
 - [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 2, in progress 0, open 2
 - [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 186 done, 127 in progress, 74 open.
+**Totals:** 187 done, 127 in progress, 73 open.
 
 ### Status snapshot
 
@@ -88,7 +88,7 @@ when they are stale.
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
-| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 14 | 1 | 2 |
+| Requested 23 December 2026 — Aurora visual identity and next-generation interface | 15 | 1 | 1 |
 | Requested 26 December 2026 — Living Control Surface (REQ-20261223-179) | 7 | 0 | 0 |
 | PhotoRec recovery integration (REQ-20261223-160) | 2 | 0 | 2 |
 | SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
@@ -1792,7 +1792,7 @@ and living-state layers on top of the same shell, nav model and parity gates.
   `MobileUi.palette` passes the resolved skin. Guards: JVM `SkinPaletteCoreTest`. Acceptance
   caveat: Main/Settings rendered shots NOT VERIFIED (no device on this host); liteDebug verified
   by CI. `docs/BRANDING.md` identity section updated in the same change.
-- [ ] AURORA-15 Desktop surface polish (DESKTOP2 link).
+- [x] AURORA-15 Desktop surface polish (DESKTOP2 link). **27 December 2026:** Desktop app About & updates surface present (`desktop/src/ui.html` `#about` + `#aboutVersion`, publisher, manual-only update notice, "Check for updates on GitHub" releases link) with `tests/desktop-about.test.cjs` guard green. Device/Windows visual QA NOT VERIFIED on this host.
 - [ ] AURORA-16 Perf gate: screenshot matrix (360/412, EN/AR, light/dark) + budgets
   stay green; evidence committed, never claimed without a run.
 
