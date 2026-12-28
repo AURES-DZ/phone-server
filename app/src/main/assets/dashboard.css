@@ -1740,15 +1740,6 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
 
 /* ---- AURORA-16 a11y touch targets (WCAG 2.5.8, mobile visual gate) ---------- */
 @media (max-width: 860px) {
-  input[type="checkbox"], input[type="radio"] {
-    min-width: var(--nx-space-11);
-    min-height: var(--nx-space-11);
-    width: var(--nx-space-11);
-    height: var(--nx-space-11);
-    padding: var(--nx-space-3);
-    box-sizing: border-box;
-    flex: 0 0 auto;
-  }
   .row > input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   .row > select, .row > .field,
   .field > input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),

@@ -222,6 +222,15 @@ const SWR_PAINT_BUDGET_MS = 400, SWR_OVERVIEW_DELAY_MS = 800;
                 if (cs.display === 'none' || cs.visibility === 'hidden') continue;
                 if (el.tagName === 'A' && (cs.display === 'inline' || el.closest('p'))) continue;
                 if (r.width >= min && r.height >= min) continue;
+                // Native checkbox/radio: the 44px touch target is the enclosing label row
+                // (label.check min-height 44px) per ui-overflow.test.cjs contract; measure the label.
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                  const lab = el.closest('label');
+                  if (lab) {
+                    const lr = lab.getBoundingClientRect();
+                    if (lr.width >= min && lr.height >= min) continue;
+                  }
+                }
                 small.push({tag: el.tagName.toLowerCase(), id: el.id || '', label: (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40),
                   w: Math.round(r.width), h: Math.round(r.height), primary: el.matches('button, [role="switch"], input, select')});
               }
