@@ -1745,5 +1745,5 @@ html[dir="rtl"][data-layout="topbar"] .side-foot .hint, html[dir="rtl"][data-lay
   .field > input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   .field > select, .field > textarea { min-width: min(100%, 10rem); }
   button:not(.nav-group-toggle):not(.rail-brand), .btn, [role="button"] { min-width: var(--nx-space-11); min-height: var(--nx-space-11); }
-  .btn.sm.icon, .btn.icon { width: auto; min-width: var(--nx-space-11); }
+  .btn.sm, .btn.icon, .btn.sm.icon { width: auto; min-width: var(--nx-space-11); }
 }
