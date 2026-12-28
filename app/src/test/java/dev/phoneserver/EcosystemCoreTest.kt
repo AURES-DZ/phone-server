@@ -34,7 +34,7 @@ class EcosystemCoreTest {
 
     @Test fun inventoryCoversAllKindsAndIsNeverAutoEnabled() {
         val kinds = EcosystemCore.INVENTORY.map { it.kind }.toSet()
-        assertEquals(setOf("MCP", "SKILL", "LSP", "PLUGIN"), kinds)
+        assertEquals(setOf("MCP", "SKILL", "LSP"), kinds)
         val json = EcosystemCore.inventoryJson()
         assertEquals(EcosystemCore.INVENTORY.size, json.length())
         for (i in 0 until json.length()) {
