@@ -361,6 +361,7 @@ class Dashboard(internal val ctx: Context) {
         dashboardCallsMessagesRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardPrinterRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardSystemRoutes(r, seg, peer, phoneControl)?.let { return it }
+        dashboardSmoothRoutes(r, seg, peer, phoneControl)?.let { return it }
         return Response.error(404, "no such endpoint")
     }
 

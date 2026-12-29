@@ -788,6 +788,84 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }
       return unknown(req, res);
     }
+    if (s[0] === 'smooth') {
+      // Phase 1 Smooth pairing/registry contract (REQ-20261229-006 P2, SMOOTH-1).
+      // Mirrors DashboardSmoothRoutes.kt + SmoothCore.kt: single-use ticket (TTL <= 5 min),
+      // session-bound, rate-limited, scoped approval subset, revoke/rotate, audit ids only.
+      const sm = p.smoothState ||= {tickets:{}, regs:{}};
+      const now = Date.now();
+      const nowIso = () => new Date().toISOString();
+      const scopesOk = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(x => typeof x === 'string' && ['status.read','notifications.receive','notifications.send','commands.execute','mcp.invoke.read','mcp.write'].includes(x));
+      const codeOk = (c) => typeof c === 'string' && c.length >= 16 && c.length <= 128 && /^[A-Za-z0-9\-_.]+$/.test(c);
+      const fpOk = (f) => typeof f === 'string' && /^sha256:[0-9a-f]{64}$/.test(f);
+      const clean = (t) => { if (!t) return null; if (t.state === 'pending' && t.expiresAt <= now) t.state = 'expired'; return t; };
+      const activeRegs = () => Object.values(sm.regs).filter(r => !r.revokedAt).sort((a,b)=>a.registeredAt.localeCompare(b.registeredAt));
+      if (method === 'GET' && action === 'smooth/pairing-ticket') {
+        // dashboard-session gated by the global authorized(req) above
+        const code = String(url.searchParams.get('code') || '');
+        const clientNonce = String(url.searchParams.get('client_nonce') || '');
+        const desktopName = String(url.searchParams.get('desktop_name') || 'unknown').slice(0,64);
+        const platform = String(url.searchParams.get('platform') || 'windows').slice(0,32);
+        const deviceFingerprint = String(url.searchParams.get('device_fingerprint') || '');
+        const requestedScopes = String(url.searchParams.get('requested_scopes') || 'status.read').split(',').map(x=>x.trim()).filter(Boolean);
+        if (!codeOk(code)) return send(res, {ok:false, error:'invalid_pairing_code'}, 400);
+        if (clientNonce.length < 24) return send(res, {ok:false, error:'invalid_client_nonce'}, 400);
+        if (!fpOk(deviceFingerprint)) return send(res, {ok:false, error:'invalid_device_fingerprint'}, 400);
+        if (!scopesOk(requestedScopes)) return send(res, {ok:false, error:'invalid_scope'}, 400);
+        const recent = Object.values(sm.tickets).filter(t => t.sessionId === (session(req) || '') && (now - t.createdMs) < 60000).length;
+        if (recent >= 5) return send(res, {ok:false, error:'rate_limited'}, 429);
+        const ticketId = 'pr_' + crypto.randomUUID();
+        const ticket = {ticketId, pairingCode: code, sessionId: session(req) || '', clientNonce, desktopName, platform, deviceFingerprint,
+          requestedScopes, sentAt: nowIso(), expiresAt: new Date(now + 5*60*1000).toISOString(), createdMs: now, state: 'pending', consumedAt: null};
+        sm.tickets[ticketId] = ticket;
+        extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'pairing.request', args: JSON.stringify({ticket_id: ticketId, scopes: requestedScopes}), ok: true});
+        return send(res, {ok:true, ticket_id: ticketId, pairing_code: code, expires_at: ticket.expiresAt, requested_scopes: requestedScopes});
+      }
+      if (method === 'GET' && s.length === 3 && s[1] === 'pairing-ticket') {
+        const t = clean(sm.tickets[s[2]]);
+        if (!t || t.state !== 'pending') return send(res, {ok:false, error:'not_found'});
+        return send(res, {ok:true, ticket_id: t.ticketId, state: t.state, desktop_name: t.desktopName, platform: t.platform,
+          device_fingerprint: t.deviceFingerprint, requested_scopes: t.requestedScopes, expires_at: t.expiresAt});
+      }
+      if (method === 'POST' && s.length === 4 && s[1] === 'pairing-ticket' && s[3] === 'approve') {
+        const t = clean(sm.tickets[s[2]]);
+        if (!t || t.state !== 'pending') return send(res, {ok:false, error:'cannot_approve'}, 409);
+        t.state = 'consumed'; t.consumedAt = nowIso();
+        const policy = new Set(['status.read','notifications.receive','commands.execute','mcp.invoke.read']);
+        const approvedScopes = t.requestedScopes.filter(x => policy.has(x));
+        const deviceId = 'dev_' + t.ticketId;
+        const credentialId = 'cred_' + t.ticketId;
+        sm.regs[deviceId] = {deviceId, name: t.desktopName, fingerprint: t.deviceFingerprint, scopes: approvedScopes, credentialId, registeredAt: nowIso(), revokedAt: null};
+        extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'pairing.approve', args: JSON.stringify({ticket_id: t.ticketId, device_id: deviceId, approved_scopes: approvedScopes}), ok: true});
+        return send(res, {ok:true, device_id: deviceId, credential_id: credentialId, approved_scopes: approvedScopes, registered_at: sm.regs[deviceId].registeredAt});
+      }
+      if (method === 'POST' && s.length === 4 && s[1] === 'pairing-ticket' && s[3] === 'deny') {
+        const t = sm.tickets[s[2]];
+        if (!t) return send(res, {ok:false, error:'not_found'}, 404);
+        t.state = 'denied';
+        extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'pairing.deny', args: JSON.stringify({ticket_id: t.ticketId}), ok: true});
+        return send(res, {ok:true, decision:'denied'});
+      }
+      if (method === 'GET' && action === 'smooth/registrations') {
+        return send(res, {ok:true, registrations: activeRegs().map(r => ({device_id:r.deviceId, name:r.name, fingerprint:r.fingerprint, scopes:r.scopes, registered_at:r.registeredAt, revoked_at:r.revokedAt, state: r.revokedAt ? 'revoked':'connected'}))});
+      }
+      if (method === 'POST' && s.length === 4 && s[1] === 'registrations' && s[3] === 'revoke') {
+        const reg = sm.regs[s[2]];
+        if (!reg) return send(res, {ok:false, error:'not_found'}, 404);
+        reg.revokedAt = nowIso();
+        extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'device.revoke', args: JSON.stringify({device_id: reg.deviceId}), ok: true});
+        return send(res, {ok:true, decision:'revoked'});
+      }
+      if (method === 'POST' && s.length === 4 && s[1] === 'registrations' && s[3] === 'rotate') {
+        const reg = sm.regs[s[2]];
+        if (!reg || reg.revokedAt) return send(res, {ok:false, error:'not_found'}, 404);
+        reg.credentialId = 'cred_' + reg.deviceId + '_rotated_' + now;
+        reg.rotationDueAt = new Date(now + 7*24*3600*1000).toISOString();
+        extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'device.rotate', args: JSON.stringify({device_id: reg.deviceId, credential_id: reg.credentialId}), ok: true});
+        return send(res, {ok:true, device_id: reg.deviceId, credential_id: reg.credentialId, rotation_due_at: reg.rotationDueAt});
+      }
+      return unknown(req, res);
+    }
     if (action === 'ui/prefs') {
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');

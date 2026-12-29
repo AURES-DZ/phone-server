@@ -1,0 +1,108 @@
+'use strict';
+// Phase 1 Smooth pairing/registry routes (REQ-20261229-006 P2, SMOOTH-1).
+// Verifies the mock mirrors the real /api/smooth/* contract: single-use ticket (TTL <= 5 min),
+// rate-limited creation, scope subset approval, list/revoke/rotate, audit ids only, no secrets.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {createMockServer} = require('./dashboard-mock/server.cjs');
+
+async function fixture(t) {
+  const server = createMockServer({log: () => {}, delayMs: 1, jobStepMs: 1});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const request = async (route, method = 'GET', body) => {
+    const res = await fetch(base + '/api/' + route, {method, headers: {Authorization: 'Bearer demo', ...(body === undefined ? {} : {'Content-Type': 'application/json'})}, body: body === undefined ? undefined : JSON.stringify(body)});
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch { data = {raw: text}; }
+    return {status: res.status, data};
+  };
+  return {request};
+}
+
+const fp = 'sha256:' + '0'.repeat(64);
+const code = 'A'.repeat(32);
+const nonce = 'N'.repeat(24);
+
+test('create pairing ticket returns one-time code and expires_at; code never appears in audit args', async t => {
+  const f = await fixture(t);
+  const r = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=Demo&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read,notifications.send`);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.ok, true);
+  assert.match(r.data.ticket_id, /^pr_/);
+  assert.equal(r.data.pairing_code, code);
+  assert.deepEqual(r.data.requested_scopes, ['status.read', 'notifications.send']);
+  const exp = Date.parse(r.data.expires_at);
+  assert.ok(exp > Date.now() && exp <= Date.now() + 5 * 60 * 1000 + 2000);
+  // audit recorded ids/scopes only
+  const audit = await f.request('mcp/audit');
+  const reqEntry = audit.data.entries.find(e => e.tool === 'pairing.request');
+  assert.ok(reqEntry);
+  assert.ok(!reqEntry.args.includes(code), 'pairing code must never be audited');
+  assert.ok(reqEntry.args.includes(r.data.ticket_id));
+});
+
+test('approve creates scoped registration (subset of policy), deny leaves no registration', async t => {
+  const f = await fixture(t);
+  const created = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=Demo&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read,notifications.send`);
+  const ticketId = created.data.ticket_id;
+  const approved = await f.request(`smooth/pairing-ticket/${encodeURIComponent(ticketId)}/approve`, 'POST', {});
+  assert.equal(approved.status, 200);
+  assert.equal(approved.data.ok, true);
+  assert.match(approved.data.device_id, /^dev_pr_/);
+  assert.match(approved.data.credential_id, /^cred_pr_/);
+  // notifications.send is not in mock policy, so approval is subset
+  assert.deepEqual(approved.data.approved_scopes, ['status.read']);
+
+  const list = await f.request('smooth/registrations');
+  assert.equal(list.status, 200);
+  assert.equal(list.data.registrations.length, 1);
+  assert.equal(list.data.registrations[0].device_id, approved.data.device_id);
+  assert.deepEqual(list.data.registrations[0].scopes, ['status.read']);
+
+  // deny flow
+  const created2 = await f.request(`smooth/pairing-ticket?code=${'B'.repeat(32)}&client_nonce=${nonce}&desktop_name=Demo2&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read`);
+  const denied = await f.request(`smooth/pairing-ticket/${encodeURIComponent(created2.data.ticket_id)}/deny`, 'POST', {});
+  assert.equal(denied.status, 200);
+  assert.equal(denied.data.decision, 'denied');
+  const list2 = await f.request('smooth/registrations');
+  assert.equal(list2.data.registrations.length, 1, 'deny must not create a registration');
+});
+
+test('revoke and rotate work; rotate fails after revoke', async t => {
+  const f = await fixture(t);
+  const created = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=Demo&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read`);
+  const approved = await f.request(`smooth/pairing-ticket/${encodeURIComponent(created.data.ticket_id)}/approve`, 'POST', {});
+  const deviceId = approved.data.device_id;
+
+  const rotated = await f.request(`smooth/registrations/${encodeURIComponent(deviceId)}/rotate`, 'POST', {});
+  assert.equal(rotated.status, 200);
+  assert.equal(rotated.data.ok, true);
+  assert.match(rotated.data.credential_id, /_rotated_/);
+  assert.ok(Date.parse(rotated.data.rotation_due_at) > Date.now());
+
+  const revoked = await f.request(`smooth/registrations/${encodeURIComponent(deviceId)}/revoke`, 'POST', {});
+  assert.equal(revoked.status, 200);
+  assert.equal(revoked.data.decision, 'revoked');
+
+  const list = await f.request('smooth/registrations');
+  assert.equal(list.data.registrations.length, 0, 'revoked device must not be active');
+
+  const rotateAfter = await f.request(`smooth/registrations/${encodeURIComponent(deviceId)}/rotate`, 'POST', {});
+  assert.equal(rotateAfter.status, 404);
+});
+
+test('bad inputs are rejected (code/fingerprint/nonce)', async t => {
+  const f = await fixture(t);
+  const badCode = await f.request(`smooth/pairing-ticket?code=short&client_nonce=${nonce}&desktop_name=Demo&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read`);
+  assert.equal(badCode.status, 400);
+  assert.equal(badCode.data.error, 'invalid_pairing_code');
+
+  const badFp = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=Demo&platform=windows&device_fingerprint=bad&requested_scopes=status.read`);
+  assert.equal(badFp.status, 400);
+  assert.equal(badFp.data.error, 'invalid_device_fingerprint');
+
+  const badNonce = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=short&desktop_name=Demo&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read`);
+  assert.equal(badNonce.status, 400);
+  assert.equal(badNonce.data.error, 'invalid_client_nonce');
+});

@@ -1,14 +1,14 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-29T13:07:02.740Z",
+  "generatedAt": "2026-12-29T14:23:50.411Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 80,
-    "roadmapPartial": 126,
+    "roadmapOpen": 79,
+    "roadmapPartial": 127,
     "notesNeedingCheck": 198
   },
   "missions": [
@@ -969,7 +969,7 @@
     },
     {
       "section": "SMOOTH × Phone Server (REQ-20261223-163)",
-      "state": "open",
+      "state": "partial",
       "text": "SMOOTH-1 `phoneserver-smooth/v1` QR pairing ticket + paired-desktop registry/scoped"
     },
     {
