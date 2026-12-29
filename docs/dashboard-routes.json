@@ -578,6 +578,12 @@
       "shape": "json"
     },
     {
+      "method": "GET",
+      "path": "/api/opencode/chat-models",
+      "status": "200",
+      "shape": "json"
+    },
+    {
       "method": "POST",
       "path": "/api/opencode/check",
       "status": "200",
@@ -592,6 +598,36 @@
     {
       "method": "POST",
       "path": "/api/opencode/provider",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/sessions/:id/abort",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opencode/sessions/:id/messages",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/sessions/:id/messages",
+      "status": "400",
+      "shape": "call:streamChatMessage"
+    },
+    {
+      "method": "GET",
+      "path": "/api/opencode/sessions",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/opencode/sessions",
       "status": "200",
       "shape": "json"
     },

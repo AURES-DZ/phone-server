@@ -630,9 +630,44 @@ dialog[open] { animation: pop .14s var(--nx-ease); }
 .ai-msg.user { align-self: flex-end; background: var(--nx-accent-soft); }
 .ai-msg.assistant { align-self: flex-start; background: var(--nx-surface-2); border: 1px solid var(--nx-line); }
 .ai-msg pre { margin: 6px 0; }
-.ai-msg code { font: calc(12.5px * var(--nx-fs)) var(--nx-font-mono); background: var(--nx-code); padding: 1px 4px; border-radius: 4px; }
+.ai-msg code { font: calc(12.5px * var(--nx-fs)) var(--nx-font-mono); background: var(--nx-code); padding: var(--nx-space-1) var(--nx-space-2); border-radius: var(--nx-r-sm); }
 .ai-msg .meta { font-size: calc(11.5px * var(--nx-fs)); color: var(--nx-muted); margin-top: 4px; }
 .ai-msg.error { border-color: var(--nx-bad); color: var(--nx-bad); }
+/* OpenCode chat (Phase 2 Slice 2). Reuses nx tokens; RTL + 360px mobile-safe. */
+.oc-wrap { display: flex; flex-direction: column; gap: var(--nx-space-3); }
+.oc-wrap aside.oc-convs { border: 1px solid var(--nx-line); border-radius: var(--nx-r); background: var(--nx-surface-2); display: flex; flex-direction: column; min-width: 220px; }
+.oc-conv-head { display: flex; gap: var(--nx-space-2); align-items: center; padding: var(--nx-space-2) var(--nx-space-3); border-bottom: 1px solid var(--nx-line); }
+.oc-conv-head .grow { min-width: 0; }
+.oc-conv-list { overflow-y: auto; max-height: 340px; }
+.oc-conv { display: flex; flex-direction: column; gap: var(--nx-space-1); padding: var(--nx-space-2) var(--nx-space-3); border: none; background: transparent; text-align: start; cursor: pointer; font: inherit; color: inherit; }
+.oc-conv.active { background: var(--nx-accent-soft); border-radius: var(--nx-r-sm); }
+.oc-conv-title { font-weight: 600; overflow-wrap: anywhere; }
+.oc-conv-meta { font-size: calc(11.5px * var(--nx-fs)); color: var(--nx-muted); overflow-wrap: anywhere; }
+.oc-empty { padding: var(--nx-space-3) var(--nx-space-3); font-size: calc(12.5px * var(--nx-fs)); color: var(--nx-muted); }
+.oc-chat { overflow: hidden; display: flex; flex-direction: column; min-height: 300px; }
+.oc-head { display: flex; gap: var(--nx-space-2); align-items: center; padding: var(--nx-space-2) var(--nx-space-3); border-bottom: 1px solid var(--nx-line); flex-wrap: wrap; }
+.oc-head select { min-width: 10rem; text-overflow: ellipsis; }
+.oc-head select option { direction: ltr; }
+.oc-status { font-size: calc(11.5px * var(--nx-fs)); color: var(--nx-muted); min-width: 0; }
+.oc-log { min-height: 180px; max-height: min(60vh, 520px); overflow-y: auto; padding: var(--nx-space-1) var(--nx-space-5) var(--nx-space-3); display: flex; flex-direction: column; gap: var(--nx-space-3); border-top: 1px solid var(--nx-line); }
+.oc-msg { max-width: min(760px, 92%); padding: var(--nx-space-2) var(--nx-space-3); border-radius: var(--nx-r); line-height: 1.55; overflow-wrap: anywhere; }
+.oc-msg.user { align-self: flex-end; background: var(--nx-accent-soft); }
+.oc-msg.assistant { align-self: flex-start; background: var(--nx-surface-2); border: 1px solid var(--nx-line); }
+.oc-msg pre { margin: var(--nx-space-2) 0; }
+.oc-msg code { font: calc(12.5px * var(--nx-fs)) var(--nx-font-mono); background: var(--nx-code); padding: var(--nx-space-1) var(--nx-space-2); border-radius: var(--nx-r-sm); }
+.oc-msg .btn { font-size: calc(11.5px * var(--nx-fs)); padding: var(--nx-space-1) var(--nx-space-2); margin-inline-start: var(--nx-space-2); }
+.oc-input { display: flex; gap: var(--nx-space-2); padding: var(--nx-space-3); border-top: 1px solid var(--nx-line); align-items: flex-end; }
+.oc-input textarea { resize: vertical; min-height: 42px; max-height: 40vh; }
+.oc-input .btn { white-space: nowrap; flex: 0 0 auto; min-width: 4.5rem; }
+#ocModel { min-width: 8rem; text-overflow: ellipsis; }
+@media (max-width: 520px) {
+  .oc-wrap { flex-direction: column; }
+  .oc-wrap aside.oc-convs { min-width: 0; max-height: 30vh; border-bottom: 1px solid var(--nx-line); }
+  .oc-conv-list { max-height: none; overflow-y: auto; }
+  .oc-chat { min-height: auto; }
+}
+[dir="rtl"] .oc-msg.user { align-self: flex-start; }
+[dir="rtl"] .oc-msg.assistant { align-self: flex-end; }
 .ai-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--nx-line); align-items: flex-end; }
 .ai-input textarea { resize: vertical; min-height: 42px; max-height: 40vh; }
 /* AIUX-R2: the Send label never breaks into two lines, and Latin model ids stay
@@ -1026,7 +1061,7 @@ html[data-layout="kiosk"] #dockStrip { display: flex; align-items: center; gap: 
 .wbig small { font-size: .38em; font-weight: 500; color: var(--nx-muted); letter-spacing: 0; }
 .wnotes { white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
 .wnotes ul { margin: 4px 0; padding-inline-start: 20px; } .wnotes p { margin: 0 0 6px; } .wnotes h4 { margin: 6px 0 2px; font-size: var(--nx-text-base); }
-.wnotes code { background: var(--nx-code); padding: 1px 4px; border-radius: 4px; font-family: var(--nx-font-mono); font-size: .92em; }
+.wnotes code { background: var(--nx-code); padding: var(--nx-space-1) var(--nx-space-2); border-radius: var(--nx-r-sm); font-family: var(--nx-font-mono); font-size: .92em; }
 .wlinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .wlinks a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); color: var(--nx-text); min-width: 0; }
 .wlinks a:hover { background: var(--nx-hover); text-decoration: none; }

@@ -228,4 +228,139 @@ object OpenCode {
         }
         return status(ctx, paths, cfg).put("specs", specs)
     }
+
+    // ---- Phase 2 Slice 2: chat (REQ-20261228-006) ----
+
+    private fun sessionsRoot(ctx: android.content.Context): JSONObject =
+        meta(ctx).optJSONObject("oc_sessions") ?: JSONObject()
+
+    private fun saveSessions(ctx: android.content.Context, root: JSONObject) {
+        val m = meta(ctx); m.put("oc_sessions", root); saveMeta(ctx, m)
+    }
+
+    private fun newSessionId() = "s" + System.currentTimeMillis().toString(36) +
+        java.util.UUID.randomUUID().toString().substring(0, 4)
+
+    /** Models exposed to the chat picker: configured providers only, free-first by strength. */
+    fun chatModelsInfo(ctx: android.content.Context, paths: Paths, cfg: Config): JSONObject {
+        val configured = configured(ctx, paths)
+        val refs = configured.flatMap { c -> c.models.map { "${c.id}/${it}" } }
+        val sorted = AiModelsCore.sortRefs(refs)
+        val models = JSONArray()
+        for (ref in sorted) {
+            val at = ref.indexOf('/')
+            val provider = ref.substring(0, at)
+            val model = ref.substring(at + 1)
+            val spec = OpenCodeCore.DEFAULT_SPECS[provider]
+            models.put(JSONObject().put("id", ref).put("provider", provider)
+                .put("name", spec?.name ?: provider).put("free", AiModelsCore.isFreeModel(provider, model)))
+        }
+        return JSONObject().put("ok", true).put("models", models)
+            .put("default", AiModelsCore.defaultRef(sorted) ?: null)
+    }
+
+    /** List conversations (newest first). */
+    fun listSessions(ctx: android.content.Context, paths: Paths, cfg: Config): JSONObject {
+        val root = sessionsRoot(ctx)
+        val arr = root.keys().asSequence().mapNotNull { root.optJSONObject(it) }.toList()
+            .sortedByDescending { it.optLong("at") }
+        val out = JSONArray()
+        for (o in arr) {
+            out.put(JSONObject().put("id", o.optString("id")).put("title", o.optString("title"))
+                .put("model", o.optString("model")).put("at", o.optLong("at"))
+                .put("msgCount", o.optJSONArray("msgs")?.length() ?: 0))
+        }
+        return JSONObject().put("ok", true).put("sessions", out)
+    }
+
+    /** Create a conversation. */
+    fun createSession(ctx: android.content.Context, paths: Paths, cfg: Config, b: JSONObject): JSONObject {
+        val title = b.optString("title").takeIf { it.isNotBlank() } ?: txNewChat()
+        val model = b.optString("model").takeIf { it.isNotBlank() }
+        val id = newSessionId()
+        val now = System.currentTimeMillis()
+        val root = sessionsRoot(ctx)
+        root.put(id, JSONObject().put("id", id).put("title", title).put("model", model ?: JSONObject.NULL)
+            .put("at", now).put("msgs", JSONArray()))
+        saveSessions(ctx, root)
+        return JSONObject().put("ok", true).put("session", JSONObject()
+            .put("id", id).put("title", title).put("model", model).put("at", now).put("msgs", JSONArray()))
+    }
+
+    /** Return one conversation's messages. */
+    fun sessionMessages(ctx: android.content.Context, paths: Paths, cfg: Config, id: String): JSONObject {
+        val o = sessionsRoot(ctx).optJSONObject(id)
+        return if (o != null) JSONObject().put("ok", true).put("session", o)
+        else JSONObject().put("ok", false).put("error", "not-found")
+    }
+
+    /** Stream a reply from the running OpenCode server (SSE proxy). Secrets never leave the phone. */
+    fun streamChatMessage(ctx: android.content.Context, paths: Paths, cfg: Config, id: String, b: JSONObject): Response? {
+        val pw = password(paths) ?: return Response.error(400, "no-password")
+        val auth = "Basic " + Base64.getEncoder().encodeToString("opencode:$pw".toByteArray())
+        val content = b.optString("content").takeIf { it.isNotBlank() }
+            ?: return Response.error(400, "empty-message")
+        val model = b.optString("model").takeIf { it.isNotBlank() }
+        // Ensure the session exists and record the user message.
+        val root = sessionsRoot(ctx)
+        var sess = root.optJSONObject(id)
+        if (sess == null) {
+            val now = System.currentTimeMillis()
+            sess = JSONObject().put("id", id).put("title", content.take(60))
+                .put("model", model ?: JSONObject.NULL).put("at", now).put("msgs", JSONArray())
+            root.put(id, sess)
+        }
+        val msgs = sess.optJSONArray("msgs") ?: JSONArray()
+        msgs.put(JSONObject().put("role", "user").put("content", content)
+            .put("at", System.currentTimeMillis()))
+        sess.put("msgs", msgs).put("at", System.currentTimeMillis())
+        saveSessions(ctx, root)
+        // Upstream messages (roles/content only).
+        val upstream = JSONArray()
+        for (i in 0 until msgs.length()) {
+            val m = msgs.getJSONObject(i)
+            upstream.put(JSONObject().put("role", m.optString("role")).put("content", m.optString("content")))
+        }
+        val body = JSONObject().put("model", model ?: JSONObject.NULL).put("messages", upstream)
+        return runCatching {
+            val c = URL("http://127.0.0.1:$PORT/api/sessions/$id/messages/stream").openConnection() as HttpURLConnection
+            c.doOutput = true; c.requestMethod = "POST"
+            c.setRequestProperty("Authorization", auth)
+            c.setRequestProperty("Content-Type", "application/json")
+            c.setRequestProperty("Accept", "text/event-stream")
+            c.connectTimeout = 5000; c.readTimeout = 90000; c.instanceFollowRedirects = false
+            c.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = c.responseCode
+            if (code !in 200..299) {
+                c.errorStream?.use { _ -> }
+                Response.error(code, "OpenCode stream returned HTTP $code")
+            } else {
+                Response(200, byteArrayOf(), "text/event-stream",
+                    headers = mapOf("Cache-Control" to "no-cache", "Connection" to "keep-alive"),
+                    stream = { out ->
+                        val input = c.inputStream
+                        input.use { inn ->
+                            val buf = ByteArray(8192)
+                            while (true) {
+                                val read = inn.read(buf)
+                                if (read < 0) break
+                                out.write(buf, 0, read); out.flush()
+                            }
+                        }
+                    },
+                    onClose = { c.disconnect() })
+            }
+        }.getOrElse { Response.error(502, "OpenCode stream unavailable") }
+    }
+
+    /** Mark a conversation aborted (client stops reading on its AbortController). */
+    fun abortSession(ctx: android.content.Context, paths: Paths, cfg: Config, id: String): JSONObject {
+        val o = sessionsRoot(ctx).optJSONObject(id)
+        ?: return JSONObject().put("ok", false).put("error", "not-found")
+        o.put("aborted", true).put("at", System.currentTimeMillis())
+        saveSessions(ctx, sessionsRoot(ctx))
+        return JSONObject().put("ok", true).put("aborted", true).put("id", id)
+    }
+
+    private fun txNewChat() = "New chat"
 }

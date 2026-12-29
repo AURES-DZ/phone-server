@@ -1,7 +1,7 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-28T19:05:47.954Z",
+  "generatedAt": "2026-12-29T05:38:33.573Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 80,
     "roadmapPartial": 127,
-    "notesNeedingCheck": 194
+    "notesNeedingCheck": 195
   },
   "missions": [
     {
@@ -1184,6 +1184,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261228-006 Phase 2 Slice 2: OpenCode chat surface",
+      "status": "Fixed — needs device check: CI-gated source/mocks/docs only; real streaming chat answer and rendered Chromium/Android visual QA remain NOT VERIFIED on this host (no device/browser)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "REQ-20261228-006 Phase 2 Slice 1: minimal server-side OpenCode contract",

@@ -18,6 +18,12 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.2.1 — 27 December 2026
+### REQ-20261228-006 Phase 2 Slice 2: OpenCode chat surface
+- **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
+- **Cause:** After Slice 1 (server-side contract), there was no chat UI: no conversation list, no streaming replies, no model picker, and no way to start/stop a chat from the dashboard.
+- **Fix:** Added OpenCode chat endpoints (`/api/opencode/sessions*`, `/api/opencode/chat-models`, SSE stream proxy, abort) in `OpenCode.kt` wired through `DashboardAiRoutes.kt`; dashboard OpenCode pane reusing the AI renderer (`md()`, `copyBtn()`, SSE + `AbortController`) with conversation list, new chat, streaming replies, stop, free-first configured model picker, markdown/code with copy, dark/light, Arabic RTL and 360px-mobile-safe CSS; i18n keys `opencode.*` EN/AR/PT-BR; mock parity in `tests/dashboard-mock/server.cjs`; `tests/opencode-chat.test.cjs` (4 tests). Guards: `tests/opencode-chat.test.cjs`, `tests/dashboard-mock.test.cjs`, CI Build/Visual.
+- **Status:** Fixed — needs device check: CI-gated source/mocks/docs only; real streaming chat answer and rendered Chromium/Android visual QA remain NOT VERIFIED on this host (no device/browser).
+
 ### REQ-20261228-006 Phase 2 Slice 1: minimal server-side OpenCode contract
 - **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
 - **Cause:** After the clean slate (Phase 1), the module had no server-side contract: no lifecycle, no configured-only catalog, no cached health probe, and no vault-only key path.

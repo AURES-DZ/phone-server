@@ -35,6 +35,27 @@ internal fun Dashboard.dashboardAiRoutes(r: Request, seg: List<String>, peer: Pe
             val res = OpenCode.removeProvider(ctx, paths, cfg, b.optString("provider"))
             Response.json(res, if (res.optBoolean("ok")) 200 else 400)
         }
+        // Phase 2 Slice 2: OpenCode chat (REQ-20261228-006).
+        r.method == "GET" && seg == listOf("opencode", "chat-models") ->
+            Response.json(OpenCode.chatModelsInfo(ctx, paths, cfg))
+        r.method == "GET" && seg == listOf("opencode", "sessions") ->
+            Response.json(OpenCode.listSessions(ctx, paths, cfg))
+        r.method == "POST" && seg == listOf("opencode", "sessions") -> {
+            val res = OpenCode.createSession(ctx, paths, cfg, r.json())
+            Response.json(res, if (res.optBoolean("ok")) 200 else 400)
+        }
+        r.method == "GET" && seg.size == 4 && seg[0] == "opencode" && seg[1] == "sessions" && seg[3] == "messages" -> {
+            val res = OpenCode.sessionMessages(ctx, paths, cfg, seg[2])
+            Response.json(res, if (res.optBoolean("ok")) 200 else 404)
+        }
+        r.method == "POST" && seg.size == 4 && seg[0] == "opencode" && seg[1] == "sessions" && seg[3] == "messages" -> {
+            val res = OpenCode.streamChatMessage(ctx, paths, cfg, seg[2], r.json())
+            if (res == null) Response.error(400, "OpenCode is not ready") else res
+        }
+        r.method == "POST" && seg.size == 4 && seg[0] == "opencode" && seg[1] == "sessions" && seg[3] == "abort" -> {
+            val res = OpenCode.abortSession(ctx, paths, cfg, seg[2])
+            Response.json(res, if (res.optBoolean("ok")) 200 else 404)
+        }
         else -> null
     }
 }

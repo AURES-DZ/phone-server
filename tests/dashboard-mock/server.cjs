@@ -738,6 +738,54 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         ocAudit('opencode.provider_remove', {provider: id});
         return send(res, {...ocStatus(), ok: true, removed: id});
       }
+      // Phase 2 Slice 2: chat sessions + streaming (REQ-20261228-006).
+      const ocSessions = p.ocSessions ||= {};
+      if (method === 'GET' && action === 'opencode/chat-models') {
+        const configured = Object.keys(oc.configured);
+        const refs = configured.flatMap(id => (OC_SPECS.find(x => x.id === id)?.models || []).map(m => id + '/' + m));
+        const freeFirst = [...refs].sort((a, b) => {
+          const af = a.endsWith(':free') || a.includes('-free') ? 0 : 1;
+          const bf = b.endsWith(':free') || b.includes('-free') ? 0 : 1;
+          return af - bf || a.localeCompare(b);
+        });
+        return send(res, {ok: true, models: freeFirst.map(ref => {
+          const slash = ref.indexOf('/'); const id = ref.slice(0, slash); const model = ref.slice(slash + 1);
+          const spec = OC_SPECS.find(x => x.id === id);
+          return {id: ref, provider: id, name: (spec && spec.name) || id, free: model.endsWith(':free') || model.includes('-free')};
+        })});
+      }
+      if (method === 'GET' && action === 'opencode/sessions') {
+        const list = Object.values(ocSessions).sort((a, b) => b.at - a.at);
+        return send(res, {ok: true, sessions: list.map(s => ({id: s.id, title: s.title, model: s.model, at: s.at, msgCount: (s.msgs || []).length}))});
+      }
+      if (method === 'POST' && action === 'opencode/sessions') {
+        const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+        const now = Date.now();
+        ocSessions[id] = {id, title: String(b.title || 'New chat'), model: b.model || null, at: now, msgs: []};
+        return send(res, {ok: true, session: ocSessions[id]});
+      }
+      if (method === 'GET' && s.length === 4 && s[0] === 'opencode' && s[1] === 'sessions' && s[3] === 'messages') {
+        const s2 = ocSessions[s[2]];
+        if (!s2) return send(res, {ok: false, error: 'not-found'}, 404);
+        return send(res, {ok: true, session: s2});
+      }
+      if (method === 'POST' && s.length === 5 && s[0] === 'opencode' && s[1] === 'sessions' && s[3] === 'messages' && s[4] === 'stream') {
+        const s2 = ocSessions[s[2]];
+        if (!s2) return send(res, {ok: false, error: 'not-found'}, 404);
+        s2.msgs = [...(s2.msgs || []), {role: 'user', content: String(b.content || ''), at: Date.now()}];
+        const reply = 'This is a canned OpenCode mock reply. Your provider is configured and the stream works.';
+        const sse = 'data: {"delta":"This is a canned OpenCode mock reply. "}\n\n' +
+          'data: {"delta":"Your provider is configured and the stream works."}\n\n' +
+          'data: [DONE]\n\n';
+        s2.msgs.push({role: 'assistant', content: reply, at: Date.now()});
+        return send(res, sse, 200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache'});
+      }
+      if (method === 'POST' && s.length === 4 && s[0] === 'opencode' && s[1] === 'sessions' && s[3] === 'abort') {
+        const s2 = ocSessions[s[2]];
+        if (!s2) return send(res, {ok: false, error: 'not-found'}, 404);
+        s2.aborted = true; s2.at = Date.now();
+        return send(res, {ok: true, aborted: true, id: s2.id});
+      }
       return unknown(req, res);
     }
     if (action === 'ui/prefs') {

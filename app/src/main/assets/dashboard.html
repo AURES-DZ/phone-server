@@ -469,6 +469,7 @@ window.__bootStatus.catch(() => {});
         <button type="button" role="tab" id="aiTab-providers" aria-controls="aiPane-providers" data-ai-tab="providers" aria-selected="false" tabindex="-1" data-i18n="ai.tab.providers">Providers</button>
         <button type="button" role="tab" id="aiTab-ondevice" aria-controls="aiPane-ondevice" data-ai-tab="ondevice" aria-selected="false" tabindex="-1" data-i18n="ai.tab.ondevice">On this phone</button>
         <button type="button" role="tab" id="aiTab-automation" aria-controls="aiPane-automation" data-ai-tab="automation" aria-selected="false" tabindex="-1" data-i18n="ai.tab.automation">Automation</button>
+        <button type="button" role="tab" id="aiTab-opencode" aria-controls="aiPane-opencode" data-ai-tab="opencode" aria-selected="false" tabindex="-1" data-i18n="opencode.title">OpenCode</button>
         <button type="button" role="tab" id="aiTab-usage" aria-controls="aiPane-usage" data-ai-tab="usage" aria-selected="false" tabindex="-1" data-i18n="ai.tab.usage">Usage &amp; API</button>
       </div>
       <div data-ai-pane="chat" id="aiPane-chat" role="tabpanel" aria-labelledby="aiTab-chat">
@@ -659,6 +660,28 @@ window.__bootStatus.catch(() => {});
         </details>
       </div>
 
+      </div>
+      <div data-ai-pane="opencode" id="aiPane-opencode" role="tabpanel" aria-labelledby="aiTab-opencode" class="hidden">
+      <div class="oc-wrap" role="region" aria-label="OpenCode chat" dir="auto">
+        <aside class="oc-convs" aria-label="OpenCode conversations">
+          <div class="oc-conv-head"><span class="grow" data-i18n="opencode.conversations">Conversations</span>
+            <button class="btn ghost sm" id="ocNewConv" data-act="ocNewConv" data-i18n="opencode.newChat">New chat</button></div>
+          <div class="oc-conv-list" id="ocConvList"></div>
+          <div class="oc-empty hint" id="ocEmpty" style="display:none" data-i18n="opencode.noConvs">No conversations yet. Start a new chat.</div>
+        </aside>
+        <section class="oc-chat" aria-label="OpenCode chat">
+          <div class="oc-head">
+            <select id="ocModel" aria-label="Model" data-i18n-aria-label="opencode.model" dir="ltr"></select>
+            <span class="oc-status grow" id="ocStatus"></span>
+            <button class="btn sm" id="ocStop" data-act="ocStop" data-i18n="opencode.stop" disabled>Stop</button>
+          </div>
+          <div class="oc-log" id="ocLog" aria-live="polite"></div>
+          <form class="oc-input" id="ocForm">
+            <textarea id="ocText" rows="2" aria-label="Message" data-i18n-aria-label="opencode.askPlaceholder"></textarea>
+            <button class="btn primary" id="ocSend" type="submit" data-i18n="opencode.send">Send</button>
+          </form>
+        </section>
+      </div>
       </div>
       <div data-ai-pane="usage" id="aiPane-usage" role="tabpanel" aria-labelledby="aiTab-usage" class="hidden">
       <h2 data-i18n="ai.usageTitle">Usage & Cost</h2>
@@ -5641,13 +5664,137 @@ function aiWhere() {
   $('#aiWhere').innerHTML = !m ? '' : m.local ? `${icon('check')} ${tx('ai.localHint', 'On this phone: nothing leaves it')}`
     : `${icon('alert')} ${tx('ai.cloudHint', 'Cloud: messages go to')} ${esc(m.label)}${m.free ? '' : ' · ' + esc(tx('ai.paidTag', 'Paid'))}${paidNote}`;
 }
+// ---- OpenCode chat (Phase 2 Slice 2, REQ-20261228-006) ----
+// Conversation list + streaming chat against /api/opencode/sessions/*,
+// reusing the AI chat renderer pattern (md(), copyBtn(), SSE + AbortController).
+const ocState = {sessions: [], sid: '', msgs: [], ctrl: null, models: [], selModel: ''};
+function ocModelOptions() {
+  const sel = $('#ocModel'); if (!sel) return;
+  const q = (sel.dataset.filter || '').toLowerCase();
+  const list = ocState.models.filter(m => !q || `${m.id} ${m.provider} ${m.name}`.toLowerCase().includes(q));
+  setHTML(sel, list.map(m => `<option value="${esc(m.id)}">${esc(m.name)}${m.free ? ' · ' + tx('opencode.free', 'free') : ''}</option>`).join('')
+    || `<option value="">${tx('opencode.noProvider', 'No provider configured. Add a provider key first.')}</option>`);
+  const listIds = list.map(m => m.id);
+  if (ocState.selModel && listIds.includes(ocState.selModel)) sel.value = ocState.selModel;
+  else if (list.length) { sel.value = list[0].id; ocState.selModel = list[0].id; }
+  else sel.value = '';
+}
+function ocStatusText() {
+  const st = $('#ocStatus'); if (!st) return;
+  st.textContent = ocState.ctrl ? tx('opencode.streaming', 'Streaming…') : '';
+}
+function ocConvHtml(s) {
+  const active = s.id === ocState.sid ? ' active' : '';
+  return `<button type="button" class="oc-conv${active}" data-act="ocSelConv" data-id="${esc(s.id)}" role="option">
+    <div class="oc-conv-title">${esc(s.title || tx('opencode.newChat', 'New chat'))}</div>
+    <div class="oc-conv-meta">${esc(s.model || '')}</div>
+  </button>`;
+}
+function ocDrawConvs() {
+  const list = $('#ocConvList'); const empty = $('#ocEmpty'); if (!list) return;
+  setHTML(list, ocState.sessions.map(ocConvHtml).join(''));
+  if (empty) empty.style.display = ocState.sessions.length ? 'none' : 'block';
+}
+function ocMsgHtml(m) {
+  const role = m.role; const content = m.content || '';
+  const rendered = role === 'assistant' ? md(content) : esc(content);
+  return `<div class="oc-msg ${role}"><div class="oc-bubble">${rendered}</div>${role === 'assistant' ? copyBtn(content, 'Copied') : ''}</div>`;
+}
+function ocDrawChat() {
+  const log = $('#ocLog'); if (!log) return;
+  const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30, keepTop = log.scrollTop;
+  setHTML(log, ocState.msgs.map(ocMsgHtml).join('') || `<div class="empty">${icon('sparkle')}<div>${esc(tx('opencode.noConvs', 'No conversations yet. Start a new chat.'))}</div></div>`);
+  log.scrollTop = atEnd ? log.scrollHeight : keepTop;
+}
+async function ocLoad() {
+  try { const r = await api('opencode/sessions'); ocState.sessions = Array.isArray(r.sessions) ? r.sessions : []; }
+  catch (e) { ocState.sessions = []; }
+  try { const cm = await api('opencode/chat-models'); if (Array.isArray(cm.models)) window.ocSetModels(cm.models); }
+  catch (e) { /* models only matter once a provider is configured */ }
+  ocDrawConvs();
+  if (ocState.sid && !ocState.sessions.find(s => s.id === ocState.sid)) ocState.sid = ocState.sessions[0]?.id || '';
+  if (ocState.sid) ocOpenSession(ocState.sid); else { ocState.msgs = []; ocDrawChat(); }
+}
+async function ocOpenSession(id) {
+  const s = ocState.sessions.find(x => x.id === id); if (!s) return;
+  ocState.sid = id;
+  try { const r = await api(`opencode/sessions/${id}/messages`); ocState.msgs = (r.session && r.session.msgs) || []; }
+  catch (e) { ocState.msgs = []; }
+  $('#ocConvList')?.querySelectorAll('[data-id]').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  ocModelOptions(); ocDrawChat();
+}
+async function ocNewConv() {
+  const model = $('#ocModel').value || ocState.models[0]?.id || '';
+  const title = tx('opencode.newChat', 'New chat');
+  try { const r = await api('opencode/sessions', {method: 'POST', body: {title, model}});
+    if (r.session) { ocState.sessions.unshift(r.session); ocState.sid = r.session.id; ocDrawConvs(); ocOpenSession(r.session.id); } }
+  catch (e) { toast(e.message || tx('opencode.error', 'Error'), true); }
+}
+async function ocSend(text) {
+  if (!ocState.sid) return ocNewConv().then(() => { if (text) ocSend(text); });
+  if (!text) return;
+  const model = $('#ocModel').value || '';
+  ocState.msgs.push({role: 'user', content: text});
+  const reply = {role: 'assistant', content: '', model};
+  ocState.msgs.push(reply); ocDrawChat(); ocStatusText();
+  const ctrl = ocState.ctrl = new AbortController();
+  $('#ocSend').textContent = tx('opencode.stop', 'Stop'); $('#ocSend').disabled = true; $('#ocStop').disabled = true;
+  let shown = 0;
+  try {
+    const res = await fetch(apiBase() + `opencode/sessions/${ocState.sid}/messages/stream`, {method: 'POST', signal: ctrl.signal,
+      headers: {'X-PhoneServer-Request': '1', 'Content-Type': 'application/json'}, body: JSON.stringify({content: text, model})});
+    if (res.status === 401) return showLogin();
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const line of lines) {
+        const data = line.startsWith('data:') ? line.slice(5).trim() : '';
+        if (!data || data === '[DONE]') continue;
+        try { const o = JSON.parse(data); if (o.delta) reply.content += o.delta; } catch {}
+      }
+      if (Date.now() - shown > 100) { shown = Date.now(); ocDrawChat(); }
+    }
+    if (!reply.content) reply.content = tx('opencode.error', 'Error');
+  } catch (e) {
+    if (ctrl.signal.aborted) reply.content += reply.content ? ' …' : ' (stopped)';
+    else reply.error = e.message;
+  } finally {
+    ocState.ctrl = null; $('#ocSend').textContent = tx('opencode.send', 'Send'); $('#ocSend').disabled = false; $('#ocStop').disabled = false;
+    ocStatusText(); ocSaveSession(); ocDrawChat();
+  }
+}
+function ocSaveSession() {
+  if (!ocState.sid) return;
+  const s = ocState.sessions.find(x => x.id === ocState.sid);
+  if (s) { s.msgs = ocState.msgs; s.at = Date.now(); s.model = $('#ocModel').value || s.model; }
+}
+$('#ocForm')?.addEventListener('submit', e => {
+  e.preventDefault();
+  if (ocState.ctrl) return ocState.ctrl.abort();
+  const text = $('#ocText').value.trim(); if (!text) return;
+  $('#ocText').value = ''; ocSend(text);
+});
+$('#ocStop')?.addEventListener('click', e => { e.preventDefault(); if (ocState.ctrl) ocState.ctrl.abort(); });
+$('#ocText')?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#ocForm').requestSubmit(); } });
+$('#ocConvList')?.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-act="ocSelConv"]'); if (b) ocOpenSession(b.dataset.id);
+});
+$('#ocNewConv')?.addEventListener('click', e => { e.preventDefault(); ocNewConv(); });
+$('#ocModel')?.addEventListener('change', e => { ocState.selModel = e.target.value; const s = ocState.sessions.find(x => x.id === ocState.sid); if (s) s.model = e.target.value; });
+// Load models when OpenCode status is fetched; exposed globally for the status handler.
+window.ocSetModels = (models) => { ocState.models = models || []; ocModelOptions(); };
 $('#aiModelFilter').oninput = aiModelOptions;
 $('#aiSession').onchange = e => aiSelectSession(e.target.value);
 
 const FIT = {fits: ['plain', 'Fits'], tight: ['starting', 'Tight on memory'], 'too-big': ['backoff', 'Too big for this phone'], 'no-space': ['backoff', 'Not enough space']};
 const fits = (ramMb, total) => ramMb < total * 0.55 ? ['running', 'Fits this phone'] : ramMb < total * 0.75 ? ['starting', 'Tight on memory'] : ['backoff', 'Too big for this phone'];
 let aiSubTab = stored('ps.ai.tab') || 'chat';
-const AI_TABS = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'usage'];
+const AI_TABS = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'opencode', 'usage'];
 function showAiTab(id) {
   // No/invalid subpath keeps the remembered tab (localStorage), then falls back to first.
   aiSubTab = AI_TABS.includes(id) ? id : (AI_TABS.includes(aiSubTab) ? aiSubTab : 'chat');
@@ -5656,9 +5803,10 @@ function showAiTab(id) {
   $$('#aiTabs [data-ai-tab]').forEach(b => { const on = b.dataset.aiTab === aiSubTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $$('[data-ai-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.aiPane !== aiSubTab));
   if (aiSubTab === 'rag' && typeof ragPaint === 'function') ragPaint();
+  if (aiSubTab === 'opencode' && typeof ocLoad === 'function') ocLoad();
 }
 $('#aiTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-ai-tab]'); if (b) showAiTab(b.dataset.aiTab); });
-$('#aiTabs')?.addEventListener('keydown', e => { const order = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'usage']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
+$('#aiTabs')?.addEventListener('keydown', e => { const order = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'opencode', 'usage']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
 async function renderAi() {
   aiLoad();
   showAiTab(aiSubTab);
