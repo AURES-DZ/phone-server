@@ -864,6 +864,11 @@ class Mcp(
             call("POST", "/api/modules/$id/$action")
             "$action requested for $id; jobs run one at a time, watch list_modules for the result"
         }
+        // Phase 2 Slice 3: OpenCode lifecycle through MCP (REQ-20261228-006).
+        "opencode_status" -> call("GET", "/api/opencode/status")
+        "opencode_catalog" -> call("GET", "/api/opencode/catalog")
+        "opencode_start" -> { call("POST", "/api/opencode/start"); "OpenCode start requested (audited); watch opencode_status for the result" }
+        "opencode_stop" -> { call("POST", "/api/opencode/stop"); "OpenCode stop requested (audited); watch opencode_status for the result" }
         "restart_server" -> { call("POST", "/api/server/restart"); "Server restarting; services come back in a few seconds" }
         "encrypted_dns" -> when (val action = a.getString("action")) {
             "status" -> call("GET", "/api/adguard/tls")

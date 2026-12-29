@@ -276,6 +276,10 @@ object McpCore {
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "action" to string("install, update, remove, start or stop", "^(install|update|remove|start|stop)$", 16),
             required = listOf("id", "action")), write = true, group = "services"),
+        Tool("opencode_status", "OpenCode status", "OpenCode agent-module lifecycle: stopped/starting/running/failed plus reason, configured providers and default model.", schema()),
+        Tool("opencode_catalog", "OpenCode catalog", "OpenCode provider specs and which ones have a key configured (keys themselves are never returned).", schema()),
+        Tool("opencode_start", "Start OpenCode", "Starts the OpenCode agent module (idempotent, audited). Needs a configured provider key first.", schema(), write = true, group = "services"),
+        Tool("opencode_stop", "Stop OpenCode", "Stops the OpenCode agent module (idempotent, audited).", schema(), write = true, group = "services"),
         Tool("restart_server", "Restart the server", "Restarts the daemon supervisor and every service. The dashboard and this MCP connection stay up.", schema(), write = true, group = "services"),
         Tool("encrypted_dns", "Encrypted DNS (AdGuard)", "AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using the phone's Tailscale certificate: status, enable or disable.", schema(
             "action" to string("status, enable or disable", "^(status|enable|disable)$", 16),
