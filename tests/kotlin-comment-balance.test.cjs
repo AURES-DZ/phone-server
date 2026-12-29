@@ -73,6 +73,11 @@ test('SmoothCore type/API regressions that failed CI on 90a352e stay fixed', () 
   assert.ok(!/\.plusDays\(/.test(core), 'Instant has no plusDays(); use plus(7, ChronoUnit.DAYS)');
   const routes = fs.readFileSync(path.join(root, 'app/src/main/java/dev/phoneserver/DashboardSmoothRoutes.kt'), 'utf8');
   assert.ok(!/\/\*\)\./.test(routes), 'no /* inside KDoc (opens a nested comment that swallows the file)');
+  // isValidPairingCode is a member of object PairingCore, not a top-level function
+  // (CI run 52576919599 failed compileFullDebugUnitTestKotlin on unqualified calls).
+  const test = fs.readFileSync(path.join(root, 'app/src/test/java/dev/phoneserver/SmoothCoreTest.kt'), 'utf8');
+  const unqualified = test.split('\n').filter(l => /(^|[^.\w])isValidPairingCode\(/.test(l));
+  assert.deepEqual(unqualified, [], `call PairingCore.isValidPairingCode(...): ${unqualified.join(' | ')}`);
 });
 
 test('the Smooth routes file is reachable from Dashboard.route()', () => {

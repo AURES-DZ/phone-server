@@ -72,11 +72,11 @@ class SmoothCoreTest {
     }
 
     @Test fun pairingCodeValidation() {
-        assertTrue(isValidPairingCode("A".repeat(16)))
-        assertTrue(isValidPairingCode("A".repeat(128)))
-        assertFalse(isValidPairingCode("short"))
-        assertFalse(isValidPairingCode(""))
-        assertFalse(isValidPairingCode("A".repeat(129)))
+        assertTrue(PairingCore.isValidPairingCode("A".repeat(16)))
+        assertTrue(PairingCore.isValidPairingCode("A".repeat(128)))
+        assertFalse(PairingCore.isValidPairingCode("short"))
+        assertFalse(PairingCore.isValidPairingCode(""))
+        assertFalse(PairingCore.isValidPairingCode("A".repeat(129)))
     }
 
     @Test fun deviceRegistrationLifecycle() {
@@ -111,7 +111,7 @@ class SmoothCoreTest {
         val tid = "pr_test_create_001"
         val pc = "B".repeat(32)
         val created = PairingCore.createTicket(
-            tid, pc, "session-user-1", "C".repeat(24), "Demo Desktop", "windows",
+            tid, pc, "session-create", "C".repeat(24), "Demo Desktop", "windows",
             "sha256:" + "0".repeat(64),
             mutableSetOf("status.read"),
             now
@@ -125,7 +125,7 @@ class SmoothCoreTest {
         // Rate limit: same session can create up to 5 within the window
         val tid2 = "pr_test_create_002"
         val created2 = PairingCore.createTicket(
-            tid2, "D".repeat(32), "session-user-1", "C".repeat(24), "Demo Desktop", "windows",
+            tid2, "D".repeat(32), "session-create", "C".repeat(24), "Demo Desktop", "windows",
             "sha256:" + "0".repeat(64),
             mutableSetOf("status.read"),
             now
@@ -134,7 +134,7 @@ class SmoothCoreTest {
 
         // Invalid pairing code rejected
         val bad = PairingCore.createTicket(
-            "pr_bad", "short", "session-user-1", "C".repeat(24), "D", "windows",
+            "pr_bad", "short", "session-badcode", "C".repeat(24), "D", "windows",
             "sha256:" + "0".repeat(64),
             mutableSetOf("status.read"), now
         )
@@ -145,7 +145,7 @@ class SmoothCoreTest {
         val now = Instant.now()
         val tid = "pr_test_deny_001"
         val created = PairingCore.createTicket(
-            tid, "B".repeat(32), "session-user-1", "C".repeat(24), "Demo Desktop", "windows",
+            tid, "B".repeat(32), "session-deny", "C".repeat(24), "Demo Desktop", "windows",
             "sha256:" + "0".repeat(64),
             mutableSetOf("status.read"),
             now
@@ -157,7 +157,7 @@ class SmoothCoreTest {
 
         val tid2 = "pr_test_expire_001"
         val created2 = PairingCore.createTicket(
-            tid2, "D".repeat(32), "session-user-1", "C".repeat(24), "Demo Desktop", "windows",
+            tid2, "D".repeat(32), "session-create", "C".repeat(24), "Demo Desktop", "windows",
             "sha256:" + "0".repeat(64),
             mutableSetOf("status.read"),
             now
@@ -171,7 +171,7 @@ class SmoothCoreTest {
         val now = Instant.now()
         val tid = "pr_test_approve_001"
         val created = PairingCore.createTicket(
-            tid, "B".repeat(32), "session-user-1", "C".repeat(24), "Demo Desktop", "windows",
+            tid, "B".repeat(32), "session-deny", "C".repeat(24), "Demo Desktop", "windows",
             "sha256:" + "0".repeat(64),
             mutableSetOf("status.read", "notifications.send"), // second not in policy
             now
