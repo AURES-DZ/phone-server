@@ -1,8 +1,9 @@
 # OpenCode agent module (Phase 2 re-integration)
 
-REQ-20261228-006 removed the previous agent-module integration completely, then re-introduced a
-minimal contract from first principles. Phase 2 Slice 1 ships the server-side contract only; the
-ChatGPT-like dashboard chat surface and MCP wiring follow in later slices.
+REQ-20261228-006 removed the previous agent-module integration completely (Phase 1), then
+re-introduced a minimal contract from first principles (Phase 2). All three slices are now
+shipped and CI-green: server-side contract (Slice 1), ChatGPT-like dashboard chat (Slice 2),
+and MCP lifecycle tools (Slice 3).
 
 ## One contract
 
@@ -53,6 +54,9 @@ The web UI listens on port 4096 with a generated password stored outside the mod
 ## Verification status
 
 Pure-core JVM tests (`OpenCodeCoreTest`) cover lifecycle, probe caching, fingerprinting, key
-validation, configured-only catalog and default-model selection. CI Build/Visual gate every push.
-On-phone install, provider connection, start/stop and web UI remain **NOT VERIFIED** on this host
+validation, configured-only catalog and default-model selection. Node mock tests
+(`tests/opencode-phase2.test.cjs`, `tests/opencode-chat.test.cjs`) verify API/dashboard parity.
+MCP tools (`opencode_status`/`opencode_catalog` read-only, `opencode_start`/`opencode_stop`
+write+audited) are wired through `/api/opencode*`. CI Build/Visual gate every push. On-phone
+install, provider connection, start/stop and web UI remain **NOT VERIFIED** on this host
 (no device/browser); no screenshot or device result is claimed.
