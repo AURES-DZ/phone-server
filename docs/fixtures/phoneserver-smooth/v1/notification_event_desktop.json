@@ -1,0 +1,45 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "NotificationEvent",
+  "message_id": "msg_00000000-0000-4000-8000-00000000007d",
+  "sent_at": "2026-12-26T14:03:30Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000007d",
+  "idempotency_key": "idem:notification:event:desktop:0001",
+  "payload": {
+    "event_id": "evt_00000000-0000-4000-8000-00000000007d",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "origin": "desktop",
+    "hop": 1,
+    "max_hops": 2,
+    "source": "smooth_windows",
+    "created_at": "2026-12-26T14:03:29Z",
+    "expires_at": "2026-12-26T14:13:29Z",
+    "privacy": {
+      "mode": "app_only",
+      "policy": "user_forward",
+      "redacted": true,
+      "redaction_version": 1,
+      "receiver_opt_in": true
+    },
+    "package": "smooth.shell",
+    "app_name": "Smooth",
+    "title": "",
+    "body": "",
+    "priority": "low",
+    "posted_at": "2026-12-26T14:03:28Z",
+    "dedup_key": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "link": null,
+    "action": {
+      "kind": "none",
+      "target": null
+    },
+    "redaction": {
+      "mode": "app_only",
+      "fields_removed": [
+        "title",
+        "body"
+      ],
+      "dropped": false
+    }
+  }
+}

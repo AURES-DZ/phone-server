@@ -1,0 +1,17 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "EventAck",
+  "message_id": "msg_00000000-0000-4000-8000-000000000080",
+  "sent_at": "2026-12-26T14:14:00Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000007d",
+  "idempotency_key": "idem:event:ack:rejected:0001",
+  "payload": {
+    "ack_id": "ack_00000000-0000-4000-8000-000000000080",
+    "event_id": "evt_00000000-0000-4000-8000-00000000007d",
+    "ref_message_id": "msg_00000000-0000-4000-8000-00000000007d",
+    "status": "expired",
+    "received_at": "2026-12-26T14:14:00Z",
+    "expires_at": "2026-12-26T14:24:00Z",
+    "error_code": "expired"
+  }
+}

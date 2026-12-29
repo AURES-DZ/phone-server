@@ -18,6 +18,12 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.2.1 — 27 December 2026
+### REQ-20261229-006 Priority 1: Smooth Phase-1 contract mirror (byte-for-byte)
+- **Report:** Owner order REQ-20261229-006 (29 December 2026), Priority 1: "byte-for-byte Smooth Phase-1 mirror from AURES-DZ/smooth@001aa147 into my-main (protocol/security/acceptance/test-plan docs, validator script, all 32 fixtures+MANIFEST), prove 32/32 + digest f0d082f1 + validator 719/0, phone-side shared tests, pairing/registry design notes, commit+push separate, verify Build+Visual"
+- **Cause:** `phoneserver-smooth/v1` contract existed only on the Smooth side (`AURES-DZ/smooth` branch `integration/phone-server` tip `001aa147948a6b2d2105d7e8cf7395c02847ea83`); the phone repo had only the Phase-0 audit, so SMOOTH-1 implementation had no normative fixtures or validator locally.
+- **Fix:** Copied byte-for-byte into `my-main`: `docs/PHONE-SERVER-PROTOCOL.md`, `docs/PHONE-SERVER-SECURITY.md`, `docs/PHONE-SERVER-PHASE1-ACCEPTANCE.md`, `docs/PHONE-SERVER-PHASE1-TEST-PLAN.md`, `scripts/validate_contract_fixtures.py`, and the full `docs/fixtures/phoneserver-smooth/v1/` (32 JSON + README + `MANIFEST.sha256`). Verified `sha256sum -c MANIFEST.sha256` → 32/32 OK, sorted-manifest digest `f0d082f1f942424e52d73eadb0f75c682aa9262270e4f2270e90e7745fe3c6bf`, validator `719 checks, 0 failure(s)`. Added phone-side shared test `tests/smooth-phase1-fixture.test.cjs` (10 tests: manifest, 32/32 hashes, digest, validator, envelope/per-type rules, audit chain, secret VALUE scan, tampered/missing-field negatives) and pairing/registry design notes `docs/SMOOTH-PHASE1-PAIRING-DESIGN.md` (single-use TTL ≤ 5 min, session-bound, approve/deny, list/revoke/rotate, no master token in QR, `mcpEnabled` OFF / `mcpAllowWrite` false unchanged). No product code changed; `docs/ROADMAP.md`, `docs/NOTES.md`, `docs/status.json` regenerated in the same change.
+- **Status:** Fixed — needs device check: CI-gated docs/fixtures/tests only; real QR pairing, Windows DPAPI/Credential Manager and device/browser flows remain NOT VERIFIED on this host (no device/Windows host here).
+
 ### REQ-20261228-006 Phase 2 complete: smart re-integration (all slices)
 - **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
 - **Cause:** Phase 1 left a clean slate; Phase 2 required a minimal first-principles OpenCode re-integration across server contract, dashboard chat, and MCP.

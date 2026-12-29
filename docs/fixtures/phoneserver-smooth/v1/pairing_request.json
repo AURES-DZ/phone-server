@@ -1,0 +1,28 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "PairingRequest",
+  "message_id": "msg_00000000-0000-4000-8000-000000000065",
+  "sent_at": "2026-12-26T14:00:00Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000065",
+  "idempotency_key": "idem:pairing:req:0001",
+  "payload": {
+    "pairing_request_id": "pr_00000000-0000-4000-8000-000000000065",
+    "pairing_code": "psc_EXAMPLE_ONLY_code_0001",
+    "client_nonce": "example_nonce_base64url_0001",
+    "desktop": {
+      "name": "Example Desktop",
+      "platform": "windows",
+      "os_version": "Windows 11 build 26300",
+      "app_version": "0.5.0",
+      "app_id": "smooth-shell",
+      "device_fingerprint": "sha256:caa7160a0966a11b8227c9df1b12ef2f40500048db1fc5d7643276e4ca7159ed"
+    },
+    "requested_scopes": [
+      "status.read",
+      "notifications.receive",
+      "commands.execute",
+      "mcp.invoke.read"
+    ],
+    "expires_at": "2026-12-26T14:05:00Z"
+  }
+}

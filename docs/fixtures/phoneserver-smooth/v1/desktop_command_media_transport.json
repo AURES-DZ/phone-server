@@ -1,0 +1,25 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "DesktopCommand",
+  "message_id": "msg_00000000-0000-4000-8000-000000000084",
+  "sent_at": "2026-12-26T14:05:10Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000084",
+  "idempotency_key": "idem:command:media-transport:0001",
+  "payload": {
+    "command_id": "cmd_00000000-0000-4000-8000-000000000084",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "issued_at": "2026-12-26T14:05:10Z",
+    "expires_at": "2026-12-26T14:05:40Z",
+    "action": "media.transport",
+    "required_scope": "commands.execute",
+    "params": {
+      "action": "play_pause"
+    },
+    "origin": "phone_mcp",
+    "confirmation": {
+      "confirmed_by": "dashboard_user_example",
+      "channel": "dashboard",
+      "confirmed_at": "2026-12-26T14:05:00Z"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "PairingApproval",
+  "message_id": "msg_00000000-0000-4000-8000-000000000079",
+  "sent_at": "2026-12-26T14:03:00Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000078",
+  "idempotency_key": "idem:pairing:approval:denied:0001",
+  "payload": {
+    "pairing_request_id": "pr_00000000-0000-4000-8000-000000000078",
+    "pairing_approval_id": "pa_00000000-0000-4000-8000-000000000079",
+    "decision": "denied",
+    "approved_scopes": [],
+    "device_id": null,
+    "credential": null,
+    "expires_at": "2026-12-26T14:08:00Z"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-29T11:10:42.395Z",
+  "generatedAt": "2026-12-29T13:07:02.740Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 80,
     "roadmapPartial": 126,
-    "notesNeedingCheck": 197
+    "notesNeedingCheck": 198
   },
   "missions": [
     {
@@ -1179,6 +1179,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261229-006 Priority 1: Smooth Phase-1 contract mirror (byte-for-byte)",
+      "status": "Fixed — needs device check: CI-gated docs/fixtures/tests only; real QR pairing, Windows DPAPI/Credential Manager and device/browser flows remain NOT VERIFIED on this host (no device/Windows host here)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "REQ-20261228-006 Phase 2 complete: smart re-integration (all slices)",

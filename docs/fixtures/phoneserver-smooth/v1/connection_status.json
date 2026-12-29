@@ -1,0 +1,29 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "ConnectionStatus",
+  "message_id": "msg_00000000-0000-4000-8000-000000000069",
+  "sent_at": "2026-12-26T14:00:31Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000068",
+  "idempotency_key": "idem:connection:status:0001",
+  "payload": {
+    "status_id": "cs_00000000-0000-4000-8000-0000000000cd",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "state": "connected",
+    "since": "2026-12-26T14:00:00Z",
+    "last_heartbeat_at": "2026-12-26T14:00:30Z",
+    "heartbeat_interval_seconds": 30,
+    "stale_after_seconds": 90,
+    "stream": {
+      "transport": "sse",
+      "endpoint_hint": "/api/smooth/v1/events",
+      "replay_supported": true,
+      "last_event_id": "evt_00000000-0000-4000-8000-00000000006c"
+    },
+    "phone": {
+      "name": "Pixel Example",
+      "server_version": "1.0.0-example",
+      "online": true
+    },
+    "expires_at": "2026-12-26T14:02:01Z"
+  }
+}

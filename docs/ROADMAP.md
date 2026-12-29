@@ -42,7 +42,7 @@ when they are stale.
 - [Requested 23 December 2026 — Aurora visual identity and next-generation interface](#requested-23-december-2026--aurora-visual-identity-and-next-generation-interface) — done 15, in progress 1, open 1
 - [Requested 26 December 2026 — Living Control Surface (REQ-20261223-179)](#requested-26-december-2026--living-control-surface-req-20261223-179) — done 7, in progress 0, open 0
 - [PhotoRec recovery integration (REQ-20261223-160)](#photorec-recovery-integration-req-20261223-160) — done 2, in progress 0, open 2
-- [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 1, in progress 0, open 3
+- [SMOOTH × Phone Server (REQ-20261223-163)](#smooth--phone-server-req-20261223-163) — done 2, in progress 0, open 3
 - [RAG (REQ-20261223-170)](#rag-req-20261223-170) — done 3, in progress 0, open 1
 - [Runtime Guardian & Always-On Availability](#runtime-guardian--always-on-availability) — done 8, in progress 0, open 3
 - [Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)](#agent-chat--removal--re-integration-req-20261228-006--086--084) — done 5, in progress 0, open 0
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 190 done, 126 in progress, 73 open.
+**Totals:** 191 done, 126 in progress, 73 open.
 
 ### Status snapshot
 
@@ -91,7 +91,7 @@ when they are stale.
 | Requested 23 December 2026 — Aurora visual identity and next-generation interface | 15 | 1 | 1 |
 | Requested 26 December 2026 — Living Control Surface (REQ-20261223-179) | 7 | 0 | 0 |
 | PhotoRec recovery integration (REQ-20261223-160) | 2 | 0 | 2 |
-| SMOOTH × Phone Server (REQ-20261223-163) | 1 | 0 | 3 |
+| SMOOTH × Phone Server (REQ-20261223-163) | 2 | 0 | 3 |
 | RAG (REQ-20261223-170) | 3 | 0 | 1 |
 | Runtime Guardian & Always-On Availability | 8 | 0 | 3 |
 | Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084) | 5 | 0 | 0 |
@@ -1890,8 +1890,22 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   versioned contract/capabilities, desktop live event stream, scoped taskbar actions, UI/i18n,
   Smooth-side integration). Audit only: no product code changes; device/Windows/QR checks
   NOT VERIFIED. Guarded by `tests/smooth-phase0-audit.test.cjs`.
+- [x] SMOOTH mirror Phase 1 (REQ-20261229-006 Priority 1): contract docs
+  (`PHONE-SERVER-PROTOCOL.md`, `PHONE-SERVER-SECURITY.md`,
+  `PHONE-SERVER-PHASE1-ACCEPTANCE.md`, `PHONE-SERVER-PHASE1-TEST-PLAN.md`),
+  `scripts/validate_contract_fixtures.py`, and the full
+  `docs/fixtures/phoneserver-smooth/v1/` (32 JSON + README + `MANIFEST.sha256`)
+  copied byte-for-byte from `AURES-DZ/smooth@001aa147` into `my-main`; verified
+  `sha256sum -c MANIFEST.sha256` → 32/32 OK, fixture-set digest
+  `f0d082f1f942424e52d73eadb0f75c682aa9262270e4f2270e90e7745fe3c6bf`,
+  validator `719 checks, 0 failure(s)`; phone-side shared test
+  `tests/smooth-phase1-fixture.test.cjs` 10/10 pass; pairing/registry design
+  notes `docs/SMOOTH-PHASE1-PAIRING-DESIGN.md` added. Committed on `my-main`.
 - [ ] SMOOTH-1 `phoneserver-smooth/v1` QR pairing ticket + paired-desktop registry/scoped
   credential (reuse dashboard session + explicit confirmation + revocable scopes).
+  Phase-1 mirror + design notes done; implementation (`/api/smooth/*` endpoints,
+  pairing ticket store, device registry/revoke/rotate, scoped credential) is
+  Priority 2, gated by Phase-1 acceptance checklist §9.
 - [ ] SMOOTH-2 Desktop event/notification stream with privacy-core redaction, receiver-off
   default, replay/ack; mock parity + contract tests.
 - [ ] SMOOTH-3 Smooth-repo integration (separate repository; not changed here in Phase 0).

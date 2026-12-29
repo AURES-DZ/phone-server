@@ -1,0 +1,21 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "DesktopCommand",
+  "message_id": "msg_00000000-0000-4000-8000-00000000006f",
+  "sent_at": "2026-12-26T14:02:00Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006f",
+  "idempotency_key": "idem:command:dismiss:0001",
+  "payload": {
+    "command_id": "cmd_00000000-0000-4000-8000-00000000006f",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "issued_at": "2026-12-26T14:02:00Z",
+    "expires_at": "2026-12-26T14:02:30Z",
+    "action": "notification.dismiss",
+    "required_scope": "notifications.receive",
+    "params": {
+      "local_note_id": "note_example_0001"
+    },
+    "origin": "phone_dashboard",
+    "confirmation": null
+  }
+}

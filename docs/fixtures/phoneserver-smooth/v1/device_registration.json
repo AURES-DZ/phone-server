@@ -1,0 +1,71 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "DeviceRegistration",
+  "message_id": "msg_00000000-0000-4000-8000-000000000067",
+  "sent_at": "2026-12-26T14:00:11Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000066",
+  "idempotency_key": "idem:device:registration:0001",
+  "payload": {
+    "device_registration_id": "reg_00000000-0000-4000-8000-0000000000cb",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "desktop": {
+      "name": "Example Desktop",
+      "platform": "windows",
+      "device_fingerprint": "sha256:caa7160a0966a11b8227c9df1b12ef2f40500048db1fc5d7643276e4ca7159ed"
+    },
+    "phone": {
+      "name": "Pixel Example",
+      "server_version": "1.0.0-example",
+      "instance_id": "phone_instance_example_0001"
+    },
+    "scopes": [
+      {
+        "scope_id": "scp_00000000-0000-4000-8000-00000000012d",
+        "name": "status.read",
+        "risk": "read",
+        "constraints": {
+          "rate_per_minute": 10
+        },
+        "granted_at": "2026-12-26T14:00:10Z",
+        "expires_at": "2027-03-26T14:00:10Z",
+        "revoked_at": null
+      },
+      {
+        "scope_id": "scp_00000000-0000-4000-8000-00000000012e",
+        "name": "notifications.receive",
+        "risk": "read",
+        "constraints": {
+          "packages": [
+            "com.example.chat"
+          ],
+          "rate_per_minute": 10
+        },
+        "granted_at": "2026-12-26T14:00:10Z",
+        "expires_at": "2027-03-26T14:00:10Z",
+        "revoked_at": null
+      },
+      {
+        "scope_id": "scp_00000000-0000-4000-8000-00000000012f",
+        "name": "commands.execute",
+        "risk": "sensitive",
+        "constraints": {
+          "allowed_actions": [
+            "status.get",
+            "notification.dismiss",
+            "notification.clear",
+            "media.transport",
+            "taskbar.restore"
+          ]
+        },
+        "granted_at": "2026-12-26T14:00:10Z",
+        "expires_at": "2027-03-26T14:00:10Z",
+        "revoked_at": null
+      }
+    ],
+    "credential_id": "cred_00000000-0000-4000-8000-0000000000ca",
+    "credential_expires_at": "2027-03-26T14:00:10Z",
+    "registered_at": "2026-12-26T14:00:10Z",
+    "revoked_at": null,
+    "expires_at": "2026-12-26T14:05:11Z"
+  }
+}

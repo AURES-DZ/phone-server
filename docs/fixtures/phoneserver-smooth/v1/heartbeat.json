@@ -1,0 +1,18 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "Heartbeat",
+  "message_id": "msg_00000000-0000-4000-8000-000000000068",
+  "sent_at": "2026-12-26T14:00:30Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000068",
+  "idempotency_key": "idem:heartbeat:0001",
+  "payload": {
+    "heartbeat_id": "hb_00000000-0000-4000-8000-000000000068",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "sequence": 1,
+    "connection_id": "cs_00000000-0000-4000-8000-0000000000cd",
+    "state": "connected",
+    "smooth_version": "0.5.0",
+    "last_event_ack_id": "ack_00000000-0000-4000-8000-00000000006e",
+    "expires_at": "2026-12-26T14:02:00Z"
+  }
+}

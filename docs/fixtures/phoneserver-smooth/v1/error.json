@@ -1,0 +1,18 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "Error",
+  "message_id": "msg_00000000-0000-4000-8000-000000000064",
+  "sent_at": "2026-12-26T14:02:03Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006d",
+  "idempotency_key": "idem:error:0001",
+  "payload": {
+    "error_id": "err_00000000-0000-4000-8000-000000000064",
+    "code": "scope_denied",
+    "message": "Device scope does not permit this action",
+    "retryable": false,
+    "field": "required_scope",
+    "details": {
+      "required_scope": "commands.execute"
+    }
+  }
+}

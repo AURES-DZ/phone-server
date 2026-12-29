@@ -1,0 +1,44 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "NotificationEvent",
+  "message_id": "msg_00000000-0000-4000-8000-00000000006c",
+  "sent_at": "2026-12-26T14:01:10Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006c",
+  "idempotency_key": "idem:notification:event:0001",
+  "payload": {
+    "event_id": "evt_00000000-0000-4000-8000-00000000006c",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "origin": "phone",
+    "hop": 1,
+    "max_hops": 2,
+    "source": "phone_relay",
+    "created_at": "2026-12-26T14:01:09Z",
+    "expires_at": "2026-12-26T14:11:09Z",
+    "privacy": {
+      "mode": "title_only",
+      "policy": "allowlist",
+      "redacted": true,
+      "redaction_version": 1,
+      "receiver_opt_in": true
+    },
+    "package": "com.example.chat",
+    "app_name": "Example Chat",
+    "title": "Example Chat",
+    "body": "",
+    "priority": "normal",
+    "posted_at": "2026-12-26T14:01:08Z",
+    "dedup_key": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "link": null,
+    "action": {
+      "kind": "none",
+      "target": null
+    },
+    "redaction": {
+      "mode": "title_only",
+      "fields_removed": [
+        "body"
+      ],
+      "dropped": false
+    }
+  }
+}

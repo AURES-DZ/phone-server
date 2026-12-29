@@ -1,0 +1,51 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "PhoneSnapshot",
+  "message_id": "msg_00000000-0000-4000-8000-00000000006b",
+  "sent_at": "2026-12-26T14:01:02Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006a",
+  "idempotency_key": "idem:phone:snapshot:0001",
+  "payload": {
+    "snapshot_id": "snap_00000000-0000-4000-8000-00000000006b",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "captured_at": "2026-12-26T14:01:01Z",
+    "expires_at": "2026-12-26T14:01:31Z",
+    "stale_after_seconds": 30,
+    "phone": {
+      "name": "Pixel Example",
+      "android_version": "15",
+      "server_version": "1.0.0-example"
+    },
+    "connectivity": {
+      "state": "online",
+      "transport": "sse",
+      "wifi": true,
+      "battery_percent": 82
+    },
+    "notifications": {
+      "inbox_unread": 2,
+      "relay_enabled": false,
+      "relay_mode": "off",
+      "allowed_packages": []
+    },
+    "services": {
+      "running": 12,
+      "failed": 0,
+      "degraded": 0
+    },
+    "mcp": {
+      "enabled": false,
+      "protocol_versions": [
+        "2025-03-26"
+      ],
+      "write_allowed": false
+    },
+    "capabilities": [
+      "status.read",
+      "notifications.receive"
+    ],
+    "redaction": {
+      "relay_audit_has_content": false
+    }
+  }
+}

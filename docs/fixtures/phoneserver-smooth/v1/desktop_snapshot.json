@@ -1,0 +1,61 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "DesktopSnapshot",
+  "message_id": "msg_00000000-0000-4000-8000-00000000006a",
+  "sent_at": "2026-12-26T14:01:00Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006a",
+  "idempotency_key": "idem:desktop:snapshot:0001",
+  "payload": {
+    "snapshot_id": "snap_00000000-0000-4000-8000-00000000006a",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "captured_at": "2026-12-26T14:01:00Z",
+    "expires_at": "2026-12-26T14:01:30Z",
+    "stale_after_seconds": 30,
+    "app_version": "0.5.0",
+    "os": {
+      "name": "Windows 11",
+      "build": "26300",
+      "arch": "x64"
+    },
+    "taskbar": {
+      "guard_active": true,
+      "hidden": false,
+      "restore_available": true
+    },
+    "notifications": {
+      "permission": "allowed",
+      "total": 3,
+      "unread": 2
+    },
+    "agents": {
+      "t3_present": true,
+      "waiting": 1,
+      "working": 2,
+      "failed": 0
+    },
+    "media": null,
+    "islands": [
+      {
+        "id": "status",
+        "enabled": true
+      },
+      {
+        "id": "pill",
+        "enabled": true
+      },
+      {
+        "id": "phone",
+        "enabled": false
+      }
+    ],
+    "capabilities": [
+      "status.read",
+      "notifications.receive",
+      "commands.execute"
+    ],
+    "redaction": {
+      "profile": "default",
+      "notification_bodies_included": false
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "MCPIdentity",
+  "message_id": "msg_00000000-0000-4000-8000-000000000071",
+  "sent_at": "2026-12-26T14:02:05Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000071",
+  "idempotency_key": "idem:mcp:identity:0001",
+  "payload": {
+    "identity_id": "mcp_00000000-0000-4000-8000-0000000000d5",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "subject": "desktop:dev_00000000-0000-4000-8000-0000000000c9",
+    "issuer": "phoneserver",
+    "audience": "phoneserver-mcp",
+    "credential_id": "cred_00000000-0000-4000-8000-0000000000ca",
+    "credential_kind": "device_scoped",
+    "is_master_token": false,
+    "scopes": [
+      {
+        "scope_id": "scp_00000000-0000-4000-8000-00000000012d",
+        "name": "status.read",
+        "risk": "read",
+        "constraints": {
+          "rate_per_minute": 10
+        },
+        "granted_at": "2026-12-26T14:00:10Z",
+        "expires_at": "2027-03-26T14:00:10Z",
+        "revoked_at": null
+      },
+      {
+        "scope_id": "scp_00000000-0000-4000-8000-000000000130",
+        "name": "mcp.invoke.read",
+        "risk": "read",
+        "constraints": {
+          "rate_per_minute": 10
+        },
+        "granted_at": "2026-12-26T14:00:10Z",
+        "expires_at": "2027-03-26T14:00:10Z",
+        "revoked_at": null
+      }
+    ],
+    "protocol_versions": [
+      "2025-03-26"
+    ],
+    "write_allowed": false,
+    "issued_at": "2026-12-26T14:00:10Z",
+    "expires_at": "2027-03-26T14:00:10Z",
+    "revoked_at": null
+  }
+}

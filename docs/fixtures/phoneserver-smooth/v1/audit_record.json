@@ -1,0 +1,28 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "AuditRecord",
+  "message_id": "msg_00000000-0000-4000-8000-000000000073",
+  "sent_at": "2026-12-26T14:02:02Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006f",
+  "idempotency_key": "idem:audit:record:0001",
+  "payload": {
+    "audit_id": "aud_00000000-0000-4000-8000-000000000073",
+    "occurred_at": "2026-12-26T14:02:01Z",
+    "actor": {
+      "type": "phone_user",
+      "id": "dashboard_user_example"
+    },
+    "action": "command.executed",
+    "outcome": "allowed",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "correlation_id": "msg_00000000-0000-4000-8000-00000000006f",
+    "target_id": "cmd_00000000-0000-4000-8000-00000000006f",
+    "metadata": {
+      "scope": "notifications.receive",
+      "action": "notification.dismiss",
+      "duration_ms": 4
+    },
+    "prev_hash": null,
+    "record_hash": "sha256:03a71cacbdcbd11817a1f6a0d48bdf064533879a19e19c4c83bb602e2b109c63"
+  }
+}

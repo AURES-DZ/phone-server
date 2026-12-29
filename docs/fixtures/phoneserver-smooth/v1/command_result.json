@@ -1,0 +1,22 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "CommandResult",
+  "message_id": "msg_00000000-0000-4000-8000-000000000070",
+  "sent_at": "2026-12-26T14:02:01Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006f",
+  "idempotency_key": "idem:command:result:0001",
+  "payload": {
+    "result_id": "res_00000000-0000-4000-8000-000000000070",
+    "command_id": "cmd_00000000-0000-4000-8000-00000000006f",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "started_at": "2026-12-26T14:02:00Z",
+    "completed_at": "2026-12-26T14:02:01Z",
+    "expires_at": "2026-12-26T14:12:01Z",
+    "status": "ok",
+    "result": {
+      "dismissed": true
+    },
+    "error": null,
+    "duration_ms": 4
+  }
+}

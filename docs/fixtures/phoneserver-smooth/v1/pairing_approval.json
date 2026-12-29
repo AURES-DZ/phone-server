@@ -1,0 +1,27 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "PairingApproval",
+  "message_id": "msg_00000000-0000-4000-8000-000000000066",
+  "sent_at": "2026-12-26T14:00:10Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-000000000065",
+  "idempotency_key": "idem:pairing:approval:0001",
+  "payload": {
+    "pairing_request_id": "pr_00000000-0000-4000-8000-000000000065",
+    "pairing_approval_id": "pa_00000000-0000-4000-8000-000000000066",
+    "decision": "approved",
+    "approved_scopes": [
+      "status.read",
+      "notifications.receive",
+      "commands.execute"
+    ],
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "credential": {
+      "credential_id": "cred_00000000-0000-4000-8000-0000000000ca",
+      "secret": "pscred_EXAMPLE_ONLY_not_a_real_secret_0001",
+      "expires_at": "2027-03-26T14:00:10Z",
+      "rotation_due_at": "2027-02-24T14:00:10Z",
+      "is_master_token": false
+    },
+    "expires_at": "2026-12-26T14:05:10Z"
+  }
+}

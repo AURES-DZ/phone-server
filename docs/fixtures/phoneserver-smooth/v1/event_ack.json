@@ -1,0 +1,17 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "EventAck",
+  "message_id": "msg_00000000-0000-4000-8000-00000000006d",
+  "sent_at": "2026-12-26T14:01:11Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006c",
+  "idempotency_key": "idem:event:ack:0001",
+  "payload": {
+    "ack_id": "ack_00000000-0000-4000-8000-00000000006e",
+    "event_id": "evt_00000000-0000-4000-8000-00000000006c",
+    "ref_message_id": "msg_00000000-0000-4000-8000-00000000006c",
+    "status": "accepted",
+    "received_at": "2026-12-26T14:01:11Z",
+    "expires_at": "2026-12-26T14:11:11Z",
+    "error_code": null
+  }
+}

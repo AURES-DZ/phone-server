@@ -1,0 +1,18 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "Error",
+  "message_id": "msg_00000000-0000-4000-8000-000000000089",
+  "sent_at": "2026-12-26T14:05:25Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000006f",
+  "idempotency_key": "idem:error:replay:0001",
+  "payload": {
+    "error_id": "err_00000000-0000-4000-8000-000000000089",
+    "code": "replay_detected",
+    "message": "Idempotency key was reused with a different payload",
+    "retryable": false,
+    "field": "idempotency_key",
+    "details": {
+      "window_seconds": 86400
+    }
+  }
+}

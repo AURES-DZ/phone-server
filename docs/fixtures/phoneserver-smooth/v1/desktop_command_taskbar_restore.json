@@ -1,0 +1,23 @@
+{
+  "protocol": "phoneserver-smooth/v1",
+  "type": "DesktopCommand",
+  "message_id": "msg_00000000-0000-4000-8000-00000000007e",
+  "sent_at": "2026-12-26T14:04:10Z",
+  "correlation_id": "msg_00000000-0000-4000-8000-00000000007e",
+  "idempotency_key": "idem:command:taskbar-restore:0001",
+  "payload": {
+    "command_id": "cmd_00000000-0000-4000-8000-00000000007e",
+    "device_id": "dev_00000000-0000-4000-8000-0000000000c9",
+    "issued_at": "2026-12-26T14:04:10Z",
+    "expires_at": "2026-12-26T14:04:40Z",
+    "action": "taskbar.restore",
+    "required_scope": "commands.execute",
+    "params": {},
+    "origin": "phone_dashboard",
+    "confirmation": {
+      "confirmed_by": "dashboard_user_example",
+      "channel": "dashboard",
+      "confirmed_at": "2026-12-26T14:04:09Z"
+    }
+  }
+}
