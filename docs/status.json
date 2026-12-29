@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-29T06:43:08.622Z",
+  "generatedAt": "2026-12-29T08:29:08.983Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 80,
-    "roadmapPartial": 127,
-    "notesNeedingCheck": 196
+    "roadmapPartial": 126,
+    "notesNeedingCheck": 197
   },
   "missions": [
     {
@@ -1003,11 +1003,6 @@
       "text": "RG-P8 Device scenario: force-stop -> stays down until opened (honest)."
     },
     {
-      "section": "Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)",
-      "state": "partial",
-      "text": "Phase 2 smart re-integration (REQ-20261228-006): one server-side contract (install/start/stop/status/health, default model, configured-provider-only catalog, keys only in the encrypted vault and never logged or displayed), a ChatGPT-like dashboard chat reusing"
-    },
-    {
       "section": "Immich ML opt-in (REQ-20261223-089)",
       "state": "partial",
       "text": "Timed stop of the server (REQ-20261223-120): one unified service built from the existing pieces (Routines schedule rules/missed guard, BootWatchdog/AlarmManager pattern, BootReceiver, canonical `ServerService.stop/start`, DashboardSettingsRoutes, BackupSchedul"
@@ -1184,6 +1179,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261228-006 Phase 2 complete: smart re-integration (all slices)",
+      "status": "Fixed — needs device check: CI-gated source/mocks/docs only; real device/MCP/browser verification NOT VERIFIED on this host (no device/browser)."
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "REQ-20261228-006 Phase 2 Slice 3: OpenCode via MCP",

@@ -18,6 +18,12 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.2.1 — 27 December 2026
+### REQ-20261228-006 Phase 2 complete: smart re-integration (all slices)
+- **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
+- **Cause:** Phase 1 left a clean slate; Phase 2 required a minimal first-principles OpenCode re-integration across server contract, dashboard chat, and MCP.
+- **Fix:** Slice 1: pure OpenCodeCore lifecycle (stopped/starting/running/failed+reason), cached failure-only probe, configured-provider-only catalog, vault-key validation without secret echo, free-first default via AiModelsCore; minimal OpenCode runtime (CredentialVault + 0600 key files, /global/health probe, audited idempotent start/stop); /api/opencode* routes; catalog/resource/README/site entries; JVM OpenCodeCoreTest. Slice 2: dashboard OpenCode chat pane reusing AI renderer (conversation list, new chat, SSE streaming + stop/abort, free-first configured model picker, markdown/code with copy, RTL, 360px), i18n opencode.* keys EN/AR/PT-BR, Node mock + tests/opencode-chat.test.cjs. Slice 3: MCP tools opencode_status/opencode_catalog (read-only) and opencode_start/opencode_stop (write+audited) in McpCore.TOOLS + Mcp.kt handling. All slices CI-green.
+- **Status:** Fixed — needs device check: CI-gated source/mocks/docs only; real device/MCP/browser verification NOT VERIFIED on this host (no device/browser).
+
 ### REQ-20261228-006 Phase 2 Slice 3: OpenCode via MCP
 - **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
 - **Cause:** After Slice 2 (dashboard chat), OpenCode lifecycle was reachable only from the dashboard API; MCP clients had no OpenCode tools.
