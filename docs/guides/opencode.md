@@ -31,6 +31,27 @@ daemon log dumps or key material.
 | POST | `/api/opencode/stop` | Audited explicit stop; idempotent when already stopped. |
 | POST | `/api/opencode/provider` | Store a provider key in the encrypted vault; returns status only. |
 | POST | `/api/opencode/provider/remove` | Delete the vault entry and disable the provider. |
+| GET | `/api/opencode/chat-models` | Configured provider models available to the dashboard picker (free-first). |
+| GET | `/api/opencode/sessions` | List saved conversations. |
+| POST | `/api/opencode/sessions` | Create a new conversation. |
+| GET | `/api/opencode/sessions/:id/messages` | Read the messages of one conversation. |
+| POST | `/api/opencode/sessions/:id/messages` | Send a message and stream the reply as SSE. |
+| POST | `/api/opencode/sessions/:id/abort` | Abort an in-flight streamed reply. |
+
+## MCP tools
+
+| Tool | Access | Calls |
+| --- | --- | --- |
+| `opencode_status` | read-only | `GET /api/opencode/status` |
+| `opencode_catalog` | read-only | `GET /api/opencode/catalog` |
+| `opencode_start` | write, audited | `POST /api/opencode/start` |
+| `opencode_stop` | write, audited | `POST /api/opencode/stop` |
+
+No MCP tool returns key material; start/stop go through the dashboard API so they inherit its checks and audit log.
+
+## Dashboard chat
+
+The OpenCode pane reuses the dashboard's existing AI renderer (`md()`, `copyBtn()`, SSE with `AbortController`): conversation list, new chat, streaming replies and stop, model picker limited to configured/free providers, markdown/code with copy, dark/light themes, Arabic RTL and 360px mobile-safe layout. Copy is localised in EN, AR and PT-BR (`opencode.*` keys in `dashboard-i18n.js`).
 
 ## Keys and catalog
 
