@@ -18,6 +18,12 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.2.1 — 27 December 2026
+### REQ-20261228-006 Phase 2 Slice 3: OpenCode via MCP
+- **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
+- **Cause:** After Slice 2 (dashboard chat), OpenCode lifecycle was reachable only from the dashboard API; MCP clients had no OpenCode tools.
+- **Fix:** Added `opencode_status`/`opencode_catalog` (read-only) and `opencode_start`/`opencode_stop` (write, audited) to `McpCore.TOOLS`, with handling in `Mcp.exec` calling `/api/opencode/status`, `/api/opencode/catalog`, `/api/opencode/start`, `/api/opencode/stop`. Keys never returned. Guards: Node suite 819/819, CI Build/Visual.
+- **Status:** Fixed — needs device check: CI-gated source only; real MCP call and device verification remain NOT VERIFIED on this host (no device/MCP client).
+
 ### REQ-20261228-006 Phase 2 Slice 2: OpenCode chat surface
 - **Report:** Owner, 28 December 2026 (REQ-20261228-006/007/008): «اريد حذف جذري ل opencode من phone server ثم اعادة تضمينه بطريقة ذكية و متناسبة و محترفة»
 - **Cause:** After Slice 1 (server-side contract), there was no chat UI: no conversation list, no streaming replies, no model picker, and no way to start/stop a chat from the dashboard.
