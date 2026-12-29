@@ -1,5 +1,5 @@
 /**
- * DASH-R3: Smooth Phase-1 protocol endpoints (/api/smooth/*).
+ * DASH-R3: Smooth Phase-1 protocol endpoints (/api/smooth routes).
  * Wired into Dashboard.route() via the standard lazy-route pattern.
  * All routes are gated by authorized(r) — same as every other /api/ endpoint.
  * Design references: docs/SMOOTH-PHASE1-PAIRING-DESIGN.md, docs/PHONE-SERVER-PROTOCOL.md §5,
@@ -24,17 +24,9 @@
  */
 package dev.phoneserver
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.LinkProperties
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 // DASH-R3 structural split: routes for the Smooth Phase-1 contract, kept out of
 // Dashboard.kt exactly like the other dashboard*Routes modules.

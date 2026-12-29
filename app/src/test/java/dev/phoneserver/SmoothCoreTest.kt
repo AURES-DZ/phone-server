@@ -25,7 +25,7 @@ class SmoothCoreTest {
         assertFalse(isValidScope("superuser"))
     }
 
-    @Test fun intersectScopes() {
+    @Test fun scopeIntersectionRespectsPolicy() {
         val requested = mutableSetOf("status.read", "notifications.send", "admin")
         val policy = mutableSetOf("status.read", "notifications.send")
         val allowed = intersectScopes(requested, policy)

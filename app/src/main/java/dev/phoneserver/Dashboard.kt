@@ -10,8 +10,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
-// DASH-R3: Smooth Phase-1 endpoints
-import dev.phoneserver.DashboardSmoothRoutes
 
 /**
  * The web dashboard: a single-page UI (assets/dashboard.html) plus a JSON API to manage

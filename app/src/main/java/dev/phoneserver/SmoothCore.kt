@@ -36,7 +36,7 @@ val SCOPE_COMMANDS_EXECUTE: String = "commands.execute"
 val SCOPE_MCP_INVOKE_READ: String = "mcp.invoke.read"
 val SCOPE_MCP_WRITE: String = "mcp.write"
 
-val SCOPE_ALL: listOf<String> = listOf(
+val SCOPE_ALL: List<String> = listOf(
     SCOPE_STATUS_READ,
     SCOPE_NOTIFICATIONS_RECEIVE,
     SCOPE_NOTIFICATIONS_SEND,
@@ -131,7 +131,7 @@ data class DeviceRegistration(
 
     /** Schedule a credential rotation; returns the new rotationDueAt. */
     fun rotate(now: Instant): Instant {
-        rotationDueAt = now.plusDays(7).truncatedTo(ChronoUnit.DAYS)
+        rotationDueAt = now.plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS)
         return rotationDueAt!!
     }
 }
