@@ -31,6 +31,7 @@ class Paths(ctx: Context) {
     /** Commands typed in the phone's shell ("<unix time> <command>"), see [writeShellRc]. */
     val shellHistory = File(home, ".shell_history")
     /** File Transfer hub (REQ-20261230-011): PBKDF2 verifiers, TLS cert/key and audit log. */
+    val fileTransferConfig = File(etc, "filetransfer.json")
     val fileTransferUsers = File(etc, "filetransfer-users.json")
     val fileTransferCert = File(etc, "filetransfer-tls.crt")
     val fileTransferKey = File(etc, "filetransfer-tls.key")

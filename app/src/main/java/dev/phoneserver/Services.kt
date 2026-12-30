@@ -1,6 +1,8 @@
 ﻿package dev.phoneserver
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 /** A daemon to supervise: its argv, extra environment and, if not the home folder, its working directory. */
@@ -84,6 +86,16 @@ object Services {
         Ai.spec(ctx)?.let(::add)
         val alpine = Alpine(ctx, p)
         if (c.tailscaleEnabled) add(Tailscale(p, c).spec())
+        // File Transfer hub (REQ-20261230-011): default off; starts only when enabled
+        // and at least one protocol is on. Writes its config JSON once per start so
+        // settings changes take effect at next restart; no secrets in this file.
+        fileTransferSpec(p, c)?.let(::add)
+
+        // File Transfer hub (REQ-20261230-011): default off; starts only when enabled
+        // and at least one protocol is on. Writes its config JSON once per start so
+        // settings changes take effect at next restart; no secrets in this file.
+        fileTransferSpec(p, c)?.let(::add)
+
         if (alpine.installed) {
             val deploys = Deploys(ctx, p)
             for (d in deploys.all()) deploys.spec(d, alpine)?.let(::add)
@@ -104,6 +116,46 @@ object Services {
                 }
             }
         }
+    }
+
+    /** File Transfer daemon spec: one JSON config written from [Config] per start;
+     *  defaults off; single listener only when enabled with at least one protocol. */
+    private fun fileTransferSpec(p: Paths, c: Config): Spec? {
+        val s = c.fileTransferSettings()
+        if (!s.enabled || !s.anyProtocol) return null
+        val cfg = JSONObject()
+            .put("bind_host", s.bindHost)
+            .put("ftp_port", s.ftpPort)
+            .put("ftp_enabled", s.ftpEnabled)
+            .put("plain_ftp", s.ftpPlainEnabled)
+            .put("webdav_enabled", s.webdavEnabled)
+            .put("webdav_port", s.webdavPort)
+            .put("passive_min", s.passiveMin)
+            .put("passive_max", s.passiveMax)
+            .put("read_only", s.readOnly)
+            .put("roots", s.roots.map { it.lowercase() }.filter { it in setOf("home", "www", "apps") }.joinToString(","))
+            .put("users_file", p.fileTransferUsers.path)
+            .put("cert_file", p.fileTransferCert.path)
+            .put("key_file", p.fileTransferKey.path)
+            .put("audit_file", p.fileTransferAudit.path)
+            .put("max_file_size_mb", FileTransferCore.MAX_FILE_BYTES / (1024 * 1024))
+        // One source of truth: settings -> config file; rotate/revoke users by rewriting
+        // etc/filetransfer-users.json via T3 routes (daemon re-reads per request).
+        p.fileTransferConfig.parentFile.mkdirs()
+        p.fileTransferConfig.writeText(cfg.toString(2))
+        val roots = s.roots.joinToString(":")
+        return Spec(
+            "filetransfer",
+            listOf(
+                p.exe("filetransfer"),
+                "--config", p.fileTransferConfig.path,
+            ),
+            mapOf(
+                "PHONE_SERVER_FILETRANSFER_ROOTS" to roots,
+                "PHONE_SERVER_FILETRANSFER_USERS" to p.fileTransferUsers.path,
+                "PHONE_SERVER_FILETRANSFER_AUDIT" to p.fileTransferAudit.path,
+            ),
+        )
     }
 }
 
