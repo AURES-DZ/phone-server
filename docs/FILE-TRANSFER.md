@@ -65,6 +65,13 @@ dashboard.
 - **SFTP** — existing `sshd` module (`ssh -p <port>`), public-key login only. The File Transfer API
   exposes `sftp: {enabled, port, keys}` read from the existing configuration; it does not enable
   password auth or a read-only subsystem (documented limitation).
+  **T4 audit (2026-12-30):** SFTP is served by the existing SSH daemon (`native/sshd`, pkg/sftp).
+  Authentication is public-key only (`authorized_keys`), never password; the host identity is the
+  SSH host key (`paths.sshHostKey`, shown/fingerprint-auditable via SSH settings). Access is
+  observable through the SSH service log (`/api/logs?name=sshd`) and the dashboard service state;
+  there is no separate File Transfer password DB for SFTP. Read-only SFTP is **NOT IMPLEMENTED**
+  (and not claimed) — SFTP inherits the SSH user's filesystem permissions inside the proot sandbox.
+  Real client/device audit is NOT VERIFIED on this host.
 - **FTPS / FTP** — `github.com/fclairamb/ftpserverlib` with a sandboxed `afero.Fs`. Explicit FTPS
   (`AUTH TLS`) on port 2121 by default. Plain FTP is off and needs `acknowledgePlaintext=true` in the
   settings request; the UI shows a confirmation warning because the password is sent unencrypted.

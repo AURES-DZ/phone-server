@@ -1,14 +1,14 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-30T17:58:37.561Z",
+  "generatedAt": "2026-12-30T18:51:08.133Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 81,
-    "roadmapPartial": 128,
+    "roadmapOpen": 79,
+    "roadmapPartial": 129,
     "notesNeedingCheck": 202
   },
   "missions": [
@@ -1044,13 +1044,8 @@
     },
     {
       "section": "File Transfer hub (REQ-20261230-011) — release target 1.1",
-      "state": "open",
-      "text": "T4 SFTP audit + SMB decision: audit SFTP access through the SSH host key/logs; decide SMB vs keep SFTP-only; document the decision."
-    },
-    {
-      "section": "File Transfer hub (REQ-20261230-011) — release target 1.1",
-      "state": "open",
-      "text": "T5 docs/roadmap/status closure: register in ROADMAP.md, NOTES.md, status.json; handoff + roadmap-count --write/--check; close the acceptance loop."
+      "state": "partial",
+      "text": "T5 docs/roadmap/status closure: ROADMAP/NOTES/status updated this change; handoff + roadmap-count --write/--check rerun; CI proof pending for fix commit (see NOTES). Device/real-client NOT VERIFIED."
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
@@ -1196,7 +1191,7 @@
   "notesNeedingCheck": [
     {
       "release": "1.2.1 — 27 December 2026",
-      "title": "REQ-20261230-011: File Transfer T3 API + dashboard UI + i18n (REQ-20261230-011)",
+      "title": "REQ-20261230-011: File Transfer T3/T4/T5 (REQ-20261230-011)",
       "status": "Fixed — needs device check: reproduced and fixed by local standalone compile/JUnit + Node suite; CI Build/Visual re-verification required on the fix commit, device/Windows/QR end-to-end remains NOT VERIFIED on this host."
     },
     {

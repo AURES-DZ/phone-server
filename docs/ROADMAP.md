@@ -50,14 +50,14 @@ when they are stale.
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
 - [Repository & public identity](#repository--public-identity) — done 2, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
-- [File Transfer hub (REQ-20261230-011) — release target 1.1](#file-transfer-hub-req-20261230-011--release-target-11) — done 2, in progress 1, open 2
+- [File Transfer hub (REQ-20261230-011) — release target 1.1](#file-transfer-hub-req-20261230-011--release-target-11) — done 3, in progress 2, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 194 done, 128 in progress, 74 open.
+**Totals:** 195 done, 129 in progress, 72 open.
 
 ### Status snapshot
 
@@ -100,7 +100,7 @@ when they are stale.
 | Interface & localisation | 24 | 4 | 0 |
 | Repository & public identity | 2 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
-| File Transfer hub (REQ-20261230-011) — release target 1.1 | 2 | 1 | 2 |
+| File Transfer hub (REQ-20261230-011) — release target 1.1 | 3 | 2 | 0 |
 | Update experience | 6 | 0 | 0 |
 | Hard Android limits (design around, never hide) | 0 | 0 | 0 |
 | Rebuilds (requested 11 December 2026) | 2 | 3 | 0 |
@@ -2195,8 +2195,8 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [x] T1 File Transfer hub core: settings validation, sandboxed root mapping, PBKDF2 verifier generation, connection URLs and audit shaping (`FileTransferCore.kt` + 14 JVM tests, CI green `06af84c`).
 - [x] T2 Go daemon (`native/filetransfer`): FTPS/FTP/WebDAV spec + service wiring, `gofmt`/`go vet` clean, `go test` 9/9, Build green (`8ca21fe`).
 - [~] T3 API + dashboard UI + i18n: `GET/POST/DELETE /api/filetransfer/*` under `authorized(r)`, settings merge+restart, user create/rotate/delete with a one-time generated password (`Cache-Control: no-store`), bounded secret-free audit; dashboard module card + settings dialog; EN/AR/PT-BR strings; mock parity. API done, UI/i18n/mock in progress.
-- [ ] T4 SFTP audit + SMB decision: audit SFTP access through the SSH host key/logs; decide SMB vs keep SFTP-only; document the decision.
-- [ ] T5 docs/roadmap/status closure: register in ROADMAP.md, NOTES.md, status.json; handoff + roadmap-count --write/--check; close the acceptance loop.
+- [x] T4 SFTP audit + SMB decision: SFTP audited as public-key-only via existing sshd (host key `paths.sshHostKey`, logs `/api/logs?name=sshd`, no password DB); read-only SFTP not implemented (documented). SMB decision: not shipped (port 445 privileged on unrooted Android, no maintained unprivileged Go SMB server; WebDAV/FTPS cover mounts). Documented in `docs/FILE-TRANSFER.md`.
+- [~] T5 docs/roadmap/status closure: ROADMAP/NOTES/status updated this change; handoff + roadmap-count --write/--check rerun; CI proof pending for fix commit (see NOTES). Device/real-client NOT VERIFIED.
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.
