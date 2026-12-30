@@ -792,7 +792,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       // Phase 1 Smooth pairing/registry contract (REQ-20261229-006 P2, SMOOTH-1).
       // Mirrors DashboardSmoothRoutes.kt + SmoothCore.kt: single-use ticket (TTL <= 5 min),
       // session-bound, rate-limited, scoped approval subset, revoke/rotate, audit ids only.
-      const sm = p.smoothState ||= {tickets:{}, regs:{}};
+      const sm = p.smoothState ||= {tickets:{}, regs:{}, connections:{}};
       const now = Date.now();
       const nowIso = () => new Date().toISOString();
       const scopesOk = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(x => typeof x === 'string' && ['status.read','notifications.receive','notifications.send','commands.execute','mcp.invoke.read','mcp.write'].includes(x));
@@ -863,6 +863,38 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         reg.rotationDueAt = new Date(now + 7*24*3600*1000).toISOString();
         extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'device.rotate', args: JSON.stringify({device_id: reg.deviceId, credential_id: reg.credentialId}), ok: true});
         return send(res, {ok:true, device_id: reg.deviceId, credential_id: reg.credentialId, rotation_due_at: reg.rotationDueAt});
+      }
+      // --- Connection / heartbeat (protocol §5.2 / §5.4) ---
+      if (method === 'POST' && action === 'smooth/connection') {
+        const deviceId = b && b.device_id;
+        const status = b && b.status === 'disconnected' ? 'disconnected' : 'connected';
+        if (typeof deviceId !== 'string' || !deviceId.trim()) return send(res, {ok:false, error:'missing_device_id'}, 400);
+        const reg = sm.regs[deviceId];
+        if (!reg || reg.revokedAt) return send(res, {ok:false, error:'not_found'}, 404);
+        const connectionId = 'cs_' + crypto.randomUUID();
+        const connection = {connectionId, deviceId, status, lastHeartbeatAt: nowIso(), expiresAt: new Date(now + 5*60*1000).toISOString()};
+        sm.connections[connectionId] = connection;
+        extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'smooth.connection', args: JSON.stringify({connection_id: connectionId, device_id: deviceId, status}), ok: true});
+        return send(res, {ok:true, connection_id: connectionId, device_id: deviceId, status, last_heartbeat_at: connection.lastHeartbeatAt, expires_at: connection.expiresAt});
+      }
+      if (method === 'GET' && s.length === 3 && s[1] === 'connection') {
+        const deviceId = s[2];
+        const conn = Object.values(sm.connections).find(c => c.deviceId === deviceId && c.status === 'connected' && Date.parse(c.expiresAt) > now);
+        if (!conn) return send(res, {ok:false, error:'not_found'}, 404);
+        return send(res, {ok:true, connection_id: conn.connectionId, device_id: conn.deviceId, status: conn.status, last_heartbeat_at: conn.lastHeartbeatAt, expires_at: conn.expiresAt});
+      }
+      if (method === 'GET' && action === 'smooth/connections') {
+        const conns = Object.values(sm.connections).filter(c => c.status === 'connected' && Date.parse(c.expiresAt) > now);
+        return send(res, {ok:true, connections: conns.map(c => ({connection_id: c.connectionId, device_id: c.deviceId, status: c.status, last_heartbeat_at: c.lastHeartbeatAt, expires_at: c.expiresAt}))});
+      }
+      if (method === 'POST' && action === 'smooth/heartbeat') {
+        const connectionId = b && b.connection_id;
+        if (typeof connectionId !== 'string' || !connectionId.trim()) return send(res, {ok:false, error:'missing_connection_id'}, 400);
+        const conn = sm.connections[connectionId];
+        if (!conn || conn.status !== 'connected' || conn.expiresAt <= now) return send(res, {ok:false, error:'not_found'}, 404);
+        const hbId = 'hb_' + crypto.randomUUID();
+        conn.lastHeartbeatAt = nowIso();
+        return send(res, {ok:true, heartbeat_id: hbId, connection_id: connectionId, received_at: conn.lastHeartbeatAt});
       }
       return unknown(req, res);
     }

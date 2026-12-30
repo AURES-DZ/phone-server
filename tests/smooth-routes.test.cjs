@@ -106,3 +106,55 @@ test('bad inputs are rejected (code/fingerprint/nonce)', async t => {
   assert.equal(badNonce.status, 400);
   assert.equal(badNonce.data.error, 'invalid_client_nonce');
 });
+
+test('connection lifecycle: create, get by device, list, heartbeat', async t => {
+  const f = await fixture(t);
+  // Connection requires an approved device registration
+  const ticket = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=DemoConn&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read`);
+  const approved = await f.request(`smooth/pairing-ticket/${encodeURIComponent(ticket.data.ticket_id)}/approve`, 'POST', {});
+  assert.equal(approved.status, 200);
+  const devId = approved.data.device_id;
+
+  // connection for an unregistered device is rejected
+  const unpaired = await f.request('smooth/connection', 'POST', {device_id: 'dev_pr_unpaired', status: 'connected'});
+  assert.equal(unpaired.status, 404);
+
+  // create a connection
+  const created = await f.request('smooth/connection', 'POST', {device_id: devId, status: 'connected'});
+  assert.equal(created.status, 200);
+  assert.equal(created.data.ok, true);
+  assert.match(created.data.connection_id, /^cs_/);
+  assert.equal(created.data.device_id, devId);
+  assert.equal(created.data.status, 'connected');
+  const connId = created.data.connection_id;
+
+  // get by device
+  const got = await f.request(`smooth/connection/${encodeURIComponent(devId)}`);
+  assert.equal(got.status, 200);
+  assert.equal(got.data.ok, true);
+  assert.equal(got.data.connection_id, connId);
+  assert.equal(got.data.device_id, devId);
+  assert.equal(got.data.status, 'connected');
+
+  // list connections shows it
+  const list = await f.request('smooth/connections');
+  assert.equal(list.status, 200);
+  assert.equal(list.data.ok, true);
+  assert.ok(list.data.connections.some(c => c.connection_id === connId));
+
+  // heartbeat refreshes it
+  const hb = await f.request('smooth/heartbeat', 'POST', {connection_id: connId, last_event_ack_id: null});
+  assert.equal(hb.status, 200);
+  assert.equal(hb.data.ok, true);
+  assert.match(hb.data.heartbeat_id, /^hb_/);
+  assert.equal(hb.data.connection_id, connId);
+
+  // heartbeat on unknown connection -> 404
+  const hbBad = await f.request('smooth/heartbeat', 'POST', {connection_id: 'cs_missing'});
+  assert.equal(hbBad.status, 404);
+
+  // heartbeat without connection_id -> 400
+  const hbNoId = await f.request('smooth/heartbeat', 'POST', {});
+  assert.equal(hbNoId.status, 400);
+  assert.equal(hbNoId.data.error, 'missing_connection_id');
+});

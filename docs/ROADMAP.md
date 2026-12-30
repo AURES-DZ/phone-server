@@ -1910,9 +1910,16 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   (`GET/POST /api/smooth/pairing-ticket*`, `/api/smooth/registrations*`) gated by
   `authorized(r)`; audit ids/scopes only via `mcp.auditEvent` (no pairing code/secret).
   Mock parity in `tests/dashboard-mock/server.cjs` + `tests/smooth-routes.test.cjs` (4 pass).
+  Connection/heartbeat slice (30 Dec 2026): `ConnectionStatus`/`ConnectionState`/`Heartbeat`
+  + `PairingCore.recordConnection/getConnection/getConnectionByDevice/getActiveConnections/
+  heartbeat` in `SmoothCore.kt` (5-min TTL, registration-gated, bounded 50-heartbeat history,
+  no content in logs/audit); `POST /api/smooth/connection`, `GET /api/smooth/connection/{dev_*}`,
+  `GET /api/smooth/connections`, `POST /api/smooth/heartbeat` in `DashboardSmoothRoutes.kt`
+  with audit ids only; 4 JVM tests in `SmoothCoreTest.kt`, mock parity + `tests/smooth-routes.test.cjs`
+  (5 pass); full Node suite 838 tests / 837 pass / 0 fail / 1 skip.
   NOT VERIFIED on real device/browser/Windows/QR. Still pending: QR/UI flow, one-time
-  credential issuance/storage in vault, connection/heartbeat/command/notification/
-  audit-chain protocol endpoints, end-to-end pairing with Smooth.
+  credential issuance/storage in vault, command/notification/audit-chain protocol
+  endpoints, end-to-end pairing with Smooth.
 - [ ] SMOOTH-2 Desktop event/notification stream with privacy-core redaction, receiver-off
   default, replay/ack; mock parity + contract tests.
 - [ ] SMOOTH-3 Smooth-repo integration (separate repository; not changed here in Phase 0).

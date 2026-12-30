@@ -13,6 +13,10 @@
  *   GET  /api/smooth/registrations           — list active paired-device registrations
  *   POST /api/smooth/registrations/{id}/revoke — revoke a registration
  *   POST /api/smooth/registrations/{id}/rotate  — rotate credential
+ *   POST /api/smooth/connection                 — open a connection for a paired device
+ *   GET  /api/smooth/connection/{deviceId}      — connection status for a paired device
+ *   GET  /api/smooth/connections                — list active connections
+ *   POST /api/smooth/heartbeat                  — record a heartbeat on a connection
  *
  * All endpoints return JSON. Unauthenticated calls receive 401 (from handle()'s
  * authorized(r) gate, which runs before route()). Unknown routes under /api/smooth/
@@ -63,6 +67,17 @@ internal fun Dashboard.dashboardSmoothRoutes(r: Request, seg: List<String>, peer
         rest.size == 3 && rest[0] == "registrations" && rest[1].startsWith("dev_") &&
             rest[2] == "rotate" && r.method == "POST" ->
             rotateRegistration(r, rest[1])
+
+        // --- Connection status / heartbeat (protocol §5.2 / §5.4) ---
+        rest == listOf("connection") && r.method == "POST" ->
+            createConnection(r)
+        rest.size == 2 && rest[0] == "connection" && rest[1].startsWith("dev_") &&
+            r.method == "GET" ->
+            getConnectionByDevice(rest[1])
+        rest == listOf("connections") && r.method == "GET" ->
+            listConnections()
+        rest == listOf("heartbeat") && r.method == "POST" ->
+            heartbeat(r)
 
         else -> null
     }
@@ -211,6 +226,80 @@ private fun Dashboard.rotateRegistration(r: Request, deviceId: String): Response
         .put("device_id", reg.deviceId)
         .put("credential_id", reg.credentialId)
         .put("rotation_due_at", reg.rotationDueAt?.toString()))
+}
+
+/** POST /api/smooth/connection — open a connection for an approved device. */
+private fun Dashboard.createConnection(r: Request): Response {
+    val body = r.json()
+    val deviceId = body.optString("device_id").takeIf { it.isNotBlank() }
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "missing_device_id"), 400)
+    val status = if (body.optString("status") == "disconnected") {
+        ConnectionStatus.DISCONNECTED
+    } else {
+        ConnectionStatus.CONNECTED
+    }
+    val now = Instant.now()
+    val connectionId = "cs_".plus(uuidV4())
+    val conn = PairingCore.recordConnection(deviceId, connectionId, status, now)
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "not_found"), 404)
+    mcp.auditEvent(r.client, "dashboard", "smooth.connection",
+        JSONObject().put("connection_id", connectionId)
+            .put("device_id", deviceId)
+            .put("status", conn.status.name.lowercase()), null)
+    return Response.json(JSONObject()
+        .put("ok", true)
+        .put("connection_id", conn.connectionId)
+        .put("device_id", conn.deviceId)
+        .put("status", conn.status.name.lowercase())
+        .put("last_heartbeat_at", conn.lastHeartbeatAt?.toString())
+        .put("expires_at", conn.expiresAt.toString()))
+}
+
+/** GET /api/smooth/connection/{deviceId} — connection status for a paired device. */
+private fun Dashboard.getConnectionByDevice(deviceId: String): Response {
+    val now = Instant.now()
+    val conn = PairingCore.getConnectionByDevice(deviceId, now)
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "not_found"), 404)
+    return Response.json(JSONObject()
+        .put("ok", true)
+        .put("connection_id", conn.connectionId)
+        .put("device_id", conn.deviceId)
+        .put("status", conn.status.name.lowercase())
+        .put("last_heartbeat_at", conn.lastHeartbeatAt?.toString())
+        .put("expires_at", conn.expiresAt.toString()))
+}
+
+/** GET /api/smooth/connections — list active connections. */
+private fun Dashboard.listConnections(): Response {
+    val now = Instant.now()
+    val rows = JSONArray()
+    for (conn in PairingCore.getActiveConnections(now)) {
+        rows.put(JSONObject()
+            .put("connection_id", conn.connectionId)
+            .put("device_id", conn.deviceId)
+            .put("status", conn.status.name.lowercase())
+            .put("last_heartbeat_at", conn.lastHeartbeatAt?.toString())
+            .put("expires_at", conn.expiresAt.toString()))
+    }
+    return Response.json(JSONObject().put("ok", true).put("connections", rows))
+}
+
+/** POST /api/smooth/heartbeat — record a heartbeat on a connection. */
+private fun Dashboard.heartbeat(r: Request): Response {
+    val now = Instant.now()
+    val body = r.json()
+    val connectionId = body.optString("connection_id").takeIf { it.isNotBlank() }
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "missing_connection_id"), 400)
+    val lastEventAckId = body.opt("last_event_ack_id") as? String
+    val hb = PairingCore.heartbeat(connectionId, lastEventAckId, now)
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "not_found"), 404)
+    mcp.auditEvent(r.client, "dashboard", "smooth.heartbeat",
+        JSONObject().put("connection_id", connectionId), null)
+    return Response.json(JSONObject()
+        .put("ok", true)
+        .put("heartbeat_id", hb.heartbeatId)
+        .put("connection_id", hb.connectionId)
+        .put("received_at", hb.receivedAt.toString()))
 }
 
 /** Stable prefixed UUIDv4 message/entity id, same shape as docs/PHONE-SERVER-PROTOCOL.md §4.1. */

@@ -8,6 +8,7 @@ package dev.phoneserver
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 class SmoothCoreTest {
 
@@ -196,5 +197,96 @@ class SmoothCoreTest {
 
         // Rotate on a revoked registration fails
         assertNull(PairingCore.rotateRegistration(reg.deviceId, now))
+    }
+
+    /** Create an approved registration through the real ticket path (unique session per call). */
+    private fun registerForConnection(hint: String, now: Instant): DeviceRegistration {
+        val tid = "pr_$hint"
+        val ticket = PairingCore.createTicket(
+            tid, "C".repeat(32), "session-$hint", "N".repeat(24),
+            "Demo Desktop", "windows", "sha256:" + "0".repeat(64),
+            mutableSetOf(SCOPE_STATUS_READ), now
+        )
+        assertNotNull(ticket)
+        val reg = PairingCore.approveTicket(tid, mutableSetOf(SCOPE_STATUS_READ), now)
+        assertNotNull(reg)
+        return reg!!
+    }
+
+    @Test fun connectionRecordAndGet() {
+        val now = Instant.now()
+        val reg = registerForConnection("conn_001", now)
+        val created = PairingCore.recordConnection(
+            reg.deviceId, "cs_test_conn_001", ConnectionStatus.CONNECTED, now
+        )
+        assertNotNull(created)
+        assertEquals("cs_test_conn_001", created!!.connectionId)
+        assertEquals(reg.deviceId, created.deviceId)
+        assertEquals(ConnectionStatus.CONNECTED, created.status)
+        assertEquals(now, created.lastHeartbeatAt)
+        assertTrue(created.isActive(now))
+
+        // Get by device id
+        val found = PairingCore.getConnectionByDevice(reg.deviceId, now)
+        assertNotNull(found)
+        assertEquals("cs_test_conn_001", found!!.connectionId)
+
+        // Get by connection id
+        val byId = PairingCore.getConnection("cs_test_conn_001", now)
+        assertNotNull(byId)
+        assertEquals(reg.deviceId, byId!!.deviceId)
+
+        // Unknown connection returns null
+        assertNull(PairingCore.getConnection("cs_missing", now))
+        assertNull(PairingCore.getConnectionByDevice("dev_missing", now))
+    }
+
+    @Test fun connectionStaleAfterExpiry() {
+        val now = Instant.now()
+        val reg = registerForConnection("stale_001", now)
+        val created = PairingCore.recordConnection(
+            reg.deviceId, "cs_test_stale_001", ConnectionStatus.CONNECTED, now
+        )
+        assertNotNull(created)
+        // 5 minutes later -> stale
+        val later = now.plus(5, ChronoUnit.MINUTES).plusSeconds(1)
+        assertNull(PairingCore.getConnectionByDevice(reg.deviceId, later))
+        assertNull(PairingCore.getConnection("cs_test_stale_001", later))
+    }
+
+    @Test fun heartbeatUpdatesConnection() {
+        val now = Instant.now()
+        val reg = registerForConnection("hb_001", now)
+        PairingCore.recordConnection(reg.deviceId, "cs_test_hb_001", ConnectionStatus.CONNECTED, now)
+
+        val hb1 = PairingCore.heartbeat("cs_test_hb_001", null, now.plusSeconds(10))
+        assertNotNull(hb1)
+        assertEquals("cs_test_hb_001", hb1!!.connectionId)
+        assertEquals(now.plusSeconds(10), hb1.receivedAt)
+        assertTrue(hb1.heartbeatId.startsWith("hb_"))
+
+        // Connection's lastHeartbeatAt refreshed
+        val conn = PairingCore.getConnection("cs_test_hb_001", now.plusSeconds(10))
+        assertNotNull(conn)
+        assertEquals(now.plusSeconds(10), conn!!.lastHeartbeatAt)
+
+        // Heartbeat on missing connection returns null
+        assertNull(PairingCore.heartbeat("cs_missing", null, now))
+    }
+
+    @Test fun getActiveConnectionsFilters() {
+        val now = Instant.now()
+        val regActive = registerForConnection("active_001", now)
+        val regDisc = registerForConnection("disc_001", now)
+        val regStale = registerForConnection("stale_002", now)
+        PairingCore.recordConnection(regActive.deviceId, "cs_active_001", ConnectionStatus.CONNECTED, now)
+        PairingCore.recordConnection(regDisc.deviceId, "cs_disconnected_001", ConnectionStatus.DISCONNECTED, now)
+        // Stale connection: expired
+        PairingCore.recordConnection(regStale.deviceId, "cs_stale_001", ConnectionStatus.CONNECTED, now.minusSeconds(400))
+
+        val active = PairingCore.getActiveConnections(now)
+        assertTrue(active.any { it.deviceId == regActive.deviceId })
+        assertFalse(active.any { it.deviceId == regDisc.deviceId })
+        assertFalse(active.any { it.deviceId == regStale.deviceId })
     }
 }

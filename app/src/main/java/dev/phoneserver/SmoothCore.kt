@@ -136,7 +136,31 @@ data class DeviceRegistration(
     }
 }
 
-/** Companion object for pairing ticket operations and registry. */
+/** Connection status enum (protocol §5.2 connection status). */
+enum class ConnectionStatus { CONNECTED, DISCONNECTED, STALE }
+
+/** A device/desktop connection session marker (protocol §5.2 `cs_` id). */
+data class ConnectionState(
+    val connectionId: String,          // cs_ prefixed stable id
+    val deviceId: String,              // dev_ prefixed device id
+    val status: ConnectionStatus,
+    val lastHeartbeatAt: Instant?,
+    val expiresAt: Instant             // connection TTL; becomes STALE after this
+) {
+    /** Is this connection active now? */
+    fun isActive(now: Instant): Boolean =
+        status == ConnectionStatus.CONNECTED && now.isBefore(expiresAt)
+}
+
+/** A heartbeat received on a connection (protocol §5.4 `hb_` id). */
+data class Heartbeat(
+    val heartbeatId: String,           // hb_ prefixed
+    val connectionId: String,          // cs_
+    val lastEventAckId: String?,       // ack_ or null
+    val receivedAt: Instant
+)
+
+/** Companion object for pairing ticket, registry and connection state. */
 object PairingCore {
 
     /** Rate limit: max ticket creations per session per 60 s. */
@@ -148,6 +172,12 @@ object PairingCore {
 
     /** In-memory device registrations (per session). */
     private val registrations = ConcurrentHashMap<String, DeviceRegistration>()
+
+    /** In-memory device connections (keyed by connection id `cs_`). */
+    private val connections = ConcurrentHashMap<String, ConnectionState>()
+
+    /** Heartbeats received, keyed by connection id (bounded list). */
+    private val heartbeats = ConcurrentHashMap<String, MutableList<Heartbeat>>()
 
     /** Rate-counted tracker per sessionId using sliding-window (attempts + timestamp). */
     private val creationCounters = ConcurrentHashMap<String, Long>() // sessionId -> window start epoch ms
@@ -296,6 +326,55 @@ object PairingCore {
         val updated = reg.copy(credentialId = newCredId, rotationDueAt = due)
         registrations[deviceId] = updated
         return updated
+    }
+
+    /** Record or refresh a device connection (protocol §5.2 connection status). */
+    fun recordConnection(
+        deviceId: String,
+        connectionId: String,
+        status: ConnectionStatus,
+        now: Instant
+    ): ConnectionState? {
+        val reg = registrations[deviceId] ?: return null
+        if (reg.revokedAt != null) return null
+        val expiresAt = now.plus(5, ChronoUnit.MINUTES)
+        val state = ConnectionState(connectionId, deviceId, status, now, expiresAt)
+        connections[connectionId] = state
+        return state
+    }
+
+    /** Look up a connection by id; return null if not found or stale. */
+    fun getConnection(connectionId: String, now: Instant): ConnectionState? {
+        val conn = connections[connectionId] ?: return null
+        return if (conn.isActive(now)) conn else null
+    }
+
+    /** Record a heartbeat on a connection and return it (protocol §5.4). */
+    fun heartbeat(
+        connectionId: String,
+        lastEventAckId: String?,
+        now: Instant
+    ): Heartbeat? {
+        val conn = connections[connectionId] ?: return null
+        if (!conn.isActive(now)) return null
+        val hb = Heartbeat("hb_".plus(java.util.UUID.randomUUID().toString()), connectionId, lastEventAckId, now)
+        heartbeats.getOrPut(connectionId) { mutableListOf() }.apply {
+            add(hb)
+            if (size > 50) removeAt(0)
+        }
+        // Refresh the connection's last heartbeat seen
+        connections[connectionId] = conn.copy(lastHeartbeatAt = now)
+        return hb
+    }
+
+    /** List currently active (non-stale, connected) connections. */
+    fun getActiveConnections(now: Instant): List<ConnectionState> {
+        return connections.values.filter { it.isActive(now) }
+    }
+
+    /** Find the active connection for a device (a device has at most one active connection). */
+    fun getConnectionByDevice(deviceId: String, now: Instant): ConnectionState? {
+        return connections.values.firstOrNull { it.deviceId == deviceId && it.isActive(now) }
     }
 
     /** Validate that a pairing code format is acceptable (16–128 base64url chars). */
