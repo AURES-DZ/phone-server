@@ -2,6 +2,18 @@
   "version": 1,
   "routes": [
     {
+      "method": "DELETE",
+      "path": "/api/:id/users/:action",
+      "status": "handler",
+      "shape": "call:fileTransferDeleteUser"
+    },
+    {
+      "method": "POST",
+      "path": "/api/:id/users/:id/rotate",
+      "status": "handler",
+      "shape": "call:fileTransferRotateUser"
+    },
+    {
       "method": "ANY",
       "path": "/api/adguard/**",
       "status": "handler",
@@ -384,6 +396,30 @@
       "path": "/api/files/**",
       "status": "delegated",
       "shape": "delegated:files"
+    },
+    {
+      "method": "GET",
+      "path": "/api/filetransfer/audit",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/filetransfer/settings",
+      "status": "handler",
+      "shape": "call:fileTransferSettingsSave"
+    },
+    {
+      "method": "GET",
+      "path": "/api/filetransfer/status",
+      "status": "200",
+      "shape": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/filetransfer/users",
+      "status": "handler",
+      "shape": "call:fileTransferCreateUser"
     },
     {
       "method": "ANY",

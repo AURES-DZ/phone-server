@@ -1,14 +1,14 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-30T09:06:51.245Z",
+  "generatedAt": "2026-12-30T17:58:37.561Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 79,
-    "roadmapPartial": 127,
+    "roadmapOpen": 81,
+    "roadmapPartial": 128,
     "notesNeedingCheck": 202
   },
   "missions": [
@@ -1038,6 +1038,21 @@
       "text": "Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the"
     },
     {
+      "section": "File Transfer hub (REQ-20261230-011) — release target 1.1",
+      "state": "partial",
+      "text": "T3 API + dashboard UI + i18n: `GET/POST/DELETE /api/filetransfer/*` under `authorized(r)`, settings merge+restart, user create/rotate/delete with a one-time generated password (`Cache-Control: no-store`), bounded secret-free audit; dashboard module card + sett"
+    },
+    {
+      "section": "File Transfer hub (REQ-20261230-011) — release target 1.1",
+      "state": "open",
+      "text": "T4 SFTP audit + SMB decision: audit SFTP access through the SSH host key/logs; decide SMB vs keep SFTP-only; document the decision."
+    },
+    {
+      "section": "File Transfer hub (REQ-20261230-011) — release target 1.1",
+      "state": "open",
+      "text": "T5 docs/roadmap/status closure: register in ROADMAP.md, NOTES.md, status.json; handoff + roadmap-count --write/--check; close the acceptance loop."
+    },
+    {
       "section": "Rebuilds (requested 11 December 2026)",
       "state": "partial",
       "text": "Full modular dashboard rebuild: extract the styles and the inline script into deferred app.css + js/* modules, render a page on first"
@@ -1181,7 +1196,7 @@
   "notesNeedingCheck": [
     {
       "release": "1.2.1 — 27 December 2026",
-      "title": "REQ-20261229-006: Build red on 9aa3c4b (NotificationEvent/EventAck Kotlin compile + JVM test failures)",
+      "title": "REQ-20261230-011: File Transfer T3 API + dashboard UI + i18n (REQ-20261230-011)",
       "status": "Fixed — needs device check: reproduced and fixed by local standalone compile/JUnit + Node suite; CI Build/Visual re-verification required on the fix commit, device/Windows/QR end-to-end remains NOT VERIFIED on this host."
     },
     {

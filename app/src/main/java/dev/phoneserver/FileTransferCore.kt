@@ -303,6 +303,121 @@ object FileTransferCore {
         return "$p $e user=$u$pathPart".trim()
     }
 
+    // --- T3 dashboard API helpers (REQ-20261230-011) ---
+
+    /** Bounded tail of the audit log (bounded size + line count, control chars removed). */
+    const val AUDIT_LIMIT = 200
+
+    /** Project audit JSONL lines onto the allowed keys only (never file contents or credentials). */
+    fun auditEvents(text: String, limit: Int = AUDIT_LIMIT): JSONArray {
+        val out = JSONArray()
+        val lines = text.split('\n').filter { it.isNotBlank() }.takeLast(limit)
+        for (line in lines) {
+            val o = try { JSONObject(line) } catch (_: Exception) { continue }
+            if (!o.has("event")) continue
+            val e = JSONObject()
+            for (key in listOf("ts", "event", "protocol", "user", "action", "path", "status", "details")) {
+                if (o.has(key)) e.put(key, cleanField(o.optString(key, ""), 512))
+            }
+            out.put(e)
+        }
+        return out
+    }
+
+    /** Strip control characters and bound the length. */
+    fun cleanField(value: String, max: Int): String {
+        val cleaned = value.replace(Regex("[\\x00-\\x1f\\x7f]"), " ")
+        return if (cleaned.length > max) cleaned.substring(0, max) else cleaned
+    }
+
+    /**
+     * Merge a partial settings JSON body over [current]; missing keys keep current.
+     * Wrong types keep the current value instead of failing the merge.
+     */
+    fun settingsFrom(current: FileTransferSettings, body: JSONObject): FileTransferSettings {
+        val roots: List<String> = when (val v = body.opt("roots")) {
+            null -> current.roots
+            is JSONArray -> (0 until v.length()).mapNotNull { v.opt(it) as? String }
+            is String -> v.split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+            else -> current.roots
+        }
+        fun bool(name: String, def: Boolean) = if (body.has(name)) body.optBoolean(name) else def
+        fun int(name: String, def: Int) = if (body.has(name)) body.optInt(name, def) else def
+        fun str(name: String, def: String) = if (body.has(name) && body.opt(name) is String) body.optString(name) else def
+        return current.copy(
+            enabled = bool("enabled", current.enabled),
+            ftpEnabled = bool("ftpEnabled", current.ftpEnabled),
+            ftpPlainEnabled = bool("ftpPlainEnabled", current.ftpPlainEnabled),
+            webdavEnabled = bool("webdavEnabled", current.webdavEnabled),
+            ftpPort = int("ftpPort", current.ftpPort),
+            webdavPort = int("webdavPort", current.webdavPort),
+            bindHost = str("bindHost", current.bindHost),
+            passiveMin = int("passiveMin", current.passiveMin),
+            passiveMax = int("passiveMax", current.passiveMax),
+            readOnly = bool("readOnly", current.readOnly),
+            roots = roots.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        )
+    }
+
+    /** SHA-256 fingerprint of the first certificate in a PEM blob, colon-separated uppercase hex. */
+    fun certFingerprint(pem: String): String? = try {
+        val cf = java.security.cert.CertificateFactory.getInstance("X.509")
+        val cert = cf.generateCertificate(pem.byteInputStream())
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+        digest.joinToString(":") { "%02X".format(it) }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Wire endpoints for the dashboard (ready to copy). */
+    fun endpointsJson(endpoints: List<FileTransferEndpoint>): JSONArray {
+        val out = JSONArray()
+        for (e in endpoints) {
+            out.put(JSONObject()
+                .put("protocol", e.protocol)
+                .put("label", e.label)
+                .put("url", e.url)
+                .put("port", e.port)
+                .put("tls", e.tls)
+                .put("warning", e.warning ?: JSONObject.NULL))
+        }
+        return out
+    }
+
+    /** Bounded tail of the audit log (last maxBytes, never more than one partial line). */
+    fun readAuditText(file: java.io.File, maxBytes: Int = 256 * 1024): String {
+        if (!file.isFile) return ""
+        val bytes = runCatching { file.readBytes() }.getOrDefault(ByteArray(0))
+        val start = if (bytes.size > maxBytes) bytes.size - maxBytes else 0
+        val text = String(bytes, start, bytes.size - start, Charsets.UTF_8)
+        return if (start > 0) text.substringAfter('\n', "") else text
+    }
+
+    /** Read stored PBKDF2 verifiers; missing file means no users. */
+    fun readUsersFile(file: java.io.File): List<FileTransferUser> =
+        if (file.isFile) parseUsersJson(runCatching { file.readText() }.getOrDefault("")) else emptyList()
+
+    /** Write users atomically as verifiers only (0600), never plaintext passwords. */
+    fun writeUsersFile(file: java.io.File, users: List<FileTransferUser>) {
+        file.parentFile?.mkdirs()
+        val tmp = java.io.File(file.parentFile ?: java.io.File("."), file.name + ".tmp")
+        tmp.writeText(usersJson(users))
+        // Owner read/write only: 0600.
+        tmp.setReadable(false, false)
+        tmp.setReadable(true, true)
+        tmp.setWritable(false, false)
+        tmp.setWritable(true, true)
+        tmp.setExecutable(false, false)
+        if (!tmp.renameTo(file)) {
+            file.writeText(usersJson(users))
+            file.setReadable(false, false)
+            file.setReadable(true, true)
+            file.setWritable(false, false)
+            file.setWritable(true, true)
+            file.setExecutable(false, false)
+        }
+    }
+
     private fun ByteArray.toHex(): String {
         val out = StringBuilder(size * 2)
         for (b in this) {

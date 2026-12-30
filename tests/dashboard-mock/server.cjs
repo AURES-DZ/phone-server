@@ -1740,6 +1740,83 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'update.install.shizuku', args: '{}', ok: true});
       return send(res, ok);
     }
+    // File Transfer hub (REQ-20261230-011): mock parity for /api/filetransfer/*. State lives on the
+    // phone fixture (`p.filetransfer`), users are PBKDF2 verifier metadata only — never passwords.
+    if (s[0] === 'filetransfer') {
+      const ft = p.filetransfer || (p.filetransfer = {
+        enabled: false, ftpEnabled: false, ftpPlainEnabled: false, webdavEnabled: false,
+        ftpPort: 2121, webdavPort: 8443, bindHost: '127.0.0.1', readOnly: true, roots: ['home', 'www'],
+        users: [], sshEnabled: true, sshPort: 8022, tailscaleEnabled: false, tailscaleHostname: null,
+      });
+      const userJson = u => ({name: u.name, readOnly: u.readOnly, createdAt: u.createdAt});
+      if (method === 'GET' && s.length === 2 && s[1] === 'status') {
+        return send(res, {
+          enabled: ft.enabled, ftpEnabled: ft.ftpEnabled, ftpPlainEnabled: ft.ftpPlainEnabled,
+          webdavEnabled: ft.webdavEnabled, ftpPort: ft.ftpPort, webdavPort: ft.webdavPort,
+          bindHost: ft.bindHost, readOnly: ft.readOnly, roots: ft.roots, running: false,
+          userCount: ft.users.length, users: ft.users.map(userJson),
+          sftp: {enabled: ft.sshEnabled, port: ft.sshPort},
+          tlsFingerprint: null,
+          endpoints: [],
+          security: {anonymousLoginAllowed: false, plaintextFtpRequiresAcknowledgement: ft.ftpPlainEnabled},
+        });
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'settings') {
+        ft.enabled = b.enabled === true; ft.ftpEnabled = b.ftpEnabled === true;
+        ft.ftpPlainEnabled = b.ftpPlainEnabled === true; ft.webdavEnabled = b.webdavEnabled === true;
+        if (Number.isInteger(b.ftpPort)) ft.ftpPort = b.ftpPort;
+        if (Number.isInteger(b.webdavPort)) ft.webdavPort = b.webdavPort;
+        if (typeof b.bindHost === 'string') ft.bindHost = b.bindHost;
+        if (typeof b.readOnly === 'boolean') ft.readOnly = b.readOnly;
+        if (Array.isArray(b.roots)) ft.roots = b.roots;
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'filetransfer.settings', args: JSON.stringify({enabled: ft.enabled}), ok: true});
+        return send(res, {ok: true, saved: true});
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'users') {
+        const name = String(b.name || '').trim();
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(name)) fail(400, 'invalid username');
+        if (name.toLowerCase() === 'anonymous' || name.toLowerCase() === 'ftp') fail(400, 'reserved username');
+        if (ft.users.some(u => u.name.toLowerCase() === name.toLowerCase())) fail(409, 'user exists');
+        const provided = typeof b.password === 'string' && b.password.length > 0;
+        const password = provided ? b.password : (Math.random().toString(36).slice(-24));
+        if (password.length < 12) fail(400, 'password must be at least 12 characters');
+        const readOnly = typeof b.readOnly === 'boolean' ? b.readOnly : false;
+        const user = {name, salt: 'mock-salt', hash: 'mock-hash', iterations: 120000, readOnly, createdAt: Math.floor(Date.now() / 1000)};
+        ft.users.push(user);
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'filetransfer.user.create', args: JSON.stringify({name}), ok: true});
+        const resp = {ok: true, user: {name, readOnly, createdAt: user.createdAt}};
+        const headers = {};
+        if (!provided) { resp.password = password; headers['Cache-Control'] = 'no-store'; }
+        return send(res, resp, 200, headers);
+      }
+      if (method === 'POST' && s.length === 4 && s[1] === 'users' && s[3] === 'rotate') {
+        const name = s[2];
+        const idx = ft.users.findIndex(u => u.name.toLowerCase() === name.toLowerCase());
+        if (idx < 0) fail(404, 'no such user');
+        const provided = typeof b.password === 'string' && b.password.length > 0;
+        const password = provided ? b.password : (Math.random().toString(36).slice(-24));
+        if (password.length < 12) fail(400, 'password must be at least 12 characters');
+        const readOnly = typeof b.readOnly === 'boolean' ? b.readOnly : ft.users[idx].readOnly;
+        ft.users[idx] = {...ft.users[idx], readOnly, hash: 'mock-hash'};
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'filetransfer.user.rotate', args: JSON.stringify({name}), ok: true});
+        const resp = {ok: true, user: {name, readOnly}};
+        const headers = {};
+        if (!provided) { resp.password = password; headers['Cache-Control'] = 'no-store'; }
+        return send(res, resp, 200, headers);
+      }
+      if (method === 'DELETE' && s.length === 3 && s[1] === 'users') {
+        const name = s[2];
+        const before = ft.users.length;
+        ft.users = ft.users.filter(u => u.name.toLowerCase() !== name.toLowerCase());
+        if (ft.users.length === before) fail(404, 'no such user');
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'filetransfer.user.delete', args: JSON.stringify({name}), ok: true});
+        return send(res, {ok: true});
+      }
+      if (method === 'GET' && s.length === 2 && s[1] === 'audit') {
+        return send(res, {events: []});
+      }
+      fail(404, 'no such file transfer endpoint');
+    }
     // Console pages: databases, documents, domains, logs, DDNS, firewall, MCP, deployment settings and hooks, MacroPads, desktop.
     if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha', 'vault', 'emergency'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
       const handled = await X.route(extras, p, s, method, b, raw, url, res, send, {later, stepMs: jobStepMs, headers: req.headers});

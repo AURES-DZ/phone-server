@@ -91,11 +91,6 @@ object Services {
         // settings changes take effect at next restart; no secrets in this file.
         fileTransferSpec(p, c)?.let(::add)
 
-        // File Transfer hub (REQ-20261230-011): default off; starts only when enabled
-        // and at least one protocol is on. Writes its config JSON once per start so
-        // settings changes take effect at next restart; no secrets in this file.
-        fileTransferSpec(p, c)?.let(::add)
-
         if (alpine.installed) {
             val deploys = Deploys(ctx, p)
             for (d in deploys.all()) deploys.spec(d, alpine)?.let(::add)
