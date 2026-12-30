@@ -17,6 +17,7 @@
  *   GET  /api/smooth/connection/{deviceId}      — connection status for a paired device
  *   GET  /api/smooth/connections                — list active connections
  *   POST /api/smooth/heartbeat                  — record a heartbeat on a connection
+ *   POST /api/smooth/commands                  — issue a phone→desktop command (validate)
  *
  * All endpoints return JSON. Unauthenticated calls receive 401 (from handle()'s
  * authorized(r) gate, which runs before route()). Unknown routes under /api/smooth/
@@ -78,6 +79,10 @@ internal fun Dashboard.dashboardSmoothRoutes(r: Request, seg: List<String>, peer
             listConnections()
         rest == listOf("heartbeat") && r.method == "POST" ->
             heartbeat(r)
+
+        // --- Phone→desktop commands (protocol §5.10 DesktopCommand) ---
+        rest == listOf("commands") && r.method == "POST" ->
+            issueCommand(r)
 
         else -> null
     }
@@ -300,6 +305,45 @@ private fun Dashboard.heartbeat(r: Request): Response {
         .put("heartbeat_id", hb.heartbeatId)
         .put("connection_id", hb.connectionId)
         .put("received_at", hb.receivedAt.toString()))
+}
+
+/**
+ * POST /api/smooth/commands — issue a phone→desktop command (protocol §5.10).
+ * The command is validated against the closed action table, the device's
+ * approved scopes and the confirmation rules; duplicates (same command_id)
+ * return the cached check. Audit records ids/status only.
+ */
+private fun Dashboard.issueCommand(r: Request): Response {
+    val body = r.json()
+    val commandId = body.optString("command_id")
+    val deviceId = body.optString("device_id")
+    val action = body.optString("action")
+    val requiredScope = body.optString("required_scope")
+    val params = body.optJSONObject("params")
+    val origin = body.optString("origin")
+    val confirmation = body.optJSONObject("confirmation")
+    val expiresAt = if (body.has("expires_at") && !body.isNull("expires_at")) {
+        try { Instant.parse(body.optString("expires_at")) } catch (e: Exception) { null }
+    } else null
+    val input = DesktopCommandInput(commandId, deviceId, action, requiredScope, params, origin, confirmation, expiresAt)
+
+    val now = Instant.now()
+    val reg = PairingCore.getActiveRegistrations(now).firstOrNull { it.deviceId == deviceId }
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "not_found"), 404)
+    val check = CommandCore.check(input, reg.scopes, now)
+
+    mcp.auditEvent(r.client, "dashboard", "command.issued",
+        JSONObject().put("command_id", check.commandId)
+            .put("device_id", check.deviceId)
+            .put("action", check.action ?: "")
+            .put("status", check.status), null)
+
+    return Response.json(JSONObject()
+        .put("ok", true)
+        .put("command_id", check.commandId)
+        .put("device_id", check.deviceId)
+        .put("action", check.action ?: "")
+        .put("status", check.status))
 }
 
 /** Stable prefixed UUIDv4 message/entity id, same shape as docs/PHONE-SERVER-PROTOCOL.md §4.1. */

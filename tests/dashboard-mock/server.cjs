@@ -792,7 +792,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       // Phase 1 Smooth pairing/registry contract (REQ-20261229-006 P2, SMOOTH-1).
       // Mirrors DashboardSmoothRoutes.kt + SmoothCore.kt: single-use ticket (TTL <= 5 min),
       // session-bound, rate-limited, scoped approval subset, revoke/rotate, audit ids only.
-      const sm = p.smoothState ||= {tickets:{}, regs:{}, connections:{}};
+      const sm = p.smoothState ||= {tickets:{}, regs:{}, connections:{}, cmdCache:{}};
       const now = Date.now();
       const nowIso = () => new Date().toISOString();
       const scopesOk = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(x => typeof x === 'string' && ['status.read','notifications.receive','notifications.send','commands.execute','mcp.invoke.read','mcp.write'].includes(x));
@@ -895,6 +895,54 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         const hbId = 'hb_' + crypto.randomUUID();
         conn.lastHeartbeatAt = nowIso();
         return send(res, {ok:true, heartbeat_id: hbId, connection_id: connectionId, received_at: conn.lastHeartbeatAt});
+      }
+      // --- Phone→desktop commands (protocol §5.10 DesktopCommand) ---
+      if (method === 'POST' && action === 'smooth/commands') {
+        const commandId = b ? b.command_id : undefined;
+        const deviceId = b ? b.device_id : undefined;
+        if (typeof deviceId !== 'string' || !deviceId.trim()) return send(res, {ok:false, error:'not_found'}, 404);
+        const reg = sm.regs[deviceId];
+        if (!reg || reg.revokedAt) return send(res, {ok:false, error:'not_found'}, 404);
+        // idempotency: same command_id returns the cached check
+        if (typeof commandId === 'string' && commandId.trim() && sm.cmdCache[commandId]) {
+          const c = sm.cmdCache[commandId];
+          return send(res, {ok:true, command_id: c.command_id, device_id: c.device_id, action: c.action || '', status: c.status});
+        }
+        const CMD_SPECS = {
+          'status.get': {requiredScope: 'status.read', paramNames: [], requiresConfirmation: false},
+          'notification.dismiss': {requiredScope: 'notifications.receive', paramNames: ['local_note_id'], requiresConfirmation: false},
+          'notification.clear': {requiredScope: 'notifications.receive', paramNames: [], requiresConfirmation: false},
+          'media.transport': {requiredScope: 'commands.execute', paramNames: ['action'], requiresConfirmation: true},
+          'taskbar.restore': {requiredScope: 'commands.execute', paramNames: [], requiresConfirmation: true}
+        };
+        let status = 'ok';
+        let checkAction = (b && b.action) || '';
+        const spec = CMD_SPECS[b && b.action];
+        if (typeof commandId !== 'string' || commandId.trim() === '') {
+          status = 'invalid_input';
+        } else if (!spec) {
+          status = 'unknown_action';
+          checkAction = '';
+        } else if (b.required_scope !== spec.requiredScope) {
+          status = 'invalid_required_scope';
+        } else if (!reg.scopes.includes(spec.requiredScope)) {
+          status = 'scope_missing';
+        } else {
+          const params = b.params || {};
+          const keys = Object.keys(params);
+          if (keys.length !== spec.paramNames.length || spec.paramNames.some(n => !(n in params))) {
+            status = 'invalid_params';
+          } else if (b.action === 'notification.dismiss' && (typeof params.local_note_id !== 'string' || params.local_note_id.length < 1 || params.local_note_id.length > 128)) {
+            status = 'invalid_params';
+          } else if (b.action === 'media.transport' && !['play_pause', 'next', 'previous'].includes(params.action)) {
+            status = 'invalid_params';
+          } else if (spec.requiresConfirmation && !(b.confirmation && typeof b.confirmation.confirmed_by === 'string' && b.confirmation.confirmed_by.trim() !== '' && ['dashboard', 'mcp'].includes(b.confirmation.channel))) {
+            status = 'missing_confirmation';
+          }
+        }
+        const check = {command_id: (typeof commandId === 'string' ? commandId : ''), device_id: deviceId, action: checkAction, status};
+        if (typeof commandId === 'string' && commandId.trim()) { sm.cmdCache[commandId] = check; }
+        return send(res, {ok:true, command_id: check.command_id, device_id: check.device_id, action: check.action, status: check.status});
       }
       return unknown(req, res);
     }

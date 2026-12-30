@@ -158,3 +158,46 @@ test('connection lifecycle: create, get by device, list, heartbeat', async t => 
   assert.equal(hbNoId.status, 400);
   assert.equal(hbNoId.data.error, 'missing_connection_id');
 });
+
+test('desktop commands: validation, idempotency and scope/params rules', async t => {
+  const f = await fixture(t);
+  // device with scopes status.read, notifications.receive, commands.execute
+  const ticket = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=DemoCmd&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read,notifications.receive,commands.execute`);
+  assert.equal(ticket.status, 200);
+  const approved = await f.request(`smooth/pairing-ticket/${encodeURIComponent(ticket.data.ticket_id)}/approve`, 'POST', {});
+  assert.equal(approved.status, 200);
+  const devId = approved.data.device_id;
+
+  // ok: status.get needs status.read and no params
+  const okCmd = await f.request('smooth/commands', 'POST', {command_id: 'cmd_1', device_id: devId, action: 'status.get', required_scope: 'status.read', params: {}, origin: 'phone_dashboard'});
+  assert.equal(okCmd.status, 200);
+  assert.equal(okCmd.data.ok, true);
+  assert.equal(okCmd.data.status, 'ok');
+  assert.equal(okCmd.data.action, 'status.get');
+
+  // unknown action
+  const unk = await f.request('smooth/commands', 'POST', {command_id: 'cmd_2', device_id: devId, action: 'bogus.action', required_scope: 'status.read', params: {}, origin: 'phone_dashboard'});
+  assert.equal(unk.data.status, 'unknown_action');
+
+  // wrong required_scope
+  const wrongScope = await f.request('smooth/commands', 'POST', {command_id: 'cmd_3', device_id: devId, action: 'status.get', required_scope: 'commands.execute', params: {}, origin: 'phone_dashboard'});
+  assert.equal(wrongScope.data.status, 'invalid_required_scope');
+
+  // missing local_note_id param -> invalid_params
+  const badParams = await f.request('smooth/commands', 'POST', {command_id: 'cmd_4', device_id: devId, action: 'notification.dismiss', required_scope: 'notifications.receive', params: {}, origin: 'phone_dashboard'});
+  assert.equal(badParams.data.status, 'invalid_params');
+
+  // media.transport without confirmation -> missing_confirmation
+  const noConf = await f.request('smooth/commands', 'POST', {command_id: 'cmd_5', device_id: devId, action: 'media.transport', required_scope: 'commands.execute', params: {action: 'next'}, origin: 'phone_dashboard'});
+  assert.equal(noConf.data.status, 'missing_confirmation');
+
+  // duplicate command_id returns the cached check
+  const dup = await f.request('smooth/commands', 'POST', {command_id: 'cmd_1', device_id: devId, action: 'status.get', required_scope: 'status.read', params: {}, origin: 'phone_dashboard'});
+  assert.equal(dup.status, 200);
+  assert.equal(dup.data.command_id, 'cmd_1');
+  assert.equal(dup.data.status, 'ok');
+
+  // unknown device -> 404
+  const noDev = await f.request('smooth/commands', 'POST', {command_id: 'cmd_6', device_id: 'dev_pr_missing', action: 'status.get', required_scope: 'status.read', params: {}, origin: 'phone_dashboard'});
+  assert.equal(noDev.status, 404);
+});

@@ -1917,8 +1917,14 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   `GET /api/smooth/connections`, `POST /api/smooth/heartbeat` in `DashboardSmoothRoutes.kt`
   with audit ids only; 4 JVM tests in `SmoothCoreTest.kt`, mock parity + `tests/smooth-routes.test.cjs`
   (5 pass); full Node suite 838 tests / 837 pass / 0 fail / 1 skip.
+  DesktopCommand slice (30 Dec 2026): `SmoothCommandCore.kt` + `SmoothCommandCoreTest.kt`
+  (closed five-action table `status.get|notification.dismiss|notification.clear|
+  media.transport|taskbar.restore`, required_scope/device-scope/params/confirmation/
+  expiry validation, `CommandCore` command_id idempotency), `POST /api/smooth/commands`
+  in `DashboardSmoothRoutes.kt` with audit ids/status only; mock parity + command test
+  in `tests/smooth-routes.test.cjs` (6 pass); full Node suite 839 / 838 pass / 0 fail / 1 skip.
   NOT VERIFIED on real device/browser/Windows/QR. Still pending: QR/UI flow, one-time
-  credential issuance/storage in vault, command/notification/audit-chain protocol
+  credential issuance/storage in vault, notification/audit-chain protocol
   endpoints, end-to-end pairing with Smooth.
 - [ ] SMOOTH-2 Desktop event/notification stream with privacy-core redaction, receiver-off
   default, replay/ack; mock parity + contract tests.
