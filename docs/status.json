@@ -1,7 +1,7 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-29T17:48:45.702Z",
+  "generatedAt": "2026-12-30T00:35:42.941Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 79,
     "roadmapPartial": 127,
-    "notesNeedingCheck": 200
+    "notesNeedingCheck": 201
   },
   "missions": [
     {
@@ -1179,6 +1179,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261229-020: GitHub repo page rebuild (README, metadata, license and default-branch diagnosis)",
+      "status": "Fixed — needs device check: README/docs/metadata verified by Node tests (`tests/readme-links.test.cjs`, `tests/resources.test.cjs`, `tools/marketing/check-site.mjs`, full suite) and GitHub API GET; default-branch `main` "
+    },
     {
       "release": "1.2.1 — 27 December 2026",
       "title": "REQ-20261229-020: Build red on 90a352e (Kotlin compile errors from SMOOTH-1 slice)",

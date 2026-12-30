@@ -48,7 +48,7 @@ when they are stale.
 - [Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084)](#agent-chat--removal--re-integration-req-20261228-006--086--084) — done 5, in progress 0, open 0
 - [Immich ML opt-in (REQ-20261223-089)](#immich-ml-opt-in-req-20261223-089) — done 2, in progress 1, open 0
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
-- [Repository & public identity](#repository--public-identity) — done 1, in progress 1, open 0
+- [Repository & public identity](#repository--public-identity) — done 2, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
@@ -56,7 +56,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 191 done, 127 in progress, 72 open.
+**Totals:** 192 done, 127 in progress, 72 open.
 
 ### Status snapshot
 
@@ -97,7 +97,7 @@ when they are stale.
 | Agent chat — removal & re-integration (REQ-20261228-006 / 086 / 084) | 5 | 0 | 0 |
 | Immich ML opt-in (REQ-20261223-089) | 2 | 1 | 0 |
 | Interface & localisation | 24 | 4 | 0 |
-| Repository & public identity | 1 | 1 | 0 |
+| Repository & public identity | 2 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
 | Update experience | 6 | 0 | 0 |
 | Hard Android limits (design around, never hide) | 0 | 0 | 0 |
@@ -2133,6 +2133,7 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
   unsaved-changes verdict, and unrooted Android enforcement limits stay explicit (1.0.15; on-phone reachability pending).
 
 ## Repository & public identity
+- [x] GitHub repo page rebuild (REQ-20261229-020, 30 December 2026): `README.md` rebuilt on `my-main` around the Aurora palette with dark/light hero, Release 1.2.1 / Build / Visual / GPL-3.0 / Android / No-root badges, 1.2.1 notes (stale 1.2.0 claim removed), OpenCode + SMOOTH-1 (in progress, honest) sections, curated real screenshots from `docs/screenshots/` and `docs/audit/`, architecture SVG, quickstart, ports, all 41 footprint rows from `resources.json`, docs index, security and Arabic summary; repo description refreshed and topics expanded 3 → 20 via GitHub API (homepage kept at `https://aures-dz.github.io/phone-server/`); canonical GPL-3.0 `LICENSE` on `my-main` diagnosed against default `main` (still old README + 709-byte proprietary LICENSE / `NOASSERTION`). Still open: owner-approved `my-main` → `main` sync so the default branch shows GPL-3.0 and the new README; social preview upload is manual (Settings → Social preview, `docs/logo/phone-server-social-preview-v2.png`); device/browser/QR NOT VERIFIED.
 - [x] Audit the complete README/site/screenshots against the current Phone Server app: dashboard and phone stills were recaptured from the
   current mock, identity and author credit were corrected (built and maintained by Mecheri Abdellatif), stale 0.9.x copy is gone, the
   desktop companion, issue templates, guides, site and `llms.txt`/`llms-full.txt` carry the Phone Server name, and `.gitattributes` marks

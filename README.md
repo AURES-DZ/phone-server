@@ -1,151 +1,210 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo/phone-server-logo-dark.svg">
-    <img src="docs/logo/phone-server-logo-light.svg" alt="Phone Server: turn an old Android phone into a home server" width="520">
+    <img src="docs/logo/phone-server-logo-light.svg" alt="Phone Server — turn an old Android phone into a home server" width="520">
   </picture>
 </p>
 
-# Phone Server: turn an old Android phone into a home server
+<p align="center">
+  <a href="https://github.com/AURES-DZ/phone-server/releases/latest"><img src="https://img.shields.io/github/v/release/AURES-DZ/phone-server?include_prereleases&label=release&color=2ea043" alt="Latest release"></a>
+  <a href="https://github.com/AURES-DZ/phone-server/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/AURES-DZ/phone-server/build.yml?branch=my-main&label=Build" alt="Build workflow status"></a>
+  <a href="https://github.com/AURES-DZ/phone-server/actions/workflows/visual.yml"><img src="https://img.shields.io/github/actions/workflow/status/AURES-DZ/phone-server/visual.yml?branch=my-main&label=Visual" alt="Visual workflow status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-34d399" alt="License GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Android-10%2B-34d399" alt="Android 10 or newer">
+  <img src="https://img.shields.io/badge/root-not%20needed-0f7a54" alt="No root needed">
+</p>
 
-> **Built and maintained by [Mecheri Abdellatif](https://github.com/beta700).** Signed releases are
-> published here; the Android app adds per-device DNS client IPs over Tailscale, DNS-over-HTTPS,
-> a full update center and Arabic support.
+<p align="center">
+  <b><a href="https://aures-dz.github.io/phone-server/">Website</a></b> ·
+  <a href="https://aures-dz.github.io/phone-server/guides/">Guides</a> ·
+  <a href="https://github.com/AURES-DZ/phone-server/releases/latest">Latest release</a> ·
+  <a href="#download-and-quickstart">Download</a> ·
+  <a href="#phone-server-desktop">Desktop companion</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="https://github.com/AURES-DZ/phone-server/issues/new/choose">Feedback</a>
+</p>
 
-[![Release](https://img.shields.io/github/v/release/AURES-DZ/phone-server?include_prereleases&label=release&color=2ea043)](https://github.com/AURES-DZ/phone-server/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/AURES-DZ/phone-server/build.yml?branch=my-main)](https://github.com/AURES-DZ/phone-server/actions/workflows/build.yml)
-[![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3ddc84)](LICENSE)
-![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
-![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
+---
 
-**[Website](https://aures-dz.github.io/phone-server/) · [Video guides](https://aures-dz.github.io/phone-server/guides/) · [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/AURES-DZ/phone-server/issues/new/choose)**
+**Phone Server turns an old Android phone into a self-hosted home server.** One APK, no root, no
+Termux: start the server, open the web dashboard, and run Jellyfin, Immich, a NAS for USB drives
+and microSD cards, DNS filtering, Git hosting, local AI, MCP for assistants, and more. The same
+phone can sit on your desk as a clock, a MacroPads button deck, or a wireless webcam through the
+Desktop companion.
 
-That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
-hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
-Jellyfin, a NAS for USB drives and microSD cards, photo backup, web apps, local AI and home
-automation. Install one APK, start the server, open the web dashboard. **No root or Termux.**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-overview-dark.png">
+    <img src="docs/screenshots/dashboard-overview-light.png" width="920" alt="Phone Server web dashboard overview with server vitals, sidebar navigation and module cards">
+  </picture>
+</p>
 
-It also earns its place on the desk: a standby clock, a MacroPads button
-deck and a wireless webcam through Phone Server Desktop. Free software, built and maintained by
-Mecheri Abdellatif.
+*Real dashboard rendered with mock API data (dark and light). Phone stills come from an emulator.
+They are product views, not hardware benchmarks.*
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
+## At a glance
 
-*Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 27 December 2026.*
+| | |
+|---|---|
+| **Phone app** | Material 3 UI with wallpaper colours, dark and OLED themes, clock mode, PIN/biometric lock |
+| **Modules** | 30+ installable apps from `apps.json` plus built-in services (SSH, Caddy, AI, MCP, network tools) |
+| **Dashboard** | Aurora design system, live vitals, files, terminal, updates, guides, English / Arabic / Português |
+| **Assistant tools** | MCP server with its own token and audit log; local llama.cpp and cloud AI providers; OpenCode module |
+| **Remote access** | Tailscale and Cloudflare Tunnel; Wi-Fi repeater and proxy; no router port forwarding needed |
+| **Desktop companion** | Small Rust binary for Windows, Linux x86_64 and Linux ARM64 — dock strip, MacroPads, IPCam, command opt-in |
 
-## What’s new
+## Current release: 1.2.1
 
-**1.2.0** is the current release: the Living Control Surface built on the existing Aurora/EXP2 design-token system, with no second UI stack, no fake data, and no architectural rewrite.
-(calls, messages and notifications merged honestly), a **Runtime Guardian** status,
-**outside-connection alerts**, **Devices & printers** with bounded ESC/POS printing,
-**push-to-talk** and volume control on IPCam, **one-time approval** for calls and
-messages, readable **Messages** with honest deletion, **camera/microphone grants**
-from the control panel, and a **signed-ready Windows desktop** named for its publisher.
-Device acceptance on real hardware is still pending for hardware-dependent items.
+[`1.2.1`](docs/releases/v1.2.1.md) is an urgent dashboard boot hotfix on the `my-main` line after
+the 1.2.0 **Living Control Surface** work. It restores the control panel by fixing two top-level
+runtime errors in `dashboard.html` (the PhotoRec/RAG `ACT` assignment ordering and the AURORA-08
+wake listener), and marks the early `/api/status` boot probe rejection as handled so an
+unauthenticated `401` no longer logs an unhandled error. Regression guards live in
+`tests/dashboard-syntax.test.cjs`; the mock dashboard was checked in Chromium with zero page
+errors.
 
-[1.2.0 release notes](docs/releases/v1.2.0.md) and the [changelog](CHANGELOG.md) for every
-change. ([1.0.61 release notes](docs/releases/v1.0.61.md) stay as history.)
+Highlights carried from 1.2.0 include merged calls, messages and notifications, **Runtime
+Guardian**, outside-connection alerts, **Devices & printers** with bounded ESC/POS printing,
+push-to-talk and volume control on IPCam, one-time approval for calls and messages, readable
+Messages, camera/microphone grants in the control panel, and a signed-ready Windows desktop build.
+Hardware-dependent items still need a device check.
 
-**1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
-`Bind on unix socket: No such file or directory` because proot has no init to create `/run/mysqld`,
-so the install and every start now create it. It also gives **the agent a real folder on the phone**:
-`/storage/emulated/0/Projects` is created and saved at every server start and appears inside the
-agent's workspace as `phone/` (the rest of the storage stays reachable at `/storage/emulated/0`), and
-the MCP page shows the resolved folder with a **Create the folder** button and a live status.
-Carries 1.0.30 (tidier, phone-friendly AI page; cluster and update rows in the app's Settings) and
-1.0.31 (the ntfy install fix).
+See the [changelog](CHANGELOG.md) for every release and the
+[new features guide](docs/guides/new-features.md) for what each feature does and how to check it.
 
-**1.0.17** is a hotfix and a step forward for AI. **Android 14+ no longer stops the server at
-launch**: the foreground service asked for a `dataSync` type the manifest didn't declare, so it
-now asks only for the declared `specialUse` type. **Notification intelligence** sends server
-events (online, job finished or failed, updates available, low battery) through the ntfy topic or
-Telegram bot you already run, with severity, quiet hours, cooldowns, per-event toggles and a
-history — no second notification server. **AI providers and sessions** add presets with key
-links, per-provider model visibility and browser-local chat sessions you can rename or delete.
+## What runs on the phone
 
-**1.0.16** is a release about control and polish. The dashboard has a rebuilt navigation with seven
-groups, breadcrumbs, a command palette (Ctrl K), recent pages, a mobile tab bar and redirects for
-old links. **Direct Share 2.0** sends files browser-to-browser with binary framing, resumable
-transfers through IndexedDB, SHA-256 verification and a fallback link. **Phone control** now has
-its own page for launchable apps, screen time, power, Shizuku and device administration.
+### Media
 
-**1.0.16** also adds **AI usage and cost tracking** with per-provider latency and a **model
-manager** for downloaded GGUF files. **HA** replication encrypts every chunk at rest with
-AES-256-GCM and keeps delta sync. The rebrand is complete: the phone app, dashboard, desktop
-companion, site and docs use the Phone Server name, and the dashboard screenshots are recaptured
-from the current build.
+- **Jellyfin** with phone hardware encoding through MediaCodec and an FFmpeg shim.
+- **Immich** photo and video backup, with machine learning off by default and an optional
+  **Immich ML** companion for face and object recognition.
+- **Radarr / Sonarr / Prowlarr / Seerr** (Jellyseerr) for finding, requesting and filing media;
+  **qBittorrent** and **aria2** download into the shared `Media` folder.
+- **Gonic** (Subsonic) and **Navidrome** for music; **Home Assistant** for the smart home.
+- The **Cloudflare solver** passes browser checks for Prowlarr indexers using the phone's WebView.
 
-**1.0.15** makes the phone dependable and easier to run. The server comes back after a reboot,
-quick-boot or update and a 15-minute watchdog restarts it if the system stops it. **Phone
-control** now lists every launchable app in one place with Open, Limit, Stop and Info, plus
-24-hour screen time after you allow Usage access. **HA** keeps each app on the phone you chose,
-moves it to another online member when that phone stops answering for 90 seconds, and moves it
-back when the chosen phone returns; leaving a cluster now tells every member first.
+### Files, NAS and the web
 
-**1.0.15** also cleans up the screens. Installed modules sit in Updates, Running and Stopped
-groups with update state in every group, Start/Pause and the guide share one row, and module
-descriptions follow the dashboard language including Arabic. The firewall explains each scope,
-offers safe allow-only presets, lists module exposure and simulates a verdict before you save,
-while stating what an unrooted Android app cannot filter. Dashboard and phone screenshots,
-author credit and the website were aligned with the current app.
+- **Caddy** serves `~/www` and hosted sites; **SSH & SFTP** give public-key shell and file access.
+- USB drives and SD cards appear as shared storage; **Syncthing** syncs folders peer to peer;
+  **MinIO** adds S3-compatible storage.
+- **Memos** journal, **Radicale** CalDAV/CardDAV, **PhotoRec** install-on-demand read-only scan
+  planner, and a browser **Direct Share 2.0** page with resumable transfers and SHA-256 checks.
 
-**1.0.14** adds the pieces that were left open. An optional **device administrator** can lock the
-phone, erase it or reset its lock-screen password from **Phone control** or MCP, with a typed
-`ERASE` confirmation. **MCP project tokens** open the developer tools for one project only, and
-the MCP card shows the exact client config. Device discovery includes the
-router, keeps the names you give devices and publishes them as `<name>.home.arpa` in AdGuard Home.
-**Only one active copy** is an opt-in HA mode that stops the followers' copies and starts them
-again on promotion. Forgejo joins the catalog as an optional module beside Gitea.
+### Network, privacy and communications
 
-**1.0.14** fixes placement and reachability. **Updates** is now its own page under System, so the
-update pills open it directly instead of detouring through Settings. Installed modules lead the
-Apps list in an **Installed** group next to **Update all**, the maintainer credit moved to
-**Settings → Server → About**, and the cluster remembers every address a paired phone was seen at
-and recovers it through pinned Tailscale probing when it changes networks.
+- **AdGuard Home** DNS filtering with blocklists, query logs, DoH/DoT and per-device client IPs
+  over Tailscale.
+- **Vaultwarden** password manager, **Eclipse Mosquitto** MQTT broker, **Ntfy** push
+  notifications with Telegram and ntfy delivery.
+- **Tailscale**, **Cloudflare Tunnel**, a Wi-Fi repeater with HTTP/SOCKS5/PAC proxies, Wake on LAN
+  and built-in network tools (discovery, ping, traceroute, DNS, nmap, HTTP checks, whois, speed
+  tests).
+- **Stalwart** mail server for your own domain: SMTP, IMAP, JMAP and web admin.
 
-**1.0.12** makes the dashboard easier to scan. The sidebar opens one group at a time and remembers
-it, Settings is split into Server, Appearance, Updates, Backup and Recovery, and module categories
-come from `apps.json` so the web dashboard and the Android app library group apps the same way.
-Direct Share gets its Phone Server title, one clear file picker, a selection summary and a visible
-**Create invitation** fallback when the other browser is not listed.
+### Developer tools and automation
 
-**1.0.11** puts phone features where they belong. Power profiles, app use and Shizuku now have a
-**Phone control** page under Devices instead of sitting at the bottom of Settings. The Shizuku card
-fits phone widths and adds **Open Shizuku**, **Grant permission**, **Check again** and a setup
-guide; when Android blocks a background activity start, Open posts a notification whose tap opens
-Shizuku. Eight in-dashboard guides explain phone control, Shizuku, backups, module categories, HA,
-MCP, the dock strip and encrypted DNS. MCP now shows the phone's real Tailscale `.ts.net` address
-instead of a `<your-tailnet>` placeholder, and `run_command` defaults to `scratch` and accepts
-`timeout`.
+- **Gitea** and **Forgejo** Git hosting, **MariaDB** and **PostgreSQL** databases, **Prometheus**
+  and **Grafana** monitoring, **vnStat** traffic counters.
+- **Hosting and deploying from GitHub**: deploy hooks, build from a repository, and service
+  management from the dashboard.
+- **Cluster**: pair phones with mutual TLS on port 8801, control one dashboard or move apps and
+  files between them.
+- **Phone control**: launchable apps, screen time, power profiles, optional Shizuku and device
+  administrator actions, with a typed `ERASE` confirmation.
 
-**1.0.10** fixed the last encrypted-DNS blocker. AdGuard's DoT listener and the app's own DoH
-listener both used port 8853, so AdGuard exited with "address already in use" even though its
-certificate was valid. DoT now uses 8854, and the status card requires both the HTTPS and DoT
-listeners. Verified on the phone with a real DoH query and a TLS 1.3 DoT handshake.
+### Local AI, MCP and OpenCode
 
-**1.0.9** fixed encrypted DNS on the phone. Android builds of tailscaled compile the LocalAPI
-certificate route out, so `tailscale cert` always answered 404. Encrypted DNS now reuses the
-certificate tailscaled caches for HTTPS Serve, briefly configuring Serve when needed and checking
-that the key matches the certificate before AdGuard starts.
+- **Local AI** runs llama.cpp with downloaded GGUF models, chat, routines and an
+  OpenAI-compatible API at `/v1`.
+- **Cloud AI providers** with presets, per-provider model visibility, usage tracking and cost
+  history; keys live in the encrypted vault.
+- **MCP server** (off by default, separate token, call audit log) exposes assistant tools for
+  projects, services, modules, settings, updates, HA and phone control. See the
+  [MCP guide](docs/guides/mcp.md).
+- **OpenCode module** is live again on the Phase 2 contract: one lifecycle
+  (`stopped / starting / running / failed` with canonical reasons), a ChatGPT-style dashboard chat
+  reusing the AI renderer, streaming with stop, configured-provider-only model picker, EN/AR/PT-BR
+  strings, and MCP lifecycle tools `opencode_status`, `opencode_catalog`, `opencode_start`,
+  `opencode_stop`. Server routes live under `/api/opencode/*`. Read the
+  [OpenCode guide](docs/guides/opencode.md). Device/browser verification is still pending.
 
-**1.0.8** makes the phone easier to live with and to control: four power profiles with an app
-usage list, optional Shizuku for shell-level actions and silent updates, backup progress with a
-save-where-you-want dialog, a dock status strip (update dot, download and backup percent, cluster
-and HA state), module categories, and five new modules: Ntfy, Memos, Radicale, Gonic and vnStat.
-Grafana now starts with Alpine's real config path, and encrypted DNS can fetch its certificate
-through the Tailscale LocalAPI when the CLI returns 404. MCP gains power, app-use, Shizuku and
-backup tools.
+### SMOOTH-1 (in progress)
 
-**1.0.7** adds high availability across the cluster: leader election, automatic promotion when a
-node goes offline, a cluster picker, and MCP `ha_status` / `set_ha`. **1.0.6** shows prose release
-notes in the update card, adds choose-where-to-save for backups and exports, and moves encrypted
-DNS into the AdGuard card. **1.0.5** adds AdGuard encrypted DNS (DoH + DoT), MCP resources and
-prompts, settings and update preferences over MCP, and Prometheus + Grafana. See the
-**[changelog](CHANGELOG.md)** for every release. For a plain-language explanation of every new
-feature — what it does, when to use it and how to check it — read the
-**[new features guide](docs/guides/new-features.md)**.
+SMOOTH-1 is the phone side of the `phoneserver-smooth/v1` protocol between Phone Server and the
+Smooth desktop. **This is work in progress, not a finished user feature.** What exists now:
 
-## Download
+- The contract mirror is in place: [protocol](docs/PHONE-SERVER-PROTOCOL.md),
+  [phase 1 test plan](docs/PHONE-SERVER-PHASE1-TEST-PLAN.md),
+  [phase 1 acceptance](docs/PHONE-SERVER-PHASE1-ACCEPTANCE.md),
+  [pairing design](docs/SMOOTH-PHASE1-PAIRING-DESIGN.md), and
+  [32 fixtures with a manifest](docs/fixtures/phoneserver-smooth/v1/README.md) validated by
+  [`scripts/validate_contract_fixtures.py`](scripts/validate_contract_fixtures.py).
+- The phone-side slice adds `/api/smooth/*` pairing-ticket and paired-desktop registry routes
+  backed by pure `SmoothCore.kt` with JVM unit tests.
+
+Pending: QR display and UI flow, the full protocol endpoints, and an end-to-end device check with
+the desktop app.
+
+## Phone app, dock and Desktop companion
+
+<p>
+  <img src="docs/screenshots/phone-main.png" width="180" alt="Phone Server phone overview with server vitals">
+  <img src="docs/screenshots/phone-apps.png" width="180" alt="Phone Server app library with install and update controls">
+  <img src="docs/screenshots/phone-settings.png" width="180" alt="Phone Server settings in the OLED black theme">
+  <img src="docs/screenshots/phone-dock.png" width="180" alt="Phone Server dock clock mode">
+  <img src="docs/screenshots/phone-macropads.png" width="180" alt="Phone Server MacroPads button deck editor">
+</p>
+
+- The phone app follows your wallpaper colours on Android 12+, or uses light, dark and OLED black
+  themes. An idle Overview can become a dim, drifting clock. App lock protects the phone UI with a
+  PIN or biometrics.
+- **Dock mode** turns the phone into a standby strip for your computer.
+- **MacroPads** are custom buttons for your computer; see the
+  [MacroPads guide](docs/guides/macropads.md).
+- **Phone Server Desktop** is a small Rust binary with a local control page at
+  `http://127.0.0.1:8891`, dock strip, MacroPads, wireless webcam (IPCam) and opt-in command
+  execution. Read [Desktop setup and permissions](desktop/README.md) and the
+  [desktop protocol](docs/desktop-protocol.md).
+
+<a id="screens"></a>
+## Tour: real screens
+
+Dashboard surfaces (actual dashboard, mock API data):
+
+| | |
+|---|---|
+| ![Modules page](docs/screenshots/dashboard-modules-dark.png) **Modules** — installed, running and stopped groups with update state | ![Files page](docs/screenshots/dashboard-files-dark.png) **Files & NAS** — shared storage and USB/SD browsing |
+| ![Terminal page](docs/screenshots/dashboard-terminal-dark.png) **Terminal** — password-protected web terminal | ![MCP page](docs/screenshots/dashboard-mcp-dark.png) **MCP** — token, client config and tool catalog |
+| ![AI page](docs/screenshots/dashboard-ai-dark.png) **AI** — models, chat, usage and cost | ![Databases page](docs/screenshots/dashboard-databases-dark.png) **Databases** — MariaDB and PostgreSQL management |
+| ![Deploys page](docs/screenshots/dashboard-deploys-dark.png) **Deploys** — hosting and GitHub deploy hooks | ![Domains page](docs/screenshots/dashboard-domains-dark.png) **Domains** — DNS and domain records |
+| ![Mail page](docs/screenshots/dashboard-mail-dark.png) **Mail** — Stalwart mail administration | ![Cluster page](docs/screenshots/dashboard-cluster-dark.png) **Cluster** — paired phones and services |
+| ![Desktop page](docs/screenshots/dashboard-desktop-dark.png) **Desktop** — companion pairing and controls | ![Customize page](docs/screenshots/dashboard-customize.png) **Customize** — appearance and layout |
+
+Responsive and audit captures:
+
+| | |
+|---|---|
+| ![Desktop audit shot](docs/audit/shot-desktop.png) **Desktop audit capture** (780×493) | ![Mobile audit shot](docs/audit/shot-mobile.png) **Mobile audit capture** (390×844) |
+
+More captures and the audit findings live in the [full product audit](docs/audit/FULL-PRODUCT-AUDIT.md)
+and the [screenshot indexes](docs/screenshots/2026-12-16-v2/INDEX.md).
+
+<a id="architecture"></a>
+## How it works
+
+<img src="docs/architecture.svg" width="900" alt="Phone Server architecture: Android app, native services, Alpine apps under proot and the web dashboard">
+
+Android refuses downloaded executables from app storage, so Phone Server's native servers ship as
+`lib*.so` files that Android extracts to the executable native-library path. Linux apps run in
+Alpine under proot; container images are unpacked and run under proot (there is no Docker daemon).
+A foreground service supervises enabled processes, restarts failures with backoff and keeps logs.
+For Jellyfin, an FFmpeg shim redirects hardware encoding to an Android-built FFmpeg using
+MediaCodec. Patches and build scripts live in [`native/`](native/).
+
+<a id="download-and-quickstart"></a>
+## Download and quickstart
 
 Phone Server is **1.2.1**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
@@ -158,7 +217,9 @@ release page lists every asset for the current version; `<version>` below is tha
 | Most phones, 64-bit ARM | [Download the latest release](https://github.com/AURES-DZ/phone-server/releases/latest) — `phone-server-<version>-arm64-v8a.apk` |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
-see [all releases](https://github.com/AURES-DZ/phone-server/releases).
+see [all releases](https://github.com/AURES-DZ/phone-server/releases). Verify every download
+against [SHA256SUMS](https://github.com/AURES-DZ/phone-server/releases/latest/download/SHA256SUMS).
+Signed releases install over earlier signed releases and keep your apps and data.
 
 ### Lite or Full?
 
@@ -173,9 +234,8 @@ keeps your data:
 | On-device llama.cpp runtime and local models | — | ✅ |
 | Other optional modules (Home Assistant, Vaultwarden, Gitea and more) | — | ✅ |
 
-**Full** is the default download above. **Lite** files are named
-`phone-server-<version>-lite-<abi>.apk` on the releases page: pick it for a minimal files-and-AI
-server with none of the heavy media or local-model code.
+**Full** is the default download. **Lite** files are named
+`phone-server-<version>-lite-<abi>.apk` on the releases page.
 
 ### Which file to download?
 
@@ -187,33 +247,26 @@ server with none of the heavy media or local-model code.
 | Unsure which ABI, or sideloading once | `phone-server-<version>-universal.apk` (largest) |
 | Windows x86_64, Linux x86_64, Linux ARM64 | the desktop companion table below |
 
-Install and upgrade order:
-
-1. Install the phone APK first, then the desktop companion on the computer.
-2. To upgrade, install the newer APK over the old one — the same signing key keeps your apps and
-   data. To switch edition, install the other edition's APK the same way.
-3. Verify every download against `SHA256SUMS` on the release page.
-
-Open the APK on the phone and allow installation from your browser or file manager, or run:
+Install the phone APK first, then the desktop companion. To upgrade, install the newer APK over
+the old one — the same signing key keeps your apps and data. Install from your file manager, or:
 
 ```sh
 adb install phone-server-<version>-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/AURES-DZ/phone-server/releases/latest/download/SHA256SUMS).
-Signed releases install over earlier signed releases and keep your apps and data.
-**Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
-on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
+**Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation on
+the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
+Installed `apk` apps share one background `apk update && apk version -l '<'` check; container
+images are compared by pinned tag or digest; `stamp`, `pypi` and `npm` apps verify their own
+stamps and checksums, and anything unverifiable is marked `manual` instead of claiming to be
+current.
 
+<a id="phone-server-desktop"></a>
 ### Phone Server Desktop downloads
 
-The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
-Unpack it and run `phone-server-desktop` (`phone-server-desktop.exe` on Windows). With no
-arguments, it opens a local control page at `http://127.0.0.1:8891`.
-
-Each published version has its own archives, so the desktop companion can be downloaded offline
-and matched to the phone's version. Verify the desktop archive with the same `SHA256SUMS` file as
-the APKs (it lists both), and check the version with `phone-server-desktop --version`.
+The companion is a small Rust binary, about 1 MB on Linux, with no separate runtime. Unpack it and
+run `phone-server-desktop` (`phone-server-desktop.exe` on Windows). With no arguments it opens a
+local control page at `http://127.0.0.1:8891`.
 
 | Computer | Download |
 |---|---|
@@ -221,19 +274,18 @@ the APKs (it lists both), and check the version with `phone-server-desktop --ver
 | Linux x86_64 | [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest) — `phone-server-desktop-v<version>-linux-x86_64.tar.gz` |
 | Linux ARM64 | [Latest release](https://github.com/AURES-DZ/phone-server/releases/latest) — `phone-server-desktop-v<version>-linux-aarch64.tar.gz` |
 
-[All releases](https://github.com/AURES-DZ/phone-server/releases) ·
-[Desktop setup and permissions](desktop/README.md) ·
-[Desktop protocol](docs/desktop-protocol.md)
+The same `SHA256SUMS` file lists both the APKs and the desktop archives; check the version with
+`phone-server-desktop --version`.
 
-## Getting started
+### First run
 
 1. Install the APK and open Phone Server.
 2. Tap **Start server**. Copy the dashboard address, such as `http://192.168.1.20:8800`.
    **Dashboard login** shows the password.
-3. Let it run in the background: **Settings → Battery settings → allow**. On Samsung, add
-   Phone Server to *Never sleeping apps*. Follow the app’s Android 12+ process-limit guidance.
-4. Open that address from a browser on the same trusted network, or tap **Open control panel**
-   on the phone. Install the modules you want.
+3. Let it run in the background: **Settings → Battery settings → allow**. On Samsung, add Phone
+   Server to *Never sleeping apps*. Follow the app's Android 12+ process-limit guidance.
+4. Open that address from a browser on the same trusted network, or tap **Open control panel** on
+   the phone. Install the modules you want.
 5. For SSH, add your public key (`~/.ssh/id_ed25519.pub`) under **Settings → SSH public keys**.
 6. Keep the phone ventilated. Use a manufacturer charge limit if available. Do not leave a
    damaged or swollen battery in service.
@@ -245,14 +297,14 @@ ssh -p 8022 <phone-ip> torrent 'magnet:?…' # download into Media/Downloads
 ssh -p 8022 <phone-ip> torrent list        # progress
 ```
 
-To run Linux tools beyond the built-in modules, see the [Alpine package guide](https://aures-dz.github.io/phone-server/guides/alpine-packages/).
+To run Linux tools beyond the built-in modules, see the
+[Alpine package guide](https://aures-dz.github.io/phone-server/guides/alpine-packages/). For
+remote access, enable **Tailscale** and follow its login link, or set up a **Cloudflare Tunnel**
+with a hostname pointing to the service's local port. Both work behind CGNAT without router port
+forwarding. The direct LAN address is HTTP; use a trusted network or an encrypted tunnel. Each
+module includes a setup guide.
 
-For remote access, enable **Tailscale** and follow its login link, or set up a **Cloudflare
-Tunnel** with a hostname pointing to the service’s local port. Both work behind CGNAT without
-router port forwarding. Each module includes a setup guide. The direct LAN address is HTTP;
-use a trusted network or an encrypted tunnel.
-
-## What runs on the phone
+## Service ports
 
 | Service | What it does | Default port |
 |---|---|---|
@@ -261,7 +313,7 @@ use a trusted network or an encrypted tunnel.
 | Caddy | Serves `~/www` and hosted sites | 8080 |
 | Jellyfin | Media library with phone hardware encoding through MediaCodec | 8096 |
 | Immich | Photo/video backup; machine learning disabled | 2283 |
-| qBittorrent | Downloads into Jellyfin’s shared Media folder | 8081 |
+| qBittorrent | Downloads into Jellyfin's shared Media folder | 8081 |
 | aria2 | Lightweight torrent client for the same folder, driven by Radarr/Sonarr over RPC | 6800 |
 | Prowlarr | Torrent indexers in one place, synced to Radarr and Sonarr | 9696 |
 | Cloudflare solver | Passes Cloudflare browser checks for Prowlarr indexers with the phone's WebView (FlareSolverr-compatible); this phone only | 8191 |
@@ -271,7 +323,7 @@ use a trusted network or an encrypted tunnel.
 | IPCam | Live camera, photos, motion clips, microphone and spoken announcements | 8800 |
 | Local AI | llama.cpp, chat, routines, OpenAI-compatible API at `/v1` | 8090 |
 | AdGuard Home | DNS filtering, blocklists and query logs | UI 3000, DNS 1053 |
-| Eclipse Mosquitto | Password-protected MQTT broker for Home Assistant and other smart home devices | 18830 |
+| Eclipse Mosquitto | Password-protected MQTT broker for Home Assistant and other devices | 18830 |
 | Network tools | Discovery, ping, traceroute, DNS, nmap, HTTP checks, whois, speed tests | 8800 |
 | Wake on LAN | Magic packets for saved computers | 8800 |
 | Cluster | Paired phones, service management and file/app moves over mutual TLS | 8801 |
@@ -288,17 +340,19 @@ use a trusted network or an encrypted tunnel.
 | vnStat | Per-interface traffic counters, read with `vnstat` in the terminal | — |
 | Wi-Fi repeater | Wi-Fi Direct network with HTTP, SOCKS5 and PAC proxies | 8282, 8283, 8284 |
 | Tailscale / Cloudflare Tunnel | Private / public remote access | Service-dependent |
+| OpenCode | Agent server on port 4096, proxy under `/api/opencode/*` | 4096 |
 
 Nothing you turn off needs to keep running. A foreground service supervises enabled processes,
 restarts failures with backoff, and keeps logs. Start-on-boot is optional.
 
-## How much memory and CPU each module needs
+<a id="footprint"></a>
+## Memory and CPU footprint
 
 Typical figures, so you can tell what fits on your phone. Memory is what a module keeps in RAM
 while running; idle figures were measured on an emulator, the rest come from the projects' own
-guidance. CPU is what to expect while the module is busy; almost everything is close to idle
-the rest of the time. Modules you turn off use nothing. The dashboard shows the same figures on
-each module card, and the phone app on each app.
+guidance. CPU is what to expect while the module is busy; almost everything is close to idle the
+rest of the time. Modules you turn off use nothing. The dashboard and the phone app show the same
+figures from `resources.json`.
 
 | Module | Memory | CPU | When it works hardest |
 |---|---|---|---|
@@ -322,14 +376,17 @@ each module card, and the phone app on each app.
 | Jellyseerr (Seerr) | 190–300 MB | low | Mostly idle; looks up movies and shows when you browse. |
 | Home Assistant | 300–500 MB | medium | Depends on your integrations; low for most homes. |
 | Immich | 0.8–1.5 GB | high | Thumbnails and video conversion after uploads use every core, then it settles. Face and object recognition stay off. |
-| Immich ML (opt-in) | 0.4–0.9 GB | high | Optional companion for face and object recognition; heavy on CPU/RAM, battery and heat, slow on a phone. Off by default. |
-| PhotoRec (opt-in) | under 10 MB | low | Install-on-demand read-only recovery planner for image files; dry-run planning only in this slice. |
+| Immich ML (opt-in) | 0.4–0.9 GB | high | Runs face and object recognition only when enabled from Immich; heavy on CPU/RAM, battery and heat, slow on a phone. |
+| PhotoRec (opt-in) | under 10 MB | low | Installs only on demand; idle uses no CPU and a run is bounded to the explicit read-only scan plan. |
 | AdGuard Home | 40–100 MB | low | Bigger blocklists use more memory. |
-| Eclipse Mosquitto | 5–15 MB (estimate) | low | Depends on connected devices and queued messages. |
+| Eclipse Mosquitto | 5–15 MB | low | Memory use grows with connected devices and queued messages. |
+| Shadowsocks | 5-15 MB | low | A small userspace proxy; memory grows with the connections it carries. |
 | Gitea | 60-150 MB | low | Grows with repositories, issues and web traffic; indexing a large repository is briefly busier. |
 | Forgejo | 70-170 MB | low | Same footprint model as Gitea; it is a fork with its own release cadence, so install only one of the two. |
 | Navidrome | 40-120 MB | medium | Grows with the library size; scanning tags and transcoding keep a core busy for a while. |
 | MinIO | 100-300 MB | low | Keeps object metadata in memory; uploading large backups or photos uses more. |
+| MariaDB | 80-200 MB | low | Grows with the number and size of the databases; a query over a big table is briefly busier. |
+| PostgreSQL | 80-200 MB | low | Grows with the databases and connections; a large query or a vacuum is briefly busier. |
 | Prometheus | 80-200 MB | medium | Grows with the number of metrics and how long they are kept; scraping this phone is light. |
 | Grafana | 120-350 MB | medium | Grows with the number of dashboards and the panels loading at once. |
 | Ntfy | 40-100 MB | low | Keeps a small message cache; busy only while delivering a notification. |
@@ -342,342 +399,71 @@ each module card, and the phone app on each app.
 | Vaultwarden | 30–90 MB | low | About 32 MB idle; rises briefly during Argon2 logins or vault sync. |
 
 Phone Server itself takes about 75 MB. As a rule of thumb, a phone with 3 GB of RAM runs the file
-server, Jellyfin, qBittorrent and a few small services comfortably. Add the whole media
-automation set and you want 4 GB; Immich or a local AI model want 6 GB or more. Android closes
-background apps when memory runs low, so leave some headroom.
-
-## The phone app and dashboard
-
-<p>
-  <img src="docs/screenshots/phone-main.png" width="210" alt="Phone Server Material 3 phone overview with server vitals">
-  <img src="docs/screenshots/phone-apps.png" width="210" alt="Phone Server app library with install and update controls">
-  <img src="docs/screenshots/phone-settings.png" width="210" alt="Phone Server settings in the OLED black theme">
-</p>
-
-The phone app follows your wallpaper colours on Android 12+, or uses light, dark and OLED
-black themes. An idle Overview can become a dim, drifting clock. App lock protects the phone
-interface with a PIN or biometrics.
-
-**Languages.** The phone app starts in English. Its Overview, Settings and app-lock screens are
-also available in Brazilian Portuguese; choose **Settings → Language** to switch language or follow
-the phone. English is the source catalogue and fallback. Direct Share and module search follow
-the browser language in English and Brazilian Portuguese. The rest of the dashboard,
-widget-generated content, app library and in-app help remain English.
-The website homepage and FAQ have English and PT-BR routes with a
-visible language selector.
-Coverage and the translation rules are in [docs/i18n.md](docs/i18n.md).
-
-Battery behaviour, the wake-lock policy and the remaining on-device measurement are in
-[docs/BATTERY.md](docs/BATTERY.md).
-
-The dashboard ships inside the APK, so it works on your LAN without internet access. Pick
-sidebar, rail, top bar, split, focus or kiosk mode; choose a theme and arrange overview widgets.
-Use Ctrl/Cmd+K to jump between pages. The sidebar opens one group at a time, Settings is split
-into Server, Appearance, Backup and Recovery tabs, Updates is its own page, and module cards
-follow the category declared in `apps.json`.
-
-### Direct Share
-
-Open **Storage → Direct Share** or go straight to `http://<phone-ip>:8800/share/` on each
-device. The page lists other browsers that have it open on the same LAN. Choose a device, choose
-your files, and let the recipient accept them. The LAN device list needs no dashboard password.
-
-If the other browser is not listed, choose **Create invitation** and open the one-time link on
-that device. Creating an invitation needs a dashboard login and a secure HTTPS address; opening
-the invitation does not. Over Tailscale, discovery is unavailable by design, so use the
-invitation.
-
-The phone exchanges connection setup messages. WebRTC sends file data directly between the
-browsers on an encrypted, reliable channel. On a plain HTTP address, the browser cannot verify
-the sharing page or the other device’s identity. Use HTTP on a network you trust. You can also
-open the page over a trusted HTTPS reverse proxy to protect the page and pairing messages.
-Browsers with a native save picker can stream files to disk. Other browsers can receive up to
-128 MiB per file as a download.
-
-<p>
-  <img src="docs/screenshots/dashboard-overview-light.png" width="440" alt="Phone Server web dashboard with top bar layout and light theme">
-  <img src="docs/screenshots/dashboard-customize.png" width="440" alt="Dashboard customization panel for themes, fonts and layouts">
-</p>
-
-The dashboard has pages for Domains, Databases, MCP, Mail and Desktop & MacroPads:
-
-<p>
-  <img src="docs/screenshots/dashboard-domains-dark.png" width="440" alt="Phone Server Domains page for custom domains with verification">
-  <img src="docs/screenshots/dashboard-desktop-dark.png" width="440" alt="Phone Server Desktop and MacroPads page with the deck editor">
-</p>
-
-[Watch the current short phone and dashboard recordings](https://aures-dz.github.io/phone-server/#tour).
-
-## Dock mode
-
-<img src="docs/screenshots/phone-dock.png" width="900" alt="Phone Server Dock mode: Android standby clock with server, battery, CPU and memory tiles">
-
-The server phone can be a clock while it charges. Pick one of five faces and add tiles for
-server status, battery, CPU, memory, storage, network, uptime, Tailscale or the next alarm.
-Use the red night mode at the bedside, open it when charging, or set it as Android’s screen saver.
-
-OLED care includes pixel shifts, clock/tile swaps, dimming and screen-off hours. It reduces
-static exposure; it is not a guarantee against burn-in. The redesigned status widget has four
-sizes, and a separate clock widget opens Dock mode.
-[Dock mode and battery care](https://aures-dz.github.io/phone-server/dock/).
-
-## MacroPads: custom buttons for your computer
-
-<img src="docs/screenshots/phone-macropads.png" width="240" alt="MacroPads Android stream deck alternative with custom media keys and shortcuts">
-
-Open **Tools → MacroPads**. Long-press a button to set a hotkey, media key, text, app, URL,
-mouse action or command. Make profiles and pages, change icons and colours, or chain desktop
-actions into sequences. Grids range from 2×2 to 6×8. Import/export JSON backs up your deck. Restyle the deck with a
-background colour, gradient or photo, your own font, key corners and glow, and 88 icons or your own images.
-
-Tap the computer icon to pair Phone Server Desktop with a six-digit code. Codes last five minutes;
-you can pair up to eight computers. The companion stays connected and acknowledges each action.
-**Commands are refused until Allow commands is enabled on the computer.** Phone-side HTTP
-buttons can call Home Assistant webhooks; the example is disabled until configured.
-
-A toggle button’s colour is local feedback, not the computer’s measured mute/playback state.
-The starter shortcuts may need changing for your OS and apps.
-[MacroPads editing, pairing and action guide](docs/guides/macropads.md).
-
-## Phone Server Desktop
-
-Use the old Android phone as a wireless webcam and run MacroPads actions from the same companion.
-The computer connects to the phone’s port 8800. Pair on a trusted LAN or use Tailscale; plain
-HTTP does not encrypt tokens or video.
-
-```sh
-phone-server-desktop pair 192.168.1.20 123456
-phone-server-desktop webcam --camera back --size 1280x720 --fps 30
-phone-server-desktop run       # MacroPads without webcam
-phone-server-desktop status
-```
-
-- **Linux:** v4l2loopback exposes the webcam to desktop apps. Without the module, preview and
-  the network stream still work. MacroPads uses XTEST on X11 or uinput on Wayland; uinput needs
-  device permissions.
-- **Windows 11:** virtual camera (beta). Keep the DLL beside the executable and run
-  `phone-server-desktop.exe install-camera` once as administrator. "Phone Server Camera" then appears
-  to Windows apps, offering NV12, YUY2 and RGB32 at 1280x720 and 30 fps. Tested on Windows 11
-  through WinRT, Media Foundation and DirectShow; not yet tried in Teams or Zoom themselves.
-- **Windows 10:** add `http://127.0.0.1:8891/stream` to OBS and start OBS Virtual Camera.
-- **macOS:** not built or shipped for now; Windows and Linux are the supported desktop platforms.
-
-Enable Desktop webcam access on the phone first. There is one stream per phone; stop IPCam
-before starting the webcam because they reserve the camera exclusively. The camera picks a
-nearby supported resolution and frame rate.
-The Camera panel sets zoom, torch, focus (tap the preview to focus), exposure, white balance, rotation
-and mirroring, shows only what your phone supports, and saves presets.
-[Download table](#phone-server-desktop-downloads) · [Full Desktop instructions](desktop/README.md).
-
-## USB drives and SD cards as a NAS
-
-Connect a USB OTG drive or insert a microSD card. **Files** shows it beside the phone’s storage:
-upload folders, stream media, preview pictures/PDFs and download folders as ZIP. SFTP exposes
-accessible volumes under `/storage/<volume-id>` for sshfs, rclone, WinSCP or Cyberduck.
-
-Choose a storage location per app. Media can go on removable storage; settings and databases
-stay internal because removable drives are often FAT32 or exFAT. On Android 11+, granting
-All files access allows a visible `Phone Server/<name>` folder. On Android 10, app-owned folders
-on removable storage are deleted when Phone Server is uninstalled. The picker explains the limit.
-FAT32 cannot hold files over 4 GB. If a drive disappears, apps wait for it instead of writing
-somewhere unexpected.
-
-Install **Syncthing** from Modules to sync folders directly between the phone and your computers
-or other phones over encrypted peer-to-peer connections, with no cloud account. Open its web UI
-on port 8384 with the generated login shown on the Syncthing card and pair devices via
-**Actions → Show ID**. New folders default to **Synced folders** (which can be moved to an SD
-card or USB drive, with permissions ignored for FAT32/exFAT); sync traffic uses port 22000 and
-local discovery uses UDP 21027.
-
-## Jellyfin, Immich and home automation
-
-Jellyfin and qBittorrent share the Media folder. Completed downloads appear in Jellyfin’s
-Downloads library. Add **Prowlarr, Radarr, Sonarr and Jellyseerr** and the phone runs the whole
-*arr stack: request a movie or show, and it is found, downloaded, renamed and filed in a Movies
-or Shows library in Jellyfin. Phone Server connects the apps to each other and to qBittorrent and
-Jellyfin for you. See the [media automation guide](docs/guides/media-automation.md). Indexers
-that sit behind a Cloudflare check are covered [below](#indexers-behind-a-cloudflare-check).
-
-**Hardware transcoding is encode-side:** H.264 and HEVC use the phone’s
-MediaCodec encoder where supported. Decoding, scaling, subtitle burn-in and HDR tone mapping
-still use software. Check your phone with your actual videos before promising it movie night.
-
-Immich backs up photos and videos, with machine learning (faces and smart search) disabled.
-Home Assistant supports network and cloud integrations; the Linux app cannot access USB
-Zigbee/Z-Wave radios or Bluetooth. IPCam offers live view, captures and motion-triggered clips.
-Camera/microphone access must be enabled from the phone, including again after a reboot.
-
-Install **Eclipse Mosquitto** from Modules for smart home messaging. Open **Connection details**
-on its card or **Manage** in the phone app to get the username and generated password. In Home
-Assistant's MQTT integration or another MQTT client, use the phone's LAN or Tailscale address and
-port `18830`. The broker requires authentication and keeps retained messages across restarts.
-The default MQTT listener uses plain TCP, so use it on your trusted LAN or encrypted tailnet.
-
-### Indexers behind a Cloudflare check
-
-Some indexers show a Cloudflare "checking your browser" page. Turn on **Cloudflare solver** in Modules:
-it passes the check with the phone's own WebView and is connected to Prowlarr for you as a FlareSolverr
-proxy.
-
-- Phone Server gives every Prowlarr indexer the `flaresolverr` tag, once, because Prowlarr only uses the
-  proxy for tagged indexers, and then only when a site actually shows a check.
-- An indexer you add later is tagged within about 15 seconds. One whose tag you remove stays as it is.
-
-> [!IMPORTANT]
-> **Adding a new indexer that sits behind a Cloudflare check?** Prowlarr tests it before Phone Server can
-> tag it, so the first **Save** is refused with "blocked by CloudFlare Protection". Either:
-> 1. press **Save** a second time without changing anything (it then saves), wait about 15 seconds and
->    press **Test**; or
-> 2. type `flaresolverr` into the form's **Tags** field before the first Save, and the first test passes.
-
-Checks that need a click, and sites that block outright, still fail. More in the
-[media automation guide](docs/guides/media-automation.md#cloudflare-solver-indexers-behind-a-cloudflare-check).
-
-## Hosting and deploying from GitHub
-
-<img src="docs/screenshots/dashboard-deploys-dark.png" width="900" alt="Phone Server deployments dashboard with a build pipeline and its recent runs">
-
-Give Phone Server a repository URL, branch and port. Set build/start commands and environment
-variables as needed; apps receive `$PORT`. A failed build keeps the previous version running.
-Auto-deploy checks the branch every five minutes. The runtime backend supports Node.js,
-Python, Go, PHP, Bun, Deno and static sites.
-
-The dashboard also has pages for verified domains and path routes, DuckDNS/Cloudflare dynamic
-DNS, firewall rules and request logs. Deploy from ZIP/tar archives or CI with per-deployment tokens. Hooks
-work with GitHub Actions, GitLab and CircleCI; GitHub push webhooks use signature verification.
-A `.phoneserver/pipeline.json` lists steps after the build and before startup. A failed step
-stops the deploy. Rolling deployment and load balancing target paired cluster phones. Each
-deployment has a Pipelines tab with run history and per-step timings.
-
-[Deploy hooks, archive uploads and pipeline examples](docs/guides/deploy-hooks.md).
-Load balancing has emulator verification, not verification across two physical phones.
-
-## Local AI, MCP and databases
-
-**Local AI:** install llama.cpp and a GGUF model on a 64-bit phone. Benchmark CPU and GPU to
-pick the faster; GPU support depends on drivers. Chat locally or expose the keyed,
-OpenAI-compatible API at `http://<phone-ip>:8090/v1`. Optional cloud providers and scheduled
-routines can summarize feeds, email and server health. Local inference stays on the phone;
-cloud requests go to the provider you choose.
-
-**MCP:** assistants such as Claude, Cursor and VS Code can read status, logs, deployments and
-files. A separate token protects `/mcp`; it is off by default. Write tools require Allow write.
-The dashboard-agent backend uses the same tools and holds changes for approval.
-The dashboard's **MCP** page has the switches, server addresses, token and an audit log. The
-[MCP guide](docs/guides/mcp.md) includes client configurations.
-
-**Databases:** the **Databases** page lists the SQLite files your apps keep, draws the schema
-with its foreign keys, shows rows and has a SQL console. Reads are the default; writes need
-explicit confirmation and are refused while the owning app is running. A JSON document store
-sits next to it under **Documents**.
-
-<p>
-  <img src="docs/screenshots/dashboard-databases-dark.png" width="440" alt="Phone Server Databases page with a SQLite schema diagram of tables and foreign keys">
-  <img src="docs/screenshots/dashboard-mcp-dark.png" width="440" alt="Phone Server MCP page with server addresses, token and write-access switch for AI assistants">
-</p>
-
-## Your own mail server
-
-<img src="docs/screenshots/dashboard-mail-dark.png" width="900" alt="Phone Server Mail page for a Stalwart mail server on an old Android phone, with DNS records to copy">
-
-Install **Mail server (Stalwart)** from Modules, then open **Mail** in the dashboard. A wizard
-asks for your domain, hostname and how mail reaches the phone. After that you get the DNS
-records (MX, SPF, DKIM, DMARC) with copy buttons, health checks, mailboxes and the IMAP/SMTP
-settings for your phone and computer mail apps. Phones with 2 GB of RAM or less may struggle; Stalwart wants
-more memory than most apps here.
-
-Running mail at home often does not work, and the phone cannot change why. Most home
-providers block port 25. Many have no public address at all (CGNAT), and Gmail and Outlook
-want reverse DNS that only your provider can set. The wizard offers three routes: direct,
-send through a relay such as Mailgun or Amazon SES, or receive through a small VPS. A relay is
-the dependable choice for sending. The checks run from the phone, so send a real message from
-another provider to confirm.
-[Mail server guide](docs/guides/mail.md).
-
-## Wi-Fi repeater
-
-The phone can share its connection through its own Wi-Fi network, without root. It creates a
-Wi-Fi Direct group and runs an HTTP/HTTPS proxy on port 8282, a SOCKS5 proxy on 8284 and a PAC
-file on 8283. Join the network by scanning the QR code, then point the device's proxy setting
-at the phone, normally `192.168.49.1`.
-
-This is a proxy, not a hotspot. Browsers and most apps built on the system networking work.
-Games, calls, VPN clients and anything that ignores the proxy setting will not. Speed is a
-fraction of your line speed because one radio serves both connections. Turn it on under
-**Settings → Services & connections → Wi-Fi repeater** or from **Modules** in the dashboard.
-[Wi-Fi repeater guide](docs/guides/wifi-repeater.md).
-
-## Network services and phone clusters
-
-**AdGuard Home** answers on **1053** because unrooted Android apps cannot bind port 53.
-Phone Server’s Tailscale forwards tailnet DNS port 53 to it. Set the phone as a custom nameserver
-and enable Override DNS servers in Tailscale, or use a router that supports an upstream DNS
-port. AdGuard’s UI is on 3000.
-
-**Wake on LAN** sends magic packets to saved computers from wherever you can reach the
-dashboard. **Network tools** run on the phone: discovery, ping, traceroute, DNS, nmap, HTTP
-checks, whois and iperf3/internet speed tests. Packet capture needs root and is not included.
-
-**Cluster → Add a phone** pairs devices with a matching code. Switch phones in one dashboard,
-move apps with their data, copy files directly between phones and view every camera together.
-Cluster traffic uses mutual TLS on 8801. Paired phones can control one another, so protect
-every dashboard. General app failover is not automatic.
-
-<a id="known-limitations"></a>
-
-## Requirements and limitations
-
-- Android 10+; a 64-bit phone is recommended. Allow space for apps as well as media:
-  Jellyfin roughly 420 MB (2 GB free recommended), Immich roughly 1.6 GB and Home Assistant
-  roughly 900 MB. Sizes vary as upstream packages change.
-- Linux apps use proot. System-call-heavy work, such as package installation and databases,
-  has overhead. This is not a replacement for full Linux hardware access.
-- Dashboard CPU is the load of Phone Server’s processes. Temperature is battery temperature and
-  thermal status, plus CPU temperature where the phone exposes it.
-- Battery savers can stop servers. Follow setup guidance, watch heat under load, and use a
-  healthy battery. Phone Server cannot add charge limiting without root.
-- Local HTTP is unencrypted. Use Tailscale or Cloudflare Tunnel for remote access.
-
-A phone is useful for files, media and small services. A Raspberry Pi is a better fit for
-GPIO, USB radios and an unrestricted Linux system.
-[Old phone vs Raspberry Pi](https://aures-dz.github.io/phone-server/compare/).
-
-## How it works
-
-Android will not run downloaded executables from app storage. Phone Server’s native servers are
-packaged as `lib*.so` files so Android extracts them into the executable native-library path.
-Linux apps run in Alpine under proot. Container images are unpacked and their processes run
-under proot; there is no Docker daemon.
-
-For Jellyfin, an FFmpeg shim redirects hardware encoding to an Android-built FFmpeg using
-MediaCodec. The rest goes to Jellyfin’s own FFmpeg. Patches and build scripts live in
-[`native/`](native/). The supervisor handles process groups so stopping proot does not leave
-its child servers behind.
-
-<img src="docs/architecture.svg" width="900" alt="Phone Server architecture: Android app, native services, Alpine apps and web dashboard">
-
+server, Jellyfin, qBittorrent and a few small services comfortably. Add the whole media automation
+set and you want 4 GB; Immich or a local AI model want 6 GB or more. Android closes background
+apps when memory runs low, so leave some headroom.
+
+<a id="documentation"></a>
+## Documentation
+
+| Start here | What it covers |
+|---|---|
+| [Website](https://aures-dz.github.io/phone-server/) | Product tour, guides and comparisons |
+| [New features guide](docs/guides/new-features.md) | Every recent feature: what it does, when to use it, how to check it |
+| [MCP guide](docs/guides/mcp.md) | Tools, projects, tokens, clients and audit log |
+| [OpenCode guide](docs/guides/opencode.md) | Phase 2 contract, lifecycle, chat and MCP tools |
+| [Media automation](docs/guides/media-automation.md) | Jellyfin, Immich, *arr apps and the solver |
+| [Mail](docs/guides/mail.md) · [Vaultwarden](docs/guides/vaultwarden.md) · [Vault](docs/guides/vault.md) | Stalwart mail, password manager and encrypted storage |
+| [Remote access](docs/guides/remote-access.md) · [Wi-Fi repeater](docs/guides/wifi-repeater.md) | Tailscale, Cloudflare Tunnel and repeater proxies |
+| [Notifications](docs/guides/notifications.md) · [Updates](docs/guides/updates.md) | Push delivery, app update drivers and the update center |
+| [Deploy hooks](docs/guides/deploy-hooks.md) · [MacroPads](docs/guides/macropads.md) · [Permissions](docs/guides/permissions.md) | GitHub deploys, button deck and Android permissions |
+| [Alpine packages](docs/guides/alpine-packages.md) | Running Linux tools beyond the built-in modules |
+| [Phone Server Desktop](desktop/README.md) | Companion setup, permissions, security notes |
+| [Protocol docs](docs/PHONE-SERVER-PROTOCOL.md) | `phoneserver-smooth/v1` contract, fixtures and pairing design |
+| [Agent prompt](docs/AGENT-PROMPT.md) · [Handoff](docs/HANDOFF.md) · [Status](docs/status.json) | Repository map, staged workflow and machine-readable state |
+| [Roadmap](docs/ROADMAP.md) · [Notes](docs/NOTES.md) · [Changelog](CHANGELOG.md) | Planned work, tracked faults and every release |
+| [Architecture SVG](docs/architecture.svg) · [Desktop protocol](docs/desktop-protocol.md) | Diagrams and wire contract |
+
+<a id="security"></a>
 ## Security
 
 **No telemetry.** Phone Server has no analytics, tracking, crash reporting or accounts, and sends
 nothing about you, your phone or your files anywhere. It connects to the internet only for
 features you use: downloading apps and AI models, your own tunnel, Tailscale or dynamic DNS,
-notifications you set up, and checking GitHub's public release list for updates (a plain
-request with no identifier). It turns off the usage reporting of Radarr, Sonarr, Prowlarr and Syncthing.
+notifications you set up, and checking GitHub's public release list for updates (a plain request
+with no identifier). It turns off the usage reporting of Radarr, Sonarr, Prowlarr and Syncthing.
 
 SSH accepts public keys only. The dashboard has a generated password and expiring
-HttpOnly/SameSite sessions. That password also opens the web terminal, so treat it like an
-SSH key. Authentication attempts are rate-limited; changing the password revokes sessions.
+HttpOnly/SameSite sessions. That password also opens the web terminal, so treat it like an SSH
+key. Authentication attempts are rate-limited; changing the password revokes sessions.
+PIN/biometric app lock protects the phone UI, and Android Keystore encrypts stored secrets. MCP
+has its own token and call audit log. Desktop command execution requires local opt-in. Pair only
+computers and cluster phones you trust. Other Android apps can reach localhost; qBittorrent's
+localhost authentication exception exists for the `torrent` helper and for Radarr, Sonarr and
+Prowlarr. Set their login on first visit.
 
-PIN/biometric app lock protects the phone UI, and Android Keystore encrypts stored secrets.
-MCP has its own token and call audit log. Desktop command execution requires local opt-in.
-Pair only computers and cluster phones you trust. Other Android apps can reach localhost;
-qBittorrent’s localhost authentication exception exists for the `torrent` helper and for
-Radarr, Sonarr and Prowlarr. Those three ask for a login on the first visit: set it right away.
+Read the [0.8.5 security review](docs/SECURITY-REVIEW-0.8.5.md),
+[0.9.0 security review](docs/SECURITY-REVIEW-0.9.0.md), and
+[Desktop security notes](desktop/README.md#security-notes).
 
-See the [0.8.5 security review](docs/SECURITY-REVIEW-0.8.5.md),
-[0.9.0 security review](docs/SECURITY-REVIEW-0.9.0.md), and [Desktop security notes](desktop/README.md#security-notes).
+<a id="limitations"></a>
+## Requirements and limitations
 
-## Building
+- Android 10+; a 64-bit phone is recommended. Allow space for apps as well as media: Jellyfin
+  roughly 420 MB (2 GB free recommended), Immich roughly 1.6 GB and Home Assistant roughly 900 MB.
+  Sizes vary as upstream packages change.
+- Linux apps use proot. System-call-heavy work, such as package installation and databases, has
+  overhead. This is not a replacement for full Linux hardware access.
+- Dashboard CPU is the load of Phone Server's processes. Temperature is battery temperature and
+  thermal status, plus CPU temperature where the phone exposes it.
+- Battery savers can stop servers. Follow setup guidance, watch heat under load, and use a healthy
+  battery. Phone Server cannot add charge limiting without root.
+- Local HTTP is unencrypted. Use Tailscale or Cloudflare Tunnel for remote access.
+- A phone is useful for files, media and small services. A Raspberry Pi is a better fit for GPIO,
+  USB radios and an unrestricted Linux system. See
+  [Old phone vs Raspberry Pi](https://aures-dz.github.io/phone-server/compare/).
+
+## Build, test and feedback
 
 Needs JDK 17+, Go 1.23+ and the Android SDK with NDK r27+. Linux/macOS setup helpers install
 project-local tools (currently JDK 21, SDK 36 and NDK 30):
@@ -690,64 +476,57 @@ native/build-all.sh
 adb install app/build/outputs/apk/release/app-arm64-v8a-release.apk
 ```
 
-On Windows, `tools/dev.ps1` selects already-installed project-local tools. Native build scripts accept ABI
-arguments, for example `native/build-ffmpeg.sh arm64-v8a`. To sign with your own key, copy
-`keystore.properties.example` to `keystore.properties`; otherwise local builds use the debug
-key and cannot update an official signed release. CI tags such as `v0.9.8.1-beta` publish signed
-APKs and runtime archives; the Desktop workflow publishes the companion archives.
-
-**Releasing:** download links must never point at files that don't exist yet, so the docs move
-to a release only after it is complete (four APKs, `SHA256SUMS` and the four desktop archives).
-
-1. In the release PR, run `node tools/release-docs.mjs 0.9.6.6-beta --app`. It changes only the
-   app version, not a single download link. Write `docs/releases/v0.9.6.6-beta.md`, the
-   changelog entry and the README's "What's new" (the README's download section still shows the
-   previous release). Merge, then push the tag `v0.9.6.6-beta`.
-2. The Release and Desktop workflows build and upload the files. Each starts the Website and
-   Release docs workflows when it is done; the website then links to the newest release that
-   has all its files (`release-docs.mjs --releases ... --any` on the copy it deploys, nothing
-   committed), and stays on the previous release until then.
-3. When the last file is uploaded, Release docs pushes the branch `docs/release-v0.9.6.6-beta`
-   and prints a link to open its pull request (see the run's summary). Review and merge it: it
-   moves the README's and the website's links, labels and dates. A workflow can't open that pull
-   request or push to `main` itself. Locally, `node tools/release-docs.mjs 0.9.6.6-beta` does the
-   same; it refuses (exit code 3) and changes nothing while GitHub's release is incomplete.
+On Windows, `tools/dev.ps1` selects already-installed project-local tools. Native build scripts
+accept ABI arguments, for example `native/build-ffmpeg.sh arm64-v8a`. To sign with your own key,
+copy `keystore.properties.example` to `keystore.properties`; otherwise local builds use the debug
+key and cannot update an official signed release.
 
 ```sh
 ./gradlew testFullDebugUnitTest
 node --test tests/*.test.cjs
-cd desktop
-cargo build --release
-cargo test
+cd desktop && cargo build --release && cargo test
 ```
 
-The marketing site is static HTML/CSS/JS in [`site/`](site/), published by
-[GitHub Pages](.github/workflows/pages.yml) at <https://aures-dz.github.io/phone-server/>.
-[Site validation and media capture](tools/marketing/README.md) needs no npm dependencies.
-
-## Contributing and feedback
-
-Resuming development from another machine starts with [`docs/AGENT-PROMPT.md`](docs/AGENT-PROMPT.md):
-the permissions to obtain first, the repo map, how work is staged, the release checklist, the MCP
-tools, and exactly where the last session stopped. [`docs/HANDOFF.md`](docs/HANDOFF.md) is the state
-and ledger narrative; `node tools/handoff.mjs` regenerates [`docs/status.json`](docs/status.json),
-the machine-readable index of open items, faults still awaiting a device check and the newest release.
+Releases follow a strict order: run `node tools/release-docs.mjs <version> --app`, write the
+release notes and changelog, push the tag, let the Release and Desktop workflows upload every
+asset and `SHA256SUMS`, then merge the generated `docs/release-v<version>` branch so download
+links move only when the files exist. The marketing site is static HTML/CSS/JS in [`site/`](site/),
+published by [GitHub Pages](.github/workflows/pages.yml) at
+<https://aures-dz.github.io/phone-server/>; validation and media capture are described in
+[tools/marketing/README.md](tools/marketing/README.md).
 
 The most useful contribution is trying it on a phone and reporting what happened. Include the
 model, Android version and service log. [`tools/bench.py`](tools/bench.py) measures your device;
 emulator throughput is not evidence of real Wi-Fi performance.
 
-- 🐛 [Report a bug](https://github.com/AURES-DZ/phone-server/issues/new?template=bug_report.yml).
-- 📱 [Share your phone](https://github.com/AURES-DZ/phone-server/issues/new?template=phone_report.yml).
-- 💡 [Suggest an app or feature](https://github.com/AURES-DZ/phone-server/issues/new?template=feature_request.yml).
+- 🐛 [Report a bug](https://github.com/AURES-DZ/phone-server/issues/new?template=bug_report.yml)
+- 📱 [Share your phone](https://github.com/AURES-DZ/phone-server/issues/new?template=phone_report.yml)
+- 💡 [Suggest an app or feature](https://github.com/AURES-DZ/phone-server/issues/new?template=feature_request.yml)
 - 🛠️ Add apps to [`apps.json`](app/src/main/assets/apps.json), fix a bug or improve the docs.
   Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## الخادم المنزلي على هاتف أندرويد قديم
+
+يحوّل **Phone Server** هاتف أندرويد قديماً إلى خادم منزلي خاص بملف APK واحد، **دون روت أو
+Termux**: شغّل الخادم، افتح لوحة التحكم من المتصفح، ثم ثبّت ما تحتاجه. يشغّل Jellyfin وImmich
+وخادم ملفات لعصا USB وبطاقات microSD، وAdGuard Home لتصفية DNS، وTailscale أو Cloudflare Tunnel
+للوصول عن بُعد، وGitea وVaultwarden وMariaDB وPostgreSQL، ونماذج ذكاء اصطناعي محلياً عبر
+llama.cpp، وخادم MCP لأدوات المساعدين، ووحدة OpenCode بواجهة محادثة عربية.
+
+- يدعم التطبيق والواجهة **العربية** واتجاه RTL، مع الإنجليزية والبرتغالية.
+- **بلا قياسات أو تتبّع**: لا حسابات ولا إحصاءات ولا إرسال لبياناتك إلى أي خدمة.
+- التطبيق يتطلب **Android 10 أو أحدث**؛ يُفضّل هاتف 64-bit ومساحة حرة للتطبيقات والوسائط.
+- **SMOOTH-1** قيد العمل: عقد الاتصال والاختبارات والجانب الخاص بالهاتف (`/api/smooth/*`) موجودة،
+  بينما شاشة QR وباقي نقاط النهاية والتحقق على جهاز حقيقي لم تكتمل بعد.
+- راجع [دليل الميزات](docs/guides/new-features.md) و[قائمة الوثائق](#documentation) و
+  [الإصدار الأخير](https://github.com/AURES-DZ/phone-server/releases/latest). الترخيص
+  [GPL-3.0](LICENSE).
+
 ## Credits and license
 
-Built and maintained by **Mecheri Abdellatif** and contributors. Phone Server and Phone Server Desktop
-are free software under the [GNU General Public License v3.0](LICENSE). Copyright notices and the
-provenance of bundled components are preserved in [`LICENSE`](LICENSE) and
-[`THIRD_PARTY.md`](THIRD_PARTY.md). The earlier media walkthrough uses Blender
-Foundation open movies (*Sintel*, *Big Buck Bunny*, *Elephants Dream*, *Tears of Steel*),
-© Blender Foundation, [CC BY](https://creativecommons.org/licenses/by/3.0/).
+Built and maintained by **Mecheri Abdellatif** and contributors. Phone Server and Phone Server
+Desktop are free software under the [GNU General Public License v3.0](LICENSE). Copyright notices
+and the provenance of bundled components are preserved in [`LICENSE`](LICENSE) and
+[`THIRD_PARTY.md`](THIRD_PARTY.md). The earlier media walkthrough uses Blender Foundation open
+movies (*Sintel*, *Big Buck Bunny*, *Elephants Dream*, *Tears of Steel*), © Blender Foundation,
+[CC BY](https://creativecommons.org/licenses/by/3.0/).
