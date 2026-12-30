@@ -12,7 +12,7 @@
 package dev.phoneserver
 
 import org.json.JSONObject
-import java.nio.charset.Charsets
+import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
@@ -156,20 +156,20 @@ object NotificationEventCore {
         }
         // Package / app name bounds.
         val pkg = input.packageName ?: ""
-        if (pkg.isBlank() || pkg.toByteArray(Charsets.UTF_8).size > MAX_PACKAGE_BYTES) {
+        if (pkg.isBlank() || pkg.toByteArray(StandardCharsets.UTF_8).size > MAX_PACKAGE_BYTES) {
             return reject(NotificationEventRejection.INVALID_INPUT, "invalid package")
         }
         val app = input.appName ?: ""
-        if (app.isNotBlank() && app.toByteArray(Charsets.UTF_8).size > MAX_APP_NAME_BYTES) {
+        if (app.isNotBlank() && app.toByteArray(StandardCharsets.UTF_8).size > MAX_APP_NAME_BYTES) {
             return reject(NotificationEventRejection.INVALID_INPUT, "invalid app_name")
         }
         // Title / body bounds and redaction.
         val title = input.title ?: ""
-        if (title.toByteArray(Charsets.UTF_8).size > MAX_TITLE_BYTES) {
+        if (title.toByteArray(StandardCharsets.UTF_8).size > MAX_TITLE_BYTES) {
             return reject(NotificationEventRejection.INVALID_INPUT, "title too long")
         }
         val body = input.body ?: ""
-        if (body.toByteArray(Charsets.UTF_8).size > MAX_BODY_BYTES) {
+        if (body.toByteArray(StandardCharsets.UTF_8).size > MAX_BODY_BYTES) {
             return reject(NotificationEventRejection.INVALID_INPUT, "body too long")
         }
         if ((mode == "app_only" || mode == "title_only") && body.isNotBlank()) {
@@ -220,8 +220,9 @@ object NotificationEventCore {
         }
         // Secret notifications are never emitted even at mode=full.
         // The phone-side caller must have dropped VISIBILITY_SECRET before constructing this;
-        // treat an explicit secret flag in redaction as a drop.
-        if (redaction != null && redaction.optBoolean("secret", false)) {
+        // treat an explicit secret flag in redaction or privacy as a drop.
+        if ((redaction != null && redaction.optBoolean("secret", false)) ||
+            (privacy.has("secret") && privacy.optBoolean("secret", true))) {
             return reject(NotificationEventRejection.SECRET_DROPPED,
                 "secret notification must not be emitted")
         }
@@ -313,8 +314,11 @@ object EventAckCore {
         }
         val errorCode = input.errorCode
         val needsError = status == "rejected" || status == "expired"
-        if (needsError && (errorCode == null || errorCode.isBlank() || errorCode !in ERROR_CODES)) {
+        if (needsError && (errorCode == null || errorCode.isBlank())) {
             return reject(EventAckRejection.MISSING_ERROR_CODE, "error_code required for $status")
+        }
+        if (needsError && errorCode !in ERROR_CODES) {
+            return reject(EventAckRejection.INVALID_ERROR_CODE, "unknown error_code for $status")
         }
         if (!needsError && errorCode != null && errorCode.isNotBlank()) {
             return reject(EventAckRejection.INVALID_ERROR_CODE, "error_code only for rejected/expired")

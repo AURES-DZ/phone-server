@@ -1930,6 +1930,8 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   privacy/opt-in/redaction/dedup/loop/link/action + 60s dedup; §5.9 ack status/error_code/
   idempotency) + JVM tests, `POST /api/smooth/notification` + `POST /api/smooth/ack` (audit
   ids/modes/policy/priority/status only, never content), mock+Node (8 pass); full Node 841/840/0/1.
+  CI-red fix (30 Dec 2026, run 52676201373): `StandardCharsets` import, secret drop in privacy,
+  missing vs invalid ack error_code, unique ack_id per JVM test; standalone kotlinc + JUnit 27/0.
   Still pending: QR/UI flow, one-time credential vault issuance/storage, audit-chain endpoint,
   Windows/device end-to-end (NOT VERIFIED).
   CommandResult slice (30 Dec 2026): `CommandResultInput`/`DesktopCommandResultCore`/

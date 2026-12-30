@@ -1099,6 +1099,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
           }
         }
         if (status === 'accepted') {
+          const privSec = !!(b && b.privacy && b.privacy.secret === true);
+          const redSec = !!(b && b.redaction && b.redaction.secret === true);
+          if (privSec || redSec) { status = 'secret_dropped'; }
+        }
+        if (status === 'accepted') {
           const dk = (typeof b.dedup_key === 'string' ? b.dedup_key : '');
           const dedupSeen = sm.notifDedup ||= {};
           if (dedupSeen[dk]) { status = 'duplicate'; }
@@ -1140,8 +1145,9 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         } else {
           const ec = (typeof b.error_code === 'string' ? b.error_code : null);
           const needs = (b.status === 'rejected' || b.status === 'expired');
-          if (needs && (!ec || !ERROR_CODES.includes(ec))) status = 'missing_error_code';
-          else if (!needs && ec !== null) status = 'invalid_error_code';
+          if (needs && (!ec || ec === '')) status = 'missing_error_code';
+          else if (needs && !ERROR_CODES.includes(ec)) status = 'invalid_error_code';
+          else if (!needs && ec !== null && ec !== '') status = 'invalid_error_code';
           else status = b.status;
         }
         const check = {ack_id: ackId, event_id: eventId2, status};

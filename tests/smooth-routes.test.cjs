@@ -329,6 +329,18 @@ test('notification event + ack intake: opt-in, privacy, dedup, ack validation', 
   });
   assert.equal(badDk.data.status, 'invalid_dedup');
 
+  // secret notification (privacy.secret) -> secret_dropped
+  const secEv = await f.request('smooth/notification', 'POST', {
+    event_id: 'evt_n6', device_id: devId, origin: 'phone', hop: 1, max_hops: 2,
+    source: 'phone_relay',
+    privacy: { mode: 'full', policy: 'user_forward', redacted: false, redaction_version: 1, secret: true },
+    package: 'com.example.chat', app_name: 'Example Chat', title: 'S', body: 'x',
+    priority: 'normal', posted_at: nowIso,
+    dedup_key: 'sha256:' + 'h'.repeat(64),
+    receiver_opt_in: true, expires_at: expIso
+  });
+  assert.equal(secEv.data.status, 'secret_dropped');
+
   // unknown device -> 404
   const noDev = await f.request('smooth/notification', 'POST', {
     event_id: 'evt_n5', device_id: 'dev_pr_missing', origin: 'phone', hop: 1, max_hops: 2,
@@ -359,6 +371,12 @@ test('notification event + ack intake: opt-in, privacy, dedup, ack validation', 
     ack_id: 'ack_n2', event_id: 'evt_n1', status: 'rejected'
   });
   assert.equal(noEc.data.status, 'missing_error_code');
+
+  // rejected with invalid error_code -> invalid_error_code
+  const badEc = await f.request('smooth/ack', 'POST', {
+    ack_id: 'ack_n4', event_id: 'evt_n1', status: 'rejected', error_code: 'nope'
+  });
+  assert.equal(badEc.data.status, 'invalid_error_code');
 
   // rejected with valid error_code -> accepted
   const rej = await f.request('smooth/ack', 'POST', {
