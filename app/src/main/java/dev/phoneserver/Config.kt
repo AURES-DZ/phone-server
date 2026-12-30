@@ -752,6 +752,93 @@ class Config(ctx: Context) {
         }
     val webPort: Int get() = 8080
 
+    // --- File Transfer hub (REQ-20261230-011) — default off, every protocol gated separately ---
+    var fileTransferEnabled: Boolean
+        get() = prefs.getBoolean("filetransfer_enabled", false)
+        set(v) = prefs.edit().putBoolean("filetransfer_enabled", v).apply()
+
+    var fileTransferFtpEnabled: Boolean
+        get() = prefs.getBoolean("filetransfer_ftp", false)
+        set(v) = prefs.edit().putBoolean("filetransfer_ftp", v).apply()
+
+    var fileTransferFtpPlainEnabled: Boolean
+        get() = prefs.getBoolean("filetransfer_ftp_plain", false)
+        set(v) = prefs.edit().putBoolean("filetransfer_ftp_plain", v).apply()
+
+    var fileTransferWebdavEnabled: Boolean
+        get() = prefs.getBoolean("filetransfer_webdav", false)
+        set(v) = prefs.edit().putBoolean("filetransfer_webdav", v).apply()
+
+    var fileTransferFtpPort: Int
+        get() = prefs.getInt("filetransfer_ftp_port", FileTransferCore.DEFAULT_FTP_PORT)
+            .takeIf { FileTransferCore.validPort(it) } ?: FileTransferCore.DEFAULT_FTP_PORT
+        set(v) {
+            require(FileTransferCore.validPort(v)) { "port must be between 1024 and 65535 and not reserved" }
+            prefs.edit().putInt("filetransfer_ftp_port", v).apply()
+        }
+
+    var fileTransferWebdavPort: Int
+        get() = prefs.getInt("filetransfer_webdav_port", FileTransferCore.DEFAULT_WEBDAV_PORT)
+            .takeIf { FileTransferCore.validPort(it) } ?: FileTransferCore.DEFAULT_WEBDAV_PORT
+        set(v) {
+            require(FileTransferCore.validPort(v)) { "port must be between 1024 and 65535 and not reserved" }
+            prefs.edit().putInt("filetransfer_webdav_port", v).apply()
+        }
+
+    var fileTransferBindHost: String
+        get() = prefs.getString("filetransfer_bind_host", FileTransferCore.DEFAULT_BIND_HOST)
+            ?.takeIf { FileTransferCore.validBindHost(it) } ?: FileTransferCore.DEFAULT_BIND_HOST
+        set(v) {
+            require(FileTransferCore.validBindHost(v)) { "bind host must be 127.0.0.1, 0.0.0.0, an IP or a hostname" }
+            prefs.edit().putString("filetransfer_bind_host", v.trim()).apply()
+        }
+
+    var fileTransferPassiveMin: Int
+        get() = prefs.getInt("filetransfer_passive_min", FileTransferCore.DEFAULT_PASSIVE_MIN)
+            .takeIf { it in 1024..65535 } ?: FileTransferCore.DEFAULT_PASSIVE_MIN
+        set(v) = prefs.edit().putInt("filetransfer_passive_min", v).apply()
+
+    var fileTransferPassiveMax: Int
+        get() = prefs.getInt("filetransfer_passive_max", FileTransferCore.DEFAULT_PASSIVE_MAX)
+            .takeIf { it in 1024..65535 } ?: FileTransferCore.DEFAULT_PASSIVE_MAX
+        set(v) = prefs.edit().putInt("filetransfer_passive_max", v).apply()
+
+    var fileTransferReadOnly: Boolean
+        get() = prefs.getBoolean("filetransfer_readonly", true)
+        set(v) = prefs.edit().putBoolean("filetransfer_readonly", v).apply()
+
+    var fileTransferRoots: String
+        get() = prefs.getString("filetransfer_roots", "home,www") ?: "home,www"
+        set(v) = prefs.edit().putString("filetransfer_roots", v).apply()
+
+    fun fileTransferSettings(): FileTransferSettings = FileTransferSettings(
+        enabled = fileTransferEnabled,
+        ftpEnabled = fileTransferFtpEnabled,
+        ftpPlainEnabled = fileTransferFtpPlainEnabled,
+        webdavEnabled = fileTransferWebdavEnabled,
+        ftpPort = fileTransferFtpPort,
+        webdavPort = fileTransferWebdavPort,
+        bindHost = fileTransferBindHost,
+        passiveMin = fileTransferPassiveMin,
+        passiveMax = fileTransferPassiveMax,
+        readOnly = fileTransferReadOnly,
+        roots = fileTransferRoots.split(',').map { it.trim() }.filter { it.isNotEmpty() },
+    )
+
+    fun saveFileTransferSettings(s: FileTransferSettings) {
+        fileTransferEnabled = s.enabled
+        fileTransferFtpEnabled = s.ftpEnabled
+        fileTransferFtpPlainEnabled = s.ftpPlainEnabled
+        fileTransferWebdavEnabled = s.webdavEnabled
+        fileTransferFtpPort = s.ftpPort
+        fileTransferWebdavPort = s.webdavPort
+        fileTransferBindHost = s.bindHost
+        fileTransferPassiveMin = s.passiveMin
+        fileTransferPassiveMax = s.passiveMax
+        fileTransferReadOnly = s.readOnly
+        fileTransferRoots = s.roots.joinToString(",")
+    }
+
     // Dock 2.0
     private var _dockLayout: String? = null
     var dockLayout: String

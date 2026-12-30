@@ -30,6 +30,11 @@ class Paths(ctx: Context) {
     val sessionLog = File(logs, "ssh-sessions.jsonl")
     /** Commands typed in the phone's shell ("<unix time> <command>"), see [writeShellRc]. */
     val shellHistory = File(home, ".shell_history")
+    /** File Transfer hub (REQ-20261230-011): PBKDF2 verifiers, TLS cert/key and audit log. */
+    val fileTransferUsers = File(etc, "filetransfer-users.json")
+    val fileTransferCert = File(etc, "filetransfer-tls.crt")
+    val fileTransferKey = File(etc, "filetransfer-tls.key")
+    val fileTransferAudit = File(logs, "filetransfer.jsonl")
     private val shellRc = File(etc, "mkshrc")
 
     fun exe(name: String) = File(libDir, "lib$name.so").path
@@ -106,7 +111,7 @@ class Paths(ctx: Context) {
         """.trimIndent() + "\n"
 
         /** Command name to bundled binary; tailscaled is also the CLI when run as "tailscale". */
-        val TOOLS = listOf("sshd", "caddy", "cloudflared", "proot", "tailscaled").associateWith { it } +
+        val TOOLS = listOf("sshd", "caddy", "cloudflared", "proot", "tailscaled", "filetransfer").associateWith { it } +
             ("tailscale" to "tailscaled")
 
         private const val DEFAULT_INDEX =

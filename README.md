@@ -357,6 +357,7 @@ figures from `resources.json`.
 | Module | Memory | CPU | When it works hardest |
 |---|---|---|---|
 | SSH & SFTP | about 10 MB | low | A little more while copying files over SFTP. |
+| File Transfer | 5–20 MB | low | Idle until a client connects; copies run over the network. |
 | Web hosting (Caddy) | 40–60 MB | low | Grows with traffic to your sites. |
 | Cloudflare Tunnel | 30–60 MB | low | Grows with the traffic it carries. |
 | Tailscale | 40–80 MB | medium | Encrypts traffic in software, so large transfers keep a core busy. |

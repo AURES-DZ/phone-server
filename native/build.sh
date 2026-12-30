@@ -101,6 +101,7 @@ for abi in "${abis[@]}"; do
   gobuild "$abi" "$work/tailscale-$TAILSCALE_VERSION" ./cmd/tailscaled tailscaled \
     "-X tailscale.com/version.longStamp=$ts_version -X tailscale.com/version.shortStamp=$ts_version" "$TAILSCALE_TAGS"
   gobuild "$abi" "$work/dnsproxy-$DNSPROXY_VERSION" . dnsproxy
+  gobuild "$abi" "$here/filetransfer" . filetransfer
 done
 
 ls -lh "$out"/*/

@@ -88,6 +88,7 @@ internal fun Dashboard.coreEnabled(id: String) = when (id) {
     "web" -> cfg.webEnabled
     "tunnel" -> cfg.tunnelToken.isNotEmpty() && !cfg.isDisabled("tunnel")
     "tailscale" -> cfg.tailscaleEnabled
+    "filetransfer" -> cfg.fileTransferEnabled
     else -> false
 }
 
@@ -95,6 +96,7 @@ internal fun Dashboard.setCoreEnabled(id: String, on: Boolean, r: Request): Resp
     when (id) {
         "ssh" -> cfg.sshEnabled = on
         "web" -> cfg.webEnabled = on
+        "filetransfer" -> cfg.fileTransferEnabled = on
         "tunnel" -> {
             val token = r.json().optString("token").trim()
             if (token.isNotEmpty()) cfg.tunnelToken = token

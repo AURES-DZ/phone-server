@@ -201,7 +201,11 @@ internal fun Dashboard.buildModules(): JSONObject {
                 .put("id", m.id)
                 .put("name", m.name)
                 .put("description", m.description)
-                .put("port", if (m.id == "ssh") cfg.sshPort else m.port)
+                .put("port", when (m.id) {
+                    "ssh" -> cfg.sshPort
+                    "filetransfer" -> if (cfg.fileTransferFtpEnabled || cfg.fileTransferFtpPlainEnabled) cfg.fileTransferFtpPort else cfg.fileTransferWebdavPort
+                    else -> m.port
+                })
                 .put("kind", "core")
                 .put("installed", true)
                 .put("enabled", coreEnabled(m.id))

@@ -32,6 +32,7 @@ internal val CORE = listOf(
     Core("web", "Web hosting", "Caddy web server for ~/www and deployed sites.", 8080, "caddy"),
     Core("tunnel", "Cloudflare Tunnel", "Publishes services on the internet, no port forwarding.", 0, "cloudflared"),
     Core("tailscale", "Tailscale", "Private access from your own devices, anywhere. No VPN slot or root needed.", 0, "tailscaled"),
+    Core("filetransfer", "File Transfer", "SFTP, FTPS and WebDAV over HTTPS for moving files to and from this phone. Off by default.", FileTransferCore.DEFAULT_FTP_PORT, "filetransfer"),
 )
 
 /** Weak validator for jsonWithEtag: quoted SHA-256 hex of the exact body bytes. */

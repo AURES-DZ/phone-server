@@ -33,6 +33,7 @@ const CORE = [
   {id: 'web', name: 'Web hosting', description: 'Caddy web server for ~/www and deployed sites.', port: 8080, service: 'caddy'},
   {id: 'tunnel', name: 'Cloudflare Tunnel', description: 'Publishes services on the internet, no port forwarding.', port: 0, service: 'cloudflared'},
   {id: 'tailscale', name: 'Tailscale', description: 'Private access from your own devices, anywhere. No VPN slot or root needed.', port: 0, service: 'tailscaled'},
+  {id: 'filetransfer', name: 'File Transfer', description: 'SFTP, FTPS and WebDAV over HTTPS for moving files to and from this phone. Off by default.', port: 2121, service: 'filetransfer'},
 ];
 
 // AiCore.CATALOG
@@ -140,7 +141,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
     metrics: {cpu: 6, cpuTemp: 41, batteryTemp: 33.5, rx: 42_000, tx: 9_000, cores: 8},
     autostart: true, sshPort: 8022, appsDns: '', sensitiveApproval: 'ask',
     cameraEnabled: true, wolEnabled: self, solverEnabled: false,
-    core: {ssh: true, web: true, tunnel: false, tailscale: self},
+    core: {ssh: true, web: true, tunnel: false, tailscale: self, filetransfer: false},
     tunnelToken: '',
     tailscale: {hostname: id === 'self' ? 'phoneserver' : name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), hasAuthKey: false, exitNode: false,
       routes: '', tags: '', serve: 'tailnet', proxy: false},
