@@ -91,7 +91,8 @@ object FileTransferCore {
     val USERNAME = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 
     /** Unambiguous password alphabet (no 0/O/1/l/I) for generated credentials. */
-    const val PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+    const val PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ" +
+        "abcdefghijkmnopqrstuvwxyz23456789"
     const val GENERATED_PASSWORD_LENGTH = 24
 
     fun validPort(port: Int): Boolean = port in 1024..65535 && port !in RESERVED_PORTS

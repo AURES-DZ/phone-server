@@ -61,6 +61,7 @@ fetch https://github.com/cloudflare/cloudflared.git "$CLOUDFLARED_VERSION" "clou
 fetch https://github.com/tailscale/tailscale.git "$TAILSCALE_VERSION" "tailscale-$TAILSCALE_VERSION"
 fetch https://github.com/AdguardTeam/dnsproxy.git "$DNSPROXY_VERSION" "dnsproxy-$DNSPROXY_VERSION"
 (cd "$here/sshd" && go mod tidy)
+(cd "$here/filetransfer" && go mod tidy)
 
 # Upstream release tags can lag dependency security fixes. Use the same explicit pins
 # as the Windows builder, and module mode rather than stale upstream vendor trees.
@@ -76,6 +77,7 @@ patchdeps caddy "$work/caddy-$CADDY_VERSION"
 patchdeps cloudflared "$work/cloudflared-$CLOUDFLARED_VERSION"
 patchdeps tailscaled "$work/tailscale-$TAILSCALE_VERSION"
 patchdeps sshd "$here/sshd"
+patchdeps filetransfer "$here/filetransfer"
 # go-jose/v3 has no upstream release with its JSON, CBC-HMAC and RSA-modulus advisories fixed
 # (its last release, v3.0.5, is still affected), so caddy builds against the backported copy in
 # native/go-jose-v3-patched instead. See that folder's README.

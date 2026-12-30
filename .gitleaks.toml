@@ -15,3 +15,6 @@ paths = [
   '''(^|/)tests/''',
   '''(^|/)app/src/main/assets/vendor/''',
 ]
+# False positive guard: the generated password alphabet constant (REQ-20261230-011)
+# matches gitleaks' generic-api-key rule. It is a fixed alphabet, never a credential.
+regexes = ['''ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789''']
