@@ -792,7 +792,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       // Phase 1 Smooth pairing/registry contract (REQ-20261229-006 P2, SMOOTH-1).
       // Mirrors DashboardSmoothRoutes.kt + SmoothCore.kt: single-use ticket (TTL <= 5 min),
       // session-bound, rate-limited, scoped approval subset, revoke/rotate, audit ids only.
-      const sm = p.smoothState ||= {tickets:{}, regs:{}, connections:{}, cmdCache:{}};
+      const sm = p.smoothState ||= {tickets:{}, regs:{}, connections:{}, cmdCache:{}, resultCache:{}};
       const now = Date.now();
       const nowIso = () => new Date().toISOString();
       const scopesOk = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(x => typeof x === 'string' && ['status.read','notifications.receive','notifications.send','commands.execute','mcp.invoke.read','mcp.write'].includes(x));
@@ -943,6 +943,75 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         const check = {command_id: (typeof commandId === 'string' ? commandId : ''), device_id: deviceId, action: checkAction, status};
         if (typeof commandId === 'string' && commandId.trim()) { sm.cmdCache[commandId] = check; }
         return send(res, {ok:true, command_id: check.command_id, device_id: check.device_id, action: check.action, status: check.status});
+      }
+      // --- Desktop command results (protocol 5.11 CommandResult) ---
+      if (method === 'POST' && action === 'smooth/command-result') {
+        const resultId = b ? b.result_id : undefined;
+        const commandId = b ? b.command_id : undefined;
+        const deviceId = b ? b.device_id : undefined;
+        if (typeof deviceId !== 'string' || !deviceId.trim()) return send(res, {ok:false, error:'not_found'}, 404);
+        const reg = sm.regs[deviceId];
+        if (!reg || reg.revokedAt) return send(res, {ok:false, error:'not_found'}, 404);
+        // idempotency: same result_id returns the cached check, never re-recorded
+        if (typeof resultId === 'string' && resultId.trim() && sm.resultCache[resultId]) {
+          const c = sm.resultCache[resultId];
+          return send(res, {ok:true, result_id: c.result_id, command_id: c.command_id, device_id: c.device_id, status: c.status});
+        }
+        const RESULT_STATUSES = ['ok', 'denied', 'failed', 'expired', 'unsupported'];
+        const bad = (status) => ({result_id: (typeof resultId === 'string' ? resultId : ''), command_id: (typeof commandId === 'string' ? commandId : ''), device_id: deviceId, status});
+        const parseMs = (v) => (typeof v === 'string' && v.trim() !== '') ? Date.parse(v) : null;
+        const completedMs = b ? parseMs(b.completed_at) : null;
+        const expiresMs = b ? parseMs(b.expires_at) : null;
+        const malformed = (b && b.completed_at != null && completedMs === null) || (b && b.expires_at != null && expiresMs === null);
+        const issued = (typeof commandId === 'string' && sm.cmdCache[commandId]) ? sm.cmdCache[commandId] : null;
+        let status;
+        let accepted = false;
+        if (typeof resultId !== 'string' || !resultId.trim() || typeof commandId !== 'string' || !commandId.trim()) {
+          status = 'invalid_input';
+        } else if (malformed) {
+          status = 'invalid_input';
+        } else if (issued && issued.device_id !== deviceId) {
+          status = 'invalid_input';
+        } else if (!RESULT_STATUSES.includes(b.status)) {
+          status = 'invalid_status';
+        } else if (b.duration_ms != null && (typeof b.duration_ms !== 'number' || b.duration_ms < 0)) {
+          status = 'invalid_input';
+        } else if (completedMs !== null && expiresMs !== null && expiresMs > completedMs + 600000) {
+          status = 'invalid_input';
+        } else if (expiresMs !== null && now > expiresMs) {
+          status = 'expired';
+        } else if (b.status !== 'ok') {
+          if (b.result != null) {
+            status = 'invalid_result';
+          } else if (b.error == null) {
+            status = 'missing_error';
+          } else if (typeof b.error !== 'object' || Array.isArray(b.error) || typeof b.error.code !== 'string' || b.error.code.trim() === '' || b.error.code.length > 64 || typeof b.error.message !== 'string' || b.error.message.trim() === '' || b.error.message.length > 256) {
+            status = 'invalid_error';
+          } else {
+            status = b.status;
+            accepted = true;
+          }
+        } else {
+          if (b.error != null) {
+            status = 'invalid_error';
+          } else if (b.result != null && (typeof b.result !== 'object' || Array.isArray(b.result))) {
+            status = 'invalid_result';
+          } else if (b.result != null && JSON.stringify(b.result).length > 8192) {
+            status = 'invalid_result';
+          } else {
+            status = 'ok';
+            accepted = true;
+          }
+        }
+        const check = bad(status);
+        if (accepted && typeof resultId === 'string' && resultId.trim()) {
+          sm.resultCache[resultId] = check;
+          const tool = status === 'ok' ? 'command.executed' : status === 'denied' ? 'command.denied' : 'command.result';
+          const args = {result_id: check.result_id, command_id: check.command_id, device_id: check.device_id, status: check.status};
+          if (b.duration_ms != null) args.duration_ms = b.duration_ms;
+          extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool, args: JSON.stringify(args), ok: true});
+        }
+        return send(res, {ok:true, result_id: check.result_id, command_id: check.command_id, device_id: check.device_id, status: check.status});
       }
       return unknown(req, res);
     }

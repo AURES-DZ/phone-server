@@ -201,3 +201,59 @@ test('desktop commands: validation, idempotency and scope/params rules', async t
   const noDev = await f.request('smooth/commands', 'POST', {command_id: 'cmd_6', device_id: 'dev_pr_missing', action: 'status.get', required_scope: 'status.read', params: {}, origin: 'phone_dashboard'});
   assert.equal(noDev.status, 404);
 });
+
+test('command result intake: ok/denied validation, idempotency, audit ids only', async t => {
+  const f = await fixture(t);
+  const ticket = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=DemoRes&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read`);
+  assert.equal(ticket.status, 200);
+  const approved = await f.request(`smooth/pairing-ticket/${encodeURIComponent(ticket.data.ticket_id)}/approve`, 'POST', {});
+  assert.equal(approved.status, 200);
+  const devId = approved.data.device_id;
+
+  const issued = await f.request('smooth/commands', 'POST', {command_id: 'cmd_r1', device_id: devId, action: 'status.get', required_scope: 'status.read', params: {}, origin: 'phone_dashboard'});
+  assert.equal(issued.data.status, 'ok');
+
+  const nowIso = new Date().toISOString();
+  const expIso = new Date(Date.now() + 60 * 1000).toISOString();
+  const okRes = await f.request('smooth/command-result', 'POST', {result_id: 'res_r1', command_id: 'cmd_r1', device_id: devId, status: 'ok', result: {dismissed: true}, error: null, duration_ms: 4, completed_at: nowIso, expires_at: expIso});
+  assert.equal(okRes.status, 200);
+  assert.equal(okRes.data.ok, true);
+  assert.equal(okRes.data.result_id, 'res_r1');
+  assert.equal(okRes.data.status, 'ok');
+
+  // audit recorded ids/status only, never the result payload
+  const audit = await f.request('mcp/audit');
+  const execEntry = audit.data.entries.find(e => e.tool === 'command.executed' && e.args.includes('res_r1'));
+  assert.ok(execEntry, 'accepted ok result must audit command.executed');
+  assert.ok(!execEntry.args.includes('dismissed'), 'result payload must never be audited');
+
+  // duplicate result_id returns the cached check
+  const dup = await f.request('smooth/command-result', 'POST', {result_id: 'res_r1', command_id: 'cmd_r1', device_id: devId, status: 'bogus'});
+  assert.equal(dup.status, 200);
+  assert.equal(dup.data.result_id, 'res_r1');
+  assert.equal(dup.data.status, 'ok');
+
+  // denied without error -> missing_error
+  const issued2 = await f.request('smooth/commands', 'POST', {command_id: 'cmd_r2', device_id: devId, action: 'status.get', required_scope: 'status.read', params: {}, origin: 'phone_dashboard'});
+  assert.equal(issued2.data.status, 'ok');
+  const noErr = await f.request('smooth/command-result', 'POST', {result_id: 'res_r2', command_id: 'cmd_r2', device_id: devId, status: 'denied', result: null, error: null, duration_ms: 0});
+  assert.equal(noErr.data.status, 'missing_error');
+
+  // denied with error -> denied, audited as command.denied
+  const denied = await f.request('smooth/command-result', 'POST', {result_id: 'res_r3', command_id: 'cmd_r2', device_id: devId, status: 'denied', result: null, error: {code: 'scope_denied', message: 'Command requires explicit confirmation'}, duration_ms: 0, completed_at: nowIso, expires_at: expIso});
+  assert.equal(denied.data.status, 'denied');
+  const audit2 = await f.request('mcp/audit');
+  assert.ok(audit2.data.entries.some(e => e.tool === 'command.denied' && e.args.includes('res_r3')));
+
+  // unknown result status -> invalid_status
+  const badStatus = await f.request('smooth/command-result', 'POST', {result_id: 'res_r4', command_id: 'cmd_r2', device_id: devId, status: 'bogus'});
+  assert.equal(badStatus.data.status, 'invalid_status');
+
+  // ok with an error object -> invalid_error
+  const okErr = await f.request('smooth/command-result', 'POST', {result_id: 'res_r5', command_id: 'cmd_r2', device_id: devId, status: 'ok', result: {dismissed: true}, error: {code: 'x', message: 'y'}});
+  assert.equal(okErr.data.status, 'invalid_error');
+
+  // unknown device -> 404
+  const noDev = await f.request('smooth/command-result', 'POST', {result_id: 'res_r6', command_id: 'cmd_r2', device_id: 'dev_pr_missing', status: 'ok', result: {}});
+  assert.equal(noDev.status, 404);
+});

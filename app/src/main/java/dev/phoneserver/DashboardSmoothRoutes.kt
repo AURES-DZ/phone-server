@@ -17,6 +17,7 @@
  *   GET  /api/smooth/connection/{deviceId}      — connection status for a paired device
  *   GET  /api/smooth/connections                — list active connections
  *   POST /api/smooth/heartbeat                  — record a heartbeat on a connection
+ *   POST /api/smooth/command-result             — record a desktop CommandResult (protocol 5.11)
  *   POST /api/smooth/commands                  — issue a phone→desktop command (validate)
  *
  * All endpoints return JSON. Unauthenticated calls receive 401 (from handle()'s
@@ -83,6 +84,10 @@ internal fun Dashboard.dashboardSmoothRoutes(r: Request, seg: List<String>, peer
         // --- Phone→desktop commands (protocol §5.10 DesktopCommand) ---
         rest == listOf("commands") && r.method == "POST" ->
             issueCommand(r)
+
+        // --- Desktop command results (protocol §5.11 CommandResult) ---
+        rest == listOf("command-result") && r.method == "POST" ->
+            recordCommandResult(r)
 
         else -> null
     }
@@ -343,6 +348,74 @@ private fun Dashboard.issueCommand(r: Request): Response {
         .put("command_id", check.commandId)
         .put("device_id", check.deviceId)
         .put("action", check.action ?: "")
+        .put("status", check.status))
+}
+
+/**
+ * POST /api/smooth/command-result — record a desktop CommandResult (protocol 5.11).
+ * Validated by CommandResultCore; duplicate result_id returns the cached check and
+ * is never re-recorded. Audit (accepted results only, ids/status only, never the
+ * result payload): ok writes command.executed, denied writes command.denied,
+ * other accepted statuses write command.result.
+ */
+private fun Dashboard.recordCommandResult(r: Request): Response {
+    val body = r.json()
+    val now = Instant.now()
+    val deviceId = body.optString("device_id")
+    val reg = PairingCore.getActiveRegistrations(now).firstOrNull { it.deviceId == deviceId }
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "not_found"), 404)
+
+    var malformedTime = false
+    fun parseInstant(key: String): Instant? {
+        if (!body.has(key) || body.isNull(key)) return null
+        val raw = body.optString(key)
+        if (raw.isBlank()) return null
+        return try { Instant.parse(raw) } catch (e: Exception) { malformedTime = true; null }
+    }
+    val resultPresent = body.has("result") && !body.isNull("result")
+    val resultObj = if (resultPresent) body.optJSONObject("result") else null
+    // A present-but-non-object error becomes an empty object so the core rejects it as invalid_error.
+    val errorObj = if (body.has("error") && !body.isNull("error")) {
+        body.optJSONObject("error") ?: JSONObject()
+    } else null
+    val durationMs = if (body.has("duration_ms") && !body.isNull("duration_ms")) {
+        body.optLong("duration_ms", -1L)
+    } else null
+    val input = CommandResultInput(
+        resultId = body.optString("result_id"),
+        commandId = body.optString("command_id"),
+        deviceId = deviceId,
+        status = body.optString("status"),
+        result = resultObj,
+        resultPresent = resultPresent,
+        error = errorObj,
+        durationMs = durationMs,
+        completedAt = parseInstant("completed_at"),
+        expiresAt = parseInstant("expires_at"),
+        malformedTime = malformedTime
+    )
+    val issuedDeviceId = CommandCore.issuedDeviceId(input.commandId)
+    val check = CommandResultCore.record(input, issuedDeviceId, now)
+
+    if (check.accepted) {
+        val tool = when (check.resultStatus) {
+            "ok" -> "command.executed"
+            "denied" -> "command.denied"
+            else -> "command.result"
+        }
+        val args = JSONObject().put("result_id", check.resultId)
+            .put("command_id", check.commandId)
+            .put("device_id", check.deviceId)
+            .put("status", check.status)
+        if (durationMs != null) args.put("duration_ms", durationMs)
+        mcp.auditEvent(r.client, "dashboard", tool, args, null)
+    }
+
+    return Response.json(JSONObject()
+        .put("ok", true)
+        .put("result_id", check.resultId)
+        .put("command_id", check.commandId)
+        .put("device_id", check.deviceId)
         .put("status", check.status))
 }
 

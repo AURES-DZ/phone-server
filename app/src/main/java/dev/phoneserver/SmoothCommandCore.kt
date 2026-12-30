@@ -164,4 +164,135 @@ object CommandCore {
         }
         return result
     }
+
+    /** Device a previously issued command was targeted at, or null if unknown (e.g. after restart). */
+    fun issuedDeviceId(commandId: String): String? = cache[commandId]?.deviceId
+}
+
+/** A CommandResult as reported by the desktop (unvalidated, protocol 5.11). */
+data class CommandResultInput(
+    val resultId: String,
+    val commandId: String,
+    val deviceId: String,
+    val status: String,
+    val result: JSONObject?,
+    val resultPresent: Boolean,
+    val error: JSONObject?,
+    val durationMs: Long?,
+    val completedAt: Instant?,
+    val expiresAt: Instant?,
+    val malformedTime: Boolean = false
+)
+
+/** Why a CommandResult was rejected. */
+enum class CommandResultRejection(val status: String) {
+    INVALID_INPUT("invalid_input"),
+    INVALID_STATUS("invalid_status"),
+    MISSING_ERROR("missing_error"),
+    INVALID_ERROR("invalid_error"),
+    INVALID_RESULT("invalid_result"),
+    EXPIRED("expired");
+
+    override fun toString(): String = status
+}
+
+/** Validation outcome for a CommandResult. */
+data class CommandResultCheck(
+    val resultId: String,
+    val commandId: String,
+    val deviceId: String,
+    val resultStatus: String?,
+    val rejection: CommandResultRejection?,
+    val reason: String?
+) {
+    /** Human-readable status: the result status when accepted, else the rejection status. */
+    val status: String get() = rejection?.status ?: resultStatus ?: "invalid_input"
+
+    /** True when the result was accepted for recording. */
+    val accepted: Boolean get() = rejection == null
+}
+
+/** Closed CommandResult validation (protocol 5.11). */
+object DesktopCommandResultCore {
+    /** Closed result-status enum. */
+    val RESULT_STATUSES: Set<String> = setOf("ok", "denied", "failed", "expired", "unsupported")
+
+    /** Maximum serialized result-object size in bytes (bounded result, protocol 5.11). */
+    const val MAX_RESULT_BYTES: Int = 8192
+
+    /**
+     * Validate a CommandResult. issuedCommandDeviceId, when known, must match the
+     * reporting device; unknown issued commands are tolerated (phone restart) but a
+     * known mismatch is rejected. Expired results (now past expires_at) are rejected.
+     */
+    fun check(input: CommandResultInput, issuedCommandDeviceId: String?, now: Instant): CommandResultCheck {
+        fun reject(id: String, rejection: CommandResultRejection, reason: String) =
+            CommandResultCheck(id, input.commandId, input.deviceId, null, rejection, reason)
+
+        if (input.resultId.isBlank() || input.commandId.isBlank() || input.deviceId.isBlank()) {
+            return reject(input.resultId, CommandResultRejection.INVALID_INPUT, "result_id/command_id/device_id required")
+        }
+        if (input.malformedTime) {
+            return reject(input.resultId, CommandResultRejection.INVALID_INPUT, "malformed timestamp")
+        }
+        if (issuedCommandDeviceId != null && issuedCommandDeviceId != input.deviceId) {
+            return reject(input.resultId, CommandResultRejection.INVALID_INPUT, "command/device mismatch")
+        }
+        if (input.status !in RESULT_STATUSES) {
+            return reject(input.resultId, CommandResultRejection.INVALID_STATUS, "unknown result status")
+        }
+        val durationMs = input.durationMs
+        if (durationMs != null && durationMs < 0) {
+            return reject(input.resultId, CommandResultRejection.INVALID_INPUT, "duration_ms must be >= 0")
+        }
+        val completedAt = input.completedAt
+        val expiresAt = input.expiresAt
+        if (completedAt != null && expiresAt != null && expiresAt.isAfter(completedAt.plus(600, ChronoUnit.SECONDS))) {
+            return reject(input.resultId, CommandResultRejection.INVALID_INPUT, "expires_at beyond completed_at + 600s")
+        }
+        if (expiresAt != null && now.isAfter(expiresAt)) {
+            return reject(input.resultId, CommandResultRejection.EXPIRED, "result expired")
+        }
+        if (input.status != "ok") {
+            if (input.resultPresent) {
+                return reject(input.resultId, CommandResultRejection.INVALID_RESULT, "result must be null when status is not ok")
+            }
+            val error = input.error
+                ?: return reject(input.resultId, CommandResultRejection.MISSING_ERROR, "error required when status is not ok")
+            val code = error.optString("code")
+            val message = error.optString("message")
+            if (code.isBlank() || code.length > 64 || message.isBlank() || message.length > 256) {
+                return reject(input.resultId, CommandResultRejection.INVALID_ERROR, "error code/message invalid")
+            }
+        } else {
+            if (input.error != null) {
+                return reject(input.resultId, CommandResultRejection.INVALID_ERROR, "error must be null when status is ok")
+            }
+            if (input.resultPresent) {
+                val result = input.result
+                    ?: return reject(input.resultId, CommandResultRejection.INVALID_RESULT, "result must be an object or null")
+                if (result.toString().length > MAX_RESULT_BYTES) {
+                    return reject(input.resultId, CommandResultRejection.INVALID_RESULT, "result object too large")
+                }
+            }
+        }
+        return CommandResultCheck(input.resultId, input.commandId, input.deviceId, input.status, null, null)
+    }
+}
+
+/** Recorded-result cache: duplicate result_id returns the cached check, never re-recorded. */
+object CommandResultCore {
+    private val cache = ConcurrentHashMap<String, CommandResultCheck>()
+
+    /** Validate (or fetch the cached check for) a CommandResult; accepted results are cached by result_id. */
+    fun record(input: CommandResultInput, issuedCommandDeviceId: String?, now: Instant): CommandResultCheck {
+        if (input.resultId.isNotBlank() && cache.containsKey(input.resultId)) {
+            return cache[input.resultId]!!
+        }
+        val result = DesktopCommandResultCore.check(input, issuedCommandDeviceId, now)
+        if (result.accepted && input.resultId.isNotBlank()) {
+            cache[input.resultId] = result
+        }
+        return result
+    }
 }

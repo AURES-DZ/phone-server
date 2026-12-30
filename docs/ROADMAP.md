@@ -1923,6 +1923,15 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   expiry validation, `CommandCore` command_id idempotency), `POST /api/smooth/commands`
   in `DashboardSmoothRoutes.kt` with audit ids/status only; mock parity + command test
   in `tests/smooth-routes.test.cjs` (6 pass); full Node suite 839 / 838 pass / 0 fail / 1 skip.
+  CommandResult slice (30 Dec 2026): `CommandResultInput`/`DesktopCommandResultCore`/
+  `CommandResultCore` in `SmoothCommandCore.kt` (closed status enum
+  `ok|denied|failed|expired|unsupported`, error required when status != ok and forbidden
+  when ok, bounded <=8 KiB result object, `expires_at` <= `completed_at`+600s, expired
+  results rejected, known command/device mismatch rejected, `result_id` idempotent
+  cache), `POST /api/smooth/command-result` in `DashboardSmoothRoutes.kt` (accepted
+  ok audits `command.executed`, denied audits `command.denied`, ids/status only);
+  14 JVM tests in `SmoothCommandResultCoreTest.kt`, mock parity + intake test in
+  `tests/smooth-routes.test.cjs` (7 pass); full Node suite 840 / 839 pass / 0 fail / 1 skip.
   NOT VERIFIED on real device/browser/Windows/QR. Still pending: QR/UI flow, one-time
   credential issuance/storage in vault, notification/audit-chain protocol
   endpoints, end-to-end pairing with Smooth.
