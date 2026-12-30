@@ -792,7 +792,8 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       // Phase 1 Smooth pairing/registry contract (REQ-20261229-006 P2, SMOOTH-1).
       // Mirrors DashboardSmoothRoutes.kt + SmoothCore.kt: single-use ticket (TTL <= 5 min),
       // session-bound, rate-limited, scoped approval subset, revoke/rotate, audit ids only.
-      const sm = p.smoothState ||= {tickets:{}, regs:{}, connections:{}, cmdCache:{}, resultCache:{}};
+      const sm = p.smoothState ||= {tickets:{}, regs:{}, connections:{}, cmdCache:{}, resultCache:{}, notifCache:{}, ackCache:{}, notifDedup:{}};
+      sm.notifCache ||= {}; sm.ackCache ||= {}; sm.notifDedup ||= {};
       const now = Date.now();
       const nowIso = () => new Date().toISOString();
       const scopesOk = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(x => typeof x === 'string' && ['status.read','notifications.receive','notifications.send','commands.execute','mcp.invoke.read','mcp.write'].includes(x));
@@ -1012,6 +1013,143 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
           extras.mcp.audit.push({time: now, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool, args: JSON.stringify(args), ok: true});
         }
         return send(res, {ok:true, result_id: check.result_id, command_id: check.command_id, device_id: check.device_id, status: check.status});
+      }
+      // --- Notification events / acks (protocol 5.8 / 5.9) ---
+      if (method === 'POST' && action === 'smooth/notification') {
+        const eventId = b ? b.event_id : undefined;
+        const deviceId = b ? b.device_id : undefined;
+        if (typeof deviceId !== 'string' || !deviceId.trim()) return send(res, {ok:false, error:'not_found'}, 404);
+        const reg = sm.regs[deviceId];
+        if (!reg || reg.revokedAt) return send(res, {ok:false, error:'not_found'}, 404);
+        if (typeof eventId === 'string' && eventId.trim() && sm.notifCache[eventId]) {
+          const c = sm.notifCache[eventId];
+          return send(res, {ok:true, event_id: c.event_id, device_id: c.device_id, origin: c.origin || '', status: 'duplicate'});
+        }
+        const MODES = ['off','app_only','title_only','full'];
+        const POLICIES = ['allowlist','user_forward','test'];
+        const PRIORITIES = ['low','normal','high','critical'];
+        const KINDS = ['none','open_app','open_link'];
+        let status = 'accepted';
+        let checkOrigin = (b && b.origin) || '';
+        const nowMs = Date.now();
+        const parseMs = (v) => (typeof v === 'string' && v.trim() !== '') ? Date.parse(v) : null;
+        const malformed = (b && b.expires_at != null && parseMs(b.expires_at) === null);
+        if (typeof eventId !== 'string' || !eventId.trim() || typeof deviceId !== 'string' || !deviceId.trim() || typeof b.origin !== 'string' || !['phone','desktop'].includes(b.origin)) {
+          status = 'invalid_input';
+          checkOrigin = '';
+        } else if (typeof b.source !== 'string' || !['phone_relay','smooth_windows','test'].includes(b.source)) {
+          status = 'invalid_source';
+        } else {
+          const hop = (typeof b.hop === 'number') ? b.hop : 1;
+          const maxHops = (typeof b.max_hops === 'number') ? b.max_hops : 2;
+          if (hop < 1 || maxHops < 1 || maxHops > 4 || hop > maxHops) {
+            status = 'invalid_input';
+          } else if (malformed || (parseMs(b.expires_at) !== null && nowMs > parseMs(b.expires_at))) {
+            status = 'expired';
+          } else if (b.receiver_opt_in !== true) {
+            status = 'opt_out';
+          } else {
+            const priv = b.privacy || {};
+            const mode = (typeof priv.mode === 'string' && priv.mode.trim() !== '') ? priv.mode : 'off';
+            const policy = (typeof priv.policy === 'string' && priv.policy.trim() !== '') ? priv.policy : 'allowlist';
+            const redacted = priv.redacted === true;
+            const rev = (typeof priv.redaction_version === 'number') ? priv.redaction_version : 1;
+            if (!MODES.includes(mode)) status = 'invalid_mode';
+            else if (!POLICIES.includes(policy)) status = 'invalid_policy';
+            else if (mode === 'off') status = 'invalid_privacy';
+            else if (!redacted && !(mode === 'full' && policy !== 'test')) status = 'invalid_privacy';
+            else if (rev < 1) status = 'invalid_privacy';
+            else {
+              const pkg = (typeof b.package === 'string' ? b.package : '');
+              const app = (typeof b.app_name === 'string' ? b.app_name : '');
+              const title = (typeof b.title === 'string' ? b.title : '');
+              const body = (typeof b.body === 'string' ? b.body : '');
+              const enc = (s) => new TextEncoder().encode(s).length;
+              if (!pkg || enc(pkg) > 256) status = 'invalid_input';
+              else if (app !== '' && enc(app) > 128) status = 'invalid_input';
+              else if (enc(title) > 256) status = 'invalid_input';
+              else if (enc(body) > 2048) status = 'invalid_input';
+              else if ((mode === 'app_only' || mode === 'title_only') && body !== '') status = 'invalid_privacy';
+              else {
+                const dk = (typeof b.dedup_key === 'string' ? b.dedup_key : '');
+                if (!dk.startsWith('sha256:') || dk.length !== 71) status = 'invalid_dedup';
+                else {
+                  const link = (typeof b.link === 'string' && b.link !== null ? b.link : null);
+                  if (link != null && link !== '' && !link.startsWith('https://')) status = 'invalid_link';
+                  else {
+                    const act = (typeof b.action === 'object' && b.action !== null && !Array.isArray(b.action) ? b.action : null);
+                    if (act !== null) {
+                      const kind = (typeof act.kind === 'string' ? act.kind : '');
+                      const target = (typeof act.target === 'string' ? act.target : null);
+                      if (!KINDS.includes(kind)) status = 'invalid_action';
+                      else if (kind === 'none' && target !== null) status = 'invalid_action';
+                      else if (kind === 'open_link' && (target === null || !target.startsWith('https://'))) status = 'invalid_action';
+                    }
+                    const red = (typeof b.redaction === 'object' && b.redaction !== null && !Array.isArray(b.redaction) ? b.redaction : null);
+                    if (status === 'accepted' && red !== null) {
+                      const rm = (typeof red.mode === 'string' ? red.mode : '');
+                      const dropped = red.dropped === true;
+                      if (rm !== '' && rm !== mode) status = 'invalid_privacy';
+                      else if (dropped) status = 'invalid_privacy';
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (status === 'accepted') {
+          const dk = (typeof b.dedup_key === 'string' ? b.dedup_key : '');
+          const dedupSeen = sm.notifDedup ||= {};
+          if (dedupSeen[dk]) { status = 'duplicate'; }
+          else { dedupSeen[dk] = nowMs; }
+        }
+        const check = {event_id: (typeof eventId === 'string' ? eventId : ''), device_id: deviceId, origin: checkOrigin, status};
+        if (status === 'accepted') {
+          sm.notifCache[eventId] = check;
+          extras.mcp.audit.push({time: nowMs, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'notification.event', args: JSON.stringify({event_id: check.event_id, device_id: check.device_id, origin: check.origin, mode: ((b.privacy||{}).mode), policy: ((b.privacy||{}).policy), priority: (b.priority||null), status: check.status}), ok: true});
+        }
+        return send(res, {ok:true, event_id: check.event_id, device_id: check.device_id, origin: check.origin, status: check.status});
+      }
+      if (method === 'POST' && action === 'smooth/ack') {
+        const ackId = b ? b.ack_id : undefined;
+        const eventId2 = (b && typeof b.event_id === 'string' ? b.event_id : null);
+        if (typeof ackId === 'string' && ackId.trim() && sm.ackCache[ackId]) {
+          const c = sm.ackCache[ackId];
+          return send(res, {ok:true, ack_id: c.ack_id, event_id: c.event_id || null, status: c.status});
+        }
+        if (typeof ackId !== 'string' || !ackId.trim()) {
+          return send(res, {ok:true, ack_id: ackId || '', event_id: eventId2, status: 'invalid_input'});
+        }
+        const STATUSES = ['accepted','duplicate','rejected','expired'];
+        const ERROR_CODES = ['schema_rejected','expired','dedup_rejected','opt_out','rate_limited','loop_detected','secret_dropped','unsupported_protocol','invalid_link'];
+        let status = 'accepted';
+        const nowMs = Date.now();
+        const parseMs2 = (v) => (typeof v === 'string' && v.trim() !== '') ? Date.parse(v) : null;
+        const malformed2 = (b && b.received_at != null && parseMs2(b.received_at) === null) || (b && b.expires_at != null && parseMs2(b.expires_at) === null);
+        const receivedMs = parseMs2(b && b.received_at) || nowMs;
+        const expiresMs = parseMs2(b && b.expires_at);
+        if (malformed2) {
+          status = 'invalid_input';
+        } else if (expiresMs !== null && expiresMs > receivedMs + 600 * 1000) {
+          status = 'invalid_input';
+        } else if (expiresMs !== null && nowMs > expiresMs) {
+          status = 'expired';
+        } else if (!STATUSES.includes(b.status)) {
+          status = 'invalid_status';
+        } else {
+          const ec = (typeof b.error_code === 'string' ? b.error_code : null);
+          const needs = (b.status === 'rejected' || b.status === 'expired');
+          if (needs && (!ec || !ERROR_CODES.includes(ec))) status = 'missing_error_code';
+          else if (!needs && ec !== null) status = 'invalid_error_code';
+          else status = b.status;
+        }
+        const check = {ack_id: ackId, event_id: eventId2, status};
+        if (STATUSES.includes(status)) {
+          sm.ackCache[ackId] = check;
+          extras.mcp.audit.push({time: nowMs, client: req.socket?.remoteAddress || '127.0.0.1', via: 'dashboard', tool: 'event.ack', args: JSON.stringify({ack_id: check.ack_id, event_id: check.event_id, status: check.status}), ok: true});
+        }
+        return send(res, {ok:true, ack_id: check.ack_id, event_id: check.event_id, status: check.status});
       }
       return unknown(req, res);
     }

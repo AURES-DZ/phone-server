@@ -1923,6 +1923,15 @@ Owner mission phases 1–7; audit/plan/evidence in `docs/LIVING-CONTROL-SURFACE-
   expiry validation, `CommandCore` command_id idempotency), `POST /api/smooth/commands`
   in `DashboardSmoothRoutes.kt` with audit ids/status only; mock parity + command test
   in `tests/smooth-routes.test.cjs` (6 pass); full Node suite 839 / 838 pass / 0 fail / 1 skip.
+  CommandResult slice (30 Dec 2026): `CommandResultInput`/`DesktopCommandResultCore`/`CommandResultCore`
+  + 14 JVM tests, `POST /api/smooth/command-result` (audit `command.executed/denied/result`,
+  ids/status only), mock+Node (7 pass); full Node 840/839/0/1.
+  NotificationEvent/EventAck slice (30 Dec 2026): `SmoothNotificationCore.kt` (closed §5.8
+  privacy/opt-in/redaction/dedup/loop/link/action + 60s dedup; §5.9 ack status/error_code/
+  idempotency) + JVM tests, `POST /api/smooth/notification` + `POST /api/smooth/ack` (audit
+  ids/modes/policy/priority/status only, never content), mock+Node (8 pass); full Node 841/840/0/1.
+  Still pending: QR/UI flow, one-time credential vault issuance/storage, audit-chain endpoint,
+  Windows/device end-to-end (NOT VERIFIED).
   CommandResult slice (30 Dec 2026): `CommandResultInput`/`DesktopCommandResultCore`/
   `CommandResultCore` in `SmoothCommandCore.kt` (closed status enum
   `ok|denied|failed|expired|unsupported`, error required when status != ok and forbidden

@@ -257,3 +257,124 @@ test('command result intake: ok/denied validation, idempotency, audit ids only',
   const noDev = await f.request('smooth/command-result', 'POST', {result_id: 'res_r6', command_id: 'cmd_r2', device_id: 'dev_pr_missing', status: 'ok', result: {}});
   assert.equal(noDev.status, 404);
 });
+
+test('notification event + ack intake: opt-in, privacy, dedup, ack validation', async t => {
+  const f = await fixture(t);
+  const ticket = await f.request(`smooth/pairing-ticket?code=${code}&client_nonce=${nonce}&desktop_name=DemoNotif&platform=windows&device_fingerprint=${fp}&requested_scopes=status.read`);
+  const approved = await f.request(`smooth/pairing-ticket/${encodeURIComponent(ticket.data.ticket_id)}/approve`, 'POST', {});
+  assert.equal(approved.status, 200);
+  const devId = approved.data.device_id;
+
+  const nowIso = new Date().toISOString();
+  const expIso = new Date(Date.now() + 60 * 1000).toISOString();
+
+  // ok: title_only, opted in, valid dedup key
+  const okEv = await f.request('smooth/notification', 'POST', {
+    event_id: 'evt_n1', device_id: devId, origin: 'phone', hop: 1, max_hops: 2,
+    source: 'phone_relay',
+    privacy: { mode: 'title_only', policy: 'allowlist', redacted: true, redaction_version: 1 },
+    package: 'com.example.chat', app_name: 'Example Chat', title: 'Hello', body: '',
+    priority: 'normal', posted_at: nowIso,
+    dedup_key: 'sha256:' + 'd'.repeat(64),
+    receiver_opt_in: true, expires_at: expIso
+  });
+  assert.equal(okEv.status, 200);
+  assert.equal(okEv.data.ok, true);
+  assert.equal(okEv.data.status, 'accepted');
+  assert.equal(okEv.data.event_id, 'evt_n1');
+
+  // audit recorded ids/mode/policy/priority/status only, never title/body/package
+  const audit = await f.request('mcp/audit');
+  const evEntry = audit.data.entries.find(e => e.tool === 'notification.event' && e.args.includes('evt_n1'));
+  assert.ok(evEntry, 'accepted event must audit notification.event');
+  assert.ok(!evEntry.args.includes('Hello') && !evEntry.args.includes('com.example.chat'), 'content must not be audited');
+
+  // duplicate event_id -> duplicate
+  const dup = await f.request('smooth/notification', 'POST', {
+    event_id: 'evt_n1', device_id: devId, origin: 'phone', hop: 1, max_hops: 2,
+    source: 'phone_relay', privacy: { mode: 'title_only', policy: 'allowlist', redacted: true, redaction_version: 1 },
+    package: 'com.example.chat', app_name: 'Example Chat', title: 'Hi', body: '',
+    priority: 'normal', posted_at: nowIso, dedup_key: 'sha256:' + 'd'.repeat(64),
+    receiver_opt_in: true, expires_at: expIso
+  });
+  assert.equal(dup.data.status, 'duplicate');
+
+  // not opted in -> opt_out
+  const noOpt = await f.request('smooth/notification', 'POST', {
+    event_id: 'evt_n2', device_id: devId, origin: 'phone', hop: 1, max_hops: 2,
+    source: 'phone_relay', privacy: { mode: 'title_only', policy: 'allowlist', redacted: true, redaction_version: 1 },
+    package: 'com.example.chat', app_name: 'Example Chat', title: 'X', body: '',
+    priority: 'normal', posted_at: nowIso, dedup_key: 'sha256:' + 'e'.repeat(64),
+    receiver_opt_in: false, expires_at: expIso
+  });
+  assert.equal(noOpt.data.status, 'opt_out');
+
+  // off mode -> invalid_privacy
+  const offMode = await f.request('smooth/notification', 'POST', {
+    event_id: 'evt_n3', device_id: devId, origin: 'phone', hop: 1, max_hops: 2,
+    source: 'phone_relay', privacy: { mode: 'off', policy: 'allowlist', redacted: true, redaction_version: 1 },
+    package: 'com.example.chat', app_name: 'Example Chat', title: 'X', body: '',
+    priority: 'normal', posted_at: nowIso, dedup_key: 'sha256:' + 'f'.repeat(64),
+    receiver_opt_in: true, expires_at: expIso
+  });
+  assert.equal(offMode.data.status, 'invalid_privacy');
+
+  // bad dedup key -> invalid_dedup
+  const badDk = await f.request('smooth/notification', 'POST', {
+    event_id: 'evt_n4', device_id: devId, origin: 'phone', hop: 1, max_hops: 2,
+    source: 'phone_relay', privacy: { mode: 'title_only', policy: 'allowlist', redacted: true, redaction_version: 1 },
+    package: 'com.example.chat', app_name: 'Example Chat', title: 'X', body: '',
+    priority: 'normal', posted_at: nowIso, dedup_key: 'not-sha256',
+    receiver_opt_in: true, expires_at: expIso
+  });
+  assert.equal(badDk.data.status, 'invalid_dedup');
+
+  // unknown device -> 404
+  const noDev = await f.request('smooth/notification', 'POST', {
+    event_id: 'evt_n5', device_id: 'dev_pr_missing', origin: 'phone', hop: 1, max_hops: 2,
+    source: 'phone_relay', privacy: { mode: 'title_only', policy: 'allowlist', redacted: true, redaction_version: 1 },
+    package: 'com.example.chat', app_name: 'Example Chat', title: 'X', body: '',
+    priority: 'normal', posted_at: nowIso, dedup_key: 'sha256:' + 'g'.repeat(64),
+    receiver_opt_in: true, expires_at: expIso
+  });
+  assert.equal(noDev.status, 404);
+
+  // --- ack ---
+  const okAck = await f.request('smooth/ack', 'POST', {
+    ack_id: 'ack_n1', event_id: 'evt_n1', status: 'accepted',
+    received_at: nowIso, expires_at: expIso
+  });
+  assert.equal(okAck.status, 200);
+  assert.equal(okAck.data.ok, true);
+  assert.equal(okAck.data.status, 'accepted');
+
+  // duplicate ack_id -> cached accepted
+  const dupAck = await f.request('smooth/ack', 'POST', {
+    ack_id: 'ack_n1', event_id: 'evt_n1', status: 'rejected', error_code: 'schema_rejected'
+  });
+  assert.equal(dupAck.data.status, 'accepted');
+
+  // rejected without error_code -> missing_error_code
+  const noEc = await f.request('smooth/ack', 'POST', {
+    ack_id: 'ack_n2', event_id: 'evt_n1', status: 'rejected'
+  });
+  assert.equal(noEc.data.status, 'missing_error_code');
+
+  // rejected with valid error_code -> accepted
+  const rej = await f.request('smooth/ack', 'POST', {
+    ack_id: 'ack_n2', event_id: 'evt_n1', status: 'rejected', error_code: 'dedup_rejected'
+  });
+  assert.equal(rej.data.status, 'rejected');
+  const audit2 = await f.request('mcp/audit');
+  assert.ok(audit2.data.entries.some(e => e.tool === 'event.ack' && e.args.includes('ack_n2')));
+
+  // invalid status -> invalid_status
+  const badSt = await f.request('smooth/ack', 'POST', {
+    ack_id: 'ack_n3', status: 'bogus'
+  });
+  assert.equal(badSt.data.status, 'invalid_status');
+
+  // blank ack_id -> invalid_input
+  const blank = await f.request('smooth/ack', 'POST', { ack_id: '', status: 'accepted' });
+  assert.equal(blank.data.status, 'invalid_input');
+});

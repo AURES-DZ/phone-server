@@ -18,6 +18,8 @@
  *   GET  /api/smooth/connections                — list active connections
  *   POST /api/smooth/heartbeat                  — record a heartbeat on a connection
  *   POST /api/smooth/command-result             — record a desktop CommandResult (protocol 5.11)
+ *   POST /api/smooth/notification               — receive a NotificationEvent (protocol 5.8)
+ *   POST /api/smooth/ack                        — record an EventAck (protocol 5.9)
  *   POST /api/smooth/commands                  — issue a phone→desktop command (validate)
  *
  * All endpoints return JSON. Unauthenticated calls receive 401 (from handle()'s
@@ -88,6 +90,12 @@ internal fun Dashboard.dashboardSmoothRoutes(r: Request, seg: List<String>, peer
         // --- Desktop command results (protocol §5.11 CommandResult) ---
         rest == listOf("command-result") && r.method == "POST" ->
             recordCommandResult(r)
+
+        // --- Notification events / acks (protocol §5.8 / §5.9) ---
+        rest == listOf("notification") && r.method == "POST" ->
+            recordNotification(r)
+        rest == listOf("ack") && r.method == "POST" ->
+            recordAck(r)
 
         else -> null
     }
@@ -416,6 +424,138 @@ private fun Dashboard.recordCommandResult(r: Request): Response {
         .put("result_id", check.resultId)
         .put("command_id", check.commandId)
         .put("device_id", check.deviceId)
+        .put("status", check.status))
+}
+
+/**
+ * POST /api/smooth/notification — receive a NotificationEvent (protocol 5.8).
+ * Default-deny: accepted only when receiver_opt_in, mode != off, redacted rule, fresh
+ * dedup key, no secret, and no loop. Audit records ids/modes/reasons only — never the
+ * title/body/package content.
+ */
+private fun Dashboard.recordNotification(r: Request): Response {
+    val body = r.json()
+    val now = Instant.now()
+    val deviceId = body.optString("device_id")
+    val reg = PairingCore.getActiveRegistrations(now).firstOrNull { it.deviceId == deviceId }
+        ?: return Response.json(JSONObject().put("ok", false).put("error", "not_found"), 404)
+
+    var malformedTime = false
+    fun parseInstant(key: String): Instant? {
+        if (!body.has(key) || body.isNull(key)) return null
+        val raw = body.optString(key)
+        if (raw.isBlank()) return null
+        return try { Instant.parse(raw) } catch (e: Exception) { malformedTime = true; null }
+    }
+    val privacyObj = if (body.has("privacy") && !body.isNull("privacy")) body.optJSONObject("privacy") else JSONObject()
+    val redactionObj = if (body.has("redaction") && !body.isNull("redaction")) body.optJSONObject("redaction") else null
+    val actionObj = if (body.has("action") && !body.isNull("action")) body.optJSONObject("action") else null
+    val expiresAt = parseInstant("expires_at")
+    val postedAt = parseInstant("posted_at")
+    val input = NotificationEventInput(
+        eventId = body.optString("event_id"),
+        deviceId = deviceId,
+        origin = body.optString("origin"),
+        hop = if (body.has("hop") && !body.isNull("hop")) body.optInt("hop", -1) else null,
+        maxHops = if (body.has("max_hops") && !body.isNull("max_hops")) body.optInt("max_hops", -1) else null,
+        source = body.optString("source"),
+        privacy = privacyObj,
+        packageName = body.optString("package"),
+        appName = body.optString("app_name"),
+        title = body.optString("title"),
+        body = body.optString("body"),
+        priority = body.optString("priority"),
+        postedAt = postedAt,
+        dedupKey = body.optString("dedup_key"),
+        link = if (body.has("link") && !body.isNull("link")) body.optString("link") else null,
+        action = actionObj,
+        redaction = redactionObj,
+        receiverOptIn = if (body.has("receiver_opt_in") && !body.isNull("receiver_opt_in")) body.optBoolean("receiver_opt_in") else null,
+        expiresAt = expiresAt,
+        malformedTime = malformedTime
+    )
+    // Idempotent event_id: duplicate delivery returns duplicate without re-recording.
+    val cached = NotificationEventCoreCache.get(body.optString("event_id"))
+    if (cached != null) {
+        return Response.json(JSONObject()
+            .put("ok", true)
+            .put("event_id", cached.eventId)
+            .put("device_id", cached.deviceId)
+            .put("origin", cached.origin ?: "")
+            .put("status", "duplicate"))
+    }
+    val check = NotificationEventCore.check(input, null, now)
+    if (!check.accepted) {
+        return Response.json(JSONObject()
+            .put("ok", true)
+            .put("event_id", check.eventId)
+            .put("device_id", check.deviceId)
+            .put("origin", check.origin ?: "")
+            .put("status", check.status))
+    }
+    // Dedup on the accepted event's key.
+    if (!NotificationEventCore.acceptDedup(NotificationDedup.seen, input.dedupKey ?: "", now.toEpochMilli())) {
+        return Response.json(JSONObject()
+            .put("ok", true)
+            .put("event_id", check.eventId)
+            .put("device_id", check.deviceId)
+            .put("origin", check.origin ?: "")
+            .put("status", "duplicate"))
+    }
+    NotificationEventCoreCache.put(input.eventId, check)
+    val privacy = privacyObj.optString("mode").takeIf { it.isNotEmpty() } ?: "off"
+    mcp.auditEvent(r.client, "dashboard", "notification.event",
+        JSONObject().put("event_id", check.eventId)
+            .put("device_id", check.deviceId)
+            .put("origin", check.origin ?: "")
+            .put("mode", privacy)
+            .put("policy", privacyObj.optString("policy"))
+            .put("priority", input.priority)
+            .put("status", check.status), null)
+    return Response.json(JSONObject()
+        .put("ok", true)
+        .put("event_id", check.eventId)
+        .put("device_id", check.deviceId)
+        .put("origin", check.origin ?: "")
+        .put("status", check.status))
+}
+
+/**
+ * POST /api/smooth/ack — record an EventAck (protocol 5.9).
+ * Duplicate ack_id returns the cached check and is never re-recorded. Audit ids/status
+ * only — never event content.
+ */
+private fun Dashboard.recordAck(r: Request): Response {
+    val body = r.json()
+    val now = Instant.now()
+    var malformedTime = false
+    fun parseInstant(key: String): Instant? {
+        if (!body.has(key) || body.isNull(key)) return null
+        val raw = body.optString(key)
+        if (raw.isBlank()) return null
+        return try { Instant.parse(raw) } catch (e: Exception) { malformedTime = true; null }
+    }
+    val input = EventAckInput(
+        ackId = body.optString("ack_id"),
+        eventId = if (body.has("event_id") && !body.isNull("event_id")) body.optString("event_id") else null,
+        refMessageId = if (body.has("ref_message_id") && !body.isNull("ref_message_id")) body.optString("ref_message_id") else null,
+        status = body.optString("status"),
+        receivedAt = parseInstant("received_at"),
+        expiresAt = parseInstant("expires_at"),
+        errorCode = if (body.has("error_code") && !body.isNull("error_code")) body.optString("error_code") else null,
+        malformedTime = malformedTime
+    )
+    val check = EventAckCore.record(input, now)
+    if (check.accepted) {
+        mcp.auditEvent(r.client, "dashboard", "event.ack",
+            JSONObject().put("ack_id", check.ackId)
+                .put("event_id", check.eventId ?: "")
+                .put("status", check.status), null)
+    }
+    return Response.json(JSONObject()
+        .put("ok", true)
+        .put("ack_id", check.ackId)
+        .put("event_id", check.eventId ?: "")
         .put("status", check.status))
 }
 
