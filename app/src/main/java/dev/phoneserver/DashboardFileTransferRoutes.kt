@@ -20,7 +20,7 @@ internal fun Dashboard.dashboardFileTransferRoutes(
         r.method == "POST" && seg == listOf("filetransfer", "settings") -> fileTransferSettingsSave(r)
         r.method == "POST" && seg == listOf("filetransfer", "users") -> fileTransferCreateUser(r)
         r.method == "POST" && seg.size == 4 && seg[1] == "users" && seg[3] == "rotate" -> fileTransferRotateUser(r, seg[2])
-        r.method == "DELETE" && seg.size == 3 && seg[1] == "users" -> fileTransferDeleteUser(seg[2])
+        r.method == "DELETE" && seg.size == 3 && seg[1] == "users" -> fileTransferDeleteUser(r, seg[2])
         r.method == "GET" && seg == listOf("filetransfer", "audit") -> Response.json(fileTransferAudit())
         else -> null
     }
@@ -129,7 +129,7 @@ internal fun Dashboard.fileTransferRotateUser(r: Request, name: String): Respons
 }
 
 // DELETE /api/filetransfer/users/{name}: remove the stored verifier.
-internal fun Dashboard.fileTransferDeleteUser(name: String): Response {
+internal fun Dashboard.fileTransferDeleteUser(r: Request, name: String): Response {
     val users = FileTransferCore.readUsersFile(paths.fileTransferUsers)
     val next = users.filter { !it.name.equals(name, true) }
     if (next.size == users.size) return Response.error(404, "no such user")
