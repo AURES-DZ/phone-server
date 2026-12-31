@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### v1.3 W3 review: nginx proxy default port collided with the AI API port
+
+- **Report:** W3 networking review card — `NginxProxyCore.DEFAULT_PORT` was 8090, the same port as `AiCore.PORT` (the OpenAI-compatible AI API). `RESERVED_PORTS` did not list 8090 either, so default settings passed validation and both servers would fight for the port.
+- **Cause:** The proxy feature (REQ-20261230-021) chose 8090 without checking the existing AI module port.
+- **Fix:** Default port is now 8089 (`NginxProxyCore.DEFAULT_PORT`, dashboard `NginxProxyDefaultPort()`, mock fixture, tests, module description); 8090/8091/8446 added to `RESERVED_PORTS` so an explicit 8090 is refused; `NginxProxyCoreTest` updated and `tests/nginx-port-collision.test.cjs` guards the constants.
+- **Status:** Fixed — needs device check: Node tests + CI Build; enabling the proxy on a phone with saved port 8090 would now fail validation (no install has it enabled yet).
+
 ### v1.3 W1 review: Wi-Fi update callback leaked on every service restart
 
 - **Report:** W1 core-infra review card (ServerService.kt) — `launch()` runs on every `restartNow()` / deploy restart and registered a fresh `ConnectivityManager.NetworkCallback` each time with no unregister.

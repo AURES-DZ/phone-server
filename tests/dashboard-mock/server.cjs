@@ -1935,7 +1935,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     // State lives on the phone fixture (`p.nginxProxy`); routes are plain route objects, no secrets.
     if (s[0] === 'nginx-proxy') {
       const np = p.nginxProxy || (p.nginxProxy = {
-        enabled: false, port: 8090, bindHost: '127.0.0.1', maxBodyMb: 1024,
+        enabled: false, port: 8089, bindHost: '127.0.0.1', maxBodyMb: 1024,
         blockPageEnabled: false, blockPagePort: 8088, blockPageBind: '127.0.0.1',
         routes: [],
       });

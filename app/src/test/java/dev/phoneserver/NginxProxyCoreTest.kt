@@ -28,18 +28,18 @@ class NginxProxyCoreTest {
     @Test fun defaultsAreOffAndUnprivileged() {
         val s = NginxProxySettings()
         assertFalse(s.enabled)
-        assertEquals(8090, s.port)
+        assertEquals(8089, s.port)
         assertEquals("127.0.0.1", s.bindHost)
         assertTrue(s.routes.isEmpty())
         assertTrue(NginxProxyCore.validate(s).ok)
     }
 
     @Test fun listenPortRules() {
-        assertTrue(NginxProxyCore.validListenPort(8090))
+        assertTrue(NginxProxyCore.validListenPort(8089))
         assertTrue(NginxProxyCore.validListenPort(65535))
         assertFalse(NginxProxyCore.validListenPort(1023))
         assertFalse(NginxProxyCore.validListenPort(65536))
-        for (p in listOf(8080, 8800, 8801, 8022, 4096, 3000, 1053, 8443, 8854, 2121)) {
+        for (p in listOf(8080, 8800, 8801, 8022, 4096, 3000, 1053, 8443, 8854, 2121, 8090, 8091, 8446)) {
             assertFalse("reserved $p", NginxProxyCore.validListenPort(p))
         }
     }
@@ -98,7 +98,7 @@ class NginxProxyCoreTest {
         assertTrue(cfg.startsWith("# Managed by Phone Server"))
         assertTrue(cfg.contains("daemon off;"))
         assertTrue(cfg.contains("server_tokens off;"))
-        assertTrue(cfg.contains("listen 127.0.0.1:8090;"))
+        assertTrue(cfg.contains("listen 127.0.0.1:8089;"))
         assertTrue(cfg.contains("location = /_nginx-health"))
         assertTrue(cfg.contains("location = /jellyfin { return 301 /jellyfin/"))
         assertTrue(cfg.contains("location ^~ /jellyfin/"))
@@ -186,7 +186,7 @@ class NginxProxyCoreTest {
         assertFalse(NginxProxyCore.validate(reserved).ok)
         val privileged = NginxProxySettings(blockPageEnabled = true, blockPagePort = 80)
         assertFalse(NginxProxyCore.validate(privileged).ok)
-        val collision = NginxProxySettings(blockPageEnabled = true, blockPagePort = 8090)
+        val collision = NginxProxySettings(blockPageEnabled = true, blockPagePort = 8089)
         assertFalse(NginxProxyCore.validate(collision).ok)
     }
 

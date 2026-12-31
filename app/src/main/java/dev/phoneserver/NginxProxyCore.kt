@@ -52,7 +52,7 @@ data class NginxProxyPaths(
 )
 
 object NginxProxyCore {
-    const val DEFAULT_PORT = 8090
+    const val DEFAULT_PORT = 8089
     const val DEFAULT_BIND_HOST = "127.0.0.1"
     const val DEFAULT_UPSTREAM_HOST = "127.0.0.1"
     const val DEFAULT_READ_TIMEOUT_SEC = 60
@@ -61,7 +61,7 @@ object NginxProxyCore {
     const val HEALTH_PATH = "/_nginx-health"
 
     /** Ports already owned by Phone Server services; the proxy may never take them. */
-    val RESERVED_PORTS: Set<Int> = setOf(8080, 8800, 8801, 8022, 4096, 3000, 1053, 8443, 8854, 2121)
+    val RESERVED_PORTS: Set<Int> = setOf(8080, 8800, 8801, 8022, 4096, 3000, 1053, 8443, 8854, 2121, 8090, 8091, 8446)
 
     /** Prefixes the proxy refuses: its own health route and the dashboard API namespace. */
     val RESERVED_PREFIXES: Set<String> = setOf("_nginx-health", "api")

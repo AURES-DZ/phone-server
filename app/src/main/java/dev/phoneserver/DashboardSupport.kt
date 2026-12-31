@@ -33,7 +33,7 @@ internal val CORE = listOf(
     Core("tunnel", "Cloudflare Tunnel", "Publishes services on the internet, no port forwarding.", 0, "cloudflared"),
     Core("tailscale", "Tailscale", "Private access from your own devices, anywhere. No VPN slot or root needed.", 0, "tailscaled"),
     Core("filetransfer", "File Transfer", "SFTP, FTPS and WebDAV over HTTPS for moving files to and from this phone. Off by default.", FileTransferCore.DEFAULT_FTP_PORT, "filetransfer"),
-    Core("nginx-proxy", "Nginx Proxy", "HTTP path proxy: route each /<prefix> to a local service. Default off, port 8090.", NginxProxyCore.DEFAULT_PORT, "nginx-proxy"),
+    Core("nginx-proxy", "Nginx Proxy", "HTTP path proxy: route each /<prefix> to a local service. Default off, port 8089.", NginxProxyCore.DEFAULT_PORT, "nginx-proxy"),
 )
 
 /** Weak validator for jsonWithEtag: quoted SHA-256 hex of the exact body bytes. */

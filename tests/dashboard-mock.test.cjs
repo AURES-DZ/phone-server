@@ -180,7 +180,7 @@ test('mock nginx-proxy status/settings/routes round-trip', async t => {
   assert.equal(r.status, 200);
   let s = r.data;
   assert.equal(s.enabled, false);
-  assert.equal(s.port, 8090);
+  assert.equal(s.port, 8089);
   assert.equal(s.bindHost, '127.0.0.1');
   assert.deepEqual(s.routes, []);
   // Settings save.

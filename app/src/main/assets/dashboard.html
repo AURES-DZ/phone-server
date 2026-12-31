@@ -3730,7 +3730,7 @@ async function nginxProxyDialog() {
   return new Promise(resolve => {
     dlg.onclose = () => resolve(dlg.returnValue !== 'ok' ? null : {
       enabled: !!form.elements.enabled?.checked,
-      port: parseInt(form.elements.port?.value || '8090') || 8090,
+      port: parseInt(form.elements.port?.value || '8089') || 8089,
       bindHost: (form.elements.bindHost?.value || '127.0.0.1').trim(),
       maxBodyMb: parseInt(form.elements.maxBodyMb?.value || '1024') || 1024,
       blockPageEnabled: !!form.elements.blockPageEnabled?.checked,
@@ -3747,7 +3747,7 @@ async function nginxProxyDialog() {
     dlg.showModal();
   });
 }
-function NginxProxyDefaultPort() { return 8090; }
+function NginxProxyDefaultPort() { return 8089; }
 async function nginxProxySettings() {
   const body = await nginxProxyDialog();
   if (body) run(api('nginx-proxy/settings', {method: 'POST', body}), 'Applying nginx proxy settings');
