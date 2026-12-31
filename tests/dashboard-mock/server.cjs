@@ -190,6 +190,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   const voiceInstalled = p => (p.ai.voiceInstalled ||= {'tinyasr-ar': true, 'tinyasr-en': true, 'tinyasr-fr': false});
   const voiceTg = p => (p.ai.voiceTelegram ||= {hasToken: false, allowlist: [], language: 'ar', model: 'tinyasr-ar', offset: 0});
   const voiceTgStatus = p => { const c = voiceTg(p); return {enabled: c.hasToken && c.allowlist.length > 0, hasToken: c.hasToken, allowedChats: c.allowlist.length, language: c.language, model: c.model, offset: c.offset, running: true, hint: c.allowlist.length ? '' : 'allowlist-empty'}; };
+  const govSettings = p => (p.ai.governor ||= {enabled: true, cpuPercentLimit: 80, ramLimitMb: 2048, maxConcurrentTokens: 2048, batteryProfile: 'balanced', perModelLimits: {}});
+  const governorJson = p => {
+    const g = govSettings(p), hw = p.ai.hardware || {ramMb: 6144}, ramUsed = Math.round((hw.ramMb || 6144) * 0.45);
+    return {settings: g, telemetry: {tokensPerSecond: 6.5, cpuPercent: 22, ramUsedMb: ramUsed, activeModel: p.ai.localModel || null, isThrottled: false, throttleReason: null, batteryPercent: 82, charging: true}, check: {ok: g.enabled, error: g.enabled ? null : 'AI disabled by governor', wouldThrottle: false}, enforcement: {cpuAffinityMask: null, memoryLimitBytes: g.ramLimitMb * 1024 * 1024, wakeLockLevel: 1, maxConcurrentRequests: Math.max(1, Math.min(16, Math.floor(g.maxConcurrentTokens / 256)))}, model: (p.ai.localModel || 'local').replace(/\.gguf$/, '').toLowerCase()};
+  };
   const parseAllowlistMock = raw => [...new Set(String(raw || '').split(/[,\s]+/).map(x => x.trim()).filter(x => /^-?\d{1,20}$/.test(x) || /^@[A-Za-z0-9_]{4,64}$/.test(x)))];
   const voiceModels = p => [
     {id: 'tinyasr-ar', language: 'ar', kind: 'asr', engine: 'tinyasr', bytes: 48500000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-ar', installed: voiceInstalled(p)['tinyasr-ar']},
@@ -491,6 +496,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   function aiRoute(p, s, method, b, req, res) {
     const a = p.ai, action = s.join('/');
     if (method === 'GET' && !action) return send(res, F.aiJson(p));
+    if (method === 'GET' && action === 'governor') return send(res, governorJson(p));
     if (method === 'GET' && action === 'routines') return send(res, F.routinesJson(p));
     if (method === 'GET' && action === 'briefs') return send(res, p.briefs);
     if (method === 'GET' && action === 'usage') return send(res, a.usage || {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}});
@@ -525,6 +531,21 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       return send(res, voiceTgStatus(p));
     }
     if (method !== 'POST') return false;
+    if (action === 'governor/toggle') {
+      const g = govSettings(p); g.enabled = !!(b && b.enabled);
+      return send(res, governorJson(p));
+    }
+    if (action === 'governor/settings') {
+      const g = govSettings(p), inc = (b && b.settings) || b || {};
+      const next = {...g};
+      for (const k of ['enabled', 'cpuPercentLimit', 'ramLimitMb', 'maxConcurrentTokens', 'batteryProfile', 'perModelLimits']) if (k in inc) next[k] = inc[k];
+      if (next.cpuPercentLimit < 10 || next.cpuPercentLimit > 100) fail(400, 'cpuPercentLimit must be 10–100');
+      if (next.ramLimitMb < 256 || next.ramLimitMb > 8192) fail(400, 'ramLimitMb must be 256–8192');
+      if (next.maxConcurrentTokens < 256 || next.maxConcurrentTokens > 8192) fail(400, 'maxConcurrentTokens must be 256–8192');
+      if (!['performance', 'balanced', 'power_save', 'offline_only'].includes(next.batteryProfile)) fail(400, 'batteryProfile must be performance, balanced, power_save or offline_only');
+      p.ai.governor = next;
+      return send(res, governorJson(p));
+    }
     if (s.length === 3 && s[0] === 'providers' && s[2] === 'health') {
       const pr = need(a.providers.find(x => x.id === s[1]), 'No such service');
       const cloud = (F.aiJson(p).models || []).filter(m => !m.local).length;

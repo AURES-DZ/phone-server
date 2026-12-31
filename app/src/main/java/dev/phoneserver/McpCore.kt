@@ -316,6 +316,14 @@ object McpCore {
             required = listOf("audioBase64", "model")), write = true, group = "services"),
         Tool("voice_gateway_status", "Voice Gateway status", "Returns hardware profile, job queue, installed models, and resource limits for the Voice AI Gateway.", schema()),
         Tool("voice_models", "List TinyASR models", "Returns available TinyASR packs with install status, SHA-256, sizes, and license info.", schema()),
+        Tool("ai_governor_status", "AI resource governor", "Returns the on-device AI resource governor settings, live telemetry, whether the local model may start right now and the enforcement numbers.", schema()),
+        Tool("ai_governor_configure", "Configure AI resource governor", "Updates the on-device AI resource governor: master toggle, CPU/RAM/token limits, battery profile and optional per-model overrides. Fields not sent keep their value.", schema(
+            "enabled" to bool("Master toggle: false keeps the local model stopped", true),
+            "cpuPercentLimit" to integer("CPU share for the local model, 10–100 %", 10, 100, 80),
+            "ramLimitMb" to integer("Memory ceiling for the local model, 256–8192 MB", 256, 8192, 2048),
+            "maxConcurrentTokens" to integer("Token budget per request, 256–8192", 256, 8192, 2048),
+            "batteryProfile" to string("performance, balanced, power_save or offline_only", "^(performance|balanced|power_save|offline_only)$", 16),
+            "perModelLimits" to JSONObject().put("type", "object").put("description", "Per-model overrides keyed by model id: {cpuPercentLimit?, ramLimitMb?, maxConcurrentTokens?, allowedBatteryProfiles?}")), write = true, group = "services"),
         Tool("ha_status", "High availability", "Which cluster node currently runs each highly-available app, and who is the leader.", schema()),
         Tool("cluster_status", "Cluster status", "Every cluster member probed live like the dashboard cluster page: online state, candidate addresses, last-seen age and last connection error per member.", schema()),
         Tool("set_ha", "Set high availability", "Marks an app highly-available (run on one cluster node, fail over to the next) or not.", schema(

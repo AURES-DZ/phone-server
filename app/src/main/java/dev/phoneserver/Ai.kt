@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import android.os.PowerManager
@@ -69,6 +69,15 @@ class AiConfig(ctx: Context) {
     var chain: String
         get() = prefs.getString("chain", "{}") ?: "{}"
         set(v) = prefs.edit().putString("chain", v).apply()
+
+    /** Resource governor settings as JSON, see [AiResourceGovernorCore] (spec SPEC-ai-resource-governor). */
+    var governor: String
+        get() = prefs.getString("governor", "") ?: ""
+        set(v) = prefs.edit().putString("governor", v).apply()
+
+    fun governorSettings(): AiResourceGovernorCore.Settings = try {
+        AiResourceGovernorCore.parseSettings(if (governor.isBlank()) null else JSONObject(governor))
+    } catch (_: Exception) { AiResourceGovernorCore.Settings() }
 
     /** Usage counters and per-model rows, see [AiUsageCore]. */
     var usage: String
@@ -514,6 +523,9 @@ class Ai(context: Context) {
             r.method == "DELETE" && seg.size == 2 && seg[0] == "files" -> deleteModel(seg[1])
             r.method == "POST" && seg == listOf("runtime", "install") -> installRuntime()
             r.method == "POST" && seg == listOf("runtime", "upload") -> llama.upload(r)?.let { Response.error(400, it) } ?: Response.ok().also { if (cfg.enabled) ServerService.restart(ctx) }
+            r.method == "GET" && seg == listOf("governor") -> Response.json(governorJson())
+            r.method == "POST" && seg == listOf("governor", "settings") -> saveGovernor(body)
+            r.method == "POST" && seg == listOf("governor", "toggle") -> toggleGovernor(body)
             r.method == "POST" && seg == listOf("benchmark") -> benchmark()
             r.method == "POST" && seg == listOf("local", "start") -> localControl("start")
             r.method == "POST" && seg == listOf("local", "stop") -> localControl("stop")
@@ -779,6 +791,66 @@ class Ai(context: Context) {
         }
     }
 
+    /** Live telemetry for the resource governor (battery, memory, benchmark speed). */
+    private fun governorTelemetry(): AiResourceGovernorCore.Telemetry {
+        val dev = Device(ctx)
+        val daemon = localDaemon()
+        val sleeping = daemon?.sleeping == true
+        return AiResourceGovernorCore.Telemetry(
+            tokensPerSecond = llama.measuredSpeed() ?: 0.0,
+            cpuPercent = 0.0,
+            ramUsedMb = (dev.ramTotalMb - dev.ramFreeMb).coerceAtLeast(0),
+            activeModel = cfg.localModel,
+            isThrottled = sleeping,
+            throttleReason = if (sleeping) daemon?.sleepReason else null,
+            batteryPercent = dev.batteryPercent,
+            charging = dev.charging,
+            timestamp = System.currentTimeMillis(),
+        )
+    }
+
+    /** Governor settings, live telemetry, the start decision and the enforcement numbers. */
+    fun governorJson(): JSONObject {
+        val s = cfg.governorSettings()
+        val t = governorTelemetry()
+        val id = cfg.localModel?.removeSuffix(".gguf")?.lowercase() ?: "local"
+        val cores = Runtime.getRuntime().availableProcessors()
+        return JSONObject()
+            .put("settings", AiResourceGovernorCore.settingsJson(s))
+            .put("telemetry", AiResourceGovernorCore.telemetryJson(t))
+            .put("check", AiResourceGovernorCore.checkJson(AiResourceGovernorCore.checkModelStart(s, id, t)))
+            .put("enforcement", AiResourceGovernorCore.enforcementJson(AiResourceGovernorCore.applyLimits(s, id, cores)))
+            .put("model", id)
+    }
+
+    /** Saves governor settings (fields not sent keep their value); invalid bounds are refused. */
+    private fun saveGovernor(body: JSONObject): Response {
+        val cur = cfg.governorSettings()
+        val incoming = body.optJSONObject("settings") ?: body
+        val mergedJson = AiResourceGovernorCore.settingsJson(cur)
+        for (k in incoming.keys()) mergedJson.put(k, incoming.get(k))
+        val merged = AiResourceGovernorCore.parseSettings(mergedJson)
+        val check = AiResourceGovernorCore.validate(merged)
+        if (!check.ok) return Response.error(400, check.error ?: "Invalid governor settings")
+        val curJson = AiResourceGovernorCore.settingsJson(cur)
+        if (curJson.toString() != AiResourceGovernorCore.settingsJson(merged).toString()) {
+            cfg.governor = AiResourceGovernorCore.settingsJson(merged).toString()
+            // Threads follow the CPU limit, so the model server is restarted when the governor changes.
+            if (cfg.enabled) ServerService.restart(ctx)
+        }
+        return Response.json(governorJson())
+    }
+
+    private fun toggleGovernor(body: JSONObject): Response {
+        val on = body.optBoolean("enabled", true)
+        val cur = cfg.governorSettings()
+        if (cur.enabled != on) {
+            cfg.governor = AiResourceGovernorCore.settingsJson(cur.copy(enabled = on)).toString()
+            if (cfg.enabled) ServerService.restart(ctx)
+        }
+        return Response.json(governorJson())
+    }
+
     /**
      * Measures the chosen model on the CPU and the GPU and keeps the result; "Auto" then uses
      * the faster. The model server is stopped meanwhile: the phone has memory for one copy.
@@ -816,10 +888,24 @@ class Ai(context: Context) {
             val model = File(dir(ctx), file)
             val llama = LlamaRuntime(ctx)
             if (!c.enabled || benchmarking || !model.isFile || !llama.installed) return null
+            val modelId = alias(file)
+            // The resource governor can keep the model stopped (disabled, profile not allowed) and
+            // scales the thread count by the CPU limit (SPEC-ai-resource-governor).
+            val gov = c.governorSettings()
+            val dev = Device(ctx)
+            val telemetry = AiResourceGovernorCore.Telemetry(
+                ramUsedMb = (dev.ramTotalMb - dev.ramFreeMb).coerceAtLeast(0),
+                batteryPercent = dev.batteryPercent,
+                charging = dev.charging,
+                timestamp = System.currentTimeMillis(),
+            )
+            if (!AiResourceGovernorCore.checkModelStart(gov, modelId, telemetry).ok) return null
+            val cpuLimit = AiResourceGovernorCore.effective(gov, modelId).cpuPercentLimit ?: 100
+            val threads = (c.effectiveThreads * cpuLimit / 100).coerceAtLeast(1)
             val args = listOf(
-                "-m", model.path, "--alias", alias(file),
+                "-m", model.path, "--alias", modelId,
                 "--host", "127.0.0.1", "--port", AiCore.LOCAL_PORT.toString(),
-                "-c", c.contextSize.toString(), "-t", c.effectiveThreads.toString(),
+                "-c", c.contextSize.toString(), "-t", threads.toString(),
                 // llama.cpp's threads busy-wait for work by default (poll 50): on a phone that kept
                 // ~7 cores spinning while idle and drained the battery (0.9.0). Sleep instead, and
                 // let go of the model after the owner's idle window (it reloads when asked).

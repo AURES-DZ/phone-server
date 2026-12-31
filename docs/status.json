@@ -1,7 +1,7 @@
 {
   "version": "1.2.2",
   "branch": "my-main",
-  "generatedAt": "2026-12-31T16:55:47.829Z",
+  "generatedAt": "2026-12-31T18:12:48.949Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 87,
     "roadmapPartial": 129,
-    "notesNeedingCheck": 215
+    "notesNeedingCheck": 216
   },
   "missions": [
     {
@@ -1229,6 +1229,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.2",
+      "title": "v1.3 W6: AI Resource Governor wiring (routes, MCP, dashboard, spec)",
+      "status": "Fixed — needs device check: 857 Node tests pass (856 pass, 1 skip), preflight 8/8, CI Build is the acceptance gate; on-phone telemetry (CPU %, RAM) and wake-lock enforcement are not measured on a device yet."
+    },
     {
       "release": "1.2.2",
       "title": "v1.3 W2 review: AuthSecurity duplicate header check",

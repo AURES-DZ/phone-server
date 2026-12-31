@@ -1,5 +1,8 @@
 package dev.phoneserver
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /**
  * Explicit resource governor for on-device AI models (docs/specs/SPEC-ai-resource-governor.md).
  * Pure data and rules, zero Android imports, so every limit can be unit-tested on the JVM.
@@ -183,4 +186,71 @@ object AiResourceGovernorCore {
         charging = if (model.timestamp >= base.timestamp) model.charging else base.charging,
         timestamp = maxOf(base.timestamp, model.timestamp),
     )
+
+    // --- JSON (dashboard, MCP, preferences) ----------------------------------------------
+
+    fun settingsJson(s: Settings): JSONObject = JSONObject()
+        .put("enabled", s.enabled)
+        .put("cpuPercentLimit", s.cpuPercentLimit)
+        .put("ramLimitMb", s.ramLimitMb)
+        .put("maxConcurrentTokens", s.maxConcurrentTokens)
+        .put("batteryProfile", s.batteryProfile.id)
+        .put("perModelLimits", JSONObject().apply {
+            for ((model, l) in s.perModelLimits) put(model, JSONObject().apply {
+                l.cpuPercentLimit?.let { put("cpuPercentLimit", it) }
+                l.ramLimitMb?.let { put("ramLimitMb", it) }
+                l.maxConcurrentTokens?.let { put("maxConcurrentTokens", it) }
+                put("allowedBatteryProfiles", JSONArray(l.allowedBatteryProfiles.map { it.id }.sorted()))
+            })
+        })
+
+    /** Parses settings, tolerating missing fields (they take their defaults). Unknown keys are ignored. */
+    fun parseSettings(o: JSONObject?): Settings {
+        if (o == null) return Settings()
+        val profiles = BatteryProfile.values().toSet()
+        val perModel = LinkedHashMap<String, ModelLimit>()
+        o.optJSONObject("perModelLimits")?.let { m ->
+            for (key in m.keys()) {
+                val l = m.optJSONObject(key) ?: continue
+                val allowed = l.optJSONArray("allowedBatteryProfiles")?.let { a ->
+                    (0 until a.length()).map { BatteryProfile.from(a.optString(it)) }.toSet().ifEmpty { profiles }
+                } ?: profiles
+                perModel[key] = ModelLimit(
+                    cpuPercentLimit = l.optInt("cpuPercentLimit", -1).takeIf { it >= 0 },
+                    ramLimitMb = l.optInt("ramLimitMb", -1).takeIf { it >= 0 },
+                    maxConcurrentTokens = l.optInt("maxConcurrentTokens", -1).takeIf { it >= 0 },
+                    allowedBatteryProfiles = allowed,
+                )
+            }
+        }
+        return Settings(
+            enabled = o.optBoolean("enabled", true),
+            cpuPercentLimit = o.optInt("cpuPercentLimit", 80),
+            ramLimitMb = o.optInt("ramLimitMb", 2048),
+            maxConcurrentTokens = o.optInt("maxConcurrentTokens", 2048),
+            batteryProfile = BatteryProfile.from(o.optString("batteryProfile", "balanced")),
+            perModelLimits = perModel,
+        )
+    }
+
+    fun telemetryJson(t: Telemetry): JSONObject = JSONObject()
+        .put("tokensPerSecond", t.tokensPerSecond)
+        .put("cpuPercent", t.cpuPercent)
+        .put("ramUsedMb", t.ramUsedMb)
+        .put("activeModel", t.activeModel ?: JSONObject.NULL)
+        .put("isThrottled", t.isThrottled)
+        .put("throttleReason", t.throttleReason ?: JSONObject.NULL)
+        .put("batteryPercent", t.batteryPercent)
+        .put("charging", t.charging)
+
+    fun checkJson(c: Check): JSONObject = JSONObject()
+        .put("ok", c.ok)
+        .put("error", c.error ?: JSONObject.NULL)
+        .put("wouldThrottle", c.wouldThrottle)
+
+    fun enforcementJson(e: Enforcement): JSONObject = JSONObject()
+        .put("cpuAffinityMask", e.cpuAffinityMask ?: JSONObject.NULL)
+        .put("memoryLimitBytes", e.memoryLimitBytes ?: JSONObject.NULL)
+        .put("wakeLockLevel", e.wakeLockLevel)
+        .put("maxConcurrentRequests", e.maxConcurrentRequests)
 }

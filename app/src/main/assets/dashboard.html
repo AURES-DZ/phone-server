@@ -641,6 +641,10 @@ window.__bootStatus.catch(() => {});
           <div style="align-self:end"><button class="btn" type="submit" data-i18n="common.save">Save</button></div>
         </form>
       </div>
+      <div class="card pad" style="margin-top:12px" id="aiGovCard">
+        <div class="row"><b data-i18n="ai.gov.title">Resource governor</b><div class="grow"></div><span id="aiGovState" class="hint"></span></div>
+        <div id="aiGovernor"></div>
+      </div>
       </div>
       <div data-ai-pane="models" id="aiPane-models" role="tabpanel" aria-labelledby="aiTab-models" class="hidden">
       <h2 data-i18n="ai.models">Models</h2>
@@ -6069,10 +6073,31 @@ function showAiTab(id) {
 }
 $('#aiTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-ai-tab]'); if (b) showAiTab(b.dataset.aiTab); });
 $('#aiTabs')?.addEventListener('keydown', e => { const order = AI_TABS; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
+function renderGovernor(g) {
+  const el = $('#aiGovernor'); if (!el) return;
+  if (!g) { setHTML(el, ''); return; }
+  const s = g.settings || {}, t = g.telemetry || {}, c = g.check || {};
+  const prof = ['performance', 'balanced', 'power_save', 'offline_only'];
+  setHTML(el, `<div class="row" style="flex-wrap:wrap;gap:8px">
+      <button class="btn sm ${s.enabled ? 'primary' : 'ghost'}" data-act="aiGovToggle" data-on="${s.enabled ? '0' : '1'}">${icon('power')}${esc(s.enabled ? tx('ai.gov.on', 'Governor on') : tx('ai.gov.off', 'Governor off'))}</button>
+      <span class="badge ${c.ok ? 'running' : 'stopped'}">${esc(c.ok ? (c.wouldThrottle ? tx('ai.gov.throttle', 'Throttled') : tx('ai.gov.allow', 'Allowed')) : tx('ai.gov.blocked', 'Blocked'))}</span>
+      <span class="hint">${esc(c.error || (c.wouldThrottle ? tx('ai.gov.throttle', 'Throttled') : ''))}${t.batteryPercent >= 0 ? ' · ' + t.batteryPercent + '%' + (t.charging ? ' ⚡' : '') : ''}</span>
+      <div class="grow"></div>
+    </div>
+    <div class="ai-row" style="margin-top:8px">
+      <label class="field"><span>${esc(tx('ai.gov.cpu', 'CPU limit (%)'))}</span><input type="number" name="cpu" min="10" max="100" step="5" value="${Number(s.cpuPercentLimit ?? 80)}"></label>
+      <label class="field"><span>${esc(tx('ai.gov.ram', 'RAM limit (MB)'))}</span><input type="number" name="ram" min="256" max="8192" step="256" value="${Number(s.ramLimitMb ?? 2048)}"></label>
+      <label class="field"><span>${esc(tx('ai.gov.tokens', 'Tokens per request'))}</span><input type="number" name="tokens" min="256" max="8192" step="256" value="${Number(s.maxConcurrentTokens ?? 2048)}"></label>
+      <label class="field"><span>${esc(tx('ai.gov.profile', 'Battery profile'))}</span><select name="profile">${prof.map(p => `<option value="${p}"${p === (s.batteryProfile || 'balanced') ? ' selected' : ''}>${esc(tx('ai.gov.p.' + p, p))}</option>`).join('')}</select></label>
+      <div style="align-self:end"><button class="btn sm" data-act="aiGovSave">${esc(tx('common.save', 'Save'))}</button></div>
+    </div>`);
+}
+
 async function renderAi() {
   aiLoad();
   showAiTab(aiSubTab);
-  const [s, routineData, briefs] = await Promise.all([api('ai'), api('ai/routines'), api('ai/briefs')]);
+  const [s, routineData, briefs, governor] = await Promise.all([api('ai'), api('ai/routines'), api('ai/briefs'), api('ai/governor').catch(() => null)]);
+  renderGovernor(governor);
   aiState.s = s; renderRoutines(s, routineData, briefs);
   setHTML($('#aiOff'), s.enabled ? '' : `<div class="notice info wrap" style="margin-bottom:16px">${icon('sparkle')}<span>${esc(tx('ai.off', 'AI is off on this phone. Turn it on to chat and to open the API for your other apps.'))}</span><button class="btn primary sm" data-act="aiEnable">${esc(tx('ai.turnOn', 'Turn on AI'))}</button></div>`);
   drawSessions();
@@ -7448,6 +7473,12 @@ const ACT = {
   aiLocalStart: () => run(api('ai/local/start', {method: 'POST', body: {}}), tx('ai.localStarted', 'Local model started')),
   aiLocalHibernate: () => run(api('ai/local/hibernate', {method: 'POST', body: {}}), tx('ai.localHibernated', 'Hibernated: the model is out of memory and reloads on the next request.')),
   aiLocalStop: () => run(api('ai/local/stop', {method: 'POST', body: {}}), tx('ai.localStopped', 'Local model stopped')),
+  aiGovToggle: b => run(api('ai/governor/toggle', {method: 'POST', body: {enabled: b.dataset.on === '1'}}), tx('ai.settingsSaved', 'Saved')),
+  aiGovSave: b => {
+    const f = b.closest('#aiGovernor').querySelectorAll('[name]'), body = {};
+    f.forEach(i => { body[i.name] = i.type === 'number' ? Number(i.value) : i.value; });
+    return run(api('ai/governor/settings', {method: 'POST', body: {settings: {cpuPercentLimit: body.cpu, ramLimitMb: body.ram, maxConcurrentTokens: body.tokens, batteryProfile: body.profile}}}), tx('ai.settingsSaved', 'Saved'), b);
+  },
   aiHibSave: b => run(api('ai/settings', {method: 'POST', body: {hibernateMinutes: +(document.querySelector('#aiHibMinutes')?.value || 0)}}), tx('ai.settingsSaved', 'Saved'), b),
   async aiDownload(b) {
     const c = aiState.s?.catalog?.find(x => x.id === b.dataset.id);

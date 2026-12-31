@@ -1,4 +1,4 @@
-# Notes & fault ledger · دفتر الملاحظات والأعطال
+﻿# Notes & fault ledger · دفتر الملاحظات والأعطال
 
 Every fault, complaint or note the maintainer reports is recorded here in the same change that
 addresses it. Read this file before starting work, so nothing reported earlier is lost between
@@ -18,6 +18,13 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.2.2
+
+### v1.3 W6: AI Resource Governor wiring (routes, MCP, dashboard, spec)
+
+- **Report:** SPEC-ai-resource-governor asked for a master toggle, CPU/RAM/token limits, battery profiles, per-model limits and live telemetry, with the model spec obeying the governor.
+- **Cause:** The core rules existed (W6 core commit) but nothing persisted them, served them or applied them.
+- **Fix:** `AiConfig.governor` persists the settings JSON (`AiResourceGovernorCore.parseSettings/settingsJson/telemetryJson/checkJson/enforcementJson`); `Ai.kt` adds GET `/api/ai/governor`, POST `/api/ai/governor/settings`, POST `/api/ai/governor/toggle` and builds live telemetry from `Device` + benchmark speed; `Ai.spec()` calls `checkModelStart` (fails closed: disabled governor, disallowed profile, charging-only on battery ⇒ model stays stopped) and scales threads by the effective CPU limit; MCP tools `ai_governor_status` and `ai_governor_configure` (write group services); dashboard Resource governor card in the On this phone tab with toggle, CPU/RAM/tokens/profile fields and en/ar/pt i18n; mock server routes + `tests/ai-governor.test.cjs`.
+- **Status:** Fixed — needs device check: 857 Node tests pass (856 pass, 1 skip), preflight 8/8, CI Build is the acceptance gate; on-phone telemetry (CPU %, RAM) and wake-lock enforcement are not measured on a device yet.
 
 ### v1.3 W2 review: AuthSecurity duplicate header check
 
