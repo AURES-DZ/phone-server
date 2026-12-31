@@ -1,15 +1,15 @@
 {
   "version": "1.2.2",
   "branch": "my-main",
-  "generatedAt": "2026-12-31T10:26:41.329Z",
+  "generatedAt": "2026-12-31T13:10:26.065Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 85,
-    "roadmapPartial": 128,
-    "notesNeedingCheck": 209
+    "roadmapOpen": 87,
+    "roadmapPartial": 129,
+    "notesNeedingCheck": 210
   },
   "missions": [
     {
@@ -844,6 +844,21 @@
     },
     {
       "section": "MCP (AI control)",
+      "state": "partial",
+      "text": "TinyASR AR/EN/FR (REQ-20261230-005): local speech-to-text TinyASR (Apache-2.0) behind Voice AI Gateway; AR/EN/FR packs (placeholders until real AArch64 build + real model SHA-256), `/api/ai/voice/*`, dashboard Voice tab (press-to-talk/send WAV, auto-send to ch"
+    },
+    {
+      "section": "MCP (AI control)",
+      "state": "open",
+      "text": "T4 Optional Telegram Bot long-polling + Chat ID allowlist + voice notes → same path."
+    },
+    {
+      "section": "MCP (AI control)",
+      "state": "open",
+      "text": "T5 Docs/usage guide + final ROADMAP/NOTES/status closure."
+    },
+    {
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "TinyASR local speech recognition (REQ-20261230-005) — release target 1.1: optional local ASR packs Arabic (`ar`) + English (`en`) + French (`fr`), Apache-2.0, downloaded on first use after SHA-256 verification, not embedded in the APK. Pure core `TinyAsrCore.k"
     },
@@ -1218,6 +1233,11 @@
       "release": "1.2.2",
       "title": "REQ-20261230-005-T2 / REQ-20261231-005: TinyASR T2 Voice Gateway — gateway wrapper + /api/ai/voice/transcribe + MCP tools + OpenCode routing",
       "status": "Fixed — needs device check: JVM tests and Node suite pass locally; CI Build/Visual pending; NDK libtinyasr binding, real model download, transcription, dashboard UI, and end-to-end phone verification NOT VERIFIED."
+    },
+    {
+      "release": "1.2.2",
+      "title": "REQ-20261230-005-T3: TinyASR dashboard Voice tab — press-to-talk, i18n AR/EN/FR+pt-BR, mock parity",
+      "status": "Fixed — needs device check: automated Node/JVM tests and preflight pass; CI Build/Visual and real phone verification pending."
     },
     {
       "release": "1.2.2",

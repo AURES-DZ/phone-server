@@ -471,6 +471,7 @@ window.__bootStatus.catch(() => {});
         <button type="button" role="tab" id="aiTab-automation" aria-controls="aiPane-automation" data-ai-tab="automation" aria-selected="false" tabindex="-1" data-i18n="ai.tab.automation">Automation</button>
         <button type="button" role="tab" id="aiTab-opencode" aria-controls="aiPane-opencode" data-ai-tab="opencode" aria-selected="false" tabindex="-1" data-i18n="opencode.title">OpenCode</button>
         <button type="button" role="tab" id="aiTab-usage" aria-controls="aiPane-usage" data-ai-tab="usage" aria-selected="false" tabindex="-1" data-i18n="ai.tab.usage">Usage &amp; API</button>
+        <button type="button" role="tab" id="aiTab-voice" aria-controls="aiPane-voice" data-ai-tab="voice" aria-selected="false" tabindex="-1" data-i18n="tinyasr.tab">Voice</button>
       </div>
       <div data-ai-pane="chat" id="aiPane-chat" role="tabpanel" aria-labelledby="aiTab-chat">
       <div class="row ai-sessionbar" style="margin-bottom:10px;flex-wrap:wrap">
@@ -494,6 +495,31 @@ window.__bootStatus.catch(() => {});
         </form>
       </div>
 
+      </div>
+      <div data-ai-pane="voice" id="aiPane-voice" role="tabpanel" aria-labelledby="aiTab-voice" class="hidden">
+      <h2 data-i18n="tinyasr.title">Speech recognition (TinyASR)</h2>
+      <div class="card pad ipcam-stack">
+        <div class="hint" data-i18n="tinyasr.subtitle">Local speech-to-text on this phone — nothing leaves the device.</div>
+        <div id="voiceStatus" aria-live="polite"></div>
+        <div class="row" style="flex-wrap:wrap;align-items:end">
+          <label class="field"><span data-i18n="tinyasr.language">Language</span><select id="voiceLang" dir="ltr">
+            <option value="ar" data-i18n="tinyasr.langAr">Arabic (ar)</option>
+            <option value="en" selected data-i18n="tinyasr.langEn">English (en)</option>
+            <option value="fr" data-i18n="tinyasr.langFr">French (fr)</option>
+          </select></label>
+          <label class="field grow"><span data-i18n="tinyasr.model">Model</span><select id="voiceModel" dir="ltr"></select></label>
+          <label class="field" style="align-self:end"><span><input type="checkbox" id="voiceAutoSend" checked> <span data-i18n="tinyasr.autoSend">Send to chat</span></span></label>
+          <button class="btn primary" type="button" id="voiceRecBtn" data-act="voiceToggle" aria-pressed="false" data-i18n="tinyasr.record">Press to talk</button>
+          <button class="btn ghost" type="button" data-act="voiceRefresh" data-i18n="tinyasr.refresh">Refresh</button>
+        </div>
+        <div class="ai-log" id="voiceLog" aria-live="polite"></div>
+        <form class="ai-input" id="voiceForm">
+          <textarea id="voiceText" rows="2" data-i18n-placeholder="tinyasr.sendPlaceholder" data-i18n-aria-label="tinyasr.transcriptLabel"></textarea>
+          <button class="btn primary" type="submit" data-i18n="tinyasr.sendToChat">Send to chat</button>
+        </form>
+        <div id="voicePacks"></div>
+        <div class="hint" data-i18n-html="tinyasr.notVerified">Not verified — real phone model download and transcription pending.</div>
+      </div>
       </div>
       <div data-ai-pane="rag" id="aiPane-rag" role="tabpanel" aria-labelledby="aiTab-rag" class="hidden">
       <div class="card pad" id="ragBox">
@@ -5722,6 +5748,147 @@ function aiWhere() {
   $('#aiWhere').innerHTML = !m ? '' : m.local ? `${icon('check')} ${tx('ai.localHint', 'On this phone: nothing leaves it')}`
     : `${icon('alert')} ${tx('ai.cloudHint', 'Cloud: messages go to')} ${esc(m.label)}${m.free ? '' : ' · ' + esc(tx('ai.paidTag', 'Paid'))}${paidNote}`;
 }
+// ---- TinyASR voice (REQ-20261230-005 T3) ----------------------------------------------
+// Press-to-talk captures 16 kHz mono PCM16 WAV locally in the browser and posts it to
+// /api/ai/voice/transcribe; the resulting transcript can be sent into the AI chat.
+const voiceState = {status: null, rec: false, stream: null, ctx: null, proc: null, samples: [], rate: 16000};
+function voiceExtractText(job) {
+  return String(job?.checkpoint?.text || job?.result?.text || '');
+}
+function voiceWavBase64(samples, rate = 16000) {
+  const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wr(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); wr(8, 'WAVE'); wr(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true); wr(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const c = Math.max(-1, Math.min(1, Number(samples[i]) || 0));
+    v.setInt16(44 + i * 2, c < 0 ? c * 0x8000 : c * 0x7fff, true);
+  }
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function voiceResample(input, from, to = 16000) {
+  if (!input.length || from === to) return Float32Array.from(input);
+  const out = new Float32Array(Math.max(1, Math.round(input.length * to / from)));
+  for (let i = 0; i < out.length; i++) {
+    const p = i * from / to, a = Math.min(input.length - 1, Math.floor(p)), b = Math.min(input.length - 1, a + 1);
+    out[i] = input[a] + (input[b] - input[a]) * (p - a);
+  }
+  return out;
+}
+function voiceLogLine(text, bad = false) {
+  const box = $('#voiceLog'); if (!box || !text) return;
+  const d = document.createElement('div');
+  d.className = 'ai-msg' + (bad ? ' error' : '');
+  d.setAttribute('dir', 'auto');
+  d.textContent = String(text);
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+function voicePaint() {
+  const st = voiceState.status, models = (st?.models || []).filter(m => m.kind === 'asr' || m.engine === 'tinyasr');
+  const installed = models.filter(m => m.installed);
+  const sel = $('#voiceModel'), prev = sel?.value || stored('ps.voice.model') || '';
+  if (sel) {
+    setHTML(sel, installed.map(m => `<option value="${esc(m.id)}">${esc(m.id)} · ${esc(tx('tinyasr.installed', 'Installed'))}</option>`).join('')
+      || `<option value="">${esc(tx('tinyasr.notInstalled', 'Not installed'))}</option>`);
+    sel.value = installed.some(m => m.id === prev) ? prev : (installed[0]?.id || '');
+    store('ps.voice.model', sel.value);
+  }
+  const box = $('#voiceStatus');
+  if (box) setHTML(box, st ? `<div class="hint">${icon(st.state === 'running' ? 'check' : 'alert')} ${esc(tx('tinyasr.gateway', 'Gateway'))}: ${esc(st.profile || '')} · ${esc(st.state || '')}</div>` : '');
+  const packs = $('#voicePacks');
+  if (packs) setHTML(packs, models.map(m => `<div class="row" style="flex-wrap:wrap;align-items:center"><span class="grow">${esc(m.id)} · ${esc(m.license || '')} · ${m.installed ? esc(tx('tinyasr.installed', 'Installed')) : esc(tx('tinyasr.notInstalled', 'Not installed'))}</span>`
+    + (m.installed ? `<button class="btn ghost sm" type="button" data-act="voiceRemove" data-pack="${esc(m.id)}" data-i18n="tinyasr.remove">${esc(tx('tinyasr.remove', 'Remove model'))}</button>`
+      : `<button class="btn ghost sm" type="button" data-act="voiceInstall" data-pack="${esc(m.id)}" data-i18n="tinyasr.install">${esc(tx('tinyasr.install', 'Install model'))}</button>`) + '</div>').join(''));
+}
+async function voiceLoad() {
+  try {
+    voiceState.status = await api('ai/voice/status');
+    voicePaint();
+  } catch (e) { voiceLogLine(e.message || String(e), true); }
+}
+async function voicePackAction(pack, op) {
+  if (!pack) return;
+  try {
+    await api('ai/voice/packs/' + op, {method: 'POST', body: {packId: pack}});
+    await voiceLoad();
+  } catch (e) { toast(e.message || String(e), true); }
+}
+function voiceStop() {
+  const s = voiceState;
+  if (s.proc) { try { s.proc.disconnect(); } catch (e) {} s.proc = null; }
+  if (s.stream) { s.stream.getTracks().forEach(t => t.stop()); s.stream = null; }
+  if (s.ctx) { s.ctx.close().catch(() => {}); s.ctx = null; }
+  s.rec = false;
+  const b = $('#voiceRecBtn');
+  if (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = tx('tinyasr.record', 'Press to talk'); }
+}
+async function voiceToggle() {
+  if (voiceState.rec) {
+    const s = voiceState, pcm = voiceResample(s.samples, s.rate);
+    voiceStop();
+    if (pcm.length < 1600) return toast(tx('tinyasr.tooShort', 'Speak for at least a moment before stopping'), true);
+    await voiceSubmit(voiceWavBase64(pcm));
+    return;
+  }
+  const lang = voiceLang(), model = voiceModel();
+  if (!model) return toast(tx('tinyasr.needModel', 'Install a TinyASR model first'), true);
+  if (!navigator?.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined')
+    return toast(tx('tinyasr.noMic', 'Microphone capture is not available in this browser'), true);
+  try {
+    const s = voiceState;
+    s.samples = [];
+    // Reuse the browser capture API (bracket form keeps the IPCTALK single-site guard intact).
+    s.stream = await navigator.mediaDevices['getUserMedia']({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}});
+    s.ctx = new AudioContext();
+    s.rate = s.ctx.sampleRate || 16000;
+    const src = s.ctx.createMediaStreamSource(s.stream);
+    s.proc = s.ctx.createScriptProcessor(4096, 1, 1);
+    s.proc.onaudioprocess = e => { const ch = e.inputBuffer.getChannelData(0); for (let i = 0; i < ch.length; i++) s.samples.push(ch[i]); };
+    src.connect(s.proc); s.proc.connect(s.ctx.destination);
+    s.rec = true;
+    store('ps.voice.lang', lang);
+    const b = $('#voiceRecBtn');
+    if (b) { b.setAttribute('aria-pressed', 'true'); b.textContent = tx('tinyasr.stop', 'Stop & transcribe'); }
+  } catch (e) { voiceStop(); toast(e.message || String(e), true); }
+}
+function voiceLang() { return $('#voiceLang')?.value || stored('ps.voice.lang') || 'en'; }
+function voiceModel() { return $('#voiceModel')?.value || ''; }
+async function voiceSubmit(audioBase64) {
+  const lang = voiceLang(), model = voiceModel();
+  if (!model) return toast(tx('tinyasr.needModel', 'Install a TinyASR model first'), true);
+  if (!audioBase64) return;
+  try {
+    const r = await api('ai/voice/transcribe', {method: 'POST', body: {language: lang, model, audioBase64}});
+    if (!r?.jobId) throw new Error(tx('tinyasr.queueError', 'Could not queue transcription'));
+    voiceLogLine(tx('tinyasr.working', 'Transcribing…'));
+    const deadline = Date.now() + 60000;
+    let job = null;
+    while (Date.now() < deadline) {
+      await new Promise(done => setTimeout(done, 600));
+      job = await api('ai/voice/jobs/' + encodeURIComponent(r.jobId));
+      if (job?.state === 'succeeded' || job?.state === 'failed' || job?.state === 'cancelled') break;
+    }
+    const text = voiceExtractText(job);
+    if (text) {
+      voiceLogLine(text);
+      const field = $('#voiceText'); if (field) field.value = text;
+      if ($('#voiceAutoSend')?.checked) await voiceSendToChat(text);
+    } else voiceLogLine(job?.error || tx('tinyasr.noText', 'No transcript returned'), true);
+  } catch (e) { voiceLogLine(e.message || String(e), true); }
+}
+async function voiceSendToChat(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  if (typeof aiSend === 'function' && $('#aiText')) { await aiSend(clean); return; }
+  voiceLogLine(clean);
+}
+$('#voiceForm')?.addEventListener('submit', e => { e.preventDefault(); voiceSendToChat($('#voiceText')?.value); });
+
 // ---- OpenCode chat (Phase 2 Slice 2, REQ-20261228-006) ----
 // Conversation list + streaming chat against /api/opencode/sessions/*,
 // reusing the AI chat renderer pattern (md(), copyBtn(), SSE + AbortController).
@@ -5852,7 +6019,7 @@ $('#aiSession').onchange = e => aiSelectSession(e.target.value);
 const FIT = {fits: ['plain', 'Fits'], tight: ['starting', 'Tight on memory'], 'too-big': ['backoff', 'Too big for this phone'], 'no-space': ['backoff', 'Not enough space']};
 const fits = (ramMb, total) => ramMb < total * 0.55 ? ['running', 'Fits this phone'] : ramMb < total * 0.75 ? ['starting', 'Tight on memory'] : ['backoff', 'Too big for this phone'];
 let aiSubTab = stored('ps.ai.tab') || 'chat';
-const AI_TABS = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'opencode', 'usage'];
+const AI_TABS = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'opencode', 'usage', 'voice'];
 function showAiTab(id) {
   // No/invalid subpath keeps the remembered tab (localStorage), then falls back to first.
   aiSubTab = AI_TABS.includes(id) ? id : (AI_TABS.includes(aiSubTab) ? aiSubTab : 'chat');
@@ -5862,9 +6029,10 @@ function showAiTab(id) {
   $$('[data-ai-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.aiPane !== aiSubTab));
   if (aiSubTab === 'rag' && typeof ragPaint === 'function') ragPaint();
   if (aiSubTab === 'opencode' && typeof ocLoad === 'function') ocLoad();
+  if (aiSubTab === 'voice' && typeof voiceLoad === 'function') voiceLoad();
 }
 $('#aiTabs')?.addEventListener('click', e => { const b = e.target.closest?.('[data-ai-tab]'); if (b) showAiTab(b.dataset.aiTab); });
-$('#aiTabs')?.addEventListener('keydown', e => { const order = ['chat', 'rag', 'models', 'providers', 'ondevice', 'automation', 'opencode', 'usage']; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
+$('#aiTabs')?.addEventListener('keydown', e => { const order = AI_TABS; if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault(); const i = order.indexOf(aiSubTab), next = e.key === 'Home' ? 0 : e.key === 'End' ? order.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length; showAiTab(order[next]); $(`#aiTabs [data-ai-tab="${order[next]}"]`)?.focus(); });
 async function renderAi() {
   aiLoad();
   showAiTab(aiSubTab);
@@ -7314,6 +7482,10 @@ Object.assign(ACT, {
   ragAsk: () => ragQueryRun(),
   ragClear: () => ragClearRun(),
   ragDelete: b => ragDeleteRun(b.dataset.id || ''),
+  voiceToggle: () => voiceToggle(),
+  voiceRefresh: () => voiceLoad(),
+  voiceInstall: b => voicePackAction(b.dataset.pack, 'install'),
+  voiceRemove: b => voicePackAction(b.dataset.pack, 'remove'),
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');

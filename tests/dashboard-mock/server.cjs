@@ -187,6 +187,12 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   const editionModules = p => { const m = F.modules(p); return (p.edition || 'full') === 'lite' ? {...m, apps: m.apps.filter(a => liteAppIds.has(a.id))} : m; };
   const editionSettings = p => ({...F.settings(p), edition: p.edition || 'full'});
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
+  const voiceInstalled = p => (p.ai.voiceInstalled ||= {'tinyasr-ar': true, 'tinyasr-en': true, 'tinyasr-fr': false});
+  const voiceModels = p => [
+    {id: 'tinyasr-ar', language: 'ar', kind: 'asr', engine: 'tinyasr', bytes: 48500000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-ar', installed: voiceInstalled(p)['tinyasr-ar']},
+    {id: 'tinyasr-en', language: 'en', kind: 'asr', engine: 'tinyasr', bytes: 45200000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-en', installed: voiceInstalled(p)['tinyasr-en']},
+    {id: 'tinyasr-fr', language: 'fr', kind: 'asr', engine: 'tinyasr', bytes: 46800000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-fr', installed: voiceInstalled(p)['tinyasr-fr']}
+  ];
   const phones = () => [cluster.self, ...cluster.members];
   const phoneById = id => need(phones().find(p => p.id === id), 'No such phone');
   const session = req => /(?:^|;\s*)phoneserver_session=([^;]+)/.exec(req.headers.cookie || '')?.[1];
@@ -493,6 +499,24 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       else return false;
       return send(res, ok);
     }
+    // Voice Gateway (TinyASR / VOICEAI) — GET routes (before POST guard)
+    if (method === 'GET' && s[0] === 'voice' && s[1] === 'status') {
+      if (!a.enabled) fail(409, 'Turn on AI first');
+      const hw = p.ai.hardware || {arch: 'aarch64', cores: 8, ramMb: 6144, storageFreeMb: 12000, gpu: 'Adreno', gpuMemMb: 2048, thermal: 'nominal', load: 15, ramBudgetMb: 2048};
+      const profile = p.ai.voiceProfile || 'balanced';
+      const limits = {ultra: {maxJobs: 1, ramMb: 256, minFreeStorageMb: 1024, maxLoad: 80, thermalCap: 'warm'}, balanced: {maxJobs: 2, ramMb: 512, minFreeStorageMb: 1024, maxLoad: 70, thermalCap: 'nominal'}, quality: {maxJobs: 1, ramMb: 1024, minFreeStorageMb: 2048, maxLoad: 60, thermalCap: 'nominal'}, high: {maxJobs: 3, ramMb: 2048, minFreeStorageMb: 1024, maxLoad: 85, thermalCap: 'warm'}, custom: {maxJobs: 4, ramMb: 4096, minFreeStorageMb: 512, maxLoad: 90, thermalCap: 'hot'}}[profile] || {maxJobs: 2, ramMb: 512, minFreeStorageMb: 1024, maxLoad: 70, thermalCap: 'nominal'};
+      const jobs = p.ai.voiceJobs || [];
+      const models = voiceModels(p);
+      return send(res, {state: p.ai.voiceState || 'running', profile, hardware: hw, limits, jobs, models, stats: {total: jobs.length, running: jobs.filter(j => j.state === 'running').length, succeeded: jobs.filter(j => j.state === 'succeeded').length, failed: jobs.filter(j => j.state === 'failed').length}});
+    }
+    if (method === 'GET' && s[0] === 'voice' && s[1] === 'jobs' && s[2] && s.length === 3) {
+      const job = (p.ai.voiceJobs || []).find(j => j.id === s[2]);
+      if (!job) return send(res, {error: 'not found'}, 404);
+      return send(res, job);
+    }
+    if (method === 'GET' && s[0] === 'voice' && s[1] === 'packs' && s.length === 2) {
+      return send(res, voiceModels(p).map(m => ({...m, url: 'https://example.com/' + m.id + '.bin'})));
+    }
     if (method !== 'POST') return false;
     if (s.length === 3 && s[0] === 'providers' && s[2] === 'health') {
       const pr = need(a.providers.find(x => x.id === s[1]), 'No such service');
@@ -581,33 +605,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     }
     if (action === 'speak') { p.lastSpoken = b.text; return send(res, ok); }
     // Voice Gateway (TinyASR / VOICEAI)
-    if (s[0] === 'voice' && s[1] === 'status') {
-      if (!a.enabled) fail(409, 'Turn on AI first');
-      const hw = p.ai.hardware || {arch: 'aarch64', cores: 8, ramMb: 6144, storageFreeMb: 12000, gpu: 'Adreno', gpuMemMb: 2048, thermal: 'nominal', load: 15, ramBudgetMb: 2048};
-      const profile = p.ai.voiceProfile || 'balanced';
-      const limits = {ultra: {maxJobs: 1, ramMb: 256, minFreeStorageMb: 1024, maxLoad: 80, thermalCap: 'warm'}, balanced: {maxJobs: 2, ramMb: 512, minFreeStorageMb: 1024, maxLoad: 70, thermalCap: 'nominal'}, quality: {maxJobs: 1, ramMb: 1024, minFreeStorageMb: 2048, maxLoad: 60, thermalCap: 'nominal'}, high: {maxJobs: 3, ramMb: 2048, minFreeStorageMb: 1024, maxLoad: 85, thermalCap: 'warm'}, custom: {maxJobs: 4, ramMb: 4096, minFreeStorageMb: 512, maxLoad: 90, thermalCap: 'hot'}}[profile] || {maxJobs: 2, ramMb: 512, minFreeStorageMb: 1024, maxLoad: 70, thermalCap: 'nominal'};
-      const jobs = p.ai.voiceJobs || [];
-      const models = [
-        {id: 'tinyasr-ar', kind: 'asr', engine: 'tinyasr', bytes: 48500000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-ar', installed: true},
-        {id: 'tinyasr-en', kind: 'asr', engine: 'tinyasr', bytes: 45200000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-en', installed: true},
-        {id: 'tinyasr-fr', kind: 'asr', engine: 'tinyasr', bytes: 46800000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-fr', installed: false}
-      ];
-      return send(res, {state: p.ai.voiceState || 'running', profile, hardware: hw, limits, jobs, models, stats: {total: jobs.length, running: jobs.filter(j => j.state === 'running').length, succeeded: jobs.filter(j => j.state === 'succeeded').length, failed: jobs.filter(j => j.state === 'failed').length}});
-    }
     if (s[0] === 'voice' && s[1] === 'transcribe') {
       if (!a.enabled) fail(409, 'Turn on AI first');
-      const language = b.language || 'en';
+      const language = ['ar', 'en', 'fr'].includes(b.language) ? b.language : 'en';
       const modelId = b.model;
-      if (!modelId || !models.find(m => m.id === modelId && m.installed)) fail(400, 'Model not installed or not specified');
+      if (!modelId || !voiceModels(p).find(m => m.id === modelId && m.installed)) fail(400, 'Model not installed or not specified');
       if (!b.audioBase64) fail(400, 'audioBase64 required (WAV/PCM 16kHz mono)');
-      const job = {id: 'asr-' + Date.now(), kind: 'asr', priority: 5, params: {language, model: modelId, audio: '/cache/asr-' + Date.now() + '.wav'}, state: 'queued', createdAt: Date.now()};
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(String(b.audioBase64))) fail(400, 'Invalid base64 audio');
+      const job = {id: 'asr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), kind: 'asr', priority: 5, params: {language, model: modelId, audio: '/cache/asr-' + Date.now() + '.wav'}, state: 'queued', createdAt: Date.now()};
       p.ai.voiceJobs = (p.ai.voiceJobs || []).concat(job);
+      later(() => { if (job.state === 'queued' || job.state === 'running') { job.state = 'succeeded'; job.progress = 100; job.checkpoint = {text: '[NOT VERIFIED: mock transcript for ' + language + ']', language, durationSec: 0, model: modelId}; job.finishedAt = Date.now(); } }, 20);
       return send(res, {jobId: job.id, status: 'queued'});
-    }
-    if (s[0] === 'voice' && s[1] === 'jobs' && s[2] && s.length === 3) {
-      const job = (p.ai.voiceJobs || []).find(j => j.id === s[2]);
-      if (!job) return send(res, {error: 'not found'}, 404);
-      return send(res, job);
     }
     if (s[0] === 'voice' && s[1] === 'jobs' && s[2] && s[3] === 'cancel') {
       const idx = (p.ai.voiceJobs || []).findIndex(j => j.id === s[2]);
@@ -616,28 +624,21 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       p.ai.voiceJobs[idx].finishedAt = Date.now();
       return send(res, {ok: true});
     }
-    if (s[0] === 'voice' && s[1] === 'packs') {
-      return send(res, [
-        {id: 'tinyasr-ar', language: 'ar', bytes: 48500000, ramMb: 128, url: 'https://example.com/tinyasr-ar.bin', sha256: 'placeholder-ar', license: 'Apache-2.0', commercialUse: true, version: '1.0', installed: true},
-        {id: 'tinyasr-en', language: 'en', bytes: 45200000, ramMb: 128, url: 'https://example.com/tinyasr-en.bin', sha256: 'placeholder-en', license: 'Apache-2.0', commercialUse: true, version: '1.0', installed: true},
-        {id: 'tinyasr-fr', language: 'fr', bytes: 46800000, ramMb: 128, url: 'https://example.com/tinyasr-fr.bin', sha256: 'placeholder-fr', license: 'Apache-2.0', commercialUse: true, version: '1.0', installed: false}
-      ]);
-    }
     if (s[0] === 'voice' && s[1] === 'packs' && s[2] === 'install') {
-      const packId = b.packId;
-      const pack = [{id: 'tinyasr-ar', installed: true}, {id: 'tinyasr-en', installed: true}, {id: 'tinyasr-fr', installed: false}].find(p => p.id === packId);
-      if (!pack) return send(res, {ok: false, reason: 'unknown-pack'}, 400);
-      if (pack.installed) return send(res, {ok: false, reason: 'already-installed'}, 400);
+      const packId = b.id || b.packId;
+      const installed = voiceInstalled(p);
+      if (!(packId in installed)) return send(res, {ok: false, reason: 'unknown-pack'}, 400);
+      if (installed[packId]) return send(res, {ok: false, reason: 'already-installed'}, 400);
       if (packId.includes('fr')) return send(res, {ok: false, reason: 'placeholder-hash'}, 400); // simulate placeholder hash
-      pack.installed = true;
+      installed[packId] = true;
       return send(res, {ok: true, reason: ''});
     }
     if (s[0] === 'voice' && s[1] === 'packs' && s[2] === 'remove') {
-      const packId = b.packId;
-      const pack = [{id: 'tinyasr-ar', installed: true}, {id: 'tinyasr-en', installed: true}, {id: 'tinyasr-fr', installed: false}].find(p => p.id === packId);
-      if (!pack) return send(res, {ok: false, reason: 'unknown-model'}, 400);
-      if (!pack.installed) return send(res, {ok: false, reason: 'not-installed'}, 400);
-      pack.installed = false;
+      const packId = b.id || b.packId;
+      const installed = voiceInstalled(p);
+      if (!(packId in installed)) return send(res, {ok: false, reason: 'unknown-model'}, 400);
+      if (!installed[packId]) return send(res, {ok: false, reason: 'not-installed'}, 400);
+      installed[packId] = false;
       return send(res, {ok: true, reason: ''});
     }
     if (s[0] === 'voice' && s[1] === 'profile') {
