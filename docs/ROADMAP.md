@@ -34,7 +34,7 @@ when they are stale.
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
-- [MCP (AI control)](#mcp-ai-control) — done 9, in progress 2, open 4
+- [MCP (AI control)](#mcp-ai-control) — done 9, in progress 2, open 5
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
@@ -59,7 +59,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 201 done, 128 in progress, 74 open.
+**Totals:** 201 done, 128 in progress, 75 open.
 
 ### Status snapshot
 
@@ -86,7 +86,7 @@ when they are stale.
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 5 | 1 | 1 |
-| MCP (AI control) | 9 | 2 | 4 |
+| MCP (AI control) | 9 | 2 | 5 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
@@ -1530,6 +1530,13 @@ itself; the feature they touch keeps its item further up this file.
   - [ ] VOICEAI-R5 Phase 5: MCP/API/automation and the premium Studio UI.
   - [ ] VOICEAI-R6 Phase 6: security, Android compatibility, Playwright evidence, documentation and release.
 - [x] Agent-module live-driven model selection (OPENCODE-R3): selection reads the cached live catalog before writing config, so a healed live default can never be rewritten as a stale saved id. **Progress (1.0.60):** `lastLiveModels` cached after every successful `/api/model` read, passed into selection by default, live read reused after the config write, title/small matched live, pure-core tests for stale/live/empty inputs; a real-phone check remains. **Removed in Phase 1 (REQ-20261228-006, 28 December 2026)** — clean slate; smart re-integration is tracked in the agent-chat section below.
+- [ ] TinyASR local speech recognition (REQ-20261230-005) — release target 1.1: optional local ASR packs Arabic (`ar`) + English (`en`) + French (`fr`), Apache-2.0, downloaded on first use after SHA-256 verification, not embedded in the APK. Pure core `TinyAsrCore.kt` + 12 JVM tests: pack definitions, license, SHA-256 verification (rejects placeholder/mismatch), install with engine-busy guard, remove with in-use guard, JSON shape. i18n EN/AR/PT-BR keys (`tinyasr.*`).
+  - [x] T1 Model pack + license + SHA-256 verification core: `TinyAsrCore.kt` + `TinyAsrCoreTest.kt` (12 JVM tests pass), docs/TINYASR.md, i18n keys. Rust/NDK `libtinyasr` binding, real download and transcription NOT implemented — documented NOT VERIFIED.
+  - [ ] T2 Gateway wrapper + `/api/ai/voice/transcribe` + OpenCode task routing: `VoiceGateway.kt` wiring, NDK/cargo-ndk build prep or documented alternative, JVM + Node tests.
+  - [ ] T3 Dashboard UI (press-to-talk/send recording) + i18n AR/EN/FR + RTL.
+  - [ ] T4 (optional) Telegram Bot long-polling + Chat ID allowlist + voice notes → same path.
+  - [ ] T5 Docs + ROADMAP/NOTES/status closure + CI green + usage guide; real-phone model download/transcription NOT VERIFIED unless run on device.
+
 - [~] AI section simplification (AIUX-R1, REQ-20261222-012): one clear hierarchy for Phone Server AI vs OpenCode, advanced routing behind a disclosure, and a real model hand-off between them. **Progress (1.0.60):** explainer cards with cross-links, advanced disclosures, **Use in OpenCode** through the real default route with honest refusal, Android "AI & OpenCode" settings row, EN/AR/PT-BR strings and tests; real-phone verification of the hand-off remains. **Phase 1 update (28 December 2026):** the separate agent-module card and model hand-off are removed (REQ-20261228-006); the single-system AI page and its advanced disclosures remain, and real-phone verification is still open.
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
 - [x] OpenCode module (1.0.18): npm `opencode-ai` installed from the musl platform package with SHA-512 verification, a generated password,

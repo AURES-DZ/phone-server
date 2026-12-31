@@ -49,6 +49,15 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** `53c523c` added `import java.io.File`, passed `r` into `nginxProxyRouteDelete`, corrected DELETE dispatch to `seg.size == 3 && seg[1] == "routes"`; `9b517c7` regenerated the route snapshot (241 entries). Build 52890212697 green (checks/apk/secrets all success). AdGuard block page T1/T2: `app/src/main/assets/blockpage/index.html` (self-contained, EN/AR/PT-BR, RTL, dark/light, reassurance phrase, no external requests), `NginxProxyCore` block page settings + catch-all config + 4 new JVM tests, `Config.kt`/`Paths.kt`/`DashboardNginxProxyRoutes.kt`/`dashboard.html`/`dashboard-i18n.js` wiring, mock parity and `tests/blockpage.test.cjs` (4 tests). Full Node suite: 845 pass / 0 fail / 1 skipped. AdGuard `AdGuardHome.yaml` `custom_ip` safe patch NOT wired; port 80 on unrooted Android unavailable; device/browser visual NOT VERIFIED.
 - **Status:** Fixed — needs device check: CI Build 52890212697 green on `9b517c7`; block page T1/T2 locally green; CI on new block-page tip pending.
 
+### REQ-20261230-005: TinyASR local speech recognition T1
+
+- **Report:** Owner order REQ-20261230-005 Priority 4: TinyASR (Arabic `ar` + English `en` + French `fr`) local speech-to-text, T1 model-pack core.
+- **Cause:** New feature; no prior implementation. Requires Apache-2.0 packs downloaded after SHA-256 verification, not embedded in APK.
+- **Fix:** Added `app/src/main/java/dev/phoneserver/TinyAsrCore.kt` (pure Kotlin, zero Android imports): three default-off packs `tinyasr-ar`/`tinyasr-en`/`tinyasr-fr`, Apache-2.0 license shown before install, pinned SHA-256 verification rejecting placeholder/mismatch/bad-hex, install requiring verification with engine-busy guard, remove refusing in-use packs, `Transcribe` result shape, JSON exposure that omits no secrets. Added `TinyAsrCoreTest.kt` (12 JVM tests: pack ids/languages, default-off/Apache-2.0, pack lookup, SHA-256 accept/reject, install verification/engine-busy/unknown-pack, remove in-use, packsJson shape, Transcribe shape). Added i18n keys `tinyasr.*` in en/ar/pt-BR (dashboard-i18n.js), `tests/i18n.test.cjs` 10/10. Added docs/TINYASR.md design doc with honest limitations (NDK binding, real download and transcription NOT VERIFIED). Registered in ROADMAP.md (T1 `[x]`, T2-T5 `[ ]`).
+- **Status:** Fixed — needs device check: 12 JVM tests pass locally; Rust/NDK `libtinyasr` binding, real model download, transcription, dashboard UI and API NOT VERIFIED on device; CI on new tip pending.
+
+- **Status:** Fixed — needs device check: CI Build 52890212697 green on `9b517c7`; block page T1/T2 locally green; CI on new block-page tip pending.
+
 ## 1.2.1 — 27 December 2026
 ### REQ-20261229-020: GitHub repo page rebuild (README, metadata, license and default-branch diagnosis)
 

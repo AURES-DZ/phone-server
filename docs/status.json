@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-31T03:06:55.228Z",
+  "generatedAt": "2026-12-31T05:15:05.922Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 81,
+    "roadmapOpen": 86,
     "roadmapPartial": 128,
-    "notesNeedingCheck": 205
+    "notesNeedingCheck": 206
   },
   "missions": [
     {
@@ -844,6 +844,31 @@
     },
     {
       "section": "MCP (AI control)",
+      "state": "open",
+      "text": "TinyASR local speech recognition (REQ-20261230-005) — release target 1.1: optional local ASR packs Arabic (`ar`) + English (`en`) + French (`fr`), Apache-2.0, downloaded on first use after SHA-256 verification, not embedded in the APK. Pure core `TinyAsrCore.k"
+    },
+    {
+      "section": "MCP (AI control)",
+      "state": "open",
+      "text": "T2 Gateway wrapper + `/api/ai/voice/transcribe` + OpenCode task routing: `VoiceGateway.kt` wiring, NDK/cargo-ndk build prep or documented alternative, JVM + Node tests."
+    },
+    {
+      "section": "MCP (AI control)",
+      "state": "open",
+      "text": "T3 Dashboard UI (press-to-talk/send recording) + i18n AR/EN/FR + RTL."
+    },
+    {
+      "section": "MCP (AI control)",
+      "state": "open",
+      "text": "T4 (optional) Telegram Bot long-polling + Chat ID allowlist + voice notes → same path."
+    },
+    {
+      "section": "MCP (AI control)",
+      "state": "open",
+      "text": "T5 Docs + ROADMAP/NOTES/status closure + CI green + usage guide; real-phone model download/transcription NOT VERIFIED unless run on device."
+    },
+    {
+      "section": "MCP (AI control)",
       "state": "partial",
       "text": "AI section simplification (AIUX-R1, REQ-20261222-012): one clear hierarchy for Phone Server AI vs OpenCode, advanced routing behind a disclosure, and a real model hand-off between them. **Progress (1.0.60):** explainer cards with cross-links, advanced disclosu"
     },
@@ -1210,8 +1235,13 @@
       "status": "Fixed — needs device check. Local: 12 JVM tests OK; full Node suite and roadmap-count --write/--check green. CI Build/Visual pending on new tip."
     },
     {
-      "release": "1.2.1 — 27 December 2026",
+      "release": "Rules",
       "title": "REQ-20261230-021: Nginx proxy CI red fixes + AdGuard block page T1/T2",
+      "status": "Fixed — needs device check: CI Build 52890212697 green on `9b517c7`; block page T1/T2 locally green; CI on new block-page tip pending."
+    },
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261230-005: TinyASR local speech recognition T1",
       "status": "Fixed — needs device check: CI Build 52890212697 green on `9b517c7`; block page T1/T2 locally green; CI on new block-page tip pending."
     },
     {
