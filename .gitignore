@@ -26,3 +26,4 @@ dist/
 
 # CI preflight/test logs
 .ci-logs/
+gitleaks
