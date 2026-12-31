@@ -115,6 +115,8 @@ class Dashboard(internal val ctx: Context) {
     internal val vault by lazy { CredentialVault(ctx) }
     internal val voiceGatewayLazy = lazy { VoiceGateway(ctx).also { it.start() } }
     internal val voiceGateway by voiceGatewayLazy
+    internal val voiceTelegramLazy = lazy { VoiceTelegram(ctx, voiceGateway).also { it.start() } }
+    internal val voiceTelegram by voiceTelegramLazy
     internal val sharesApi by lazy { SharesApi(ctx, cluster, { r -> apiBase(r) }, { r -> authorized(r) }) }
     internal val notificationInbox by lazy { NotificationInbox(ctx) }
     // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
@@ -139,6 +141,7 @@ class Dashboard(internal val ctx: Context) {
         if (cfg.solverEnabled) solver.start()
         if (aiOn) routinesLazy.value
         if (aiOn) voiceGatewayLazy.value
+        if (aiOn) voiceTelegramLazy.value
         notify.start()
         Jobs.onFinished = { title, error -> Notify.jobFinished(notify, title, error) }
         AppUpdates.onChecked = { count ->
@@ -184,6 +187,7 @@ class Dashboard(internal val ctx: Context) {
         repeater.suspend()
         if (ddnsLazy.isInitialized()) ddns.stop()
         if (aiLazy.isInitialized()) ai.stop()
+        if (voiceTelegramLazy.isInitialized()) voiceTelegram.stop()
         if (voiceGatewayLazy.isInitialized()) voiceGateway.stop()
         if (solverLazy.isInitialized()) solver.stop()
         network.stop()

@@ -519,6 +519,14 @@ window.__bootStatus.catch(() => {});
         </form>
         <div id="voicePacks"></div>
         <div class="hint" data-i18n-html="tinyasr.notVerified">Not verified — real phone model download and transcription pending.</div>
+        <h3 data-i18n="tinyasr.tgTitle">Telegram voice notes (optional)</h3>
+        <div id="voiceTgStatus" aria-live="polite"></div>
+        <div class="hint" data-i18n="tinyasr.tgHint">Only the Chat IDs listed here can send voice notes. The bot token is stored encrypted and never shown.</div>
+        <div class="row" style="flex-wrap:wrap;align-items:end">
+          <label class="field grow"><span data-i18n="tinyasr.tgAllowlist">Allowed Chat IDs (comma-separated)</span><input id="voiceTgAllowlist" dir="ltr" autocomplete="off"></label>
+          <label class="field grow"><span data-i18n="tinyasr.tgToken">Bot token (leave blank to keep)</span><input id="voiceTgToken" type="password" dir="ltr" autocomplete="off"></label>
+          <button class="btn ghost" type="button" data-act="voiceTgSave" data-i18n="tinyasr.tgSave">Save Telegram settings</button>
+        </div>
       </div>
       </div>
       <div data-ai-pane="rag" id="aiPane-rag" role="tabpanel" aria-labelledby="aiTab-rag" class="hidden">
@@ -5817,10 +5825,26 @@ function voicePaint() {
     + (m.installed ? `<button class="btn ghost sm" type="button" data-act="voiceRemove" data-pack="${esc(m.id)}" data-i18n="tinyasr.remove">${esc(tx('tinyasr.remove', 'Remove model'))}</button>`
       : `<button class="btn ghost sm" type="button" data-act="voiceInstall" data-pack="${esc(m.id)}" data-i18n="tinyasr.install">${esc(tx('tinyasr.install', 'Install model'))}</button>`) + '</div>').join(''));
 }
+async function voiceTgLoad() {
+  try {
+    const st = await api('ai/voice/telegram');
+    const box = $('#voiceTgStatus');
+    if (box) setHTML(box, `<div class="hint">${icon(st.enabled ? 'check' : 'alert')} ${esc(tx('tinyasr.tgBridge', 'Telegram bridge'))}: ${esc(st.enabled ? tx('tinyasr.tgOn', 'On') : tx('tinyasr.tgOff', 'Off'))} · ${esc(tx('tinyasr.tgChats', 'Allowed chats'))}: ${st.allowedChats ?? 0}</div>`);
+  } catch (e) { /* bridge status is best-effort */ }
+}
+async function voiceTgSave() {
+  try {
+    await api('ai/voice/telegram/settings', {method: 'POST', body: {allowlist: $('#voiceTgAllowlist')?.value || '', token: $('#voiceTgToken')?.value || '', language: voiceLang(), model: voiceModel()}});
+    const t = $('#voiceTgToken'); if (t) t.value = '';
+    toast(tx('tinyasr.tgSaved', 'Telegram settings saved'));
+    await voiceTgLoad();
+  } catch (e) { toast(e.message || String(e), true); }
+}
 async function voiceLoad() {
   try {
     voiceState.status = await api('ai/voice/status');
     voicePaint();
+    await voiceTgLoad();
   } catch (e) { voiceLogLine(e.message || String(e), true); }
 }
 async function voicePackAction(pack, op) {
@@ -5883,7 +5907,7 @@ async function voiceSubmit(audioBase64) {
     while (Date.now() < deadline) {
       await new Promise(done => setTimeout(done, 600));
       job = await api('ai/voice/jobs/' + encodeURIComponent(r.jobId));
-      if (job?.state === 'succeeded' || job?.state === 'failed' || job?.state === 'cancelled') break;
+      if (['done', 'succeeded', 'failed', 'cancelled'].includes(job?.state)) break;
     }
     const text = voiceExtractText(job);
     if (text) {
@@ -7501,6 +7525,7 @@ Object.assign(ACT, {
   voiceRefresh: () => voiceLoad(),
   voiceInstall: b => voicePackAction(b.dataset.pack, 'install'),
   voiceRemove: b => voicePackAction(b.dataset.pack, 'remove'),
+  voiceTgSave: () => voiceTgSave(),
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');

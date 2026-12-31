@@ -29,7 +29,7 @@ test('tinyasr voice i18n keys exist in en/ar/pt-BR', () => {
     ar: i18n.slice(i18n.indexOf('ar: {'), i18n.indexOf("'pt-BR': {")),
     'pt-BR': i18n.slice(i18n.indexOf("'pt-BR': {")),
   };
-  const keys = ['tinyasr.tab','tinyasr.title','tinyasr.subtitle','tinyasr.language','tinyasr.model','tinyasr.autoSend','tinyasr.record','tinyasr.stop','tinyasr.refresh','tinyasr.sendPlaceholder','tinyasr.transcriptLabel','tinyasr.sendToChat','tinyasr.gateway','tinyasr.needModel','tinyasr.noMic','tinyasr.tooShort','tinyasr.queueError','tinyasr.working','tinyasr.noText','tinyasr.langAr','tinyasr.langEn','tinyasr.langFr','tinyasr.installed','tinyasr.notInstalled','tinyasr.install','tinyasr.remove'];
+  const keys = ['tinyasr.tab','tinyasr.title','tinyasr.subtitle','tinyasr.language','tinyasr.model','tinyasr.autoSend','tinyasr.record','tinyasr.stop','tinyasr.refresh','tinyasr.sendPlaceholder','tinyasr.transcriptLabel','tinyasr.sendToChat','tinyasr.gateway','tinyasr.needModel','tinyasr.noMic','tinyasr.tooShort','tinyasr.queueError','tinyasr.working','tinyasr.noText','tinyasr.langAr','tinyasr.langEn','tinyasr.langFr','tinyasr.installed','tinyasr.notInstalled','tinyasr.install','tinyasr.remove','tinyasr.tgTitle','tinyasr.tgHint','tinyasr.tgAllowlist','tinyasr.tgToken','tinyasr.tgSave','tinyasr.tgBridge','tinyasr.tgOn','tinyasr.tgOff','tinyasr.tgChats','tinyasr.tgSaved'];
   for (const [lang, src] of Object.entries(sections)) {
     for (const key of keys) assert.equal(src.split(`'${key}':`).length - 1, 1, `${lang} has ${key}`);
   }
@@ -62,6 +62,36 @@ test('mock voice routes expose status, transcribe, jobs and packs', async t => {
   await new Promise(r => setTimeout(r, 40));
   const job = await f.req('ai/voice/jobs/' + encodeURIComponent(q.data.jobId));
   assert.equal(job.status, 200);
-  assert.equal(job.data.state, 'succeeded');
+  assert.equal(job.data.state, 'done');
   assert.match(String(job.data.checkpoint?.text || ''), /NOT VERIFIED/);
+});
+
+test('telegram bridge UI wiring exists', () => {
+  assert.match(html, /id="voiceTgAllowlist"/);
+  assert.match(html, /id="voiceTgToken" type="password"/);
+  assert.match(html, /data-act="voiceTgSave"/);
+  assert.match(html, /api\('ai\/voice\/telegram\/settings'/);
+  assert.match(html, /voiceTgSave: \(\) => voiceTgSave\(\)/);
+});
+
+test('mock telegram routes: status, token never echoed, allowlist gate', async t => {
+  const f = await fixture(t);
+  const fakeToken = '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const st0 = await f.req('ai/voice/telegram');
+  assert.equal(st0.status, 200);
+  assert.equal(st0.data.enabled, false);
+  assert.equal(st0.data.hasToken, false);
+  const bad = await f.req('ai/voice/telegram/settings', 'POST', {token: 'nope', allowlist: '111'});
+  assert.equal(bad.status, 400);
+  const save = await f.req('ai/voice/telegram/settings', 'POST', {token: fakeToken, allowlist: '111222333, junk', language: 'ar', model: 'tinyasr-ar'});
+  assert.equal(save.status, 200);
+  assert.equal(JSON.stringify(save.data).includes(fakeToken), false, 'token must never be echoed');
+  assert.equal(save.data.status.hasToken, true);
+  assert.equal(save.data.status.enabled, true);
+  assert.equal(save.data.status.allowedChats, 1);
+  const denied = await f.req('ai/voice/telegram/simulate', 'POST', {chatId: '999', voice: true});
+  assert.equal(denied.data.processed, false);
+  assert.equal(denied.data.reason, 'not-allowed');
+  const allowed = await f.req('ai/voice/telegram/simulate', 'POST', {chatId: '111222333', voice: true});
+  assert.equal(allowed.data.processed, true);
 });

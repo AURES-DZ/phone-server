@@ -421,11 +421,18 @@ class VoiceGateway(internal val ctx: Context) {
  */
 object VoiceGatewayRoutes {
     /** Handles /api/ai/voice/ routes. Returns null if not a voice route. */
-    fun handle(r: Request, seg: List<String>, gateway: VoiceGateway): Response? {
+    fun handle(r: Request, seg: List<String>, gateway: VoiceGateway, telegram: VoiceTelegram): Response? {
         // Voice Gateway is part of the AI subsystem: same gate as routines (409).
         if (seg.firstOrNull() == "voice" && !AiConfig(gateway.ctx).enabled)
             return Response.error(409, "Turn on AI first")
         return when {
+            // Telegram voice bridge (TinyASR T4): /api/ai/voice/telegram[/settings]
+            r.method == "GET" && seg == listOf("voice", "telegram") ->
+                VoiceTelegramRoutes.handle(r, seg.drop(2), telegram)
+
+            r.method == "POST" && seg == listOf("voice", "telegram", "settings") ->
+                VoiceTelegramRoutes.handle(r, seg.drop(2), telegram)
+
             r.method == "GET" && seg == listOf("voice", "status") ->
                 Response.json(gateway.status())
 

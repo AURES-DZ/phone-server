@@ -188,6 +188,9 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   const editionSettings = p => ({...F.settings(p), edition: p.edition || 'full'});
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const voiceInstalled = p => (p.ai.voiceInstalled ||= {'tinyasr-ar': true, 'tinyasr-en': true, 'tinyasr-fr': false});
+  const voiceTg = p => (p.ai.voiceTelegram ||= {hasToken: false, allowlist: [], language: 'ar', model: 'tinyasr-ar', offset: 0});
+  const voiceTgStatus = p => { const c = voiceTg(p); return {enabled: c.hasToken && c.allowlist.length > 0, hasToken: c.hasToken, allowedChats: c.allowlist.length, language: c.language, model: c.model, offset: c.offset, running: true, hint: c.allowlist.length ? '' : 'allowlist-empty'}; };
+  const parseAllowlistMock = raw => [...new Set(String(raw || '').split(/[,\s]+/).map(x => x.trim()).filter(x => /^-?\d{1,20}$/.test(x) || /^@[A-Za-z0-9_]{4,64}$/.test(x)))];
   const voiceModels = p => [
     {id: 'tinyasr-ar', language: 'ar', kind: 'asr', engine: 'tinyasr', bytes: 48500000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-ar', installed: voiceInstalled(p)['tinyasr-ar']},
     {id: 'tinyasr-en', language: 'en', kind: 'asr', engine: 'tinyasr', bytes: 45200000, ramMb: 128, license: 'Apache-2.0', commercialUse: true, version: '1.0', sha256: 'placeholder-en', installed: voiceInstalled(p)['tinyasr-en']},
@@ -507,7 +510,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       const limits = {ultra: {maxJobs: 1, ramMb: 256, minFreeStorageMb: 1024, maxLoad: 80, thermalCap: 'warm'}, balanced: {maxJobs: 2, ramMb: 512, minFreeStorageMb: 1024, maxLoad: 70, thermalCap: 'nominal'}, quality: {maxJobs: 1, ramMb: 1024, minFreeStorageMb: 2048, maxLoad: 60, thermalCap: 'nominal'}, high: {maxJobs: 3, ramMb: 2048, minFreeStorageMb: 1024, maxLoad: 85, thermalCap: 'warm'}, custom: {maxJobs: 4, ramMb: 4096, minFreeStorageMb: 512, maxLoad: 90, thermalCap: 'hot'}}[profile] || {maxJobs: 2, ramMb: 512, minFreeStorageMb: 1024, maxLoad: 70, thermalCap: 'nominal'};
       const jobs = p.ai.voiceJobs || [];
       const models = voiceModels(p);
-      return send(res, {state: p.ai.voiceState || 'running', profile, hardware: hw, limits, jobs, models, stats: {total: jobs.length, running: jobs.filter(j => j.state === 'running').length, succeeded: jobs.filter(j => j.state === 'succeeded').length, failed: jobs.filter(j => j.state === 'failed').length}});
+      return send(res, {state: p.ai.voiceState || 'running', profile, hardware: hw, limits, jobs, models, stats: {total: jobs.length, running: jobs.filter(j => j.state === 'running').length, succeeded: jobs.filter(j => j.state === 'done' || j.state === 'succeeded').length, failed: jobs.filter(j => j.state === 'failed').length}});
     }
     if (method === 'GET' && s[0] === 'voice' && s[1] === 'jobs' && s[2] && s.length === 3) {
       const job = (p.ai.voiceJobs || []).find(j => j.id === s[2]);
@@ -516,6 +519,10 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     }
     if (method === 'GET' && s[0] === 'voice' && s[1] === 'packs' && s.length === 2) {
       return send(res, voiceModels(p).map(m => ({...m, url: 'https://example.com/' + m.id + '.bin'})));
+    }
+    if (method === 'GET' && s[0] === 'voice' && s[1] === 'telegram' && s.length === 2) {
+      if (!a.enabled) fail(409, 'Turn on AI first');
+      return send(res, voiceTgStatus(p));
     }
     if (method !== 'POST') return false;
     if (s.length === 3 && s[0] === 'providers' && s[2] === 'health') {
@@ -605,6 +612,26 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     }
     if (action === 'speak') { p.lastSpoken = b.text; return send(res, ok); }
     // Voice Gateway (TinyASR / VOICEAI)
+    if (s[0] === 'voice' && s[1] === 'telegram' && s[2] === 'settings') {
+      if (!a.enabled) fail(409, 'Turn on AI first');
+      const c = voiceTg(p);
+      if (b.token) {
+        if (!/^\d{5,15}:[A-Za-z0-9_\-]{20,64}$/.test(String(b.token))) fail(400, "That bot token doesn't look right");
+        c.hasToken = true;
+      }
+      if ('allowlist' in b) c.allowlist = parseAllowlistMock(b.allowlist);
+      if (['ar', 'en', 'fr'].includes(b.language)) c.language = b.language;
+      if (b.model) c.model = String(b.model);
+      return send(res, {ok: true, status: voiceTgStatus(p)});
+    }
+    if (s[0] === 'voice' && s[1] === 'telegram' && s[2] === 'simulate') {
+      // Mock-only test hook (like providers/health {"fail":true}): proves the allowlist gate.
+      if (!a.enabled) fail(409, 'Turn on AI first');
+      const c = voiceTg(p);
+      const chatId = String(b.chatId || '');
+      if (!c.allowlist.includes(chatId)) return send(res, {processed: false, reason: 'not-allowed'});
+      return send(res, {processed: true, reason: '', reply: b.voice ? '[NOT VERIFIED: mock transcript]' : 'ok'});
+    }
     if (s[0] === 'voice' && s[1] === 'transcribe') {
       if (!a.enabled) fail(409, 'Turn on AI first');
       const language = ['ar', 'en', 'fr'].includes(b.language) ? b.language : 'en';
@@ -614,7 +641,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (!/^[A-Za-z0-9+/]*={0,2}$/.test(String(b.audioBase64))) fail(400, 'Invalid base64 audio');
       const job = {id: 'asr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), kind: 'asr', priority: 5, params: {language, model: modelId, audio: '/cache/asr-' + Date.now() + '.wav'}, state: 'queued', createdAt: Date.now()};
       p.ai.voiceJobs = (p.ai.voiceJobs || []).concat(job);
-      later(() => { if (job.state === 'queued' || job.state === 'running') { job.state = 'succeeded'; job.progress = 100; job.checkpoint = {text: '[NOT VERIFIED: mock transcript for ' + language + ']', language, durationSec: 0, model: modelId}; job.finishedAt = Date.now(); } }, 20);
+      later(() => { if (job.state === 'queued' || job.state === 'running') { job.state = 'done'; job.progress = 100; job.checkpoint = {text: '[NOT VERIFIED: mock transcript for ' + language + ']', language, durationSec: 0, model: modelId}; job.finishedAt = Date.now(); } }, 20);
       return send(res, {jobId: job.id, status: 'queued'});
     }
     if (s[0] === 'voice' && s[1] === 'jobs' && s[2] && s[3] === 'cancel') {
