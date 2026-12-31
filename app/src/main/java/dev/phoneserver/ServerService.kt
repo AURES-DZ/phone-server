@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -319,16 +319,32 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         runCatching { watchWifiForUpdates() }
     }
 
-    /** Asks for an update check when the phone joins a Wi-Fi network. Best-effort. */
+    /** The network callback registered by [watchWifiForUpdates]; one per service, unregistered in [onDestroy]. */
+    private var wifiCallback: ConnectivityManager.NetworkCallback? = null
+
+    /**
+     * Asks for an update check when the phone joins a Wi-Fi network. Best-effort.
+     * Registered once: [launch] runs again on every service restart, and a fresh callback each
+     * time would leak the old one in ConnectivityManager (and fire duplicate checks).
+     */
     private fun watchWifiForUpdates() {
+        if (wifiCallback != null) return
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
-        cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+        val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
                     runCatching { Updater.triggerCheck(this@ServerService, "wifi") }
                 }
             }
-        })
+        }
+        wifiCallback = cb
+        runCatching { cm.registerDefaultNetworkCallback(cb) }.onFailure { wifiCallback = null }
+    }
+
+    private fun stopWatchingWifi() {
+        val cb = wifiCallback ?: return
+        wifiCallback = null
+        runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -374,6 +390,7 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
     override fun onDestroy() {
         DockLauncher.unregister(this)
         runCatching { CallState.stop() }
+        stopWatchingWifi()
         active = false
         if (current === this) current = null
         try {

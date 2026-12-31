@@ -1,4 +1,4 @@
-﻿# Notes & fault ledger · دفتر الملاحظات والأعطال
+# Notes & fault ledger · دفتر الملاحظات والأعطال
 
 Every fault, complaint or note the maintainer reports is recorded here in the same change that
 addresses it. Read this file before starting work, so nothing reported earlier is lost between
@@ -18,6 +18,13 @@ the reports behind them and for anything that is not a feature.
   already ticked.
 
 ## 1.2.2
+
+### v1.3 W1 review: Wi-Fi update callback leaked on every service restart
+
+- **Report:** W1 core-infra review card (ServerService.kt) — `launch()` runs on every `restartNow()` / deploy restart and registered a fresh `ConnectivityManager.NetworkCallback` each time with no unregister.
+- **Cause:** The callback was registered inline in `watchWifiForUpdates()` and never tied to the service lifecycle, so each restart leaked the previous callback and could trigger several update checks per Wi-Fi change.
+- **Fix:** `wifiCallback` field, `watchWifiForUpdates()` returns when already registered, `stopWatchingWifi()` unregisters and is called from `onDestroy()`; guarded with `runCatching`; `tests/wifi-callback-leak.test.cjs`.
+- **Status:** Fixed — needs device check: Node tests and CI Build; nothing observed on a phone yet.
 
 ### v1.3 W6: AI Resource Governor wiring (routes, MCP, dashboard, spec)
 
