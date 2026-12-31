@@ -3,15 +3,9 @@
   "routes": [
     {
       "method": "DELETE",
-      "path": "/api/:id/nginx-proxy/routes/:action",
+      "path": "/api/:id/routes/:action",
       "status": "handler",
       "shape": "call:nginxProxyRouteDelete"
-    },
-    {
-      "method": "DELETE",
-      "path": "/api/:id/nginx-proxy/routes",
-      "status": "unknown",
-      "shape": "unknown"
     },
     {
       "method": "DELETE",
