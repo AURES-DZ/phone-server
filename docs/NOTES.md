@@ -19,6 +19,20 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### v1.3 W2 review: AuthSecurity duplicate header check
+
+- **Report:** W2 security review card (AuthSecurity.kt) found a duplicated condition in `browserAllowed`: `headers["x-phoneserver-request"] == "1"` was tested twice in the same expression.
+- **Cause:** Copy slip when the non-GET guard was rewritten; no runtime effect (same boolean twice).
+- **Fix:** Removed the duplicate. No behaviour change; `AuthSecurityTest` is unchanged and still green in CI.
+- **Status:** Fixed — needs device check: JVM tests run in CI Build.
+
+### v1.3 W6: AI Resource Governor core + JVM tests
+
+- **Report:** Owner request for explicit control of on-device AI resource use; spec `docs/specs/SPEC-ai-resource-governor.md` cleared for W6 implementation.
+- **Cause:** The AI settings only had a module on/off toggle; no CPU/RAM/token budget, battery profile or per-model limits existed in pure logic.
+- **Fix:** Added `AiResourceGovernorCore.kt` (pure): settings/per-model limits validation, fail-closed `checkModelStart` (disabled, profile allow list, charging-only on battery), battery throttle thresholds (Power Save 50 %, Balanced 20 %), CPU/RAM over-limit throttling, `applyLimits` (CPU affinity bitmask, memory bytes, wake-lock level, request cap), telemetry merge. Added `AiResourceGovernorCoreTest.kt` (8 JVM tests) — compiled and run locally with kotlinc 2.1.0 + JDK 21 + JUnit 4.13.2: OK (8 tests).
+- **Status:** Open — core + tests only; Config persistence, dashboard API, MCP tools, UI and Node tests are not wired yet (the governor is not called by the running AI).
+
 ### CI red on 1287ccb (run 53001676786): VoiceTelegramCoreTest expected the wrong next offset
 
 - **Report:** CI Build checks job failed at `testFullDebugUnitTest`: `VoiceTelegramCoreTest > parsesVoiceNotesAndTextMessages FAILED` at VoiceTelegramCoreTest.kt:58.
