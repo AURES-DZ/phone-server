@@ -2,6 +2,7 @@ package dev.phoneserver
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 // Nginx path-proxy API (REQ-20261230-021): status, settings, routes.
 // Reached only through Dashboard.handle()'s authorized(r) gate. Never returns secrets.
@@ -19,11 +20,7 @@ internal fun Dashboard.dashboardNginxProxyRoutes(
         r.method == "GET" && seg == listOf("nginx-proxy", "status") -> Response.json(nginxProxyStatus())
         r.method == "POST" && seg == listOf("nginx-proxy", "settings") -> nginxProxySettingsSave(r)
         r.method == "POST" && seg == listOf("nginx-proxy", "routes") -> nginxProxyRoutesSave(r)
-        r.method == "DELETE" && seg.size == 3 && seg[1] == "nginx-proxy" && seg[2] == "routes" -> {
-            // DELETE /api/nginx-proxy/routes?... not used; single delete via DELETE /api/nginx-proxy/routes/{id}
-            null
-        }
-        r.method == "DELETE" && seg.size == 4 && seg[1] == "nginx-proxy" && seg[2] == "routes" -> nginxProxyRouteDelete(seg[3])
+        r.method == "DELETE" && seg.size == 3 && seg[1] == "routes" -> nginxProxyRouteDelete(r, seg[2])
         else -> null
     }
 }
@@ -71,7 +68,7 @@ internal fun Dashboard.nginxProxyRoutesSave(r: Request): Response {
 }
 
 // DELETE /api/nginx-proxy/routes/{id}: remove one route, persist, write config.
-internal fun Dashboard.nginxProxyRouteDelete(id: String): Response {
+internal fun Dashboard.nginxProxyRouteDelete(r: Request, id: String): Response {
     val s = cfg.nginxProxySettings()
     val next = s.routes.filter { it.id.trim() != id.trim() }
     if (next.size == s.routes.size) return Response.error(404, "no such route")
@@ -84,9 +81,9 @@ internal fun Dashboard.nginxProxyRouteDelete(id: String): Response {
 
 internal fun Dashboard.writeNginxConfig(s: NginxProxySettings) {
     val p = nginxProxyPaths()
-    p.pidFile.parentFile.mkdirs()
-    p.errorLog.parentFile.mkdirs()
-    p.accessLog.parentFile.mkdirs()
+    File(p.pidFile).parentFile.mkdirs()
+    File(p.errorLog).parentFile.mkdirs()
+    File(p.accessLog).parentFile.mkdirs()
     paths.nginxProxyConfig.parentFile.mkdirs()
     paths.nginxProxyConfig.writeText(NginxProxyCore.generateConfig(s, p))
 }
