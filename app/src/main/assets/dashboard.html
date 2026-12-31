@@ -3677,6 +3677,9 @@ async function nginxProxyDialog() {
       <label class="field">Listen port<input type="number" name="port" min="1024" max="65535" value="${st?st.port:NginxProxyDefaultPort()}"></label>
       <label class="field">Bind address<input name="bindHost" value="${st?st.bindHost:'127.0.0.1'}"><span class="hint">Use 127.0.0.1 for phone-only, 0.0.0.0 for LAN (exposes services).</span></label>
       <label class="field">Max body (MiB)<input type="number" name="maxBodyMb" min="1" max="16384" value="${st?st.maxBodyMb:1024}"></label>
+      <label class="check"><input type="checkbox" name="blockPageEnabled"${(st && st.blockPageEnabled) ? ' checked' : ''}><span>${esc(tx('blockpage.enabled', 'Enable AdGuard block page'))}</span></label>
+      <label class="field">Block page port<input type="number" name="blockPagePort" min="1024" max="65535" value="${st?st.blockPagePort:8088}"></label>
+      <label class="field">Block page bind<input name="blockPageBind" value="${st?st.blockPageBind:'127.0.0.1'}"><span class="hint">Use 0.0.0.0 to listen on all interfaces.</span></label>
       <div style="margin-top:8px"><b>${esc(tx('nginxproxy.routes', 'Routes'))}</b> <span class="hint">${esc(tx('nginxproxy.routesHint', '/<prefix> → service:port; longest prefix wins'))}</span></div>
       <div id="routeRows">${routeRows}</div>
       <button type="button" class="btn ghost sm" data-act="routeAdd">${esc(tx('nginxproxy.addRoute', 'Add route…'))}</button>
@@ -3692,6 +3695,9 @@ async function nginxProxyDialog() {
       port: parseInt(form.elements.port?.value || '8090') || 8090,
       bindHost: (form.elements.bindHost?.value || '127.0.0.1').trim(),
       maxBodyMb: parseInt(form.elements.maxBodyMb?.value || '1024') || 1024,
+      blockPageEnabled: !!form.elements.blockPageEnabled?.checked,
+      blockPagePort: parseInt(form.elements.blockPagePort?.value || '8088') || 8088,
+      blockPageBind: (form.elements.blockPageBind?.value || '127.0.0.1').trim(),
       routes: routes.map((r,i) => ({
         id: r.id||'r'+i, prefix: (form.elements.routePrefix?.[i]?.value||'').trim(),
         upstreamHost: ((form.elements.routeUpstream?.[i]?.value||'').split(':')[0]||'127.0.0.1').trim(),

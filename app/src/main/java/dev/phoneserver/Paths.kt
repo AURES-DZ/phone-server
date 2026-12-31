@@ -41,6 +41,8 @@ class Paths(ctx: Context) {
     val nginxProxyPid = File(etc, "nginx-proxy.pid")
     val nginxProxyErrorLog = File(logs, "nginx-proxy-error.log")
     val nginxProxyAccessLog = File(logs, "nginx-proxy-access.log")
+    /** Block page (AdGuard) directory: the static index.html served on any path. */
+    val blockPageRoot = File(root, "blockpage")
     private val shellRc = File(etc, "mkshrc")
 
     fun exe(name: String) = File(libDir, "lib$name.so").path

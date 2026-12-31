@@ -24,7 +24,6 @@ internal fun Dashboard.dashboardNginxProxyRoutes(
         else -> null
     }
 }
-
 // GET /api/nginx-proxy/status: settings, route table, health, generated config footprint.
 internal fun Dashboard.nginxProxyStatus(): JSONObject {
     val s = cfg.nginxProxySettings()
@@ -33,6 +32,9 @@ internal fun Dashboard.nginxProxyStatus(): JSONObject {
         .put("port", s.port)
         .put("bindHost", s.bindHost)
         .put("maxBodyMb", s.maxBodyMb)
+        .put("blockPageEnabled", s.blockPageEnabled)
+        .put("blockPagePort", s.blockPagePort)
+        .put("blockPageBind", s.blockPageBind)
         .put("running", daemon("nginx-proxy") != null)
         .put("routeCount", s.routes.size)
         .put("routes", NginxProxyCore.routesJson(s.routes))
@@ -84,6 +86,7 @@ internal fun Dashboard.writeNginxConfig(s: NginxProxySettings) {
     File(p.pidFile).parentFile.mkdirs()
     File(p.errorLog).parentFile.mkdirs()
     File(p.accessLog).parentFile.mkdirs()
+    File(p.blockPageRoot).mkdirs()
     paths.nginxProxyConfig.parentFile.mkdirs()
     paths.nginxProxyConfig.writeText(NginxProxyCore.generateConfig(s, p))
 }
@@ -94,5 +97,5 @@ internal fun Dashboard.nginxProxyPaths(): NginxProxyPaths =
         paths.nginxProxyPid.path,
         paths.nginxProxyErrorLog.path,
         paths.nginxProxyAccessLog.path,
-        "",
+        paths.blockPageRoot.path,
     )

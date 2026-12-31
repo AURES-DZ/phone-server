@@ -34,6 +34,10 @@ data class NginxProxySettings(
     val routes: List<NginxRoute> = emptyList(),
     /** Request body cap in MiB (nginx `client_max_body_size`). */
     val maxBodyMb: Int = NginxProxyCore.DEFAULT_MAX_BODY_MB,
+    /** Block page (AdGuard) settings. */
+    val blockPageEnabled: Boolean = false,
+    val blockPagePort: Int = NginxProxyCore.DEFAULT_BLOCK_PAGE_PORT,
+    val blockPageBind: String = NginxProxyCore.DEFAULT_BIND_HOST,
 )
 
 data class NginxProxyCheck(val ok: Boolean, val error: String? = null)
@@ -53,6 +57,7 @@ object NginxProxyCore {
     const val DEFAULT_UPSTREAM_HOST = "127.0.0.1"
     const val DEFAULT_READ_TIMEOUT_SEC = 60
     const val DEFAULT_MAX_BODY_MB = 1024
+    const val DEFAULT_BLOCK_PAGE_PORT = 8088
     const val HEALTH_PATH = "/_nginx-health"
 
     /** Ports already owned by Phone Server services; the proxy may never take them. */
@@ -122,6 +127,15 @@ object NginxProxyCore {
         }
         bindHostError(s.bindHost)?.let { return NginxProxyCheck(false, it) }
         if (s.maxBodyMb !in 1..16384) return NginxProxyCheck(false, "max body size must be 1-16384 MiB")
+        if (s.blockPageEnabled) {
+            if (!validListenPort(s.blockPagePort)) {
+                return NginxProxyCheck(false, "block page port must be 1024-65535 and not a reserved Phone Server port")
+            }
+            if (s.blockPagePort == s.port) {
+                return NginxProxyCheck(false, "block page port must differ from the proxy listen port")
+            }
+            bindHostError(s.blockPageBind)?.let { return NginxProxyCheck(false, it) }
+        }
         val ids = HashSet<String>()
         val prefixes = HashSet<String>()
         for (r in s.routes) {
@@ -189,6 +203,20 @@ object NginxProxyCore {
             b.append("    }\n")
         }
         b.append("  }\n")
+        // Block page server (AdGuard): separate listen on blockPagePort, catch-all serves
+        // the static block page asset for any path (required because AdGuard blocks on
+        // the custom IP and browsers request the blocked domain's URL).
+        if (s.blockPageEnabled) {
+            b.append("  server {\n")
+            b.append("    listen ${s.blockPageBind}:${s.blockPagePort};\n")
+            b.append("    server_name _;\n")
+            b.append("    root ${paths.blockPageRoot};\n")
+            b.append("    index index.html;\n")
+            b.append("    location / {\n")
+            b.append("      try_files /index.html =404;\n")
+            b.append("    }\n")
+            b.append("  }\n")
+        }
         b.append("}\n")
         return b.toString()
     }
@@ -260,6 +288,9 @@ object NginxProxyCore {
         if (body.has("port") && body.opt("port") is Number) next = next.copy(port = body.optInt("port"))
         if (body.has("bindHost") && body.opt("bindHost") is String) next = next.copy(bindHost = body.optString("bindHost").trim())
         if (body.has("maxBodyMb") && body.opt("maxBodyMb") is Number) next = next.copy(maxBodyMb = body.optInt("maxBodyMb"))
+        if (body.has("blockPageEnabled") && body.opt("blockPageEnabled") is Boolean) next = next.copy(blockPageEnabled = body.optBoolean("blockPageEnabled"))
+        if (body.has("blockPagePort") && body.opt("blockPagePort") is Number) next = next.copy(blockPagePort = body.optInt("blockPagePort"))
+        if (body.has("blockPageBind") && body.opt("blockPageBind") is String) next = next.copy(blockPageBind = body.optString("blockPageBind").trim())
         if (body.has("routes") && body.opt("routes") is JSONArray) {
             next = next.copy(routes = parseRoutes(body.optJSONArray("routes")))
         }

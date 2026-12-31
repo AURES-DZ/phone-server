@@ -159,4 +159,48 @@ class NginxProxyCoreTest {
         assertEquals(8096, o.getInt("upstreamPort"))
         assertFalse(o.has("password"))
     }
+
+    // --- AdGuard block page (REQ-20261230-021) ---
+
+    @Test fun blockPageDefaultOffAndUnprivilegedPort() {
+        val s = NginxProxySettings()
+        assertFalse(s.blockPageEnabled)
+        assertEquals(8088, s.blockPagePort)
+        val cfg = NginxProxyCore.generateConfig(s, paths)
+        assertFalse(cfg.contains("listen 0.0.0.0:8088"))
+        assertFalse(cfg.contains("root "))
+    }
+
+    @Test fun blockPageConfigIsCatchAllOnDedicatedListener() {
+        val s = NginxProxySettings(blockPageEnabled = true, blockPagePort = 8088, blockPageBind = "0.0.0.0")
+        assertTrue(NginxProxyCore.validate(s).ok)
+        val cfg = NginxProxyCore.generateConfig(s, paths)
+        assertTrue(cfg.contains("listen 0.0.0.0:8088;"))
+        assertTrue(cfg.contains("root " + paths.blockPageRoot + ";"))
+        assertTrue(cfg.contains("location / {"))
+        assertTrue(cfg.contains("try_files /index.html =404;"))
+    }
+
+    @Test fun blockPageRejectsReservedAndPrivilegedPorts() {
+        val reserved = NginxProxySettings(blockPageEnabled = true, blockPagePort = 8080)
+        assertFalse(NginxProxyCore.validate(reserved).ok)
+        val privileged = NginxProxySettings(blockPageEnabled = true, blockPagePort = 80)
+        assertFalse(NginxProxyCore.validate(privileged).ok)
+        val collision = NginxProxySettings(blockPageEnabled = true, blockPagePort = 8090)
+        assertFalse(NginxProxyCore.validate(collision).ok)
+    }
+
+    @Test fun blockPageSettingsFromMergesAndValidatesBind() {
+        val base = NginxProxySettings()
+        val merged = NginxProxyCore.settingsFrom(base, JSONObject()
+            .put("blockPageEnabled", true)
+            .put("blockPagePort", 9091)
+            .put("blockPageBind", "127.0.0.1"))
+        assertTrue(merged.blockPageEnabled)
+        assertEquals(9091, merged.blockPagePort)
+        assertEquals("127.0.0.1", merged.blockPageBind)
+        assertTrue(NginxProxyCore.validate(merged).ok)
+        val bad = merged.copy(blockPageBind = "evil; return 200;")
+        assertFalse(NginxProxyCore.validate(bad).ok)
+    }
 }

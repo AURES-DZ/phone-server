@@ -867,12 +867,35 @@ class Config(ctx: Context) {
             prefs.edit().putInt("nginx_proxy_max_body_mb", v).apply()
         }
 
+    var nginxBlockPageEnabled: Boolean
+        get() = prefs.getBoolean("nginx_block_page_enabled", false)
+        set(v) = prefs.edit().putBoolean("nginx_block_page_enabled", v).apply()
+
+    var nginxBlockPagePort: Int
+        get() = prefs.getInt("nginx_block_page_port", NginxProxyCore.DEFAULT_BLOCK_PAGE_PORT)
+            .takeIf { NginxProxyCore.validListenPort(it) } ?: NginxProxyCore.DEFAULT_BLOCK_PAGE_PORT
+        set(v) {
+            require(NginxProxyCore.validListenPort(v)) { "block page port must be 1024-65535 and not reserved" }
+            prefs.edit().putInt("nginx_block_page_port", v).apply()
+        }
+
+    var nginxBlockPageBindHost: String
+        get() = prefs.getString("nginx_block_page_bind_host", NginxProxyCore.DEFAULT_BIND_HOST)
+            ?.takeIf { NginxProxyCore.bindHostError(it) == null } ?: NginxProxyCore.DEFAULT_BIND_HOST
+        set(v) {
+            require(NginxProxyCore.bindHostError(v) == null) { "bind address must be an IP or hostname" }
+            prefs.edit().putString("nginx_block_page_bind_host", v.trim()).apply()
+        }
+
     fun nginxProxySettings(): NginxProxySettings = NginxProxySettings(
         enabled = nginxProxyEnabled,
         port = nginxProxyPort,
         bindHost = nginxProxyBindHost,
         routes = emptyList(), // routes are managed via POST /api/nginx-proxy/routes
         maxBodyMb = nginxProxyMaxBodyMb,
+        blockPageEnabled = nginxBlockPageEnabled,
+        blockPagePort = nginxBlockPagePort,
+        blockPageBind = nginxBlockPageBindHost,
     )
 
     fun saveNginxProxySettings(s: NginxProxySettings) {
@@ -880,6 +903,9 @@ class Config(ctx: Context) {
         nginxProxyPort = s.port
         nginxProxyBindHost = s.bindHost
         nginxProxyMaxBodyMb = s.maxBodyMb
+        nginxBlockPageEnabled = s.blockPageEnabled
+        nginxBlockPagePort = s.blockPagePort
+        nginxBlockPageBindHost = s.blockPageBind
     }
 
     // Dock 2.0

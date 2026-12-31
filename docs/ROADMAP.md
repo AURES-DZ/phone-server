@@ -34,7 +34,7 @@ when they are stale.
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
-- [MCP (AI control)](#mcp-ai-control) — done 9, in progress 2, open 3
+- [MCP (AI control)](#mcp-ai-control) — done 9, in progress 2, open 4
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
@@ -51,14 +51,15 @@ when they are stale.
 - [Repository & public identity](#repository--public-identity) — done 2, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
 - [File Transfer hub (REQ-20261230-011) — release target 1.1](#file-transfer-hub-req-20261230-011--release-target-11) — done 4, in progress 1, open 0
-- [Nginx path proxy (REQ-20261230-021) — release target 1.1](#nginx-path-proxy-req-20261230-021--release-target-11) — done 2, in progress 0, open 1
+- [Nginx path proxy (REQ-20261230-021) — release target 1.1](#nginx-path-proxy-req-20261230-021--release-target-11) — done 3, in progress 0, open 0
+- [AdGuard custom block page (REQ-20261230-021) — release target 1.1](#adguard-custom-block-page-req-20261230-021--release-target-11) — done 2, in progress 0, open 1
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 198 done, 128 in progress, 73 open.
+**Totals:** 201 done, 128 in progress, 74 open.
 
 ### Status snapshot
 
@@ -85,7 +86,7 @@ when they are stale.
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 5 | 1 | 1 |
-| MCP (AI control) | 9 | 2 | 3 |
+| MCP (AI control) | 9 | 2 | 4 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
@@ -102,7 +103,8 @@ when they are stale.
 | Repository & public identity | 2 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
 | File Transfer hub (REQ-20261230-011) — release target 1.1 | 4 | 1 | 0 |
-| Nginx path proxy (REQ-20261230-021) — release target 1.1 | 2 | 0 | 1 |
+| Nginx path proxy (REQ-20261230-021) — release target 1.1 | 3 | 0 | 0 |
+| AdGuard custom block page (REQ-20261230-021) — release target 1.1 | 2 | 0 | 1 |
 | Update experience | 6 | 0 | 0 |
 | Hard Android limits (design around, never hide) | 0 | 0 | 0 |
 | Rebuilds (requested 11 December 2026) | 2 | 3 | 0 |
@@ -1544,6 +1546,8 @@ itself; the feature they touch keeps its item further up this file.
   revocable from the dashboard or MCP (1.0.14).
 - [x] `opencode` shown in the MCP card with a copy-paste `opencode.json` config and a connection status read from the audit log (1.0.14). **Removed in Phase 1 (REQ-20261228-006).**
 
+- [ ] Explicit AI model resource governor (REQ-20261231-XXX): user-facing control in Phone Server dashboard for the on-device AI model with a clear **on/off toggle**, a **resource consumption ratio slider** (CPU %, RAM limit, max concurrent tokens, battery profile), and **per-model limits** (Gemma, Qwen, Llama.cpp CPU/GPU paths). The governor enforces hard caps via `ServerPower`/`ServerPowerCore` (wake locks, CPU affinity, memory cgroups where available) and exposes real-time telemetry (tokens/s, CPU%, RAM, battery drain) in the AI card. Acceptance: dashboard AI card shows toggle + slider + live telemetry; `ServerPower` acquires/releases locks per profile; model start fails closed when limits exceeded; EN/AR/PT-BR strings; Node + JVM tests for governor logic; device check listed explicitly — real model run on phone with governor active, telemetry verified.
+
 - [ ] Local smart assistant via ai module (provider-matrix, role-separated):
   - Assistant surface over the existing on-device ai-llama module consuming the adopted provider matrix (exec-station v3 plan) without redefining it: answers about family/device state (why is this blocked, schedule conflicts, policy drafts per proposal section 10) are composed from role-scoped MCP data only, cite their sources (device state / policy refs), and prepare actions as drafts with diffs for human approval — never silent policy application. Default inference is on-device; external providers from the matrix are used only when the caller's role consents per provider, payloads are minimized and secret/PII-redacted, and the answer is labeled with provider and data class sent.
   - Role separation is a hard rule, not a prompt instruction: assistant context = caller certificate level (gateway item) intersected with account scopes, enforced server-side on every data access (child queries can never surface sibling/parent data; technician only within delegation and not after expiry); no cross-account conversation memory (per-account context isolation, cleared on logout/account switch); every assistant data access audit-logged like any MCP operation; assistant-originated actions remain drafts until an authorized human approves them through the normal audited paths.
@@ -2203,7 +2207,12 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 ## Nginx path proxy (REQ-20261230-021) — release target 1.1
 - [x] T1 Pure policy core `NginxProxyCore.kt` + 12 JVM tests: route validation, longest-prefix selection, deterministic nginx config generation, reserved-port rejection, injection-safe prefixes, settings merge, route JSON round-trip.
 - [x] T2 API + dashboard UI + i18n: `GET/POST/DELETE /api/nginx-proxy/{status,settings,routes}`, settings/route dialog, EN/AR/PT-BR keys (`nginxproxy.*`), mock parity in `tests/dashboard-mock/server.cjs` + `tests/dashboard-mock.test.cjs`, route snapshot refreshed (242 entries). Process supervision / starting the nginx binary on device is NOT wired (default off, `running` reports false until a binary exists) — NOT VERIFIED on device.
-- [ ] T3 docs/roadmap/status closure: this section, NOTES entry, status.json; handoff + roadmap-count --write/--check.
+- [x] T3 docs/roadmap/status closure: NOTES entry, status.json, route snapshot (241 entries); CI Build 52890212697 green on `9b517c7`. Device process supervision / real nginx binary NOT VERIFIED. (v1.1.0)
+
+## AdGuard custom block page (REQ-20261230-021) — release target 1.1
+- [x] T1 Self-contained static block page `app/src/main/assets/blockpage/index.html`: calm shield identity, reassurance copy in EN/AR/PT-BR with RTL, auto dark/light + manual toggle, WCAG AA contrast and visible focus, `prefers-reduced-motion`, safe `textContent` domain display, no external URLs/CDNs/tracking, no JS required for core copy. `tests/blockpage.test.cjs` (4 tests) verifies self-containment, copy, escaping and catch-all serving on arbitrary hosts/paths.
+- [x] T2 Nginx listener + settings + i18n: `NginxProxySettings.blockPageEnabled/blockPagePort/blockPageBind` (default off, high port 8088, reserved/privileged/collision rejection), catch-all `server` block with `root`/`try_files /index.html =404`, `Config.kt` prefs, `Paths.kt` `blockPageRoot`, dashboard controls + EN/AR/PT-BR keys, mock parity. AdGuard `AdGuardHome.yaml` `filtering.blocking_mode: custom_ip` safe patch is NOT wired yet; port 80 on unrooted Android remains unavailable.
+- [ ] T3 docs/roadmap/status closure, AdGuard YAML integration, and real-browser/device verification: ROADMAP/NOTES/status updated here; Playwright screenshots and real phone NOT VERIFIED.
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.

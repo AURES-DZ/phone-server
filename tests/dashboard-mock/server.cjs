@@ -1821,11 +1821,14 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     // State lives on the phone fixture (`p.nginxProxy`); routes are plain route objects, no secrets.
     if (s[0] === 'nginx-proxy') {
       const np = p.nginxProxy || (p.nginxProxy = {
-        enabled: false, port: 8090, bindHost: '127.0.0.1', maxBodyMb: 1024, routes: [],
+        enabled: false, port: 8090, bindHost: '127.0.0.1', maxBodyMb: 1024,
+        blockPageEnabled: false, blockPagePort: 8088, blockPageBind: '127.0.0.1',
+        routes: [],
       });
       if (method === 'GET' && s.length === 2 && s[1] === 'status') {
         return send(res, {
           enabled: np.enabled, port: np.port, bindHost: np.bindHost, maxBodyMb: np.maxBodyMb,
+          blockPageEnabled: !!np.blockPageEnabled, blockPagePort: np.blockPagePort || 8088, blockPageBind: np.blockPageBind || '127.0.0.1',
           running: false, routeCount: np.routes.length,
           routes: np.routes.map(r => ({
             id: r.id, prefix: r.prefix, upstreamHost: r.upstreamHost, upstreamPort: r.upstreamPort,
@@ -1841,7 +1844,10 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         if (Number.isInteger(b.port) && b.port >= 1024 && b.port <= 65535) np.port = b.port;
         if (typeof b.bindHost === 'string') np.bindHost = b.bindHost;
         if (Number.isInteger(b.maxBodyMb)) np.maxBodyMb = b.maxBodyMb;
-        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'nginx-proxy.settings', args: JSON.stringify({enabled: np.enabled, port: np.port}), ok: true});
+        if (b.blockPageEnabled !== undefined) np.blockPageEnabled = b.blockPageEnabled === true;
+        if (Number.isInteger(b.blockPagePort) && b.blockPagePort >= 1024 && b.blockPagePort <= 65535) np.blockPagePort = b.blockPagePort;
+        if (typeof b.blockPageBind === 'string') np.blockPageBind = b.blockPageBind;
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'nginx-proxy.settings', args: JSON.stringify({enabled: np.enabled, port: np.port, blockPageEnabled: np.blockPageEnabled}), ok: true});
         return send(res, {saved: true});
       }
       if (method === 'POST' && s.length === 2 && s[1] === 'routes') {
