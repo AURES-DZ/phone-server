@@ -143,7 +143,7 @@ class VoiceTelegram(internal val ctx: Context, private val gateway: VoiceGateway
             if (text.isNotEmpty()) send(cfg, u.chatId, "Send a voice note and I will transcribe it on this phone.")
             return
         }
-        if (!VoiceTelegramCore.voiceMimeAllowed(u.mimeType) || VoiceTelegramCore.voiceTooLarge(0, u.durationSec)) {
+        if (!VoiceTelegramCore.voiceMimeAllowed(u.mimeType) || VoiceTelegramCore.voiceTooLarge(0L, u.durationSec)) {
             send(cfg, u.chatId, "That voice note is too long or in an unsupported format.")
             audit("rejected-voice", u.chatId, "duration=${u.durationSec} mime=${u.mimeType}")
             return
@@ -153,7 +153,7 @@ class VoiceTelegram(internal val ctx: Context, private val gateway: VoiceGateway
             val path = info.optJSONObject("result")?.optString("file_path", "").orEmpty()
             if (path.isEmpty()) throw IOException("getFile returned no path")
             val audio = download(cfg.token, path)
-            if (VoiceTelegramCore.voiceTooLarge(audio.length(), u.durationSec)) {
+            if (VoiceTelegramCore.voiceTooLarge(audio.length().toLong(), u.durationSec)) {
                 audio.delete()
                 send(cfg, u.chatId, "That voice note is too large.")
                 audit("rejected-voice", u.chatId, "bytes=${audio.length()}")
