@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### v1.3 W1 review: literal '+' in a URL path was decoded as a space
+
+- **Report:** v1.3 W1 core-infra review (Http.kt): a file whose name contains '+' (for example `report+final.txt`) could not be addressed — the path arrived with a space instead of the plus sign.
+- **Cause:** `Http.read` decoded the whole request target with `URLDecoder.decode`, which applies the form-encoded rule `+` = space to the path as well as the query.
+- **Fix:** Added `Http.decodePath` (replaces `+` with `%2B` before decoding) and used it for the path; the query keeps the form rule. Guarded by `app/src/test/java/dev/phoneserver/HttpPathDecodeTest.kt` (path `/files/a+b.txt`, query `q=x+y&z=%2B` → `x y` and `+`).
+- **Status:** Fixed — needs device check: JVM test added (CI Build); phone runtime NOT VERIFIED.
+
 ### REQ-20261230-005-T2 / REQ-20261231-005: TinyASR T2 Voice Gateway — gateway wrapper + /api/ai/voice/transcribe + MCP tools + OpenCode routing
 
 - **Report:** Owner order REQ-20261230-005 Priority 4: TinyASR T2 gateway wrapper with `/api/ai/voice/transcribe`, OpenCode task routing for "asr" kind, MCP tools (voice_transcribe, voice_gateway_status, voice_models), model install/remove, job queue, hardware detection and resource governor.

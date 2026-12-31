@@ -293,7 +293,7 @@ class Http(
             it.toLongOrNull() ?: throw IOException("invalid length")
         } ?: 0
         val target = parts[1]
-        val path = decode(target.substringBefore('?'))
+        val path = decodePath(target.substringBefore('?'))
         val query = target.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.associate {
             decode(it.substringBefore('=')) to decode(it.substringAfter('=', ""))
         }
@@ -387,6 +387,13 @@ class Http(
     }
 
     private fun decode(s: String) = URLDecoder.decode(s, "UTF-8")
+
+    /**
+     * Path decoding keeps a literal '+' (URLDecoder alone turns it into a space, which breaks
+     * every file whose name contains one, e.g. "report+final.txt"); only the query uses the
+     * form-encoded '+' = space rule.
+     */
+    private fun decodePath(s: String) = URLDecoder.decode(s.replace("+", "%2B"), "UTF-8")
 
     private fun reason(status: Int) = when (status) {
         200 -> "OK"
