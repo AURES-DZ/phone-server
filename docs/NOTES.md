@@ -19,6 +19,20 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### CI red on 1287ccb (run 53001676786): VoiceTelegramCoreTest expected the wrong next offset
+
+- **Report:** CI Build checks job failed at `testFullDebugUnitTest`: `VoiceTelegramCoreTest > parsesVoiceNotesAndTextMessages FAILED` at VoiceTelegramCoreTest.kt:58.
+- **Cause:** The test expected `nextOffset(list, 0) == 14`, but the parsed list keeps only update_ids 10, 11 and 12 (13 has no voice/text, "bad" is not numeric), so the highest kept id + 1 is 13 — the expectation was wrong, not the parser.
+- **Fix:** Corrected the expectation to 13 with a comment naming the kept updates. The test itself is the guard (JVM test runs in CI).
+- **Status:** Fixed — needs device check: JVM test compiles and runs in CI Build only (no local Gradle per RULE-031); CI green on the fix commit is the acceptance gate.
+
+### v1.3 W2 (CM-01): AutomationCore split — pure core has zero Android imports
+
+- **Report:** v1.3 W2 / audit finding CM-01: `AutomationCore.kt` carried Android imports (ActivityManager, WifiManager, Vibrator, TextToSpeech…) so none of its logic could be JVM-tested; the audit recommends split into pure core + Android execution.
+- **Cause:** The automation engine was written as one object mixing schemas/validation with Android state reads and action execution; it also has no callers anywhere in the app (dead code path).
+- **Fix:** `AutomationCore.kt` is now pure (constants, rule/trigger/condition/action schemas, `validateRule`, `parseRules`/`serializeRules`, `batteryMatches`, `timeRangeMatches`, `wifiMatches`) with zero Android imports; Android execution moved unchanged in behaviour to `AutomationAndroid.kt` using the core helpers. Overnight time windows (`22:00`–`06:00`) now match (the old `now >= start && now <= end` form never could). Added `AutomationCoreTest.kt` (7 JVM tests: validation, schema enums, parse/serialize, battery ops, normal + overnight time windows, Wi-Fi matching).
+- **Status:** Fixed — needs device check: JVM tests added (CI Build); calling the still-unwired automation scheduler on a phone remains NOT VERIFIED.
+
 ### v1.3 W1 review: literal '+' in a URL path was decoded as a space
 
 - **Report:** v1.3 W1 core-infra review (Http.kt): a file whose name contains '+' (for example `report+final.txt`) could not be addressed — the path arrived with a space instead of the plus sign.
