@@ -75,6 +75,12 @@
     },
     {
       "method": "ANY",
+      "path": "/api/ai/voice/**",
+      "status": "delegated",
+      "shape": "delegated:VoiceGatewayRoutes"
+    },
+    {
+      "method": "ANY",
       "path": "/api/alerts/**",
       "status": "delegated",
       "shape": "delegated:alerts"

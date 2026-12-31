@@ -3,8 +3,7 @@
 The single place that answers "what is happening now". Any session, on any machine, resumes here.
 Every state change lands in the same commit as the work it describes.
 
-**Last checkpoint:** 20 December 2026 · repo `my-main` (1.0.53 in tree; 1.0.54 route-table cleanup + TASK-001-20/FINDING-002 closure; PR #24 rebuilt and CI-green, merge pending maintainer decision) · OpenCode module
-`opencode-ai 1.19.6` on :4096 (running, 0 restarts, at last check)
+**Last checkpoint:** 31 December 2026 · repo `my-main` (1.2.2 released; v1.3 programme active — W0 foundation; Adreno OpenCL filter + TinyASR T2 Voice Gateway landing) · GAPGS orchestrator
 
 ## Current checkpoint
 
@@ -12,15 +11,15 @@ The block below is the resume point. A session that ends unexpectedly starts her
 a backlog.
 
 ```
-Current mission:   MISSION-001 (runtime integrity) + MISSION-004 (security) in parallel
-Current phase:     1.0.53 in tree (AdGuard filtering self-heal, permission audit, notification inbox); 1.0.54 route-table cleanup on my-main (TASK-001-20 accepted, FINDING-002 closed in code); PR #24 rebuilt fresh from main in wave 20, CI green (build 49559312308), merge is a maintainer decision
-Current task:      Device verification of the 1.0.49–1.0.54 waves (NOTES entries); TASK-001-10 OpenCode device check; TASK-001-24 verify rerun after the unsigned-APK glob fix
-Current agent:     orchestrator
-Current skill:     debugging, code-review, security-audit, web-frontend, performance
-Current tools:     phone-server MCP (read-only) through a local stdio bridge, git (API pushes from the sandbox), node, gitleaks, OSV API, parallel subagents per section
-Next task:         PR #24 maintainer merge decision (rebuilt, CI green — not mergeable from a read-only account) → permissions-tour Android shell → TASK-001-25 app-interface inventory (first step) → silent-install/adaptive-update transports
-Remaining blockers: no local Android SDK; loopback fix needs on-device WebView verification; scoped run_command bind
-Completion:        11 of 48 tasks accepted/advanced (001-01/15/16/17/18/19, 002-01/02, 004-03/06/10/12); see state column
+Current mission:   Phone Server v1.3 — 12-wave review + release programme (docs/V1.3-LEDGER.md)
+Current phase:     v1.2.2 released (14 assets, 2026-12-31) · W0 foundation: v1.3 docs consolidated into docs/audit/v1.3 + docs/specs + docs/plans; RAG index + ledger on disk; Adreno 740 OpenCL filter + TinyASR T2 Voice Gateway landing
+Current task:      W0 — commit/push the Adreno fix, TinyASR T2 voice gateway, v1.3 docs; verify CI on my-main
+Current agent:     GAPGS orchestrator (#0)
+Current skill:     code-review, security-audit, web-frontend, performance, debugging
+Current tools:     git (HTTPS token from ~/.gapgs/vault), node, python3, phone-server RAG (scripts/phone_server_rag.py), GAPGS CLI
+Next task:         W1 Core infra review → W2 Security & accounts (fix AutomationCore Android imports, security-network grade B)
+Remaining blockers: no local Gradle/Android SDK (JVM builds on CI only); device checks need the real phone (see NOTES statuses)
+Completion:        v1.3 plan approved by owner (REQ-20261231-005); W0 in progress
 ```
 
 ## State vocabulary

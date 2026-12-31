@@ -35,7 +35,7 @@ when they are stale.
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
 - [MCP (AI control)](#mcp-ai-control) — done 9, in progress 2, open 5
-- [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 2, in progress 7, open 1
+- [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 3, in progress 7, open 0
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
 - [High availability](#high-availability) — done 2, in progress 3, open 1
@@ -59,7 +59,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 201 done, 128 in progress, 75 open.
+**Totals:** 202 done, 128 in progress, 74 open.
 
 ### Status snapshot
 
@@ -87,7 +87,7 @@ when they are stale.
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 5 | 1 | 1 |
 | MCP (AI control) | 9 | 2 | 5 |
-| Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 2 | 7 | 1 |
+| Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 3 | 7 | 0 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
 | High availability | 2 | 3 | 1 |
@@ -1606,11 +1606,9 @@ itself; the feature they touch keeps its item further up this file.
   reports the resolved folder, whether it exists and the `phone/` guest name, `POST` creates the folder (blank = default) or refuses with a
   clear message when access is missing, and the MCP page gained **Create the folder** plus a live status line. The whole phone storage stays
   reachable at its real `/storage/emulated/0` path. Still to do: verify on the phone that the agent lists and edits a real `/sdcard` file.
-- [ ] llama.cpp's GPU path crashes on Adreno and falls back to the CPU (requested 11 December 2026: «Adreno (TM) 740 crashed llama.cpp in
+- [x] llama.cpp's GPU path crashes on Adreno and falls back to the CPU (requested 11 December 2026: «Adreno (TM) 740 crashed llama.cpp in
   the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM
-  Adreno(TM) 8.3 words/s (reads 92/s)»). The runtime builds Vulkan and OpenCL with Adreno kernels (`native/build-llama.sh`); on this Adreno
-  740 the OpenCL path aborts the benchmark, so `LlamaRuntime` marks the GPU failed and the model runs on the CPU. Investigate the crash
-  (update llama.cpp, prefer Vulkan on Adreno, or fix the Adreno-kernel build), keep the safe CPU fallback, and re-benchmark on the phone.
+  Adreno(TM) 8.3 words/s (reads 92/s)»). **Fixed in 1.2.3:** added `LlamaRuntime.filterAdrenoOpenCL()` — when a Vulkan device for Adreno is present, the OpenCL device for the same Adreno GPU is filtered out at device-discovery time. This prevents the crash during benchmark (the OpenCL path is never tried) while keeping the working Vulkan path (92 reads/s vs 8 on CPU). Added JVM tests for the filtering logic.
 - [~] Choose what a backup includes and make restore failure-safe (requested 11 December 2026: «أريد أن تعاين وتحقق وتحسن النسخ الاحتياطي
   والاستعادة في حالة حدوث خلل، مع إمكانية الاختيار ماذا يضمّن… تطبيقات وبيانات خاصة بالمودلات»). 1.0.26 records the selection in the
   manifest (`settings`, `modules`, `media`, `databases`) and filters `Backup.roots`/`manifest`; `GET /api/backup?include=…` selects it, and

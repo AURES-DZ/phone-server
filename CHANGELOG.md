@@ -3,6 +3,17 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.2.2
+
+- **Platform infrastructure release on `my-main`**: File Transfer hub (T3/T4/T5), Nginx path proxy with custom block page, AdGuard block page, TinyASR model packs (ar/en/fr), and SMOOTH protocol endpoints.
+- **File Transfer (REQ-20261230-011)**: T3 dashboard API/UI/i18n (GET status, POST settings/users/rotate/delete/audit), T4 SFTP audit (public-key-only, host key, logs), T5 docs/roadmap/status closure; CI green on `9b517c7`.
+- **Nginx path proxy (REQ-20261230-021)**: T1 pure core (route validation, longest-prefix selection, deterministic nginx config, reserved-port rejection), T2 API/dashboard UI + i18n (GET/POST/DELETE /api/nginx-proxy/{status,settings,routes}), T3 docs/roadmap/status; default off, port 8090, bind host, body cap.
+- **AdGuard block page (REQ-20261230-021 T3)**: self-contained `blockpage/index.html` (EN/AR/PT-BR, RTL, dark/light, reassurance phrase, no external requests), `NginxProxyCore` block page settings + catch-all config + 4 JVM tests.
+- **TinyASR (REQ-20261230-005)**: local speech recognition model packs for Arabic `ar`, English `en`, French `fr`; Apache-2.0 packs downloaded after SHA-256 verification, not embedded in APK.
+- **SMOOTH protocol**: notification core + event ack core with unique ack_id per test, secret drop in both `redaction.secret` and `privacy.secret`, `MISSING_ERROR_CODE` vs `INVALID_ERROR_CODE` split.
+- **AI provider health**: Check button shows green **Answers** / red **No answer** badge with latency, model count, error and last-checked time; result persisted with provider.
+- **Documentation**: `docs/releases/v1.2.2.md` full release notes; roadmap updated to 45 sections (198 done / 128 in progress / 74 open); AI resource governor SPEC added (`docs/specs/SPEC-ai-resource-governor.md`).
+
 ## 1.2.1
 
 - **Urgent dashboard boot hotfix (REQ-20261226-014)**: moved the PhotoRec/RAG

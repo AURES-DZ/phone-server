@@ -17,6 +17,29 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.2.2
+
+### REQ-20261230-005-T2 / REQ-20261231-005: TinyASR T2 Voice Gateway — gateway wrapper + /api/ai/voice/transcribe + MCP tools + OpenCode routing
+
+- **Report:** Owner order REQ-20261230-005 Priority 4: TinyASR T2 gateway wrapper with `/api/ai/voice/transcribe`, OpenCode task routing for "asr" kind, MCP tools (voice_transcribe, voice_gateway_status, voice_models), model install/remove, job queue, hardware detection and resource governor.
+- **Cause:** T1 core (TinyAsrCore.kt + 12 JVM tests) was complete; T2 gateway wrapper, API endpoints, MCP integration and hardware-aware resource limits were not implemented.
+- **Fix:** Added `VoiceGateway.kt` (Android wrapper with persistent state, model file management, job queue processor, NDK binding placeholder), `VoiceGatewayCore.kt` (pure logic: Hardware detection, profiles ultra/balanced/quality/high/custom, Limits, admit governor, Job manager with priority/age ordering, retry/attempt bounds, Model manager with compatibility checks), `VoiceGatewayRoutes.kt` (GET /api/ai/voice/status, POST /api/ai/voice/transcribe, GET /api/ai/voice/jobs/:id, POST /api/ai/voice/jobs/:id/cancel, GET /api/ai/voice/packs, POST /api/ai/voice/packs/install|remove, POST /api/ai/voice/profile), `McpCore.kt` tools (voice_transcribe, voice_gateway_status, voice_models with enum/default support), `DashboardAiRoutes.kt` routing (voice branch before generic ai), `Dashboard.kt` lifecycle (voiceGatewayLazy start/stop), mock parity in `tests/dashboard-mock/server.cjs`, route snapshot `docs/dashboard-routes.json` (+VoiceGatewayRoutes entry). 12 JVM tests in `VoiceGatewayCoreTest.kt` cover lifecycle, hardware clamping, governor, queue ordering, bounds, job run/fail/retry/cancel/recovery, JSON round-trip, model compatibility, install/remove/idle-unload. Node suite 845 pass / 0 fail / 1 skipped. Real transcription via NDK libtinyasr.so binding, model download, device verification NOT VERIFIED (documented in ROADMAP T2/T5).
+- **Status:** Fixed — needs device check: JVM tests and Node suite pass locally; CI Build/Visual pending; NDK libtinyasr binding, real model download, transcription, dashboard UI, and end-to-end phone verification NOT VERIFIED.
+
+### ApprovalCard / NotificationArea positioning in dashboard chat viewport
+
+- **Report:** Component `ApprovalCard` / `NotificationArea` in the Phone Server Dashboard (web) uses `position: fixed; top: 0` or low `z-index`, rendering outside the chat viewport and obscuring content.
+- **Cause:** The approval/notification UI was added as a fixed overlay without a portal to a central modal layer, so it escapes the conversation flow and viewport bounds on mobile/desktop.
+- **Fix:** Move rendering through a React Portal to a central `Modal` component with backdrop, or integrate into `ConversationLog` as high-priority system messages. This keeps the chat viewport clean and ensures proper stacking, RTL/LTR, and a11y.
+- **Status:** Open — to be addressed in W10 (Dashboard web UI wave).
+
+### REQ-20261230-011 / REQ-20261230-021 / REQ-20261230-005: 1.2.2 Platform infrastructure release
+
+- **Report:** Owner order REQ-20261231-001 / REQ-20261230-043 / REQ-20261230-044: complete all Phone Server roadmap tasks and launch release/update, including new explicit AI model resource governor feature.
+- **Cause:** Multiple features developed across T3/T4/T5 (File Transfer), T1-T3 (Nginx proxy + AdGuard block page), T1 (TinyASR), SMOOTH protocol, AI provider health, and AI resource governor SPEC needed consolidation into a single platform release v1.2.2.
+- **Fix:** Consolidated all features into v1.2.2 release: File Transfer hub with dashboard API/UI/i18n, Nginx path proxy with custom block page, AdGuard block page, TinyASR model packs (ar/en/fr), SMOOTH protocol endpoints, AI provider health check, AI resource governor SPEC (`docs/specs/SPEC-ai-resource-governor.md`). Updated README.md, site/index.html, pt-br/index.html, tools/marketing/check-site.mjs to 1.2.2. CHANGELOG.md and NOTES.md updated. Roadmap updated to 45 sections (198 done / 128 in progress / 74 open). Full Node suite: 845 pass / 0 fail / 1 skipped locally. CI Build/Visual on tag v1.2.2 in progress.
+- **Status:** Fixed — needs device check: Node tests and roadmap-count verify locally; CI Build/Visual completion and device/real-client verification required. Device checks for Nginx proxy process supervision, AdGuard block page on device, TinyASR model downloads, SMOOTH end-to-end, AI resource governor implementation NOT VERIFIED.
+
 ### REQ-20261230-011: File Transfer T3/T4/T5 (REQ-20261230-011)
 
 - **Report:** Owner order REQ-20261230-011 Priority 1: finish File Transfer T3 (dashboard API + UI + i18n), then T4 (SFTP audit + SMB decision) and T5 (docs/roadmap/status closure). T1 core and T2 Go daemon are already CI-green (`06af84c`, `8ca21fe`).
@@ -1441,8 +1464,8 @@ the reports behind them and for anything that is not a feature.
 ### llama.cpp's GPU path crashes on Adreno, so models run on the CPU
 - **Report:** «dont forget to fix this "GPU: Adreno (TM) 740, QUALCOMM Adreno(TM) · Adreno (TM) 740 crashed llama.cpp in the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM Adreno(TM) 8.3 words/s (reads 92/s)"».
 - **Cause:** the runtime is built with both Vulkan and OpenCL (Adreno kernels) in `native/build-llama.sh`; on the Adreno 740 the OpenCL path aborts the benchmark, so `LlamaRuntime` records the GPU as failed and the model runs on the CPU (the dashboard prints it as `… crashed llama.cpp in the benchmark`). Note the GPU is far faster at prompt processing (92 reads/s vs 8), so the fix matters.
-- **Fix:** planned — investigate the crash (update llama.cpp, prefer Vulkan on Adreno, or fix the Adreno-kernel build flags), keep the safe CPU fallback, and re-benchmark on the phone. Tracked in `docs/ROADMAP.md`.
-- **Status:** Open — a native runtime task.
+- **Fix:** added `LlamaRuntime.filterAdrenoOpenCL()` in `app/src/main/java/dev/phoneserver/LlamaRuntime.kt` — when a Vulkan device for Adreno is present, the OpenCL device for the same Adreno GPU is filtered out at device-discovery time. This prevents the crash during benchmark (the OpenCL path is never tried) while keeping the working Vulkan path. Added JVM tests: `adrenoOpenCLDevicesAreFilteredOutWhenVulkanPresent`, `nonAdrenoDevicesAreNotFiltered`, `adrenoOpenCLOnlyNoVulkanIsKept`.
+- **Status:** Fixed — needs device check: run benchmark on Adreno 740 and confirm Vulkan is used without OpenCL crash message.
 
 ### Couldn't choose a model for an external AI service (URL + token)
 - **Report:** «i cant choice model to deploy with url and token wher i use ai model ouside the app».
