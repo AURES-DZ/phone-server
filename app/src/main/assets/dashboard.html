@@ -4160,6 +4160,16 @@ async function renderDeploys() {
   }
 }
 const depState = x => x.error ? 'failed' : x.commit ? x.state : 'building';
+// Stop, Start and Restart for a deployment: the same per-service control the modules have.
+const DEP_ACTIVE = s => ['running', 'starting', 'sleeping', 'degraded', 'backoff'].includes(s);
+function depControls(x, cls = 'btn') {
+  if (!x.commit) return '';
+  const btn = (act, ic, label) => `<button class="${cls}" data-act="${act}" data-id="${esc(x.id)}" data-name="${esc(x.name)}">${icon(ic)}${label}</button>`;
+  const st = x.state || 'stopped';
+  if (DEP_ACTIVE(st)) return btn('depStop', 'pause', 'Stop') + btn('depRestart', 'restart', 'Restart');
+  if (st === 'stopped') return btn('depStart', 'play', 'Start');
+  return btn('depStart', 'play', 'Start') + btn('depRestart', 'restart', 'Restart');
+}
 function depChips(x) {
   const chips = [x.source === 'upload' ? `<span class="chip">${icon('upload')}Uploaded</span>` : `<span class="chip" title="${esc(x.repo)}">${icon('git')}<span class="ellipsis">${esc(x.repo.replace(/^https:\/\//, ''))}</span></span>`,
     `<span class="chip">${icon('deploy')}${esc(x.branch)}${x.commit ? ' @ ' + esc(x.commit.slice(0, 7)) : ''}</span>`, `<span class="chip">${icon('port')}Port ${x.port}</span>`];
@@ -4183,6 +4193,7 @@ function drawDepList() {
         ${state === 'running' ? `<a class="btn sm" href="${appUrl(x.port, x.open)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
         <a class="btn sm" href="${hashOf('deploys', x.id)}">${icon('sliders')}Manage</a>
         <button class="btn sm" data-act="redeploy" data-id="${esc(x.id)}" data-name="${esc(x.name)}">${icon('sync')}Redeploy</button>
+        ${depControls(x, 'btn sm')}
         <div class="grow"></div>
         <button class="btn ghost sm icon" data-act="logs" data-svc="deploy-${esc(x.id)}" data-name="${esc(x.name)}" title="${esc(tx('mod.logs', 'Logs'))}" aria-label="${esc(tx('mod.logs', 'Logs'))}">${icon('logs')}</button>
         <button class="btn ghost sm icon danger" data-act="undeploy" data-id="${esc(x.id)}" data-name="${esc(x.name)}" title="Delete" aria-label="Delete">${icon('trash')}</button>
@@ -4196,6 +4207,7 @@ function depHead(d) {
     <div class="grow"><h2 style="margin:0;font-size:var(--text-xl)">${esc(d.name)}</h2><div style="margin-top:4px">${badge(state, d.restarts)}</div></div>
     <div class="row" style="flex-wrap:wrap">${state === 'running' ? `<a class="btn" href="${appUrl(d.port, d.open)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
     <button class="btn" data-act="redeploy" data-id="${esc(d.id)}" data-name="${esc(d.name)}">${icon('sync')}Redeploy</button>
+    ${depControls(d)}
     <button class="btn" data-act="logs" data-svc="deploy-${esc(d.id)}" data-name="${esc(d.name)}">${icon('logs')}Logs</button>
     <button class="btn danger" data-act="depDelete" data-id="${esc(d.id)}" data-name="${esc(d.name)}">${icon('trash')}Delete</button></div></div><div style="height:14px"></div>`;
 }
@@ -7177,6 +7189,9 @@ const ACT = {
   removeMod: b => removeMod(findMod(b.dataset.id)),
   newDeploy: () => newDeploy(),
   redeploy: b => run(api(`deploys/${b.dataset.id}/redeploy`, {method: 'POST'}), 'Redeploying ' + b.dataset.name),
+  depStop: b => run(api(`deploys/${encodeURIComponent(b.dataset.id)}/stop`, {method: 'POST'}), 'Stopping ' + b.dataset.name),
+  depStart: b => run(api(`deploys/${encodeURIComponent(b.dataset.id)}/start`, {method: 'POST'}), 'Starting ' + b.dataset.name),
+  depRestart: b => run(api(`deploys/${encodeURIComponent(b.dataset.id)}/restart`, {method: 'POST'}), 'Restarting ' + b.dataset.name),
   wolEdit: b => wolForm(wolDevices.find(d => d.id === b.dataset.id)),
   wolWake: b => run(api('wol/wake', {method: 'POST', body: {id: b.dataset.id}}), `Magic packet sent to ${b.dataset.name}`),
   async wolDelete(b) {

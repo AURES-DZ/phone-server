@@ -342,7 +342,7 @@ function serviceList(p) {
   const names = [];
   for (const c of CORE) if (p.core[c.id]) names.push(c.service);
   for (const a of p.apps) if (a.installed && a.enabled) names.push(...serviceNames(a.def));
-  for (const dep of p.deploys) if (dep.commit) names.push('deploy-' + dep.id);
+  for (const dep of p.deploys) if (dep.commit && p.svc['deploy-' + dep.id]?.state !== 'stopped') names.push('deploy-' + dep.id);
   if (p.ai.enabled && p.ai.localModel && p.ai.runtimeInstalled && !p.ai.benchmarking) names.push('ai-llama');
   return names;
 }

@@ -158,6 +158,14 @@ test('mock: deployment settings, hooks, uploads and pipelines', async t => {
   const runs = (await r('deploys/my-blog/runs')).data.runs; assert.equal(runs[0].steps[0].log, undefined); const full = (await r(`deploys/my-blog/runs/${runs[1].id}`)).data; assert.ok(full.steps[1].log.includes('AssertionError'));
   const started = (await r('deploys/my-blog/pipeline', 'POST')).data; assert.ok(started.run); assert.equal((await r('deploys/status-page/pipeline', 'POST')).status, 409);
   const created = (await r('deploys', 'POST', {name: 'up-site', source: 'upload', port: 3300, runtime: 'static'})).data; assert.match(created.token, /^hd_/); assert.equal(created.source, 'upload');
+  // Stop, Start and Restart a deployment from the Deployments page.
+  assert.equal((await r('deploys/my-blog/stop', 'POST')).status, 200);
+  assert.equal((await r('deploys/my-blog/stop', 'POST')).status, 409);
+  assert.equal((await r('deploys')).data.find(x => x.id === 'my-blog').state, 'stopped');
+  assert.equal((await r('deploys/my-blog/start', 'POST')).status, 200);
+  assert.ok(['starting', 'running'].includes((await r('deploys')).data.find(x => x.id === 'my-blog').state));
+  assert.equal((await r('deploys/my-blog/restart', 'POST')).status, 200);
+  assert.equal((await r('deploys/up-site/restart', 'POST')).status, 409);
 });
 test('mock: MacroPads deck, validation, press and pairing', async t => {
   const r = await mock(t), deck = (await r('macropads')).data; assert.ok(deck.computers.length); assert.equal(deck.version, 2);

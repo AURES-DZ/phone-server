@@ -1963,6 +1963,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
         return send(res, job(p, `Moving ${d.name}`, () => { p.deploys.push(structuredClone(d)); if (b.removeSource) from.deploys = from.deploys.filter(x => x !== d); }));
       }
       if (method === 'POST' && s[2] === 'redeploy') { const d = need(p.deploys.find(x => x.id === s[1])); return send(res, job(p, `Deploying ${d.name}`, () => { d.commit = F.hex(40); d.error = null; F.bump(p, 'deploy-' + d.id); })); }
+      if (method === 'POST' && s.length === 3 && ['stop', 'start', 'restart'].includes(s[2])) {
+        const d = need(p.deploys.find(x => x.id === s[1])), name = 'deploy-' + d.id;
+        if (s[2] === 'stop') {
+          if (!F.daemon(p, name)) fail(409, `${d.name} is not running`);
+          p.svc[name] = {...(p.svc[name] || {}), state: 'stopped', startingUntil: 0}; return send(res, ok);
+        }
+        if (!d.commit) fail(409, `${d.name} hasn't been deployed yet`);
+        if (s[2] === 'start' && p.svc[name]?.state !== 'stopped') return send(res, ok);
+        p.svc[name] = {...(p.svc[name] || {state: 'running', restarts: 0}), state: 'running'};
+        F.bump(p, name, s[2] === 'restart'); return send(res, ok);
+      }
       if (method === 'DELETE' && s.length === 2) { need(p.deploys.find(x => x.id === s[1])); p.deploys = p.deploys.filter(x => x.id !== s[1]); return send(res, ok); }
     }
     if (s[0] === 'ssh' && s.length === 2 && ['keys', 'sessions', 'history'].includes(s[1])) {

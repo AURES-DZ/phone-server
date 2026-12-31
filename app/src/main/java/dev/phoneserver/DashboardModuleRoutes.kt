@@ -1026,10 +1026,34 @@ internal fun Dashboard.createDeploy(r: Request): Response {
 }
 
 internal fun Dashboard.deployAction(id: String, action: String): Response {
-    deploys.get(id) ?: return Response.error(404, "no deployment $id")
+    val d = deploys.get(id) ?: return Response.error(404, "no deployment $id")
+    val name = Deploys.serviceName(id)
     when (action) {
-        "redeploy" -> ServerService.deploy(ctx, id)
-        "restart" -> return restart(Deploys.serviceName(id))
+        "redeploy" -> {
+            // A redeploy brings a deployment back even if the owner stopped it before.
+            cfg.servicesStopped = cfg.servicesStopped - name
+            ServerService.deploy(ctx, id)
+        }
+        "stop" -> {
+            val dm = daemon(name)
+            if (dm == null && name !in cfg.servicesStopped) return Response.error(409, "${d.name} is not running")
+            // Stays stopped across a server restart, like a stopped module service.
+            cfg.servicesStopped = cfg.servicesStopped + name
+            dm?.stopNow()
+        }
+        "start", "restart" -> {
+            if (deploys.spec(d, alpine) == null) return Response.error(409, "${d.name} hasn't been deployed yet")
+            cfg.servicesStopped = cfg.servicesStopped - name
+            val dm = daemon(name)
+            if (dm != null) {
+                // A stopped daemon has no live loop: startNow is the only way back; restart() is for a running one.
+                if (action == "start" || dm.state == Supervisor.State.STOPPED) dm.startNow() else dm.restart()
+                recordHibActivity(name)
+            } else {
+                // Not in this supervisor's list (stopped before a restart): rebuild it from the saved config.
+                ServerService.restart(ctx)
+            }
+        }
         else -> return Response.error(400, "unknown action $action")
     }
     return Response.ok()

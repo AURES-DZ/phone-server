@@ -97,6 +97,12 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                 startNow()
                 return
             }
+            // A daemon stopped with stopNow (or one that gave up) has no live loop either.
+            if (thread?.isAlive != true) {
+                log.add("! restart requested (starting again)")
+                startNow()
+                return
+            }
             restartRequested = true
             log.add("! restart requested")
             if (!killGroup(SIGTERM)) process?.destroy()
