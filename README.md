@@ -53,9 +53,9 @@ They are product views, not hardware benchmarks.*
 | **Remote access** | Tailscale and Cloudflare Tunnel; Wi-Fi repeater and proxy; no router port forwarding needed |
 | **Desktop companion** | Small Rust binary for Windows, Linux x86_64 and Linux ARM64 — dock strip, MacroPads, IPCam, command opt-in |
 
-## Current release: 1.2.1
+## Current release: 1.2.2
 
-[`1.2.1`](docs/releases/v1.2.1.md) is an urgent dashboard boot hotfix on the `my-main` line after
+[`1.2.2`](docs/releases/v1.2.2.md) is an urgent dashboard boot hotfix on the `my-main` line after
 the 1.2.0 **Living Control Surface** work. It restores the control panel by fixing two top-level
 runtime errors in `dashboard.html` (the PhotoRec/RAG `ACT` assignment ordering and the AURORA-08
 wake listener), and marks the early `/api/status` boot probe rejection as handled so an
@@ -206,7 +206,7 @@ MediaCodec. Patches and build scripts live in [`native/`](native/).
 <a id="download-and-quickstart"></a>
 ## Download and quickstart
 
-Phone Server is **1.2.1**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.2.2**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 [**Download the latest release**](https://github.com/AURES-DZ/phone-server/releases/latest) — the
