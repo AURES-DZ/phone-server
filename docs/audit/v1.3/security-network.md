@@ -66,7 +66,7 @@
   "provider": "duckdns",
   "domain": "srv-phone.duckdns.org",
   "subdomain": "srv-phone",
-  "token": "597aec60-020b-4bb1-8fe0-73eeb228d8ac"
+  "token": "REDACTED (stored in ~/.gapgs/vault/ddns.json, 0600)"
 }
 ```
 
