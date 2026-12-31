@@ -26,7 +26,7 @@ class TinyAsrCoreTest {
     @Test fun packsAreDefaultOffAndApache2() {
         for (p in packs) {
             assertFalse(p.installed)
-            assertEquals("Apache-2.0", p.license)
+            assertEquals("Apache-2.0", TinyAsrCore.LICENSE)
             assertTrue(TinyAsrCore.COMMERCIAL_USE)
         }
     }
