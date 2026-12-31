@@ -55,7 +55,9 @@ class VoiceTelegramCoreTest {
         assertNull(list[1].fileId)
         assertEquals("/status", list[1].text)
         assertEquals("777", list[2].chatId)
-        assertEquals(14, VoiceTelegramCore.nextOffset(list, 0))
+        // Only updates 10, 11 and 12 were kept (13 has no voice/text, "bad" is not a number),
+        // so the next offset is the highest kept update_id + 1.
+        assertEquals(13, VoiceTelegramCore.nextOffset(list, 0))
         assertEquals(99, VoiceTelegramCore.nextOffset(emptyList(), 99))
     }
 
