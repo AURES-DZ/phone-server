@@ -1859,7 +1859,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (s[0] === 'filetransfer') {
       const ft = p.filetransfer || (p.filetransfer = {
         enabled: false, ftpEnabled: false, ftpPlainEnabled: false, webdavEnabled: false,
-        ftpPort: 2121, webdavPort: 8443, bindHost: '127.0.0.1', readOnly: true, roots: ['home', 'www'],
+        ftpPort: 2121, webdavPort: 8444, bindHost: '127.0.0.1', readOnly: true, roots: ['home', 'www'],
         users: [], sshEnabled: true, sshPort: 8022, tailscaleEnabled: false, tailscaleHostname: null,
       });
       const userJson = u => ({name: u.name, readOnly: u.readOnly, createdAt: u.createdAt});

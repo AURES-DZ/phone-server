@@ -20,7 +20,7 @@ class FileTransferCoreTest {
         assertFalse(base.webdavEnabled)
         assertTrue(base.readOnly)
         assertEquals(2121, base.ftpPort)
-        assertEquals(8443, base.webdavPort)
+        assertEquals(8444, base.webdavPort)
         assertEquals("127.0.0.1", base.bindHost)
         assertTrue(FileTransferCore.validate(base).ok)
     }
@@ -38,7 +38,9 @@ class FileTransferCoreTest {
         assertFalse(FileTransferCore.validate(base.copy(ftpPort = 8080)).ok)
         assertFalse(FileTransferCore.validate(base.copy(webdavPort = 443)).ok)
         assertFalse(FileTransferCore.validate(base.copy(webdavPort = 8022)).ok)
-        assertTrue(FileTransferCore.validate(base.copy(ftpPort = 2121, webdavPort = 8443)).ok)
+        assertFalse(FileTransferCore.validate(base.copy(webdavPort = 8443)).ok)
+        assertFalse(FileTransferCore.validate(base.copy(webdavPort = 8090)).ok)
+        assertTrue(FileTransferCore.validate(base.copy(ftpPort = 2121, webdavPort = 8444)).ok)
     }
 
     @Test fun ftpAndWebdavCannotSharePort() {
@@ -157,11 +159,11 @@ class FileTransferCoreTest {
     }
 
     @Test fun endpointsReflectProtocolsAndWarnOnPlainFtp() {
-        val s = base.copy(enabled = true, ftpEnabled = true, webdavEnabled = true, ftpPort = 2121, webdavPort = 8443, bindHost = "0.0.0.0")
+        val s = base.copy(enabled = true, ftpEnabled = true, webdavEnabled = true, ftpPort = 2121, webdavPort = 8444, bindHost = "0.0.0.0")
         val eps = FileTransferCore.endpoints(s, "192.168.1.20", null, 8022)
         assertTrue(eps.any { it.protocol == "sftp" && it.url == "sftp://192.168.1.20:8022" })
         assertTrue(eps.any { it.protocol == "ftps" && it.url == "ftps://192.168.1.20:2121" && it.tls })
-        assertTrue(eps.any { it.protocol == "webdav" && it.url == "https://192.168.1.20:8443" && it.tls })
+        assertTrue(eps.any { it.protocol == "webdav" && it.url == "https://192.168.1.20:8444" && it.tls })
         assertFalse(eps.any { it.protocol == "ftp" && it.tls })
         val plain = FileTransferCore.endpoints(s.copy(ftpEnabled = false, ftpPlainEnabled = true), "192.168.1.20", "phone.ts.net", 8022)
         val ftp = plain.first { it.protocol == "ftp" }

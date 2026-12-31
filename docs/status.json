@@ -1,7 +1,7 @@
 {
   "version": "1.2.2",
   "branch": "my-main",
-  "generatedAt": "2026-12-31T18:16:57.219Z",
+  "generatedAt": "2026-12-31T18:22:44.596Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 87,
     "roadmapPartial": 129,
-    "notesNeedingCheck": 218
+    "notesNeedingCheck": 219
   },
   "missions": [
     {
@@ -1229,6 +1229,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.2",
+      "title": "v1.3 W4 review: WebDAV default port collided with AdGuard HTTPS (8443)",
+      "status": "Fixed — needs device check: Node tests + CI Build; no phone has the hub enabled yet."
+    },
     {
       "release": "1.2.2",
       "title": "v1.3 W3 review: nginx proxy default port collided with the AI API port",

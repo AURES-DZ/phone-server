@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### v1.3 W4 review: WebDAV default port collided with AdGuard HTTPS (8443)
+
+- **Report:** W4 files & data review card — `FileTransferCore.DEFAULT_WEBDAV_PORT` was 8443, the same port as `AdGuardTls.HTTPS_PORT` (AdGuard Home HTTPS/DoH). `RESERVED_PORTS` only had 8080/8800/8801/8022, so the default passed validation.
+- **Cause:** The file-transfer hub (REQ-20261230-011) picked 8443 without checking the AdGuard encrypted-DNS ports.
+- **Fix:** Default WebDAV port is now 8444; `RESERVED_PORTS` now lists 4096, 3000, 1053, 8443, 8854, 8090, 8091, 8446 (2121 stays usable for FTP); `FileTransferCoreTest` updated; `tests/filetransfer-port-collision.test.cjs` guards the constants; mock fixture default follows.
+- **Status:** Fixed — needs device check: Node tests + CI Build; no phone has the hub enabled yet.
+
 ### v1.3 W3 review: nginx proxy default port collided with the AI API port
 
 - **Report:** W3 networking review card — `NginxProxyCore.DEFAULT_PORT` was 8090, the same port as `AiCore.PORT` (the OpenAI-compatible AI API). `RESERVED_PORTS` did not list 8090 either, so default settings passed validation and both servers would fight for the port.

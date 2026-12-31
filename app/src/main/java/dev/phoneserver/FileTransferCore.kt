@@ -64,7 +64,7 @@ data class FileTransferEndpoint(
 
 object FileTransferCore {
     const val DEFAULT_FTP_PORT = 2121
-    const val DEFAULT_WEBDAV_PORT = 8443
+    const val DEFAULT_WEBDAV_PORT = 8444
     const val DEFAULT_BIND_HOST = "127.0.0.1"
     const val DEFAULT_PASSIVE_MIN = 50000
     const val DEFAULT_PASSIVE_MAX = 50100
@@ -84,7 +84,7 @@ object FileTransferCore {
     val ROOT_NAMES: Set<String> = setOf("home", "www", "apps")
 
     /** Ports Phone Server itself uses or reserves; unprivileged range is 1024..65535. */
-    val RESERVED_PORTS: Set<Int> = setOf(8080, 8800, 8801, 8022)
+    val RESERVED_PORTS: Set<Int> = setOf(8080, 8800, 8801, 8022, 4096, 3000, 1053, 8443, 8854, 8090, 8091, 8446)
 
     val BIND_HOSTS: Set<String> = setOf("127.0.0.1", "0.0.0.0")
     private val HOSTNAME = Regex("^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
