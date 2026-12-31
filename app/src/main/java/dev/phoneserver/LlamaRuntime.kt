@@ -271,34 +271,6 @@ class LlamaRuntime(context: Context) {
         if (devices().isEmpty()) log("No GPU that llama.cpp can use was found on this phone.")
         return result
     }
-
-    companion object {
-        private const val REPO = "mecheri-abdellatif-dz/phone-server"
-
-        /**
-         * argv that runs [program] from [dir] through the system linker, with the runtime's
-         * libraries first, then the vendor's (OpenCL lives there on Qualcomm phones).
-         *
-         * LD_LIBRARY_PATH is set by env(1) right before the linker, never on the process
-         * Phone Server starts: the Supervisor starts every daemon through /system/bin/setsid, and a
-         * system program that inherits it loads the runtime's libc++ instead of the system's.
-         * On Android 17 the system's liblog needs a newer libc++, so setsid failed with
-         * "cannot locate symbol _ZNSt3__113__hash_memoryEPKvm" (#27).
-         */
-        fun argv(abi: String, dir: File, program: String, args: List<String>): List<String> =
-            listOf(
-                "/system/bin/env",
-                "LD_LIBRARY_PATH=" + listOf(dir.path, "/vendor/lib64", "/system/lib64").joinToString(":"),
-                if (abi == "x86_64" || abi == "arm64-v8a") "/system/bin/linker64" else "/system/bin/linker",
-                File(dir, program).path,
-            ) + args
-        // Indented lines under "Available devices:", e.g. "  Vulkan0: Samsung Xclipse 940 (11010 MiB, 9000 MiB free)"
-        // or "  GPUOpenCL: QUALCOMM Adreno(TM) 750 (…)"; log lines like "load_backend: …" aren't indented.
-        /** Devices from `llama-server --list-devices` output, as (id, name). */
-        fun parseDevices(out: String) = out.lines().mapNotNull { DEVICE.find(it) }.map { it.groupValues[1] to it.groupValues[2].trim() }
-
-        private val DEVICE = Regex("^\\s{2,}([A-Za-z][A-Za-z0-9]*):\\s+(.+?)(\\s*\\([^()]*\\))?$")
-    }
 }
 
 
