@@ -98,7 +98,7 @@ object TinyAsrCore {
     fun install(models: List<Pack>, id: String, verified: Boolean): Pair<List<Pack>, String> {
         val m = models.firstOrNull { it.id == id } ?: return models to "unknown-pack"
         if (!verified) return models to "not-verified"
-        if (models.any { it.installed && it.engine == ENGINE && it.id != id }) return models to "engine-busy"
+        if (models.any { it.installed && it.id != id }) return models to "engine-busy"
         return models.map { if (it.id == id) it.copy(installed = true) else it } to ""
     }
 
