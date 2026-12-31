@@ -776,6 +776,13 @@
       'filetransfer.statusRunning': 'Running',
       'filetransfer.statusStopped': 'Stopped',
       'filetransfer.oneTimePassword': 'One-time password',
+      // Nginx Proxy (REQ-20261230-021)
+      'nginxproxy.settings': 'Nginx Proxy settings',
+      'nginxproxy.enabled': 'Enable nginx path proxy',
+      'nginxproxy.routes': 'Routes',
+      'nginxproxy.routesHint': '/<prefix> → service:port; longest prefix wins',
+      'nginxproxy.addRoute': 'Add route…',
+      'nginxproxy.warning': 'Default off; port must be ≥1024 and not a reserved Phone Server port.',
       // Common
       'common.save': 'Save', 'common.cancel': 'Cancel', 'common.close': 'Close', 'common.back': 'Back', 'common.refresh': 'Refresh', 'common.continue': 'Continue', 'common.saved': 'Saved',
       'bk.include': 'Choose what the backup includes:', 'bk.settings': 'Settings and identity',
@@ -2017,6 +2024,13 @@
       'filetransfer.statusRunning': 'يعمل',
       'filetransfer.statusStopped': 'متوقف',
       'filetransfer.oneTimePassword': 'كلمة مرور لمرة واحدة',
+      // Nginx Proxy (REQ-20261230-021)
+      'nginxproxy.settings': 'إعدادات وكيل مسار nginx',
+      'nginxproxy.enabled': 'تمكين وكيل مسار nginx',
+      'nginxproxy.routes': 'المسارات',
+      'nginxproxy.routesHint': '/<prefix> → الخدمة:المنفذ؛ أطول بادئة تربح',
+      'nginxproxy.addRoute': 'إضافة مسار…',
+      'nginxproxy.warning': 'موقف افتراضياً؛ المنفذ يجب أن يكون ≥1024 وليس محجوزاً لـ Phone Server.',
       // Common
       'common.save': 'حفظ', 'common.cancel': 'إلغاء', 'common.close': 'إغلاق', 'common.back': 'رجوع', 'common.refresh': 'تحديث', 'common.continue': 'متابعة', 'common.saved': 'تم الحفظ',
       'bk.include': 'اختر ما يضمّه النسخ:', 'bk.settings': 'الإعدادات والهوية',
@@ -3255,6 +3269,13 @@
       'filetransfer.statusRunning': 'Em execução',
       'filetransfer.statusStopped': 'Parado',
       'filetransfer.oneTimePassword': 'Senha de uso único',
+      // Nginx Proxy (REQ-20261230-021)
+      'nginxproxy.settings': 'Configurações do Nginx Proxy',
+      'nginxproxy.enabled': 'Habilitar proxy de caminho Nginx',
+      'nginxproxy.routes': 'Rotas',
+      'nginxproxy.routesHint': '/<prefix> → serviço:porta; o prefixo mais longo vence',
+      'nginxproxy.addRoute': 'Adicionar rota…',
+      'nginxproxy.warning': 'Desativado por padrão; a porta deve ser ≥1024 e não ser uma porta reservada do Phone Server.',
       // Common
       'common.save': 'Salvar', 'common.cancel': 'Cancelar', 'common.close': 'Fechar', 'common.back': 'Voltar', 'common.refresh': 'Atualizar', 'common.continue': 'Continuar', 'common.saved': 'Salvo',
       'bk.include': 'Escolha o que o backup inclui:', 'bk.settings': 'Configurações e identidade',

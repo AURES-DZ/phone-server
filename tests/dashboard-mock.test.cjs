@@ -173,6 +173,56 @@ test('the DoH self-test reports a working resolver', async t => {
   assert.equal(r.data.ok, true);
   assert.equal(r.data.rcode, 0);
 });
+test('mock nginx-proxy status/settings/routes round-trip', async t => {
+  const f = await fixture(t);
+  // Status defaults: off, no routes.
+  let r = await f.request('nginx-proxy/status');
+  assert.equal(r.status, 200);
+  let s = r.data;
+  assert.equal(s.enabled, false);
+  assert.equal(s.port, 8090);
+  assert.equal(s.bindHost, '127.0.0.1');
+  assert.deepEqual(s.routes, []);
+  // Settings save.
+  const st = await f.request('nginx-proxy/settings', 'POST', {enabled: true, port: 9090, bindHost: '0.0.0.0', maxBodyMb: 512});
+  assert.equal(st.status, 200);
+  assert.equal(st.data.saved, true);
+  r = await f.request('nginx-proxy/status');
+  s = r.data;
+  assert.equal(s.enabled, true);
+  assert.equal(s.port, 9090);
+  assert.equal(s.bindHost, '0.0.0.0');
+  assert.equal(s.maxBodyMb, 512);
+  // Routes save.
+  const rt = await f.request('nginx-proxy/routes', 'POST', {
+    routes: [
+      {id: 'jellyfin', prefix: '/jellyfin', upstreamHost: '127.0.0.1', upstreamPort: 8096, stripPrefix: true, enabled: true},
+      {id: 'qbit', prefix: '/qb', upstreamHost: '127.0.0.1', upstreamPort: 8080, enabled: false},
+    ],
+  });
+  assert.equal(rt.status, 200);
+  assert.equal(rt.data.ok, true);
+  assert.equal(rt.data.routes.length, 2);
+  r = await f.request('nginx-proxy/status');
+  s = r.data;
+  assert.equal(s.routeCount, 2);
+  assert.equal(s.routes[0].id, 'jellyfin');
+  assert.equal(s.routes[0].prefix, '/jellyfin');
+  assert.equal(s.routes[0].stripPrefix, true);
+  assert.equal(s.routes[1].enabled, false);
+  // Delete one route.
+  const del = await f.request('nginx-proxy/routes/jellyfin', 'DELETE');
+  assert.equal(del.status, 200);
+  assert.equal(del.data.ok, true);
+  r = await f.request('nginx-proxy/status');
+  s = r.data;
+  assert.equal(s.routeCount, 1);
+  assert.equal(s.routes[0].id, 'qbit');
+  // Deleting again 404s.
+  const del2 = await f.request('nginx-proxy/routes/jellyfin', 'DELETE');
+  assert.equal(del2.status, 404);
+});
+
 test('services can be stopped and started from the overview controls', async t => {
   const f = await fixture(t);
   const svcs = (await f.request('services')).data;

@@ -204,6 +204,7 @@ internal fun Dashboard.buildModules(): JSONObject {
                 .put("port", when (m.id) {
                     "ssh" -> cfg.sshPort
                     "filetransfer" -> if (cfg.fileTransferFtpEnabled || cfg.fileTransferFtpPlainEnabled) cfg.fileTransferFtpPort else cfg.fileTransferWebdavPort
+                    "nginx-proxy" -> cfg.nginxProxyPort
                     else -> m.port
                 })
                 .put("kind", "core")

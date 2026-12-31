@@ -50,14 +50,15 @@ when they are stale.
 - [Interface & localisation](#interface--localisation) — done 24, in progress 4, open 0
 - [Repository & public identity](#repository--public-identity) — done 2, in progress 1, open 0
 - [Guides & explanation](#guides--explanation) — done 1, in progress 1, open 0
-- [File Transfer hub (REQ-20261230-011) — release target 1.1](#file-transfer-hub-req-20261230-011--release-target-11) — done 3, in progress 2, open 0
+- [File Transfer hub (REQ-20261230-011) — release target 1.1](#file-transfer-hub-req-20261230-011--release-target-11) — done 4, in progress 1, open 0
+- [Nginx path proxy (REQ-20261230-021) — release target 1.1](#nginx-path-proxy-req-20261230-021--release-target-11) — done 2, in progress 0, open 1
 - [Update experience](#update-experience) — done 6, in progress 0, open 0
 - [Hard Android limits (design around, never hide)](#hard-android-limits-design-around-never-hide) — done 0, in progress 0, open 0
 - [Rebuilds (requested 11 December 2026)](#rebuilds-requested-11-december-2026) — done 2, in progress 3, open 0
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 195 done, 129 in progress, 72 open.
+**Totals:** 198 done, 128 in progress, 73 open.
 
 ### Status snapshot
 
@@ -100,7 +101,8 @@ when they are stale.
 | Interface & localisation | 24 | 4 | 0 |
 | Repository & public identity | 2 | 1 | 0 |
 | Guides & explanation | 1 | 1 | 0 |
-| File Transfer hub (REQ-20261230-011) — release target 1.1 | 3 | 2 | 0 |
+| File Transfer hub (REQ-20261230-011) — release target 1.1 | 4 | 1 | 0 |
+| Nginx path proxy (REQ-20261230-021) — release target 1.1 | 2 | 0 | 1 |
 | Update experience | 6 | 0 | 0 |
 | Hard Android limits (design around, never hide) | 0 | 0 | 0 |
 | Rebuilds (requested 11 December 2026) | 2 | 3 | 0 |
@@ -2196,7 +2198,12 @@ wake stays authenticated/replay-protected/rate-limited/redacted, unproven = NOT 
 - [x] T2 Go daemon (`native/filetransfer`): FTPS/FTP/WebDAV spec + service wiring, `gofmt`/`go vet` clean, `go test` 9/9, Build green (`8ca21fe`).
 - [~] T3 API + dashboard UI + i18n: `GET/POST/DELETE /api/filetransfer/*` under `authorized(r)`, settings merge+restart, user create/rotate/delete with a one-time generated password (`Cache-Control: no-store`), bounded secret-free audit; dashboard module card + settings dialog; EN/AR/PT-BR strings; mock parity. API done, UI/i18n/mock in progress.
 - [x] T4 SFTP audit + SMB decision: SFTP audited as public-key-only via existing sshd (host key `paths.sshHostKey`, logs `/api/logs?name=sshd`, no password DB); read-only SFTP not implemented (documented). SMB decision: not shipped (port 445 privileged on unrooted Android, no maintained unprivileged Go SMB server; WebDAV/FTPS cover mounts). Documented in `docs/FILE-TRANSFER.md`.
-- [~] T5 docs/roadmap/status closure: ROADMAP/NOTES/status updated this change; handoff + roadmap-count --write/--check rerun; CI proof pending for fix commit (see NOTES). Device/real-client NOT VERIFIED.
+- [x] T5 docs/roadmap/status closure: ROADMAP/NOTES/status updated this change; handoff + roadmap-count --write/--check rerun; CI proof pending for fix commit (see NOTES). Device/real-client NOT VERIFIED. (v1.1.0)
+
+## Nginx path proxy (REQ-20261230-021) — release target 1.1
+- [x] T1 Pure policy core `NginxProxyCore.kt` + 12 JVM tests: route validation, longest-prefix selection, deterministic nginx config generation, reserved-port rejection, injection-safe prefixes, settings merge, route JSON round-trip.
+- [x] T2 API + dashboard UI + i18n: `GET/POST/DELETE /api/nginx-proxy/{status,settings,routes}`, settings/route dialog, EN/AR/PT-BR keys (`nginxproxy.*`), mock parity in `tests/dashboard-mock/server.cjs` + `tests/dashboard-mock.test.cjs`, route snapshot refreshed (242 entries). Process supervision / starting the nginx binary on device is NOT wired (default off, `running` reports false until a binary exists) — NOT VERIFIED on device.
+- [ ] T3 docs/roadmap/status closure: this section, NOTES entry, status.json; handoff + roadmap-count --write/--check.
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.

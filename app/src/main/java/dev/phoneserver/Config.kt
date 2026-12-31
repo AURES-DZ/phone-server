@@ -839,6 +839,49 @@ class Config(ctx: Context) {
         fileTransferRoots = s.roots.joinToString(",")
     }
 
+    // --- Nginx path proxy (REQ-20261230-021) — default off, unprivileged port 8090 ---
+    var nginxProxyEnabled: Boolean
+        get() = prefs.getBoolean("nginx_proxy_enabled", false)
+        set(v) = prefs.edit().putBoolean("nginx_proxy_enabled", v).apply()
+
+    var nginxProxyPort: Int
+        get() = prefs.getInt("nginx_proxy_port", NginxProxyCore.DEFAULT_PORT)
+            .takeIf { NginxProxyCore.validListenPort(it) } ?: NginxProxyCore.DEFAULT_PORT
+        set(v) {
+            require(NginxProxyCore.validListenPort(v)) { "port must be 1024-65535 and not reserved" }
+            prefs.edit().putInt("nginx_proxy_port", v).apply()
+        }
+
+    var nginxProxyBindHost: String
+        get() = prefs.getString("nginx_proxy_bind_host", NginxProxyCore.DEFAULT_BIND_HOST)
+            ?.takeIf { NginxProxyCore.bindHostError(it) == null } ?: NginxProxyCore.DEFAULT_BIND_HOST
+        set(v) {
+            require(NginxProxyCore.bindHostError(v) == null) { "bind address must be an IP or hostname" }
+            prefs.edit().putString("nginx_proxy_bind_host", v.trim()).apply()
+        }
+
+    var nginxProxyMaxBodyMb: Int
+        get() = prefs.getInt("nginx_proxy_max_body_mb", NginxProxyCore.DEFAULT_MAX_BODY_MB)
+        set(v) {
+            require(v in 1..16384) { "max body size must be 1-16384 MiB" }
+            prefs.edit().putInt("nginx_proxy_max_body_mb", v).apply()
+        }
+
+    fun nginxProxySettings(): NginxProxySettings = NginxProxySettings(
+        enabled = nginxProxyEnabled,
+        port = nginxProxyPort,
+        bindHost = nginxProxyBindHost,
+        routes = emptyList(), // routes are managed via POST /api/nginx-proxy/routes
+        maxBodyMb = nginxProxyMaxBodyMb,
+    )
+
+    fun saveNginxProxySettings(s: NginxProxySettings) {
+        nginxProxyEnabled = s.enabled
+        nginxProxyPort = s.port
+        nginxProxyBindHost = s.bindHost
+        nginxProxyMaxBodyMb = s.maxBodyMb
+    }
+
     // Dock 2.0
     private var _dockLayout: String? = null
     var dockLayout: String

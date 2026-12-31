@@ -1,15 +1,15 @@
 {
   "version": "1.2.1",
   "branch": "my-main",
-  "generatedAt": "2026-12-30T18:51:08.133Z",
+  "generatedAt": "2026-12-31T00:46:01.187Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
-    "roadmapOpen": 79,
-    "roadmapPartial": 129,
-    "notesNeedingCheck": 202
+    "roadmapOpen": 80,
+    "roadmapPartial": 128,
+    "notesNeedingCheck": 204
   },
   "missions": [
     {
@@ -1043,9 +1043,9 @@
       "text": "T3 API + dashboard UI + i18n: `GET/POST/DELETE /api/filetransfer/*` under `authorized(r)`, settings merge+restart, user create/rotate/delete with a one-time generated password (`Cache-Control: no-store`), bounded secret-free audit; dashboard module card + sett"
     },
     {
-      "section": "File Transfer hub (REQ-20261230-011) — release target 1.1",
-      "state": "partial",
-      "text": "T5 docs/roadmap/status closure: ROADMAP/NOTES/status updated this change; handoff + roadmap-count --write/--check rerun; CI proof pending for fix commit (see NOTES). Device/real-client NOT VERIFIED."
+      "section": "Nginx path proxy (REQ-20261230-021) — release target 1.1",
+      "state": "open",
+      "text": "T3 docs/roadmap/status closure: this section, NOTES entry, status.json; handoff + roadmap-count --write/--check."
     },
     {
       "section": "Rebuilds (requested 11 December 2026)",
@@ -1190,9 +1190,19 @@
   ],
   "notesNeedingCheck": [
     {
-      "release": "1.2.1 — 27 December 2026",
+      "release": "Rules",
       "title": "REQ-20261230-011: File Transfer T3/T4/T5 (REQ-20261230-011)",
+      "status": "Fixed — needs device check. T3 commit `8f8a6b50162e6125523747fd6ff36dc986eee671` pushed to `my-main`; Build run 52808067284 failed with the `r` compile error above; fix commit `5d86493f4c39ab1033eab768d4300f96ddc32166` p"
+    },
+    {
+      "release": "Rules",
+      "title": "REQ-20261230-011-T5: File Transfer T5 docs/roadmap/status closure",
       "status": "Fixed — needs device check: reproduced and fixed by local standalone compile/JUnit + Node suite; CI Build/Visual re-verification required on the fix commit, device/Windows/QR end-to-end remains NOT VERIFIED on this host."
+    },
+    {
+      "release": "1.2.1 — 27 December 2026",
+      "title": "REQ-20261230-021: Nginx path proxy T1–T3 (REQ-20261230-021)",
+      "status": "Fixed — needs device check. Local: 12 JVM tests OK; full Node suite and roadmap-count --write/--check green. CI Build/Visual pending on new tip."
     },
     {
       "release": "1.2.1 — 27 December 2026",

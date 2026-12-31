@@ -3353,6 +3353,7 @@ function modCard(x) {
       ${x.state === 'sleeping' ? `<button class="btn primary sm" data-act="wakeMod" data-id="${esc(x.id)}">${esc(tx('hibernation.wake', 'Wake'))}</button>` : ''}
       ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn ghost sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
       ${x.id === 'tailscale' && x.enabled ? `<button class="btn ghost sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
+      ${x.id === 'nginx-proxy' && x.enabled ? `<button class="btn ghost sm" data-act="nginxSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
       ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}
       ${x.id === 'adguard' && x.installed ? `<button class="btn ghost sm" data-act="dnsTls" title="${esc(tx('mod.encryptedDnsHint', 'Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate'))}">${icon('shield')}${esc(tx('mod.encryptedDns', 'Encrypted DNS'))}</button>` : ''}
       ${modGuideBtn(x)}
@@ -3655,6 +3656,57 @@ function tailscaleDialog(turnOn) {
 async function tsSettings() {
   const body = await tailscaleDialog(false);
   if (body) run(api('tailscale', {method: 'POST', body}), 'Applying Tailscale settings');
+}
+
+/** Nginx Proxy settings dialog (REQ-20261230-021): port, bind address, body cap, routes. */
+async function nginxProxyDialog() {
+  const st = await api('nginx-proxy/status').catch(() => null);
+  const dlg = $('#modal'), form = $('#modalForm');
+  const routes = (st && st.routes ? st.routes : []);
+  const routeRows = routes.map(r => `
+    <div class="route-row" style="display:flex;gap:6px;align-items:center;margin:4px 0">
+      <input name="routePrefix" placeholder="/jellyfin" value="${esc(r.prefix||'')}" style="flex:1">
+      <input name="routeUpstream" placeholder="127.0.0.1:8096" value="${esc((r.upstreamHost||'127.0.0.1')+':'+(r.upstreamPort||''))}" style="flex:1">
+      <label class="check" style="margin-left:auto"><input type="checkbox" name="routeEnabled"${r.enabled!==false?' checked':''}><span>enabled</span></label>
+      <button type="button" class="btn danger sm" data-act="routeRemove" data-idx="${routes.indexOf(r)}">✕</button>
+    </div>`).join('') || '<div class="hint">No routes yet.</div>';
+  form.innerHTML = `
+    <div class="dlg-head"><h3 id="modalTitle">${esc(tx('nginxproxy.settings', 'Nginx Proxy settings'))}</h3></div>
+    <div class="dlg-body">
+      <label class="check"><input type="checkbox" name="enabled"${st&&st.enabled?' checked':''}><span>${esc(tx('nginxproxy.enabled', 'Enable nginx path proxy'))}</span></label>
+      <label class="field">Listen port<input type="number" name="port" min="1024" max="65535" value="${st?st.port:NginxProxyDefaultPort()}"></label>
+      <label class="field">Bind address<input name="bindHost" value="${st?st.bindHost:'127.0.0.1'}"><span class="hint">Use 127.0.0.1 for phone-only, 0.0.0.0 for LAN (exposes services).</span></label>
+      <label class="field">Max body (MiB)<input type="number" name="maxBodyMb" min="1" max="16384" value="${st?st.maxBodyMb:1024}"></label>
+      <div style="margin-top:8px"><b>${esc(tx('nginxproxy.routes', 'Routes'))}</b> <span class="hint">${esc(tx('nginxproxy.routesHint', '/<prefix> → service:port; longest prefix wins'))}</span></div>
+      <div id="routeRows">${routeRows}</div>
+      <button type="button" class="btn ghost sm" data-act="routeAdd">${esc(tx('nginxproxy.addRoute', 'Add route…'))}</button>
+      <div class="hint">${esc(tx('nginxproxy.warning', 'Default off; port must be ≥1024 and not a reserved Phone Server port. HTTPS cert warnings are normal for blocked/self-signed targets.'))}</div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn primary" value="ok">${esc(tx('common.save', 'Save'))}</button>
+      <button class="btn" value="cancel" formnovalidate>${esc(tx('common.cancel', 'Cancel'))}</button>
+    </div>`;
+  return new Promise(resolve => {
+    dlg.onclose = () => resolve(dlg.returnValue !== 'ok' ? null : {
+      enabled: !!form.elements.enabled?.checked,
+      port: parseInt(form.elements.port?.value || '8090') || 8090,
+      bindHost: (form.elements.bindHost?.value || '127.0.0.1').trim(),
+      maxBodyMb: parseInt(form.elements.maxBodyMb?.value || '1024') || 1024,
+      routes: routes.map((r,i) => ({
+        id: r.id||'r'+i, prefix: (form.elements.routePrefix?.[i]?.value||'').trim(),
+        upstreamHost: ((form.elements.routeUpstream?.[i]?.value||'').split(':')[0]||'127.0.0.1').trim(),
+        upstreamPort: parseInt((form.elements.routeUpstream?.[i]?.value||'').split(':')[1]||'8096')||8096,
+        enabled: form.elements.routeEnabled?.[i]?.checked!==false,
+      })).filter(x => x.prefix),
+    });
+    dlg.returnValue = '';
+    dlg.showModal();
+  });
+}
+function NginxProxyDefaultPort() { return 8090; }
+async function nginxProxySettings() {
+  const body = await nginxProxyDialog();
+  if (body) run(api('nginx-proxy/settings', {method: 'POST', body}), 'Applying nginx proxy settings');
 }
 
 // ---- Setup guides ----------------------------------------------------------------------
@@ -6809,6 +6861,17 @@ const ACT = {
   },
   modImport: b => { modImportTarget = b.dataset.id; $('#modImportPick').click(); },
   tsSettings,
+  nginxProxySettings,
+  routeAdd: b => {
+    const box = $('#routeRows');
+    box.insertAdjacentHTML('beforeend', `<div class="route-row" style="display:flex;gap:6px;align-items:center;margin:4px 0">
+      <input name="routePrefix" placeholder="/jellyfin" value="" style="flex:1">
+      <input name="routeUpstream" placeholder="127.0.0.1:8096" value="" style="flex:1">
+      <label class="check" style="margin-left:auto"><input type="checkbox" name="routeEnabled" checked><span>enabled</span></label>
+      <button type="button" class="btn danger sm" data-act="routeRemove">✕</button>
+    </div>`);
+  },
+  routeRemove: b => { b.closest('.route-row')?.remove(); },
   tsLogin: () => run(api('tailscale/login', {method: 'POST'}), 'Asking Tailscale for a login link'),
   tsTestDoh: () => run(api('tailscale/doh-test', {method: 'POST'}), 'DNS over HTTPS works'),
   async tsLogout() {

@@ -1817,6 +1817,57 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       }
       fail(404, 'no such file transfer endpoint');
     }
+    // Nginx path-proxy mock parity (REQ-20261230-021): /api/nginx-proxy/{status,settings,routes}.
+    // State lives on the phone fixture (`p.nginxProxy`); routes are plain route objects, no secrets.
+    if (s[0] === 'nginx-proxy') {
+      const np = p.nginxProxy || (p.nginxProxy = {
+        enabled: false, port: 8090, bindHost: '127.0.0.1', maxBodyMb: 1024, routes: [],
+      });
+      if (method === 'GET' && s.length === 2 && s[1] === 'status') {
+        return send(res, {
+          enabled: np.enabled, port: np.port, bindHost: np.bindHost, maxBodyMb: np.maxBodyMb,
+          running: false, routeCount: np.routes.length,
+          routes: np.routes.map(r => ({
+            id: r.id, prefix: r.prefix, upstreamHost: r.upstreamHost, upstreamPort: r.upstreamPort,
+            stripPrefix: !!r.stripPrefix, websocket: !!r.websocket, readTimeoutSec: r.readTimeoutSec,
+            enabled: r.enabled, note: r.note,
+          })),
+          health: '/_nginx-health',
+          config: [],
+        });
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'settings') {
+        if (b.enabled !== undefined) np.enabled = b.enabled === true;
+        if (Number.isInteger(b.port) && b.port >= 1024 && b.port <= 65535) np.port = b.port;
+        if (typeof b.bindHost === 'string') np.bindHost = b.bindHost;
+        if (Number.isInteger(b.maxBodyMb)) np.maxBodyMb = b.maxBodyMb;
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'nginx-proxy.settings', args: JSON.stringify({enabled: np.enabled, port: np.port}), ok: true});
+        return send(res, {saved: true});
+      }
+      if (method === 'POST' && s.length === 2 && s[1] === 'routes') {
+        const incoming = Array.isArray(b.routes) ? b.routes : [];
+        np.routes = incoming.filter(r => r && r.prefix && r.upstreamPort).map((r, i) => ({
+          id: String(r.id || 'r' + i),
+          prefix: String(r.prefix).replace(/\/+$/, '').replace(/^([^/])/, '/$1'),
+          upstreamHost: String(r.upstreamHost || '127.0.0.1'),
+          upstreamPort: Number(r.upstreamPort),
+          stripPrefix: !!r.stripPrefix, websocket: !!r.websocket,
+          readTimeoutSec: Number.isInteger(r.readTimeoutSec) ? r.readTimeoutSec : 60,
+          enabled: r.enabled !== false, note: String(r.note || ''),
+        }));
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'nginx-proxy.routes', args: JSON.stringify({routeCount: np.routes.length}), ok: true});
+        return send(res, {ok: true, routes: np.routes});
+      }
+      if (method === 'DELETE' && s.length === 3 && s[1] === 'routes') {
+        const id = s[2];
+        const before = np.routes.length;
+        np.routes = np.routes.filter(r => r.id !== id);
+        if (np.routes.length === before) fail(404, 'no such route');
+        extras.mcp.audit.push({time: Date.now(), client: '127.0.0.1', via: 'dashboard', tool: 'nginx-proxy.route.delete', args: JSON.stringify({id}), ok: true});
+        return send(res, {ok: true});
+      }
+      fail(404, 'no such nginx proxy endpoint');
+    }
     // Console pages: databases, documents, domains, logs, DDNS, firewall, MCP, deployment settings and hooks, MacroPads, desktop.
     if (['db', 'docs', 'domains', 'ddns', 'firewall', 'mcp', 'macropads', 'desktop', 'mail', 'repeater', 'power', 'phone', 'shizuku', 'backup', 'ha', 'vault', 'emergency'].includes(s[0]) || (s[0] === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2]))) {
       const handled = await X.route(extras, p, s, method, b, raw, url, res, send, {later, stepMs: jobStepMs, headers: req.headers});

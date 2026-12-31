@@ -36,6 +36,11 @@ class Paths(ctx: Context) {
     val fileTransferCert = File(etc, "filetransfer-tls.crt")
     val fileTransferKey = File(etc, "filetransfer-tls.key")
     val fileTransferAudit = File(logs, "filetransfer.jsonl")
+    /** Nginx path proxy (REQ-20261230-021): managed config, pid and logs. */
+    val nginxProxyConfig = File(etc, "nginx-proxy.conf")
+    val nginxProxyPid = File(etc, "nginx-proxy.pid")
+    val nginxProxyErrorLog = File(logs, "nginx-proxy-error.log")
+    val nginxProxyAccessLog = File(logs, "nginx-proxy-access.log")
     private val shellRc = File(etc, "mkshrc")
 
     fun exe(name: String) = File(libDir, "lib$name.so").path

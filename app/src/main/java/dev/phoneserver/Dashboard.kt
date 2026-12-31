@@ -355,6 +355,7 @@ class Dashboard(internal val ctx: Context) {
         dashboardClusterRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardNetworkRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardFileTransferRoutes(r, seg, peer, phoneControl)?.let { return it }
+        dashboardNginxProxyRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardOverviewRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardDiagnosticsRoutes(r, seg, peer, phoneControl)?.let { return it }
         dashboardModulesRoutes(r, seg, peer, phoneControl)?.let { return it }

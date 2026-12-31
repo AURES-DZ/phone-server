@@ -3,6 +3,18 @@
   "routes": [
     {
       "method": "DELETE",
+      "path": "/api/:id/nginx-proxy/routes/:action",
+      "status": "handler",
+      "shape": "call:nginxProxyRouteDelete"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/:id/nginx-proxy/routes",
+      "status": "unknown",
+      "shape": "unknown"
+    },
+    {
+      "method": "DELETE",
       "path": "/api/:id/users/:action",
       "status": "handler",
       "shape": "call:fileTransferDeleteUser"
@@ -582,6 +594,24 @@
       "path": "/api/network/**",
       "status": "delegated",
       "shape": "delegated:network"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nginx-proxy/routes",
+      "status": "handler",
+      "shape": "call:nginxProxyRoutesSave"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nginx-proxy/settings",
+      "status": "handler",
+      "shape": "call:nginxProxySettingsSave"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nginx-proxy/status",
+      "status": "200",
+      "shape": "json"
     },
     {
       "method": "ANY",
