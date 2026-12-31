@@ -174,9 +174,14 @@ object McpCore {
         .put("required", JSONArray(required))
         .put("additionalProperties", false)
 
-    private fun string(description: String, pattern: String? = null, maxLength: Int = 256) = JSONObject()
+    private fun string(description: String, pattern: String? = null, maxLength: Int = 256,
+                       enumValues: List<String>? = null, default: String? = null) = JSONObject()
         .put("type", "string").put("description", description).put("maxLength", maxLength)
-        .apply { pattern?.let { put("pattern", it) } }
+        .apply {
+            pattern?.let { put("pattern", it) }
+            enumValues?.let { put("enum", JSONArray(it)) }
+            default?.let { put("default", it) }
+        }
 
     private fun integer(description: String, min: Int, max: Int, default: Int) = JSONObject()
         .put("type", "integer").put("description", description).put("minimum", min).put("maximum", max).put("default", default)
@@ -303,6 +308,14 @@ object McpCore {
             "docId" to string("Document id from rag_sources", maxLength = 64),
             "confirm" to JSONObject().put("type", "boolean").put("description", "Must be true to delete"),
             required = listOf("docId", "confirm")), write = true, group = "files"),
+        // --- Voice Gateway (TinyASR / VOICEAI) ---
+        Tool("voice_transcribe", "Transcribe audio (TinyASR)", "Transcribes base64-encoded WAV/PCM 16kHz mono audio using a local TinyASR model. Requires model installed.", schema(
+            "audioBase64" to string("Base64 encoded WAV/PCM 16kHz mono audio", maxLength = 10_000_000),
+            "language" to string("Language code: ar, en, fr", enumValues = listOf("ar", "en", "fr"), default = "en"),
+            "model" to string("Installed TinyASR model id (e.g., tinyasr-ar)"),
+            required = listOf("audioBase64", "model")), write = true, group = "services"),
+        Tool("voice_gateway_status", "Voice Gateway status", "Returns hardware profile, job queue, installed models, and resource limits for the Voice AI Gateway.", schema()),
+        Tool("voice_models", "List TinyASR models", "Returns available TinyASR packs with install status, SHA-256, sizes, and license info.", schema()),
         Tool("ha_status", "High availability", "Which cluster node currently runs each highly-available app, and who is the leader.", schema()),
         Tool("cluster_status", "Cluster status", "Every cluster member probed live like the dashboard cluster page: online state, candidate addresses, last-seen age and last connection error per member.", schema()),
         Tool("set_ha", "Set high availability", "Marks an app highly-available (run on one cluster node, fail over to the next) or not.", schema(

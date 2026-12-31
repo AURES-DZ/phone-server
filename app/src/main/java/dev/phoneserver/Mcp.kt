@@ -959,6 +959,10 @@ class Mcp(
         "rag_query" -> call("POST", "/api/rag/query", body = a)
         "rag_ingest" -> call("POST", "/api/rag/ingest", body = a)
         "rag_delete" -> call("POST", "/api/rag/delete", body = a)
+        // Voice Gateway (TinyASR / VOICEAI)
+        "voice_transcribe" -> call("POST", "/api/ai/voice/transcribe", body = a)
+        "voice_gateway_status" -> call("GET", "/api/ai/voice/status")
+        "voice_models" -> call("GET", "/api/ai/voice/packs")
         "list_projects" -> projects.list().toString()
         "list_project_files" -> projects.listDir(a.getString("project"), a.optString("path")).toString()
         "read_project_file" -> projects.read(

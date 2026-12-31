@@ -14,6 +14,9 @@ import java.security.MessageDigest
 internal fun Dashboard.dashboardAiRoutes(r: Request, seg: List<String>, peer: Peer?, phoneControl: PhoneControl): Response? {
     return when {
         seg.firstOrNull() == "ai" && seg.getOrNull(1) in setOf("routines", "briefs", "speak") -> routines.handle(r, seg.drop(1))
+        // Voice Gateway (TinyASR T2, VOICEAI-R1): /api/ai/voice/* — before the generic ai branch
+        seg.firstOrNull() == "ai" && seg.getOrNull(1) == "voice" ->
+            VoiceGatewayRoutes.handle(r, seg.drop(1), voiceGateway)
         seg.firstOrNull() == "ai" -> ai.handle(r, seg.drop(1))
         seg.firstOrNull() == "mcp" -> mcp.api(r, seg.drop(1), peer != null)
         // Phase 2 smart re-integration (REQ-20261228-006): one minimal contract, cached probe.
