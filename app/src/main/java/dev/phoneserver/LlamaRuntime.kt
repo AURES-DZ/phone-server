@@ -148,13 +148,6 @@ class LlamaRuntime(context: Context) {
         return found
     }
 
-    /**
-     * Filters out OpenCL devices for Adreno GPUs because the OpenCL path crashes on Adreno 740
-     * while Vulkan works correctly and is faster for prompt processing.
-     * Keeps Vulkan devices for Adreno and all devices for other GPUs.
-     */
-    private fun filterAdrenoOpenCL(devices: List<Pair<String, String>>): List<Pair<String, String>> = companion.filterAdrenoOpenCL(devices)
-
     companion object {
         private const val REPO = "mecheri-abdellatif-dz/phone-server"
 

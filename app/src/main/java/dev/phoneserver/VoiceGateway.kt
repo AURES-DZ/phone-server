@@ -57,7 +57,7 @@ class VoiceGateway(internal val ctx: Context) {
     /** Current gateway status for dashboard / MCP. */
     fun status(): JSONObject {
         val hw = stateRef.get()
-        val profile = prefs.getString(KEY_PROFILE, VoiceGatewayCore.profileFor(hw))
+        val profile = prefs.getString(KEY_PROFILE, null) ?: VoiceGatewayCore.profileFor(hw)
         val limits = VoiceGatewayCore.limitsFor(hw, profile)
         val jobs = loadJobs()
         val running = jobs.count { it.state == "running" }
@@ -91,7 +91,7 @@ class VoiceGateway(internal val ctx: Context) {
         if (runningRef.getAndSet(true)) return
         val hw = detectHardware()
         stateRef.set(hw)
-        val profile = prefs.getString(KEY_PROFILE, VoiceGatewayCore.profileFor(hw))
+        val profile = prefs.getString(KEY_PROFILE, null) ?: VoiceGatewayCore.profileFor(hw)
         prefs.edit().putString(KEY_STATE, "starting").putString(KEY_PROFILE, profile).apply()
         scheduler.scheduleAtFixedRate({ processQueue() }, 0, 1, TimeUnit.SECONDS)
         prefs.edit().putString(KEY_STATE, "running").apply()
@@ -122,7 +122,7 @@ class VoiceGateway(internal val ctx: Context) {
     fun transcribe(audioFile: File, language: String, modelId: String): VoiceGatewayCore.Job {
         val models = loadModels()
         val hw = stateRef.get()
-        val profile = prefs.getString(KEY_PROFILE, VoiceGatewayCore.profileFor(hw))
+        val profile = prefs.getString(KEY_PROFILE, null) ?: VoiceGatewayCore.profileFor(hw)
         val model = models.firstOrNull { it.id == modelId && it.installed }
             ?: throw IllegalStateException("Model $modelId not installed")
         val why = VoiceGatewayCore.incompatible(model, hw, profile)
@@ -245,7 +245,7 @@ class VoiceGateway(internal val ctx: Context) {
     private fun processQueue() {
         if (!runningRef.get()) return
         val hw = stateRef.get()
-        val profile = prefs.getString(KEY_PROFILE, VoiceGatewayCore.profileFor(hw))
+        val profile = prefs.getString(KEY_PROFILE, null) ?: VoiceGatewayCore.profileFor(hw)
         val limits = VoiceGatewayCore.limitsFor(hw, profile)
         var jobs = loadJobs()
         val running = jobs.count { it.state == "running" }
