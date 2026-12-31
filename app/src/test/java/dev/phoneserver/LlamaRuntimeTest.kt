@@ -17,6 +17,35 @@ class LlamaRuntimeTest {
         assertEquals(emptyList<Pair<String, String>>(), LlamaRuntime.parseDevices("Available devices:\n"))
     }
 
+    @Test fun adrenoOpenCLDevicesAreFilteredOutWhenVulkanPresent() {
+        // Adreno 740 with both Vulkan and OpenCL - OpenCL should be filtered out
+        val adrenoDevices = listOf(
+            "Vulkan0" to "QUALCOMM Adreno(TM) 740",
+            "GPUOpenCL" to "QUALCOMM Adreno(TM) 740"
+        )
+        val filtered = LlamaRuntime.filterAdrenoOpenCL(adrenoDevices)
+        assertEquals(listOf("Vulkan0" to "QUALCOMM Adreno(TM) 740"), filtered)
+    }
+
+    @Test fun nonAdrenoDevicesAreNotFiltered() {
+        // Mali GPU with both Vulkan and OpenCL - both should be kept
+        val maliDevices = listOf(
+            "Vulkan0" to "ARM Mali-G710",
+            "GPUOpenCL" to "ARM Mali-G710"
+        )
+        val filtered = LlamaRuntime.filterAdrenoOpenCL(maliDevices)
+        assertEquals(maliDevices, filtered)
+    }
+
+    @Test fun adrenoOpenCLOnlyNoVulkanIsKept() {
+        // Adreno with only OpenCL (no Vulkan) - should be kept as fallback
+        val adrenoOpenCLOnly = listOf(
+            "GPUOpenCL" to "QUALCOMM Adreno(TM) 740"
+        )
+        val filtered = LlamaRuntime.filterAdrenoOpenCL(adrenoOpenCLOnly)
+        assertEquals(adrenoOpenCLOnly, filtered)
+    }
+
     @Test fun libraryPathIsSetByEnvRightBeforeTheLinker() {
         val dir = File("/data/user/0/dev.phoneserver/files/ai/runtime")
         val base = dir.path
