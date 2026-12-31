@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import org.json.JSONObject
 import java.io.File
@@ -24,7 +24,7 @@ object AppUpdatesCore {
     private val DIST_INFO_DIR = Regex("""^(.+?)-(\d.*)$""")
     private val PEP503_SEP = Regex("""[-_.]+""")
     private val CLAUSE_OP = Regex("""^(~=|===|==|!=|<=|>=|<|>)\s*(.+)$""")
-    private val VERSION_PARTS = Regex("""^(?:\d+!)?(\d+(?:\.\d+)*)(?:[-_.]?(a|alpha|b|beta|rc)(\d*))?(?:[-_.]?dev(\d*))?(?:[-_.]?post(\d*))?(?:\+.*)?$""")
+    private val VERSION_PARTS = Regex("""^(?:(\d+)!)?(\d+(?:\.\d+)*)(?:[-_.]?(a|alpha|b|beta|rc)(\d*))?(?:[-_.]?dev(\d*))?(?:[-_.]?post(\d*))?(?:\+.*)?$""")
 
     data class UpdateInfo(
         val status: String,
@@ -199,6 +199,7 @@ object AppUpdatesCore {
     }
 
     private data class ParsedVersion(
+        val epoch: Int,
         val release: List<Int>,
         val stage: Int, // -1 = dev, 0 = a, 1 = b, 2 = rc, 3 = final, 4 = post
         val preNum: Int,
@@ -206,6 +207,7 @@ object AppUpdatesCore {
         val postNum: Int,
     ) : Comparable<ParsedVersion> {
         override fun compareTo(other: ParsedVersion): Int {
+            if (epoch != other.epoch) return epoch - other.epoch
             val n = maxOf(release.size, other.release.size)
             for (i in 0 until n) {
                 val d = release.getOrElse(i) { 0 } - other.release.getOrElse(i) { 0 }
@@ -213,6 +215,11 @@ object AppUpdatesCore {
             }
             if (stage != other.stage) return stage - other.stage
             if (preNum != other.preNum) return preNum - other.preNum
+            // A dev release precedes the same pre/post/final version without the dev suffix
+            // (PEP 440: 1.0a1.dev1 < 1.0a1, 1.0.post1.dev1 < 1.0.post1).
+            val hasDev = devNum != 0
+            val otherHasDev = other.devNum != 0
+            if (hasDev != otherHasDev) return if (hasDev) -1 else 1
             if (postNum != other.postNum) return postNum - other.postNum
             return devNum - other.devNum
         }
@@ -221,13 +228,14 @@ object AppUpdatesCore {
     private fun parseVersion(raw: String): ParsedVersion? {
         val s = raw.trim().lowercase()
         val m = VERSION_PARTS.matchEntire(s) ?: return null
-        val release = m.groupValues[1].split('.').map { it.toIntOrNull() ?: 0 }
-        val preTag = m.groupValues[2]
-        val preNum = m.groupValues[3].toIntOrNull() ?: 0
-        val hasDev = m.groupValues[4].isNotEmpty() || ".dev" in s
-        val devNum = m.groupValues[4].toIntOrNull() ?: 0
-        val hasPost = m.groupValues[5].isNotEmpty() || ".post" in s
-        val postNum = m.groupValues[5].toIntOrNull() ?: 0
+        val epoch = m.groupValues[1].toIntOrNull() ?: 0
+        val release = m.groupValues[2].split('.').map { it.toIntOrNull() ?: 0 }
+        val preTag = m.groupValues[3]
+        val preNum = m.groupValues[4].toIntOrNull() ?: 0
+        val hasDev = m.groupValues[5].isNotEmpty() || ".dev" in s
+        val devNum = m.groupValues[5].toIntOrNull() ?: 0
+        val hasPost = m.groupValues[6].isNotEmpty() || ".post" in s
+        val postNum = m.groupValues[6].toIntOrNull() ?: 0
         val stage = when {
             preTag == "a" || preTag == "alpha" -> 0
             preTag == "b" || preTag == "beta" -> 1
@@ -236,12 +244,12 @@ object AppUpdatesCore {
             hasPost -> 4
             else -> 3
         }
-        return ParsedVersion(release, stage, preNum, devNum, postNum)
+        return ParsedVersion(epoch, release, stage, preNum, devNum, postNum)
     }
 
     fun parseNumericVersion(v: String): List<Int> {
         val m = VERSION_PARTS.matchEntire(v.trim().lowercase()) ?: return v.trim().split('.').mapNotNull { it.takeWhile(Char::isDigit).toIntOrNull() }
-        return m.groupValues[1].split('.').map { it.toIntOrNull() ?: 0 }
+        return m.groupValues[2].split('.').map { it.toIntOrNull() ?: 0 }
     }
 
     fun isPreRelease(v: String): Boolean {

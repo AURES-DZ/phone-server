@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### v1.3 W5 review: PyPI version order ignored dev suffix and epoch
+
+- **Report:** W5 apps & updates review — `AppUpdatesCore.comparePypiVersion` ranked `1.0a1.dev1` above `1.0a1` and `1.0.post1.dev1` above `1.0.post1` (PEP 440 says a dev release precedes the release it dev-elops), and dropped the epoch (`1!1.0` compared as `1.0`, so `1!1.0` < `2.0`).
+- **Cause:** `ParsedVersion` compared `devNum` forwards and `VERSION_PARTS` matched the epoch without capturing it.
+- **Fix:** `ParsedVersion` carries the epoch (compared first); a dev version ranks below the same version without dev; `VERSION_PARTS` captures the epoch; `AppUpdatesCoreTest.pypiVersionsFollowPep440ForDevAndEpoch` asserts all cases. `parseNumericVersion` reads the release group.
+- **Status:** Fixed — needs device check: JVM test runs in CI Build; no on-phone PyPI module changed yet.
+
 ### v1.3 W4 review: WebDAV default port collided with AdGuard HTTPS (8443)
 
 - **Report:** W4 files & data review card — `FileTransferCore.DEFAULT_WEBDAV_PORT` was 8443, the same port as `AdGuardTls.HTTPS_PORT` (AdGuard Home HTTPS/DoH). `RESERVED_PORTS` only had 8080/8800/8801/8022, so the default passed validation.

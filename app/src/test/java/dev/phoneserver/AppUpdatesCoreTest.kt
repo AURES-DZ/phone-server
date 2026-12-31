@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import org.junit.Assert.*
 import org.junit.Rule
@@ -245,6 +245,16 @@ class AppUpdatesCoreTest {
         assertEquals("1.19.6", AppUpdatesCore.readNpmInstalled(alpine, "/opt/example/version"))
         File(alpine, "opt/example/version").writeText("\n")
         assertNull(AppUpdatesCore.readNpmInstalled(alpine, "/opt/example/version"))
+    }
+
+    @Test fun pypiVersionsFollowPep440ForDevAndEpoch() {
+        assertTrue(AppUpdatesCore.comparePypiVersion("1.0a1.dev1", "1.0a1") < 0)
+        assertTrue(AppUpdatesCore.comparePypiVersion("1.0a1", "1.0a1.dev1") > 0)
+        assertTrue(AppUpdatesCore.comparePypiVersion("1.0.post1.dev1", "1.0.post1") < 0)
+        assertTrue(AppUpdatesCore.comparePypiVersion("1.0.dev1", "1.0a1") < 0)
+        assertTrue(AppUpdatesCore.comparePypiVersion("1!1.0", "2.0") > 0)
+        assertTrue(AppUpdatesCore.comparePypiVersion("2.0", "1!1.0") < 0)
+        assertEquals(0, AppUpdatesCore.comparePypiVersion("1.0", "1.0.0"))
     }
 }
 
