@@ -24,7 +24,7 @@ object AppUpdatesCore {
     private val DIST_INFO_DIR = Regex("""^(.+?)-(\d.*)$""")
     private val PEP503_SEP = Regex("""[-_.]+""")
     private val CLAUSE_OP = Regex("""^(~=|===|==|!=|<=|>=|<|>)\s*(.+)$""")
-    private val VERSION_PARTS = Regex("""^(?:(\d+)!)?(\d+(?:\.\d+)*)(?:[-_.]?(a|alpha|b|beta|rc)(\d*))?(?:[-_.]?dev(\d*))?(?:[-_.]?post(\d*))?(?:\+.*)?$""")
+    private val VERSION_PARTS = Regex("""^(?:(\d+)!)?(\d+(?:\.\d+)*)(?:[-_.]?(a|alpha|b|beta|rc)(\d*))?(?:[-_.]?post(\d*))?(?:[-_.]?dev(\d*))?(?:\+.*)?$""")
 
     data class UpdateInfo(
         val status: String,
@@ -232,16 +232,18 @@ object AppUpdatesCore {
         val release = m.groupValues[2].split('.').map { it.toIntOrNull() ?: 0 }
         val preTag = m.groupValues[3]
         val preNum = m.groupValues[4].toIntOrNull() ?: 0
-        val hasDev = m.groupValues[5].isNotEmpty() || ".dev" in s
-        val devNum = m.groupValues[5].toIntOrNull() ?: 0
-        val hasPost = m.groupValues[6].isNotEmpty() || ".post" in s
-        val postNum = m.groupValues[6].toIntOrNull() ?: 0
+        val postRaw = m.groupValues[5]
+        val devRaw = m.groupValues[6]
+        val hasPost = postRaw.isNotEmpty() || ".post" in s
+        val postNum = postRaw.toIntOrNull() ?: 0
+        val hasDev = devRaw.isNotEmpty() || ".dev" in s
+        val devNum = devRaw.toIntOrNull() ?: 0
         val stage = when {
             preTag == "a" || preTag == "alpha" -> 0
             preTag == "b" || preTag == "beta" -> 1
             preTag == "rc" -> 2
-            hasDev -> -1
             hasPost -> 4
+            hasDev -> -1
             else -> 3
         }
         return ParsedVersion(epoch, release, stage, preNum, devNum, postNum)
