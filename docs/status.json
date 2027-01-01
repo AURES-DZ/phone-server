@@ -1,7 +1,7 @@
 {
   "version": "1.2.2",
   "branch": "my-main",
-  "generatedAt": "2027-01-01T10:44:31.421Z",
+  "generatedAt": "2027-01-01T10:54:44.221Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
@@ -9,7 +9,7 @@
     "incidents": 7,
     "roadmapOpen": 87,
     "roadmapPartial": 129,
-    "notesNeedingCheck": 220
+    "notesNeedingCheck": 222
   },
   "missions": [
     {
@@ -1229,6 +1229,16 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.2",
+      "title": "v1.3 W7 slice 2: the `limit` bulk action was missing from the Phone Control matrix",
+      "status": "Fixed — needs device check: JVM test runs in CI Build; no on-phone standby-bucket change yet."
+    },
+    {
+      "release": "1.2.2",
+      "title": "v1.3 W7 slice 1: the notification inbox duplicated updated entries instead of updating them",
+      "status": "Fixed — needs device check: JVM tests run in CI Build; no on-phone inbox change yet."
+    },
     {
       "release": "1.2.2",
       "title": "v1.3 W5 review: PyPI version order ignored dev suffix and epoch",
