@@ -66,6 +66,30 @@ class NotificationInboxCoreTest {
         }
     }
 
+    private fun entry(key: String, text: String, time: Long = System.currentTimeMillis()) =
+        NotificationInboxCore.Entry(
+            key = key, packageName = "com.whatsapp", title = "Chat", text = text,
+            time = time, category = "message",
+        )
+
+    @Test fun addingSameKeyUpdatesInPlaceInsteadOfDuplicating() {
+        val inbox = mutableListOf<NotificationInboxCore.Entry>()
+        NotificationInboxCore.add(inbox, entry("com.whatsapp|0|1", "first"))
+        NotificationInboxCore.add(inbox, entry("com.whatsapp|0|1", "updated"))
+        assertEquals(1, inbox.size)
+        assertEquals("updated", inbox[0].text)
+        // A different key is a different notification and is kept separately.
+        NotificationInboxCore.add(inbox, entry("com.whatsapp|0|2", "other"))
+        assertEquals(2, inbox.size)
+    }
+
+    @Test fun blankKeysAreNeverDeduped() {
+        val inbox = mutableListOf<NotificationInboxCore.Entry>()
+        NotificationInboxCore.add(inbox, entry("", "one"))
+        NotificationInboxCore.add(inbox, entry("", "two"))
+        assertEquals(2, inbox.size)
+    }
+
     @Test fun policiesRoundTripThroughJsonAndIgnoreGarbage() {
         val policies = mapOf("com.whatsapp" to NotificationInboxCore.AppMode.MUTE)
         val json = NotificationInboxCore.policiesJson(policies).toString()

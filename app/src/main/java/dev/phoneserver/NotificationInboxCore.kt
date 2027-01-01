@@ -67,11 +67,16 @@ object NotificationInboxCore {
         entry: Entry,
         config: Config = DEFAULT_CONFIG,
     ): Entry {
-        val now = System.currentTimeMillis()
         val newEntry = entry.copy(time = entry.time.takeIf { it > 0 } ?: System.currentTimeMillis())
 
-        // Add to front (newest first)
-        val updated = mutableListOf<Entry>().apply { add(newEntry); addAll(inbox) }
+        // Add to front (newest first). An updated notification reuses its key, so the
+        // previous copy is dropped: the newest text wins in place instead of duplicating.
+        // Blank keys carry no identity and are never deduped against each other.
+        val updated = mutableListOf<Entry>().apply {
+            add(newEntry)
+            addAll(inbox.filter { it.key.isBlank() || newEntry.key.isBlank() || it.key != newEntry.key })
+        }
+        dedupeInPlace(updated)
 
         // Enforce per-package cap
         val perPackage = mutableMapOf<String, MutableList<Entry>>()
@@ -321,6 +326,20 @@ object NotificationInboxCore {
         }
     }
 
+    /** Keeps the first entry per non-blank key; blank keys are kept (no identity to dedupe on). */
+    private fun dedupeByKey(entries: List<Entry>): List<Entry> {
+        val seen = mutableSetOf<String>()
+        return entries.filter { it.key.isBlank() || seen.add(it.key) }
+    }
+
+    private fun dedupeInPlace(entries: MutableList<Entry>) {
+        val deduped = dedupeByKey(entries)
+        if (deduped.size != entries.size) {
+            entries.clear()
+            entries.addAll(deduped)
+        }
+    }
+
     private fun addAll(inbox: MutableList<Entry>, config: Config): MutableList<Entry> {
         val now = System.currentTimeMillis()
         val cutoff = now - config.maxAgeDays * 86400000L
@@ -328,8 +347,8 @@ object NotificationInboxCore {
         // Filter by age
         val filtered = inbox.filter { it.time >= cutoff }
 
-        // Sort by time descending
-        val sorted = filtered.sortedByDescending { it.time }
+        // Sort by time descending, then drop older copies of a reused key (newest wins).
+        val sorted = dedupeByKey(filtered.sortedByDescending { it.time })
 
         // Apply per-package cap
         val perPackage = mutableMapOf<String, MutableList<Entry>>()
