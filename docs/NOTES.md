@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### v1.3 W7 slice 3: `bulkNeedsShizuku` claimed every unknown action needed Shizuku
+
+- **Report:** W7 phone control review — `PhoneControlCore.bulkNeedsShizuku(action)` was `action != "open"`, so any string that is not a bulk action (`wipe`, `garbage`, empty) also claimed the bulk Shizuku/root gate, while the only exempted value (`open`) is not a bulk action at all. The route checks `validBulkAction` first, so no bad request slipped through, but the pure rule itself was dishonest.
+- **Cause:** the gate was written as an exclusion (`!= "open"`) instead of membership in the closed `BULK_ACTIONS` set.
+- **Fix:** `bulkNeedsShizuku` is now `action in BULK_ACTIONS` (every bulk action goes through `PhoneControl.bulk`'s privileged shell, so each still needs Shizuku or root); `PhoneControlCoreTest.nonBulkActionsDoNotClaimTheBulkShizukuGate` asserts `open`/`wipe`/`garbage`/empty are false.
+- **Status:** Fixed — needs device check: JVM test runs in CI Build; no on-phone bulk action run yet.
+
 ### v1.3 W7 slice 2: the `limit` bulk action was missing from the Phone Control matrix
 
 - **Report:** W7 phone control & notifications review — `POST /api/phone/apps/bulk` accepts `action=limit` (standby-bucket restriction via `am set-standby-bucket`, `ShizukuBridge.amStandby`), but `PhoneControlCore.MATRIX` had no `limit` row, so the capability matrix never showed the action and the dashboard could not represent it honestly.

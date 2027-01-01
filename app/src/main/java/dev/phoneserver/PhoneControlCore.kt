@@ -168,8 +168,12 @@ object PhoneControlCore {
 
     fun validBulkAction(action: String): Boolean = action in BULK_ACTIONS
 
-    /** Every bulk action except opening an app goes through the shell, so it needs Shizuku. */
-    fun bulkNeedsShizuku(action: String): Boolean = action != "open"
+    /**
+     * Every bulk action goes through the privileged shell (`PhoneControl.bulk`), so it needs
+     * Shizuku or root. Anything outside [BULK_ACTIONS] is not a bulk action and must not claim
+     * the bulk privilege gate (previously any string except "open" returned true).
+     */
+    fun bulkNeedsShizuku(action: String): Boolean = action in BULK_ACTIONS
 
     fun validStandbyBucket(bucket: String): Boolean = bucket in STANDBY_BUCKETS
 

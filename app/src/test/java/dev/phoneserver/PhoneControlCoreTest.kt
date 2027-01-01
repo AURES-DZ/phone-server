@@ -102,6 +102,15 @@ class PhoneControlCoreTest {
         assertFalse(PhoneControlCore.validBulkAction(""))
     }
 
+    @Test fun nonBulkActionsDoNotClaimTheBulkShizukuGate() {
+        // bulkNeedsShizuku must be a closed set: only real bulk actions need the privilege.
+        // Invalid/unknown actions (and non-bulk "open") must not claim it.
+        assertFalse(PhoneControlCore.bulkNeedsShizuku("open"))
+        assertFalse(PhoneControlCore.bulkNeedsShizuku("wipe"))
+        assertFalse(PhoneControlCore.bulkNeedsShizuku("garbage"))
+        assertFalse(PhoneControlCore.bulkNeedsShizuku(""))
+    }
+
     @Test fun limitBulkActionNeedsShizukuOrRootAndIsInMatrix() {
         // limit is a bulk action (sets standby bucket), so it needs Shizuku or root.
         assertTrue(PhoneControlCore.validBulkAction("limit"))

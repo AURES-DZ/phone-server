@@ -1,15 +1,15 @@
 {
   "version": "1.2.2",
   "branch": "my-main",
-  "generatedAt": "2027-01-01T10:54:44.221Z",
+  "generatedAt": "2027-01-01T13:55:20.294Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 87,
-    "roadmapPartial": 129,
-    "notesNeedingCheck": 222
+    "roadmapPartial": 130,
+    "notesNeedingCheck": 223
   },
   "missions": [
     {
@@ -768,6 +768,11 @@
       "text": "Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or"
     },
     {
+      "section": "Next major release — radical identity and editions (requested 10 December 2026)",
+      "state": "partial",
+      "text": "AI Platform directive (REQ-20270101-002) — smart router, OmniRoute external gateway (gRPC+JSON-RPC 2.0/HTTP2), resilience engine, central provider/key management, AI Control Center dashboard, MCP+API+OpenCode integration, 7 routing modes, candidate scoring 0–1"
+    },
+    {
       "section": "Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)",
       "state": "partial",
       "text": "`MISSION-001` runtime integrity: service/process inventory done; every reported fault needs an incident record with root cause,"
@@ -1229,6 +1234,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.2.2",
+      "title": "v1.3 W7 slice 3: `bulkNeedsShizuku` claimed every unknown action needed Shizuku",
+      "status": "Fixed — needs device check: JVM test runs in CI Build; no on-phone bulk action run yet."
+    },
     {
       "release": "1.2.2",
       "title": "v1.3 W7 slice 2: the `limit` bulk action was missing from the Phone Control matrix",
