@@ -29,7 +29,7 @@ when they are stale.
 - [First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)](#first-priority--rename-the-homedroid-folder-everywhere-requested-12-december-2026) — done 0, in progress 0, open 1
 - [Security fixes — defensive audit of 12 December 2026](#security-fixes--defensive-audit-of-12-december-2026) — done 8, in progress 0, open 0
 - [1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)](#11--12--control-real-ha-navigation-requested-8-december-2026) — done 7, in progress 23, open 3
-- [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 2, open 1
+- [Next major release — radical identity and editions (requested 10 December 2026)](#next-major-release--radical-identity-and-editions-requested-10-december-2026) — done 2, in progress 3, open 1
 - [Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)](#mission-programme--runtime-integrity-execution-governance-connectivity-security-requested-14-december-2026) — done 5, in progress 3, open 0
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
@@ -59,7 +59,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 202 done, 129 in progress, 74 open.
+**Totals:** 202 done, 130 in progress, 74 open.
 
 ### Status snapshot
 
@@ -81,7 +81,7 @@ when they are stale.
 | First priority — rename the `homedroid` folder everywhere (requested 12 December 2026) | 0 | 0 | 1 |
 | Security fixes — defensive audit of 12 December 2026 | 8 | 0 | 0 |
 | 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026) | 7 | 23 | 3 |
-| Next major release — radical identity and editions (requested 10 December 2026) | 2 | 2 | 1 |
+| Next major release — radical identity and editions (requested 10 December 2026) | 2 | 3 | 1 |
 | Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026) | 5 | 3 | 0 |
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
@@ -1422,6 +1422,7 @@ no earlier request is silently dropped.
   documented release contract (`release-docs` expected assets) to the Lite files.
 - [ ] Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or
   keep it visibly open — never drop one.
+- [~] AI Platform directive (REQ-20270101-002) — smart router, OmniRoute external gateway (gRPC+JSON-RPC 2.0/HTTP2), resilience engine, central provider/key management, AI Control Center dashboard, MCP+API+OpenCode integration, 7 routing modes, candidate scoring 0–1, circuit breaker, privacy modes, trilingual UI. See SPEC: `docs/specs/SPEC-ai-platform-directive.md`, Plan: `docs/plans/AI-PLATFORM-PLAN.md`, ADR: `docs/adr/ADR-ai-platform-omniroute.md`. Targets v1.4.0 (beyond current v1.3 scope).
 
 ## Mission programme — runtime integrity, execution governance, connectivity, security (requested 14 December 2026)
 
