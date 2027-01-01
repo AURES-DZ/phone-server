@@ -102,6 +102,27 @@ class PhoneControlCoreTest {
         assertFalse(PhoneControlCore.validBulkAction(""))
     }
 
+    @Test fun limitBulkActionNeedsShizukuOrRootAndIsInMatrix() {
+        // limit is a bulk action (sets standby bucket), so it needs Shizuku or root.
+        assertTrue(PhoneControlCore.validBulkAction("limit"))
+        assertTrue(PhoneControlCore.bulkNeedsShizuku("limit"))
+
+        // Matrix should have an entry for limit with Shizuku/root mechanisms.
+        val rows = PhoneControlCore.matrix(shizukuReady = false, deviceOwner = false, adminActive = false)
+        val limitOff = row(rows, "limit")
+        assertFalse(limitOff.getBoolean("available"))
+        assertEquals(PhoneControlCore.NONE, limitOff.getString("mode"))
+        assertEquals("phone.cap.needRootOrShizuku", limitOff.getString("reason"))
+
+        val limitShizuku = row(PhoneControlCore.matrix(true, false, false), "limit")
+        assertTrue(limitShizuku.getBoolean("available"))
+        assertEquals(PhoneControlCore.SHIZUKU, limitShizuku.getString("mode"))
+
+        val limitRoot = row(PhoneControlCore.matrix(false, false, false, rootReady = true), "limit")
+        assertTrue(limitRoot.getBoolean("available"))
+        assertEquals(PhoneControlCore.ROOT, limitRoot.getString("mode"))
+    }
+
     @Test fun deviceValuesAreClampedToWhatAndroidAccepts() {
         assertEquals(0, PhoneControlCore.clampBrightness(-5))
         assertEquals(128, PhoneControlCore.clampBrightness(128))

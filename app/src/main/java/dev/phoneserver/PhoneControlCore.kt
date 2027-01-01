@@ -62,6 +62,7 @@ object PhoneControlCore {
         Entry("clear", "apps", plain = true, shizuku = true, root = true),
         Entry("permission", "apps", plain = true),
         Entry("uninstall", "apps", plain = true),
+        Entry("limit", "apps", shizuku = true, root = true),
         Entry("network", "device", panel = true, shizuku = true, root = true),
         Entry("hotspot", "device", panel = true, shizuku = true, root = true),
         Entry("display", "device", plain = true, shizuku = true, root = true),

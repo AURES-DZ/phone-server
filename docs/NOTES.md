@@ -19,6 +19,20 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.2.2
 
+### v1.3 W7 slice 2: the `limit` bulk action was missing from the Phone Control matrix
+
+- **Report:** W7 phone control & notifications review — `POST /api/phone/apps/bulk` accepts `action=limit` (standby-bucket restriction via `am set-standby-bucket`, `ShizukuBridge.amStandby`), but `PhoneControlCore.MATRIX` had no `limit` row, so the capability matrix never showed the action and the dashboard could not represent it honestly.
+- **Cause:** the matrix rows were written before `limit` joined `BULK_ACTIONS`, and no row was added when it did.
+- **Fix:** `Entry("limit", "apps", shizuku = true, root = true)` added to `PhoneControlCore.MATRIX`; `PhoneControlCoreTest.limitBulkActionNeedsShizukuOrRootAndIsInMatrix` asserts it is unavailable without privilege (reason `phone.cap.needRootOrShizuku`), SHIZUKU mode when Shizuku is granted and ROOT mode on a rooted phone.
+- **Status:** Fixed — needs device check: JVM test runs in CI Build; no on-phone standby-bucket change yet.
+
+### v1.3 W7 slice 1: the notification inbox duplicated updated entries instead of updating them
+
+- **Report:** W7 phone control & notifications review — `NotificationInboxCore.add()` appended a new copy when an update arrived for a notification already in the inbox (same key), so the inbox showed stale duplicates of the same item.
+- **Cause:** `add()` had no key dedupe, and the load path (`addAll`) did not dedupe either.
+- **Fix:** `add()` drops the previous copy of the same non-blank key so the newest text wins in place; `addAll()` dedupes newest-first; blank keys are never deduped (no identity); `NotificationInboxCoreTest.addingSameKeyUpdatesInPlaceInsteadOfDuplicating` and `blankKeysAreNeverDeduped` guard it. Commit `ea43bb2`.
+- **Status:** Fixed — needs device check: JVM tests run in CI Build; no on-phone inbox change yet.
+
 ### v1.3 W5 review: PyPI version order ignored dev suffix and epoch
 
 - **Report:** W5 apps & updates review — `AppUpdatesCore.comparePypiVersion` ranked `1.0a1.dev1` above `1.0a1` and `1.0.post1.dev1` above `1.0.post1` (PEP 440 says a dev release precedes the release it dev-elops), and dropped the epoch (`1!1.0` compared as `1.0`, so `1!1.0` < `2.0`).
