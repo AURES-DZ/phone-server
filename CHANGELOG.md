@@ -3,6 +3,17 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/AURES-DZ/phone-server/releases).
 
+## 1.3.0
+
+- **V1.3 wave release on `my-main`** (32 commits since 1.2.2, all CI-green): AI Resource Governor, TinyASR voice pipeline, deployment controls, W7 phone-control hardening, and the W1–W5 review fix train.
+- **AI Resource Governor (W6)**: pure `AiResourceGovernorCore` with 8 JVM tests; routes, MCP tools, dashboard card and spec enforcement wired in one pass.
+- **TinyASR voice (T2–T4)**: Voice Gateway + MCP voice tools; dashboard voice tab with press-to-talk and EN/AR/PT-BR i18n; Telegram voice-note bridge with allowlist and encrypted token.
+- **Deployment controls**: Stop, Start and Restart for deployments.
+- **W7 phone control**: notification inbox dedupe by key, `limit` bulk action in the capability matrix, `bulkNeedsShizuku` closed-set fix (only real bulk actions claim the Shizuku/root gate).
+- **Review fix train (W1–W5)**: Wi-Fi callback lifecycle, literal `+` in decoded URL paths, PEP 440 `post`/`dev`/epoch ordering, WebDAV port 8444, nginx proxy port 8089, `browserAllowed` duplicate-check removal, pure `AutomationCore` split.
+- **Platform fixes**: Adreno 740 OpenCL filter for llama.cpp, `LlamaRuntime` companion-object dedupe, DuckDNS token redaction in audit docs.
+- **Governance**: AI Platform directive v1.4.0 (SPEC/PLAN/ADR + cross-links); v1.3.1 candidate specs locked (MCP OAuth, Reasoning Effort); full notes in `docs/releases/v1.3.0.md`.
+
 ## 1.2.2
 
 - **Platform infrastructure release on `my-main`**: File Transfer hub (T3/T4/T5), Nginx path proxy with custom block page, AdGuard block page, TinyASR model packs (ar/en/fr), and SMOOTH protocol endpoints.

@@ -17,6 +17,16 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.3.0
+
+### v1.3.0 release cut: version, notes, changelog, README and site synced to 1.3.0
+
+- **Report:** Owner order O-021 (REQ-20270101-013) — ship Phone Server v1.3.0 now; after the version bump every version surface must agree (release gates CP-R4, the notes ledger check and the README claim check all fail otherwise).
+- **Cause:** `version.properties` still said 10202/1.2.2 after the W0–W7 waves landed on `my-main`; `docs/NOTES.md`, `CHANGELOG.md`, `README.md`, `site/` and `docs/status.json` had not been moved to the new version.
+- **Fix:** `version.properties` → VERSION_CODE=10300 / VERSION_NAME=1.3.0; `docs/releases/v1.3.0.md` written from the real `git log v1.2.2..HEAD` (32 commits); `CHANGELOG.md` `## 1.3.0` section; `node tools/release-docs.mjs 1.3.0 --no-verify` synced README claims, site JSON-LD, check-site expectations and sitemap; `node tools/handoff.mjs` regenerated `docs/status.json`.
+- **Status:** Fixed — release gates re-run in this change before the release commit: node --test 0 fail, preflight 8/8, roadmap-count 46 sections (202 done / 130 in progress / 75 open).
+
+
 ## 1.2.2
 
 ### v1.3 W7 slice 3: `bulkNeedsShizuku` claimed every unknown action needed Shizuku
