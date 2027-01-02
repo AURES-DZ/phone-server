@@ -911,7 +911,7 @@
     <string name="adguard_rewrite_domain">Domain</string>
     <string name="adguard_safe_browsing">Safe browsing</string>
     <string name="adguard_safe_search">Safe search</string>
-    <string name="adguard_safe_search_title">Safe search & protection</string>
+    <string name="adguard_safe_search_title">Safe search &amp; protection</string>
     <string name="adguard_upstream_failed">Upstream test failed: %1$s</string>
     <string name="adguard_upstream_ok">Upstreams are healthy</string>
     <string name="adguard_upstream_test">Test upstreams</string>
