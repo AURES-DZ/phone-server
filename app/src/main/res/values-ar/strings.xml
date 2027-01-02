@@ -910,4 +910,6 @@
     <string name="adguard_system_addresses">عناوين DNS</string>
     <string name="adguard_system_ports">المنافذ</string>
     <string name="adguard_system_ports_value">DNS %1$d · HTTP %2$d</string>
+    <string name="adguard_user_rules">قواعد التصفية المخصصة</string>
+    <string name="adguard_hero_stats">%1$s استعلام · %2$s محجوب · %3$s%% محجوب</string>
 </resources>

@@ -106,7 +106,7 @@ class AdGuardHomeActivity : MobileActivity() {
         titles.addView(versionLabel)
         head.addView(titles, design.lp(0, -2, 1f))
         pill = design.pill(getString(R.string.adguard_loading), Tone.Neutral)
-        head.addView(pill)
+        head.addView(pill.view)
         hero.addView(head)
         protectionRow = design.switchRow(Icon.Shield, getString(R.string.adguard_protection), getString(R.string.adguard_loading), false) { on ->
             if (!suppressToggle) setProtection(on)
@@ -174,7 +174,7 @@ class AdGuardHomeActivity : MobileActivity() {
             val on = i == tab
             val chip = design.text(label, TypeStyle.LabelLarge).apply {
                 setPadding(design.dp(14), design.dp(9), design.dp(14), design.dp(9))
-                background = design.shape(if (on) p.secondaryContainer else p.surfaceContainerHigh, Shape.FULL)
+                background = design.shape(if (on) p.secondaryContainer else p.surfaceHigh, Shape.FULL)
                 setTextColor(if (on) p.onSecondaryContainer else p.onSurfaceVariant)
                 isClickable = true
                 isFocusable = true
@@ -248,7 +248,6 @@ class AdGuardHomeActivity : MobileActivity() {
         val avail = ov?.optBoolean("available", false) == true
         protectionRow.setEnabled(avail)
         if (!avail) {
-            val err = ov?.optString("error").takeIf { it.isNotEmpty() && it != "null" }
             versionLabel.text = getString(R.string.adguard_not_available)
             pill.set(getString(R.string.adguard_state_offline), Tone.Warning)
             protectionRow.set(false, animate = false)
@@ -441,7 +440,7 @@ class AdGuardHomeActivity : MobileActivity() {
         content.addView(row)
 
         val searchBox = design.row().apply {
-            background = design.shape(p.surfaceContainerHigh, Shape.FULL)
+            background = design.shape(p.surfaceHigh, Shape.FULL)
             setPadding(design.dp(Space.MD), 0, design.dp(Space.MD), 0)
             minimumHeight = design.dp(48)
             gravity = Gravity.CENTER_VERTICAL
@@ -505,7 +504,7 @@ class AdGuardHomeActivity : MobileActivity() {
         top.addView(design.pill(
             getString(if (blocked) R.string.adguard_query_blocked else R.string.adguard_query_allowed),
             if (blocked) Tone.Warning else Tone.Success
-        ), design.lp(start = Space.SM))
+        ).view, design.lp(start = Space.SM))
         card.addView(top)
         val meta = buildString {
             append(e.optString("client").ifEmpty { getString(R.string.adguard_unknown) })
@@ -558,7 +557,7 @@ class AdGuardHomeActivity : MobileActivity() {
         val on = queryFilter == value
         return design.text(label, TypeStyle.LabelLarge).apply {
             setPadding(design.dp(14), design.dp(8), design.dp(14), design.dp(8))
-            background = design.shape(if (on) p.secondaryContainer else p.surfaceContainerHigh, Shape.FULL)
+            background = design.shape(if (on) p.secondaryContainer else p.surfaceHigh, Shape.FULL)
             setTextColor(if (on) p.onSecondaryContainer else p.onSurfaceVariant)
             isClickable = true
             isFocusable = true
@@ -595,7 +594,7 @@ class AdGuardHomeActivity : MobileActivity() {
             top.addView(design.pill(
                 getString(if (enabled) R.string.adguard_filter_enabled else R.string.adguard_filter_disabled),
                 if (enabled) Tone.Success else Tone.Neutral
-            ), design.lp(start = Space.SM))
+            ).view, design.lp(start = Space.SM))
             card.addView(top)
             val meta = buildString {
                 append(getString(R.string.adguard_rules_count, numberText(o.optLong("rulesCount", 0))))
@@ -652,7 +651,7 @@ class AdGuardHomeActivity : MobileActivity() {
             top.addView(design.pill(
                 getString(if (filtering) R.string.adguard_filter_enabled else R.string.adguard_filter_disabled),
                 if (filtering) Tone.Success else Tone.Neutral
-            ))
+            ).view)
             card.addView(top)
             val ids = o.optJSONArray("ids")
             if (ids != null && ids.length() > 0) {

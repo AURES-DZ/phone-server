@@ -889,4 +889,6 @@
     <string name="adguard_system_addresses">DNS addresses</string>
     <string name="adguard_system_ports">Ports</string>
     <string name="adguard_system_ports_value">DNS %1$d · HTTP %2$d</string>
+    <string name="adguard_user_rules">Custom filtering rules</string>
+    <string name="adguard_hero_stats">%1$s queries · %2$s blocked · %3$s%% blocked</string>
 </resources>

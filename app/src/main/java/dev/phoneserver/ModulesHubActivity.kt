@@ -96,7 +96,7 @@ class ModulesHubActivity : MobileActivity() {
             contentDescription = getString(R.string.modules_hub_search_hint)
         }
         val searchBox = design.row().apply {
-            background = design.shape(p.surfaceContainerHigh, Shape.FULL)
+            background = design.shape(p.surfaceHigh, Shape.FULL)
             setPadding(design.dp(Space.MD), design.dp(Space.XS), design.dp(Space.MD), design.dp(Space.XS))
             minimumHeight = design.dp(48)
             gravity = Gravity.CENTER_VERTICAL
@@ -137,7 +137,7 @@ class ModulesHubActivity : MobileActivity() {
         texts.addView(design.text(getString(R.string.modules_hub_adguard_body), TypeStyle.BodySmall, p.onSurfaceVariant))
         top.addView(texts, design.lp(0, -2, 1f))
         adguardPill = design.pill(getString(R.string.modules_hub_state_attention), Tone.Warning)
-        top.addView(adguardPill, design.lp())
+        top.addView(adguardPill.view, design.lp())
         card.addView(top)
         adguardDetail = design.text("", TypeStyle.LabelMedium, p.onSurfaceVariant).apply {
             setPadding(0, design.dp(Space.SM), 0, 0)
@@ -275,7 +275,7 @@ class ModulesHubActivity : MobileActivity() {
                 "jellyfin", "qbittorrent" -> Icon.Server
                 else -> Icon.Apps
             }
-            card.addView(design.iconBadge(icon, bg = if (running) p.secondaryContainer else p.surfaceContainerHigh, fg = if (running) p.onSecondaryContainer else p.onSurfaceVariant, sizeDp = 40), design.lp(design.dp(40), design.dp(40), end = Space.MD))
+            card.addView(design.iconBadge(icon, bg = if (running) p.secondaryContainer else p.surfaceHigh, fg = if (running) p.onSecondaryContainer else p.onSurfaceVariant, sizeDp = 40), design.lp(design.dp(40), design.dp(40), end = Space.MD))
             val texts = design.column()
             texts.addView(design.text(app.name, TypeStyle.TitleSmall).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             val desc = design.text(app.description, TypeStyle.BodySmall, p.onSurfaceVariant).apply {
@@ -290,7 +290,7 @@ class ModulesHubActivity : MobileActivity() {
             card.addView(texts, design.lp(0, -2, 1f))
             val pill = design.pill("", if (running) Tone.Success else Tone.Warning)
             pills[app.id] = pill
-            card.addView(pill, design.lp(start = Space.SM))
+            card.addView(pill.view, design.lp(start = Space.SM))
             listHost.addView(card, design.lp(top = Space.SM))
         }
         paintModuleStates(filtered, stateMap)
