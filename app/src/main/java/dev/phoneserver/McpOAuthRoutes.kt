@@ -286,4 +286,5 @@ pre{background:#f4f4f4;padding:10px;border-radius:6px;overflow:auto;white-space:
 </form>
 <p><small>Pairing codes are single-use and expire after 5 minutes. Revoke the client anytime in the Phone Server MCP settings.</small></p>
 </body></html>""".trimIndent()
+    }
 }
