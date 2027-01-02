@@ -129,7 +129,7 @@ object McpOAuthCore {
             }
 
             fun issue(clientId: String, accountId: String, redirectUri: String, scopes: List<String>,
-                      codeChallenge: String, now: Long = System.currentTimeMillis()): Pair<String, OAuthCode] {
+                      codeChallenge: String, now: Long = System.currentTimeMillis()): Pair<String, OAuthCode> {
                 require(McpOAuthCore.validPkceChallenge(codeChallenge)) { "PKCE S256 challenge required" }
                 val code = newAuthCode()
                 return code to OAuthCode(tokenHash(code), clientId, accountId, redirectUri, scopes,
