@@ -135,4 +135,69 @@ class AdGuardDashboardCoreTest {
         assertEquals(1053, sys.getInt("dnsPort"))
         assertNotNull(sys.getJSONArray("dnsAddresses"))
     }
+
+    @Test fun queryLogPagingMetadataAndSafeSearchMapping() {
+        val raw = JSONObject().put("oldest", "2027-01-02T00:00:00Z").put("data", JSONArray()
+            .put(JSONObject().put("time", "t1").put("question", JSONObject().put("name", "a.example").put("type", "A")))
+            .put(JSONObject().put("time", "t2").put("question", JSONObject().put("name", "b.example").put("type", "A"))))
+        val page = AdGuardDashboardCore.queryLogJson(raw, null, 2, 0)
+        assertTrue(page.getBoolean("hasMore"))
+        assertEquals(2, page.getInt("limit"))
+        assertEquals(0, page.getInt("offset"))
+        val last = AdGuardDashboardCore.queryLogJson(raw, null, 50, 10)
+        assertFalse(last.getBoolean("hasMore"))
+        assertEquals(10, last.getInt("offset"))
+
+        val safe = AdGuardDashboardCore.safeSearchJson(
+            JSONObject().put("enabled", true).put("Google", true).put("Bing", true),
+            JSONObject().put("enabled", true),
+            JSONObject().put("enabled", false),
+            null,
+        )
+        assertTrue(safe.getBoolean("ok"))
+        assertTrue(safe.getBoolean("safeSearchEnabled"))
+        assertTrue(safe.getBoolean("safeBrowsingEnabled"))
+        assertFalse(safe.getBoolean("parentalEnabled"))
+        assertTrue(safe.getJSONObject("engines").getBoolean("Google"))
+        assertFalse(safe.getJSONObject("engines").getBoolean("YouTube"))
+        val missing = AdGuardDashboardCore.safeSearchJson(null, null, null, "unreachable")
+        assertFalse(missing.getBoolean("ok"))
+        assertEquals("unreachable", missing.getString("error"))
+    }
+
+    @Test fun upstreamTestAndValidationHelpers() {
+        val ok = AdGuardDashboardCore.upstreamTestJson(JSONObject().put("status", "ok"), null)
+        assertTrue(ok.getBoolean("ok"))
+        val bad = AdGuardDashboardCore.upstreamTestJson(JSONObject().put("status", "error").put("reason", "timeout"), null)
+        assertFalse(bad.getBoolean("ok"))
+        assertEquals("timeout", bad.getString("error"))
+        val down = AdGuardDashboardCore.upstreamTestJson(null, "unreachable")
+        assertFalse(down.getBoolean("ok"))
+        assertEquals("unreachable", down.getString("error"))
+
+        assertEquals(null, AdGuardDashboardCore.validateRewrite("add", "nas.home.arpa", "192.168.1.30"))
+        assertNotNull(AdGuardDashboardCore.validateRewrite("add", "nas.home.arpa", ""))
+        assertNotNull(AdGuardDashboardCore.validateRewrite("delete", "", "1.2.3.4"))
+        assertNotNull(AdGuardDashboardCore.validateRewrite("move", "a", "b"))
+        assertEquals(null, AdGuardDashboardCore.validateFilterUrl("https://example.org/list.txt"))
+        assertNotNull(AdGuardDashboardCore.validateFilterUrl("ftp://example.org"))
+        assertNotNull(AdGuardDashboardCore.validateFilterUrl("https://bad url"))
+        assertEquals(null, AdGuardDashboardCore.validateRulesText("||ads.example^\n@@||ok.example^"))
+        assertNotNull(AdGuardDashboardCore.validateRulesText("x".repeat(100_001)))
+        assertEquals(null, AdGuardDashboardCore.validateBlockedServices(listOf("tiktok", "facebook", "youtube")))
+        assertNotNull(AdGuardDashboardCore.validateBlockedServices(listOf("Bad Id")))
+        assertEquals(null, AdGuardDashboardCore.validateUpstreams(listOf("https://dns.quad9.net/dns-query")))
+        assertNotNull(AdGuardDashboardCore.validateUpstreams(emptyList()))
+        assertNotNull(AdGuardDashboardCore.validateUpstreams(listOf("bad upstream")))
+    }
+
+    @Test fun blockedServicesIncludesCatalogAndDefaultsEmpty() {
+        val all = JSONObject().put("blocked_services", JSONArray()
+            .put(JSONObject().put("id", "tiktok").put("name", "TikTok").put("group", "social"))
+            .put(JSONObject().put("id", "facebook").put("name", "Facebook").put("group", "social")))
+        val out = AdGuardDashboardCore.blockedServicesJson(JSONObject().put("ids", JSONArray().put("tiktok")), null, all)
+        assertEquals(1, out.getJSONArray("ids").length())
+        assertEquals(2, out.getJSONArray("catalog").length())
+        assertEquals("TikTok", out.getJSONArray("catalog").getJSONObject(0).getString("name"))
+    }
 }

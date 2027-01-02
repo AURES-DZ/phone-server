@@ -50,6 +50,9 @@ class AdGuardHomeActivity : MobileActivity() {
     private var dhcp: JSONObject? = null
     private var blockedServices: JSONObject? = null
     private var system: JSONObject? = null
+    private var safeSearch: JSONObject? = null
+    private val blockedIds = mutableSetOf<String>()
+    private var queryLimit = 50
     private var lastError: String? = null
 
     private var queryFilter = ""
@@ -210,7 +213,7 @@ class AdGuardHomeActivity : MobileActivity() {
                 val ov = api("GET", "/api/adguard/overview")
                 overview = ov
                 if (current == 1) {
-                    val params = StringBuilder("/api/adguard/querylog?limit=50")
+                    val params = StringBuilder("/api/adguard/querylog?limit=$queryLimit")
                     if (queryFilter.isNotEmpty()) params.append("&response_status=").append(queryFilter)
                     if (querySearch.isNotEmpty()) params.append("&search=").append(URLEncoder.encode(querySearch, "UTF-8"))
                     queryLog = api("GET", params.toString())
@@ -222,7 +225,11 @@ class AdGuardHomeActivity : MobileActivity() {
                 } else if (current == 4) {
                     dns = api("GET", "/api/adguard/dns")
                     dhcp = api("GET", "/api/adguard/dhcp")
-                    blockedServices = api("GET", "/api/adguard/blocked-services")
+                    val bs = api("GET", "/api/adguard/blocked-services")
+                    blockedServices = bs
+                    blockedIds.clear()
+                    bs.optJSONArray("ids")?.let { a -> for (i in 0 until a.length()) blockedIds.add(a.optString(i)) }
+                    safeSearch = api("GET", "/api/adguard/safe-search")
                     system = api("GET", "/api/adguard/system")
                 }
                 lastError = null
@@ -434,9 +441,9 @@ class AdGuardHomeActivity : MobileActivity() {
 
     private fun renderQueries() {
         val row = design.row().apply { gravity = Gravity.CENTER_VERTICAL }
-        row.addView(filterChip(getString(R.string.adguard_queries_all), "") { queryFilter = ""; selectTab(1) }, design.lp(end = Space.XS))
-        row.addView(filterChip(getString(R.string.adguard_filter_blocked), "blocked") { queryFilter = "blocked"; selectTab(1) }, design.lp(end = Space.XS))
-        row.addView(filterChip(getString(R.string.adguard_filter_allowed), "allowed") { queryFilter = "allowed"; selectTab(1) })
+        row.addView(filterChip(getString(R.string.adguard_queries_all), "") { queryFilter = ""; queryLimit = 50; selectTab(1) }, design.lp(end = Space.XS))
+        row.addView(filterChip(getString(R.string.adguard_filter_blocked), "blocked") { queryFilter = "blocked"; queryLimit = 50; selectTab(1) }, design.lp(end = Space.XS))
+        row.addView(filterChip(getString(R.string.adguard_filter_allowed), "allowed") { queryFilter = "allowed"; queryLimit = 50; selectTab(1) })
         content.addView(row)
 
         val searchBox = design.row().apply {
@@ -459,6 +466,7 @@ class AdGuardHomeActivity : MobileActivity() {
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                     querySearch = text.toString().trim()
+                    queryLimit = 50
                     refreshTab(force = true)
                     true
                 } else false
@@ -484,6 +492,13 @@ class AdGuardHomeActivity : MobileActivity() {
         for (i in 0 until entries.length()) {
             val e = entries.optJSONObject(i) ?: continue
             content.addView(queryCard(e), design.lp(top = Space.SM))
+        }
+        if (log.optBoolean("hasMore", false)) {
+            val more = design.button(getString(R.string.adguard_load_more), ButtonKind.Tonal, icon = Icon.Refresh) {
+                queryLimit += 50
+                refreshTab(force = true)
+            }
+            content.addView(more, design.lp(top = Space.MD))
         }
     }
 
@@ -577,6 +592,14 @@ class AdGuardHomeActivity : MobileActivity() {
         val head = design.card(CardKind.Filled)
         head.addView(design.text(getString(R.string.adguard_filters_enabled, f.optInt("enabledCount", 0), f.optJSONArray("filters")?.length() ?: 0), TypeStyle.TitleSmall))
         head.addView(design.text(getString(R.string.adguard_rules_count, numberText(f.optLong("rulesTotal", 0))), TypeStyle.BodySmall, p.onSurfaceVariant))
+        val filterSwitch = design.switchRow(Icon.Shield, getString(R.string.adguard_filters_toggle), null, f.optBoolean("enabled", false)) { on ->
+            postAction("/api/adguard/filters", JSONObject().put("action", "toggle").put("enabled", on), getString(R.string.common_saved))
+        }
+        head.addView(filterSwitch.view, design.lp(top = Space.SM))
+        val filterActions = design.row().apply { setPadding(0, design.dp(Space.SM), 0, 0) }
+        filterActions.addView(design.button(getString(R.string.adguard_add_filter), ButtonKind.Tonal, icon = Icon.Plus, compact = true) { showAddFilterSheet() })
+        filterActions.addView(design.button(getString(R.string.adguard_edit_rules), ButtonKind.Text, icon = Icon.Edit, compact = true) { showEditRulesSheet(f) }, design.lp(start = Space.XS))
+        head.addView(filterActions)
         content.addView(head)
 
         content.addView(sectionTitle(getString(R.string.adguard_filters_title)))
@@ -602,6 +625,25 @@ class AdGuardHomeActivity : MobileActivity() {
                 if (upd.length >= 10) append(" · ").append(upd.substring(0, 10))
             }
             card.addView(design.text(meta, TypeStyle.LabelSmall, p.onSurfaceVariant).apply { setPadding(0, design.dp(2), 0, 0) })
+            val rowActions = design.row().apply { setPadding(0, design.dp(Space.XS), 0, 0) }
+            rowActions.addView(design.button(
+                getString(if (enabled) R.string.adguard_disable else R.string.adguard_enable),
+                ButtonKind.Tonal, compact = true
+            ) {
+                postAction("/api/adguard/filters", JSONObject()
+                    .put("action", "toggle-url")
+                    .put("url", o.optString("url"))
+                    .put("name", o.optString("name"))
+                    .put("whitelist", false)
+                    .put("enabled", !enabled), getString(R.string.common_saved))
+            })
+            rowActions.addView(design.button(getString(R.string.adguard_delete), ButtonKind.Text, icon = Icon.Trash, compact = true) {
+                postAction("/api/adguard/filters", JSONObject()
+                    .put("action", "remove-url")
+                    .put("url", o.optString("url"))
+                    .put("whitelist", false), getString(R.string.common_saved))
+            }, design.lp(start = Space.XS))
+            card.addView(rowActions)
             content.addView(card, design.lp(top = Space.SM))
         }
 
@@ -678,14 +720,17 @@ class AdGuardHomeActivity : MobileActivity() {
         content.addView(autoCard)
 
         content.addView(sectionTitle(getString(R.string.adguard_rewrites_title)))
+        content.addView(design.button(getString(R.string.adguard_add_rewrite), ButtonKind.Tonal, icon = Icon.Plus, compact = true) { showAddRewriteSheet() })
         val rwCard = design.card(CardKind.Filled)
         val list = rw?.optJSONArray("rewrites")
         if (list == null || list.length() == 0) rwCard.addView(design.text(getString(R.string.adguard_empty_list), TypeStyle.BodySmall, p.onSurfaceVariant))
         else for (i in 0 until list.length()) {
             val o = list.optJSONObject(i) ?: continue
-            rwCard.addView(design.listRow(Icon.Network, o.optString("domain"), o.optString("answer"), Trailing.None).view)
+            rwCard.addView(design.listRow(Icon.Network, o.optString("domain"), o.optString("answer"), Trailing.None) {
+                confirmDeleteRewrite(o)
+            }.view)
         }
-        content.addView(rwCard)
+        content.addView(rwCard, design.lp(top = Space.SM))
     }
 
     private fun renderSettings() {
@@ -709,6 +754,7 @@ class AdGuardHomeActivity : MobileActivity() {
                     setPadding(0, design.dp(Space.XS), 0, 0)
                 })
             }
+            dnsCard.addView(design.button(getString(R.string.adguard_upstream_test), ButtonKind.Tonal, icon = Icon.Network, compact = true) { testUpstreams() }, design.lp(top = Space.SM))
         }
         content.addView(dnsCard)
 
@@ -723,10 +769,24 @@ class AdGuardHomeActivity : MobileActivity() {
         }
         content.addView(cacheCard)
 
+        content.addView(sectionTitle(getString(R.string.adguard_safe_search_title)))
+        val ssCard = design.card(CardKind.Filled)
+        val ss = safeSearch
+        if (ss == null || !ss.optBoolean("ok", false)) {
+            ssCard.addView(design.text(getString(R.string.adguard_unavailable), TypeStyle.BodySmall, p.onSurfaceVariant))
+        } else {
+            ssCard.addView(design.switchRow(Icon.Search, getString(R.string.adguard_safe_search), null, ss.optBoolean("safeSearchEnabled", false)) { on -> setSafeSearch("safesearch", on) }.view)
+            ssCard.addView(design.switchRow(Icon.Shield, getString(R.string.adguard_safe_browsing), null, ss.optBoolean("safeBrowsingEnabled", false)) { on -> setSafeSearch("safebrowsing", on) }.view)
+            ssCard.addView(design.switchRow(Icon.Lock, getString(R.string.adguard_parental), null, ss.optBoolean("parentalEnabled", false)) { on -> setSafeSearch("parental", on) }.view)
+        }
+        content.addView(ssCard)
+
         content.addView(sectionTitle(getString(R.string.adguard_settings_dhcp)))
         val dh = dhcp
         val dhcpCard = design.card(CardKind.Filled)
-        if (dh == null || !dh.optBoolean("ok", false)) {
+        val dhcpOn = dh?.optBoolean("enabled", false) == true
+        dhcpCard.addView(design.switchRow(Icon.Server, getString(R.string.adguard_dhcp_toggle), null, dhcpOn) { on -> setDhcp(on) }.view)
+        if (dh == null || !dh.optBoolean("ok", false) || !dhcpOn) {
             dhcpCard.addView(design.text(getString(R.string.adguard_unavailable), TypeStyle.BodySmall, p.onSurfaceVariant))
         } else if (!dh.optBoolean("enabled", false)) {
             dhcpCard.addView(design.text(getString(R.string.adguard_dhcp_off), TypeStyle.BodySmall, p.onSurfaceVariant))
@@ -745,6 +805,7 @@ class AdGuardHomeActivity : MobileActivity() {
         val ids = blockedServices?.optJSONArray("ids")
         if (ids == null || ids.length() == 0) blCard.addView(design.text(getString(R.string.adguard_blocked_none), TypeStyle.BodySmall, p.onSurfaceVariant))
         else blCard.addView(design.text(getString(R.string.adguard_blocked_count, ids.length()), TypeStyle.BodyMedium))
+        blCard.addView(design.button(getString(R.string.adguard_blocked_edit), ButtonKind.Tonal, icon = Icon.Tune, compact = true) { showBlockedServicesSheet() }, design.lp(top = Space.SM))
 
         content.addView(blCard)
 
@@ -826,6 +887,135 @@ class AdGuardHomeActivity : MobileActivity() {
         if (value >= 1_000_000) return String.format("%.1fM", value / 1_000_000.0)
         if (value >= 10_000) return String.format("%.1fK", value / 1_000.0)
         return value.toString()
+    }
+
+    private fun postAction(path: String, body: JSONObject, successMessage: String) {
+        worker.execute {
+            val res = runCatching { api("POST", path, body.toString()) }
+            ui.post {
+                if (isFinishing || isDestroyed) return@post
+                val err = res.exceptionOrNull()
+                if (err != null) {
+                    design.snackbar(getString(R.string.adguard_action_failed, err.message ?: ""), host = content)
+                } else {
+                    design.snackbar(successMessage, host = content)
+                    refreshTab(force = true)
+                }
+            }
+        }
+    }
+
+    private fun showAddFilterSheet() {
+        val sheet = design.sheet(getString(R.string.adguard_add_filter))
+        val nameField = design.field(sheet.body, getString(R.string.adguard_filter_name), "")
+        val urlField = design.field(sheet.body, getString(R.string.adguard_filter_url), "", hint = "https://")
+        sheet.actions(getString(R.string.common_save), ButtonKind.Filled) {
+            val url = urlField.value.trim()
+            if (url.isEmpty() || !(url.startsWith("http://") || url.startsWith("https://"))) {
+                urlField.error(getString(R.string.adguard_url_invalid))
+                return@actions false
+            }
+            postAction("/api/adguard/filters", JSONObject()
+                .put("action", "add-url")
+                .put("name", nameField.value.trim().ifEmpty { url })
+                .put("url", url)
+                .put("whitelist", false), getString(R.string.common_saved))
+            true
+        }
+        sheet.show()
+    }
+
+    private fun showEditRulesSheet(f: JSONObject) {
+        val sheet = design.sheet(getString(R.string.adguard_edit_rules))
+        val current = f.optJSONArray("userRules")?.let { a -> (0 until a.length()).joinToString("\n") { a.optString(it) } }.orEmpty()
+        val rulesField = design.field(sheet.body, getString(R.string.adguard_user_rules), current, multiline = true, mono = true)
+        sheet.actions(getString(R.string.common_save), ButtonKind.Filled) {
+            postAction("/api/adguard/filters", JSONObject().put("action", "set-rules").put("rules", rulesField.value), getString(R.string.common_saved))
+            true
+        }
+        sheet.show()
+    }
+
+    private fun showAddRewriteSheet() {
+        val sheet = design.sheet(getString(R.string.adguard_add_rewrite))
+        val domainField = design.field(sheet.body, getString(R.string.adguard_rewrite_domain), "", hint = "nas.home.arpa")
+        val answerField = design.field(sheet.body, getString(R.string.adguard_rewrite_answer), "", hint = "192.168.1.30")
+        sheet.actions(getString(R.string.common_save), ButtonKind.Filled) {
+            val domain = domainField.value.trim()
+            val answer = answerField.value.trim()
+            if (domain.isEmpty() || domain.any { it.isWhitespace() }) {
+                domainField.error(getString(R.string.adguard_url_invalid)); return@actions false
+            }
+            if (answer.isEmpty() || answer.any { it.isWhitespace() }) {
+                answerField.error(getString(R.string.adguard_url_invalid)); return@actions false
+            }
+            postAction("/api/adguard/rewrites", JSONObject().put("action", "add").put("domain", domain).put("answer", answer), getString(R.string.common_saved))
+            true
+        }
+        sheet.show()
+    }
+
+    private fun confirmDeleteRewrite(o: JSONObject) {
+        design.confirm(
+            getString(R.string.adguard_delete_rewrite_title),
+            o.optString("domain") + " -> " + o.optString("answer"),
+            getString(R.string.adguard_delete),
+            destructive = true
+        ) {
+            postAction("/api/adguard/rewrites", JSONObject()
+                .put("action", "delete")
+                .put("domain", o.optString("domain"))
+                .put("answer", o.optString("answer")), getString(R.string.adguard_rewrite_deleted))
+        }
+    }
+
+    private fun setSafeSearch(kind: String, on: Boolean) {
+        postAction("/api/adguard/safe-search", JSONObject().put("kind", kind).put("enabled", on), getString(R.string.common_saved))
+    }
+
+    private fun setDhcp(on: Boolean) {
+        postAction("/api/adguard/dhcp", JSONObject().put("enabled", on), getString(R.string.common_saved))
+    }
+
+    private fun showBlockedServicesSheet() {
+        val sheet = design.sheet(getString(R.string.adguard_blocked_edit))
+        val catalog = blockedServices?.optJSONArray("catalog")
+        if (catalog == null || catalog.length() == 0) {
+            sheet.body.addView(design.text(getString(R.string.adguard_empty_list), TypeStyle.BodySmall, p.onSurfaceVariant))
+        } else {
+            for (i in 0 until minOf(catalog.length(), 200)) {
+                val o = catalog.optJSONObject(i) ?: continue
+                val id = o.optString("id")
+                if (id.isEmpty()) continue
+                val row = design.switchRow(Icon.Shield, o.optString("name").ifEmpty { id }, o.optString("group"), blockedIds.contains(id)) { on ->
+                    if (on) blockedIds.add(id) else blockedIds.remove(id)
+                    postAction("/api/adguard/blocked-services", JSONObject().put("ids", JSONArray(blockedIds.toList())), getString(R.string.common_saved))
+                }
+                sheet.body.addView(row.view)
+            }
+        }
+        sheet.done(getString(R.string.common_done))
+        sheet.show()
+    }
+
+    private fun testUpstreams() {
+        val upstreams = dns?.optJSONArray("upstreams") ?: JSONArray()
+        if (upstreams.length() == 0) return
+        worker.execute {
+            val res = runCatching {
+                api("POST", "/api/adguard/upstream-test", JSONObject().put("upstreams", upstreams).toString())
+            }
+            ui.post {
+                if (isFinishing || isDestroyed) return@post
+                val out = res.getOrNull()
+                val err = res.exceptionOrNull()
+                when {
+                    err != null -> design.snackbar(getString(R.string.adguard_upstream_failed, err.message ?: ""), host = content)
+                    out?.optBoolean("ok", false) == true -> design.snackbar(getString(R.string.adguard_upstream_ok), host = content)
+                    else -> design.snackbar(getString(R.string.adguard_upstream_failed, out?.optString("error").orEmpty()), host = content)
+                }
+            }
+        }
     }
 
     private fun api(method: String, path: String, body: String? = null): JSONObject {

@@ -154,12 +154,13 @@ object AdGuardDashboardCore {
             .put("rewritesCount", rewritesCount)
     }
 
-    /** Maps one `/control/querylog` answer. */
-    fun queryLogJson(raw: JSONObject?, error: String?): JSONObject {
+    /** Maps one `/control/querylog` answer, including paging metadata for incremental loading. */
+    fun queryLogJson(raw: JSONObject?, error: String?, limit: Int = 0, offset: Int = 0): JSONObject {
         val out = JSONObject()
         val entries = JSONArray()
         if (raw == null) {
-            return out.put("ok", false).put("error", error ?: "unavailable").put("entries", entries).put("oldest", "")
+            return out.put("ok", false).put("error", error ?: "unavailable").put("entries", entries)
+                .put("oldest", "").put("limit", limit).put("offset", offset).put("hasMore", false)
         }
         val data = raw.optJSONArray("data")
         if (data != null) {
@@ -198,8 +199,10 @@ object AdGuardDashboardCore {
                 )
             }
         }
+        val hasMore = limit > 0 && data != null && data.length() >= limit
         return out.put("ok", true).put("error", JSONObject.NULL)
             .put("entries", entries).put("oldest", raw.optString("oldest"))
+            .put("limit", limit).put("offset", offset).put("hasMore", hasMore)
     }
 
     /** Maps `/control/clients`. */
@@ -317,13 +320,25 @@ object AdGuardDashboardCore {
             .put("leases", leases).put("staticLeases", staticLeases)
     }
 
-    /** Maps `/control/blocked_services/list`. */
-    fun blockedServicesJson(raw: JSONObject?, error: String?): JSONObject {
+    /** Maps `/control/blocked_services/list`, plus optional `/control/blocked_services/all` catalog. */
+    fun blockedServicesJson(raw: JSONObject?, error: String?, catalog: JSONObject? = null): JSONObject {
         val out = JSONObject()
         val ids = JSONArray()
-        if (raw == null) return out.put("ok", false).put("error", error ?: "unavailable").put("ids", ids)
+        val all = JSONArray()
+        catalog?.optJSONArray("blocked_services")?.let { a ->
+            for (i in 0 until a.length()) {
+                val o = a.optJSONObject(i) ?: continue
+                all.put(JSONObject()
+                    .put("id", o.optString("id"))
+                    .put("name", o.optString("name"))
+                    .put("group", o.optString("group"))
+                )
+            }
+        }
+        if (raw == null) return out.put("ok", false).put("error", error ?: "unavailable")
+            .put("ids", ids).put("catalog", all)
         raw.optJSONArray("ids")?.let { a -> for (i in 0 until a.length()) ids.put(a.optString(i)) }
-        return out.put("ok", true).put("error", JSONObject.NULL).put("ids", ids)
+        return out.put("ok", true).put("error", JSONObject.NULL).put("ids", ids).put("catalog", all)
     }
 
     /** Maps AdGuard status for system details: version, running, protection and listening info. */
@@ -342,5 +357,83 @@ object AdGuardDashboardCore {
             .put("httpPort", raw.optInt("http_port", 0))
             .put("language", raw.optString("language"))
             .put("theme", raw.optString("theme"))
+    }
+
+    /** Maps `/control/safesearch/status`, `/control/safebrowsing/status` and `/control/parental/status`. */
+    fun safeSearchJson(safeSearch: JSONObject?, safeBrowsing: JSONObject?, parental: JSONObject?, error: String?): JSONObject {
+        val out = JSONObject()
+        if (safeSearch == null && safeBrowsing == null && parental == null) {
+            return out.put("ok", false).put("error", error ?: "unavailable")
+                .put("safeSearchEnabled", false).put("engines", JSONObject())
+                .put("safeBrowsingEnabled", false).put("parentalEnabled", false)
+        }
+        val engines = JSONObject()
+        for (name in listOf("Bing", "DuckDuckGo", "Ecosia", "Google", "Pixabay", "Yandex", "YouTube")) {
+            engines.put(name, safeSearch?.optBoolean(name, false) ?: false)
+        }
+        return out.put("ok", true).put("error", error ?: JSONObject.NULL)
+            .put("safeSearchEnabled", safeSearch?.optBoolean("enabled", false) ?: false)
+            .put("engines", engines)
+            .put("safeBrowsingEnabled", safeBrowsing?.optBoolean("enabled", false) ?: false)
+            .put("parentalEnabled", parental?.optBoolean("enabled", false) ?: false)
+    }
+
+    /** Maps one `/control/test_upstream_dns` answer. */
+    fun upstreamTestJson(raw: JSONObject?, error: String?): JSONObject {
+        val out = JSONObject()
+        if (raw == null || error != null) {
+            return out.put("ok", false).put("error", error ?: "unavailable").put("status", "error").put("reason", "")
+        }
+        val status = raw.optString("status").ifEmpty { raw.optString("result") }
+        val reason = raw.optString("reason")
+        val ok = status.equals("ok", ignoreCase = true) || status.equals("success", ignoreCase = true)
+        return out.put("ok", ok)
+            .put("error", if (ok) JSONObject.NULL else reason.ifEmpty { status.ifEmpty { "failed" } })
+            .put("status", status)
+            .put("reason", reason)
+    }
+
+    /** Validation for `/api/adguard/rewrites`; returns null when valid. */
+    fun validateRewrite(action: String, domain: String, answer: String): String? {
+        if (action != "add" && action != "delete") return "action must be add or delete"
+        if (domain.isEmpty() || domain.length > 255 || domain.any { it.isWhitespace() }) return "domain is required"
+        if (action == "add" && (answer.isEmpty() || answer.length > 255 || answer.any { it.isWhitespace() })) return "answer is required"
+        return null
+    }
+
+    /** Validation for filter URL add/remove/toggle actions; returns null when valid. */
+    fun validateFilterUrl(url: String): String? {
+        val u = url.trim()
+        if (u.isEmpty()) return "url is required"
+        if (u.length > 500) return "url is too long"
+        if (!u.startsWith("http://") && !u.startsWith("https://")) return "url must start with http:// or https://"
+        if (u.any { it.isWhitespace() }) return "url must not contain spaces"
+        return null
+    }
+
+    /** Validation for custom filtering rules text; returns null when valid. */
+    fun validateRulesText(rules: String): String? {
+        if (rules.length > 100_000) return "rules are too long"
+        return null
+    }
+
+    /** Validation for the blocked-services selection; returns null when valid. */
+    fun validateBlockedServices(ids: List<String>): String? {
+        if (ids.size > 200) return "too many services"
+        for (id in ids) {
+            if (!Regex("^[a-z0-9_-]{1,40}$").matches(id)) return "invalid service id: $id"
+        }
+        return null
+    }
+
+    /** Validation for the upstream connectivity test request; returns null when valid. */
+    fun validateUpstreams(upstreams: List<String>): String? {
+        if (upstreams.isEmpty()) return "at least one upstream is required"
+        if (upstreams.size > 20) return "too many upstreams"
+        for (u in upstreams) {
+            val t = u.trim()
+            if (t.isEmpty() || t.length > 255 || t.any { it.isWhitespace() }) return "invalid upstream: $u"
+        }
+        return null
     }
 }
