@@ -18,7 +18,7 @@ const read = p => fs.readFileSync(path.join(root, p), "utf8");
 test("mcp auth: cheap tokens verify before the guard, accounts keep PBKDF2 guard", () => {
   const mcp = read("app/src/main/java/dev/phoneserver/Mcp.kt");
   assert.match(mcp, /val cheapOk = certScoped != null \|\|/, "cheap-verify bypass exists");
-  assert.match(mcp, /scoped != null \|\| McpCore\.tokenMatches\(given, cfg\.mcpToken\)/, "main/scoped compare is the cheap path");
+  assert.match(mcp, /scoped != null \|\| oauthScoped != null \|\| McpCore\.tokenMatches\(given, cfg\.mcpToken\)/, "main/scoped/oauth compare is the cheap path");
   assert.match(mcp, /guard\.noteSuccess\(r\.client\)/, "cheap success clears budgets");
   assert.match(mcp, /isAccount -> guard\.password\(r\.client\)/, "account PBKDF2 stays behind the guard");
   assert.match(mcp, /else -> guard\.password\(r\.client\) \{ false \}/, "wrong cheap tokens still count as failures");

@@ -75,7 +75,7 @@ class Mcp(
         if (cfg.mcpGatewayEnabled && cfg.mcpEnabled) runCatching { startGatewayListener() }
     }
 
-    private class Session(val token: String) {
+    private class Session(val token: String, val accountId: String = "", val clientId: String? = null) {
         val queue = LinkedBlockingQueue<String>(64)
     }
 
@@ -128,6 +128,14 @@ class Mcp(
         var accountScoped: McpCore.ScopedToken? = null
         // Expired tokens never authenticate (they stay listed in the dashboard for revocation).
         val scoped = if (isAccount) null else McpCore.scopedMatch(given, cfg.scopedTokens)
+        // OAuth bearer token: resolves to (account_id, client_id, scopes) where scopes are the
+        // per-request intersection account ∩ client ∩ grant; runTool re-checks them on every call.
+        val oauthToken = if (isAccount || scoped != null) null else McpOAuthCore.accessTokenFor(
+            McpCore.tokenHash(given), cfg.oauthTokens)
+        val oauthScoped = oauthToken?.let { t ->
+            McpCore.ScopedToken(label = "oauth:${t.clientId}", project = "", hash = "", created = t.created,
+                scopes = t.scopes, ownerAccountId = t.accountId)
+        }
         // Main/scoped token compares are cheap constant-time hash checks, so they verify
         // FIRST: a correct token must never be locked out by other clients' failures
         // sharing this address (the guard's pre-verify cooldown did exactly that on
@@ -137,7 +145,7 @@ class Mcp(
         // so it goes through the guard only for its cooldown bookkeeping ({ true } never
         // counts a failure); the rate limit further down applies to it like any client.
         val cheapOk = certScoped != null ||
-            (!isAccount && (scoped != null || McpCore.tokenMatches(given, cfg.mcpToken)))
+            (!isAccount && (scoped != null || oauthScoped != null || McpCore.tokenMatches(given, cfg.mcpToken)))
         val result = when {
             cheapOk -> {
                 if (certScoped == null) guard.noteSuccess(r.client)
@@ -156,8 +164,11 @@ class Mcp(
         }
         // The synthesized account token (if any) takes the scoped-token path below unchanged;
         // only stored scoped tokens get a last-used stamp (accounts have none).
-        val effectiveScoped = certScoped ?: accountScoped ?: scoped
+        val effectiveScoped = certScoped ?: accountScoped ?: oauthScoped ?: scoped
         if (accountScoped == null) scoped?.let { touchScoped(it.label) }
+        // SSE streams bind strictly to the principal that opened them (account_id, client_id).
+        val sessionAccountId = effectiveScoped?.ownerAccountId ?: ""
+        val sessionClientId = oauthToken?.clientId
         val limit = cfg.mcpRateLimit
         if (limit > 0) {
             val now = System.currentTimeMillis()
@@ -176,10 +187,14 @@ class Mcp(
             r.path == "/mcp" -> Response(405, ByteArray(0), headers = mapOf("Allow" to "POST"))
             r.path == "/mcp/sse" && r.method == "GET" ->
                 if (certScoped != null) Response.error(403, "Certificates use POST /mcp; the SSE transport needs a bearer session")
-                else openStream(given)
+                else openStream(given, sessionAccountId, sessionClientId)
             r.path == "/mcp/messages" && r.method == "POST" -> {
-                val s = sessions[r.query["sessionId"].orEmpty()]?.takeIf { McpCore.tokenMatches(given, it.token) }
-                    ?: return Response.error(404, "No such session; open /mcp/sse again")
+                val s = sessions[r.query["sessionId"].orEmpty()] ?: return Response.error(404, "No such session; open /mcp/sse again")
+                // Bind the stream strictly to the principal that opened it: reject cross-account
+                // and cross-client reuse of an mcp-session-id.
+                if (bearerPrincipal(given) != Pair(s.accountId, s.clientId)) {
+                    return Response.error(404, "No such session; open /mcp/sse again")
+                }
                 server(r.client, effectiveScoped).handle(String(r.body, Charsets.UTF_8))?.let {
                     if (!s.queue.offer(it, 5, TimeUnit.SECONDS)) return Response.error(503, "The event stream isn't being read")
                 }
@@ -189,8 +204,18 @@ class Mcp(
         }
     }
 
-    private fun unauthorized(message: String) =
-        Response.json(JSONObject().put("error", message), 401, mapOf("WWW-Authenticate" to "Bearer realm=\"phone-server-mcp\""))
+    private fun unauthorized(message: String) = Response.json(
+        JSONObject().put("error", message), 401,
+        mapOf("WWW-Authenticate" to wwwAuthenticateHeader()))
+
+    /** RFC 6750 challenge: advertises OAuth protected-resource metadata when a public base URL is set;
+     *  otherwise the plain Bearer realm clients already know. Existing static-Bearer clients send a
+     *  token and never see this 401, so nothing changes for them. */
+    private fun wwwAuthenticateHeader(): String {
+        val base = cfg.publicBaseUrl
+        return if (base.isEmpty()) "Bearer realm=\"phone-server-mcp\""
+        else "Bearer realm=\"phone-server-mcp\", resource_metadata=\"${base}/.well-known/oauth-protected-resource\""
+    }
 
     private fun reply(text: String?) = if (text == null) Response(202, ByteArray(0), "text/plain") else Response(200, text.toByteArray())
 
@@ -221,6 +246,25 @@ class Mcp(
     private fun accountStillValid(token: String): Boolean {
         val (name, password) = AccountsCore.parseAccountCredential(token) ?: return false
         return AccountsCore.authenticate(AccountsCore.parseAccounts(cfg.accountsJson), name, password) != null
+    }
+
+    /**
+     * Resolves the bearer principal for [token]: (account_id, client_id). Used to bind an SSE
+     * stream to the principal that opened it and to reject cross-account/session reuse. Returns
+     * ("", null) for the legacy main bearer token. Fail closed: unknown tokens yield no account.
+     */
+    private fun bearerPrincipal(token: String): Pair<String, String?> {
+        val isAccount = token.startsWith(AccountsCore.ACCOUNT_PREFIX)
+        if (isAccount) {
+            val (name, password) = AccountsCore.parseAccountCredential(token) ?: return "" to null
+            val account = AccountsCore.authenticate(AccountsCore.parseAccounts(cfg.accountsJson), name, password)
+            return if (account != null) account.id to null else "" to null
+        }
+        val scoped = McpCore.scopedMatch(token, cfg.scopedTokens)
+        if (scoped != null) return scoped.ownerAccountId to null
+        if (McpCore.tokenMatches(token, cfg.mcpToken)) return "" to null
+        val oauth = McpOAuthCore.accessTokenFor(McpCore.tokenHash(token), cfg.oauthTokens)
+        return if (oauth != null) oauth.accountId to oauth.clientId else "" to null
     }
 
     // --- trusted gateway (PhoneCa): certificate seam helpers + CA admin -----------------------
@@ -530,20 +574,18 @@ class Mcp(
     }
 
     /** The legacy SSE stream: an "endpoint" event, then answers as "message" events, with keep-alives. */
-    private fun openStream(token: String): Response {
+    private fun openStream(token: String, accountId: String, clientId: String?): Response {
         if (sessions.size >= MAX_STREAMS) return Response.error(429, "Too many open MCP streams")
         val id = ByteArray(16).also(rnd::nextBytes).joinToString("") { "%02x".format(it) }
-        val session = Session(token)
+        val session = Session(token, accountId, clientId)
         sessions[id] = session
         return Response(200, ByteArray(0), "text/event-stream", mapOf("Cache-Control" to "no-cache", "X-Accel-Buffering" to "no"), stream = { out ->
             try {
                 out.write("event: endpoint\ndata: /mcp/messages?sessionId=$id\n\n".toByteArray())
                 out.flush()
-                // Ends when the client goes away (a write fails), MCP is turned off, the token
-                // changes or the account behind the credential is disabled.
-                while (cfg.mcpEnabled && (McpCore.tokenMatches(session.token, cfg.mcpToken) ||
-                        McpCore.scopedMatch(session.token, cfg.scopedTokens) != null ||
-                        accountStillValid(session.token))) {
+                // Ends when the client goes away (a write fails), MCP is turned off, or the bound
+                // principal stops authorizing (token revoked, account disabled, scopes removed).
+                while (cfg.mcpEnabled && bearerPrincipal(session.token) == Pair(session.accountId, session.clientId)) {
                     val message = session.queue.poll(15, TimeUnit.SECONDS)
                     out.write((if (message != null) "event: message\ndata: $message\n\n" else ": keep-alive\n\n").toByteArray())
                     out.flush()

@@ -87,6 +87,8 @@ class Dashboard(internal val ctx: Context) {
     internal val databases by databasesLazy
     internal val mcpLazy = lazy { Mcp(ctx, cfg, files, ai) { route(it) } }
     internal val mcp by mcpLazy
+    /** OAuth 2.1 protected-resource discovery + token endpoints (public, no dashboard session). */
+    internal val oauth by lazy { McpOAuthRoutes(ctx, cfg) }
     internal val firewall: Firewall = Firewall(ctx, { domains.apply() }) { client, presetId, ruleCount ->
         mcp.auditEvent(client, "dashboard", "firewall.preset_apply",
             JSONObject().put("preset", presetId).put("rules", ruleCount))
@@ -296,6 +298,9 @@ class Dashboard(internal val ctx: Context) {
         if (r.path.startsWith("/desktop/v1/")) return DesktopLink.get(ctx).handle(r)
         // MCP clients use their own token, not a dashboard session.
         if (r.path == "/mcp" || r.path.startsWith("/mcp/")) return mcp.handle(r)
+        // OAuth 2.1 protected-resource discovery and token endpoints: public, no dashboard session,
+        // and reachable on the public path (Tailscale Funnel). Everything else needs a session below.
+        if (r.path.startsWith("/.well-known/") || r.path == "/authorize" || r.path == "/token") return oauth.handle(r)
         // Deploy hooks for CI: authenticated by their own token or signature, not a session.
         if (r.path.startsWith("/hooks/")) return deployApi.hook(r)
         // Alerts ingest: signed sources authenticate by per-source HMAC, not a session
