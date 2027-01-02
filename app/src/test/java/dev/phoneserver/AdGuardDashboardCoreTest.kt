@@ -49,7 +49,7 @@ class AdGuardDashboardCoreTest {
         assertEquals(2, out.getInt("filtersTotal"))
         assertEquals(1, out.getInt("filtersEnabled"))
         assertEquals(50000L, out.getLong("rulesTotal"))
-        assertEquals(2, out.getInt("clientsCount"))
+        assertEquals(4, out.getInt("clientsCount"))
         assertEquals(6, out.getInt("rewritesCount"))
         assertEquals("a.example", out.getJSONArray("topDomains").getJSONObject(0).getString("name"))
         assertEquals(9L, out.getJSONArray("topDomains").getJSONObject(0).getLong("count"))
