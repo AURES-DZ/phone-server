@@ -45,7 +45,7 @@ class McpOAuthRoutes(private val ctx: Context, private val cfg: Config) {
         if (base.isEmpty()) return Response.error(404, "OAuth discovery is not configured")
         return Response.json(JSONObject()
             .put("resource", "$base/mcp")
-            .put("authorization_servers", JSONArray(listOf(base)))
+            .put("authorization_servers", JSONArray(arrayOf(base)))
             .put("scopes_supported", JSONArray(McpOAuthCore.OAUTH_SCOPES)))
     }
 
@@ -272,7 +272,7 @@ pre{background:#f4f4f4;padding:10px;border-radius:6px;overflow:auto;white-space:
 <body>
 <h2>Authorize MCP access</h2>
 <p><b>${escape(clientName)}</b> (client <code>${escape(clientId)}</code>) is requesting access to your Phone Server MCP server.</p>
-<p>Scopes: <code>${escape(granted.isEmpty().ifEmpty { granted } ?: "read")}</code></p>
+<p>Scopes: <code>${escape(granted.takeIf { it.isNotEmpty() } ?: "read")}</code></p>
 <form method="post" action="/authorize">
   <input type="hidden" name="client_id" value="${escape(clientId)}">
   <input type="hidden" name="redirect_uri" value="${escape(redirectUri)}">
