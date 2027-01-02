@@ -88,7 +88,7 @@ object ThermalGovernorCore {
     fun hottest(zones: List<Pair<String, String>>): Double? = parseZones(zones)
 
     /**
-     * Reads the hottest CPU sensor from `<root>/thermal_zone*/temp` (type filtered by
+     * Reads the hottest CPU sensor from `<root>/thermal_zone.../temp` (type filtered by
      * [ThermalCore.isCpuSensor]); unreadable/broken zones are skipped. Null when no CPU sensor is usable.
      */
     fun cpuTempC(root: File = File(THERMAL_ROOT)): Double? {
