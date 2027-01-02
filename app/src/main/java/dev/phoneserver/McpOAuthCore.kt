@@ -155,7 +155,7 @@ object McpOAuthCore {
         val hash = tokenHash(code)
         val found = codes.firstOrNull { it.codeHash == hash && !it.used && it.clientId == clientId &&
             it.redirectUri == redirectUri && now < it.expiresAt &&
-            pkceChallenge(verifier) == it.codeChallenge } ?: return null
+            pkceChallenge(verifier!!) == it.codeChallenge } ?: return null
         return found.accountId to found.scopes
     }
 
@@ -204,9 +204,9 @@ object McpOAuthCore {
                 val family = MessageDigest.getInstance("SHA-256")
                     .digest(("oauth:${System.currentTimeMillis()}:${access}").toByteArray())
                     .joinToString("") { "%02x".format(it) }
-                return access to refresh to OAuthToken(
+                return Triple(access, refresh, OAuthToken(
                     tokenHash(access), clientId, accountId, scopes, tokenHash(refresh),
-                    now, now + ACCESS_TOKEN_TTL_MS, false, family)
+                    now, now + ACCESS_TOKEN_TTL_MS, false, family))
             }
         }
     }
@@ -240,7 +240,7 @@ object McpOAuthCore {
         for (i in tokens.indices) if (tokens[i].familyId == old.familyId) tokens[i] = tokens[i].copy(revoked = true)
         val (access, refresh, pair) = OAuthToken.Companion.issue(old.accountId, old.clientId, old.scopes, now)
         tokens.add(pair)
-        return access to refresh to pair
+        return Triple(access, refresh, pair)
     }
 
     /** True when [resource] is exactly the canonical MCP resource URL (RFC 8707). */
