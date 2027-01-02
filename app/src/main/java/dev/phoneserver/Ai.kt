@@ -79,6 +79,17 @@ class AiConfig(ctx: Context) {
         AiResourceGovernorCore.parseSettings(if (governor.isBlank()) null else JSONObject(governor))
     } catch (_: Exception) { AiResourceGovernorCore.Settings() }
 
+    /**
+     * Maximum CPU temperature (°C) allowed while an on-device AI model runs (O-031 Part B).
+     * Default 80 °C; stored in the governor settings JSON so the AI settings UI edits one copy.
+     */
+    var aiMaxCpuTempC: Double
+        get() = governorSettings().maxCpuTempC
+        set(v) {
+            val cur = governorSettings()
+            governor = AiResourceGovernorCore.settingsJson(cur.copy(maxCpuTempC = v)).toString()
+        }
+
     /** Usage counters and per-model rows, see [AiUsageCore]. */
     var usage: String
         get() = prefs.getString("usage", "") ?: ""
@@ -136,14 +147,25 @@ class Ai(context: Context) {
 
     @Volatile private var download: Download? = null
 
+    /** Thermal ceiling thread and its state (O-031 Part B); see [ThermalGovernorCore]. */
+    @Volatile private var thermalThread: Thread? = null
+    @Volatile private var thermalPaused = false
+    @Volatile private var thermalTempC: Double? = null
+
     @Synchronized fun start() {
-        if (!cfg.enabled || router != null) return
-        router = Http(AiCore.PORT, threads = 8, handler = ::handleApi).also {
-            try { it.start() } catch (e: IOException) { Jobs.line("AI: port ${AiCore.PORT} could not open: ${e.message}"); router = null }
+        if (!cfg.enabled) return
+        if (router == null) {
+            router = Http(AiCore.PORT, threads = 8, handler = ::handleApi).also {
+                try { it.start() } catch (e: IOException) { Jobs.line("AI: port ${AiCore.PORT} could not open: ${e.message}"); router = null }
+            }
         }
+        startThermalGovernor()
     }
 
-    @Synchronized fun stop() { router?.stop(); router = null }
+    @Synchronized fun stop() {
+        stopThermalGovernor()
+        router?.stop(); router = null
+    }
 
     val running get() = router != null
 
@@ -166,6 +188,80 @@ class Ai(context: Context) {
     }
 
     /**
+     * Samples the CPU temperature while the AI module runs and pauses the local model at the
+     * configured ceiling, resuming only after it cools below the hysteresis band (O-031 Part B).
+     * The pause uses [Supervisor.Daemon.sleepNow] (the same hibernation path as the dashboard)
+     * with [ThermalGovernorCore.REASON_THERMAL_CEILING]; an explicit user stop or manual hibernation
+     * clears the sleep reason so the governor never wakes a model the owner stopped.
+     */
+    private fun startThermalGovernor() {
+        if (thermalThread?.isAlive == true) return
+        thermalThread = Thread({ thermalLoop() }, "ai-thermal-governor").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun stopThermalGovernor() {
+        thermalThread?.interrupt()
+        thermalThread = null
+        thermalPaused = false
+    }
+
+    private fun thermalLoop() {
+        while (!Thread.currentThread().isInterrupted) {
+            try {
+                thermalTick()
+            } catch (e: Exception) {
+                Jobs.line("AI thermal governor: ${e.message ?: e.javaClass.simpleName}")
+            }
+            try {
+                Thread.sleep(ThermalGovernorCore.POLL_INTERVAL_MS)
+            } catch (_: InterruptedException) {
+                break
+            }
+        }
+    }
+
+    private fun thermalTick() {
+        val d = localDaemon() ?: return
+        val s = cfg.governorSettings()
+        val settings = ThermalGovernorCore.Settings(maxCpuTempC = s.maxCpuTempC)
+        val temp = ThermalGovernorCore.cpuTempC()
+        thermalTempC = temp
+        if (temp == null) return
+
+        // A user Start/Stop/Hibernate clears our paused state (the sleep reason no longer matches).
+        val wasPaused = thermalPaused
+        if (wasPaused && (!d.sleeping || d.sleepReason != ThermalGovernorCore.REASON_THERMAL_CEILING)) {
+            thermalPaused = false
+        }
+        val paused = thermalPaused
+        val awake = !d.sleeping && d.state == Supervisor.State.RUNNING && !benchmarking && localAlias != null
+        if (awake) {
+            val decision = ThermalGovernorCore.step(paused, temp, settings)
+            if (decision.action == ThermalGovernorCore.Action.PAUSE) {
+                val stopped = d.sleepNow(ThermalGovernorCore.REASON_THERMAL_CEILING)
+                if (stopped) {
+                    thermalPaused = true
+                    Jobs.line("AI thermal governor: CPU ${temp}°C reached ceiling ${settings.maxCpuTempC}°C; model paused until <= ${decision.resumeAtC}°C")
+                } else {
+                    Jobs.line("AI thermal governor: CPU ${temp}°C reached ceiling ${settings.maxCpuTempC}°C but the model did not stop in time")
+                }
+            }
+            return
+        }
+        if (paused && d.sleeping && d.sleepReason == ThermalGovernorCore.REASON_THERMAL_CEILING) {
+            val decision = ThermalGovernorCore.step(true, temp, settings)
+            if (decision.action == ThermalGovernorCore.Action.RESUME) {
+                thermalPaused = false
+                Jobs.line("AI thermal governor: CPU ${temp}°C cooled to <= ${decision.resumeAtC}°C; resuming model")
+                d.startNow()
+            }
+        }
+    }
+
+    /**
      * Explicit lifecycle of the on-device model server. Hibernate frees the process but keeps
      * wake-on-request; Stop is deliberate and stays stopped until Start.
      */
@@ -173,11 +269,15 @@ class Ai(context: Context) {
         val d = localDaemon() ?: return Response.error(409, "Turn on AI and pick a model first")
         when (action) {
             "start" -> {
+                thermalPaused = false
                 d.startNow()
                 if (!waitLocalUp(60_000)) return Response.error(504, "The model did not answer in time; follow it in Modules → AI")
             }
-            "stop" -> d.stopNow()
-            "hibernate" -> if (!d.sleepNow("manual")) return Response.error(502, "The model did not stop in time")
+            "stop" -> { thermalPaused = false; d.stopNow() }
+            "hibernate" -> {
+                thermalPaused = false
+                if (!d.sleepNow("manual")) return Response.error(502, "The model did not stop in time")
+            }
             else -> return Response.error(400, "Unknown action")
         }
         return Response.json(json())
@@ -280,10 +380,13 @@ class Ai(context: Context) {
         val requested = body.optString("model")
         val candidates = AiUsageCore.chainOrder(requested, cfg.chainFor(task), cfg.fallback)
         if (candidates.isEmpty()) return Response.error(400, "Pick a model")
-        // A hibernated on-device model wakes for its first request; an explicit Stop stays stopped.
+        // A hibernated on-device model wakes for its first request; an explicit Stop stays stopped,
+        // and a model paused by the thermal ceiling wakes only after it has cooled below hysteresis.
         if (candidates.first().startsWith("local/")) {
             val d = localDaemon()
-            if (d?.sleeping == true) { d.startNow(); waitLocalUp(120_000) }
+            if (d?.sleeping == true && d.sleepReason != ThermalGovernorCore.REASON_THERMAL_CEILING) {
+                d.startNow(); waitLocalUp(120_000)
+            }
         }
         var last: Response? = null
         for ((i, model) in candidates.withIndex()) {
@@ -447,6 +550,9 @@ class Ai(context: Context) {
             .put("localDaemonState", daemon?.wireState ?: "stopped")
             .put("localModelBytes", modelBytes)
             .put("hibernateMinutes", cfg.hibernateMinutes)
+            .put("aiMaxCpuTempC", cfg.aiMaxCpuTempC)
+            .put("thermalTempC", thermalTempC ?: JSONObject.NULL)
+            .put("thermalPaused", thermalPaused)
             .put("localError", healthError ?: JSONObject.NULL)
             .put("contextSize", cfg.contextSize)
             .put("threads", cfg.threads)
@@ -588,6 +694,12 @@ class Ai(context: Context) {
             val m = body.getInt("hibernateMinutes")
             if (m !in 0..1440) return Response.error(400, "Idle unload must be 0–1440 minutes")
             if (m != cfg.hibernateMinutes) { cfg.hibernateMinutes = m; restart = true }
+        }
+        if (body.has("aiMaxCpuTempC")) {
+            val v = body.optDouble("aiMaxCpuTempC", Double.NaN)
+            val check = ThermalGovernorCore.validate(ThermalGovernorCore.Settings(maxCpuTempC = v))
+            if (!check.ok) return Response.error(400, check.error ?: "Invalid max CPU temperature")
+            cfg.aiMaxCpuTempC = v
         }
         if (body.has("device")) {
             val d = body.optString("device")
@@ -815,11 +927,20 @@ class Ai(context: Context) {
         val t = governorTelemetry()
         val id = cfg.localModel?.removeSuffix(".gguf")?.lowercase() ?: "local"
         val cores = Runtime.getRuntime().availableProcessors()
+        val thermalSettings = ThermalGovernorCore.Settings(maxCpuTempC = s.maxCpuTempC)
+        val thermal = ThermalGovernorCore.decide(thermalPaused, thermalTempC, thermalSettings)
         return JSONObject()
             .put("settings", AiResourceGovernorCore.settingsJson(s))
             .put("telemetry", AiResourceGovernorCore.telemetryJson(t))
             .put("check", AiResourceGovernorCore.checkJson(AiResourceGovernorCore.checkModelStart(s, id, t)))
             .put("enforcement", AiResourceGovernorCore.enforcementJson(AiResourceGovernorCore.applyLimits(s, id, cores)))
+            .put("thermal", JSONObject()
+                .put("tempC", thermalTempC ?: JSONObject.NULL)
+                .put("maxCpuTempC", s.maxCpuTempC)
+                .put("hysteresisC", thermalSettings.hysteresisC)
+                .put("resumeAtC", ThermalGovernorCore.resumeAtC(thermalSettings))
+                .put("paused", thermalPaused)
+                .put("action", thermal.action.name.lowercase()))
             .put("model", id)
     }
 

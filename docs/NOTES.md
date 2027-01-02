@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.3.0
 
+### O-031 Part B: configurable maximum CPU temperature ceiling during AI model runs
+
+- **Report:** Owner order REQ-20270102-001 / O-031 Part B — add a configurable maximum CPU temperature ceiling during on-device AI model runs so Phone Server does not keep a model running past the chosen temperature; default 80 °C, owner-editable in the AI settings UI.
+- **Cause:** `ThermalCore` and `Metrics` only read and display the CPU temperature; nothing enforced a ceiling on the on-device llama.cpp daemon, so a long AI run could push the phone past a safe temperature.
+- **Fix:** Added pure `ThermalGovernorCore.kt` (zero Android imports): default ceiling 80 °C, 5 °C hysteresis, `decide()`/`step()` state machine (pause at `temp >= ceiling`, resume only at `temp <= ceiling - hysteresis`, no action on a missing sensor), and `cpuTempC()` reading `/sys/class/thermal/thermal_zone*/type` + `temp` through `ThermalCore` CPU-sensor filtering. Governor `Settings.maxCpuTempC` persists in the existing `governor` JSON and validates 40–100 °C; `AiConfig.aiMaxCpuTempC` exposes it. `Ai.kt` runs a daemon thermal loop that pauses the llama.cpp daemon with `sleepNow("thermal-ceiling")` at the ceiling and calls `startNow()` only after hysteresis cooling, logging pause/resume via `Jobs.line`; proxy auto-wake and manual lifecycle honor the thermal sleep reason. Dashboard governor card gains a "Max CPU temp (°C)" field plus live CPU temperature hint, en/ar/pt i18n, mock route support, Node guards in `tests/ai-governor.test.cjs`, and JVM tests `ThermalGovernorCoreTest.kt`.
+- **Status:** Fixed — needs device check: JVM tests (`ThermalGovernorCoreTest`) and Node tests run in CI Build only (no local Kotlin build per RULE-037); real thermal-zone pause/resume on a phone remains to be verified.
+
 ### v1.3.0 release cut: version, notes, changelog, README and site synced to 1.3.0
 
 - **Report:** Owner order O-021 (REQ-20270101-013) — ship Phone Server v1.3.0 now; after the version bump every version surface must agree (release gates CP-R4, the notes ledger check and the README claim check all fail otherwise).

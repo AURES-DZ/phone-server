@@ -34,7 +34,7 @@ when they are stale.
 - [Identity & releases](#identity--releases) — done 5, in progress 0, open 1
 - [Data & recovery](#data--recovery) — done 5, in progress 0, open 0
 - [DNS & AdGuard](#dns--adguard) — done 5, in progress 1, open 1
-- [MCP (AI control)](#mcp-ai-control) — done 9, in progress 3, open 5
+- [MCP (AI control)](#mcp-ai-control) — done 9, in progress 4, open 5
 - [Modules: databases, connected presets and full UI localization (requested 11 December 2026)](#modules-databases-connected-presets-and-full-ui-localization-requested-11-december-2026) — done 3, in progress 7, open 0
 - [Phone control & security](#phone-control--security) — done 10, in progress 0, open 0
 - [Modules & monitoring](#modules--monitoring) — done 14, in progress 6, open 0
@@ -59,7 +59,7 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 202 done, 130 in progress, 75 open.
+**Totals:** 202 done, 131 in progress, 75 open.
 
 ### Status snapshot
 
@@ -86,7 +86,7 @@ when they are stale.
 | Identity & releases | 5 | 0 | 1 |
 | Data & recovery | 5 | 0 | 0 |
 | DNS & AdGuard | 5 | 1 | 1 |
-| MCP (AI control) | 9 | 3 | 5 |
+| MCP (AI control) | 9 | 4 | 5 |
 | Modules: databases, connected presets and full UI localization (requested 11 December 2026) | 3 | 7 | 0 |
 | Phone control & security | 10 | 0 | 0 |
 | Modules & monitoring | 14 | 6 | 0 |
@@ -1562,6 +1562,7 @@ itself; the feature they touch keeps its item further up this file.
 - [x] `opencode` shown in the MCP card with a copy-paste `opencode.json` config and a connection status read from the audit log (1.0.14). **Removed in Phase 1 (REQ-20261228-006).**
 
 - [ ] Explicit AI model resource governor (REQ-20261231-XXX): user-facing control in Phone Server dashboard for the on-device AI model with a clear **on/off toggle**, a **resource consumption ratio slider** (CPU %, RAM limit, max concurrent tokens, battery profile), and **per-model limits** (Gemma, Qwen, Llama.cpp CPU/GPU paths). The governor enforces hard caps via `ServerPower`/`ServerPowerCore` (wake locks, CPU affinity, memory cgroups where available) and exposes real-time telemetry (tokens/s, CPU%, RAM, battery drain) in the AI card. Acceptance: dashboard AI card shows toggle + slider + live telemetry; `ServerPower` acquires/releases locks per profile; model start fails closed when limits exceeded; EN/AR/PT-BR strings; Node + JVM tests for governor logic; device check listed explicitly — real model run on phone with governor active, telemetry verified.
+- [~] Configurable maximum CPU temperature ceiling during AI model runs (O-031 Part B, REQ-20270102-001): `ThermalGovernorCore.kt` parses `/sys/class/thermal/thermal_zone*/temp`, default ceiling 80 °C (owner-editable in the AI governor card), 5 °C hysteresis, pauses the local model at the ceiling and resumes only after cooling below the band; JVM tests `ThermalGovernorCoreTest.kt` + Node/mock guards; en/ar/pt UI. Device verification with a real model run on the phone remains pending.
 
 - [ ] Local smart assistant via ai module (provider-matrix, role-separated):
   - Assistant surface over the existing on-device ai-llama module consuming the adopted provider matrix (exec-station v3 plan) without redefining it: answers about family/device state (why is this blocked, schedule conflicts, policy drafts per proposal section 10) are composed from role-scoped MCP data only, cite their sources (device state / policy refs), and prepare actions as drafts with diffs for human approval — never silent policy application. Default inference is on-device; external providers from the matrix are used only when the caller's role consents per provider, payloads are minimized and secret/PII-redacted, and the answer is labeled with provider and data class sent.

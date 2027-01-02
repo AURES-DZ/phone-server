@@ -190,10 +190,10 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
   const voiceInstalled = p => (p.ai.voiceInstalled ||= {'tinyasr-ar': true, 'tinyasr-en': true, 'tinyasr-fr': false});
   const voiceTg = p => (p.ai.voiceTelegram ||= {hasToken: false, allowlist: [], language: 'ar', model: 'tinyasr-ar', offset: 0});
   const voiceTgStatus = p => { const c = voiceTg(p); return {enabled: c.hasToken && c.allowlist.length > 0, hasToken: c.hasToken, allowedChats: c.allowlist.length, language: c.language, model: c.model, offset: c.offset, running: true, hint: c.allowlist.length ? '' : 'allowlist-empty'}; };
-  const govSettings = p => (p.ai.governor ||= {enabled: true, cpuPercentLimit: 80, ramLimitMb: 2048, maxConcurrentTokens: 2048, batteryProfile: 'balanced', perModelLimits: {}});
+  const govSettings = p => (p.ai.governor ||= {enabled: true, cpuPercentLimit: 80, ramLimitMb: 2048, maxConcurrentTokens: 2048, maxCpuTempC: 80, batteryProfile: 'balanced', perModelLimits: {}});
   const governorJson = p => {
     const g = govSettings(p), hw = p.ai.hardware || {ramMb: 6144}, ramUsed = Math.round((hw.ramMb || 6144) * 0.45);
-    return {settings: g, telemetry: {tokensPerSecond: 6.5, cpuPercent: 22, ramUsedMb: ramUsed, activeModel: p.ai.localModel || null, isThrottled: false, throttleReason: null, batteryPercent: 82, charging: true}, check: {ok: g.enabled, error: g.enabled ? null : 'AI disabled by governor', wouldThrottle: false}, enforcement: {cpuAffinityMask: null, memoryLimitBytes: g.ramLimitMb * 1024 * 1024, wakeLockLevel: 1, maxConcurrentRequests: Math.max(1, Math.min(16, Math.floor(g.maxConcurrentTokens / 256)))}, model: (p.ai.localModel || 'local').replace(/\.gguf$/, '').toLowerCase()};
+    return {settings: g, telemetry: {tokensPerSecond: 6.5, cpuPercent: 22, ramUsedMb: ramUsed, activeModel: p.ai.localModel || null, isThrottled: false, throttleReason: null, batteryPercent: 82, charging: true}, check: {ok: g.enabled, error: g.enabled ? null : 'AI disabled by governor', wouldThrottle: false}, enforcement: {cpuAffinityMask: null, memoryLimitBytes: g.ramLimitMb * 1024 * 1024, wakeLockLevel: 1, maxConcurrentRequests: Math.max(1, Math.min(16, Math.floor(g.maxConcurrentTokens / 256)))}, thermal: {tempC: 42.5, maxCpuTempC: g.maxCpuTempC, hysteresisC: 5, resumeAtC: g.maxCpuTempC - 5, paused: false, action: 'none'}, model: (p.ai.localModel || 'local').replace(/\.gguf$/, '').toLowerCase()};
   };
   const parseAllowlistMock = raw => [...new Set(String(raw || '').split(/[,\s]+/).map(x => x.trim()).filter(x => /^-?\d{1,20}$/.test(x) || /^@[A-Za-z0-9_]{4,64}$/.test(x)))];
   const voiceModels = p => [
@@ -538,10 +538,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
     if (action === 'governor/settings') {
       const g = govSettings(p), inc = (b && b.settings) || b || {};
       const next = {...g};
-      for (const k of ['enabled', 'cpuPercentLimit', 'ramLimitMb', 'maxConcurrentTokens', 'batteryProfile', 'perModelLimits']) if (k in inc) next[k] = inc[k];
+      for (const k of ['enabled', 'cpuPercentLimit', 'ramLimitMb', 'maxConcurrentTokens', 'maxCpuTempC', 'batteryProfile', 'perModelLimits']) if (k in inc) next[k] = inc[k];
       if (next.cpuPercentLimit < 10 || next.cpuPercentLimit > 100) fail(400, 'cpuPercentLimit must be 10–100');
       if (next.ramLimitMb < 256 || next.ramLimitMb > 8192) fail(400, 'ramLimitMb must be 256–8192');
       if (next.maxConcurrentTokens < 256 || next.maxConcurrentTokens > 8192) fail(400, 'maxConcurrentTokens must be 256–8192');
+      if (typeof next.maxCpuTempC !== 'number' || !Number.isFinite(next.maxCpuTempC) || next.maxCpuTempC < 40 || next.maxCpuTempC > 100) fail(400, 'maxCpuTempC must be 40–100');
       if (!['performance', 'balanced', 'power_save', 'offline_only'].includes(next.batteryProfile)) fail(400, 'batteryProfile must be performance, balanced, power_save or offline_only');
       p.ai.governor = next;
       return send(res, governorJson(p));

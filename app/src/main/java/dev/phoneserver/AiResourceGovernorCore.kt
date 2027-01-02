@@ -56,6 +56,8 @@ object AiResourceGovernorCore {
         val maxConcurrentTokens: Int = 2048,
         val batteryProfile: BatteryProfile = BatteryProfile.BALANCED,
         val perModelLimits: Map<String, ModelLimit> = emptyMap(),
+        /** CPU temperature ceiling in °C during model runs (O-031 Part B); see [ThermalGovernorCore]. */
+        val maxCpuTempC: Double = ThermalGovernorCore.DEFAULT_MAX_CPU_TEMP_C,
     )
 
     data class Telemetry(
@@ -85,6 +87,9 @@ object AiResourceGovernorCore {
         if (s.cpuPercentLimit !in CPU_MIN..CPU_MAX) return Check(false, "cpuPercentLimit must be $CPU_MIN–$CPU_MAX")
         if (s.ramLimitMb !in RAM_MIN_MB..RAM_MAX_MB) return Check(false, "ramLimitMb must be $RAM_MIN_MB–$RAM_MAX_MB")
         if (s.maxConcurrentTokens !in TOKENS_MIN..TOKENS_MAX) return Check(false, "maxConcurrentTokens must be $TOKENS_MIN–$TOKENS_MAX")
+        ThermalGovernorCore.validate(ThermalGovernorCore.Settings(maxCpuTempC = s.maxCpuTempC)).let {
+            if (!it.ok) return Check(false, it.error ?: "Invalid maxCpuTempC")
+        }
         for ((model, limit) in s.perModelLimits) {
             if (model.isBlank()) return Check(false, "per-model limit needs a model id")
             limit.cpuPercentLimit?.let { if (it !in CPU_MIN..CPU_MAX) return Check(false, "cpuPercentLimit for $model must be $CPU_MIN–$CPU_MAX") }
@@ -195,6 +200,7 @@ object AiResourceGovernorCore {
         .put("ramLimitMb", s.ramLimitMb)
         .put("maxConcurrentTokens", s.maxConcurrentTokens)
         .put("batteryProfile", s.batteryProfile.id)
+        .put("maxCpuTempC", s.maxCpuTempC)
         .put("perModelLimits", JSONObject().apply {
             for ((model, l) in s.perModelLimits) put(model, JSONObject().apply {
                 l.cpuPercentLimit?.let { put("cpuPercentLimit", it) }
@@ -230,6 +236,8 @@ object AiResourceGovernorCore {
             maxConcurrentTokens = o.optInt("maxConcurrentTokens", 2048),
             batteryProfile = BatteryProfile.from(o.optString("batteryProfile", "balanced")),
             perModelLimits = perModel,
+            maxCpuTempC = o.optDouble("maxCpuTempC", ThermalGovernorCore.DEFAULT_MAX_CPU_TEMP_C)
+                .takeIf { it.isFinite() } ?: ThermalGovernorCore.DEFAULT_MAX_CPU_TEMP_C,
         )
     }
 

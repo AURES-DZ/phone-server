@@ -42,8 +42,23 @@ test('the governor routes, MCP tools and spec enforcement exist in the source', 
   assert.match(html, /api\('ai\/governor\/settings'/);
 
   const i18n = read('app/src/main/assets/dashboard-i18n.js');
-  for (const key of ['ai.gov.title', 'ai.gov.on', 'ai.gov.off', 'ai.gov.cpu', 'ai.gov.ram', 'ai.gov.tokens', 'ai.gov.profile', 'ai.gov.p.power_save'])
+  for (const key of ['ai.gov.title', 'ai.gov.on', 'ai.gov.off', 'ai.gov.cpu', 'ai.gov.ram', 'ai.gov.tokens', 'ai.gov.temp', 'ai.gov.profile', 'ai.gov.p.power_save'])
     assert.equal(i18n.split(`'${key}'`).length - 1, 3, `${key} in en/ar/pt`);
+
+  // O-031 Part B: configurable CPU temperature ceiling during AI model runs.
+  const thermal = read('app/src/main/java/dev/phoneserver/ThermalGovernorCore.kt');
+  assert.match(thermal, /DEFAULT_MAX_CPU_TEMP_C = 80\.0/);
+  assert.match(thermal, /DEFAULT_HYSTERESIS_C = 5\.0/);
+  assert.match(thermal, /fun decide\(/);
+  assert.ok(!/import android\./.test(thermal), 'thermal governor core stays Android-free');
+  assert.match(ai, /aiMaxCpuTempC/);
+  assert.match(ai, /ThermalGovernorCore\.cpuTempC\(\)/);
+  assert.match(ai, /REASON_THERMAL_CEILING/);
+  assert.match(ai, /maxCpuTempC/);
+  assert.match(html, /name="temp"/);
+  assert.match(html, /maxCpuTempC: body\.temp/);
+  const jvm = read('app/src/test/java/dev/phoneserver/ThermalGovernorCoreTest.kt');
+  assert.match(jvm, /pausesAtTheCeilingAndResumesOnlyAfterHysteresis/);
 });
 
 test('mock governor round-trips settings and rejects out-of-range limits', async t => {
@@ -59,16 +74,23 @@ test('mock governor round-trips settings and rejects out-of-range limits', async
   let res = await call(base);
   assert.equal(res.status, 200);
   assert.equal(res.json.settings.cpuPercentLimit, 80);
+  assert.equal(res.json.settings.maxCpuTempC, 80);
+  assert.equal(res.json.thermal.maxCpuTempC, 80);
+  assert.equal(res.json.thermal.resumeAtC, 75);
   assert.equal(res.json.check.ok, true);
   assert.ok(res.json.enforcement.memoryLimitBytes > 0);
 
-  res = await call(`${base}/settings`, 'POST', {settings: {cpuPercentLimit: 60, ramLimitMb: 4096, maxConcurrentTokens: 1024, batteryProfile: 'power_save'}});
+  res = await call(`${base}/settings`, 'POST', {settings: {cpuPercentLimit: 60, ramLimitMb: 4096, maxConcurrentTokens: 1024, maxCpuTempC: 72, batteryProfile: 'power_save'}});
   assert.equal(res.status, 200);
   assert.equal(res.json.settings.cpuPercentLimit, 60);
+  assert.equal(res.json.settings.maxCpuTempC, 72);
+  assert.equal(res.json.thermal.resumeAtC, 67);
   assert.equal(res.json.settings.batteryProfile, 'power_save');
   assert.equal(res.json.enforcement.maxConcurrentRequests, 4);
 
   res = await call(`${base}/settings`, 'POST', {settings: {cpuPercentLimit: 5}});
+  assert.equal(res.status, 400);
+  res = await call(`${base}/settings`, 'POST', {settings: {maxCpuTempC: 20}});
   assert.equal(res.status, 400);
 
   res = await call(`${base}/toggle`, 'POST', {enabled: false});

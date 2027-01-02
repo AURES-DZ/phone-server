@@ -6081,13 +6081,14 @@ function renderGovernor(g) {
   setHTML(el, `<div class="row" style="flex-wrap:wrap;gap:8px">
       <button class="btn sm ${s.enabled ? 'primary' : 'ghost'}" data-act="aiGovToggle" data-on="${s.enabled ? '0' : '1'}">${icon('power')}${esc(s.enabled ? tx('ai.gov.on', 'Governor on') : tx('ai.gov.off', 'Governor off'))}</button>
       <span class="badge ${c.ok ? 'running' : 'stopped'}">${esc(c.ok ? (c.wouldThrottle ? tx('ai.gov.throttle', 'Throttled') : tx('ai.gov.allow', 'Allowed')) : tx('ai.gov.blocked', 'Blocked'))}</span>
-      <span class="hint">${esc(c.error || (c.wouldThrottle ? tx('ai.gov.throttle', 'Throttled') : ''))}${t.batteryPercent >= 0 ? ' · ' + t.batteryPercent + '%' + (t.charging ? ' ⚡' : '') : ''}</span>
+      <span class="hint">${esc(c.error || (c.wouldThrottle ? tx('ai.gov.throttle', 'Throttled') : ''))}${t.batteryPercent >= 0 ? ' · ' + t.batteryPercent + '%' + (t.charging ? ' ⚡' : '') : ''}${g.thermal && g.thermal.tempC != null ? ' · CPU ' + Number(g.thermal.tempC).toFixed(1) + '°C / ' + Number(g.thermal.maxCpuTempC ?? 80) + '°C' : ''}</span>
       <div class="grow"></div>
     </div>
     <div class="ai-row" style="margin-top:8px">
       <label class="field"><span>${esc(tx('ai.gov.cpu', 'CPU limit (%)'))}</span><input type="number" name="cpu" min="10" max="100" step="5" value="${Number(s.cpuPercentLimit ?? 80)}"></label>
       <label class="field"><span>${esc(tx('ai.gov.ram', 'RAM limit (MB)'))}</span><input type="number" name="ram" min="256" max="8192" step="256" value="${Number(s.ramLimitMb ?? 2048)}"></label>
       <label class="field"><span>${esc(tx('ai.gov.tokens', 'Tokens per request'))}</span><input type="number" name="tokens" min="256" max="8192" step="256" value="${Number(s.maxConcurrentTokens ?? 2048)}"></label>
+      <label class="field"><span>${esc(tx('ai.gov.temp', 'Max CPU temp (°C)'))}</span><input type="number" name="temp" min="40" max="100" step="1" value="${Number(s.maxCpuTempC ?? 80)}"></label>
       <label class="field"><span>${esc(tx('ai.gov.profile', 'Battery profile'))}</span><select name="profile">${prof.map(p => `<option value="${p}"${p === (s.batteryProfile || 'balanced') ? ' selected' : ''}>${esc(tx('ai.gov.p.' + p, p))}</option>`).join('')}</select></label>
       <div style="align-self:end"><button class="btn sm" data-act="aiGovSave">${esc(tx('common.save', 'Save'))}</button></div>
     </div>`);
@@ -7477,7 +7478,7 @@ const ACT = {
   aiGovSave: b => {
     const f = b.closest('#aiGovernor').querySelectorAll('[name]'), body = {};
     f.forEach(i => { body[i.name] = i.type === 'number' ? Number(i.value) : i.value; });
-    return run(api('ai/governor/settings', {method: 'POST', body: {settings: {cpuPercentLimit: body.cpu, ramLimitMb: body.ram, maxConcurrentTokens: body.tokens, batteryProfile: body.profile}}}), tx('ai.settingsSaved', 'Saved'), b);
+    return run(api('ai/governor/settings', {method: 'POST', body: {settings: {cpuPercentLimit: body.cpu, ramLimitMb: body.ram, maxConcurrentTokens: body.tokens, maxCpuTempC: body.temp, batteryProfile: body.profile}}}), tx('ai.settingsSaved', 'Saved'), b);
   },
   aiHibSave: b => run(api('ai/settings', {method: 'POST', body: {hibernateMinutes: +(document.querySelector('#aiHibMinutes')?.value || 0)}}), tx('ai.settingsSaved', 'Saved'), b),
   async aiDownload(b) {

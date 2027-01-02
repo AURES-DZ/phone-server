@@ -1,15 +1,15 @@
 {
   "version": "1.3.0",
   "branch": "my-main",
-  "generatedAt": "2027-01-01T17:01:29.601Z",
+  "generatedAt": "2027-01-02T18:12:48.060Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 88,
-    "roadmapPartial": 130,
-    "notesNeedingCheck": 223
+    "roadmapPartial": 131,
+    "notesNeedingCheck": 224
   },
   "missions": [
     {
@@ -904,6 +904,11 @@
     },
     {
       "section": "MCP (AI control)",
+      "state": "partial",
+      "text": "Configurable maximum CPU temperature ceiling during AI model runs (O-031 Part B, REQ-20270102-001): `ThermalGovernorCore.kt` parses `/sys/class/thermal/thermal_zone*/temp`, default ceiling 80 °C (owner-editable in the AI governor card), 5 °C hysteresis, pauses"
+    },
+    {
+      "section": "MCP (AI control)",
       "state": "open",
       "text": "Local smart assistant via ai module (provider-matrix, role-separated):"
     },
@@ -1239,6 +1244,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.3.0",
+      "title": "O-031 Part B: configurable maximum CPU temperature ceiling during AI model runs",
+      "status": "Fixed — needs device check: JVM tests (`ThermalGovernorCoreTest`) and Node tests run in CI Build only (no local Kotlin build per RULE-037); real thermal-zone pause/resume on a phone remains to be verified."
+    },
     {
       "release": "1.2.2",
       "title": "v1.3 W7 slice 3: `bulkNeedsShizuku` claimed every unknown action needed Shizuku",
