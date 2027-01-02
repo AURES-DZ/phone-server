@@ -118,6 +118,7 @@ class MainActivity : MobileActivity() {
         page.addView(design.header(getString(R.string.home_quick_actions)))
         design.grid(page, listOf(
             design.actionTile(Icon.Tune, getString(R.string.home_control_panel), getString(R.string.home_control_panel_body)) { DashboardActivity.open(this, "overview") },
+            design.actionTile(Icon.Apps, getString(R.string.modules_hub_title), getString(R.string.modules_hub_subtitle)) { ModulesHubActivity.open(this) },
             design.actionTile(Icon.Folder, getString(R.string.home_files), getString(R.string.home_files_body), tone = Tone.Primary) { DashboardActivity.open(this, "files") },
             design.actionTile(Icon.Sparkle, getString(R.string.home_ai), getString(R.string.home_ai_body)) { DashboardActivity.open(this, "ai") },
             design.actionTile(Icon.Layers, getString(R.string.home_deploys), getString(R.string.home_deploys_body)) { DashboardActivity.open(this, "deploys") },

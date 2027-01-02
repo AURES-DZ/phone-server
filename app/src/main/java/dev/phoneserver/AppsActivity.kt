@@ -189,7 +189,7 @@ class AppsActivity : MobileActivity() {
 
         val modules = design.group(page)
         modules.item(design.listRow(Icon.Tune, "Modules & connections", "SSH, web hosting, tunnels, camera and AI") {
-            DashboardActivity.open(this, "modules")
+            ModulesHubActivity.open(this)
         }.view)
 
         page.addView(design.header("Library"))

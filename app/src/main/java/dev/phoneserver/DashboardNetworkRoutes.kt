@@ -230,7 +230,9 @@ internal fun Dashboard.broadcastHa(body: JSONObject) {
     }, "ha-sync").apply { isDaemon = true }.start()
 }
 
-internal fun Dashboard.adguardHandle(r: Request, seg: List<String>): Response = when {
+internal fun Dashboard.adguardHandle(r: Request, seg: List<String>): Response {
+    adguardDashboardHandle(r, seg)?.let { return it }
+    return when {
     r.method == "GET" && seg == listOf("status") -> {
         val text = AdGuardTls.configText(ctx)
         val st = AdGuardFilteringCore.status(text)
@@ -283,6 +285,7 @@ internal fun Dashboard.adguardHandle(r: Request, seg: List<String>): Response = 
     }
     r.method == "GET" && seg == listOf("verify") -> Response.json(AdGuardTls.verifyFiltering(ctx))
     else -> Response.error(404, "No such adguard endpoint")
+    }
 }
 
 internal fun Dashboard.dashboardNetworkRoutes(r: Request, seg: List<String>, peer: Peer?, phoneControl: PhoneControl): Response? {

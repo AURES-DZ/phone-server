@@ -19,6 +19,13 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.3.0
 
+### O-037 Showcase v1.4 (slice 1): native Android Modules hub + flagship AdGuard Home dashboard
+
+- **Report:** Owner order REQ-20270102-011 / O-037 — build a professional Android Kotlin dashboard for installed modules, especially AdGuard Home covering all elements and details, with comprehensive review and a polished Material 3 rebuild.
+- **Cause:** The native Android app's "Modules & connections" row only opened the web dashboard's modules page; there was no native modules overview and no native AdGuard Home dashboard (overview, query log, filters, clients, rewrites, DNS/cache, DHCP, blocked services, system info) even though the backend already had AdGuard monitoring routes.
+- **Fix:** Added pure `AdGuardDashboardCore.kt` (zero Android imports) shaping AdGuard admin API answers into overview/query-log/filters/clients/rewrites/DNS/DHCP/blocked-services/system JSON, with top-list and block-rate helpers; added `AdGuardApi.kt` (loopback Basic-auth client reading the admin password file, never logging or returning it) and `DashboardAdGuardRoutes.kt` native routes under `/api/adguard/{overview,querylog,filters,protection,clients,rewrites,dns,dhcp,blocked-services,system}` delegated from `DashboardNetworkRoutes.adguardHandle`. Added native `ModulesHubActivity.kt` (installed modules with live running/stopped pill, summary counts, search, AdGuard flagship card, opens module web UI with existing credentials) and `AdGuardHomeActivity.kt` (protection switch, stats tiles for queries/blocked/block-rate/avg processing time, query activity bars, top domains/blocked/clients/upstream latency, query log with All/Blocked/Allowed filters + search + detail sheet, filters/whitelist/custom rules, persistent and auto clients, rewrites, DNS/cache/DHCP/blocked-services/system settings, loading/offline/error-retry states, en/ar/pt i18n). Wired AppsActivity "Modules & connections" and MainActivity quick actions to `ModulesHubActivity`; registered both activities in AndroidManifest; JVM tests `AdGuardDashboardCoreTest.kt` cover overview shaping, honest unavailable state, query log mapping and settings shapes.
+- **Status:** Fixed — needs device check: Node tests/preflight run locally; Kotlin compile + JVM tests run in CI Build only (RULE-037: no local Android build on the phone); visual device check pending.
+
 ### O-031 Part B: configurable maximum CPU temperature ceiling during AI model runs
 
 - **Report:** Owner order REQ-20270102-001 / O-031 Part B — add a configurable maximum CPU temperature ceiling during on-device AI model runs so Phone Server does not keep a model running past the chosen temperature; default 80 °C, owner-editable in the AI settings UI.

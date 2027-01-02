@@ -98,6 +98,10 @@
         <service android:name=".DesktopWebcamService" android:exported="false"
             android:foregroundServiceType="camera" />
 
+        <activity android:name=".ModulesHubActivity" android:exported="false"
+            android:parentActivityName=".MainActivity" />
+        <activity android:name=".AdGuardHomeActivity" android:exported="false"
+            android:parentActivityName=".MainActivity" />
         <activity android:name=".SettingsActivity" android:exported="false"
             android:label="@string/label_settings" android:parentActivityName=".MainActivity" />
         <activity android:name=".ClusterActivity" android:exported="false"

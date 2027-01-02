@@ -59,7 +59,8 @@ when they are stale.
 - [GAPGS incident verification (GH-INTEGRATION-WRITE-403)](#gapgs-incident-verification-gh-integration-write-403) — done 0, in progress 0, open 0
 - [Product Experience & Feature Cohesion — proposed 1.2+ programme](#product-experience--feature-cohesion--proposed-12-programme) — done 0, in progress 0, open 18
 - [On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)](#on-device-lightweight-ai--vision-face-speech-proposed-12x-spec-first) — done 0, in progress 0, open 7
-**Totals:** 202 done, 131 in progress, 75 open.
+- [Showcase v1.4 — native Android Modules hub + flagship AdGuard Home dashboard (requested 2027-01-02)](#showcase-v14--native-android-modules-hub--flagship-adguard-home-dashboard-requested-2027-01-02) — done 0, in progress 1, open 0
+**Totals:** 202 done, 132 in progress, 75 open.
 
 ### Status snapshot
 
@@ -111,6 +112,7 @@ when they are stale.
 | GAPGS incident verification (GH-INTEGRATION-WRITE-403) | 0 | 0 | 0 |
 | Product Experience & Feature Cohesion — proposed 1.2+ programme | 0 | 0 | 18 |
 | On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first) | 0 | 0 | 7 |
+| Showcase v1.4 — native Android Modules hub + flagship AdGuard Home dashboard (requested 2027-01-02) | 0 | 1 | 0 |
 
 ### Release map
 
@@ -2327,3 +2329,6 @@ embeddings and call audio stay on-device; enrollment is consent-based with one-t
 - [ ] **AI-L6. Call transcription pack (whisper-tiny)** — Local transcription store, Arabic accuracy evaluated before any larger-model escalation. Acceptance: word-error measured on consented Arabic+English call samples; transcripts redacted in exports/logs; user can delete history per call.
 - [ ] **AI-L7. Model-pack manager** — Download, verify (SHA256), enable/disable, delete, rollback per pack; storage budget shown. Acceptance: corrupt pack rejected before activation; rollback to previous pack tested; total AI storage visible in Settings/Trust Center.
 
+## Showcase v1.4 — native Android Modules hub + flagship AdGuard Home dashboard (requested 2027-01-02)
+
+- [~] Native Android Modules hub and flagship AdGuard Home dashboard (O-037, REQ-20270102-011): `AdGuardDashboardCore.kt` + `AdGuardApi.kt` + native `/api/adguard/*` routes, `ModulesHubActivity` with live installed-module status/search, `AdGuardHomeActivity` with protection toggle, stats tiles, query activity, top domains/blocked/clients/upstreams, query log filters/search/detail sheet, filters/whitelist/user rules, clients/auto clients/rewrites, DNS/cache/DHCP/blocked services/system and en/ar/pt strings; JVM tests in CI Build, device verification pending.

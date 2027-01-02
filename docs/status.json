@@ -1,15 +1,15 @@
 {
   "version": "1.3.0",
   "branch": "my-main",
-  "generatedAt": "2027-01-02T18:18:38.845Z",
+  "generatedAt": "2027-01-02T18:40:40.888Z",
   "resume": "Read docs/HANDOFF.md for the narrative, docs/MISSIONS.md for the charters and docs/EXECUTION-MASTER-LEDGER.md for the current checkpoint, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "missionsActive": 3,
     "findingsOpen": 7,
     "incidents": 7,
     "roadmapOpen": 88,
-    "roadmapPartial": 131,
-    "notesNeedingCheck": 224
+    "roadmapPartial": 132,
+    "notesNeedingCheck": 225
   },
   "missions": [
     {
@@ -1241,9 +1241,19 @@
       "section": "On-device lightweight AI — vision, face, speech (proposed 1.2.x, spec-first)",
       "state": "open",
       "text": "**AI-L7. Model-pack manager** — Download, verify (SHA256), enable/disable, delete, rollback per pack; storage budget shown. Acceptance: corrupt pack rejected before activation; rollback to previous pack tested; total AI storage visible in Settings/Trust Center"
+    },
+    {
+      "section": "Showcase v1.4 — native Android Modules hub + flagship AdGuard Home dashboard (requested 2027-01-02)",
+      "state": "partial",
+      "text": "Native Android Modules hub and flagship AdGuard Home dashboard (O-037, REQ-20270102-011): `AdGuardDashboardCore.kt` + `AdGuardApi.kt` + native `/api/adguard/*` routes, `ModulesHubActivity` with live installed-module status/search, `AdGuardHomeActivity` with pr"
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.3.0",
+      "title": "O-037 Showcase v1.4 (slice 1): native Android Modules hub + flagship AdGuard Home dashboard",
+      "status": "Fixed — needs device check: Node tests/preflight run locally; Kotlin compile + JVM tests run in CI Build only (RULE-037: no local Android build on the phone); visual device check pending."
+    },
     {
       "release": "1.3.0",
       "title": "O-031 Part B: configurable maximum CPU temperature ceiling during AI model runs",
