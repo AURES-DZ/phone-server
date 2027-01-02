@@ -37,6 +37,21 @@
 
 ## Prioritized Task Breakdown
 
+### Phase 0: Security Hardening (Critical — Must Complete First)
+
+| Task ID | Title | Description | Dependencies | Complexity | Files |
+|---------|-------|-------------|--------------|------------|-------|
+| SEC-1 | Harden pairing authentication | Replace 6-char code with device fingerprint + user approval; add rate limiting (5 attempts/15min), exponential backoff, code TTL (5 min), audit log | - | L | PairingApi.kt, dashboard.html, pairing.js |
+| SEC-2 | Secure AI model downloads | Allowlist approved model sources (Hugging Face, llama.cpp releases); block arbitrary URLs; verify cosign/slsa signatures; scan GGUF for malware | - | L | AiModels.kt, AiProviders.kt, dashboard.html |
+| SEC-3 | Rotate & secure all API keys | Rotate exposed keys (PS-5685..., NVIDIA, Gemini); store in CredentialVault with StrongBox/TEE; per-request token scoping; audit log | - | M | CredentialVault.kt, AiProviders.kt, dashboard.html |
+| SEC-4 | Bind llama.cpp to Unix socket | Move port 8091 from localhost TCP to abstract Unix socket; enforce SELinux/AppArmor profile | - | M | AiRuntime.kt, llama.cpp config |
+| SEC-5 | Rate limiting on all auth endpoints | Implement token bucket (10 req/s burst, 2 req/s sustained) on /api/ai/*, /api/modules/*, /api/cluster/*, /api/pair; per-IP + per-pairing-code | - | M | RateLimiter.kt, all *Api.kt |
+| SEC-6 | Implement Direct Share SHA-256 verification | Verify chunk hashes on receive, final file hash on complete (DS-3); reject mismatched chunks | DS-1 | M | shares.js, SharesApi.kt |
+| SEC-7 | Enforce StrongBox/TEE for CredentialVault | Require hardware-backed keystore (StrongBox/TEE) for all keys; fallback deny if unavailable | - | M | CredentialVault.kt, ShizukuBridge.kt |
+| SEC-8 | Sign & verify Shizuku auto-updates | Cosign/signature verification for all APK/module updates via Shizuku; reject unsigned | - | L | ShizukuBridge.kt, ModuleManager.kt |
+| SEC-9 | Split-horizon DNS for Tailscale | Internal names (phone-server-p.tail3d28bc.ts.net) only resolve on tailnet; public DNS returns NXDOMAIN | - | M | ServiceNames.kt, AdGuardHome config |
+| SEC-10 | Supply-chain verification for GGUF models | Require cosign/slsa provenance for all downloaded models; implement SBOM generation | SEC-2 | L | AiModels.kt, build.gradle.kts |
+
 ### Phase 1: Navigation & Design System Foundation (Critical Path)
 
 | Task ID | Title | Description | Dependencies | Complexity | Files |
@@ -131,6 +146,8 @@
 ## Critical Path
 
 ```
+SEC-1 → SEC-2 → SEC-3 → SEC-4 → SEC-5 → SEC-6 → SEC-7 → SEC-8 → SEC-9 → SEC-10
+    ↓
 NAV-1 → NAV-2 → NAV-3 → NAV-4 → NAV-5 → NAV-6 → NAV-7
                                     ↓
                               DS-1 → DS-2 → DS-3 → DS-4 → DS-5
@@ -152,13 +169,32 @@ NAV-1 → NAV-2 → NAV-3 → NAV-4 → NAV-5 → NAV-6 → NAV-7
                                                     AR-1 → AR-2
 ```
 
+**Phase 0 (SEC-1 through SEC-10) blocks ALL subsequent phases.** No feature work proceeds until security hardening is complete.
+
 ---
 
 ## Next Immediate Actions
 
-1. **NAV-1**: Integrate Direct Share into dashboard (replace external `/share/` link with internal `#shares` view)
+### Phase 0 — Security Hardening (DO FIRST)
+
+1. **SEC-1**: Harden pairing authentication (device fingerprint + approval, rate limiting, TTL, audit log)
+2. **SEC-2**: Secure AI model downloads (allowlist sources, block arbitrary URLs, cosign verification)
+3. **SEC-3**: Rotate & secure all API keys (PS-5685..., NVIDIA, Gemini → CredentialVault + StrongBox)
+4. **SEC-4**: Bind llama.cpp to Unix socket (remove localhost:8091 TCP exposure)
+5. **SEC-5**: Rate limiting on all auth endpoints (token bucket, per-IP + per-code)
+6. **SEC-6**: Direct Share SHA-256 verification (chunk + final file hash)
+7. **SEC-7**: Enforce StrongBox/TEE for CredentialVault
+8. **SEC-8**: Sign & verify Shizuku auto-updates (cosign)
+9. **SEC-9**: Split-horizon DNS for Tailscale (internal names only on tailnet)
+10. **SEC-10**: Supply-chain verification for GGUF models (cosign/slsa, SBOM)
+
+---
+
+### Phase 1+ (Only After Phase 0 Complete)
+
+1. **NAV-1**: Integrate Direct Share into dashboard
 2. **NAV-2**: Terminal & SSH as tabs
 3. **NAV-3**: Command Palette (Ctrl+K)
-4. **DS-1**: Real WebRTC chunk transfer (parallel with NAV)
+4. **DS-1**: Real WebRTC chunk transfer
 
-Start with NAV-1 since it's the foundation for the Direct Share integration.
+**Start with SEC-1.** No feature work proceeds until all SEC-1 through SEC-10 are complete.
