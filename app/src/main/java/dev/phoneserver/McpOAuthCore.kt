@@ -304,7 +304,6 @@ object McpOAuthCore {
     fun secretMatches(secret: String?, client: OAuthClient): Boolean =
         secret != null && MessageDigest.isEqual(
             tokenHash(secret).toByteArray(), client.clientSecretHash.toByteArray())
-    }
 
     /** Exact-match redirect-URI allowlist membership (no wildcards). */
     fun redirectUriAllowed(redirectUri: String?, client: OAuthClient): Boolean =
