@@ -85,8 +85,8 @@ object AdGuardDashboardCore {
                 val o = a.optJSONObject(i) ?: continue
                 val enabled = o.optBoolean("enabled", false)
                 val rules = o.optLong("rules_count", 0L)
-                if (countEnabled) {
-                    if (enabled) enabledCount++
+                if (countEnabled && enabled) {
+                    enabledCount++
                     rulesTotal += rules
                 }
                 target.put(JSONObject()
@@ -169,8 +169,11 @@ object AdGuardDashboardCore {
                 val name = q.optString("name")
                 val reason = o.optString("reason")
                 val lower = reason.lowercase()
-                val blocked = lower.contains("filtered") || lower.contains("blocked") ||
-                    lower.contains("safebrowsing") || lower.contains("parental")
+                // "NotFilteredNotFound" contains "filtered" as a substring but is NOT blocked,
+                // so only real AdGuard block reasons count.
+                val blocked = lower.startsWith("filtered") || lower.startsWith("blocked") ||
+                    lower.contains("safebrowsing") || lower.contains("parental") ||
+                    lower.contains("browsingsecurity") || lower.contains("hostsblacklist")
                 val answers = JSONArray()
                 o.optJSONArray("answer")?.let { a ->
                     for (j in 0 until a.length()) {
